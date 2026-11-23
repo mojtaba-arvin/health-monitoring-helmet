@@ -34,8 +34,8 @@ budget-manual tier="T2":
     python3 tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier "{{tier}}" --manual --set-mode
 
 exp id:
-    @echo "T4 is disabled until the dedicated evidence workflow, manifest indexing, and claims gates are implemented." >&2
-    exit 2
+    python3 tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier T4 --protocol-tag "protocol/{{id}}-v1"
+    gh workflow run evidence.yml --ref main -f experiment_id="{{id}}"
 
 fig:
     @echo "No figures registered." >&2
