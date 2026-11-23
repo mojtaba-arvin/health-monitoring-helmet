@@ -1,7 +1,7 @@
 import os
 import unittest
 from unittest.mock import patch
-from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, validate_worker_report, worker_command)
+from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, validate_worker_report, t0_evidence_comment, worker_command)
 
 class WorkerRuntimeTests(unittest.TestCase):
 
@@ -26,6 +26,16 @@ class WorkerRuntimeTests(unittest.TestCase):
 
     def test_t4_requires_dedicated_evidence_workflow(self):
         self.assertEqual(budget_allowed("owner/repo", "T4"), (False, "T4 requires the dedicated evidence workflow"))
+
+    def test_t0_comment_is_bound_to_exact_head(self):
+        report = {
+            "head_sha": "b" * 40, "t0_command": "just check", "t0_exit_code": 0,
+            "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
+            "deviation": None,
+        }
+        comment = t0_evidence_comment(report)
+        self.assertIn("<!-- helmet-t0:" + "b" * 40 + " -->", comment)
+        self.assertIn("t0_exit_code: 0", comment)
 
     def test_worker_command_requires_configured_runtime(self):
         with patch.dict(os.environ, {"HELMET_AGENT_COMMAND": ""}):
