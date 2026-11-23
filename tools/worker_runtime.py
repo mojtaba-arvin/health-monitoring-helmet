@@ -145,37 +145,37 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
         for future in concurrent.futures.as_completed(futures):
             result = future.result()
             results.append(result)
-            if result.get("success") and report["free_slots"] > 0:
-                pr_number = int(result["pr_number"])
-                head_sha = str(result["head_sha"])
-                live_pr = gh_json(["pr", "view", str(pr_number), "--repo", repo,
-                                   "--json", "isDraft,headRefOid,closingIssuesReferences,labels"])
-                linked = any(ref.get("number") == int(result["issue"])
-                             for ref in live_pr.get("closingIssuesReferences", []))
-                task = next(item for item, _ in selected if item["id"] == result["task"])
-                issue_item = next((item for item in issues if item.get("number") == int(result["issue"])), {})
-                ci_allow = "ci-allow" in label_names(issue_item)
-                actual_files = gh(["pr", "diff", str(pr_number), "--repo", repo, "--name-only"]).splitlines()
-                reported_files = set(result.get("files_changed", []))
-                owned = all(path_is_owned(file, task["paths"]) for file in actual_files)
-                if (not live_pr.get("isDraft") or live_pr.get("headRefOid") != head_sha or not linked
-                        or not actual_files or set(actual_files) != reported_files or not owned):
-                    result["success"] = False
-                    result["error"] = "PR must be a draft, match the reported head SHA, close its task Issue, and change only owned paths"
-                else:
-                    gh(["label", "create", "t0-passed", "--repo", repo, "--color", "0e8a16",
-                        "--description", "T0 passed in the isolated worker sandbox", "--force"])
-                    gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "t0-passed"])
-                    if ci_allow:
-                        gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "ci-allow"])
-                        report = slot_report(repo)
-                    if report["ci_mode"] == "frozen" and not ci_allow:
-                        result["success"] = False
-                        result["error"] = "frozen CI requires the ci-allow label on the task Issue"
-                    elif report["free_slots"] > 0:
-                        reserve_slot(repo, pr_number, head_sha)
-                        gh(["pr", "ready", str(pr_number), "--repo", repo])
-                        report["free_slots"] -= 1
+            if not result.get("success"):
+                continue
+            pr_number = int(result["pr_number"])
+            head_sha = str(result["head_sha"])
+            live_pr = gh_json(["pr", "view", str(pr_number), "--repo", repo,
+                               "--json", "isDraft,headRefOid,closingIssuesReferences,labels"])
+            linked = any(ref.get("number") == int(result["issue"])
+                         for ref in live_pr.get("closingIssuesReferences", []))
+            task = next(item for item, _ in selected if item["id"] == result["task"])
+            issue_item = next((item for item in issues if item.get("number") == int(result["issue"])), {})
+            ci_allow = "ci-allow" in label_names(issue_item)
+            actual_files = gh(["pr", "diff", str(pr_number), "--repo", repo, "--name-only"]).splitlines()
+            reported_files = set(result.get("files_changed", []))
+            owned = all(path_is_owned(file, task["paths"]) for file in actual_files)
+            if (not live_pr.get("isDraft") or live_pr.get("headRefOid") != head_sha or not linked
+                    or not actual_files or set(actual_files) != reported_files or not owned):
+                result["success"] = False
+                result["error"] = "PR must be a draft, match the reported head SHA, close its task Issue, and change only owned paths"
+                continue
+            gh(["label", "create", "t0-passed", "--repo", repo, "--color", "0e8a16",
+                "--description", "T0 passed in the isolated worker sandbox", "--force"])
+            gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "t0-passed"])
+            if ci_allow:
+                gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "ci-allow"])
+                report = slot_report(repo)
+            # A T0-complete PR remains a draft when no T1 slot is free. The
+            # t0-passed label is retained so the controller can promote it later.
+            if report["free_slots"] > 0:
+                reserve_slot(repo, pr_number, head_sha)
+                gh(["pr", "ready", str(pr_number), "--repo", repo])
+                report["free_slots"] -= 1
     return results
 
 
