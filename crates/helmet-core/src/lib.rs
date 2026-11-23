@@ -29,7 +29,11 @@ pub const fn validate_timestamp(
     previous: TimestampMicros,
     current: TimestampMicros,
 ) -> Result<(), ProcessingError> {
-    if current.0 > previous.0 { Ok(()) } else { Err(ProcessingError::NonMonotonicTimestamp) }
+    if current.0 > previous.0 {
+        Ok(())
+    } else {
+        Err(ProcessingError::NonMonotonicTimestamp)
+    }
 }
 
 #[cfg(test)]
@@ -39,8 +43,17 @@ mod tests {
     // REQ: SYS-01
     #[test]
     fn timestamp_must_increase() {
-        assert_eq!(validate_timestamp(TimestampMicros(1), TimestampMicros(2)), Ok(()));
-        assert_eq!(validate_timestamp(TimestampMicros(2), TimestampMicros(2)), Err(ProcessingError::NonMonotonicTimestamp));
-        assert_eq!(validate_timestamp(TimestampMicros(2), TimestampMicros(1)), Err(ProcessingError::NonMonotonicTimestamp));
+        assert_eq!(
+            validate_timestamp(TimestampMicros(1), TimestampMicros(2)),
+            Ok(())
+        );
+        assert_eq!(
+            validate_timestamp(TimestampMicros(2), TimestampMicros(2)),
+            Err(ProcessingError::NonMonotonicTimestamp)
+        );
+        assert_eq!(
+            validate_timestamp(TimestampMicros(2), TimestampMicros(1)),
+            Err(ProcessingError::NonMonotonicTimestamp)
+        );
     }
 }
