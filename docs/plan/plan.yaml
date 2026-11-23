@@ -53,7 +53,9 @@
         "tools/seed-plan.py",
         "tests/test_seed_plan.py",
         "tools/task_graph.py",
-        "tests/test_task_graph.py"
+        "tests/test_task_graph.py",
+        "tools/orchestrate.py",
+        "tests/test_orchestrate.py"
       ],
       "depends_on": [],
       "acceptance": [
