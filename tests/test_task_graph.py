@@ -45,6 +45,14 @@ class TaskGraphTests(unittest.TestCase):
         with self.assertRaisesRegex(GraphError, "unsafe"):
             validate_graph({"schema_version": 1, "tasks": [task("A1", owns_paths=["docs//spec.md"])]})
 
+    def test_rejects_non_string_status(self):
+        with self.assertRaisesRegex(GraphError, "invalid status"):
+            validate_graph({"schema_version": 1, "tasks": [task("A1", status=[])]})
+
+    def test_rejects_boolean_issue_number(self):
+        with self.assertRaisesRegex(GraphError, "positive integer"):
+            validate_graph({"schema_version": 1, "tasks": [task("A1", issue=True)]})
+
     def test_rejects_duplicate_ids(self):
         with self.assertRaisesRegex(GraphError, "duplicate"):
             validate_graph({"schema_version": 1, "tasks": [task("A1"), task("A1")]})
