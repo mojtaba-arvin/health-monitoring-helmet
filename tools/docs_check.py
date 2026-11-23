@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate required engineering documents, component contracts, and local Markdown links."""
+"""Validate required engineering documents, component contracts, guard tests and local Markdown links."""
 from __future__ import annotations
 
 import re
@@ -54,6 +54,25 @@ REQUIRED = {
         "test_accepts_blob_at_exact_200_kib_limit",
         "test_rejects_raw_recording_extension_under_size_limit",
     ),
+    "tests/test_main_guard.py": (
+        "class MainGuardTests",
+        "test_accepts_linear_commit_linked_to_merged_pr_and_issue",
+        "test_rejects_unassociated_direct_push",
+        "test_rejects_associated_pr_without_issue_reference",
+        "test_rejects_non_conventional_commit_subject",
+        "test_rejects_non_linear_merge_commit",
+        "test_rejects_rewritten_history",
+    ),
+    "tools/main_guard.py": (
+        "def validate_push(",
+        "no merged pull request into main",
+        "This workflow detects violations after a push; it cannot prevent them.",
+    ),
+    ".github/workflows/main-guard.yml": (
+        "pull-requests: read",
+        "Detect main-branch policy violations",
+        "python3 tools/main_guard.py",
+    ),
     "docs/spec/ONBOARDING-TEST.md": (
         "# First-arrival onboarding test",
         "NOT RUN — independent session required",
@@ -92,7 +111,7 @@ def check_markdown_links() -> tuple[int, int]:
     errors = 0
     markdown_files = sorted(ROOT.rglob("*.md"))
     for document in markdown_files:
-        if any(part in {".git", ".venv", "target", "node_modules"} for part in document.parts):
+        if any(part in {".git", ".venv", "target", "node_modules") for part in document.parts):
             continue
         content = document.read_text(encoding="utf-8")
         for match in LINK_RE.finditer(content):
@@ -128,7 +147,7 @@ def main() -> int:
     required_count = len(REQUIRED) + len(REQUIRED_COMPONENT_DOCS)
     print(
         f"Documentation validation passed: {required_count} required documents, "
-        f"component placeholders, and local links in {markdown_count} Markdown files."
+        f"component placeholders, guard tests, and local links in {markdown_count} Markdown files."
     )
     return 0
 
