@@ -26,6 +26,7 @@ A checked box means the evidence exists and has been reviewed; a planned command
 - [ ] Required T1 checks are implemented, tested, and run on the exact PR head; docs-only changes have an explicit documentation validation path.
 - [x] Size guard rejects tracked files above 200 KiB and raw-data formats; isolated temporary-Git-repository tests prove 300 KiB rejection, exact-200-KiB acceptance, and CSV rejection without adding a large fixture to project history (T1 run #29, exact PR head SHA 6ba98e8efef4bf2d91a41b0ed934a4ba3d2882ba).
 - [ ] Changes are delivered through a draft PR; no direct push to main.
+- [ ] The post-push main guard rejects unassociated commits, non-linear history, non-Conventional-Commit subjects, and PRs without an Issue reference; document explicitly that it detects after the push and does not replace branch protection.
 - [ ] CI tiers, budget controls, billing integration, evidence repository, backup/restore, and independent review are either verified or explicitly BLOCKED with an owner and next action.
 - [ ] All M0 acceptance rows have evidence; no blocked row is marked complete.
 
