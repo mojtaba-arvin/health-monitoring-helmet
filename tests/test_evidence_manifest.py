@@ -45,6 +45,18 @@ class EvidenceManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ManifestError, "prohibited"):
             validate_manifest(data)
 
+    def test_rejects_windows_path_traversal(self):
+        data = manifest()
+        data["artifacts"][0]["path"] = r"..\\private\\data.json"
+        with self.assertRaisesRegex(ManifestError, "canonical"):
+            validate_manifest(data)
+
+    def test_rejects_hidden_raw_extension(self):
+        data = manifest()
+        data["artifacts"][0]["path"] = "evidence/session.csv.json"
+        with self.assertRaisesRegex(ManifestError, "prohibited"):
+            validate_manifest(data)
+
     def test_rejects_unapproved_classification(self):
         data = manifest()
         data["artifacts"][0]["classification"] = "raw-data"
