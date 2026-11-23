@@ -1,7 +1,7 @@
 import os
 import unittest
 from unittest.mock import patch
-from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, validate_worker_report, t0_evidence_comment, worker_command)
+from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels)
 
 class WorkerRuntimeTests(unittest.TestCase):
 
@@ -37,7 +37,11 @@ class WorkerRuntimeTests(unittest.TestCase):
         self.assertIn("<!-- helmet-t0:" + "b" * 40 + " -->", comment)
         self.assertIn("t0_exit_code: 0", comment)
 
-    def test_worker_command_requires_configured_runtime(self):
+
+    def test_evidence_required_and_ci_allow_labels_propagate(self):
+        issue = {"labels":[{"name":"evidence-required"},{"name":"ci-allow"},{"name":"task"}]}
+        self.assertEqual(task_pr_labels(issue), ["evidence-required", "ci-allow"])
+\n    def test_worker_command_requires_configured_runtime(self):
         with patch.dict(os.environ, {"HELMET_AGENT_COMMAND": ""}):
             with self.assertRaises(OrchestratorError):
                 worker_command()
