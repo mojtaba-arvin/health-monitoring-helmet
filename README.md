@@ -48,6 +48,8 @@ Simulation is implementation verification only; it does not establish physiologi
 - `just check`: format, Clippy, Rust/Python smoke tests, traceability and size policy.
 - `just test <area>`: current workspace and Python smoke tests.
 - `just sim`: currently only the Python package smoke test; no simulator is implemented.
+- `just bootstrap`: read-only GitHub repository bootstrap preview; does not mutate account settings.
+- `just bootstrap-apply`: applies labels, milestones, and squash-only/branch-cleanup repository settings using an authenticated GitHub CLI session with repository Administration write access. It does not configure branch protection or secrets.
 - `just budget`: currently reports that billing usage integration is not configured.
 - `just exp <id>`: intentionally fails until an experiment is registered.
 
