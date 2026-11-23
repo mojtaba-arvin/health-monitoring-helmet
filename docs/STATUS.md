@@ -5,8 +5,8 @@ Last updated: 2026-11-23
 ## Current truth
 - Default branch: `main`, currently at `769c56b16467702ba9d7812c4008845b99ad6c69`.
 - M0 foundation PR #3 was squash-merged to main at `7eb3098d064234044d1f5f64a8d9a9b2985c92dd`.
-- PR #7 (`agent/4-specification-alignment`) is open, non-draft, mergeable and unmerged. Live GitHub metadata last checked 2026-11-23 reports head SHA `9f7f8794d90b6d1a009435aac01004e7a1b87f89` before the detailed-source audit updates in this PR; refresh this value from the live PR after every new commit.
-- The latest pre-audit T1 run was Actions run number 20 (run ID `45113068402`) and passed on the then-current head SHA `9f7f8794d90b6d1a009435aac01004e7a1b87f89`. It is NOT evidence for later commits. A new run is required for the final head.
+- PR #7 (`agent/4-specification-alignment`) is open, non-draft, mergeable and unmerged. Live GitHub metadata is authoritative for its current head SHA; the agent MUST fetch PR #7 immediately before acting and MUST NOT rely on a remembered SHA in this status file.
+- Actions run #20 (run ID `45113068402`) passed on the pre-audit SHA `9f7f8794d90b6d1a009435aac01004e7a1b87f89`; it does NOT verify later commits. Run #22 (ID `45114006467`) was observed in progress on SHA `8a3c3577cf2568a9cea470cc7162b2f03735dc7b`; verify its final conclusion and exact head before treating it as evidence.
 - The canonical specification and source-obligation audit are proposed on PR #7 and are not yet on main. A first-arrival agent starting from main will not see them until PR #7 is reviewed and merged.
 - A second branch `agent/6-specification-alignment` exists at stale commit `15db54cefad5aa425f92b5b03b5de8856ce0c398`; it is not the PR #7 head and must not be treated as an alternative source of truth. Use PR #7 and its live head only.
 - The repository contains a sanitized engineering contract, agent entry point, component map, acceptance checklist, requirement/hazard registers, draft protocol envelope, ADRs, traceability and size-guard tools.
