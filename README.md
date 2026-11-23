@@ -6,7 +6,7 @@ Private software project for a modular helmet-based occupational health-monitori
 
 1. Read [AGENTS.md](AGENTS.md) and the dated [project status snapshot](docs/STATUS.md).
 2. Read the canonical [Software Engineering Specification](docs/spec/ENGINEERING.md) before interpreting the project scope.
-3. Follow the [agent readiness contract](docs/spec/AGENT-READINESS.md) and [first-arrival test protocol](docs/spec/ONBOARDING-TEST.md).
+3. Follow the [agent readiness contract](docs/spec/AGENT-READINESS.md), [multi-agent orchestration contract](docs/spec/AGENT-ORCHESTRATION.md), and [first-arrival test protocol](docs/spec/ONBOARDING-TEST.md).
 4. Read the [engineering implementation contract](docs/spec/ENGINEERING-CONTRACT.md), [milestone acceptance criteria](docs/spec/ACCEPTANCE.md), and [specification coverage matrix](docs/spec/COVERAGE-MATRIX.md).
 5. Review [human decision gates](docs/spec/HUMAN-GATES.md), [path ownership](docs/OWNERS.md), [requirements](docs/requirements/requirements.yaml), [hazards](docs/safety/hazards.yaml), and relevant ADRs.
 6. Verify live GitHub state: default branch, HEAD SHA, open PRs/Issues, and latest relevant Actions runs. STATUS is a dated snapshot, not a live source.
@@ -30,8 +30,8 @@ Private software project for a modular helmet-based occupational health-monitori
 | `gateway/` | Package placeholder; see [gateway status](gateway/README.md) |
 | `dashboard/` | Documentation placeholder; no dashboard implementation |
 | `hil/` | Bring-up placeholder; hardware and HIL are blocked |
-| `tools/`, `.github/` | Partial repository tooling and T1 CI; T2–T4 and full budget automation remain open |
-| `docs/`, `evidence/` | Specification, decisions, traceability, and small evidence manifests; no complete evidence archive |
+| `tools/`, `.github/` | M0 tooling includes task-DAG validation, global T1 admission, and manifest validation; T2–T4 and billing-aware budget enforcement remain open |
+| `docs/`, `evidence/` | Specification, orchestration/CI contracts, traceability, and validated small run manifests; private archive/backup/restore remain blocked |
 
 ## Current phase and implementation boundary
 
@@ -53,4 +53,4 @@ Simulation is implementation verification only; it does not establish physiologi
 - `just budget`: currently reports that billing usage integration is not configured.
 - `just exp <id>`: intentionally fails until an experiment is registered.
 
-See [project status](docs/STATUS.md) and [Issue #4](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/4) for M0 blockers. Verify live GitHub state before acting.
+See [project status](docs/STATUS.md), [CI scheduling and budget controls](docs/spec/CI-BUDGET-CONTROLS.md), [evidence manifest policy](evidence/MANIFESTS.md), and [Issue #4](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/4) for M0 blockers. Verify live GitHub state before acting.
