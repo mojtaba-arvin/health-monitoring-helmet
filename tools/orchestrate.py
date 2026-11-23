@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
 import json
 import subprocess
 import sys
@@ -133,14 +132,15 @@ def ready_tasks(plan: dict[str, Any], issues: list[dict[str, Any]],
 def read_state() -> dict[str, Any]:
     if not STATE.exists():
         STATE.parent.mkdir(parents=True, exist_ok=True)
-        state = {"schema_version": 1, "max_slots": 2, "reservations": []}
+        state = {"schema_version": 1, "max_slots": 2, "slot_labels": ["ci-slot-1", "ci-slot-2"]}
         STATE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
         return state
     try:
         state = json.loads(STATE.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise OrchestratorError(f"invalid CI slot state: {exc}") from exc
-    if state.get("schema_version") != 1 or not isinstance(state.get("reservations"), list):
+    if (state.get("schema_version") != 1 or not isinstance(state.get("slot_labels"), list)
+            or len(state["slot_labels"]) < 2):
         raise OrchestratorError("CI slot state schema is invalid")
     return state
 
@@ -158,52 +158,45 @@ def ci_mode(repo: str) -> str:
 def slot_report(repo: str, prs: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     state = read_state()
     mode = ci_mode(repo)
+    prs = prs if prs is not None else pr_snapshot(repo)
     runs = workflow_runs(repo)
     active = [run for run in runs if run.get("status") in ACTIVE_RUN_STATES]
+    configured = state.get("slot_labels", ["ci-slot-1", "ci-slot-2"])
     if mode == "normal":
-        maximum = max(0, int(state.get("max_slots", 2)))
+        maximum = min(len(configured), max(0, int(state.get("max_slots", 2))))
     elif mode == "lean":
-        maximum = min(1, max(0, int(state.get("max_slots", 2))))
+        maximum = min(1, len(configured), max(0, int(state.get("max_slots", 2))))
     elif mode == "frozen":
-        prs = prs if prs is not None else pr_snapshot(repo)
         maximum = 1 if any("ci-allow" in label_names(pr) for pr in prs) else 0
     else:
         maximum = 0
-    reservations = state.get("reservations", [])
-    prs = prs if prs is not None else pr_snapshot(repo)
-    pr_by_number = {item["number"]: item for item in prs}
-    active_shas = {run.get("head_sha") for run in active}
-    valid_reservations = []
-    for item in reservations:
-        pr = pr_by_number.get(item.get("pr"))
-        if pr and not pr.get("isDraft") and pr.get("headRefOid") == item.get("head_sha"):
-            valid_reservations.append(item)
-    if valid_reservations != reservations:
-        state["reservations"] = valid_reservations
-        STATE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-    reserved_only = [item for item in valid_reservations if item.get("head_sha") not in active_shas]
-    used = len(active) + len(reserved_only)
+
+    occupied_prs = [pr for pr in prs if label_names(pr) & set(configured)]
+    occupied_labels = {label for pr in occupied_prs for label in label_names(pr) if label in configured}
+    pr_branches = {pr.get("headRefName") for pr in prs}
+    orphan_runs = [run for run in active if run.get("head_branch") not in pr_branches]
+    used = len(occupied_prs) + len(orphan_runs)
+    allowed_labels = configured[:maximum]
+    free_labels = [label for label in allowed_labels if label not in occupied_labels]
+    free = min(max(0, maximum - used), len(free_labels))
     return {"ci_mode": mode, "max_slots": maximum, "active_runs": len(active),
-            "reservations_not_yet_observed": len(reserved_only),
-            "used_slots": used, "free_slots": max(0, maximum - used),
+            "occupied_prs": len(occupied_prs), "orphan_active_runs": len(orphan_runs),
+            "used_slots": used, "free_slots": free, "free_slot_labels": free_labels[:free],
             "active_run_ids": [run.get("id") for run in active]}
 
 
-def reserve_slot(repo: str, pr_number: int, head_sha: str) -> None:
-    lock_path = STATE.with_suffix(".lock")
-    lock_path.parent.mkdir(parents=True, exist_ok=True)
-    with lock_path.open("a+", encoding="utf-8") as lock_file:
-        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
-        report = slot_report(repo)
-        if report["free_slots"] < 1:
-            raise OrchestratorError("no free T1 slot; leave the PR as draft")
-        state = read_state()
-        reservations = [r for r in state["reservations"] if r.get("pr") != pr_number]
-        reservations.append({"pr": pr_number, "head_sha": head_sha,
-                             "reserved_at": datetime.now(timezone.utc).isoformat()})
-        state["reservations"] = reservations
-        STATE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-        fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+def reserve_slot(repo: str, pr_number: int, head_sha: str) -> str:
+    report = slot_report(repo)
+    if report["free_slots"] < 1 or not report["free_slot_labels"]:
+        raise OrchestratorError("no free T1 slot; leave the PR as draft")
+    label = report["free_slot_labels"][0]
+    gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", label])
+    live = gh_json(["pr", "view", str(pr_number), "--repo", repo, "--json", "headRefOid,labels,isDraft"])
+    if live.get("headRefOid") != head_sha or live.get("isDraft") is not True:
+        raise OrchestratorError("PR changed while reserving a CI slot")
+    if label not in label_names(live):
+        raise OrchestratorError("GitHub did not persist the CI slot label")
+    return label
 
 
 def budget_snapshot(repo: str) -> dict[str, Any]:

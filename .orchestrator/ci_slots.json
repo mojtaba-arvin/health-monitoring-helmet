@@ -1,5 +1,8 @@
 {
   "schema_version": 1,
   "max_slots": 2,
-  "reservations": []
+  "slot_labels": [
+    "ci-slot-1",
+    "ci-slot-2"
+  ]
 }
