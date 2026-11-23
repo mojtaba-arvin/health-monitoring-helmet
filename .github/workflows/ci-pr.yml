@@ -3,7 +3,15 @@ name: ci-pr
 on:
   pull_request:
     types: [ready_for_review, synchronize, reopened]
-    paths-ignore: ['docs/**', '**/*.md', 'evidence/protocols/**']
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - '!evidence/protocols/**'
+      - 'proto/**'
+      - 'contracts/**'
+      - 'crates/**'
+      - 'firmware/**'
 
 # Per-PR concurrency cancels stale revisions on that branch. The orchestrator
 # admits no more than the configured global slot count; manual ready-for-review
