@@ -65,9 +65,10 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": "A",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "A"
     },
     {
       "id": "M0-MERGE",
@@ -88,9 +89,10 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": "B",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "B"
     },
     {
       "id": "M0-BUDGET",
@@ -112,9 +114,10 @@
       ],
       "evidence_required": false,
       "human_gate": true,
-      "research": "C",
+      "research": true,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "C"
     },
     {
       "id": "M0-CI",
@@ -138,9 +141,10 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": "D",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "D"
     },
     {
       "id": "M0-EVIDENCE",
@@ -160,9 +164,10 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "E",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "E"
     },
     {
       "id": "M0-ARCHIVE",
@@ -185,9 +190,10 @@
       ],
       "evidence_required": true,
       "human_gate": true,
-      "research": "F",
+      "research": true,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "F"
     },
     {
       "id": "M0-BOOTSTRAP",
@@ -202,9 +208,10 @@
       ],
       "evidence_required": false,
       "human_gate": true,
-      "research": "G",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "G"
     },
     {
       "id": "M0-ONBOARDING",
@@ -220,9 +227,10 @@
       ],
       "evidence_required": false,
       "human_gate": true,
-      "research": "H",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "H"
     },
     {
       "id": "M0-ENTRY",
@@ -243,9 +251,10 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": "I",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "I"
     },
     {
       "id": "M0-CLOSEOUT",
@@ -265,9 +274,10 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": "I",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "I"
     },
     {
       "id": "M1-ENTRY",
@@ -284,9 +294,10 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": "I",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "I"
     },
     {
       "id": "M1-DATASETS",
@@ -307,9 +318,10 @@
       ],
       "evidence_required": false,
       "human_gate": true,
-      "research": "A",
+      "research": true,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "A"
     },
     {
       "id": "M1-SENSOR",
@@ -328,9 +340,10 @@
       ],
       "evidence_required": false,
       "human_gate": true,
-      "research": "B",
+      "research": true,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "B"
     },
     {
       "id": "M1-CORE",
@@ -339,7 +352,8 @@
       "area": "core",
       "tier": "T1",
       "paths": [
-        "crates/helmet-core/"
+        "crates/helmet-core/src/lib.rs",
+        "crates/helmet-core/src/core/"
       ],
       "depends_on": [
         "M1-ENTRY"
@@ -350,7 +364,57 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "C",
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "C"
+    },
+    {
+      "id": "M1-ALERT-THRESHOLDS",
+      "title": "Research alert thresholds, debounce, hysteresis, latching, and fault precedence",
+      "milestone": "M1",
+      "area": "core",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0012-alert-thresholds-proposal.md"
+      ],
+      "depends_on": [
+        "M1-ENTRY"
+      ],
+      "acceptance": [
+        "alert_threshold_sources_and_rationale",
+        "proposal_marked_AWAITING_HUMAN",
+        "owner_approval_recorded_before_normative_use"
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": true,
+      "parallel_group": "J",
+      "issue": null,
+      "status": "planned"
+    },
+    {
+      "id": "M1-ALERT-FSM",
+      "title": "Implement the approved alert state machine and exhaustive transition tests",
+      "milestone": "M1",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-core/src/alert/"
+      ],
+      "depends_on": [
+        "M1-CORE",
+        "M1-ALERT-THRESHOLDS"
+      ],
+      "acceptance": [
+        "alert_transition_table_tests",
+        "fault_precedence_tests",
+        "hysteresis_property_tests"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "K",
       "issue": null,
       "status": "planned"
     },
@@ -374,9 +438,10 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": "D",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "D"
     },
     {
       "id": "M1-SIM",
@@ -396,9 +461,10 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "E",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "E"
     },
     {
       "id": "M1-PY",
@@ -417,9 +483,10 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": "F",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "F"
     },
     {
       "id": "M1-PROTOCOL",
@@ -440,9 +507,10 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "G",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "G"
     },
     {
       "id": "M1-EVAL",
@@ -464,9 +532,10 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "H",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "H"
     },
     {
       "id": "M1-GATE",
@@ -480,16 +549,18 @@
         "M1-HAL",
         "M1-SIM",
         "M1-PY",
-        "M1-EVAL"
+        "M1-EVAL",
+        "M1-ALERT-FSM"
       ],
       "acceptance": [
         "m1_acceptance_reconciliation"
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "I",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "I"
     },
     {
       "id": "M2-ENTRY",
@@ -506,9 +577,10 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": "I",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "I"
     },
     {
       "id": "M2-MCU",
@@ -528,9 +600,10 @@
       ],
       "evidence_required": false,
       "human_gate": true,
-      "research": "A",
+      "research": true,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "A"
     },
     {
       "id": "M2-PROTO-DECISION",
@@ -550,9 +623,10 @@
       ],
       "evidence_required": false,
       "human_gate": true,
-      "research": "B",
+      "research": true,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "B"
     },
     {
       "id": "M2-PROTO",
@@ -568,10 +642,12 @@
         "M2-PROTO-DECISION"
       ],
       "acceptance": true,
-      "evidence_required": false,
-      "human_gate": "C",
+      "evidence_required": true,
+      "human_gate": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "research": false,
+      "parallel_group": "C"
     },
     {
       "id": "M2-FIRMWARE",
@@ -592,9 +668,10 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "D",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "D"
     },
     {
       "id": "M2-GATE",
@@ -612,9 +689,10 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "I",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "I"
     },
     {
       "id": "M3-ENTRY",
@@ -631,9 +709,10 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": "I",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "I"
     },
     {
       "id": "M3-PRIVACY",
@@ -652,9 +731,10 @@
       ],
       "evidence_required": false,
       "human_gate": true,
-      "research": "A",
+      "research": true,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "A"
     },
     {
       "id": "M3-GATEWAY",
@@ -675,9 +755,10 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "B",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "B"
     },
     {
       "id": "M3-DASHBOARD",
@@ -697,9 +778,10 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": "C",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "C"
     },
     {
       "id": "M3-E2E",
@@ -719,9 +801,10 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "D",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "D"
     },
     {
       "id": "M3-GATE",
@@ -740,9 +823,10 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "I",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "I"
     },
     {
       "id": "M4-ENTRY",
@@ -759,9 +843,10 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": "I",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "I"
     },
     {
       "id": "M4-HARDWARE",
@@ -781,9 +866,10 @@
       ],
       "evidence_required": false,
       "human_gate": true,
-      "research": "A",
+      "research": true,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "A"
     },
     {
       "id": "M4-HIL",
@@ -805,9 +891,10 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "B",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "B"
     },
     {
       "id": "M4-GATE",
@@ -824,9 +911,10 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "I",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "I"
     },
     {
       "id": "M5-ENTRY",
@@ -843,9 +931,10 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": "I",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "I"
     },
     {
       "id": "M5-ETHICS",
@@ -864,9 +953,10 @@
       ],
       "evidence_required": false,
       "human_gate": true,
-      "research": "A",
+      "research": true,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "A"
     },
     {
       "id": "M5-PREREG",
@@ -887,9 +977,10 @@
       ],
       "evidence_required": false,
       "human_gate": true,
-      "research": "B",
+      "research": true,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "B"
     },
     {
       "id": "M5-EXPERIMENT",
@@ -906,10 +997,12 @@
         "M0-ARCHIVE"
       ],
       "acceptance": true,
-      "evidence_required": false,
-      "human_gate": "C",
+      "evidence_required": true,
+      "human_gate": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "research": false,
+      "parallel_group": "C"
     },
     {
       "id": "M5-PAPER",
@@ -927,9 +1020,11 @@
       ],
       "acceptance": true,
       "evidence_required": true,
-      "human_gate": "D",
+      "human_gate": true,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "research": false,
+      "parallel_group": "D"
     },
     {
       "id": "M5-GATE",
@@ -946,9 +1041,10 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": "I",
+      "research": false,
       "issue": null,
-      "status": "planned"
+      "status": "planned",
+      "parallel_group": "I"
     }
   ]
 }
