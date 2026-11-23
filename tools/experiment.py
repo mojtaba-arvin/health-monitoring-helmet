@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run only preregistered experiments with a signed protocol tag and clean source tree."""
 from __future__ import annotations
-import argparse, json, re, subprocess, sys
+import argparse, json, os, re, subprocess, sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -20,6 +20,16 @@ def protocol_tag(experiment_id):
         raise ExperimentError("invalid experiment ID")
     return f"protocol/{experiment_id}-v1"
 
+def verify_timestamp(experiment_id):
+    proof=ROOT/"evidence"/"protocols"/f"{experiment_id}.ots"
+    if not proof.is_file():
+        raise ExperimentError(f"OpenTimestamps proof is missing: {proof.relative_to(ROOT)}")
+    verified=run(["ots","verify",str(proof)],check=False)
+    if verified.returncode:
+        raise ExperimentError(f"OpenTimestamps proof verification failed: {proof.relative_to(ROOT)}")
+    return proof
+
+
 def verify_protocol(experiment_id):
     protocol=ROOT/"evidence"/"protocols"/f"{experiment_id}.md"
     if not protocol.is_file():
@@ -29,6 +39,7 @@ def verify_protocol(experiment_id):
     verified=run(["git","tag","-v",tag],check=False)
     if verified.returncode:
         raise ExperimentError(f"protocol tag is missing or unsigned: {tag}")
+    verify_timestamp(experiment_id)
     return tag
 
 def main():
@@ -36,6 +47,8 @@ def main():
     parser.add_argument("experiment_id")
     args=parser.parse_args()
     try:
+        if os.environ.get("HELMET_EVIDENCE_WORKFLOW") != "1":
+            raise ExperimentError("T4 experiments may run only through the evidence workflow")
         tag=verify_protocol(args.experiment_id)
         status=run(["git","status","--porcelain"]).stdout
         if status.strip():
