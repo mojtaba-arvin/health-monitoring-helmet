@@ -3,7 +3,7 @@ description: Propose a bounded repository or product engineering task.
 title: "chore: "
 labels:
   - area:docs
-  - tier:M0
+  - tier:T1
 body:
   - type: textarea
     id: goal
