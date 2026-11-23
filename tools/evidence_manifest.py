@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import re
 import sys
 from pathlib import Path, PurePosixPath
@@ -23,14 +22,19 @@ class ManifestError(ValueError):
 
 
 def validate_manifest(data: object, root: Path | None = None) -> None:
-    if not isinstance(data, dict) or data.get("schema_version") != 1:
+    if not isinstance(data, dict) or type(data.get("schema_version")) is not int or data.get("schema_version") != 1:
         raise ManifestError("schema_version must be 1")
+    if set(data) != {"schema_version", "run", "artifacts"}:
+        raise ManifestError("manifest contains unknown or missing top-level fields")
     run = data.get("run")
     if not isinstance(run, dict):
         raise ManifestError("run must be an object")
-    for key in ("repository", "workflow", "run_id", "started_at", "conclusion"):
-        if key not in run or run[key] in ("", None):
-            raise ManifestError(f"run.{key} is required")
+    allowed_run_fields = {"repository", "workflow", "run_id", "commit_sha", "started_at", "completed_at", "conclusion"}
+    if set(run) - allowed_run_fields:
+        raise ManifestError("run contains unknown fields")
+    for key in ("repository", "workflow", "started_at", "conclusion"):
+        if not isinstance(run.get(key), str) or not run[key].strip():
+            raise ManifestError(f"run.{key} must be a non-empty string")
     if type(run["run_id"]) is not int or run["run_id"] < 1:
         raise ManifestError("run.run_id must be a positive integer")
     if not isinstance(run.get("commit_sha"), str) or not COMMIT.fullmatch(run["commit_sha"]):
@@ -45,6 +49,8 @@ def validate_manifest(data: object, root: Path | None = None) -> None:
         prefix = f"artifacts[{index}]"
         if not isinstance(artifact, dict):
             raise ManifestError(f"{prefix} must be an object")
+        if set(artifact) != {"path", "classification", "sha256", "bytes"}:
+            raise ManifestError(f"{prefix} contains unknown or missing fields")
         path = artifact.get("path")
         if not isinstance(path, str) or not path:
             raise ManifestError(f"{prefix}.path is required")
