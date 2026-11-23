@@ -31,3 +31,6 @@ bootstrap repo="mojtaba-arvin/health-monitoring-helmet":
     python3 tools/bootstrap_repo.py --repo "{{repo}}"
 bootstrap-apply repo="mojtaba-arvin/health-monitoring-helmet":
     python3 tools/bootstrap_repo.py --repo "{{repo}}" --apply
+
+plan:
+    python3 tools/seed-plan.py

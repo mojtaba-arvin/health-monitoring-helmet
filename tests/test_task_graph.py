@@ -1,6 +1,6 @@
 import unittest
 
-from tools.task_graph import GraphError, validate_graph
+from tools.task_graph import GraphError, validate_graph, validate_plan
 
 
 def task(task_id, **kwargs):
@@ -9,6 +9,37 @@ def task(task_id, **kwargs):
 
 
 class TaskGraphTests(unittest.TestCase):
+    def test_accepts_complete_plan_with_disjoint_paths(self):
+        plan = {
+            "schema_version": 1,
+            "epics": [{"id": "M0"}],
+            "tasks": [
+                {"id": "M0-PLAN", "title": "Plan", "milestone": "M0", "area": "tools",
+                 "tier": "T1", "paths": ["docs/plan/"], "depends_on": [],
+                 "acceptance": ["plan_valid"], "evidence_required": False,
+                 "human_gate": False, "research": False, "parallel_group": "A"},
+                {"id": "M0-CI", "title": "CI", "milestone": "M0", "area": "tools",
+                 "tier": "T1", "paths": ["tools/ci.py"], "depends_on": ["M0-PLAN"],
+                 "acceptance": ["ci_valid"], "evidence_required": False,
+                 "human_gate": False, "research": False, "parallel_group": "B"},
+            ],
+        }
+        self.assertEqual(validate_plan(plan), ["M0-PLAN", "M0-CI"])
+
+    def test_plan_rejects_overlapping_paths(self):
+        plan = {"schema_version": 1, "epics": [{"id": "M0"}], "tasks": [
+            {"id": "M0-PLAN", "title": "Plan", "milestone": "M0", "area": "tools",
+             "tier": "T1", "paths": ["docs/"], "depends_on": [],
+             "acceptance": ["a"], "evidence_required": False, "human_gate": False,
+             "research": False, "parallel_group": "A"},
+            {"id": "M0-CI", "title": "CI", "milestone": "M0", "area": "tools",
+             "tier": "T1", "paths": ["docs/plan/"], "depends_on": [],
+             "acceptance": ["b"], "evidence_required": False, "human_gate": False,
+             "research": False, "parallel_group": "B"},
+        ]}
+        with self.assertRaisesRegex(GraphError, "overlaps"):
+            validate_plan(plan)
+
     def test_accepts_independent_tasks_and_dag(self):
         graph = {"schema_version": 1, "tasks": [
             task("A1", owns_paths=["docs/a.md"]),
