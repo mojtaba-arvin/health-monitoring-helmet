@@ -79,10 +79,10 @@ def gh(args: list[str]) -> str:
     return result.stdout.strip()
 
 
-def list_names(repository: str, resource: str, field: str) -> set[str]:
+def list_names(repository: str, resource: str, field: str, query: str = "per_page=100") -> set[str]:
     response = gh([
         "api", "--paginate",
-        f"repos/{repository}/{resource}?per_page=100",
+        f"repos/{repository}/{resource}?{query}",
         "--jq", f".[].{field}",
     ])
     return {line for line in response.splitlines() if line}
@@ -148,7 +148,7 @@ def run(repository: str, apply: bool) -> int:
         gh(["auth", "status"])
 
     existing_labels = list_names(repository, "labels", "name")
-    existing_milestones = list_names(repository, "milestones?state=all", "title")
+    existing_milestones = list_names(repository, "milestones", "title", "state=all&per_page=100")
     current_settings_raw = gh(["api", f"repos/{repository}"])
     current_settings = json.loads(current_settings_raw)
     if not isinstance(current_settings, dict):
