@@ -103,7 +103,7 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
             current_body = gh_json(["issue", "view", str(number), "--repo", repo, "--json", "body"]).get("body") or ""
             marker = f"<!-- helmet-plan:epic:{item['id']} -->"
             if marker not in current_body:
-                current_body = current_body.rstrip() + "\\n\\n" + marker + "\\n"
+                current_body = current_body.rstrip() + "\n\n" + marker + "\n"
             gh(["issue", "edit", str(number), "--repo", repo, "--body", current_body,
                 "--milestone", milestone, "--add-label", ",".join(labels)])
         else:

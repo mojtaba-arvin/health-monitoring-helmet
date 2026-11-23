@@ -1,5 +1,13 @@
+import importlib.util
 import unittest
-from tools.seed_plan import MARKER, body_for
+from pathlib import Path
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "tools" / "seed-plan.py"
+SPEC = importlib.util.spec_from_file_location("seed_plan", MODULE_PATH)
+SEED_PLAN = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(SEED_PLAN)
+MARKER = SEED_PLAN.MARKER
+body_for = SEED_PLAN.body_for
 
 class SeedPlanTests(unittest.TestCase):
     def test_marker_is_stable(self):
