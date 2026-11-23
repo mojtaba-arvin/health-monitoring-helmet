@@ -1,0 +1,98 @@
+# Proposed requirements; numeric targets require human approval.
+# Status values: implemented, planned, proposed, blocked.
+requirements:
+  - id: SYS-01
+    status: implemented
+    text: Sample timestamps are strictly monotonic at the core boundary.
+    verification: Rust unit test in crates/helmet-core/src/lib.rs
+    hazards: [HAZ-08]
+  - id: SYS-02
+    status: implemented
+    text: Sensor unavailability is represented as an explicit fault, never a healthy value.
+    verification: Rust unit test in crates/helmet-hal/src/lib.rs
+    hazards: [HAZ-01]
+  - id: FR-01
+    status: planned
+    text: Estimate heart rate from PPG with motion-artifact handling.
+    verification: Public-dataset implementation verification, then approved real-data validation.
+    hazards: [HAZ-02]
+  - id: FR-02
+    status: planned
+    text: Estimate SpO2 with signal-quality gating and invalid-estimate rejection.
+    verification: Dataset evaluation, then comparison with an approved reference pulse oximeter.
+    hazards: [HAZ-01, HAZ-02]
+  - id: FR-03
+    status: planned
+    text: Detect impact, fall, and stillness with configurable approved thresholds.
+    verification: Property tests and appropriately licensed fall datasets.
+    hazards: [HAZ-03]
+  - id: FR-04
+    status: planned
+    text: Derive body status and angle from IMU data.
+    verification: Unit tests against mathematical reference vectors.
+    hazards: [HAZ-04]
+  - id: FR-05
+    status: planned
+    text: Produce a risk score and three-level alert state machine with hysteresis and explicit FAULT.
+    verification: Model-based tests against a reviewed transition table.
+    hazards: [HAZ-05, HAZ-09]
+  - id: FR-06
+    status: planned
+    text: Local alert remains operational when the communication link is unavailable.
+    verification: Renode system test with channel cut; later HIL.
+    hazards: [HAZ-06, HAZ-07]
+  - id: FR-07
+    status: planned
+    text: Telemetry is channel-independent, versioned, integrity-checked, and tolerates packet loss.
+    verification: Golden vectors, fuzzing, and channel simulation.
+    hazards: [HAZ-08]
+  - id: FR-08
+    status: planned
+    text: Gateway stores, replays, and exposes sessions to the dashboard.
+    verification: End-to-end replay with deterministic alerts.
+    hazards: [HAZ-06, HAZ-10]
+  - id: FR-09
+    status: planned
+    text: Sensor failure becomes an explicit alertable state.
+    verification: Simulator fault injection.
+    hazards: [HAZ-01, HAZ-02]
+  - id: NFR-01
+    status: proposed
+    text: Proposed local impact-to-alert latency <= 200 ms and gateway latency <= 2 s; not approved.
+    verification: Simulated clock in Renode, then hardware measurement.
+    hazards: [HAZ-03, HAZ-06]
+  - id: NFR-02
+    status: planned
+    text: Core sample path has no heap allocation, unsafe code, or panic.
+    verification: Crate attributes, static checks, and review.
+    hazards: [HAZ-05, HAZ-07]
+  - id: NFR-03
+    status: proposed
+    text: Proposed core memory ceiling 128 KiB flash and 32 KiB RAM; not approved.
+    verification: Target ELF and linker map.
+    hazards: [HAZ-07]
+  - id: NFR-04
+    status: proposed
+    text: Proposed worst-case processing time below 50 percent of sampling deadline; not approved.
+    verification: Renode cycle count, then hardware.
+    hazards: [HAZ-07]
+  - id: NFR-05
+    status: proposed
+    text: Full-shift battery life with safety margin; shift duration and capacity assumptions require approval.
+    verification: Duty-cycle model, then physical measurement.
+    hazards: [HAZ-07]
+  - id: NFR-06
+    status: planned
+    text: Gateway operates offline and recovers durable records after process termination.
+    verification: SQLite WAL power/process interruption tests.
+    hazards: [HAZ-10]
+  - id: NFR-07
+    status: planned
+    text: Every telemetry frame has sequence and integrity fields; packet loss is measured.
+    verification: Channel simulator and decoder tests.
+    hazards: [HAZ-08]
+  - id: NFR-08
+    status: planned
+    text: Every scientific claim is reproducible from a run manifest.
+    verification: Evidence claims check and independent rerun.
+    hazards: [HAZ-11]
