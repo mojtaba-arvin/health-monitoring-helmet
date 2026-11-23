@@ -1,69 +1,57 @@
-# ADR 0013: GitHub Actions billing usage source
+# ADR 0013: GitHub Actions budget measurement and plan constraints
 
-- Status: Proposed; account-level verification pending
+- Status: Proposed; account-specific billing verification pending
 - Date: 2026-11-23
 - Decision owner: Repository owner
-- Scope: M0 CI budget measurement
+- Scope: M0 CI budget measurement, admission, and merge strategy
 
 ## Context
 
-The canonical specification §21.1 records an earlier expectation that the personal-account billing usage endpoint requires a classic personal access token. Current official GitHub REST documentation describes the user billing usage report as available to fine-grained personal access tokens with the user Plan permission (read), subject to the account being on the enhanced billing platform.
+The master orchestration request refers to a 2,000-minute monthly GitHub Free budget. Current official GitHub documentation does not describe the Free allowance as a fixed number of minutes. It lists 500 MB of shared Actions artifact/Packages storage and $12 USD of included compute usage per month for GitHub Free personal accounts and GitHub Free organizations. GitHub Pro lists 1 GB and $18 USD; GitHub Team lists 2 GB and $18 USD; Enterprise Cloud lists 50 GB and $300 USD. GitHub explicitly states that included compute is a monetary amount, not a fixed number of minutes. Eligible private/internal standard-runner usage draws against that amount; self-hosted runner usage is free.
 
-The documented endpoint is GET /users/{username}/settings/billing/usage with year/month query parameters. Its response contains usageItems with product, unitType, and quantity fields. Actions minutes are selected by product=Actions and unitType=minutes.
+Therefore, 2,000 minutes MUST NOT be represented as a verified GitHub Free entitlement. It may only be used as an owner-configured internal minute cap, independent of the account's included compute allowance.
 
-Documentation is not proof that this account has the required billing platform, token permission, or endpoint access.
+The user billing usage endpoint is documented at GET /users/{username}/settings/billing/usage. The user endpoint requires a fine-grained token with Plan (read) permission. The organization usage endpoint requires Administration (read) and is available only to organizations on the enhanced billing platform. Usage items can include quantity, unitType, pricePerUnit, grossAmount, discountAmount, netAmount, and repositoryName. The actual account's eligibility and response remain unverified until a billing-authorized call succeeds.
+
+The included compute allowance is shared across eligible compute products, so an Actions-only usage report must not be presented as the complete account compute balance. This implementation uses an explicitly configured repository budget scope unless the owner deliberately selects account scope.
 
 ## Decision
 
-The budget tool attempts the official user billing usage endpoint first. It requires an explicitly configured monthly allowance and fails closed if either usage or allowance is unavailable.
-
-If the endpoint is unavailable, the tool estimates rounded per-job Linux duration from this repository's Actions runs. This fallback is repository-scoped, not account-wide, and MUST NOT authorize account-wide spend unless an owner-approved repository budget scope is explicitly configured.
-
-No 2,000-minute allowance, artifact quota, cache quota, runner multiplier, or Codespaces entitlement is assumed here.
+1. The budget guard measures both Actions minutes and USD cost when the billing endpoint supplies both. It uses gross cost conservatively for the budget ratio.
+2. The primary budget is an owner-configured monthly USD cap. An optional owner-configured minute cap is an additional internal policy, not a GitHub plan entitlement.
+3. When both caps are configured, CI_MODE is selected using the larger of the two utilization ratios. The thresholds remain normal <= 60%, lean > 60% and <= 85%, and frozen > 85%.
+4. If the billing endpoint is unavailable, the fallback sums every billable job duration across every run attempt. It may estimate USD only with an explicitly configured runner price per minute. It never assumes a price or a 2,000-minute allowance.
+5. A repository-scoped fallback cannot authorize an account-wide budget. Missing scope, caps, pricing needed for the selected cap, unknown runner types, or incomplete usage data fail closed to CI_MODE=unverified.
+6. The current workflow uploads no Actions artifacts. Evidence outputs belong in Releases/private evidence storage, not temporary workflow artifacts.
+7. Merge queue is not used. GitHub documents merge queues for public repositories owned by organizations or private repositories owned by organizations using GitHub Enterprise Cloud. This repository is private and personally owned. A live rulesets API request also returned 403 with an explicit Pro-or-public entitlement message.
 
 ## Verification status
 
-- Official endpoint and token permission model: DOCUMENTED from GitHub REST documentation.
-- Current account enhanced-billing eligibility: UNVERIFIED.
-- Actual endpoint response for this account: UNVERIFIED; no billing credential is available to this agent session.
-- Monthly Actions allowance and current account usage: UNVERIFIED.
-- Repository fallback: implemented as a conservative estimate; not yet executed in an authenticated CLI session.
-
-## Sources
-
-- https://docs.github.com/en/rest/billing/usage — accessed 2026-11-23.
-- https://docs.github.com/en/actions/how-tos/monitor-workflows/view-job-execution-time — accessed 2026-11-23.
-- https://docs.github.com/en/rest/actions/workflow-runs — accessed 2026-11-23; workflow-run usage endpoint is documented as closing down, so it is not selected as the fallback.
-
-## Plan and feature-limit re-verification
-
-The repository metadata endpoint confirmed that this repository is private. A live request to `GET /repos/mojtaba-arvin/health-monitoring-helmet/rulesets` returned HTTP 403 with GitHub's message: "Upgrade to GitHub Pro or make this repository public to enable this feature." This is direct evidence that repository rulesets are unavailable under the repository's current entitlement. It does not, by itself, identify every account billing detail.
-
-A live request to `GET /repos/mojtaba-arvin/health-monitoring-helmet/branches/main/protection` returned HTTP 403, "Resource not accessible by integration." Branch-protection state is therefore UNVERIFIED; this response is an integration-permission limitation, not proof that no protection exists.
-
-The current GitHub Actions limits page lists GitHub Free with 500 MB artifact storage, $12 USD included compute usage per month, and 10 GB cache storage per repository. A separate GitHub Actions billing page still lists 2,000 included minutes per month for GitHub Free. These published pages are inconsistent about the included compute allowance. Do not hardcode 2,000 minutes or translate $12 into minutes without account-specific billing evidence and runner pricing.
-
-GitHub's merge-queue documentation limits merge queues to public repositories owned by organizations or private repositories owned by organizations using GitHub Enterprise Cloud. This private personal repository does not meet either documented eligibility condition; merge queue is not an available merge control for this repository under the documented eligibility rules.
-
-## Live verification record
-
-- Repository visibility: PRIVATE, verified from `GET /repos/mojtaba-arvin/health-monitoring-helmet`.
+- Free/Pro/Team/Enterprise included compute and artifact storage values: DOCUMENTED in current official GitHub plan and Actions billing documentation.
+- Fixed 2,000-minute GitHub Free entitlement: NOT SUPPORTED by current official documentation; do not assume it.
+- Actual account plan and billing-cycle allowance: UNVERIFIED.
+- User billing endpoint permission and response for this account: DOCUMENTED API contract; actual account call UNVERIFIED because this session has no billing-authorized credential.
+- Actions usage report fields and repository attribution: DOCUMENTED.
+- Repository visibility: PRIVATE, verified from the live repository API.
 - Rulesets: unavailable; live API returned 403 with an explicit Pro-or-public entitlement message.
 - Branch protection: UNVERIFIED; live API returned 403 because the connected integration lacks access.
 - Merge queue: not eligible under the documented private-repository ownership/plan requirements.
-- Current account plan, billing-cycle allowance, actual account-wide Actions usage, and billing endpoint response: UNVERIFIED. This session has no billing credential with the required user Plan (read) permission, and the connected GitHub integration does not expose the sensitive user billing endpoint.
-- Artifact and cache allowances: documented plan-level values above; the actual account entitlement and current storage usage remain UNVERIFIED.
+- Repository-scoped fallback: implemented to sum all attempts; not yet executed in an authenticated CLI session.
 
-## Additional sources
+## Sources
 
 - https://docs.github.com/en/actions/reference/limits — accessed 2026-11-23.
 - https://docs.github.com/en/billing/concepts/product-billing/github-actions — accessed 2026-11-23.
+- https://docs.github.com/en/rest/billing/usage — accessed 2026-11-23.
+- https://docs.github.com/en/get-started/learning-about-github/githubs-plans — accessed 2026-11-23.
+- https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-a-pull-request-with-a-merge-queue — accessed 2026-11-23.
 - https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets — accessed 2026-11-23.
-- https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue — accessed 2026-11-23.
 - https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule — accessed 2026-11-23.
 
 ## Consequences
 
-- The owner must configure the monthly allowance from verified account entitlement before T1–T4 admission can be authorized.
-- A missing or stale CI_MODE is treated as unverified and blocks hosted test admission.
-- The earlier classic-token-only expectation is superseded for implementation by current official endpoint documentation, pending the real account call.
+- The owner must set ACTIONS_BUDGET_SCOPE and at least one explicit monthly budget cap before hosted CI admission can be authorized.
+- ACTIONS_MONTHLY_BUDGET_MINUTES, if set, is an internal repository policy cap only. It is not a GitHub Free plan allowance.
+- ACTIONS_MONTHLY_BUDGET_USD is the preferred cap. ACTIONS_LINUX_PRICE_PER_MINUTE_USD is required only when the billing API is unavailable and a USD estimate is needed.
+- A missing, stale, or unverified CI_MODE blocks hosted test admission.
+- The old 2,000-minute assumption is superseded by current official billing documentation; this is a documented specification deviation, not an implementation shortcut.
