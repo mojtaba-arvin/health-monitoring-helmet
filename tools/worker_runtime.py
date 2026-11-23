@@ -183,6 +183,8 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 "--description", "T0 passed in the isolated worker sandbox", "--force"])
             gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "t0-passed"])
             gh(["pr", "comment", str(pr_number), "--repo", repo, "--body", t0_evidence_comment(result)])
+            if "evidence-required" in label_names(issue_item):
+                gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "evidence-required"])
             if ci_allow:
                 gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "ci-allow"])
                 report = slot_report(repo)
