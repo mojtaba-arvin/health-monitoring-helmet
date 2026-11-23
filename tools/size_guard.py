@@ -1,32 +1,47 @@
 #!/usr/bin/env python3
-"""Reject oversized tracked blobs and raw recording/data files."""
+"""Reject oversized committed blobs and raw recording/data files."""
 from __future__ import annotations
-import os
+
 import subprocess
 import sys
 
 MAX_BLOB_BYTES = 200 * 1024
-FORBIDDEN_SUFFIXES = {".parquet", ".npz", ".npy", ".pcap"}
+FORBIDDEN_SUFFIXES = {
+    ".parquet", ".csv", ".npz", ".npy", ".pcap", ".log", ".jsonl",
+    ".wav", ".flac", ".mp4", ".bin",
+}
+
 
 def main() -> int:
-    result = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True)
-    paths = [p.decode("utf-8", errors="surrogateescape") for p in result.stdout.split(b"\0") if p]
+    listing = subprocess.run(
+        ["git", "ls-files", "-s", "-z"], check=True, capture_output=True
+    ).stdout
     violations: list[str] = []
-    for path in paths:
+    entries = [entry for entry in listing.split(b"\0") if entry]
+    for entry in entries:
+        metadata, raw_path = entry.split(b"\t", maxsplit=1)
+        mode, blob_sha, stage = metadata.split()
+        path = raw_path.decode("utf-8", errors="surrogateescape")
+        if stage != b"0":
+            violations.append(f"{path}: unresolved index stage")
+            continue
         if any(path.lower().endswith(suffix) for suffix in FORBIDDEN_SUFFIXES):
-            violations.append(f"{path}: raw data/recording files are forbidden")
+            violations.append(f"{path}: raw data/recording extension is forbidden")
             continue
-        try:
-            size = os.path.getsize(path)
-        except OSError:
+        if mode == b"120000":
             continue
+        size = int(subprocess.run(
+            ["git", "cat-file", "-s", blob_sha.decode()],
+            check=True, capture_output=True, text=True,
+        ).stdout.strip())
         if size > MAX_BLOB_BYTES:
-            violations.append(f"{path}: {size} bytes exceeds {MAX_BLOB_BYTES}")
+            violations.append(f"{path}: committed blob is {size} bytes; limit is {MAX_BLOB_BYTES}")
     if violations:
         print("\n".join(violations), file=sys.stderr)
         return 1
-    print(f"size-guard: {len(paths)} tracked paths checked")
+    print(f"size-guard: {len(entries)} index entries checked against committed blob sizes")
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
