@@ -15,5 +15,5 @@ Large outputs are intended for a separately controlled private evidence reposito
 - Run `python3 tools/evidence validate` for repository-wide validation. Experiment PRs must add a manifest and run `python3 tools/evidence validate --require-manifest`.
 - Result tables are generated from indexed manifests; do not enter result values by hand. Every table must carry its evidence label.
 
-The current manifest validator enforces the v1 structural, path, size, and digest checks. The complete experiment-provenance schema and the dedicated T4 evidence workflow remain M0 implementation work; T4 is not enabled until those gates are complete.
+Manifest schema v1 is retained for sanitized CI evidence. Experiment PRs require schema v2, which records protocol and OpenTimestamps hashes, configuration and lockfile hashes, seeds, tool versions, dataset licence and digest, pinned runner image and hardware, runtime, metrics, confidence intervals, and validation level. The validator verifies source-file hashes when those files are present in the checkout. Physiological-validation manifests additionally require human approval, ethics approval, and a reference instrument. The dedicated T4 workflow and private archive integration remain M0 implementation work; T4 stays disabled until those gates are complete.
 
