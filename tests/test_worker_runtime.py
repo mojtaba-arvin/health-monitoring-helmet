@@ -21,7 +21,7 @@ class WorkerRuntimeTests(unittest.TestCase):
         self.assertIsNotNone(validate_worker_report(report, "agent/10-m0-core"))
 
     def test_budget_gate_fails_closed_on_unverified_usage(self):
-        with patch("tools.worker_runtime.command", return_value='{"allowed": false, "decision": "unverified"}'):
+        with patch("tools.worker_runtime.Path.exists", return_value=True), patch("tools.worker_runtime.command", return_value='{"allowed": false, "decision": "unverified"}'):
             self.assertEqual(budget_allowed("owner/repo", "T1"), (False, "unverified"))
 
     def test_t4_requires_dedicated_evidence_workflow(self):
