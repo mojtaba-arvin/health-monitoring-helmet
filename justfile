@@ -17,8 +17,11 @@ sim:
     python3 -m unittest discover -s tests -v
 gate:
     @echo "Advisory only until branch protection and independent review are configured."
-budget:
-    @echo "Billing usage API is not configured; do not assume budget availability."
+budget tier="T1":
+    python3 tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier "{{tier}}" --set-mode
+
+budget-manual tier="T2":
+    python3 tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier "{{tier}}" --manual --set-mode
 exp id:
     @echo "No experiments registered: {{id}}" >&2
     exit 2
@@ -34,3 +37,18 @@ bootstrap-apply repo="mojtaba-arvin/health-monitoring-helmet":
 
 plan:
     python3 tools/seed-plan.py
+
+next:
+    python3 tools/orchestrate.py next --json
+
+slots:
+    python3 tools/orchestrate.py slots
+
+status:
+    python3 tools/orchestrate.py status
+
+sweep:
+    python3 tools/orchestrate.py sweep
+
+work:
+    python3 tools/orchestrate.py work --loop

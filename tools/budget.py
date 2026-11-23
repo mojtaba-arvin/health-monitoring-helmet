@@ -29,7 +29,8 @@ def mode_for(used,allowance):
 def month_window(now):
     start=now.replace(day=1,hour=0,minute=0,second=0,microsecond=0)
     end=start.replace(year=start.year+(start.month==12),month=1 if start.month==12 else start.month+1)
-    return start.date().isoformat(),end.date().isoformat()
+    last_day=end - __import__("datetime").timedelta(days=1)
+    return start.date().isoformat(),last_day.date().isoformat()
 
 def fallback_repository_minutes(repo,now):
     start,end=month_window(now)

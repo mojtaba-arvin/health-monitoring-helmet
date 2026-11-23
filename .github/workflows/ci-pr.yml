@@ -5,9 +5,9 @@ on:
     types: [ready_for_review, synchronize, reopened]
     paths-ignore: ['docs/**', '**/*.md', 'evidence/protocols/**']
 
-# One repository-wide T1 slot: different PRs must not fan out into parallel
-# billable runners. GitHub retains one pending run per group; a newer pending
-# run replaces the older pending run. The active run is never cancelled.
+# Per-PR concurrency cancels stale revisions on that branch. The orchestrator
+# admits no more than the configured global slot count; manual ready-for-review
+# transitions remain an owner-controlled bypass and are detected in status.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true

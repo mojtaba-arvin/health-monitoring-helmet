@@ -342,6 +342,79 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
     return results
 
 
+def append_sweep_status(repo: str, merged: int) -> None:
+    path = ROOT / "docs/STATUS.md"
+    if not path.exists():
+        return
+    budget = budget_snapshot(repo)
+    mode = ci_mode(repo)
+    minutes = budget.get("minutes_used", "UNVERIFIED")
+    line = (f"- {datetime.now(timezone.utc).isoformat()}: orchestrator sweep merged={merged}; "
+            f"CI_MODE={mode}; Actions minutes used={minutes}.\n")
+    content = path.read_text(encoding="utf-8")
+    heading = "## Orchestration activity"
+    if heading not in content:
+        content = content.rstrip() + "\n\n" + heading + "\n\n"
+    path.write_text(content.rstrip() + "\n" + line, encoding="utf-8")
+
+
+def all_tasks_closed(plan: dict[str, Any], issues: list[dict[str, Any]]) -> bool:
+    indexed = marker_index(issues)
+    return all(
+        indexed.get(("task", task["id"]), {}).get("state", "").lower() == "closed"
+        for task in plan["tasks"]
+    )
+
+
+def human_blockers(plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[str]:
+    indexed = marker_index(issues)
+    blockers = []
+    for task in plan["tasks"]:
+        issue = indexed.get(("task", task["id"]))
+        if issue and issue.get("state", "").lower() == "open":
+            if task["human_gate"] or "blocked-human" in label_names(issue):
+                blockers.append(task["id"])
+    return blockers
+
+
+def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
+    worker_command()
+    history: list[dict[str, Any]] = []
+    while True:
+        plan = load_plan()
+        issues, prs = issue_snapshot(repo), pr_snapshot(repo)
+        ready, running = ready_tasks(plan, issues, prs)
+        if ready:
+            batch = do_work(repo, max_parallel)
+            history.extend(batch)
+            do_sweep(repo)
+            continue
+        pending = [pr for pr in prs if not pr.get("isDraft")]
+        if pending:
+            merged = do_sweep(repo)
+            append_sweep_status(repo, merged)
+            if merged:
+                continue
+            import time
+            time.sleep(30)
+            continue
+        if all_tasks_closed(plan, issues):
+            append_sweep_status(repo, 0)
+            return history
+        blockers = human_blockers(plan, issues)
+        if blockers and not running:
+            status_path = ROOT / "docs/STATUS.md"
+            if status_path.exists():
+                content = status_path.read_text(encoding="utf-8")
+                marker = "STATE: AWAITING-HUMAN"
+                if marker not in content:
+                    status_path.write_text(marker + "\n\n" + content, encoding="utf-8")
+            print("STATE: AWAITING-HUMAN")
+            print("Human-gated tasks: " + ", ".join(blockers))
+            return history
+        raise OrchestratorError("no ready task or pending PR; unresolved non-human blockers remain")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=REPO_DEFAULT)
@@ -352,6 +425,7 @@ def main() -> int:
     sub.add_parser("sweep")
     work = sub.add_parser("work")
     work.add_argument("--max-parallel", type=int, default=3)
+    work.add_argument("--loop", action="store_true")
     args = parser.parse_args()
     try:
         if args.action == "next":
@@ -364,11 +438,14 @@ def main() -> int:
         elif args.action == "status":
             print(json.dumps(do_status(args.repo), indent=2))
         elif args.action == "sweep":
-            print(f"merged={do_sweep(args.repo)}")
+            merged = do_sweep(args.repo)
+            append_sweep_status(args.repo, merged)
+            print(f"merged={merged}")
         elif args.action == "work":
             if args.max_parallel < 1:
                 raise OrchestratorError("--max-parallel must be positive")
-            print(json.dumps(do_work(args.repo, args.max_parallel), indent=2))
+            result = do_work_loop(args.repo, args.max_parallel) if args.loop else do_work(args.repo, args.max_parallel)
+            print(json.dumps(result, indent=2))
         return 0
     except (OrchestratorError, OSError, ValueError, KeyError, TypeError) as exc:
         print(f"orchestrate: {exc}", file=sys.stderr)
