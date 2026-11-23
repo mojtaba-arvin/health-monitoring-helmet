@@ -77,11 +77,25 @@ def _validate_run(run: object) -> dict[str, Any]:
     return run
 
 
-def _validate_experiment(experiment: object) -> dict[str, Any]:
-    if not isinstance(experiment, dict):
+def _verified_file(root: Path | None, value: object, digest: object, field: str, *, prefix: str | None = None) -> None:
+    candidate = _canonical_relative_path(value, f"{field}.path")
+    if prefix and not candidate.as_posix().startswith(prefix):
+        raise ManifestError(f"{field}.path must be under {prefix}")
+    _sha(digest, f"{field}.sha256")
+    if root is None:
+        return
+    root_path = root.resolve()
+    file_path = (root_path / Path(*candidate.parts)).resolve()
+    if root_path not in file_path.parents or not file_path.is_file():
+        raise ManifestError(f"{field}.path does not resolve to a repository file")
+    if hashlib.sha256(file_path.read_bytes()).hexdigest() != digest:
+        raise ManifestError(f"{field}.sha256 does not match the source file")
+
+
+def _validate_experiment(experiment: object, root: Path | None = None) -> dict[str, Any]:    if not isinstance(experiment, dict):
         raise ManifestError("experiment must be an object")
     required = {
-        "id", "protocol_id", "protocol_tag", "protocol_timestamp_sha256", "config_sha256",
+        "id", "protocol_id", "protocol_tag", "protocol_path", "protocol_sha256", "protocol_timestamp_path", "protocol_timestamp_sha256", "config_path", "config_sha256",
         "seeds", "lockfiles", "tools", "dataset", "runner", "duration_seconds", "metrics",
         "validation_level",
     }
@@ -95,8 +109,12 @@ def _validate_experiment(experiment: object) -> dict[str, Any]:
     tag = _nonempty(experiment.get("protocol_tag"), "experiment.protocol_tag")
     if tag != f"protocol/{experiment['protocol_id']}-v1":
         raise ManifestError("experiment.protocol_tag does not match protocol_id")
-    _sha(experiment.get("protocol_timestamp_sha256"), "experiment.protocol_timestamp_sha256")
-    _sha(experiment.get("config_sha256"), "experiment.config_sha256")
+    _verified_file(root, experiment.get("protocol_path"), experiment.get("protocol_sha256"),
+                   "experiment.protocol", prefix="evidence/protocols/")
+    _verified_file(root, experiment.get("protocol_timestamp_path"), experiment.get("protocol_timestamp_sha256"),
+                   "experiment.protocol_timestamp", prefix="evidence/protocols/")
+    _verified_file(root, experiment.get("config_path"), experiment.get("config_sha256"),
+                   "experiment.config")
 
     seeds = experiment.get("seeds")
     if not isinstance(seeds, list) or not seeds:
@@ -114,7 +132,7 @@ def _validate_experiment(experiment: object) -> dict[str, Any]:
         path = _canonical_relative_path(item["path"], f"experiment.lockfiles[{index}].path")
         if any(part in {"evidence", "docs"} for part in path.parts[:1]):
             raise ManifestError("lockfile path must identify a source dependency lockfile")
-        _sha(item["sha256"], f"experiment.lockfiles[{index}].sha256")
+        _verified_file(root, item["path"], item["sha256"], f"experiment.lockfiles[{index}]")
 
     tools = experiment.get("tools")
     if not isinstance(tools, list) or not tools:
@@ -141,6 +159,8 @@ def _validate_experiment(experiment: object) -> dict[str, Any]:
         raise ManifestError("experiment.runner has an invalid schema")
     for key in ("image", "os", "architecture", "cpu"):
         _nonempty(runner[key], f"experiment.runner.{key}")
+    if not re.search(r"@sha256:[0-9a-f]{64}$", runner["image"]):
+        raise ManifestError("experiment.runner.image must be pinned by SHA-256 digest")
     if type(runner["memory_mb"]) is not int or runner["memory_mb"] < 1:
         raise ManifestError("experiment.runner.memory_mb must be a positive integer")
 
@@ -188,7 +208,7 @@ def validate_manifest(data: object, root: Path | None = None) -> None:
         raise ManifestError("manifest contains unknown or missing top-level fields")
     run = _validate_run(data["run"])
     if version == 2:
-        _validate_experiment(data["experiment"])
+        _validate_experiment(data["experiment"], root=root)
 
     artifacts = data.get("artifacts")
     if not isinstance(artifacts, list) or not artifacts:
