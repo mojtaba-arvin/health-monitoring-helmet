@@ -1,0 +1,28 @@
+name: Engineering bug
+description: Report a reproducible defect in repository tooling or implemented behaviour.
+title: "fix: "
+labels:
+  - area:tools
+  - tier:T1
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: State the observed behaviour and expected behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Include safe, synthetic steps and exact commands.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Include commit SHA, failing test, and sanitized logs. Never include secrets or health data.
+    validations:
+      required: true
