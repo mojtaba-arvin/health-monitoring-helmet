@@ -45,6 +45,7 @@ LABELS = (
     Label("evidence", "0e8a16", "Requires scientific evidence"),
     Label("human-gate", "b60205", "Requires explicit human approval"),
     Label("human-approved", "0e8a16", "Human approval recorded"),
+    Label("agent-independent-review", "0e8a16", "Separate agent review completed; not human approval"),
     Label("guard-violation", "b60205", "Repository policy violation detected"),
     Label("ci-allow", "fbca04", "Explicit owner exception for frozen CI"),
     Label("run-sim", "5319e7", "Request opt-in simulation CI"),

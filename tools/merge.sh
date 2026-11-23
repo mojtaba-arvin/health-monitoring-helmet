@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+PR="\${1:?usage: tools/merge.sh PR_NUMBER}"
+REPO="\${GITHUB_REPOSITORY:-mojtaba-arvin/health-monitoring-helmet}"
+ROOT="$(git rev-parse --show-toplevel)"
+LOCK="\${ROOT}/.orchestrator/merge.lock"
+mkdir -p "$(dirname "$LOCK")"
+exec 9>"$LOCK"
+flock -x 9
+fail() { printf 'merge-gate: %s\n' "$*" >&2; exit 1; }
+command -v gh >/dev/null || fail "GitHub CLI is required"
+command -v jq >/dev/null || fail "jq is required"
+gh auth status >/dev/null 2>&1 || fail "GitHub CLI is not authenticated"
+VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,mergeable,author,labels,closingIssuesReferences)"
+[[ "$(jq -r '.state' <<<"$VIEW")" == "OPEN" ]] || fail "PR is not open"
+[[ "$(jq -r '.isDraft' <<<"$VIEW")" == "false" ]] || fail "draft PR cannot be merged"
+[[ "$(jq -r '.baseRefName' <<<"$VIEW")" == "main" ]] || fail "PR must target main"
+[[ "$(jq -r '.mergeable' <<<"$VIEW")" == "MERGEABLE" ]] || fail "PR is not currently mergeable"
+AUTHOR="$(jq -r '.author.login' <<<"$VIEW")"
+HEAD="$(jq -r '.headRefOid' <<<"$VIEW")"
+if jq -e '[.labels[].name] | any(. == "human-gate" or . == "blocked-human")' <<<"$VIEW" >/dev/null; then
+  fail "human-gated PR cannot be merged by the orchestrator"
+fi
+ISSUES="$(jq -r '.closingIssuesReferences[].number' <<<"$VIEW")"
+[[ -n "$ISSUES" ]] || fail "PR must close at least one task Issue"
+while read -r ISSUE; do
+  [[ -n "$ISSUE" ]] || continue
+  ISSUE_DATA="$(gh issue view "$ISSUE" --repo "$REPO" --json state,labels)"
+  [[ "$(jq -r '.state' <<<"$ISSUE_DATA")" == "OPEN" ]] || fail "linked task Issue #$ISSUE is not open"
+  if jq -e '[.labels[].name] | any(. == "human-gate" or . == "blocked-human")' <<<"$ISSUE_DATA" >/dev/null; then
+    fail "linked Issue #$ISSUE is human-gated"
+  fi
+done <<<"$ISSUES"
+FILES="$(gh pr diff "$PR" --repo "$REPO" --name-only)"
+SAFETY=0
+while IFS= read -r FILE; do
+  case "$FILE" in
+    crates/helmet-core/*|crates/helmet-proto/*|proto/*|evidence/protocols/*|*alert*|*fall*|contracts/sensors/*) SAFETY=1 ;;
+  esac
+done <<<"$FILES"
+if [[ "$SAFETY" -eq 1 ]]; then
+  COMMENTS="$(gh api "repos/$REPO/issues/$PR/comments" --jq '[.[] | {login: .user.login, body: .body}]')"
+  REVIEWS="$(gh api "repos/$REPO/pulls/$PR/reviews" --jq '[.[] | {login: .user.login, body: .body, state: .state}]')"
+  COMBINED="$(jq -s '.[0] + .[1]' <(printf '%s\n' "$COMMENTS") <(printf '%s\n' "$REVIEWS"))"
+  jq -e '[.labels[].name] | any(. == "agent-independent-review")' <<<"$VIEW" >/dev/null || fail "safety-relevant PR requires the agent-independent-review label"
+  INDEPENDENT="$(jq -r --arg author "$AUTHOR" 'any(.[]; .login != $author and ((.body // "") | startswith("review: agent-independent-review")))' <<<"$COMBINED")"
+  [[ "$INDEPENDENT" == "true" ]] || fail "safety-relevant PR requires a separate agent-independent-review comment"
+fi
+gh pr checks "$PR" --repo "$REPO" >/dev/null || fail "PR checks are not all green"
+gh pr update-branch "$PR" --repo "$REPO" >/dev/null
+UPDATED="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,mergeable)"
+[[ "$(jq -r '.state' <<<"$UPDATED")" == "OPEN" ]] || fail "PR changed state during update"
+[[ "$(jq -r '.isDraft' <<<"$UPDATED")" == "false" ]] || fail "PR became draft during update"
+[[ "$(jq -r '.baseRefName' <<<"$UPDATED")" == "main" ]] || fail "PR base changed during update"
+[[ "$(jq -r '.mergeable' <<<"$UPDATED")" == "MERGEABLE" ]] || fail "PR is not mergeable after branch update"
+NEW_HEAD="$(jq -r '.headRefOid' <<<"$UPDATED")"
+if [[ "$NEW_HEAD" != "$HEAD" ]]; then
+  gh pr checks "$PR" --repo "$REPO" >/dev/null || fail "checks for updated head are not green"
+  HEAD="$NEW_HEAD"
+fi
+FINAL_HEAD="$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq '.headRefOid')"
+[[ "$FINAL_HEAD" == "$HEAD" ]] || fail "PR head changed during final verification"
+gh pr checks "$PR" --repo "$REPO" >/dev/null || fail "final exact-head checks are not green"
+gh pr merge "$PR" --repo "$REPO" --squash --delete-branch
+MERGED="$(gh pr view "$PR" --repo "$REPO" --json state --jq '.state')"
+[[ "$MERGED" == "MERGED" ]] || fail "GitHub did not confirm merge"
+printf 'merge-gate: PR #%s merged after exact-head checks\n' "$PR"
