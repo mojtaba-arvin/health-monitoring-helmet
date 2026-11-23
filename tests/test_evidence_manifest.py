@@ -34,7 +34,11 @@ def experiment_metadata(**overrides):
         "id": "baseline-hr",
         "protocol_id": "baseline-hr",
         "protocol_tag": "protocol/baseline-hr-v1",
+        "protocol_path": "evidence/protocols/baseline-hr.md",
+        "protocol_sha256": "b" * 64,
+        "protocol_timestamp_path": "evidence/protocols/baseline-hr.ots",
         "protocol_timestamp_sha256": "c" * 64,
+        "config_path": "eval/experiments/baseline-hr.json",
         "config_sha256": "d" * 64,
         "seeds": [42, "seed-b"],
         "lockfiles": [{"path": "Cargo.lock", "sha256": "e" * 64}],
@@ -74,6 +78,31 @@ def manifest_v2():
     return data
 
 class EvidenceManifestTests(unittest.TestCase):
+
+
+    def test_v2_verifies_protocol_timestamp_config_and_lockfile_hashes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            files = {
+                "evidence/protocols/baseline-hr.md": b"protocol",
+                "evidence/protocols/baseline-hr.ots": b"timestamp-proof",
+                "eval/experiments/baseline-hr.json": b"config",
+                "Cargo.lock": b"lockfile",
+            }
+            for relative, payload in files.items():
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(payload)
+            data = manifest_v2()
+            experiment = data["experiment"]
+            experiment["protocol_sha256"] = hashlib.sha256(files["evidence/protocols/baseline-hr.md"]).hexdigest()
+            experiment["protocol_timestamp_sha256"] = hashlib.sha256(files["evidence/protocols/baseline-hr.ots"]).hexdigest()
+            experiment["config_sha256"] = hashlib.sha256(files["eval/experiments/baseline-hr.json"]).hexdigest()
+            experiment["lockfiles"][0]["sha256"] = hashlib.sha256(files["Cargo.lock"]).hexdigest()
+            validate_manifest(data, root=root)
+            experiment["config_sha256"] = "0" * 64
+            with self.assertRaisesRegex(ManifestError, "config.sha256"):
+                validate_manifest(data, root=root)
 
     def test_v2_requires_full_experiment_provenance(self):
         validate_manifest(manifest_v2())
