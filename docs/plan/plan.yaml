@@ -79,7 +79,8 @@
       "paths": [
         "tools/merge.sh",
         "tests/test_merge.py",
-        "docs/adr/0004-agent-merge-authority.md"
+        "docs/adr/0004-agent-merge-authority.md",
+        "tools/bootstrap_repo.py"
       ],
       "depends_on": [],
       "acceptance": [
@@ -104,7 +105,8 @@
         "tools/budget.py",
         ".github/workflows/budget-guard.yml",
         "tests/test_budget.py",
-        "justfile"
+        "justfile",
+        "docs/adr/0013-github-billing-usage.md"
       ],
       "depends_on": [],
       "acceptance": [
