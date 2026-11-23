@@ -312,7 +312,10 @@ def main() -> int:
         elif args.action == "sweep":
             merged = do_sweep(args.repo)
             append_sweep_status(args.repo, merged)
-            print(f"merged={merged}")
+            plan = load_plan()
+            ready, running = ready_tasks(plan, issue_snapshot(args.repo), pr_snapshot(args.repo))
+            print(json.dumps({"merged": merged, "ready": ready,
+                              "running": [task["id"] for task in running]}, indent=2))
         elif args.action == "work":
             if args.max_parallel < 1:
                 raise OrchestratorError("--max-parallel must be positive")
