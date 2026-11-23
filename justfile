@@ -34,8 +34,10 @@ budget-manual tier="T2":
     python3 tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier "{{tier}}" --manual --set-mode
 
 exp id:
+    python3 tools/experiment.py "{{id}}" --verify-only
     python3 tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier T4 --protocol-tag "protocol/{{id}}-v1"
-    gh workflow run evidence.yml --ref main -f experiment_id="{{id}}"
+    @echo "T4 remains disabled until the dedicated evidence workflow and archive prerequisites are verified." >&2
+    exit 2
 
 fig:
     @echo "No figures registered." >&2
