@@ -14,8 +14,7 @@ on:
       - 'firmware/**'
 
 # Workflow concurrency cancels stale revisions on the same PR branch. Job-level
-# concurrency groups serialize the two persistent GitHub slot labels globally;
-# unassigned PRs cannot start T1, even if manually marked ready.
+# concurrency groups serialize the two persistent GitHub slot labels globally.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -55,13 +54,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           changed_files="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
-          if ! grep -Eq '^evidence/runs/.+/manifest\\.json      - name: Requirements and hazard traceability
-        run: python3 tools/trace.py
-      - name: Documentation integrity
-        run: python3 tools/docs_check.py
-      - name: Size policy
-        run: python3 tools/size_guard.py
- <<< "$changed_files"; then
+          if ! grep -Eq '^evidence/runs/.+/manifest\.json$' <<< "$changed_files"; then
             echo "evidence-required PR must add evidence/runs/**/manifest.json"
             exit 1
           fi
