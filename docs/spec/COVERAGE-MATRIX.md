@@ -77,15 +77,17 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 
 | Domain | Normative source | Implementation / evidence location | Current state | Gap / next proof |
 |---|---|---|---|---|
-| Requirement IDs and hazard links | ENGINEERING.md §6; contract §5 | requirements.yaml; hazards.yaml | DOCUMENTED; trace tool IMPLEMENTED | Keep every change traceable. || FMEA detection, mitigation and verification | ENGINEERING.md §11 | hazards.yaml | DOCUMENTED preliminary | Risk ratings/residual risk need human review. |
+| Requirement IDs and hazard links | ENGINEERING.md §6; contract §5 | requirements.yaml; hazards.yaml | DOCUMENTED; trace tool IMPLEMENTED | Keep every change traceable. |
+| FMEA detection, mitigation and verification | ENGINEERING.md §11 | hazards.yaml | DOCUMENTED preliminary | Risk ratings/residual risk need human review. |
 | Unit/property/FSM/golden/differential/fuzz/mutation | ENGINEERING.md §12 | crates/*/tests; tests; eval | Foundation smoke/unit tests only | Future implementation work. |
 | Renode and fault injection | ENGINEERING.md §10, §12 | sim; firmware; hil | NOT_STARTED | Emulator integration; implementation verification only. |
 | HIL and calibration | ENGINEERING.md §10 | hil; evidence | BLOCKED | Physical hardware and approved procedure. |
 | T0/T1/T2/T3/T4 | ENGINEERING.md §13 | .github/workflows | T1 partial; T2–T4 NOT_STARTED | Verify commands, permissions, budget before enabling. |
 | Docs validation on PR | ENGINEERING.md §13; ci-pr.yml | tools/docs_check.py | CI_VERIFIED only on exact passing PR SHA | Keep exact SHA/run evidence. |
 | Dependency/license, secrets, strict Python lint, SBOM | ENGINEERING.md §13 | workflows/config | NOT_STARTED / UNVERIFIED | Add executable pinned checks in a later governance task. |
+| Python lockfile decision | pyproject.toml; ADR 0003 | docs/adr/0003-python-lockfile-policy.md | RESOLVED for current dependency-free scaffold | Any future Python dependency requires a pinned uv-generated lockfile and locked CI validation. |
 | Git branching, review, main guard | ENGINEERING.md §14; AGENTS.md | GitHub settings/workflows | DOCUMENTED; enforcement not fully verified | Verify settings; detective guard is not preventive. |
-| Size guard and negative test | ENGINEERING.md §14; Issue #4 | tools/size_guard.py | Guard IMPLEMENTED; negative test OPEN | Prove rejection of 300 KiB tracked blob safely. |
+| Size guard and negative test | ENGINEERING.md §14; Issue #4 | tools/size_guard.py; tests/test_size_guard.py | IMPLEMENTED and TESTED | T1 run #29 passed 300 KiB rejection, exact 200 KiB boundary acceptance, and raw CSV rejection on isolated temporary repositories. |
 | Budget, billing, CI_MODE, Codespaces | ENGINEERING.md §13–14; Issue #4 | tools; workflows | UNVERIFIED | Actual account/permission verification or ADR alternative. |
 | Evidence archive, backup and restore | ENGINEERING.md §§9,15; Issue #4 | evidence; private archive | BLOCKED | Provision repo, least privilege, backup and restore drill. |
 | Scientific preregistration, ethics, data rights, claims | ENGINEERING.md §15; ACCEPTANCE M5 | eval; evidence | NOT_STARTED / BLOCKED | Approved protocol, ethics/data permission, reference instruments and independent rerun. |
