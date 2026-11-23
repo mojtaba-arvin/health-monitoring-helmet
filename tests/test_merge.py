@@ -10,6 +10,7 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn("helmet-t0:",text)
         self.assertIn("t0_command: just check",text)
         self.assertIn("gh pr update-branch",text)
+        self.assertIn("rerun local T0",text)
     def test_script_serializes_merges(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
         self.assertIn("flock -x 9",text)
