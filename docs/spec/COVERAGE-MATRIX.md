@@ -1,0 +1,135 @@
+# Specification coverage and evidence matrix
+
+Status: living traceability index for the canonical [Software Engineering Specification](ENGINEERING.md). It distinguishes documentary coverage from implementation and verification. Update this file in the same PR that changes project reality.
+
+## Status semantics
+
+- **DOCUMENTED**: a normative or explanatory contract exists.
+- **IMPLEMENTED**: corresponding code/configuration exists.
+- **TESTED**: named executable test passed.
+- **CI_VERIFIED**: required workflow passed on the exact PR head SHA.
+- **HARDWARE_VERIFIED**: physical hardware evidence exists.
+- **SCIENTIFICALLY_VALIDATED**: approved scientific evidence exists.
+- **BLOCKED / UNVERIFIED / NOT_STARTED / NOT_APPLICABLE**: see [AGENT-READINESS.md](AGENT-READINESS.md).
+
+A row may have multiple states. Never infer a later state from an earlier one. This matrix is a navigation aid, not a substitute for reading the normative source.
+
+## Canonical specification section coverage
+
+| Canonical section | Subject | Detailed repository artifact(s) | Coverage status / qualification |
+|---|---|---|---|
+| 0 | Authority, document integrity, confidentiality | ENGINEERING.md; AGENTS.md; ADRs | DOCUMENTED; private source materials intentionally excluded |
+| 1 | Purpose, intended use, limits | ENGINEERING.md; ENGINEERING-CONTRACT §1; ADR 0001 | DOCUMENTED; intended-use approval remains HG-01 |
+| 2 | System context and data flow | ENGINEERING.md; ENGINEERING-CONTRACT §3 | DOCUMENTED |
+| 3 | Twelve components and boundaries | ENGINEERING.md; README architecture map | DOCUMENTED; most components NOT_STARTED |
+| 4 | Core and numeric engineering contract | ENGINEERING.md; ENGINEERING-CONTRACT §6 | DOCUMENTED; numeric targets remain proposed |
+| 5 | Sensor/HAL contracts | ENGINEERING.md; contracts/sensors/README.md; HUMAN-GATES HG-03 | DOCUMENTED template; exact sensors BLOCKED |
+| 6 | Signal processing and functional requirements | ENGINEERING.md; requirements.yaml; hazards.yaml | DOCUMENTED requirements; algorithms NOT_STARTED |
+| 7 | Alerting, firmware scheduling and resilience | ENGINEERING.md; ENGINEERING-CONTRACT §§4,8; hazards | DOCUMENTED; thresholds/board decisions pending |
+| 8 | Telemetry protocol and channel | ENGINEERING.md; protocol.cddl; proto/README.md; HUMAN-GATES HG-06–08 | DRAFT only; wire format BLOCKED pending ADR |
+| 9 | Recording, storage, replay and API | ENGINEERING.md; evidence/README.md; gateway/README.md | DOCUMENTED; service/schema implementation NOT_STARTED |
+| 10 | Simulator, datasets, Renode and HIL | ENGINEERING.md; eval/README.md; sim/README.md; hil/README.md | DOCUMENTED; physical validation BLOCKED |
+| 11 | Safety, hazards, privacy and security | ENGINEERING.md; hazards.yaml; HUMAN-GATES HG-01,09,15 | DOCUMENTED preliminary; risk acceptance/review pending |
+| 12 | Test strategy and quality | ENGINEERING.md; ENGINEERING-CONTRACT §9; ci-pr.yml | DOCUMENTED; only currently observed checks count as CI_VERIFIED |
+| 13 | T0–T4 CI tiers | ENGINEERING.md; ENGINEERING-CONTRACT §10; .github/workflows | Policy DOCUMENTED; T2–T4 and several T1 checks NOT_IMPLEMENTED |
+| 14 | Git, review, release and repository policy | ENGINEERING.md; AGENTS.md; AGENT-READINESS.md; Issue #4 | DOCUMENTED; enforcement/account settings not fully verified |
+| 15 | Scientific evidence and publication | ENGINEERING.md; eval/; evidence/README.md; HUMAN-GATES HG-10,11,16 | DOCUMENTED; preregistration and validation NOT_STARTED/BLOCKED |
+| 16 | M0–M5 roadmap and phase boundaries | ENGINEERING.md; ACCEPTANCE.md; STATUS.md | DOCUMENTED; project currently documentation/specification phase |
+| 17 | Human decisions and unresolved assumptions | ENGINEERING.md; HUMAN-GATES.md; ADRs | DOCUMENTED; gates remain open until approved |
+| 18 | Agent first-arrival and execution | ENGINEERING.md; AGENTS.md; AGENT-READINESS.md | DOCUMENTED; blind onboarding test not yet independently performed |
+| 19 | References and external source handling | ENGINEERING.md; component contracts; ADRs | DOCUMENTED policy; exact dataset/datasheet review pending |
+| 20 | Specification change control | ENGINEERING.md; AGENT-READINESS.md; ci-pr.yml | DOCUMENTED; human review required |
+| 21 | Detailed source obligations: account assumptions, technology profile, runtime diagnostics, test tools, CI cost controls, Git/backup/publication, security lifecycle, evidence manifest and private-material exclusions | ENGINEERING.md §21; AGENTS.md; ACCEPTANCE.md; HUMAN-GATES.md; Issue #4 | DOCUMENTED as sanitized engineering requirements; all account limits and operational controls remain UNVERIFIED until live evidence exists |
+
+## System and architecture
+
+| Domain | Normative source | Implementation / evidence location | Current state | Gap / next proof |
+|---|---|---|---|---|
+| Purpose, intended use, non-medical limitation | ENGINEERING.md §1; ENGINEERING-CONTRACT §1 | README, specification, ADR 0001 | DOCUMENTED | Human review whenever intended use changes. |
+| Twelve components and responsibilities | ENGINEERING.md §3 | README; component directories | DOCUMENTED; mostly NOT_STARTED | Implementation is outside current phase. |
+| Data flow and dependency direction | ENGINEERING.md §2; contract §§3,6 | crates and adapters | DOCUMENTED; partial skeleton | Architecture tests in future implementation phase. |
+| Shared deterministic Rust core | ENGINEERING.md §4 | crates/helmet-core | IMPLEMENTED only for timestamp/fault primitives | Algorithms and parity tests NOT_STARTED. |
+| HAL ports and adapters | ENGINEERING.md §5 | crates/helmet-hal; contracts/sensors | IMPLEMENTED minimal contract | Sensor-specific adapters BLOCKED on approved parts/datasheets. |
+| Python binding uses same Rust core | ENGINEERING.md §3, §6 | crates/helmet-py | NOT_STARTED | PyO3/maturin and parity tests. |
+| Firmware/Embassy, timers, DMA, watchdog, local alert | ENGINEERING.md §7 | firmware/ | NOT_STARTED | Board/peripheral selection requires human decision. |
+| Simulator and deterministic fault injection | ENGINEERING.md §10 | sim/ | NOT_STARTED | Seeded models and fault acceptance tests. |
+| Gateway, local-first SQLite WAL, API and replay | ENGINEERING.md §9 | gateway/ | NOT_STARTED | Service, recovery, authentication, replay and E2E tests. |
+| Dashboard, stale/fault visibility and replay | ENGINEERING.md §9 | dashboard/ | NOT_STARTED | UI and accessibility/E2E acceptance. |
+| HIL and driver conformance | ENGINEERING.md §10 | hil/ | NOT_STARTED; HARDWARE BLOCKED | Physical board, sensors, probe, calibration and test evidence. |
+
+## Sensor, signal-processing, alert, and protocol contracts
+
+| Domain | Normative source | Implementation / evidence location | Current state | Gap / next proof |
+|---|---|---|---|---|
+| Sensor model, revision, units, range, noise, sample rate, calibration | ENGINEERING.md §5; contracts/sensors | contracts/sensors; helmet-hal | DOCUMENTED template; no approved sensor | Datasheet-based contract and owner approval. |
+| PPG HR and motion-artifact rejection | ENGINEERING.md §6.1 | helmet-core; eval | NOT_STARTED | Algorithm, quality gating, public-data benchmark, then approved real-data validation. |
+| SpO2 and invalid-estimate rejection | ENGINEERING.md §6.2 | helmet-core; eval | NOT_STARTED | Reference instrument and approved protocol. |
+| IMU orientation, impact/fall/stillness | ENGINEERING.md §6.3 | helmet-core; sim | NOT_STARTED | Mounting contract and physical testing. |
+| Alert FSM, debounce, hysteresis, latch, fault precedence | ENGINEERING.md §6.4; hazards HAZ-05/09 | helmet-core | DOCUMENTED; NOT_STARTED | Human-approved transition table and exhaustive tests. |
+| Thresholds, timing and numeric performance targets | ENGINEERING.md §§6–7; HUMAN-GATES | requirements.yaml; ADRs | PROPOSED / NOT APPROVED | Human decision and rationale ADR. |
+| Protocol schema and versioning | ENGINEERING.md §8; proto/README.md | proto/protocol.cddl | DRAFT only | Normative byte-level ADR and independent review. |
+| Framing, CRC, max length, unknown fields, error policy | ENGINEERING.md §8 | helmet-proto; proto | NOT_STARTED; BLOCKED | Define all parameters; golden vectors and fuzz tests. |
+| MAC, replay protection, key management, confidentiality | ENGINEERING.md §8, §11 | helmet-proto; security docs | BLOCKED on threat-model decision | Audited cryptographic design and key lifecycle. |
+| IR FEC and packet-loss handling | ENGINEERING.md §8, §10 | proto; sim | OPTIONAL / NOT_STARTED | Version separately; channel simulation and physical link tests. |
+| Recording schema, Parquet, manifest, replay | ENGINEERING.md §9, §15 | gateway; eval; evidence | DOCUMENTED; NOT_STARTED | Versioned schema and synthetic round-trip tests. |
+
+## Safety, verification, CI, governance and science
+
+| Domain | Normative source | Implementation / evidence location | Current state | Gap / next proof |
+|---|---|---|---|---|
+| Requirement IDs and hazard links | ENGINEERING.md §6; contract §5 | requirements.yaml; hazards.yaml | DOCUMENTED; trace tool IMPLEMENTED | Keep every change traceable. |
+| FMEA detection, mitigation and verification | ENGINEERING.md §11 | hazards.yaml | DOCUMENTED preliminary | Risk ratings/residual risk need human review. |
+| Unit/property/FSM/golden/differential/fuzz/mutation | ENGINEERING.md §12 | crates/*/tests; tests; eval | Foundation smoke/unit tests only | Future implementation work. |
+| Renode and fault injection | ENGINEERING.md §10, §12 | sim; firmware; hil | NOT_STARTED | Emulator integration; implementation verification only. |
+| HIL and calibration | ENGINEERING.md §10 | hil; evidence | BLOCKED | Physical hardware and approved procedure. |
+| T0/T1/T2/T3/T4 | ENGINEERING.md §13 | .github/workflows | T1 partial; T2–T4 NOT_STARTED | Verify commands, permissions, budget before enabling. |
+| Docs validation on PR | ENGINEERING.md §13; ci-pr.yml | tools/docs_check.py | CI_VERIFIED only on exact passing PR SHA | Keep exact SHA/run evidence. |
+| Dependency/license, secrets, strict Python lint, SBOM | ENGINEERING.md §13 | workflows/config | NOT_STARTED / UNVERIFIED | Add executable pinned checks in a later governance task. |
+| Git branching, review, main guard | ENGINEERING.md §14; AGENTS.md | GitHub settings/workflows | DOCUMENTED; enforcement not fully verified | Verify settings; detective guard is not preventive. |
+| Size guard and negative test | ENGINEERING.md §14; Issue #4 | tools/size_guard.py | Guard IMPLEMENTED; negative test OPEN | Prove rejection of 300 KiB tracked blob safely. |
+| Budget, billing, CI_MODE, Codespaces | ENGINEERING.md §13–14; Issue #4 | tools; workflows | UNVERIFIED | Actual account/permission verification or ADR alternative. |
+| Evidence archive, backup and restore | ENGINEERING.md §§9,15; Issue #4 | evidence; private archive | BLOCKED | Provision repo, least privilege, backup and restore drill. |
+| Scientific preregistration, ethics, data rights, claims | ENGINEERING.md §15; ACCEPTANCE M5 | eval; evidence | NOT_STARTED / BLOCKED | Approved protocol, ethics/data permission, reference instruments and independent rerun. |
+| Confidentiality and agent prompt hygiene | ENGINEERING.md §§0,11,18; AGENTS.md | repo-wide | DOCUMENTED | Review every artifact and CI log before publishing. |
+
+## Known foundation requirements
+
+| ID | Description | Code/test pointer | Current evidence |
+|---|---|---|---|
+| SYS-01 | Strictly monotonic sample timestamps at core boundary | crates/helmet-core/src/lib.rs | Foundation test exists; exact SHA/run required for current CI claim. |
+| SYS-02 | Sensor unavailability is explicit fault, never healthy value | crates/helmet-hal/src/lib.rs | Foundation test exists; exact SHA/run required for current CI claim. |
+
+## Coverage rules
+
+1. Every requirement has a stable ID, owner, status, and verification method.
+2. Every implemented requirement links to an executable test or justified human/hardware verification.
+3. Every hazard links to requirements, detection, mitigation, and verification.
+4. Planned/proposed requirements remain visible; mention in a document is not implementation.
+5. TESTED requires a passing reproducible command. CI_VERIFIED requires exact PR head SHA.
+6. HARDWARE_VERIFIED and SCIENTIFICALLY_VALIDATED require approved retained evidence and human sign-off.
+7. Withdrawn/not-applicable requirements retain their IDs and rationale/approval.
+8. A matrix row cannot claim a stronger status than its cited evidence.
+
+
+## Source-document obligation audit
+
+The canonical specification is a sanitized technical specification, not a verbatim transcript. The detailed obligations from the supplied working document are intentionally retained as requirements or explicit pending assumptions:
+
+| Source obligation group | Canonical location | Evidence / status |
+|---|---|---|
+| Stateless cloud-agent constraint; private-repository assumptions and plan limits | §§0, 13, 14, 17, 18, 21.1 | Agent memory contract DOCUMENTED; current account limits and enforcement UNVERIFIED |
+| Six design principles and hardware boundary | §§1–2, 5, 7, 15, 18, 21 | DOCUMENTED |
+| Twelve components, purposes, toolchain and hardware dependencies | §§3, 21.2 | DOCUMENTED; implementation status remains per component matrix |
+| Monorepo layout, shared core, sensor/protocol/recording/alert contracts | §§2–9, 21.2 | DOCUMENTED; byte-level and sensor contracts remain decision-gated |
+| FR/NFR, verification methods, traceability, functional-core/hexagonal/type/numeric rules | §§4–6, 12, 21.3–21.4 | DOCUMENTED; numeric targets proposed, not approved |
+| Hardware-free development, platform alternatives, nRF52840 candidate, simulator layers, datasets and sim-to-real limits | §§5, 10, 17, 21.2 | DOCUMENTED; physical parts and dataset licences pending |
+| FMEA, alert semantics, real-time scheduling, diagnostics, privacy and security | §§7–11, 21.3, 21.7 | DOCUMENTED; human review and physical verification pending |
+| Test families, tool candidates, quality gates, flaky-test policy | §§12, 21.4 | DOCUMENTED; only observed CI steps are CI_VERIFIED |
+| CI tiers, monthly budget proposal, mode thresholds, cost tactics, billing API and Codespaces assumptions | §§13, 17, 21.1, 21.5 | DOCUMENTED as proposals; live entitlement, usage and automation UNVERIFIED |
+| Free-plan Git substitutes, branching, review, tags, backup, size policy and public export | §§14, 17, 21.6 | DOCUMENTED; backup, restore, enforcement and export remain unverified/blocked |
+| Supply-chain, agent token, key provisioning, debug lock, OTA/secure-boot boundary | §§11, 17, 21.7 | DOCUMENTED; device-specific implementation pending |
+| Evidence archive, run manifest, claims, pre-registration, reproducibility, metrics and ethics | §§15, 21.8 | DOCUMENTED; archive, preregistration and human-data validation not started/blocked |
+| Ready-made private prompts and confidentiality restrictions | §§0, 18, 21.9 | Durable workflow requirements DOCUMENTED; private prompt text intentionally excluded |
+| Milestones, risks, human gates and open decisions | §§16–18; ACCEPTANCE.md; HUMAN-GATES.md | DOCUMENTED; milestone completion remains evidence-gated |
+
+A source obligation is not considered satisfied merely because it is mentioned: its implementation, test, CI, hardware, scientific and human-approval states remain separate. The canonical specification deliberately replaces uncertain or account-dependent claims with explicit verification gates rather than presenting assumptions as facts.

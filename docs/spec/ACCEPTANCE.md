@@ -1,37 +1,72 @@
 # Milestone acceptance checklist
+
+A checked box means the evidence exists and has been reviewed; a planned command, directory, skipped workflow, or unreviewed design does not satisfy a gate. Record evidence/commit references in docs/STATUS.md and docs/spec/COVERAGE-MATRIX.md.
+
+## Documentation and specification completeness (current phase)
+
+- [ ] Canonical `docs/spec/ENGINEERING.md` covers every source-document domain and is linked from README and agent instructions.
+- [ ] Every canonical section maps to at least one detailed repository artifact and a row in COVERAGE-MATRIX.md.
+- [ ] No ambiguity remains about authority order, normative language, unresolved human decisions, confidentiality, or change control.
+- [ ] All 12 components have purpose, boundary, repository path, dependencies, and hardware status documented.
+- [ ] Requirements, hazards, sensor contracts, protocol, recording, alert FSM, privacy/security, test strategy, CI tiers, Git policy, scientific evidence, roadmap, and agent workflow are represented.
+- [ ] Every unknown/proposed parameter is explicitly pending; no inferred hardware, sensor, threshold, protocol, budget, regulatory or scientific decision is presented as approved.
+- [ ] README, AGENTS.md, STATUS.md, AGENT-READINESS.md, ENGINEERING-CONTRACT.md, ACCEPTANCE.md, HUMAN-GATES.md and COVERAGE-MATRIX.md agree on the canonical source and phase boundary.
+- [ ] Documentation integrity validation checks canonical file presence, mandatory sections, and local links.
+- [ ] A blind first-arrival review can identify the next safe documentation task, current phase, open gates, and prohibited assumptions without relying on chat history.
+- [ ] Human review approves the specification baseline before any phase transition to product development.
+
 ## M0 — Foundation
-- [ ] Agent contract, status, ownership, and initial ADR are present.
-- [ ] Rust workspace and Python package smoke tests run.
-- [ ] CI runs on Ubuntu 24.04 with least-privilege permissions.
-- [ ] Size guard rejects tracked files above 200 KiB and raw-data formats.
+
+- [ ] Agent contract, status, ownership, engineering contract, ADR inventory, human gates, and new-agent onboarding are present and internally consistent.
+- [ ] Specification coverage matrix maps every major system obligation to source, implementation, tests, CI, hardware dependency, and human decision.
+- [ ] Rust workspace and Python package smoke tests run reproducibly.
+- [ ] Python dependency lockfile is generated and validated with a pinned tool version, or an ADR documents why no lockfile is appropriate.
+- [ ] CI runs on Ubuntu 24.04 with least-privilege permissions and pinned third-party actions.
+- [ ] Required T1 checks are implemented, tested, and run on the exact PR head; docs-only changes have an explicit documentation validation path.
+- [ ] Size guard rejects tracked files above 200 KiB and raw-data formats; a negative test proves rejection without leaving the oversized fixture in main history.
 - [ ] Changes are delivered through a draft PR; no direct push to main.
-- [ ] CI and lockfile limitations are explicitly recorded.
+- [ ] CI tiers, budget controls, billing integration, evidence repository, backup/restore, and independent review are either verified or explicitly BLOCKED with an owner and next action.
+- [ ] All M0 acceptance rows have evidence; no blocked row is marked complete.
 
 ## M1 — Core and simulator
-- [ ] Deterministic core interfaces and timestamp semantics reviewed.
-- [ ] Sensor contracts and simulator generators agree.
-- [ ] Safety transitions and fault cases have acceptance tests.
-- [ ] Differential tests use an independent reference.
+
+- [ ] Deterministic core interfaces, units, timestamp semantics, invalid-input semantics, and resource bounds reviewed.
+- [ ] Actual sensor contracts are approved from identified datasheets; simulator generators and HAL adapters conform to the same contracts.
+- [ ] HR/SpO2 and motion/fall algorithms have independent reference evaluation; no physiological accuracy claim without approved real-data validation.
+- [ ] Safety transitions, fault cases, queue overflow, watchdog and stale-state behaviours have acceptance tests.
+- [ ] Differential tests use an independent reference and fixed seeds.
 - [ ] Simulation is labelled implementation verification, not accuracy validation.
+- [ ] PyO3 binding calls the exact Rust core and parity tests demonstrate equivalence.
 
 ## M2 — Protocol and firmware
-- [ ] Protocol schema and golden vectors reviewed through an ADR.
-- [ ] Rust and Python codecs agree byte-for-byte.
-- [ ] Fuzzing and fault-injection results are reproducible.
+
+- [ ] Protocol schema and all byte-level parameters reviewed through an approved ADR and independent review.
+- [ ] Rust and Python codecs agree byte-for-byte on reviewed golden vectors.
+- [ ] Fuzzing, malformed-frame, replay, loss, duplication, corruption and fault-injection results are reproducible.
+- [ ] Cryptographic design uses audited libraries and an approved key lifecycle; no bespoke primitives.
 - [ ] Firmware boots in a documented emulator; no hardware claim from emulator alone.
+- [ ] Watchdog, DMA/timer scheduling, bounded queues and local alert independence are verified.
 
 ## M3 — Gateway and dashboard
-- [ ] Local-first storage, replay, authentication, fault/stale states tested.
+
+- [ ] Local-first storage, crash recovery, replay, authentication, authorization, privacy, retention, fault/stale states and rate limits are tested.
 - [ ] End-to-end replay produces deterministic alert events.
-- [ ] Privacy and retention decisions receive human review.
+- [ ] Remote access uses reviewed TLS/authentication configuration; logs exclude raw/identifying health data.
+- [ ] Privacy, retention, access, and deletion decisions receive human review.
 
 ## M4 — Hardware-ready
-- [ ] Simulator and real-driver conformance suites are defined.
+
+- [ ] Board, sensor and optical/link components are physically identified and approved.
+- [ ] Simulator and real-driver conformance suites are defined and run.
 - [ ] Bring-up/calibration procedures documented; synthetic recording round-trips.
-- [ ] Physical tests remain pending until the board is available.
+- [ ] Physical tests include sensor presence/self-test, power/brownout, watchdog, EMI, link, alert path, mounting and battery duty-cycle.
+- [ ] Physical test evidence identifies board/sensor revision, calibration, environment, procedure, result and reviewer.
 
 ## M5 — Scientific evidence
-- [ ] Preregistration, ethics approval, and data permissions recorded.
-- [ ] Confirmatory evaluation uses approved real data and reference instruments.
-- [ ] Every paper claim links to reproducible manifests and immutable outputs.
-- [ ] Human review approves scientific claims before submission.
+
+- [ ] Hypotheses, endpoints, exclusions, statistical analysis and confirmatory claims are preregistered.
+- [ ] Ethics approval, consent, data rights, dataset licences and publication permissions are recorded.
+- [ ] Confirmatory evaluation uses approved real data and identified reference instruments.
+- [ ] Every paper claim links to reproducible manifests, immutable outputs, software/data versions and analysis code.
+- [ ] Independent rerun and human scientific review approve claims before submission.
+- [ ] Simulation and public-dataset results are not presented as real-world physiological validation.
