@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate required engineering documents, key sections and local Markdown links."""
+"""Validate required engineering documents, component contracts, and local Markdown links."""
 from __future__ import annotations
 
 import re
@@ -9,8 +9,18 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = {
-    "AGENTS.md": ("# Agent contract", "## Current phase", "## Git", "## Done"),
-    "README.md": ("## Start here (new agent)", "canonical", "## Current phase and implementation boundary"),
+    "AGENTS.md": (
+        "# Agent contract",
+        "## Current phase and permitted scope",
+        "M0 foundation closeout",
+        "M1–M5 require",
+    ),
+    "README.md": (
+        "## Start here (new agent)",
+        "canonical",
+        "## Current phase and implementation boundary",
+        "M0 foundation closeout",
+    ),
     "docs/STATUS.md": ("## Current truth", "## Milestones", "## Unverified / blocked"),
     "docs/spec/ENGINEERING.md": (
         "# Software Engineering Specification",
@@ -23,12 +33,38 @@ REQUIRED = {
         "## 20. Change control for this specification",
     ),
     "docs/spec/ENGINEERING-CONTRACT.md": ("## 1. Purpose", "## 8. Safety"),
-    "docs/spec/AGENT-READINESS.md": ("## 1. Authority", "## 2. Current phase boundary", "## 7. Definition of Done"),
+    "docs/spec/AGENT-READINESS.md": (
+        "## 1. Authority",
+        "## 2. Current phase boundary and authorized scope",
+        "M0 foundation closeout",
+        "M1–M5 require",
+        "## 7. Definition of Done",
+    ),
     "docs/spec/ACCEPTANCE.md": ("## Documentation and specification completeness", "## M0", "## M5"),
     "docs/spec/COVERAGE-MATRIX.md": ("## Canonical specification section coverage", "## Coverage rules"),
     "docs/spec/HUMAN-GATES.md": ("## Approval record format",),
+    "docs/adr/0003-python-lockfile-policy.md": (
+        "# ADR 0003: Python dependency lockfile policy during M0",
+        "dependencies = []",
+        "uv.lock",
+    ),
+    "tests/test_size_guard.py": (
+        "class SizeGuardTests",
+        "test_rejects_300_kib_tracked_blob",
+        "test_accepts_blob_at_exact_200_kib_limit",
+        "test_rejects_raw_recording_extension_under_size_limit",
+    ),
+    "docs/spec/ONBOARDING-TEST.md": (
+        "# First-arrival onboarding test",
+        "NOT RUN — independent session required",
+        "Do not change this record to PASS based on a self-review",
+    ),
 }
-
+REQUIRED_COMPONENT_DOCS = {
+    "sim/README.md": ("# Simulator package", "not implemented", "implementation verification"),
+    "eval/README.md": ("# Scientific evaluation package", "not implemented", "preregistered protocol"),
+    "gateway/README.md": ("# Gateway package", "not implemented", "localhost"),
+}
 LINK_RE = re.compile(r"!??\[[^\]]*\]\((?:<([^>]+)>|([^\s)]+))(?:\s+[^)]*)?\)")
 
 
@@ -36,9 +72,9 @@ def fail(message: str) -> None:
     print(f"ERROR: {message}", file=sys.stderr)
 
 
-def main() -> int:
+def check_required_files(required: dict[str, tuple[str, ...]]) -> int:
     errors = 0
-    for relative, markers in REQUIRED.items():
+    for relative, markers in required.items():
         path = ROOT / relative
         if not path.is_file():
             fail(f"required document missing: {relative}")
@@ -49,7 +85,11 @@ def main() -> int:
             if marker not in content:
                 fail(f"{relative}: required section/marker missing: {marker}")
                 errors += 1
+    return errors
 
+
+def check_markdown_links() -> tuple[int, int]:
+    errors = 0
     markdown_files = sorted(ROOT.rglob("*.md"))
     for document in markdown_files:
         if any(part in {".git", ".venv", "target", "node_modules"} for part in document.parts):
@@ -73,11 +113,23 @@ def main() -> int:
             if not resolved.exists():
                 fail(f"{document.relative_to(ROOT)}: broken local link: {target}")
                 errors += 1
+    return errors, len(markdown_files)
+
+
+def main() -> int:
+    errors = check_required_files(REQUIRED)
+    errors += check_required_files(REQUIRED_COMPONENT_DOCS)
+    link_errors, markdown_count = check_markdown_links()
+    errors += link_errors
 
     if errors:
         print(f"Documentation validation failed: {errors} error(s).")
         return 1
-    print(f"Documentation validation passed: {len(REQUIRED)} required documents and local links in {len(markdown_files)} Markdown files.")
+    required_count = len(REQUIRED) + len(REQUIRED_COMPONENT_DOCS)
+    print(
+        f"Documentation validation passed: {required_count} required documents, "
+        f"component placeholders, and local links in {markdown_count} Markdown files."
+    )
     return 0
 
 

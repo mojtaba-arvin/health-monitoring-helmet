@@ -34,9 +34,9 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 | 13 | T0–T4 CI tiers | ENGINEERING.md; ENGINEERING-CONTRACT §10; .github/workflows | Policy DOCUMENTED; T2–T4 and several T1 checks NOT_IMPLEMENTED |
 | 14 | Git, review, release and repository policy | ENGINEERING.md; AGENTS.md; AGENT-READINESS.md; Issue #4 | DOCUMENTED; enforcement/account settings not fully verified |
 | 15 | Scientific evidence and publication | ENGINEERING.md; eval/; evidence/README.md; HUMAN-GATES HG-10,11,16 | DOCUMENTED; preregistration and validation NOT_STARTED/BLOCKED |
-| 16 | M0–M5 roadmap and phase boundaries | ENGINEERING.md; ACCEPTANCE.md; STATUS.md | DOCUMENTED; project currently documentation/specification phase |
+| 16 | M0–M5 roadmap and phase boundaries | ENGINEERING.md; ACCEPTANCE.md; STATUS.md; AGENTS.md; AGENT-READINESS.md | DOCUMENTED; M0 foundation closeout is current scope; M1–M5 product work remains separately phase-gated |
 | 17 | Human decisions and unresolved assumptions | ENGINEERING.md; HUMAN-GATES.md; ADRs | DOCUMENTED; gates remain open until approved |
-| 18 | Agent first-arrival and execution | ENGINEERING.md; AGENTS.md; AGENT-READINESS.md | DOCUMENTED; blind onboarding test not yet independently performed |
+| 18 | Agent first-arrival and execution | ENGINEERING.md; AGENTS.md; AGENT-READINESS.md; ONBOARDING-TEST.md | DOCUMENTED; executable onboarding protocol exists; independent blind execution remains NOT RUN / UNVERIFIED |
 | 19 | References and external source handling | ENGINEERING.md; component contracts; ADRs | DOCUMENTED policy; exact dataset/datasheet review pending |
 | 20 | Specification change control | ENGINEERING.md; AGENT-READINESS.md; ci-pr.yml | DOCUMENTED; human review required |
 | 21 | Detailed source obligations: account assumptions, technology profile, runtime diagnostics, test tools, CI cost controls, Git/backup/publication, security lifecycle, evidence manifest and private-material exclusions | ENGINEERING.md §21; AGENTS.md; ACCEPTANCE.md; HUMAN-GATES.md; Issue #4 | DOCUMENTED as sanitized engineering requirements; all account limits and operational controls remain UNVERIFIED until live evidence exists |
@@ -85,8 +85,9 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 | T0/T1/T2/T3/T4 | ENGINEERING.md §13 | .github/workflows | T1 partial; T2–T4 NOT_STARTED | Verify commands, permissions, budget before enabling. |
 | Docs validation on PR | ENGINEERING.md §13; ci-pr.yml | tools/docs_check.py | CI_VERIFIED only on exact passing PR SHA | Keep exact SHA/run evidence. |
 | Dependency/license, secrets, strict Python lint, SBOM | ENGINEERING.md §13 | workflows/config | NOT_STARTED / UNVERIFIED | Add executable pinned checks in a later governance task. |
+| Python lockfile decision | pyproject.toml; ADR 0003 | docs/adr/0003-python-lockfile-policy.md | RESOLVED for current dependency-free scaffold | Any future Python dependency requires a pinned uv-generated lockfile and locked CI validation. |
 | Git branching, review, main guard | ENGINEERING.md §14; AGENTS.md | GitHub settings/workflows | DOCUMENTED; enforcement not fully verified | Verify settings; detective guard is not preventive. |
-| Size guard and negative test | ENGINEERING.md §14; Issue #4 | tools/size_guard.py | Guard IMPLEMENTED; negative test OPEN | Prove rejection of 300 KiB tracked blob safely. |
+| Size guard and negative test | ENGINEERING.md §14; Issue #4 | tools/size_guard.py; tests/test_size_guard.py | IMPLEMENTED and TESTED | T1 run #29 passed 300 KiB rejection, exact 200 KiB boundary acceptance, and raw CSV rejection on isolated temporary repositories. |
 | Budget, billing, CI_MODE, Codespaces | ENGINEERING.md §13–14; Issue #4 | tools; workflows | UNVERIFIED | Actual account/permission verification or ADR alternative. |
 | Evidence archive, backup and restore | ENGINEERING.md §§9,15; Issue #4 | evidence; private archive | BLOCKED | Provision repo, least privilege, backup and restore drill. |
 | Scientific preregistration, ethics, data rights, claims | ENGINEERING.md §15; ACCEPTANCE M5 | eval; evidence | NOT_STARTED / BLOCKED | Approved protocol, ethics/data permission, reference instruments and independent rerun. |
