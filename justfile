@@ -27,3 +27,7 @@ fig:
     exit 2
 size-guard:
     python3 tools/size_guard.py
+bootstrap:
+    python3 tools/bootstrap_repo.py
+bootstrap-apply:
+    python3 tools/bootstrap_repo.py --apply
