@@ -15,6 +15,11 @@ from tools.orchestrate import (
     reserve_slot, slot_report,
 )
 
+def task_pr_labels(issue: dict[str, Any]) -> list[str]:
+    labels = label_names(issue)
+    return [name for name in ("evidence-required", "ci-allow") if name in labels]
+
+
 def worker_command() -> list[str]:
     configured = os.environ.get("HELMET_AGENT_COMMAND", "").strip()
     if not configured:
@@ -183,10 +188,8 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 "--description", "T0 passed in the isolated worker sandbox", "--force"])
             gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "t0-passed"])
             gh(["pr", "comment", str(pr_number), "--repo", repo, "--body", t0_evidence_comment(result)])
-            if "evidence-required" in label_names(issue_item):
-                gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "evidence-required"])
-            if ci_allow:
-                gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "ci-allow"])
+            for label in task_pr_labels(issue_item):
+                gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", label])
                 report = slot_report(repo)
             # A T0-complete PR remains a draft when no T1 slot is free. The
             # t0-passed label is retained so the controller can promote it later.
