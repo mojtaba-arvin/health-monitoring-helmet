@@ -101,7 +101,7 @@ class EvidenceManifestTests(unittest.TestCase):
 
     def test_rejects_raw_dataset_extension(self):
         data = manifest()
-        data["artifacts"][0]["path"] = "evidence/raw/session.csv"
+        data["artifacts"][0]["path"] = "evidence/runs/42/session.csv"
         with self.assertRaisesRegex(ManifestError, "prohibited"):
             validate_manifest(data)
 
