@@ -73,6 +73,23 @@ REQUIRED = {
         "Detect main-branch policy violations",
         "python3 tools/main_guard.py",
     ),
+    "tools/bootstrap_repo.py": (
+        "Default is a read-only dry run",
+        "REPOSITORY_SETTINGS",
+        "bootstrap applied and verified",
+        "Branch protection/rulesets",
+    ),
+    "tests/test_bootstrap_repo.py": (
+        "class BootstrapRepoTests",
+        "test_default_mode_is_dry_run_and_performs_no_mutation",
+        "test_apply_creates_missing_resources_and_converges_settings",
+        "test_apply_is_idempotent_after_first_success",
+        "test_rejects_invalid_repository_name_before_calling_gh",
+    ),
+    "justfile": ("bootstrap:", "bootstrap-apply:"),
+    ".github/ISSUE_TEMPLATE/bug_report.yml": ("name: Engineering bug", "area:tools"),
+    ".github/ISSUE_TEMPLATE/engineering_task.yml": ("name: Engineering task", "area:docs"),
+    ".github/ISSUE_TEMPLATE/config.yml": ("blank_issues_enabled: false",),
     "docs/spec/ONBOARDING-TEST.md": (
         "# First-arrival onboarding test",
         "NOT RUN — independent session required",
