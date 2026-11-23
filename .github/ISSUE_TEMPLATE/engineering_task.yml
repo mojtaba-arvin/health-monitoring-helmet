@@ -1,0 +1,35 @@
+name: Engineering task
+description: Propose a bounded repository or product engineering task.
+title: "chore: "
+labels:
+  - area:docs
+  - tier:M0
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: Describe one independently reviewable outcome.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable outcomes and verification commands.
+    validations:
+      required: true
+  - type: textarea
+    id: requirements
+    attributes:
+      label: Traceability
+      description: Add requirement IDs, hazard IDs, ADRs, dependencies, and human gates.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks and scope
+      description: State excluded work, privacy constraints, and stop conditions.
+    validations:
+      required: true
