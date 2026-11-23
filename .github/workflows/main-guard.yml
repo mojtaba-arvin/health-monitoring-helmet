@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   detect:
@@ -16,19 +17,11 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
-      - name: Detect rewritten history
+      - name: Detect main-branch policy violations
         env:
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
           EVENT_CREATED: ${{ github.event.created }}
-        run: |
-          set -euo pipefail
-          if [ "$EVENT_CREATED" = "true" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
-            echo "::error::main was created or recreated unexpectedly"
-            exit 1
-          fi
-          if ! git merge-base --is-ancestor "$BEFORE_SHA" "$AFTER_SHA"; then
-            echo "::error::main history was rewritten or force-pushed"
-            exit 1
-          fi
-          echo "::warning::Detection occurs after a push; this workflow cannot prevent it."
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/main_guard.py

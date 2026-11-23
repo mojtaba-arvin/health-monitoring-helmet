@@ -90,7 +90,7 @@ Typed errors mandatory; no unwrap/expect/panic in sample path. Unsafe outside co
 
 T0 local; T1 ready PR on Ubuntu 24.04; T2 labelled/manual simulation, short fuzz and E2E; T3 weekly/manual full regression; T4 tagged/manual reproducible evidence run. Proposed minute allocations are estimates; verify actual account usage and permissions. Draft PRs may skip T1; skipped is not passed.
 
-Short-lived `agent/<issue>-<slug>` branches, early draft PR, small changes, Conventional Commits, squash merge and linear history. Never push directly to main. Main-guard is detective, not preventive. Merge automation must check CI and human gates; agents do not merge their own safety-critical work. Weekly encrypted/offsite backup only after separate evidence repository provisioning and access verification.
+Short-lived `agent/<issue>-<slug>` branches, early draft PR, small changes, Conventional Commits, squash merge and linear history. Never push directly to main. The main-guard checks ancestry, one-parent linear history, Conventional Commit subjects, and an associated merged PR with an Issue reference; it runs after the push and is detective, not preventive. Merge automation must check CI and human gates; agents do not merge their own safety-critical work. Weekly encrypted/offsite backup only after separate evidence repository provisioning and access verification.
 
 Tracked blob <=200 KiB. No raw Parquet, CSV, NumPy arrays, packet captures, logs or health data in Git. 50 MiB pack is warning. Results only in reviewed result-freeze changes.
 

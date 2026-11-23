@@ -1,0 +1,141 @@
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "tools" / "main_guard.py"
+
+
+class MainGuardTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name) / "repo"
+        self.root.mkdir()
+        self.bin_dir = Path(self.temp.name) / "bin"
+        self.bin_dir.mkdir()
+        self.gh = self.bin_dir / "gh"
+        self.gh.write_text(
+            "#!/usr/bin/env python3\n"
+            "import os\n"
+            "print(os.environ.get('GH_FIXTURE', '[]'))\n",
+            encoding="utf-8",
+        )
+        self.gh.chmod(0o755)
+        subprocess.run(["git", "init", "--quiet", "-b", "main", str(self.root)], check=True)
+        self.git("config", "user.name", "Main Guard Test")
+        self.git("config", "user.email", "main-guard@example.invalid")
+        (self.root / "base.txt").write_text("base\n", encoding="utf-8")
+        self.git("add", "base.txt")
+        self.git("commit", "--quiet", "-m", "chore(test): baseline")
+        self.before = self.git("rev-parse", "HEAD")
+        (self.root / "change.txt").write_text("change\n", encoding="utf-8")
+        self.git("add", "change.txt")
+        self.git("commit", "--quiet", "-m", "docs(guard): exercise the main guard")
+        self.after = self.git("rev-parse", "HEAD")
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(
+            ["git", "-C", str(self.root), *args],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    def valid_pr(self) -> list[dict[str, object]]:
+        return [{
+            "number": 42,
+            "title": "docs(guard): exercise the main guard",
+            "body": "Related to Issue #4.",
+            "base": {"ref": "main"},
+            "merged_at": "2026-11-23T00:00:00Z",
+        }]
+
+    def run_guard(self, fixture: list[dict[str, object]], **overrides: str) -> subprocess.CompletedProcess[str]:
+        env = os.environ.copy()
+        env.update({
+            "PATH": f"{self.bin_dir}{os.pathsep}{env.get('PATH', '')}",
+            "GH_FIXTURE": json.dumps(fixture),
+            "BEFORE_SHA": self.before,
+            "AFTER_SHA": self.after,
+            "EVENT_CREATED": "false",
+            "GITHUB_REPOSITORY": "owner/repo",
+            "MAIN_GUARD_ROOT": str(self.root),
+        })
+        env.update(overrides)
+        return subprocess.run(
+            [sys.executable, str(SCRIPT)],
+            check=False,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+
+    def test_accepts_linear_commit_linked_to_merged_pr_and_issue(self) -> None:
+        result = self.run_guard(self.valid_pr())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("verified 1 linear Conventional Commit", result.stdout)
+
+    def test_rejects_unassociated_direct_push(self) -> None:
+        result = self.run_guard([])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no merged pull request", result.stderr)
+
+    def test_rejects_associated_pr_without_issue_reference(self) -> None:
+        pr = self.valid_pr()
+        pr[0]["body"] = "Documentation-only change."
+        result = self.run_guard(pr)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("has no Issue reference", result.stderr)
+
+    def test_rejects_non_conventional_commit_subject(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "Update things")
+        self.after = self.git("rev-parse", "HEAD")
+        result = self.run_guard(self.valid_pr())
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("non-conventional commit subject", result.stderr)
+
+    def test_rejects_non_linear_merge_commit(self) -> None:
+        self.git("checkout", "-b", "side")
+        (self.root / "side.txt").write_text("side\n", encoding="utf-8")
+        self.git("add", "side.txt")
+        self.git("commit", "--quiet", "-m", "chore(test): side branch")
+        self.git("checkout", "main")
+        (self.root / "main.txt").write_text("main\n", encoding="utf-8")
+        self.git("add", "main.txt")
+        self.git("commit", "--quiet", "-m", "chore(test): main branch")
+        self.git("merge", "--no-ff", "side", "--quiet", "-m", "Merge side")
+        self.after = self.git("rev-parse", "HEAD")
+        result = self.run_guard(self.valid_pr())
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("expected one parent", result.stderr)
+
+    def test_rejects_rewritten_history(self) -> None:
+        unrelated = Path(self.temp.name) / "unrelated"
+        subprocess.run(["git", "init", "--quiet", "-b", "main", str(unrelated)], check=True)
+        (unrelated / "first.txt").write_text("unrelated\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(unrelated), "add", "."], check=True)
+        subprocess.run(
+            ["git", "-C", str(unrelated), "-c", "user.name=Test", "-c",
+             "user.email=test@example.invalid", "commit", "--quiet", "-m", "chore(test): unrelated"],
+            check=True,
+        )
+        new_before = subprocess.run(
+            ["git", "-C", str(unrelated), "rev-parse", "HEAD"],
+            check=True, capture_output=True, text=True,
+        ).stdout.strip()
+        result = self.run_guard([], BEFORE_SHA=new_before)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("rewritten or force-pushed", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
