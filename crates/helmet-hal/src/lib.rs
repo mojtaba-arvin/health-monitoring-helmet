@@ -20,9 +20,13 @@ pub trait SensorStatus {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     struct Disconnected;
+
     impl SensorStatus for Disconnected {
-        fn status(&self) -> InputStatus { InputStatus::Fault }
+        fn status(&self) -> InputStatus {
+            InputStatus::Fault
+        }
     }
 
     // REQ: SYS-02
