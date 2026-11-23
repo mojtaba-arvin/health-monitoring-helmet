@@ -23,7 +23,7 @@ Last updated: 2026-11-23
 | Milestone | Status | Notes |
 |---|---|---|
 | Documentation/specification alignment | Completed | Sanitized canonical specification and source-obligation matrix are merged. This is documentary completion only. |
-| M0 Foundation | In progress | ADR 0003 resolves the current dependency-free Python lockfile policy; size-guard boundary/negative tests pass. Issue #4 still tracks CI/budget gaps, backup/restore, bootstrap, independent reviews, and complete acceptance evidence. |
+| M0 Foundation | In progress | ADR 0003 resolves the dependency-free Python lockfile policy; size-guard and main-guard tests pass. Repository bootstrap tooling is implemented in dry-run/apply modes, but live account application remains unverified. Issue #4 tracks account, archive, and independent-review gates. |
 | M1 Core and simulator | Not started; phase-gated | Requires explicit phase authorization and approved sensor/algorithm decisions. |
 | M2 Protocol and firmware | Not started; decision-gated | CDDL remains draft; wire parameters, vectors, codecs, Firmware and Renode work require approved decisions and later authorization. |
 | M3 Gateway and dashboard | Not started; phase-gated | Documentation placeholders exist; service, UI, persistence, security and E2E are not implemented. |
@@ -49,7 +49,7 @@ Last updated: 2026-11-23
 - Python currently declares no third-party dependencies. ADR 0003 documents why no `uv.lock` is needed yet and makes a generated lockfile, pinned uv version, and locked CI check mandatory before the first dependency is added.
 - Size-guard tests passed in T1 run #31: 300 KiB tracked blob rejected, exact 200 KiB boundary accepted, and raw CSV extension rejected in isolated temporary Git repositories.
 - The private evidence archive, backup permissions, Release upload, and restore drill are BLOCKED/UNVERIFIED.
-- Repository bootstrap completeness and branch protection/account enforcement have not been fully verified. The enhanced `main-guard` performed successfully on live post-merge run #7, verifying the real PR #11 squash commit. It remains detective, not preventive; server-side branch/ruleset enforcement is still unverified.
+- The idempotent repository bootstrap tool and tests are implemented; no live `--apply` run has been performed. Repository settings and server-side branch/ruleset enforcement remain unverified. The enhanced `main-guard` performed successfully on live post-merge run #7, verifying the real PR #11 squash commit. It remains detective, not preventive; server-side branch/ruleset enforcement is still unverified.
 - No independent safety-path review has been recorded.
 - No physical sensor, hardware, physiological accuracy, medical, regulatory, or functional-safety validation is claimed.
 - Proposed latency, memory, WCET, battery, mutation, and CI budget numbers are not approved or achieved.
@@ -63,6 +63,7 @@ Last updated: 2026-11-23
 
 - 2026-11-23: established M0 foundation and merged PR #3.
 - 2026-11-23: opened Issue #4 for remaining M0 acceptance gates.
+- 2026-11-23: enhanced main guard live verification passed on PR #11 merge and PR #12 merge; bootstrap tool, templates, and idempotency tests are prepared in a follow-up PR. Live `--apply` remains unverified.
 - 2026-11-23: merged PR #7 with the canonical specification, source-obligation crosswalk, human gates and agent-readiness contract.
 - 2026-11-23: merged PR #8 to correct the status snapshot after PR #7.
 - 2026-11-23: clarified M0 foundation authorization versus phase-gated product development; added component placeholder READMEs, a first-arrival test protocol, and stronger documentation integrity validation. Independent onboarding execution remains unverified.

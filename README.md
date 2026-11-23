@@ -48,6 +48,8 @@ Simulation is implementation verification only; it does not establish physiologi
 - `just check`: format, Clippy, Rust/Python smoke tests, traceability and size policy.
 - `just test <area>`: current workspace and Python smoke tests.
 - `just sim`: currently only the Python package smoke test; no simulator is implemented.
+- `just bootstrap`: read-only bootstrap preview for `mojtaba-arvin/health-monitoring-helmet`; pass a different `repo` argument to target another repository.
+- `just bootstrap-apply`: applies labels, milestones, and squash-only/branch-cleanup repository settings using `gh auth login` with repository Administration write access. It does not configure branch protection, rulesets, secrets, or external repositories. Always review the dry-run first.
 - `just budget`: currently reports that billing usage integration is not configured.
 - `just exp <id>`: intentionally fails until an experiment is registered.
 

@@ -27,3 +27,7 @@ fig:
     exit 2
 size-guard:
     python3 tools/size_guard.py
+bootstrap repo="mojtaba-arvin/health-monitoring-helmet":
+    python3 tools/bootstrap_repo.py --repo "{{repo}}"
+bootstrap-apply repo="mojtaba-arvin/health-monitoring-helmet":
+    python3 tools/bootstrap_repo.py --repo "{{repo}}" --apply
