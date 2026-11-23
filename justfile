@@ -34,3 +34,14 @@ bootstrap-apply repo="mojtaba-arvin/health-monitoring-helmet":
 
 plan:
     python3 tools/seed-plan.py
+next:
+    python3 tools/orchestrate.py next --json
+
+slots:
+    python3 tools/orchestrate.py slots
+
+status:
+    python3 tools/orchestrate.py status
+
+sweep:
+    python3 tools/orchestrate.py sweep

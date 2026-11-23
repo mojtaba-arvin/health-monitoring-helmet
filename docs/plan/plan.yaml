@@ -4,57 +4,1052 @@
   "source_of_truth": "docs/spec/ENGINEERING.md",
   "generated_at": "2026-11-23",
   "epics": [
-    {"id":"M0","title":"Milestone M0","existing_issue":4,"description":"M0 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."},
-    {"id":"M1","title":"Milestone M1","existing_issue":null,"description":"M1 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."},
-    {"id":"M2","title":"Milestone M2","existing_issue":null,"description":"M2 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."},
-    {"id":"M3","title":"Milestone M3","existing_issue":null,"description":"M3 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."},
-    {"id":"M4","title":"Milestone M4","existing_issue":null,"description":"M4 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."},
-    {"id":"M5","title":"Milestone M5","existing_issue":null,"description":"M5 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."}
+    {
+      "id": "M0",
+      "title": "Milestone M0",
+      "existing_issue": 4,
+      "description": "M0 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."
+    },
+    {
+      "id": "M1",
+      "title": "Milestone M1",
+      "existing_issue": null,
+      "description": "M1 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."
+    },
+    {
+      "id": "M2",
+      "title": "Milestone M2",
+      "existing_issue": null,
+      "description": "M2 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."
+    },
+    {
+      "id": "M3",
+      "title": "Milestone M3",
+      "existing_issue": null,
+      "description": "M3 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."
+    },
+    {
+      "id": "M4",
+      "title": "Milestone M4",
+      "existing_issue": null,
+      "description": "M4 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."
+    },
+    {
+      "id": "M5",
+      "title": "Milestone M5",
+      "existing_issue": null,
+      "description": "M5 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."
+    }
   ],
   "tasks": [
-    {"id":"M0-PLAN","title":"Build canonical M0-M5 plan and idempotent issue seeder","milestone":"M0","area":"tools","tier":"T1","paths":["docs/plan/plan.yaml","docs/plan/ORCHESTRATION.md","tools/seed-plan.py","tests/test_seed_plan.py","tools/task_graph.py","tests/test_task_graph.py","tools/orchestrate.py","tests/test_orchestrate.py"],"depends_on":[],"acceptance":["test_plan_schema_complete","test_seed_plan_idempotent","test_existing_m0_epic_reused"],"evidence_required":false,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"A"},
-    {"id":"M0-MERGE","title":"Implement serialized fail-closed merge gate","milestone":"M0","area":"tools","tier":"T1","paths":["tools/merge.sh","tests/test_merge.py","docs/adr/0004-agent-merge-authority.md","tools/bootstrap_repo.py"],"depends_on":[],"acceptance":["test_exact_head_required","test_green_checks_required","test_review_and_human_gate_required"],"evidence_required":false,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"B"},
-    {"id":"M0-BUDGET","title":"Implement measured budget accounting and tier admission","milestone":"M0","area":"tools","tier":"T1","paths":["tools/budget.py",".github/workflows/budget-guard.yml","tests/test_budget.py","justfile","docs/adr/0013-github-billing-usage.md"],"depends_on":[],"acceptance":["test_billing_or_run_time_fallback","test_budget_modes","test_unverified_budget_fails_closed"],"evidence_required":false,"human_gate":true,"research":true,"issue":null,"status":"planned","parallel_group":"C"},
-    {"id":"M0-CI","title":"Implement ready-PR admission and bounded T1 slots","milestone":"M0","area":"tools","tier":"T1","paths":[".github/workflows/ci-pr.yml",".orchestrator/ci_slots.json","tests/test_ci_slots.py",".github/workflows/ci-docs.yml"],"depends_on":["M0-PLAN"],"acceptance":["test_draft_skips_t1","test_slot_limit","test_contract_paths_not_ignored"],"evidence_required":false,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"D"},
-    {"id":"M0-EVIDENCE","title":"Complete manifest, claims, and experiment provenance gates","milestone":"M0","area":"evidence","tier":"T1","paths":["tools/evidence_claims.py","tests/test_evidence_claims.py","tools/experiment.py","tests/test_experiment.py"],"depends_on":[],"acceptance":["test_claim_requires_indexed_manifest","test_manifest_sha_on_main","test_failed_runs_retained"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"E"},
-    {"id":"M0-ARCHIVE","title":"Verify private evidence archive, backup, and restore workflow","milestone":"M0","area":"evidence","tier":"T2","paths":["tools/backup.py",".github/workflows/backup.yml","tests/test_backup.py"],"depends_on":["M0-EVIDENCE"],"acceptance":["test_backup_destination_verified","test_bundle_integrity","restore_drill_recorded"],"evidence_required":true,"human_gate":true,"research":true,"issue":null,"status":"planned","parallel_group":"F"},
-    {"id":"M0-BOOTSTRAP","title":"Apply and read back repository bootstrap settings","milestone":"M0","area":"tools","tier":"T0","paths":[],"depends_on":[],"acceptance":["bootstrap_apply_readback_verified"],"evidence_required":false,"human_gate":true,"research":false,"issue":null,"status":"planned","parallel_group":"G"},
-    {"id":"M0-ONBOARDING","title":"Run independent clean-session onboarding and safety review","milestone":"M0","area":"docs","tier":"T0","paths":[],"depends_on":[],"acceptance":["independent_onboarding_report","independent_safety_review_report"],"evidence_required":false,"human_gate":true,"research":false,"issue":null,"status":"planned","parallel_group":"H"},
-    {"id":"M0-ENTRY","title":"Open product-engineering entry gate after executable M0 controls pass","milestone":"M0","area":"governance","tier":"T1","paths":[],"depends_on":["M0-PLAN","M0-MERGE","M0-BUDGET","M0-CI","M0-EVIDENCE"],"acceptance":["m0_entry_gate_check"],"evidence_required":false,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"I"},
-    {"id":"M0-CLOSEOUT","title":"Close M0 after all M0 acceptance and owner-dependent gates are evidenced","milestone":"M0","area":"governance","tier":"T1","paths":[],"depends_on":["M0-ENTRY","M0-ARCHIVE","M0-BOOTSTRAP","M0-ONBOARDING"],"acceptance":["m0_acceptance_reconciliation"],"evidence_required":false,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"I"},
-    {"id":"M1-ENTRY","title":"Open M1 core and simulator work","milestone":"M1","area":"governance","tier":"T1","paths":[],"depends_on":["M0-CLOSEOUT"],"acceptance":["m1_entry_gate_check"],"evidence_required":false,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"I"},
-    {"id":"M1-DATASETS","title":"Research dataset versions, hashes, licences, and redistribution rights","milestone":"M1","area":"eval","tier":"T0","paths":["evidence/datasets/registry.yaml","docs/adr/0005-dataset-rights.md"],"depends_on":["M1-ENTRY"],"acceptance":["test_dataset_registry_schema","dataset_sources_and_access_dates_reviewed"],"evidence_required":false,"human_gate":true,"research":true,"issue":null,"status":"planned","parallel_group":"A"},
-    {"id":"M1-SENSOR","title":"Prepare sensor-contract options from exact datasheets for owner selection","milestone":"M1","area":"hal","tier":"T0","paths":["docs/adr/0006-sensor-contracts.md"],"depends_on":["M1-ENTRY"],"acceptance":["sensor_options_and_datasheets_reviewed"],"evidence_required":false,"human_gate":true,"research":true,"issue":null,"status":"planned","parallel_group":"B"},
-    {"id":"M1-CORE","title":"Implement deterministic no_std core primitives and typed fault/time contracts","milestone":"M1","area":"core","tier":"T1","paths":["crates/helmet-core/src/lib.rs","crates/helmet-core/src/core/"],"depends_on":["M1-ENTRY"],"acceptance":["core_contract_tests","property_tests_core"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"C"},
-    {"id":"M1-ALERT-THRESHOLDS","title":"Research alert thresholds, debounce, hysteresis, latching, and fault precedence","milestone":"M1","area":"core","tier":"T0","paths":["docs/adr/0012-alert-thresholds-proposal.md"],"depends_on":["M1-ENTRY"],"acceptance":["alert_threshold_sources_and_rationale","proposal_marked_AWAITING_HUMAN","owner_approval_recorded_before_normative_use"],"evidence_required":false,"human_gate":true,"research":true,"parallel_group":"J","issue":null,"status":"planned"},
-    {"id":"M1-ALERT-FSM","title":"Implement the approved alert state machine and exhaustive transition tests","milestone":"M1","area":"core","tier":"T1","paths":["crates/helmet-core/src/alert/"],"depends_on":["M1-CORE","M1-ALERT-THRESHOLDS"],"acceptance":["alert_transition_table_tests","fault_precedence_tests","hysteresis_property_tests"],"evidence_required":true,"human_gate":false,"research":false,"parallel_group":"K","issue":null,"status":"planned"},
-    {"id":"M1-HAL","title":"Implement typed HAL ports and simulator conformance backend","milestone":"M1","area":"hal","tier":"T1","paths":["crates/helmet-hal/","contracts/sensors/"],"depends_on":["M1-CORE","M1-SENSOR"],"acceptance":["hal_conformance_tests","sensor_contract_validation"],"evidence_required":false,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"D"},
-    {"id":"M1-SIM","title":"Implement deterministic simulator and fault injection","milestone":"M1","area":"sim","tier":"T2","paths":["sim/"],"depends_on":["M1-HAL"],"acceptance":["test_seeded_simulation_replay","test_sensor_fault_injection"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"E"},
-    {"id":"M1-PY","title":"Bind exact Rust core to Python and prove parity","milestone":"M1","area":"core","tier":"T1","paths":["crates/helmet-py/"],"depends_on":["M1-CORE"],"acceptance":["test_python_rust_core_parity"],"evidence_required":false,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"F"},
-    {"id":"M1-PROTOCOL","title":"Pre-register exploratory implementation-verification baseline","milestone":"M1","area":"eval","tier":"T0","paths":["evidence/protocols/m1-baseline.md"],"depends_on":["M1-DATASETS","M1-CORE"],"acceptance":["protocol_tag_signature_check","test_experiment_requires_protocol"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"G"},
-    {"id":"M1-EVAL","title":"Build baseline evaluation with implementation-verification labels","milestone":"M1","area":"eval","tier":"T2","paths":["eval/baseline/"],"depends_on":["M1-PROTOCOL","M1-SIM","M1-PY"],"acceptance":["test_metrics_and_confidence_intervals","test_simulation_not_accuracy"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"H"},
-    {"id":"M1-GATE","title":"Accept M1 core and simulator milestone","milestone":"M1","area":"governance","tier":"T3","paths":[],"depends_on":["M1-CORE","M1-HAL","M1-SIM","M1-PY","M1-EVAL","M1-ALERT-FSM"],"acceptance":["m1_acceptance_reconciliation"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"I"},
-    {"id":"M2-ENTRY","title":"Open M2 protocol and firmware work","milestone":"M2","area":"governance","tier":"T1","paths":[],"depends_on":["M1-GATE"],"acceptance":["m2_entry_gate_check"],"evidence_required":false,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"I"},
-    {"id":"M2-MCU","title":"Research MCU/board options and verify Embassy/Renode support","milestone":"M2","area":"firmware","tier":"T0","paths":["docs/adr/0007-mcu-selection.md"],"depends_on":["M2-ENTRY"],"acceptance":["mcu_sources_verified","board_choice_owner_approval"],"evidence_required":false,"human_gate":true,"research":true,"issue":null,"status":"planned","parallel_group":"A"},
-    {"id":"M2-PROTO-DECISION","title":"Specify protocol bytes, CRC, authentication, replay, and compatibility","milestone":"M2","area":"proto","tier":"T0","paths":["docs/adr/0008-protocol-wire-contract.md"],"depends_on":["M2-ENTRY"],"acceptance":["protocol_decision_review","protocol_human_approval"],"evidence_required":false,"human_gate":true,"research":true,"issue":null,"status":"planned","parallel_group":"B"},
-    {"id":"M2-PROTO","title":"Implement Rust/Python codecs and reviewed golden vectors","milestone":"M2","area":"proto","tier":"T1","paths":["crates/helmet-proto/","proto/"],"depends_on":["M2-PROTO-DECISION"],"acceptance":true,"evidence_required":true,"human_gate":false,"issue":null,"status":"planned","research":false,"parallel_group":"C"},
-    {"id":"M2-FIRMWARE","title":"Implement Embassy firmware and Renode system verification","milestone":"M2","area":"firmware","tier":"T2","paths":["firmware/"],"depends_on":["M2-MCU","M2-PROTO"],"acceptance":["test_firmware_boots_in_renode","test_local_alert_link_independence"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"D"},
-    {"id":"M2-GATE","title":"Accept M2 protocol and firmware milestone","milestone":"M2","area":"governance","tier":"T3","paths":[],"depends_on":["M2-PROTO","M2-FIRMWARE"],"acceptance":["m2_acceptance_reconciliation"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"I"},
-    {"id":"M3-ENTRY","title":"Open M3 gateway and dashboard work","milestone":"M3","area":"governance","tier":"T1","paths":[],"depends_on":["M2-GATE"],"acceptance":["m3_entry_gate_check"],"evidence_required":false,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"I"},
-    {"id":"M3-PRIVACY","title":"Obtain human-approved privacy, retention, access, and deletion policy","milestone":"M3","area":"security","tier":"T0","paths":["docs/adr/0009-privacy-retention.md"],"depends_on":["M3-ENTRY"],"acceptance":["privacy_retention_approval_record"],"evidence_required":false,"human_gate":true,"research":true,"issue":null,"status":"planned","parallel_group":"A"},
-    {"id":"M3-GATEWAY","title":"Implement local-first gateway persistence, API, and replay","milestone":"M3","area":"gateway","tier":"T2","paths":["gateway/"],"depends_on":["M3-ENTRY","M2-PROTO"],"acceptance":["test_sqlite_wal_crash_recovery","test_gateway_replay_determinism"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"B"},
-    {"id":"M3-DASHBOARD","title":"Implement live dashboard, replay, stale and FAULT visibility","milestone":"M3","area":"dashboard","tier":"T2","paths":["dashboard/"],"depends_on":["M3-ENTRY","M3-PRIVACY"],"acceptance":["test_fault_and_stale_state_visibility"],"evidence_required":false,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"C"},
-    {"id":"M3-E2E","title":"Verify Renode-to-gateway-to-dashboard behaviour","milestone":"M3","area":"gateway","tier":"T2","paths":["tests/e2e/"],"depends_on":["M3-GATEWAY","M3-DASHBOARD"],"acceptance":["test_renode_gateway_dashboard_replay"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"D"},
-    {"id":"M3-GATE","title":"Accept M3 gateway and dashboard milestone","milestone":"M3","area":"governance","tier":"T3","paths":[],"depends_on":["M3-GATEWAY","M3-DASHBOARD","M3-E2E"],"acceptance":["m3_acceptance_reconciliation"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"I"},
-    {"id":"M4-ENTRY","title":"Open M4 hardware-ready work","milestone":"M4","area":"governance","tier":"T1","paths":[],"depends_on":["M3-GATE"],"acceptance":["m4_entry_gate_check"],"evidence_required":false,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"I"},
-    {"id":"M4-HARDWARE","title":"Obtain and identify approved physical board, sensors, and link components","milestone":"M4","area":"hil","tier":"T0","paths":["docs/adr/0010-hardware-selection.md"],"depends_on":["M4-ENTRY"],"acceptance":["board_and_sensor_revisions_recorded","human_procurement_approval"],"evidence_required":false,"human_gate":true,"research":true,"issue":null,"status":"planned","parallel_group":"A"},
-    {"id":"M4-HIL","title":"Implement bring-up checklist and driver conformance harness","milestone":"M4","area":"hil","tier":"T2","paths":["hil/"],"depends_on":["M4-HARDWARE","M1-HAL","M2-FIRMWARE"],"acceptance":["test_hil_checklist_complete","test_driver_conformance"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"B"},
-    {"id":"M4-GATE","title":"Accept M4 hardware-ready milestone","milestone":"M4","area":"governance","tier":"T3","paths":[],"depends_on":["M4-HIL"],"acceptance":["m4_acceptance_reconciliation"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"I"},
-    {"id":"M5-ENTRY","title":"Open M5 scientific evidence work","milestone":"M5","area":"governance","tier":"T1","paths":[],"depends_on":["M4-GATE"],"acceptance":["m5_entry_gate_check"],"evidence_required":false,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"I"},
-    {"id":"M5-ETHICS","title":"Obtain ethics, consent, legal basis, and data-access approvals","milestone":"M5","area":"evidence","tier":"T0","paths":["docs/adr/0011-ethics-and-data-rights.md"],"depends_on":["M5-ENTRY"],"acceptance":["ethics_and_data_permission_records"],"evidence_required":false,"human_gate":true,"research":true,"issue":null,"status":"planned","parallel_group":"A"},
-    {"id":"M5-PREREG","title":"Approve and timestamp confirmatory protocol before data collection","milestone":"M5","area":"evidence","tier":"T0","paths":["evidence/protocols/confirmatory-v1.md"],"depends_on":["M5-ETHICS"],"acceptance":["signed_protocol_tag","opentimestamps_proof","human_protocol_approval"],"evidence_required":false,"human_gate":true,"research":true,"issue":null,"status":"planned","parallel_group":"B"},
-    {"id":"M5-EXPERIMENT","title":"Run reproducible T4 experiments and archive immutable evidence","milestone":"M5","area":"eval","tier":"T4","paths":["eval/experiments/","evidence/index.jsonl"],"depends_on":["M5-PREREG","M0-ARCHIVE"],"acceptance":true,"evidence_required":true,"human_gate":false,"issue":null,"status":"planned","research":false,"parallel_group":"C"},
-    {"id":"M5-PAPER","title":"Review claims, figures, DOI archive, and paper freeze","milestone":"M5","area":"evidence","tier":"T4","paths":["docs/results/","docs/paper/","evidence/claims.yaml"],"depends_on":["M5-EXPERIMENT"],"acceptance":true,"evidence_required":true,"human_gate":true,"issue":null,"status":"planned","research":false,"parallel_group":"D"},
-    {"id":"M5-GATE","title":"Accept M5 scientific evidence milestone","milestone":"M5","area":"governance","tier":"T4","paths":[],"depends_on":["M5-PAPER"],"acceptance":["m5_acceptance_reconciliation"],"evidence_required":true,"human_gate":false,"research":false,"issue":null,"status":"planned","parallel_group":"I"}
+    {
+      "id": "M0-PLAN",
+      "title": "Build canonical M0-M5 plan and idempotent issue seeder",
+      "milestone": "M0",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "docs/plan/ORCHESTRATION.md",
+        "tools/seed-plan.py",
+        "tests/test_seed_plan.py",
+        "tools/task_graph.py",
+        "tests/test_task_graph.py",
+        "tools/orchestrate.py",
+        "tests/test_orchestrate.py"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "test_plan_schema_complete",
+        "test_seed_plan_idempotent",
+        "test_existing_m0_epic_reused"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "A"
+    },
+    {
+      "id": "M0-MERGE",
+      "title": "Implement serialized fail-closed merge gate",
+      "milestone": "M0",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "tools/merge.sh",
+        "tests/test_merge.py",
+        "docs/adr/0004-agent-merge-authority.md",
+        "tools/bootstrap_repo.py"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "test_exact_head_required",
+        "test_green_checks_required",
+        "test_review_and_human_gate_required"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "B"
+    },
+    {
+      "id": "M0-BUDGET",
+      "title": "Implement measured budget accounting and tier admission",
+      "milestone": "M0",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "tools/budget.py",
+        ".github/workflows/budget-guard.yml",
+        "tests/test_budget.py",
+        "justfile",
+        "docs/adr/0013-github-billing-usage.md"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "test_billing_or_run_time_fallback",
+        "test_budget_modes",
+        "test_unverified_budget_fails_closed"
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": true,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "C"
+    },
+    {
+      "id": "M0-CI",
+      "title": "Implement ready-PR admission and bounded T1 slots",
+      "milestone": "M0",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        ".github/workflows/ci-pr.yml",
+        ".orchestrator/ci_slots.json",
+        "tests/test_ci_slots.py",
+        ".github/workflows/ci-docs.yml"
+      ],
+      "depends_on": [
+        "M0-PLAN"
+      ],
+      "acceptance": [
+        "test_draft_skips_t1",
+        "test_slot_limit",
+        "test_contract_paths_not_ignored"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "D"
+    },
+    {
+      "id": "M0-EVIDENCE",
+      "title": "Complete manifest, claims, and experiment provenance gates",
+      "milestone": "M0",
+      "area": "evidence",
+      "tier": "T1",
+      "paths": [
+        "tools/evidence_claims.py",
+        "tests/test_evidence_claims.py",
+        "tools/experiment.py",
+        "tests/test_experiment.py"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "test_claim_requires_indexed_manifest",
+        "test_manifest_sha_on_main",
+        "test_failed_runs_retained"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "E"
+    },
+    {
+      "id": "M0-ARCHIVE",
+      "title": "Verify private evidence archive, backup, and restore workflow",
+      "milestone": "M0",
+      "area": "evidence",
+      "tier": "T2",
+      "paths": [
+        "tools/backup.py",
+        ".github/workflows/backup.yml",
+        "tests/test_backup.py"
+      ],
+      "depends_on": [
+        "M0-EVIDENCE"
+      ],
+      "acceptance": [
+        "test_backup_destination_verified",
+        "test_bundle_integrity",
+        "restore_drill_recorded"
+      ],
+      "evidence_required": true,
+      "human_gate": true,
+      "research": true,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "F"
+    },
+    {
+      "id": "M0-BOOTSTRAP",
+      "title": "Apply and read back repository bootstrap settings",
+      "milestone": "M0",
+      "area": "tools",
+      "tier": "T0",
+      "paths": [],
+      "depends_on": [],
+      "acceptance": [
+        "bootstrap_apply_readback_verified"
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "G"
+    },
+    {
+      "id": "M0-ONBOARDING",
+      "title": "Run independent clean-session onboarding and safety review",
+      "milestone": "M0",
+      "area": "docs",
+      "tier": "T0",
+      "paths": [],
+      "depends_on": [],
+      "acceptance": [
+        "independent_onboarding_report",
+        "independent_safety_review_report"
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "H"
+    },
+    {
+      "id": "M0-ENTRY",
+      "title": "Open product-engineering entry gate after executable M0 controls pass",
+      "milestone": "M0",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [],
+      "depends_on": [
+        "M0-PLAN",
+        "M0-MERGE",
+        "M0-BUDGET",
+        "M0-CI",
+        "M0-EVIDENCE"
+      ],
+      "acceptance": [
+        "m0_entry_gate_check"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "I"
+    },
+    {
+      "id": "M0-CLOSEOUT",
+      "title": "Close M0 after all M0 acceptance and owner-dependent gates are evidenced",
+      "milestone": "M0",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [],
+      "depends_on": [
+        "M0-ENTRY",
+        "M0-ARCHIVE",
+        "M0-BOOTSTRAP",
+        "M0-ONBOARDING"
+      ],
+      "acceptance": [
+        "m0_acceptance_reconciliation"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "I"
+    },
+    {
+      "id": "M1-ENTRY",
+      "title": "Open M1 core and simulator work",
+      "milestone": "M1",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [],
+      "depends_on": [
+        "M0-CLOSEOUT"
+      ],
+      "acceptance": [
+        "m1_entry_gate_check"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "I"
+    },
+    {
+      "id": "M1-DATASETS",
+      "title": "Research dataset versions, hashes, licences, and redistribution rights",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T0",
+      "paths": [
+        "evidence/datasets/registry.yaml",
+        "docs/adr/0005-dataset-rights.md"
+      ],
+      "depends_on": [
+        "M1-ENTRY"
+      ],
+      "acceptance": [
+        "test_dataset_registry_schema",
+        "dataset_sources_and_access_dates_reviewed"
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": true,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "A"
+    },
+    {
+      "id": "M1-SENSOR",
+      "title": "Prepare sensor-contract options from exact datasheets for owner selection",
+      "milestone": "M1",
+      "area": "hal",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0006-sensor-contracts.md"
+      ],
+      "depends_on": [
+        "M1-ENTRY"
+      ],
+      "acceptance": [
+        "sensor_options_and_datasheets_reviewed"
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": true,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "B"
+    },
+    {
+      "id": "M1-CORE",
+      "title": "Implement deterministic no_std core primitives and typed fault/time contracts",
+      "milestone": "M1",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-core/src/lib.rs",
+        "crates/helmet-core/src/core/"
+      ],
+      "depends_on": [
+        "M1-ENTRY"
+      ],
+      "acceptance": [
+        "core_contract_tests",
+        "property_tests_core"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "C"
+    },
+    {
+      "id": "M1-ALERT-THRESHOLDS",
+      "title": "Research alert thresholds, debounce, hysteresis, latching, and fault precedence",
+      "milestone": "M1",
+      "area": "core",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0012-alert-thresholds-proposal.md"
+      ],
+      "depends_on": [
+        "M1-ENTRY"
+      ],
+      "acceptance": [
+        "alert_threshold_sources_and_rationale",
+        "proposal_marked_AWAITING_HUMAN",
+        "owner_approval_recorded_before_normative_use"
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": true,
+      "parallel_group": "J",
+      "issue": null,
+      "status": "planned"
+    },
+    {
+      "id": "M1-ALERT-FSM",
+      "title": "Implement the approved alert state machine and exhaustive transition tests",
+      "milestone": "M1",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-core/src/alert/"
+      ],
+      "depends_on": [
+        "M1-CORE",
+        "M1-ALERT-THRESHOLDS"
+      ],
+      "acceptance": [
+        "alert_transition_table_tests",
+        "fault_precedence_tests",
+        "hysteresis_property_tests"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "K",
+      "issue": null,
+      "status": "planned"
+    },
+    {
+      "id": "M1-HAL",
+      "title": "Implement typed HAL ports and simulator conformance backend",
+      "milestone": "M1",
+      "area": "hal",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-hal/",
+        "contracts/sensors/"
+      ],
+      "depends_on": [
+        "M1-CORE",
+        "M1-SENSOR"
+      ],
+      "acceptance": [
+        "hal_conformance_tests",
+        "sensor_contract_validation"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "D"
+    },
+    {
+      "id": "M1-SIM",
+      "title": "Implement deterministic simulator and fault injection",
+      "milestone": "M1",
+      "area": "sim",
+      "tier": "T2",
+      "paths": [
+        "sim/"
+      ],
+      "depends_on": [
+        "M1-HAL"
+      ],
+      "acceptance": [
+        "test_seeded_simulation_replay",
+        "test_sensor_fault_injection"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "E"
+    },
+    {
+      "id": "M1-PY",
+      "title": "Bind exact Rust core to Python and prove parity",
+      "milestone": "M1",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-py/"
+      ],
+      "depends_on": [
+        "M1-CORE"
+      ],
+      "acceptance": [
+        "test_python_rust_core_parity"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "F"
+    },
+    {
+      "id": "M1-PROTOCOL",
+      "title": "Pre-register exploratory implementation-verification baseline",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T0",
+      "paths": [
+        "evidence/protocols/m1-baseline.md"
+      ],
+      "depends_on": [
+        "M1-DATASETS",
+        "M1-CORE"
+      ],
+      "acceptance": [
+        "protocol_tag_signature_check",
+        "test_experiment_requires_protocol"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "G"
+    },
+    {
+      "id": "M1-EVAL",
+      "title": "Build baseline evaluation with implementation-verification labels",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T2",
+      "paths": [
+        "eval/baseline/"
+      ],
+      "depends_on": [
+        "M1-PROTOCOL",
+        "M1-SIM",
+        "M1-PY"
+      ],
+      "acceptance": [
+        "test_metrics_and_confidence_intervals",
+        "test_simulation_not_accuracy"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "H"
+    },
+    {
+      "id": "M1-GATE",
+      "title": "Accept M1 core and simulator milestone",
+      "milestone": "M1",
+      "area": "governance",
+      "tier": "T3",
+      "paths": [],
+      "depends_on": [
+        "M1-CORE",
+        "M1-HAL",
+        "M1-SIM",
+        "M1-PY",
+        "M1-EVAL",
+        "M1-ALERT-FSM"
+      ],
+      "acceptance": [
+        "m1_acceptance_reconciliation"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "I"
+    },
+    {
+      "id": "M2-ENTRY",
+      "title": "Open M2 protocol and firmware work",
+      "milestone": "M2",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [],
+      "depends_on": [
+        "M1-GATE"
+      ],
+      "acceptance": [
+        "m2_entry_gate_check"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "I"
+    },
+    {
+      "id": "M2-MCU",
+      "title": "Research MCU/board options and verify Embassy/Renode support",
+      "milestone": "M2",
+      "area": "firmware",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0007-mcu-selection.md"
+      ],
+      "depends_on": [
+        "M2-ENTRY"
+      ],
+      "acceptance": [
+        "mcu_sources_verified",
+        "board_choice_owner_approval"
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": true,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "A"
+    },
+    {
+      "id": "M2-PROTO-DECISION",
+      "title": "Specify protocol bytes, CRC, authentication, replay, and compatibility",
+      "milestone": "M2",
+      "area": "proto",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0008-protocol-wire-contract.md"
+      ],
+      "depends_on": [
+        "M2-ENTRY"
+      ],
+      "acceptance": [
+        "protocol_decision_review",
+        "protocol_human_approval"
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": true,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "B"
+    },
+    {
+      "id": "M2-PROTO",
+      "title": "Implement Rust/Python codecs and reviewed golden vectors",
+      "milestone": "M2",
+      "area": "proto",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-proto/",
+        "proto/"
+      ],
+      "depends_on": [
+        "M2-PROTO-DECISION"
+      ],
+      "acceptance": true,
+      "evidence_required": true,
+      "human_gate": false,
+      "issue": null,
+      "status": "planned",
+      "research": false,
+      "parallel_group": "C"
+    },
+    {
+      "id": "M2-FIRMWARE",
+      "title": "Implement Embassy firmware and Renode system verification",
+      "milestone": "M2",
+      "area": "firmware",
+      "tier": "T2",
+      "paths": [
+        "firmware/"
+      ],
+      "depends_on": [
+        "M2-MCU",
+        "M2-PROTO"
+      ],
+      "acceptance": [
+        "test_firmware_boots_in_renode",
+        "test_local_alert_link_independence"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "D"
+    },
+    {
+      "id": "M2-GATE",
+      "title": "Accept M2 protocol and firmware milestone",
+      "milestone": "M2",
+      "area": "governance",
+      "tier": "T3",
+      "paths": [],
+      "depends_on": [
+        "M2-PROTO",
+        "M2-FIRMWARE"
+      ],
+      "acceptance": [
+        "m2_acceptance_reconciliation"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "I"
+    },
+    {
+      "id": "M3-ENTRY",
+      "title": "Open M3 gateway and dashboard work",
+      "milestone": "M3",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [],
+      "depends_on": [
+        "M2-GATE"
+      ],
+      "acceptance": [
+        "m3_entry_gate_check"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "I"
+    },
+    {
+      "id": "M3-PRIVACY",
+      "title": "Obtain human-approved privacy, retention, access, and deletion policy",
+      "milestone": "M3",
+      "area": "security",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0009-privacy-retention.md"
+      ],
+      "depends_on": [
+        "M3-ENTRY"
+      ],
+      "acceptance": [
+        "privacy_retention_approval_record"
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": true,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "A"
+    },
+    {
+      "id": "M3-GATEWAY",
+      "title": "Implement local-first gateway persistence, API, and replay",
+      "milestone": "M3",
+      "area": "gateway",
+      "tier": "T2",
+      "paths": [
+        "gateway/"
+      ],
+      "depends_on": [
+        "M3-ENTRY",
+        "M2-PROTO"
+      ],
+      "acceptance": [
+        "test_sqlite_wal_crash_recovery",
+        "test_gateway_replay_determinism"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "B"
+    },
+    {
+      "id": "M3-DASHBOARD",
+      "title": "Implement live dashboard, replay, stale and FAULT visibility",
+      "milestone": "M3",
+      "area": "dashboard",
+      "tier": "T2",
+      "paths": [
+        "dashboard/"
+      ],
+      "depends_on": [
+        "M3-ENTRY",
+        "M3-PRIVACY"
+      ],
+      "acceptance": [
+        "test_fault_and_stale_state_visibility"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "C"
+    },
+    {
+      "id": "M3-E2E",
+      "title": "Verify Renode-to-gateway-to-dashboard behaviour",
+      "milestone": "M3",
+      "area": "gateway",
+      "tier": "T2",
+      "paths": [
+        "tests/e2e/"
+      ],
+      "depends_on": [
+        "M3-GATEWAY",
+        "M3-DASHBOARD"
+      ],
+      "acceptance": [
+        "test_renode_gateway_dashboard_replay"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "D"
+    },
+    {
+      "id": "M3-GATE",
+      "title": "Accept M3 gateway and dashboard milestone",
+      "milestone": "M3",
+      "area": "governance",
+      "tier": "T3",
+      "paths": [],
+      "depends_on": [
+        "M3-GATEWAY",
+        "M3-DASHBOARD",
+        "M3-E2E"
+      ],
+      "acceptance": [
+        "m3_acceptance_reconciliation"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "I"
+    },
+    {
+      "id": "M4-ENTRY",
+      "title": "Open M4 hardware-ready work",
+      "milestone": "M4",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [],
+      "depends_on": [
+        "M3-GATE"
+      ],
+      "acceptance": [
+        "m4_entry_gate_check"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "I"
+    },
+    {
+      "id": "M4-HARDWARE",
+      "title": "Obtain and identify approved physical board, sensors, and link components",
+      "milestone": "M4",
+      "area": "hil",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0010-hardware-selection.md"
+      ],
+      "depends_on": [
+        "M4-ENTRY"
+      ],
+      "acceptance": [
+        "board_and_sensor_revisions_recorded",
+        "human_procurement_approval"
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": true,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "A"
+    },
+    {
+      "id": "M4-HIL",
+      "title": "Implement bring-up checklist and driver conformance harness",
+      "milestone": "M4",
+      "area": "hil",
+      "tier": "T2",
+      "paths": [
+        "hil/"
+      ],
+      "depends_on": [
+        "M4-HARDWARE",
+        "M1-HAL",
+        "M2-FIRMWARE"
+      ],
+      "acceptance": [
+        "test_hil_checklist_complete",
+        "test_driver_conformance"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "B"
+    },
+    {
+      "id": "M4-GATE",
+      "title": "Accept M4 hardware-ready milestone",
+      "milestone": "M4",
+      "area": "governance",
+      "tier": "T3",
+      "paths": [],
+      "depends_on": [
+        "M4-HIL"
+      ],
+      "acceptance": [
+        "m4_acceptance_reconciliation"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "I"
+    },
+    {
+      "id": "M5-ENTRY",
+      "title": "Open M5 scientific evidence work",
+      "milestone": "M5",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [],
+      "depends_on": [
+        "M4-GATE"
+      ],
+      "acceptance": [
+        "m5_entry_gate_check"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "I"
+    },
+    {
+      "id": "M5-ETHICS",
+      "title": "Obtain ethics, consent, legal basis, and data-access approvals",
+      "milestone": "M5",
+      "area": "evidence",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0011-ethics-and-data-rights.md"
+      ],
+      "depends_on": [
+        "M5-ENTRY"
+      ],
+      "acceptance": [
+        "ethics_and_data_permission_records"
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": true,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "A"
+    },
+    {
+      "id": "M5-PREREG",
+      "title": "Approve and timestamp confirmatory protocol before data collection",
+      "milestone": "M5",
+      "area": "evidence",
+      "tier": "T0",
+      "paths": [
+        "evidence/protocols/confirmatory-v1.md"
+      ],
+      "depends_on": [
+        "M5-ETHICS"
+      ],
+      "acceptance": [
+        "signed_protocol_tag",
+        "opentimestamps_proof",
+        "human_protocol_approval"
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": true,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "B"
+    },
+    {
+      "id": "M5-EXPERIMENT",
+      "title": "Run reproducible T4 experiments and archive immutable evidence",
+      "milestone": "M5",
+      "area": "eval",
+      "tier": "T4",
+      "paths": [
+        "eval/experiments/",
+        "evidence/index.jsonl"
+      ],
+      "depends_on": [
+        "M5-PREREG",
+        "M0-ARCHIVE"
+      ],
+      "acceptance": true,
+      "evidence_required": true,
+      "human_gate": false,
+      "issue": null,
+      "status": "planned",
+      "research": false,
+      "parallel_group": "C"
+    },
+    {
+      "id": "M5-PAPER",
+      "title": "Review claims, figures, DOI archive, and paper freeze",
+      "milestone": "M5",
+      "area": "evidence",
+      "tier": "T4",
+      "paths": [
+        "docs/results/",
+        "docs/paper/",
+        "evidence/claims.yaml"
+      ],
+      "depends_on": [
+        "M5-EXPERIMENT"
+      ],
+      "acceptance": true,
+      "evidence_required": true,
+      "human_gate": true,
+      "issue": null,
+      "status": "planned",
+      "research": false,
+      "parallel_group": "D"
+    },
+    {
+      "id": "M5-GATE",
+      "title": "Accept M5 scientific evidence milestone",
+      "milestone": "M5",
+      "area": "governance",
+      "tier": "T4",
+      "paths": [],
+      "depends_on": [
+        "M5-PAPER"
+      ],
+      "acceptance": [
+        "m5_acceptance_reconciliation"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "I"
+    }
   ]
 }
