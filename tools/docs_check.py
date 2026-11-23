@@ -86,7 +86,7 @@ REQUIRED = {
         "test_apply_is_idempotent_after_first_success",
         "test_rejects_invalid_repository_name_before_calling_gh",
     ),
-    "justfile": ("bootstrap:", "bootstrap-apply:"),
+    "justfile": ("bootstrap repo=", "bootstrap-apply repo="),
     ".github/ISSUE_TEMPLATE/bug_report.yml": ("name: Engineering bug", "area:tools"),
     ".github/ISSUE_TEMPLATE/engineering_task.yml": ("name: Engineering task", "area:docs"),
     ".github/ISSUE_TEMPLATE/config.yml": ("blank_issues_enabled: false",),
