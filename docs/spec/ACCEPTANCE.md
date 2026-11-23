@@ -11,8 +11,9 @@ A checked box means the evidence exists and has been reviewed; a planned command
 - [ ] Requirements, hazards, sensor contracts, protocol, recording, alert FSM, privacy/security, test strategy, CI tiers, Git policy, scientific evidence, roadmap, and agent workflow are represented.
 - [ ] Every unknown/proposed parameter is explicitly pending; no inferred hardware, sensor, threshold, protocol, budget, regulatory or scientific decision is presented as approved.
 - [ ] README, AGENTS.md, STATUS.md, AGENT-READINESS.md, ENGINEERING-CONTRACT.md, ACCEPTANCE.md, HUMAN-GATES.md and COVERAGE-MATRIX.md agree on the canonical source and phase boundary.
-- [ ] Documentation integrity validation checks canonical file presence, mandatory sections, and local links.
-- [ ] A blind first-arrival review can identify the next safe documentation task, current phase, open gates, and prohibited assumptions without relying on chat history.
+- [ ] The current phase clearly distinguishes M0 repository-foundation work from M1–M5 product implementation.
+- [ ] Documentation integrity validation checks canonical file presence, component placeholder documents, mandatory sections, and local links.
+- [ ] The independent first-arrival test in ONBOARDING-TEST.md passes on a clean session without using chat history. A self-review or CI run is not an independent test.
 - [ ] Human review approves the specification baseline before any phase transition to product development.
 
 ## M0 — Foundation
