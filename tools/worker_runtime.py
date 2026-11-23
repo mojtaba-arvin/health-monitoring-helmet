@@ -47,6 +47,21 @@ def path_is_owned(path: str, prefixes: list[str]) -> bool:
     return False
 
 
+def t0_evidence_comment(report: dict[str, Any]) -> str:
+    files = "\\n".join(f"- {path}" for path in report["files_changed"])
+    deviation = report.get("deviation") or "None"
+    return (
+        f"<!-- helmet-t0:{report['head_sha']} -->\\n"
+        "T0 evidence (isolated worker):\\n"
+        f"- head_sha: {report['head_sha']}\\n"
+        f"- t0_command: {report['t0_command']}\\n"
+        f"- t0_exit_code: {report['t0_exit_code']}\\n"
+        f"- acceptance_tests_written_first: {str(report['acceptance_tests_written_first']).lower()}\\n"
+        f"- deviation: {deviation}\\n"
+        f"- files_changed:\\n{files}"
+    )
+
+
 def validate_worker_report(report: dict[str, Any], branch: str) -> str | None:
     required = {"branch", "head_sha", "t0_passed", "t0_command", "t0_exit_code",
                 "acceptance_tests_written_first", "files_changed", "deviation"}
@@ -167,6 +182,7 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             gh(["label", "create", "t0-passed", "--repo", repo, "--color", "0e8a16",
                 "--description", "T0 passed in the isolated worker sandbox", "--force"])
             gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "t0-passed"])
+            gh(["pr", "comment", str(pr_number), "--repo", repo, "--body", t0_evidence_comment(result)])
             if ci_allow:
                 gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "ci-allow"])
                 report = slot_report(repo)
@@ -209,6 +225,10 @@ def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
     promoted = 0
     for pr in prs:
         if not pr.get("isDraft") or "t0-passed" not in label_names(pr):
+            continue
+        comments = gh_json(["api", f"repos/{repo}/issues/{pr['number']}/comments"])
+        marker = f"<!-- helmet-t0:{pr['headRefOid']} -->"
+        if not any(marker in (comment.get("body") or "") for comment in comments):
             continue
         linked = any(ref.get("number") in task_numbers
                      for ref in (pr.get("closingIssuesReferences") or []))
