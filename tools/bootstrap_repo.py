@@ -165,7 +165,7 @@ def run(repository: str, apply: bool) -> int:
 
     if apply:
         verified_labels = list_names(repository, "labels", "name")
-        verified_milestones = list_names(repository, "milestones?state=all", "title")
+        verified_milestones = list_names(repository, "milestones", "title", "state=all&per_page=100")
         verified_settings = json.loads(gh(["api", f"repos/{repository}"]))
         missing_after = [label.name for label in LABELS if label.name not in verified_labels]
         milestones_after = [title for title in MILESTONES if title not in verified_milestones]
