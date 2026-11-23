@@ -1,0 +1,50 @@
+import unittest
+
+from tools.task_graph import GraphError, validate_graph
+
+
+def task(task_id, **kwargs):
+    return {"id": task_id, "title": task_id, "issue": 4, "status": "planned",
+            "depends_on": [], "owns_paths": [], **kwargs}
+
+
+class TaskGraphTests(unittest.TestCase):
+    def test_accepts_independent_tasks_and_dag(self):
+        graph = {"schema_version": 1, "tasks": [
+            task("A1", owns_paths=["docs/a.md"]),
+            task("B1", depends_on=["A1"], owns_paths=["tools/b.py"]),
+            task("C1", owns_paths=["tests/c.py"]),
+        ]}
+        self.assertEqual(validate_graph(graph), ["A1", "B1", "C1"])
+
+    def test_rejects_unknown_dependency(self):
+        with self.assertRaisesRegex(GraphError, "unknown dependency"):
+            validate_graph({"schema_version": 1, "tasks": [task("A1", depends_on=["Z9"])]})
+
+    def test_rejects_cycle(self):
+        with self.assertRaisesRegex(GraphError, "cycle"):
+            validate_graph({"schema_version": 1, "tasks": [
+                task("A1", depends_on=["B1"]), task("B1", depends_on=["A1"])
+            ]})
+
+    def test_rejects_overlapping_path_ownership(self):
+        with self.assertRaisesRegex(GraphError, "overlaps"):
+            validate_graph({"schema_version": 1, "tasks": [
+                task("A1", owns_paths=["docs"]), task("B1", owns_paths=["docs/spec.md"])
+            ]})
+
+    def test_rejects_path_traversal(self):
+        with self.assertRaisesRegex(GraphError, "unsafe"):
+            validate_graph({"schema_version": 1, "tasks": [task("A1", owns_paths=["../secrets"])]})
+
+    def test_rejects_duplicate_ids(self):
+        with self.assertRaisesRegex(GraphError, "duplicate"):
+            validate_graph({"schema_version": 1, "tasks": [task("A1"), task("A1")]})
+
+    def test_rejects_invalid_schema(self):
+        with self.assertRaisesRegex(GraphError, "schema_version"):
+            validate_graph({"schema_version": 2, "tasks": [task("A1")]})
+
+
+if __name__ == "__main__":
+    unittest.main()
