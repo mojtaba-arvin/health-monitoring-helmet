@@ -2,18 +2,20 @@
 Last updated: 2026-11-23
 
 ## Current truth
-- Default branch: main. Working branch: agent/2-m0-foundation. PR #3 is the delivery path.
-- The branch now contains a sanitized engineering contract, component map, acceptance checklist, initial requirement/hazard registers, a draft protocol envelope, ADR 0002, traceability and committed-blob size tools, and expanded T1 checks.
-- Hardware and sensor models are not confirmed. No physiological algorithm, physical driver, firmware, full simulator, Python binding, gateway service, dashboard, HIL implementation, or scientific evaluation is claimed complete.
+- Default branch: main.
+- M0 foundation PR #3 was squash-merged to main at `7eb3098d064234044d1f5f64a8d9a9b2985c92dd`.
+- GitHub Actions T1 passed on PR head `f9236bf93bd54e332399901538e772a2ecb19e84`: format, clippy, Rust tests, Python smoke tests, requirement/hazard traceability, and committed-blob size policy.
+- The repository now has a sanitized engineering contract, new-agent entry point, component map, acceptance checklist, requirement/hazard registers, draft protocol envelope, ADR 0002, traceability and size-guard tools.
+- Hardware and sensor models are not confirmed. No physiological algorithm, physical driver, firmware, full simulator, Python binding implementation, gateway service, dashboard, HIL implementation, or scientific evaluation is claimed complete.
 - The second private repository helmet-evidence was not accessible when checked. Backup and large evidence publication are blocked until provisioned and permissions verified.
 - The full private research plan, prompts, and budget are intentionally not committed. The repository engineering contract is the sanitized technical source of truth.
 
 ## Milestones
 | Milestone | Status | Notes |
 |---|---|---|
-| M0 Foundation | In progress | Governance, Rust skeleton, Python smoke packages, T1 workflow, trace/size tools, requirement/hazard registers and engineering contract exist. Still requires CI green, independent review, uv.lock, repository bootstrap/labels/milestones, budget verification, full tier workflows, backup validation, and a size-guard negative test. |
-| M1 Core and simulator | Not started | Only timestamp validation and explicit sensor-fault primitive are implemented. Algorithms, sensor contract, simulator, PyO3 and baseline evaluation are pending. |
-| M2 Protocol and firmware | Not started | CDDL is explicitly draft; CRC/MAC/frame parameters, vectors, codec, firmware and Renode integration are pending ADR and implementation. |
+| M0 Foundation | In progress | Baseline foundation is on main and T1 passes. Remaining gates are tracked in Issue #4: uv.lock, full CI tiers and budget verification, repo bootstrap, evidence backup validation, size-guard negative test, and independent review. |
+| M1 Core and simulator | Not started | Only timestamp validation and explicit sensor-fault primitive are implemented. Algorithms, approved sensor contracts, simulator, PyO3 and baseline evaluation are pending. |
+| M2 Protocol and firmware | Not started | CDDL is explicitly draft; CRC/MAC/frame parameters, golden vectors, codecs, firmware and Renode integration are pending ADR and implementation. |
 | M3 Gateway and dashboard | Not started | Directories and architecture documented; service, UI, persistence, auth and E2E tests not implemented. |
 | M4 Hardware-ready | Blocked | Requires selected physical board/sensors, drivers, probe and HIL. |
 | M5 Paper evidence | Blocked | Requires preregistration, ethics approval, real data/reference instruments, evidence archive and independent claims review. |
@@ -23,16 +25,20 @@ Last updated: 2026-11-23
 - SYS-02: disconnected sensor reports explicit Fault in helmet-hal, with REQ marker.
 - tools/trace.py checks unique requirement/hazard IDs, bidirectional references, and test-path markers for implemented requirements.
 - tools/size_guard.py checks committed blob sizes (not just working-tree sizes) and blocks raw-data extensions.
+- T1 passed on PR #3; this is a foundation check, not evidence that future milestones are implemented.
 
 ## Unverified / blocked
-- No local terminal or sandbox execution was available in this GitHub-only session. No test result is claimed green.
-- PR #3's original CI run was skipped because it was a draft. A ready-for-review run is required.
+- This session had GitHub-only access; no local sandbox execution is claimed.
+- The initial draft-PR CI run was skipped by design. The later ready-for-review T1 run passed.
 - uv.lock is not generated or validated. Python has no third-party dependencies at this point.
 - Billing usage endpoint, CI_MODE automation, minute budget, Codespaces availability, and second-repository backup have not been verified.
 - nRF52840 is only a proposed default. Sensor models, placement, sample rates, thresholds, crypto mode, retention, licences, and target journal remain human decisions.
 - Proposed latency/memory/WCET/battery/mutation targets are not approved and must not be represented as achieved.
+- No independent review has been recorded yet.
 
 ## Session log
 - 2026-11-23: established M0 branch and initial PR #3.
 - 2026-11-23: expanded engineering contract, requirement/hazard registers, draft protocol schema, ADR 0002, traceability tool, committed-blob size guard, onboarding README and component placeholders.
-- 2026-11-23: linked SYS-01/SYS-02 tests and added clippy/trace checks to T1. Awaiting remote CI and review.
+- 2026-11-23: linked SYS-01/SYS-02 tests and added clippy/trace checks to T1.
+- 2026-11-23: T1 passed; PR #3 squash-merged to main as `7eb3098d064234044d1f5f64a8d9a9b2985c92dd`.
+- 2026-11-23: opened Issue #4 for remaining M0 gates.
