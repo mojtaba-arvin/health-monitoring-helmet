@@ -2,21 +2,33 @@ name: ci-pr
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [ready_for_review, synchronize, reopened]
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - '!evidence/protocols/**'
+      - 'proto/**'
+      - 'contracts/**'
+      - 'crates/**'
+      - 'firmware/**'
 
-# One repository-wide T1 slot: different PRs must not fan out into parallel
-# billable runners. GitHub retains one pending run per group; a newer pending
-# run replaces the older pending run. The active run is never cancelled.
+# Workflow concurrency cancels stale revisions on the same PR branch. Job-level
+# concurrency groups serialize the two persistent GitHub slot labels globally;
+# unassigned PRs cannot start T1, even if manually marked ready.
 concurrency:
-  group: ci-pr-t1
-  cancel-in-progress: false
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   t1:
-    if: github.event.pull_request.draft == false && (vars.CI_MODE != 'frozen' || contains(github.event.pull_request.labels.*.name, 'ci-allow'))
+    if: github.event.pull_request.draft == false && (contains(github.event.pull_request.labels.*.name, 'ci-slot-1') || contains(github.event.pull_request.labels.*.name, 'ci-slot-2')) && (vars.CI_MODE == 'normal' || vars.CI_MODE == 'lean' || (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow')))
+    concurrency:
+      group: ci-t1-${{ contains(github.event.pull_request.labels.*.name, 'ci-slot-1') && '1' || '2' }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
