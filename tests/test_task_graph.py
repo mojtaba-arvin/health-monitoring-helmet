@@ -40,6 +40,30 @@ class TaskGraphTests(unittest.TestCase):
         with self.assertRaisesRegex(GraphError, "overlaps"):
             validate_plan(plan)
 
+    def test_future_milestone_tasks_must_depend_on_entry_gate(self):
+        plan = {"schema_version": 1, "epics": [{"id": "M1"}], "tasks": [
+            {"id": "M1-ENTRY", "title": "Entry", "milestone": "M1", "area": "tools",
+             "tier": "T1", "paths": ["docs/entry.md"], "depends_on": [],
+             "acceptance": ["entry"], "evidence_required": False, "human_gate": False,
+             "research": False, "parallel_group": "A"},
+            {"id": "M1-CORE", "title": "Core", "milestone": "M1", "area": "core",
+             "tier": "T1", "paths": ["crates/core/"], "depends_on": [],
+             "acceptance": ["core"], "evidence_required": False, "human_gate": False,
+             "research": False, "parallel_group": "B"},
+        ]}
+        with self.assertRaisesRegex(GraphError, "must depend on milestone entry"):
+            validate_plan(plan)
+
+    def test_research_task_requires_adr_path(self):
+        plan = {"schema_version": 1, "epics": [{"id": "M0"}], "tasks": [
+            {"id": "M0-RESEARCH", "title": "Research", "milestone": "M0", "area": "docs",
+             "tier": "T0", "paths": ["evidence/datasets/registry.yaml"], "depends_on": [],
+             "acceptance": ["sources"], "evidence_required": False, "human_gate": True,
+             "research": True, "parallel_group": "A"},
+        ]}
+        with self.assertRaisesRegex(GraphError, "dedicated ADR"):
+            validate_plan(plan)
+
     def test_accepts_independent_tasks_and_dag(self):
         graph = {"schema_version": 1, "tasks": [
             task("A1", owns_paths=["docs/a.md"]),

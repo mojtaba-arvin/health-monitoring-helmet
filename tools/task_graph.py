@@ -123,6 +123,8 @@ def validate_plan(document: object) -> list[str]:
                 raise GraphError(f"{task_id}: {field} must be boolean")
         if not isinstance(task["parallel_group"], str) or not task["parallel_group"]:
             raise GraphError(f"{task_id}: parallel_group is required")
+        if task["research"] and not any(path.startswith("docs/adr/") for path in task["paths"]):
+            raise GraphError(f"{task_id}: research tasks require a dedicated ADR path")
         if not isinstance(task["acceptance"], list) or not task["acceptance"] or any(
             not isinstance(name, str) or not name for name in task["acceptance"]
         ):
@@ -167,6 +169,27 @@ def validate_plan(document: object) -> list[str]:
 
     for task_id in by_id:
         visit(task_id)
+
+    def transitively_depends_on(task_id: str, target: str) -> bool:
+        pending = list(by_id[task_id]["depends_on"])
+        seen: set[str] = set()
+        while pending:
+            current = pending.pop()
+            if current == target:
+                return True
+            if current not in seen:
+                seen.add(current)
+                pending.extend(by_id[current]["depends_on"])
+        return False
+
+    for milestone in ("M1", "M2", "M3", "M4", "M5"):
+        entry = f"{milestone}-ENTRY"
+        if entry not in by_id:
+            raise GraphError(f"{milestone}: milestone entry task is missing")
+        for task_id, task in by_id.items():
+            if task["milestone"] == milestone and task_id != entry and not transitively_depends_on(task_id, entry):
+                raise GraphError(f"{task_id}: must depend on milestone entry {entry}")
+
     return list(by_id)
 
 
