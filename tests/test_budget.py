@@ -28,6 +28,9 @@ class BudgetTests(unittest.TestCase):
             result=fallback_repository_minutes("owner/repo",datetime(2026,11,23,tzinfo=timezone.utc))
         self.assertEqual(result["minutes"],2)
         self.assertEqual(result["runs_seen"],1)
+    def test_empty_usage_items_fail_closed(self):
+        with self.assertRaisesRegex(BudgetError, "no Actions minute"):
+            parse_actions_minutes({"usageItems":[]})
     def test_invalid_billing_shape_fails(self):
         with self.assertRaises(BudgetError): parse_actions_minutes({"items":[]})
 if __name__=="__main__": unittest.main()
