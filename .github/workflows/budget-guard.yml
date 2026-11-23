@@ -6,6 +6,9 @@ on:
 permissions:
   actions: write
   contents: read
+concurrency:
+  group: ci-budget-refresh
+  cancel-in-progress: false
 jobs:
   refresh:
     runs-on: ubuntu-24.04
@@ -17,6 +20,7 @@ jobs:
           type -p gh >/dev/null || (sudo apt-get update && sudo apt-get install -y gh)
       - name: Measure usage and update CI_MODE
         env:
+          CI_MODE: ${{ vars.CI_MODE }}
           BILLING_TOKEN: ${{ secrets.BILLING_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           HELMET_ACTIONS_MONTHLY_BUDGET: ${{ vars.ACTIONS_MONTHLY_BUDGET }}
