@@ -6,8 +6,10 @@ setup:
     python3 --version
 check: size-guard
     cargo fmt --all -- --check
+    cargo clippy --workspace --all-targets --locked -- -D warnings
     cargo test --workspace --locked
     python3 -m unittest discover -s tests -v
+    python3 tools/trace.py
 test area:
     cargo test --workspace --locked
     python3 -m unittest discover -s tests -v
