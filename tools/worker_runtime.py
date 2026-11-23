@@ -236,6 +236,12 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
         if ready:
             batch = do_work(repo, max_parallel)
             history.extend(batch)
+            if batch and not any(item.get("success") is True for item in batch):
+                reasons = "; ".join(
+                    f"{item.get('task')}: {item.get('reason') or item.get('error') or item.get('blocked')}"
+                    for item in batch
+                )
+                raise OrchestratorError("all ready tasks are blocked or failed: " + reasons)
             merged = do_sweep(repo)
             append_sweep_status(repo, merged)
             continue
