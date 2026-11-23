@@ -3,7 +3,6 @@ name: ci-pr
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore: ["docs/**", "**/*.md"]
 
 concurrency:
   group: ci-pr-${{ github.event.pull_request.number }}
@@ -34,5 +33,7 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Requirements and hazard traceability
         run: python3 tools/trace.py
+      - name: Documentation integrity
+        run: python3 tools/docs_check.py
       - name: Size policy
         run: python3 tools/size_guard.py
