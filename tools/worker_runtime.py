@@ -11,7 +11,7 @@ from typing import Any
 
 from tools.orchestrate import (
     ROOT, OrchestratorError, append_sweep_status, command, do_sweep, gh,
-    gh_json, issue_snapshot, label_names, load_plan, pr_snapshot, ready_tasks,
+    gh_json, issue_snapshot, label_names, load_plan, marker_index, pr_snapshot, ready_tasks,
     reserve_slot, slot_report,
 )
 
@@ -22,6 +22,53 @@ def worker_command() -> list[str]:
     return shlex.split(configured)
 
 
+def budget_allowed(repo: str, tier: str, *, ci_allow: bool = False) -> tuple[bool, str]:
+    if tier == "T0":
+        return True, "T0 has no hosted Actions-minute cost"
+    script = ROOT / "tools/budget.py"
+    if not script.exists() or tier == "T4":
+        return False, "T4 requires the dedicated evidence workflow" if tier == "T4" else "budget gate is unavailable"
+    args = [sys.executable, str(script), "--repo", repo, "--tier", tier, "--json"]
+    if ci_allow:
+        args.append("--ci-allow")
+    raw = command(args, check=False)
+    try:
+        result = json.loads(raw)
+    except json.JSONDecodeError:
+        return False, "budget gate returned invalid or unavailable usage data"
+    return result.get("allowed") is True, str(result.get("decision", "budget denied"))
+
+
+def path_is_owned(path: str, prefixes: list[str]) -> bool:
+    for prefix in prefixes:
+        normalized = prefix.rstrip("/")
+        if path == normalized or path.startswith(normalized + "/"):
+            return True
+    return False
+
+
+def validate_worker_report(report: dict[str, Any], branch: str) -> str | None:
+    required = {"branch", "head_sha", "t0_passed", "t0_command", "t0_exit_code",
+                "acceptance_tests_written_first", "files_changed", "deviation"}
+    missing = sorted(required - set(report))
+    if missing:
+        return "worker report missing required fields: " + ", ".join(missing)
+    if report.get("branch") != branch or report.get("t0_passed") is not True:
+        return "worker did not prove the expected branch and T0 pass"
+    if report.get("t0_command") != "just check" or type(report.get("t0_exit_code")) is not int or report["t0_exit_code"] != 0:
+        return "worker must report a successful just check T0 run"
+    if report.get("acceptance_tests_written_first") is not True:
+        return "worker did not confirm acceptance tests were written first"
+    if not isinstance(report.get("head_sha"), str) or len(report["head_sha"]) != 40:
+        return "worker report has no full commit SHA"
+    files = report.get("files_changed")
+    if not isinstance(files, list) or not files or any(not isinstance(item, str) for item in files):
+        return "worker report must include a non-empty files_changed list"
+    if report.get("deviation") is not None and not isinstance(report.get("deviation"), str):
+        return "worker deviation must be a string or null"
+    return None
+
+
 def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict[str, Any]:
     issue = int(task["issue"])
     slug = task["id"].lower()
@@ -29,6 +76,8 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
     worktree = ROOT / ".worktrees" / task["id"]
     report_path = ROOT / ".orchestrator" / f"worker-{task['id']}.json"
     worktree.parent.mkdir(parents=True, exist_ok=True)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.unlink(missing_ok=True)
     if worktree.exists():
         raise OrchestratorError(f"worktree already exists for {task['id']}")
     command(["git", "fetch", "origin", "main"])
@@ -44,8 +93,9 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
         report = json.loads(report_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         return {"task": task["id"], "success": False, "error": f"worker report missing or invalid: {exc}"}
-    if report.get("branch") != branch or report.get("t0_passed") is not True:
-        return {"task": task["id"], "success": False, "error": "worker did not prove expected branch and T0 pass"}
+    invalid = validate_worker_report(report, branch)
+    if invalid:
+        return {"task": task["id"], "success": False, "error": invalid}
     return {"task": task["id"], "issue": issue, "success": True, **report}
 
 
@@ -57,19 +107,41 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
     if not ready:
         print("No ready tasks. Human-gated tasks remain parked; see just status.", file=sys.stderr)
         return []
-    command_template = worker_command()
+    results = []
+    worker_tasks = []
+    for task in ready:
+        issue = next((item for item in issues if item.get("number") == task["issue"]), {})
+        ci_allow = "ci-allow" in label_names(issue)
+        if not task["paths"]:
+            allowed, reason = budget_allowed(repo, task["tier"], ci_allow=ci_allow)
+            if not allowed:
+                results.append({"task": task["id"], "success": False, "blocked": "budget", "reason": reason})
+                continue
+            gh(["issue", "close", str(task["issue"]), "--repo", repo,
+                "--comment", "Automated milestone gate passed: all declared dependency issues are closed and the required tier budget check passed."])
+            results.append({"task": task["id"], "issue": task["issue"], "success": True, "gate_closed": True})
+            continue
+        if task["tier"] == "T4":
+            results.append({"task": task["id"], "success": False, "blocked": "evidence-workflow",
+                            "reason": "T4 execution is reserved for the dedicated evidence workflow"})
+            continue
+        allowed, reason = budget_allowed(repo, task["tier"], ci_allow=ci_allow)
+        if not allowed:
+            results.append({"task": task["id"], "success": False, "blocked": "budget", "reason": reason})
+            continue
+        worker_tasks.append((task, ci_allow))
+    command_template = worker_command() if worker_tasks else []
     selected = []
     groups = set()
-    for task in ready:
+    for task, ci_allow in worker_tasks:
         if task["parallel_group"] in groups:
             continue
         if len(selected) >= max_parallel:
             break
-        selected.append(task)
+        selected.append((task, ci_allow))
         groups.add(task["parallel_group"])
-    results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_parallel) as pool:
-        futures = [pool.submit(run_worker, repo, task, command_template) for task in selected]
+        futures = [pool.submit(run_worker, repo, task, command_template) for task, _ in selected]
         for future in concurrent.futures.as_completed(futures):
             result = future.result()
             results.append(result)
@@ -80,16 +152,26 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                                    "--json", "isDraft,headRefOid,closingIssuesReferences,labels"])
                 linked = any(ref.get("number") == int(result["issue"])
                              for ref in live_pr.get("closingIssuesReferences", []))
-                if not live_pr.get("isDraft") or live_pr.get("headRefOid") != head_sha or not linked:
+                task = next(item for item, _ in selected if item["id"] == result["task"])
+                issue_item = next((item for item in issues if item.get("number") == int(result["issue"])), {})
+                ci_allow = "ci-allow" in label_names(issue_item)
+                actual_files = gh(["pr", "diff", str(pr_number), "--repo", repo, "--name-only"]).splitlines()
+                reported_files = set(result.get("files_changed", []))
+                owned = all(path_is_owned(file, task["paths"]) for file in actual_files)
+                if (not live_pr.get("isDraft") or live_pr.get("headRefOid") != head_sha or not linked
+                        or not actual_files or set(actual_files) != reported_files or not owned):
                     result["success"] = False
-                    result["error"] = "PR must be a draft, match the reported head SHA, and close its task Issue"
+                    result["error"] = "PR must be a draft, match the reported head SHA, close its task Issue, and change only owned paths"
                 else:
                     gh(["label", "create", "t0-passed", "--repo", repo, "--color", "0e8a16",
                         "--description", "T0 passed in the isolated worker sandbox", "--force"])
                     gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "t0-passed"])
-                    if report["ci_mode"] == "frozen" and "ci-allow" not in label_names(live_pr):
+                    if ci_allow:
+                        gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "ci-allow"])
+                        report = slot_report(repo)
+                    if report["ci_mode"] == "frozen" and not ci_allow:
                         result["success"] = False
-                        result["error"] = "frozen CI requires the ci-allow label"
+                        result["error"] = "frozen CI requires the ci-allow label on the task Issue"
                     elif report["free_slots"] > 0:
                         reserve_slot(repo, pr_number, head_sha)
                         gh(["pr", "ready", str(pr_number), "--repo", repo])
