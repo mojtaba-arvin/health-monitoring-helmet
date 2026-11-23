@@ -59,6 +59,8 @@ jobs:
             exit 1
           fi
           python3 tools/evidence validate --require-manifest
+      - name: Manifest-generated result tables
+        run: python3 tools/results_from_manifests.py --check
       - name: Requirements and hazard traceability
         run: python3 tools/trace.py
       - name: Documentation integrity
