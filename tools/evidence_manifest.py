@@ -52,7 +52,7 @@ def validate_manifest(data: object) -> None:
             raise ManifestError(f"{prefix}.path is required")
         candidate = PurePosixPath(path)
         lowered = path.lower()
-        if ("\\\\" in path or candidate.is_absolute() or not candidate.parts
+        if ("\\" in path or candidate.is_absolute() or not candidate.parts
                 or any(part in {".", ".."} for part in candidate.parts)
                 or candidate.as_posix() != path):
             raise ManifestError(f"{prefix}.path must be canonical and repository-relative")
