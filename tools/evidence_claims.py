@@ -134,12 +134,16 @@ def validate_claims(root: Path, *, verify_main_history: bool = True) -> tuple[in
             raise ClaimsError(f"{prefix} cannot claim from a non-successful run")
         if claim["code_sha"] != record["code_sha"]:
             raise ClaimsError(f"{prefix}.code_sha does not match the indexed manifest")
-        if claim["label"] not in CLAIM_LABELS:
+        if not isinstance(claim["label"], str) or claim["label"] not in CLAIM_LABELS:
             raise ClaimsError(f"{prefix}.label is not an approved result label")
-        if claim["evidence_level"] not in {"simulation", "implementation", "physiological"}:
+        if not isinstance(claim["evidence_level"], str) or claim["evidence_level"] not in {"simulation", "implementation", "physiological"}:
             raise ClaimsError(f"{prefix}.evidence_level is not recognized")
         if claim["evidence_level"] == "simulation" and claim["label"] != "implementation-verification":
             raise ClaimsError("simulation evidence cannot be labelled physiological-validation")
+        if claim["evidence_level"] == "physiological" and claim["label"] != "physiological-validation":
+            raise ClaimsError("physiological evidence must use the physiological-validation label")
+        if claim["label"] == "physiological-validation" and claim["evidence_level"] != "physiological":
+            raise ClaimsError("physiological-validation requires physiological evidence")
         if claim["label"] == "physiological-validation":
             for field in ("human_approval_id", "ethics_approval_id", "reference_instrument"):
                 if not isinstance(claim.get(field), str) or not claim[field].strip():
