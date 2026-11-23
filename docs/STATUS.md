@@ -20,7 +20,7 @@ Last updated: 2026-11-23
 | Milestone | Status | Notes |
 |---|---|---|
 | Documentation/specification alignment | Completed | Sanitized canonical specification and source-obligation matrix are merged. This is documentary completion only. |
-| M0 Foundation | In progress | Issue #4 tracks lockfile decision, CI/budget gaps, backup/restore, size-guard negative test, bootstrap, independent review, and complete acceptance evidence. |
+| M0 Foundation | In progress | ADR 0003 resolves the current dependency-free Python lockfile policy; size-guard boundary/negative tests pass. Issue #4 still tracks CI/budget gaps, backup/restore, bootstrap, independent reviews, and complete acceptance evidence. |
 | M1 Core and simulator | Not started; phase-gated | Requires explicit phase authorization and approved sensor/algorithm decisions. |
 | M2 Protocol and firmware | Not started; decision-gated | CDDL remains draft; wire parameters, vectors, codecs, Firmware and Renode work require approved decisions and later authorization. |
 | M3 Gateway and dashboard | Not started; phase-gated | Documentation placeholders exist; service, UI, persistence, security and E2E are not implemented. |
@@ -34,7 +34,7 @@ Last updated: 2026-11-23
 - `tools/trace.py` checks requirement/hazard identifiers and links, plus test-path markers for implemented requirements.
 - `tools/size_guard.py` checks committed blob sizes and blocks selected raw-data extensions.
 - T1 currently runs format, Clippy, Rust tests, Python package smoke tests, requirements/hazard traceability, documentation integrity, and size policy.
-- PR #7 T1 run #24 and PR #8 T1 run #25 passed on their exact PR-head SHAs. A main-guard run is not a substitute for full T1.
+- PR #7 T1 run #24 and PR #8 T1 run #25 passed on their exact PR-head SHAs. PR #9 T1 run #29 passed on exact head `6ba98e8efef4bf2d91a41b0ed934a4ba3d2882ba`; this included the new size-guard tests and docs validation. A main-guard run is not a substitute for full T1.
 
 ## Unverified / blocked
 
@@ -42,8 +42,8 @@ Last updated: 2026-11-23
 - The visible T1 workflow does not yet include all proposed checks: Ruff/MyPy strict, complete dependency/source/licence policy, secret scanning, golden vectors, branch-coverage non-regression, and SBOM.
 - T2/T3/T4 are not implemented or verified. Current `just sim` is only a package smoke test; it does not run sensor/channel simulation or Renode. `just exp` intentionally fails until an experiment is registered.
 - Billing usage API, `CI_MODE` automation, current Action-minute budget, Codespaces availability, and actual repository-plan enforcement remain UNVERIFIED. `just budget` is an informational placeholder, not a budget guard.
-- Python currently declares no third-party runtime dependencies, but `uv.lock` is absent; the pinned lockfile/no-dependency policy still requires an explicit reproducible decision.
-- The 300 KiB size-guard negative test is not yet recorded as passed.
+- Python currently declares no third-party dependencies. ADR 0003 documents why no `uv.lock` is needed yet and makes a generated lockfile, pinned uv version, and locked CI check mandatory before the first dependency is added.
+- Size-guard tests passed in T1 run #29: 300 KiB tracked blob rejected, exact 200 KiB boundary accepted, and raw CSV extension rejected in isolated temporary Git repositories.
 - The private evidence archive, backup permissions, Release upload, and restore drill are BLOCKED/UNVERIFIED.
 - Repository bootstrap completeness and branch protection/account enforcement have not been fully verified. `main-guard` is detective, not preventive.
 - No independent safety-path review has been recorded.
@@ -53,7 +53,7 @@ Last updated: 2026-11-23
 ## Active work and blockers
 
 - Issue #4 remains the M0 closeout ledger. Do not close it until every remaining item has evidence or a clearly accepted, ADR-backed disposition.
-- The active onboarding/phase-clarity change is tracked in a PR linked to Issue #4; inspect live PR metadata rather than assuming its number or state from this snapshot.
+- The onboarding/phase-clarity and M0 tooling changes are in PR #9 linked to Issue #4. Its latest CI evidence must always be matched to the latest live PR head SHA.
 
 ## Session log
 
@@ -62,3 +62,4 @@ Last updated: 2026-11-23
 - 2026-11-23: merged PR #7 with the canonical specification, source-obligation crosswalk, human gates and agent-readiness contract.
 - 2026-11-23: merged PR #8 to correct the status snapshot after PR #7.
 - 2026-11-23: clarified M0 foundation authorization versus phase-gated product development; added component placeholder READMEs, a first-arrival test protocol, and stronger documentation integrity validation. Independent onboarding execution remains unverified.
+- 2026-11-23: added ADR 0003 for the dependency-free Python lockfile policy and isolated negative/boundary tests for the size guard; T1 run #29 passed on PR #9 head `6ba98e8efef4bf2d91a41b0ed934a4ba3d2882ba`.
