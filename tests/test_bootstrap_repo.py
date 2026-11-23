@@ -73,7 +73,7 @@ class BootstrapRepoTests(unittest.TestCase):
             "            fields[k]=v\n"
             "if method == 'GET' and '/labels?' in endpoint:\n"
             "    print('\\n'.join(state['labels']))\n"
-            "elif method == 'GET' and '/milestones?' in endpoint:\n"
+            "elif method == 'GET' and '/milestones?state=all&per_page=' in endpoint:\n"
             "    print('\\n'.join(state['milestones']))\n"
             "elif method == 'GET' and endpoint.count('/') == 2:\n"
             "    print(json.dumps(state['settings']))\n"
