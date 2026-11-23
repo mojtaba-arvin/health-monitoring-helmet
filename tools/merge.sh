@@ -59,8 +59,7 @@ UPDATED="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseR
 [[ "$(jq -r '.mergeable' <<<"$UPDATED")" == "MERGEABLE" ]] || fail "PR is not mergeable after branch update"
 NEW_HEAD="$(jq -r '.headRefOid' <<<"$UPDATED")"
 if [[ "$NEW_HEAD" != "$HEAD" ]]; then
-  gh pr checks "$PR" --repo "$REPO" >/dev/null || fail "checks for updated head are not green"
-  HEAD="$NEW_HEAD"
+  fail "base update changed the PR head; rerun local T0 and refresh SHA-bound evidence before merging"
 fi
 FINAL_HEAD="$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq '.headRefOid')"
 [[ "$FINAL_HEAD" == "$HEAD" ]] || fail "PR head changed during final verification"
