@@ -35,6 +35,8 @@ pub const fn validate_timestamp(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // REQ: SYS-01
     #[test]
     fn timestamp_must_increase() {
         assert_eq!(validate_timestamp(TimestampMicros(1), TimestampMicros(2)), Ok(()));
