@@ -43,6 +43,17 @@ REQUIRED = {
     "docs/spec/ACCEPTANCE.md": ("## Documentation and specification completeness", "## M0", "## M5"),
     "docs/spec/COVERAGE-MATRIX.md": ("## Canonical specification section coverage", "## Coverage rules"),
     "docs/spec/HUMAN-GATES.md": ("## Approval record format",),
+    "docs/adr/0003-python-lockfile-policy.md": (
+        "# ADR 0003: Python dependency lockfile policy during M0",
+        "dependencies = []",
+        "uv.lock",
+    ),
+    "tests/test_size_guard.py": (
+        "class SizeGuardTests",
+        "test_rejects_300_kib_tracked_blob",
+        "test_accepts_blob_at_exact_200_kib_limit",
+        "test_rejects_raw_recording_extension_under_size_limit",
+    ),
     "docs/spec/ONBOARDING-TEST.md": (
         "# First-arrival onboarding test",
         "NOT RUN — independent session required",
