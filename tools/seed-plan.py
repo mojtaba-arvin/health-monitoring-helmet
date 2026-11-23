@@ -81,7 +81,7 @@ def marker_index(repo: str) -> dict[tuple[str, str], int]:
             result[key] = issue["number"]
     return result
 
-def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: int,
+def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
                  indexed: dict[tuple[str, str], int], dry_run: bool) -> int | None:
     key = (kind, item["id"])
     number = item.get("existing_issue") or indexed.get(key)
@@ -99,11 +99,19 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: int,
         ensure_label(repo, label)
     body = body_for(item, kind)
     if number:
-        gh(["issue", "edit", str(number), "--repo", repo, "--title", title, "--body", body,
-            "--milestone", str(milestone), "--add-label", ",".join(labels)])
+        if kind == "epic" and item.get("existing_issue"):
+            current_body = gh_json(["issue", "view", str(number), "--repo", repo, "--json", "body"]).get("body") or ""
+            marker = f"<!-- helmet-plan:epic:{item['id']} -->"
+            if marker not in current_body:
+                current_body = current_body.rstrip() + "\\n\\n" + marker + "\\n"
+            gh(["issue", "edit", str(number), "--repo", repo, "--body", current_body,
+                "--milestone", milestone, "--add-label", ",".join(labels)])
+        else:
+            gh(["issue", "edit", str(number), "--repo", repo, "--title", title, "--body", body,
+                "--milestone", milestone, "--add-label", ",".join(labels)])
     else:
         url = gh(["issue", "create", "--repo", repo, "--title", title, "--body", body,
-                  "--milestone", str(milestone), "--label", ",".join(labels)])
+                  "--milestone", milestone, "--label", ",".join(labels)])
         number = int(url.rstrip("/").split("/")[-1])
         indexed[key] = number
     return number
@@ -130,11 +138,11 @@ def main() -> int:
         indexed = marker_index(args.repo)
         milestone_numbers = ensure_milestones(args.repo, [e["id"] for e in plan["epics"]], args.dry_run)
         for epic in plan["epics"]:
-            number = upsert_issue(args.repo, epic, "epic", milestone_numbers.get(epic["id"], 0), indexed, args.dry_run)
+            number = upsert_issue(args.repo, epic, "epic", epic["id"], indexed, args.dry_run)
             if number is not None:
                 epic["issue"] = number
         for task in plan["tasks"]:
-            number = upsert_issue(args.repo, task, "task", milestone_numbers.get(task["milestone"], 0), indexed, args.dry_run)
+            number = upsert_issue(args.repo, task, "task", task["milestone"], indexed, args.dry_run)
             if number is not None:
                 task["issue"] = number
         if not args.dry_run:
