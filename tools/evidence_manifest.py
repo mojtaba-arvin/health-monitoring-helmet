@@ -61,7 +61,8 @@ def validate_manifest(data: object) -> None:
         if path in seen:
             raise ManifestError(f"duplicate artifact path: {path}")
         seen.add(path)
-        classification = artifact.get("classification")\n        if not isinstance(classification, str) or classification not in {"sanitized-metadata", "derived-summary", "test-report"}:
+        classification = artifact.get("classification")
+        if not isinstance(classification, str) or classification not in {"sanitized-metadata", "derived-summary", "test-report"}:
             raise ManifestError(f"{prefix}.classification must be an approved sanitized class")
         if not isinstance(artifact.get("sha256"), str) or not SHA256.fullmatch(artifact["sha256"]):
             raise ManifestError(f"{prefix}.sha256 must be a lowercase SHA-256")
