@@ -77,7 +77,8 @@
       "tier": "T1",
       "paths": [
         "tools/merge.sh",
-        "tests/test_merge.py"
+        "tests/test_merge.py",
+        "docs/adr/0004-agent-merge-authority.md"
       ],
       "depends_on": [],
       "acceptance": [
@@ -294,7 +295,7 @@
       "tier": "T0",
       "paths": [
         "evidence/datasets/registry.yaml",
-        "docs/adr/0004-dataset-rights.md"
+        "docs/adr/0005-dataset-rights.md"
       ],
       "depends_on": [
         "M1-ENTRY"
@@ -316,7 +317,7 @@
       "area": "hal",
       "tier": "T0",
       "paths": [
-        "docs/adr/0005-sensor-contracts.md"
+        "docs/adr/0006-sensor-contracts.md"
       ],
       "depends_on": [
         "M1-ENTRY"
@@ -515,7 +516,7 @@
       "area": "firmware",
       "tier": "T0",
       "paths": [
-        "docs/adr/0006-mcu-selection.md"
+        "docs/adr/0007-mcu-selection.md"
       ],
       "depends_on": [
         "M2-ENTRY"
@@ -537,7 +538,7 @@
       "area": "proto",
       "tier": "T0",
       "paths": [
-        "docs/adr/0007-protocol-wire-contract.md"
+        "docs/adr/0008-protocol-wire-contract.md"
       ],
       "depends_on": [
         "M2-ENTRY"
@@ -640,7 +641,7 @@
       "area": "security",
       "tier": "T0",
       "paths": [
-        "docs/adr/0008-privacy-retention.md"
+        "docs/adr/0009-privacy-retention.md"
       ],
       "depends_on": [
         "M3-ENTRY"
@@ -768,7 +769,7 @@
       "area": "hil",
       "tier": "T0",
       "paths": [
-        "docs/adr/0009-hardware-selection.md"
+        "docs/adr/0010-hardware-selection.md"
       ],
       "depends_on": [
         "M4-ENTRY"
@@ -852,7 +853,7 @@
       "area": "evidence",
       "tier": "T0",
       "paths": [
-        "docs/adr/0010-ethics-and-data-rights.md"
+        "docs/adr/0011-ethics-and-data-rights.md"
       ],
       "depends_on": [
         "M5-ENTRY"
