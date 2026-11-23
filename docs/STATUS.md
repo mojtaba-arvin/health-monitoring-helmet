@@ -10,7 +10,7 @@ Last updated: 2026-11-23
 - PR #8 (post-merge status correction) was squash-merged at `58842f1f093ecac9c3bac47d2552f14aa6b07f13`. Its T1 run #25 passed on exact PR head `9b3db583c3d9992c797b5244ba7c0ab5dee236cb`.
 - PR #9 (M0 scope, onboarding, component status, lockfile policy, and size-guard tests) was squash-merged at `4fb021db8172c892bdc83b3ebe62fefbb0b2fee0`; source head `23b9473ac76b2028d2e4974cea311596e34f242a`. T1 run #31 passed on that exact PR head; post-merge main-guard run #5 passed on the merge commit.
 - PR #10 (post-merge status/coverage evidence sync) was squash-merged at `8e0bdc640dde728519026840a51487d9d64cc465`; its T1 run #33 passed on source head `fd05962c7ad48a7c90df26dbd78efb9923451c75`; post-merge main-guard run #6 passed on the merge commit.
-- PR #11 main-guard enhancement T1 run #36 passed on exact source head `83be86f553a87078537faccda7c8175b19995ac9`, including six isolated policy tests. The post-merge live main-guard invocation is the next runtime verification; fetch its outcome from live Actions rather than assuming it passed.
+- PR #11 main-guard enhancement was squash-merged at `0d8a47370bd4e1bd3f76a3969e8540207181a5a9`; final source head `7fb89cb1d18bac907cf38d9290feb625617ce600`. T1 run #37 passed on that exact head, including six isolated policy tests. Live main-guard run #7 passed on the merge commit and verified the pushed commit was linear, Conventional Commit, associated with a merged PR into main, and linked to an Issue.
 - Documentation/specification alignment is complete. The current engineering phase is **M0 foundation closeout**, not product development.
 - M0 permits repository governance, agent onboarding, documentation/traceability validation, build/test tooling, reproducible lockfile policy, CI/budget tooling where account permissions and inputs are verified, repository bootstrap, safe negative tests, and backup setup only after destination access is proven.
 - M0 does NOT authorize HR/SpO2 algorithms, impact/fall/stillness detection, risk/alert behaviour, sensor-specific drivers, firmware, final protocol bytes/codecs, simulator models, scientific evaluation, gateway services, dashboard functionality, or HIL procedures. M1–M5 require separate explicit owner authorization and applicable human gates.
@@ -36,6 +36,7 @@ Last updated: 2026-11-23
 - SYS-02: disconnected sensor reports explicit Fault in `helmet-hal`, with a REQ marker.
 - `tools/trace.py` checks requirement/hazard identifiers and links, plus test-path markers for implemented requirements.
 - `tools/size_guard.py` checks committed blob sizes and blocks selected raw-data extensions.
+- `tools/main_guard.py` and `.github/workflows/main-guard.yml` detect rewritten history, non-linear commits, non-Conventional subjects, commits without an associated merged PR into main, and PRs without Issue references. Six isolated unit tests cover accepted and rejected paths; live main-guard run #7 verified a real squash-merge push.
 - T1 currently runs format, Clippy, Rust tests, Python package smoke tests (including main-guard and size-guard unit tests), requirements/hazard traceability, documentation integrity, and size policy.
 - PR #7 T1 run #24 and PR #8 T1 run #25 passed on their exact PR-head SHAs. PR #9 T1 run #31 passed on exact final PR head `23b9473ac76b2028d2e4974cea311596e34f242a`; this included format, Clippy, Rust tests, Python tests, traceability, documentation integrity, and size policy. A main-guard run is not a substitute for full T1.
 
@@ -48,7 +49,7 @@ Last updated: 2026-11-23
 - Python currently declares no third-party dependencies. ADR 0003 documents why no `uv.lock` is needed yet and makes a generated lockfile, pinned uv version, and locked CI check mandatory before the first dependency is added.
 - Size-guard tests passed in T1 run #31: 300 KiB tracked blob rejected, exact 200 KiB boundary accepted, and raw CSV extension rejected in isolated temporary Git repositories.
 - The private evidence archive, backup permissions, Release upload, and restore drill are BLOCKED/UNVERIFIED.
-- Repository bootstrap completeness and branch protection/account enforcement have not been fully verified. The enhanced `main-guard` performs post-push detection of history rewrites, non-linear commits, non-Conventional subjects, commits without an associated merged PR to main, and PRs without Issue references. It remains detective, not preventive; server-side enforcement is still unverified.
+- Repository bootstrap completeness and branch protection/account enforcement have not been fully verified. The enhanced `main-guard` performed successfully on live post-merge run #7, verifying the real PR #11 squash commit. It remains detective, not preventive; server-side branch/ruleset enforcement is still unverified.
 - No independent safety-path review has been recorded.
 - No physical sensor, hardware, physiological accuracy, medical, regulatory, or functional-safety validation is claimed.
 - Proposed latency, memory, WCET, battery, mutation, and CI budget numbers are not approved or achieved.
@@ -56,7 +57,7 @@ Last updated: 2026-11-23
 ## Active work and blockers
 
 - Issue #4 remains the M0 closeout ledger. Do not close it until every remaining item has evidence or a clearly accepted, ADR-backed disposition.
-- PR #9 was merged at `4fb021db8172c892bdc83b3ebe62fefbb0b2fee0`; PR #10 was merged at `8e0bdc640dde728519026840a51487d9d64cc465`; PR #11 main-guard enhancement has passing T1 evidence on its exact source head. Issue #4 remains open for the external, account-dependent, and independently reviewed M0 gates listed below.
+- PR #9 was merged at `4fb021db8172c892bdc83b3ebe62fefbb0b2fee0`; PR #10 at `8e0bdc640dde728519026840a51487d9d64cc465`; PR #11 at `0d8a47370bd4e1bd3f76a3969e8540207181a5a9`. Issue #4 remains open for the external, account-dependent, and independently reviewed M0 gates listed below.
 
 ## Session log
 
@@ -68,4 +69,4 @@ Last updated: 2026-11-23
 - 2026-11-23: added ADR 0003 for the dependency-free Python lockfile policy and isolated negative/boundary tests for the size guard; PR #9 T1 run #31 passed on exact PR head `23b9473ac76b2028d2e4974cea311596e34f242a` and was squash-merged at `4fb021db8172c892bdc83b3ebe62fefbb0b2fee0`.
 - 2026-11-23: post-merge main-guard run #5 passed on `4fb021db8172c892bdc83b3ebe62fefbb0b2fee0`.
 - 2026-11-23: merged PR #10 at `8e0bdc640dde728519026840a51487d9d64cc465`; T1 run #33 and main-guard run #6 passed.
-- 2026-11-23: PR #11 main-guard policy detector and six unit tests passed T1 run #36 on exact source head `83be86f553a87078537faccda7c8175b19995ac9`; live post-merge invocation remains pending.
+- 2026-11-23: PR #11 main-guard policy detector and six unit tests passed T1 run #37 on exact source head `7fb89cb1d18bac907cf38d9290feb625617ce600`; merged at `0d8a47370bd4e1bd3f76a3969e8540207181a5a9`; live post-merge main-guard run #7 passed.
