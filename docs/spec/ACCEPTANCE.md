@@ -21,10 +21,10 @@ A checked box means the evidence exists and has been reviewed; a planned command
 - [ ] Agent contract, status, ownership, engineering contract, ADR inventory, human gates, and new-agent onboarding are present and internally consistent.
 - [ ] Specification coverage matrix maps every major system obligation to source, implementation, tests, CI, hardware dependency, and human decision.
 - [ ] Rust workspace and Python package smoke tests run reproducibly.
-- [ ] Python dependency lockfile is generated and validated with a pinned tool version, or an ADR documents why no lockfile is appropriate.
+- [x] Python dependency lockfile policy is documented in ADR 0003: no Python dependencies exist yet; any future dependency requires a generated lockfile, pinned uv version, and locked CI validation.
 - [ ] CI runs on Ubuntu 24.04 with least-privilege permissions and pinned third-party actions.
 - [ ] Required T1 checks are implemented, tested, and run on the exact PR head; docs-only changes have an explicit documentation validation path.
-- [ ] Size guard rejects tracked files above 200 KiB and raw-data formats; a negative test proves rejection without leaving the oversized fixture in main history.
+- [x] Size guard rejects tracked files above 200 KiB and raw-data formats; isolated temporary-Git-repository tests prove 300 KiB rejection, exact-200-KiB acceptance, and CSV rejection without adding a large fixture to project history (T1 run #29, exact PR head SHA 6ba98e8efef4bf2d91a41b0ed934a4ba3d2882ba).
 - [ ] Changes are delivered through a draft PR; no direct push to main.
 - [ ] CI tiers, budget controls, billing integration, evidence repository, backup/restore, and independent review are either verified or explicitly BLOCKED with an owner and next action.
 - [ ] All M0 acceptance rows have evidence; no blocked row is marked complete.
