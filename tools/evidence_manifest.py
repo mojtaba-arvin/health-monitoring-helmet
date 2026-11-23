@@ -39,7 +39,7 @@ def validate_manifest(data: object, root: Path | None = None) -> None:
         raise ManifestError("run.run_id must be a positive integer")
     if not isinstance(run.get("commit_sha"), str) or not COMMIT.fullmatch(run["commit_sha"]):
         raise ManifestError("run.commit_sha must be a full 40-character SHA")
-    if run["conclusion"] not in CONCLUSIONS:
+    if not isinstance(run["conclusion"], str) or run["conclusion"] not in CONCLUSIONS:
         raise ManifestError("run.conclusion is not recognized")
     artifacts = data.get("artifacts")
     if not isinstance(artifacts, list) or not artifacts:
@@ -66,7 +66,7 @@ def validate_manifest(data: object, root: Path | None = None) -> None:
         if path in seen:
             raise ManifestError(f"duplicate artifact path: {path}")
         seen.add(path)
-        if artifact.get("classification") not in {"sanitized-metadata", "derived-summary", "test-report"}:
+        if not isinstance(artifact.get("classification"), str) or artifact["classification"] not in {"sanitized-metadata", "derived-summary", "test-report"}:
             raise ManifestError(f"{prefix}.classification must be an approved sanitized class")
         if not isinstance(artifact.get("sha256"), str) or not SHA256.fullmatch(artifact["sha256"]):
             raise ManifestError(f"{prefix}.sha256 must be a lowercase SHA-256")
