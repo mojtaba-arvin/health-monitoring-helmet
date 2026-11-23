@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/helmet-core", "crates/helmet-hal", "crates/helmet-proto"]
+
+[workspace.package]
+edition = "2021"
+license = "UNLICENSED"
+rust-version = "1.83"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+[profile.test]
+debug = "line-tables-only"
