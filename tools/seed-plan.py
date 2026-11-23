@@ -5,6 +5,8 @@ import argparse, json, re, subprocess, sys
 from pathlib import Path
 from typing import Any
 
+from tools.task_graph import validate_plan
+
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = re.compile(r"<!-- helmet-plan:(epic|task):([A-Z0-9-]+) -->")
 LABELS = {"epic": ("5319e7", "Milestone epic"), "task": ("1d76db", "Engineering task"),
@@ -68,6 +70,11 @@ def body_for(item: dict[str, Any], kind: str) -> str:
             lines += ["", "HUMAN GATE: Do not merge or mark complete until explicit owner approval and evidence are recorded."]
     return "\n".join(lines) + "\n"
 
+def missing_dependencies(existing: set[int], expected: list[int]) -> list[int]:
+    """Return only dependency edges that are not already present."""
+    return [number for number in expected if number not in existing]
+
+
 def marker_index(repo: str) -> dict[tuple[str, str], int]:
     issues = gh_json(["issue", "list", "--repo", repo, "--state", "all", "--limit", "500",
                       "--json", "number,title,body,state"])
@@ -124,8 +131,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         plan = json.loads(args.plan.read_text(encoding="utf-8"))
-        if plan.get("schema_version") != 1 or not plan.get("epics") or not plan.get("tasks"):
-            raise SeedError("plan must contain schema_version=1, epics, and tasks")
+        validate_plan(plan)
         gh(["auth", "status"])
         version = gh(["--version"])
         match = re.search(r"gh version (\d+)\.(\d+)", version)
@@ -151,9 +157,12 @@ def main() -> int:
             for task in plan["tasks"]:
                 number = str(task_ids[task["id"]])
                 gh(["issue", "edit", number, "--repo", args.repo, "--parent", str(epic_ids[task["milestone"]])])
-                for dependency in task["depends_on"]:
+                existing_edges = gh_json(["issue", "view", number, "--repo", args.repo, "--json", "blockedBy"])
+                existing_numbers = {edge["number"] for edge in existing_edges.get("blockedBy", [])}
+                expected_numbers = [task_ids[dependency] for dependency in task["depends_on"]]
+                for dependency_number in missing_dependencies(existing_numbers, expected_numbers):
                     gh(["issue", "edit", number, "--repo", args.repo,
-                        "--add-blocked-by", str(task_ids[dependency])])
+                        "--add-blocked-by", str(dependency_number)])
             args.plan.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
         print(f"plan seed {'previewed' if args.dry_run else 'completed'}: {len(plan['epics'])} epics, {len(plan['tasks'])} tasks")
         return 0

@@ -8,8 +8,12 @@ SEED_PLAN = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(SEED_PLAN)
 MARKER = SEED_PLAN.MARKER
 body_for = SEED_PLAN.body_for
+missing_dependencies = SEED_PLAN.missing_dependencies
 
 class SeedPlanTests(unittest.TestCase):
+    def test_dependency_addition_is_idempotent(self):
+        self.assertEqual(missing_dependencies({10, 11}, [10, 11, 12]), [12])
+
     def test_marker_is_stable(self):
         match = MARKER.search("<!-- helmet-plan:task:M1-CORE -->")
         self.assertEqual(match.groups(), ("task", "M1-CORE"))

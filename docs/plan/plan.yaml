@@ -51,7 +51,9 @@
         "docs/plan/plan.yaml",
         "docs/plan/ORCHESTRATION.md",
         "tools/seed-plan.py",
-        "tests/test_seed_plan.py"
+        "tests/test_seed_plan.py",
+        "tools/task_graph.py",
+        "tests/test_task_graph.py"
       ],
       "depends_on": [],
       "acceptance": [
