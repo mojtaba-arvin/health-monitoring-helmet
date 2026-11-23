@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Detect policy violations after a push to main; this is not preventive protection."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONVENTIONAL_COMMIT = re.compile(
+    r"^(?:feat|fix|docs|chore|test|refactor|perf|build|ci|revert)"
+    r"\([a-z0-9][a-z0-9._/-]*\)!?: .+"
+)
+ISSUE_REFERENCE = re.compile(
+    r"(?:Issue\s*:\s*#\d+|Issue\s+#\d+|(?:Closes|Fixes|Resolves)\s+#\d+)",
+    re.IGNORECASE,
+)
+
+
+def command(args: list[str], *, cwd: Path | None = None) -> str:
+    result = subprocess.run(
+        args,
+        cwd=cwd,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        detail = result.stderr.strip() or result.stdout.strip()
+        raise RuntimeError(f"{' '.join(args)} failed: {detail}")
+    return result.stdout.strip()
+
+
+def fail(errors: list[str], message: str) -> None:
+    errors.append(message)
+    print(f"::error::{message}", file=sys.stderr)
+
+
+def associated_pull_requests(repository: str, commit_sha: str) -> list[dict[str, object]]:
+    raw = command(["gh", "api", f"repos/{repository}/commits/{commit_sha}/pulls"])
+    parsed = json.loads(raw)
+    if not isinstance(parsed, list):
+        raise RuntimeError("GitHub associated-pull-requests response was not a JSON array")
+    return [item for item in parsed if isinstance(item, dict)]
+
+
+def validate_push(
+    root: Path,
+    *,
+    before_sha: str,
+    after_sha: str,
+    event_created: str,
+    repository: str,
+) -> int:
+    errors: list[str] = []
+    zero_sha = "0" * 40
+
+    if event_created.lower() == "true" or before_sha == zero_sha:
+        fail(errors, "main was created or recreated unexpectedly")
+        return 1
+    if not before_sha or not after_sha:
+        fail(errors, "push event is missing before/after SHA")
+        return 1
+
+    try:
+        command(["git", "merge-base", "--is-ancestor", before_sha, after_sha], cwd=root)
+    except RuntimeError:
+        fail(errors, "main history was rewritten or force-pushed")
+        return 1
+
+    try:
+        commits = command(
+            ["git", "rev-list", "--reverse", f"{before_sha}..{after_sha}"], cwd=root
+        ).splitlines()
+    except RuntimeError as exc:
+        fail(errors, str(exc))
+        return 1
+
+    if not commits:
+        print("main-guard: no new commits in push")
+        return 0
+
+    for commit_sha in commits:
+        try:
+            parent_line = command(
+                ["git", "rev-list", "--parents", "-n", "1", commit_sha], cwd=root
+            ).split()
+            if len(parent_line) != 2:
+                fail(
+                    errors,
+                    f"{commit_sha}: expected one parent (squash/linear history), "
+                    f"found {max(0, len(parent_line) - 1)}",
+                )
+                continue
+
+            subject = command(["git", "show", "-s", "--format=%s", commit_sha], cwd=root)
+            if not CONVENTIONAL_COMMIT.fullmatch(subject):
+                fail(errors, f"{commit_sha}: non-conventional commit subject: {subject!r}")
+                continue
+
+            prs = associated_pull_requests(repository, commit_sha)
+            merged_main_prs = [
+                pr for pr in prs
+                if isinstance(pr.get("base"), dict)
+                and pr["base"].get("ref") == "main"
+                and pr.get("merged_at")
+            ]
+            if not merged_main_prs:
+                fail(
+                    errors,
+                    f"{commit_sha}: no merged pull request into main is associated "
+                    "with this commit; likely direct push or unlinked merge",
+                )
+                continue
+
+            pr = merged_main_prs[0]
+            title = str(pr.get("title", ""))
+            body = str(pr.get("body", ""))
+            number = pr.get("number", "?")
+            if not CONVENTIONAL_COMMIT.fullmatch(title):
+                fail(errors, f"{commit_sha}: associated PR #{number} title is not Conventional Commit")
+            if not ISSUE_REFERENCE.search(body):
+                fail(errors, f"{commit_sha}: associated PR #{number} body has no Issue reference")
+
+        except (RuntimeError, json.JSONDecodeError) as exc:
+            fail(errors, f"{commit_sha}: could not verify associated PR metadata: {exc}")
+
+    if errors:
+        print(f"main-guard: {len(errors)} violation(s) detected after push", file=sys.stderr)
+        return 1
+
+    print(f"main-guard: verified {len(commits)} linear Conventional Commit(s), each linked to a merged PR and Issue")
+    print("::warning::This workflow detects violations after a push; it cannot prevent them.")
+    return 0
+
+
+def main() -> int:
+    root = Path(os.environ.get("MAIN_GUARD_ROOT", str(ROOT))).resolve()
+    return validate_push(
+        root,
+        before_sha=os.environ.get("BEFORE_SHA", ""),
+        after_sha=os.environ.get("AFTER_SHA", ""),
+        event_created=os.environ.get("EVENT_CREATED", "false"),
+        repository=os.environ.get("GITHUB_REPOSITORY", ""),
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
