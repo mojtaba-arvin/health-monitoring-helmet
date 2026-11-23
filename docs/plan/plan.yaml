@@ -156,7 +156,9 @@
       "tier": "T1",
       "paths": [
         "tools/evidence_claims.py",
-        "tests/test_evidence_claims.py"
+        "tests/test_evidence_claims.py",
+        "tools/experiment.py",
+        "tests/test_experiment.py"
       ],
       "depends_on": [],
       "acceptance": [

@@ -14,7 +14,8 @@ test area:
     cargo test --workspace --locked
     python3 -m unittest discover -s tests -v
 sim:
-    python3 -m unittest discover -s tests -v
+    python3 tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier T2 --set-mode
+    python3 -m unittest discover -s sim/tests -v
 gate:
     @echo "Advisory only until branch protection and independent review are configured."
 budget tier="T1":
@@ -23,8 +24,8 @@ budget tier="T1":
 budget-manual tier="T2":
     python3 tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier "{{tier}}" --manual --set-mode
 exp id:
-    @echo "No experiments registered: {{id}}" >&2
-    exit 2
+    python3 tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier T4 --protocol-tag "protocol/{{id}}-v1" --set-mode
+    python3 tools/experiment.py "{{id}}" 
 fig:
     @echo "No figures registered." >&2
     exit 2

@@ -49,6 +49,12 @@ def fallback_repository_minutes(repo,now):
             total+=math.ceil(max(0,(end_at-start_at).total_seconds())/60)
     return {"minutes":total,"scope":"repository","account_total":False,"source":"job-duration-fallback","unknown_jobs":unknown,"runs_seen":len(runs),"period_start":start,"period_end_exclusive":end}
 
+def verify_signed_tag(tag):
+    fetch=subprocess.run(["git","fetch","origin",f"+refs/tags/{tag}:refs/tags/{tag}"],text=True,capture_output=True,check=False)
+    if fetch.returncode: return False
+    verify=subprocess.run(["git","tag","-v",tag],text=True,capture_output=True,check=False)
+    return verify.returncode==0
+
 def get_variable(repo,name):
     value=gh(["variable","get",name,"--repo",repo],check=False)
     return value.strip() or None
@@ -95,7 +101,7 @@ def main():
         elif mode=="lean": allowed=args.tier=="T1" or (args.tier in {"T2","T3"} and args.manual); reason="lean permits T1; T2/T3 require manual; T4 denied"
         elif mode=="frozen": allowed=args.tier=="T1" and args.ci_allow; reason="frozen permits T1 only with ci-allow"
         else: allowed,reason=False,"trusted usage and monthly allowance are unverified"
-        if args.tier=="T4" and allowed and (not args.protocol_tag or not gh(["tag","-v",args.protocol_tag],check=False)):
+        if args.tier=="T4" and allowed and (not args.protocol_tag or not verify_signed_tag(args.protocol_tag)):
             allowed,reason=False,"T4 requires an existing signed preregistered protocol tag"
     result.update({"requested_tier":args.tier,"allowed":allowed,"decision":reason})
     if args.json: print(json.dumps(result,indent=2))
