@@ -134,6 +134,13 @@ def validate_claims(root: Path, *, verify_main_history: bool = True) -> tuple[in
             raise ClaimsError(f"{prefix} cannot claim from a non-successful run")
         if claim["code_sha"] != record["code_sha"]:
             raise ClaimsError(f"{prefix}.code_sha does not match the indexed manifest")
+        manifest_path = _safe_repo_file(root, record["manifest_path"], prefix="evidence/runs/")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("schema_version") != 2:
+            raise ClaimsError(f"{prefix} requires a schema_version 2 experiment manifest")
+        experiment = manifest["experiment"]
+        if claim["evidence_level"] != experiment["validation_level"]:
+            raise ClaimsError(f"{prefix}.evidence_level does not match the manifest")
         if not isinstance(claim["label"], str) or claim["label"] not in CLAIM_LABELS:
             raise ClaimsError(f"{prefix}.label is not an approved result label")
         if not isinstance(claim["evidence_level"], str) or claim["evidence_level"] not in {"simulation", "implementation", "physiological"}:
@@ -148,6 +155,8 @@ def validate_claims(root: Path, *, verify_main_history: bool = True) -> tuple[in
             for field in ("human_approval_id", "ethics_approval_id", "reference_instrument"):
                 if not isinstance(claim.get(field), str) or not claim[field].strip():
                     raise ClaimsError(f"{prefix}.{field} is required for physiological-validation")
+                if claim[field] != experiment[field]:
+                    raise ClaimsError(f"{prefix}.{field} does not match the approved manifest metadata")
         if verify_main_history and not commit_is_in_main(claim["code_sha"], root):
             raise ClaimsError(f"{prefix}.code_sha is not in main history")
     return len(indexed), len(claims)
