@@ -21,14 +21,18 @@ def parse_actions_minutes(payload):
     if not isinstance(payload,dict) or not isinstance(payload.get("usageItems"),list):
         raise BudgetError("billing response lacks usageItems")
     total=0.0
+    found=False
     for item in payload["usageItems"]:
         if not isinstance(item,dict) or str(item.get("product","")).casefold()!="actions" or str(item.get("unitType","")).casefold()!="minutes":
             continue
+        found=True
         try: quantity=float(item.get("quantity",0))
         except (TypeError,ValueError) as exc: raise BudgetError("Actions minute quantity is not numeric") from exc
         if not math.isfinite(quantity) or quantity<0:
             raise BudgetError("Actions minute quantity must be finite and non-negative")
         total+=quantity
+    if not found:
+        raise BudgetError("billing response contains no Actions minute usage item")
     return total
 
 def mode_for(used,allowance):
