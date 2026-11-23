@@ -1,0 +1,42 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOWS = ROOT / ".github" / "workflows"
+
+
+class CiWorkflowTests(unittest.TestCase):
+    def test_draft_prs_do_not_start_t1_or_docs_ci(self):
+        ci_pr = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        ci_docs = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
+        self.assertIn("github.event.pull_request.draft == false", ci_pr)
+        self.assertIn("github.event.pull_request.draft == false", ci_docs)
+        self.assertIn("types: [ready_for_review, synchronize, reopened]", ci_pr)
+
+    def test_contract_and_firmware_paths_are_not_excluded_from_t1(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        for path in ("proto/**", "contracts/**", "crates/**", "firmware/**"):
+            self.assertIn(f"'{path}'", workflow)
+        self.assertIn("'!docs/**'", workflow)
+        self.assertIn("'!**/*.md'", workflow)
+        self.assertIn("'!evidence/protocols/**'", workflow)
+
+    def test_docs_only_changes_use_docs_workflow(self):
+        workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
+        self.assertIn("docs/**", workflow)
+        self.assertIn("**/*.md", workflow)
+        self.assertIn("Documentation integrity", workflow)
+
+    def test_each_workflow_reads_ci_mode(self):
+        ci_pr = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        ci_docs = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
+        budget = (WORKFLOWS / "budget-guard.yml").read_text(encoding="utf-8")
+        main_guard = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
+        self.assertIn("vars.CI_MODE", ci_pr)
+        self.assertIn("CI_MODE:", ci_docs)
+        self.assertIn("CI_MODE:", budget)
+        self.assertIn("CI_MODE:", main_guard)
+
+
+if __name__ == "__main__":
+    unittest.main()
