@@ -144,8 +144,7 @@
       "tier": "T1",
       "paths": [
         "tools/evidence_claims.py",
-        "tests/test_evidence_claims.py",
-        "evidence/claims.yaml"
+        "tests/test_evidence_claims.py"
       ],
       "depends_on": [],
       "acceptance": [
@@ -272,7 +271,7 @@
       "tier": "T1",
       "paths": [],
       "depends_on": [
-        "M0-ENTRY"
+        "M0-CLOSEOUT"
       ],
       "acceptance": [
         "m1_entry_gate_check"
@@ -446,7 +445,7 @@
       "area": "eval",
       "tier": "T2",
       "paths": [
-        "eval/"
+        "eval/baseline/"
       ],
       "depends_on": [
         "M1-PROTOCOL",
@@ -894,8 +893,7 @@
       "tier": "T4",
       "paths": [
         "eval/experiments/",
-        "evidence/index.jsonl",
-        "evidence/claims.yaml"
+        "evidence/index.jsonl"
       ],
       "depends_on": [
         "M5-PREREG",
@@ -915,7 +913,8 @@
       "tier": "T4",
       "paths": [
         "docs/results/",
-        "docs/paper/"
+        "docs/paper/",
+        "evidence/claims.yaml"
       ],
       "depends_on": [
         "M5-EXPERIMENT"
