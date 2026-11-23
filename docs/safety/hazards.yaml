@@ -1,0 +1,79 @@
+# Preliminary hazard register. Risk ratings and residual risk require human review.
+hazards:
+  - id: HAZ-01
+    failure: PPG sensor disconnected or saturated
+    effect: Invalid physiological value appears plausible
+    detection: Signal quality gate and sample timeout
+    mitigation: Explicit SENSOR_FAULT; reject invalid estimate
+    verification: Simulator fault injection
+    requirements: [SYS-02, FR-02, FR-09]
+  - id: HAZ-02
+    failure: Motion artifact corrupts PPG-derived estimate
+    effect: False alerts or missed warning
+    detection: Correlation with IMU and signal-quality index
+    mitigation: Quality gate, stability window, hysteresis
+    verification: Independent reference evaluation
+    requirements: [FR-01, FR-02, FR-09]
+  - id: HAZ-03
+    failure: Fall or impact not detected
+    effect: No man-down alert
+    detection: Independent stillness timer and event path
+    mitigation: Conservative reviewed thresholds; report residual risk
+    verification: Fall datasets and HIL
+    requirements: [FR-03, NFR-01]
+  - id: HAZ-04
+    failure: IMU mounted in incorrect orientation
+    effect: Incorrect angle and impact interpretation
+    detection: Power-up self-test and installation check
+    mitigation: Versioned mounting matrix
+    verification: Reference-vector and installation tests
+    requirements: [FR-04]
+  - id: HAZ-05
+    failure: Alert state transition is incorrect or silent
+    effect: Unsafe or confusing alert
+    detection: Exhaustive transition table and invariant tests
+    mitigation: Explicit FAULT, debounce, hysteresis, latched danger policy
+    verification: Model-based state-machine tests
+    requirements: [FR-05, NFR-02]
+  - id: HAZ-06
+    failure: Communication link is lost
+    effect: Gateway misses device status
+    detection: Heartbeat timeout
+    mitigation: Local alert independent of link; stale gateway state
+    verification: Channel-cut system test
+    requirements: [FR-06, FR-08, NFR-01]
+  - id: HAZ-07
+    failure: MCU lockup, brownout, battery drop, or watchdog failure
+    effect: Device becomes unavailable during a shift
+    detection: Watchdog, voltage monitor, reset cause and heartbeat
+    mitigation: Brownout warning, bounded tasks, health-fed watchdog
+    verification: Renode fault injection and later HIL
+    requirements: [FR-06, NFR-02, NFR-03, NFR-04, NFR-05]
+  - id: HAZ-08
+    failure: Corrupt, replayed, duplicated, or lost telemetry packet
+    effect: Wrong or stale data displayed
+    detection: CRC/MAC, sequence counter, timestamp and heartbeat
+    mitigation: Reject/count invalid packets; audited authentication
+    verification: Golden vectors, fuzzing and replay tests
+    requirements: [SYS-01, FR-07, NFR-07]
+  - id: HAZ-09
+    failure: Unsafe or malformed threshold configuration
+    effect: Ineffective alert policy
+    detection: Schema validation and configuration integrity hash
+    mitigation: Safe defaults and fail-closed configuration
+    verification: Parser fuzzing and boundary tests
+    requirements: [FR-05]
+  - id: HAZ-10
+    failure: Gateway process or power loss during persistence
+    effect: Lost or inconsistent session history
+    detection: SQLite integrity and recovery check
+    mitigation: WAL, durable transactions, restart recovery
+    verification: Kill/restart tests
+    requirements: [FR-08, NFR-06]
+  - id: HAZ-11
+    failure: Scientific result is irreproducible or misrepresented
+    effect: Invalid paper claim or false confidence
+    detection: Manifest and claims validation
+    mitigation: Preregistration, immutable run evidence, independent review
+    verification: Re-run and claims check
+    requirements: [NFR-08]
