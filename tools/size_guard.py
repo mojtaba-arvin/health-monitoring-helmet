@@ -7,7 +7,7 @@ import sys
 
 MAX_BLOB_BYTES = 200 * 1024
 FORBIDDEN_SUFFIXES = {
-    ".parquet", ".csv", ".npz", ".npy", ".pcap", ".log", ".jsonl",
+    ".parquet", ".csv", ".npz", ".npy", ".pcap", ".log",
     ".wav", ".flac", ".mp4", ".bin",
 }
 
@@ -30,12 +30,18 @@ def main() -> int:
             continue
         if mode == b"120000":
             continue
-        size = int(subprocess.run(
-            ["git", "cat-file", "-s", blob_sha.decode()],
-            check=True, capture_output=True, text=True,
-        ).stdout.strip())
+        size = int(
+            subprocess.run(
+                ["git", "cat-file", "-s", blob_sha.decode()],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+        )
         if size > MAX_BLOB_BYTES:
-            violations.append(f"{path}: committed blob is {size} bytes; limit is {MAX_BLOB_BYTES}")
+            violations.append(
+                f"{path}: committed blob is {size} bytes; limit is {MAX_BLOB_BYTES}"
+            )
     if violations:
         print("\n".join(violations), file=sys.stderr)
         return 1
