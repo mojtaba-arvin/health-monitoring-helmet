@@ -18,8 +18,18 @@ def gh_json(args,token=None):
     except json.JSONDecodeError as exc: raise BudgetError(f"invalid JSON: {exc}") from exc
 
 def parse_actions_minutes(payload):
-    if not isinstance(payload,dict) or not isinstance(payload.get("usageItems"),list): raise BudgetError("billing response lacks usageItems")
-    return sum(float(x.get("quantity",0)) for x in payload["usageItems"] if isinstance(x,dict) and str(x.get("product","")).casefold()=="actions" and str(x.get("unitType","")).casefold()=="minutes")
+    if not isinstance(payload,dict) or not isinstance(payload.get("usageItems"),list):
+        raise BudgetError("billing response lacks usageItems")
+    total=0.0
+    for item in payload["usageItems"]:
+        if not isinstance(item,dict) or str(item.get("product","")).casefold()!="actions" or str(item.get("unitType","")).casefold()!="minutes":
+            continue
+        try: quantity=float(item.get("quantity",0))
+        except (TypeError,ValueError) as exc: raise BudgetError("Actions minute quantity is not numeric") from exc
+        if not math.isfinite(quantity) or quantity<0:
+            raise BudgetError("Actions minute quantity must be finite and non-negative")
+        total+=quantity
+    return total
 
 def mode_for(used,allowance):
     if allowance<=0: raise BudgetError("monthly Actions allowance must be positive")
@@ -38,16 +48,22 @@ def fallback_repository_minutes(repo,now):
     runs=[run for page in pages for run in page.get("workflow_runs",[])]
     total,unknown=0,[]
     for run in runs:
-        pages=gh_json(["api","--paginate","--slurp",f"repos/{repo}/actions/runs/{run['id']}/attempts/{run.get('run_attempt',1)}/jobs?per_page=100"])
-        for job in [j for page in pages for j in page.get("jobs",[])]:
-            if job.get("status")=="queued" or not job.get("started_at"): continue
-            labels={str(x).lower() for x in job.get("labels",[])}
-            if "self-hosted" in labels or not any(x.startswith("ubuntu-") for x in labels):
-                unknown.append({"run_id":run["id"],"job":job.get("name"),"labels":sorted(labels)}); continue
-            start_at=datetime.fromisoformat(job["started_at"].replace("Z","+00:00"))
-            end_at=datetime.fromisoformat(job["completed_at"].replace("Z","+00:00")) if job.get("completed_at") else now
-            total+=math.ceil(max(0,(end_at-start_at).total_seconds())/60)
-    return {"minutes":total,"scope":"repository","account_total":False,"source":"job-duration-fallback","unknown_jobs":unknown,"runs_seen":len(runs),"period_start":start,"period_end_exclusive":end}
+        attempts=run.get("run_attempt",1)
+        if type(attempts) is not int or attempts<1:
+            unknown.append({"run_id":run.get("id"),"reason":"invalid run_attempt count"}); continue
+        # Every rerun attempt is billable; the default jobs endpoint exposes only
+        # the latest attempt and would undercount prior failed/cancelled attempts.
+        for attempt in range(1,attempts+1):
+            pages=gh_json(["api","--paginate","--slurp",f"repos/{repo}/actions/runs/{run['id']}/attempts/{attempt}/jobs?per_page=100"])
+            for job in [j for page in pages for j in page.get("jobs",[])]:
+                if job.get("status")=="queued" or not job.get("started_at"): continue
+                labels={str(x).lower() for x in job.get("labels",[])}
+                if "self-hosted" in labels or not any(x.startswith("ubuntu-") for x in labels):
+                    unknown.append({"run_id":run["id"],"attempt":attempt,"job":job.get("name"),"labels":sorted(labels)}); continue
+                start_at=datetime.fromisoformat(job["started_at"].replace("Z","+00:00"))
+                end_at=datetime.fromisoformat(job["completed_at"].replace("Z","+00:00")) if job.get("completed_at") else now
+                total+=math.ceil(max(0,(end_at-start_at).total_seconds())/60)
+    return {"minutes":total,"scope":"repository","account_total":False,"source":"job-duration-fallback","unknown_jobs":unknown,"runs_seen":len(runs),"period_start":start,"period_end_inclusive":end}
 
 def verify_signed_tag(tag):
     fetch=subprocess.run(["git","fetch","origin",f"+refs/tags/{tag}:refs/tags/{tag}"],text=True,capture_output=True,check=False)
@@ -71,8 +87,16 @@ def main():
     args=parser.parse_args()
     now=datetime.now(timezone.utc); token=os.environ.get("BILLING_TOKEN")
     allowance_raw=os.environ.get("HELMET_ACTIONS_MONTHLY_BUDGET") or get_variable(args.repo,"ACTIONS_MONTHLY_BUDGET")
-    allowance=float(allowance_raw) if allowance_raw else None
-    usage,error=None,None
+    allowance,error=None,None
+    if allowance_raw:
+        try:
+            allowance=float(allowance_raw)
+            if not math.isfinite(allowance) or allowance<=0:
+                raise ValueError("allowance must be finite and positive")
+        except (TypeError,ValueError) as exc:
+            allowance=None
+            error=f"invalid ACTIONS_MONTHLY_BUDGET: {exc}"
+    usage=None
     try:
         username=gh_json(["api","user"],token=token).get("login")
         if not username: raise BudgetError("GitHub account login unavailable")
@@ -85,7 +109,7 @@ def main():
     if usage is None:
         result={"status":"UNVERIFIED","ci_mode":"unverified","minutes_used":None,"allowance":allowance,"source_error":error}
     elif allowance is None:
-        result={"status":"UNVERIFIED","ci_mode":"unverified","minutes_used":usage["minutes"],"allowance":None,"usage":usage,"reason":"ACTIONS_MONTHLY_BUDGET is not configured"}
+        result={"status":"UNVERIFIED","ci_mode":"unverified","minutes_used":usage["minutes"],"allowance":None,"usage":usage,"reason":error or "ACTIONS_MONTHLY_BUDGET is not configured"}
     elif not usage["account_total"] and os.environ.get("HELMET_BUDGET_SCOPE")!="repository":
         result={"status":"UNVERIFIED","ci_mode":"unverified","minutes_used":usage["minutes"],"allowance":allowance,"usage":usage,"reason":"fallback is repository-scoped; approved repository budget scope required"}
     elif usage.get("unknown_jobs"):
