@@ -4,10 +4,15 @@ Private software project for a modular helmet-based occupational health-monitori
 
 ## Start here (new agent)
 
-1. Read [AGENTS.md](AGENTS.md) and [docs/STATUS.md](docs/STATUS.md).
-2. Read the [engineering contract](docs/spec/ENGINEERING-CONTRACT.md) and [milestone acceptance criteria](docs/spec/ACCEPTANCE.md).
-3. Check [path ownership](docs/OWNERS.md), [requirements](docs/requirements/requirements.yaml), [hazards](docs/safety/hazards.yaml), and the relevant ADR before changing a contract.
-4. Work from an Issue on an `agent/<issue>-<slug>` branch. Never push directly to `main`.
+1. Read [AGENTS.md](AGENTS.md) and [verified project status](docs/STATUS.md).
+2. Follow the [agent readiness contract](docs/spec/AGENT-READINESS.md).
+3. Read the [engineering contract](docs/spec/ENGINEERING-CONTRACT.md), [milestone acceptance criteria](docs/spec/ACCEPTANCE.md), and [specification coverage matrix](docs/spec/COVERAGE-MATRIX.md).
+4. Review [human decision gates](docs/spec/HUMAN-GATES.md), [path ownership](docs/OWNERS.md), [requirements](docs/requirements/requirements.yaml), [hazards](docs/safety/hazards.yaml), and the relevant ADR before changing a contract.
+5. Verify the live GitHub state. Work from an Issue on an `agent/<issue>-<slug>` branch. Never push directly to `main`.
+
+## Authority and evidence
+
+The engineering contract is the sanitized technical source of truth. ADRs record approved decisions and deviations; unresolved conflicts are blockers. The private working brief is intentionally not copied verbatim into Git. Use the evidence vocabulary in the agent readiness contract: DOCUMENTED, IMPLEMENTED, TESTED, CI_VERIFIED, HARDWARE_VERIFIED, SCIENTIFICALLY_VALIDATED, BLOCKED, and UNVERIFIED are not interchangeable.
 
 ## Architecture map
 
