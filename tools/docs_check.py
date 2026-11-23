@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Validate repository documentation links and mandatory agent entry points.
-
-This intentionally uses only the Python standard library so docs-only changes
-can be checked without installing another dependency.
-"""
+"""Validate required engineering documents, key sections and local Markdown links."""
 from __future__ import annotations
 
 import re
@@ -13,13 +9,23 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = {
-    "AGENTS.md": ("# Agent contract", "## Git", "## Done"),
-    "README.md": ("## Start here (new agent)", "## Architecture map"),
+    "AGENTS.md": ("# Agent contract", "## Current phase", "## Git", "## Done"),
+    "README.md": ("## Start here (new agent)", "canonical", "## Current phase and implementation boundary"),
     "docs/STATUS.md": ("## Current truth", "## Milestones", "## Unverified / blocked"),
+    "docs/spec/ENGINEERING.md": (
+        "# Software Engineering Specification",
+        "## 3. Twelve system components",
+        "## 8. Telemetry protocol and channel contract",
+        "## 11. Safety, hazard analysis, privacy, and security",
+        "## 13. CI tiers and engineering automation",
+        "## 15. Scientific evidence and publication integrity",
+        "## 18. Agent execution contract and first-arrival checklist",
+        "## 20. Change control for this specification",
+    ),
     "docs/spec/ENGINEERING-CONTRACT.md": ("## 1. Purpose", "## 8. Safety"),
-    "docs/spec/AGENT-READINESS.md": ("## 1. Authority", "## 6. Definition of Done"),
-    "docs/spec/ACCEPTANCE.md": ("## M0", "## M5"),
-    "docs/spec/COVERAGE-MATRIX.md": ("## System and architecture", "## Coverage rules"),
+    "docs/spec/AGENT-READINESS.md": ("## 1. Authority", "## 2. Current phase boundary", "## 7. Definition of Done"),
+    "docs/spec/ACCEPTANCE.md": ("## Documentation and specification completeness", "## M0", "## M5"),
+    "docs/spec/COVERAGE-MATRIX.md": ("## Canonical specification section coverage", "## Coverage rules"),
     "docs/spec/HUMAN-GATES.md": ("## Approval record format",),
 }
 

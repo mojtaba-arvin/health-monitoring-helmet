@@ -2,7 +2,21 @@
 
 A checked box means the evidence exists and has been reviewed; a planned command, directory, skipped workflow, or unreviewed design does not satisfy a gate. Record evidence/commit references in docs/STATUS.md and docs/spec/COVERAGE-MATRIX.md.
 
+## Documentation and specification completeness (current phase)
+
+- [ ] Canonical `docs/spec/ENGINEERING.md` covers every source-document domain and is linked from README and agent instructions.
+- [ ] Every canonical section maps to at least one detailed repository artifact and a row in COVERAGE-MATRIX.md.
+- [ ] No ambiguity remains about authority order, normative language, unresolved human decisions, confidentiality, or change control.
+- [ ] All 12 components have purpose, boundary, repository path, dependencies, and hardware status documented.
+- [ ] Requirements, hazards, sensor contracts, protocol, recording, alert FSM, privacy/security, test strategy, CI tiers, Git policy, scientific evidence, roadmap, and agent workflow are represented.
+- [ ] Every unknown/proposed parameter is explicitly pending; no inferred hardware, sensor, threshold, protocol, budget, regulatory or scientific decision is presented as approved.
+- [ ] README, AGENTS.md, STATUS.md, AGENT-READINESS.md, ENGINEERING-CONTRACT.md, ACCEPTANCE.md, HUMAN-GATES.md and COVERAGE-MATRIX.md agree on the canonical source and phase boundary.
+- [ ] Documentation integrity validation checks canonical file presence, mandatory sections, and local links.
+- [ ] A blind first-arrival review can identify the next safe documentation task, current phase, open gates, and prohibited assumptions without relying on chat history.
+- [ ] Human review approves the specification baseline before any phase transition to product development.
+
 ## M0 — Foundation
+
 - [ ] Agent contract, status, ownership, engineering contract, ADR inventory, human gates, and new-agent onboarding are present and internally consistent.
 - [ ] Specification coverage matrix maps every major system obligation to source, implementation, tests, CI, hardware dependency, and human decision.
 - [ ] Rust workspace and Python package smoke tests run reproducibly.
@@ -15,6 +29,7 @@ A checked box means the evidence exists and has been reviewed; a planned command
 - [ ] All M0 acceptance rows have evidence; no blocked row is marked complete.
 
 ## M1 — Core and simulator
+
 - [ ] Deterministic core interfaces, units, timestamp semantics, invalid-input semantics, and resource bounds reviewed.
 - [ ] Actual sensor contracts are approved from identified datasheets; simulator generators and HAL adapters conform to the same contracts.
 - [ ] HR/SpO2 and motion/fall algorithms have independent reference evaluation; no physiological accuracy claim without approved real-data validation.
@@ -24,6 +39,7 @@ A checked box means the evidence exists and has been reviewed; a planned command
 - [ ] PyO3 binding calls the exact Rust core and parity tests demonstrate equivalence.
 
 ## M2 — Protocol and firmware
+
 - [ ] Protocol schema and all byte-level parameters reviewed through an approved ADR and independent review.
 - [ ] Rust and Python codecs agree byte-for-byte on reviewed golden vectors.
 - [ ] Fuzzing, malformed-frame, replay, loss, duplication, corruption and fault-injection results are reproducible.
@@ -32,12 +48,14 @@ A checked box means the evidence exists and has been reviewed; a planned command
 - [ ] Watchdog, DMA/timer scheduling, bounded queues and local alert independence are verified.
 
 ## M3 — Gateway and dashboard
+
 - [ ] Local-first storage, crash recovery, replay, authentication, authorization, privacy, retention, fault/stale states and rate limits are tested.
 - [ ] End-to-end replay produces deterministic alert events.
 - [ ] Remote access uses reviewed TLS/authentication configuration; logs exclude raw/identifying health data.
 - [ ] Privacy, retention, access, and deletion decisions receive human review.
 
 ## M4 — Hardware-ready
+
 - [ ] Board, sensor and optical/link components are physically identified and approved.
 - [ ] Simulator and real-driver conformance suites are defined and run.
 - [ ] Bring-up/calibration procedures documented; synthetic recording round-trips.
@@ -45,6 +63,7 @@ A checked box means the evidence exists and has been reviewed; a planned command
 - [ ] Physical test evidence identifies board/sensor revision, calibration, environment, procedure, result and reviewer.
 
 ## M5 — Scientific evidence
+
 - [ ] Hypotheses, endpoints, exclusions, statistical analysis and confirmatory claims are preregistered.
 - [ ] Ethics approval, consent, data rights, dataset licences and publication permissions are recorded.
 - [ ] Confirmatory evaluation uses approved real data and identified reference instruments.

@@ -3,45 +3,49 @@
 Last updated: 2026-11-23
 
 ## Current truth
-- Default branch: main. This status snapshot is based on the inspected main commit `769c56b16467702ba9d7812c4008845b99ad6c69`; the specification-alignment work is proposed separately and is not yet merged.
+- Default branch: `main`, currently at `769c56b16467702ba9d7812c4008845b99ad6c69`.
 - M0 foundation PR #3 was squash-merged to main at `7eb3098d064234044d1f5f64a8d9a9b2985c92dd`.
-- GitHub Actions T1 passed on PR head `f9236bf93bd54e332399901538e772a2ecb19e84`: format, clippy, Rust tests, Python smoke tests, requirement/hazard traceability, and committed-blob size policy. This is historical evidence for that SHA, not this branch.
-- The repository has a sanitized engineering contract, agent entry point, component map, acceptance checklist, requirement/hazard registers, draft protocol envelope, ADR 0002, traceability and size-guard tools.
+- PR #7 (`agent/4-specification-alignment`) is open and unmerged. Its current head is `15db54cefad5aa425f92b5b03b5de8856ce0c398`; T1 run #17 passed on that exact SHA. The canonical specification expansion is proposed as a follow-up commit/PR update and is not yet included in that recorded run.
+- The canonical Software Engineering Specification is `docs/spec/ENGINEERING.md` on the specification-alignment branch; it is not yet on main.
+- The repository contains a sanitized engineering contract, agent entry point, component map, acceptance checklist, requirement/hazard registers, draft protocol envelope, ADRs, traceability and size-guard tools.
+- This project is currently in documentation/specification alignment, not active product development. The roadmap is not authorization to start implementation.
 - Hardware and sensor models are not confirmed. No physiological algorithm, physical driver, firmware, full simulator, Python binding implementation, gateway service, dashboard, HIL implementation, or scientific evaluation is claimed complete.
 - The private repository `helmet-evidence` was not accessible when last checked. Backup and large evidence publication are blocked until provisioned and permissions verified.
-- The full private research plan, prompts, and budget are intentionally not committed. The repository engineering contract is the sanitized technical source of truth.
+- Private research plans, prompts, and budget are intentionally not committed. The repository contains a sanitized engineering specification, not private operational material.
 
 ## Milestones
 | Milestone | Status | Notes |
 |---|---|---|
-| M0 Foundation | In progress | Baseline is on main and historical T1 passed. Remaining gates are tracked in Issue #4. |
-| M1 Core and simulator | Not started | Only timestamp validation and explicit sensor-fault primitive are implemented. Algorithms, approved sensor contracts, simulator, PyO3 and baseline evaluation are pending. |
-| M2 Protocol and firmware | Not started | CDDL is explicitly draft; CRC/MAC/frame parameters, golden vectors, codecs, firmware and Renode integration are pending ADR and implementation. |
-| M3 Gateway and dashboard | Not started | Directories and architecture documented; service, UI, persistence, auth and E2E tests not implemented. |
+| Documentation/specification alignment | In progress | Canonical specification and section-level coverage crosswalk are proposed on PR #7 branch; require CI and human review. |
+| M0 Foundation | In progress | Baseline on main; remaining reproducibility, CI, budget, backup, negative-test and independent-review gates tracked in Issue #4. |
+| M1 Core and simulator | Not started; phase-gated | No product implementation authorized by this documentation task. |
+| M2 Protocol and firmware | Not started; decision-gated | CDDL is draft; CRC/MAC/frame parameters, vectors, codecs, firmware and Renode pending ADR and later authorization. |
+| M3 Gateway and dashboard | Not started; phase-gated | Architecture documented; service, UI, persistence, auth and E2E not implemented. |
 | M4 Hardware-ready | Blocked | Requires selected physical board/sensors, drivers, probe and HIL. |
 | M5 Paper evidence | Blocked | Requires preregistration, ethics approval, real data/reference instruments, evidence archive and independent claims review. |
 
 ## Implemented and linked tests
 - SYS-01: strictly increasing timestamp validation in helmet-core, with REQ marker.
 - SYS-02: disconnected sensor reports explicit Fault in helmet-hal, with REQ marker.
-- tools/trace.py checks unique requirement/hazard IDs, bidirectional references, and test-path markers for implemented requirements.
-- tools/size_guard.py checks committed blob sizes (not just working-tree sizes) and blocks raw-data extensions.
-- T1 passed on PR #3; this is a foundation check, not evidence that future milestones are implemented.
+- `tools/trace.py` checks unique requirement/hazard IDs, bidirectional references, and test-path markers for implemented requirements.
+- `tools/size_guard.py` checks committed blob sizes and blocks raw-data extensions.
+- T1 historical pass on PR #3 and T1 run #17 on PR #7 head are SHA-specific; neither proves future milestones are implemented.
 
 ## Unverified / blocked
-- This session used GitHub repository operations only; no local sandbox execution is claimed.
-- The initial draft-PR CI run was skipped by design. The later ready-for-review T1 run passed on the SHA above.
-- The Python dependency lockfile is not generated or validated. Python currently has no third-party dependencies; lockfile policy still needs an explicit, reproducible decision.
+- GitHub repository operations were used; no local sandbox execution is claimed.
+- The Python dependency lockfile is not generated or validated. Python currently has no third-party dependencies; lockfile policy still needs an explicit reproducible decision.
 - Billing usage endpoint, CI_MODE automation, minute budget, Codespaces availability, and second-repository backup have not been verified.
 - nRF52840 is only a proposed default. Sensor models, placement, sample rates, thresholds, crypto mode, retention, licences, and target journal remain human decisions.
 - Proposed latency/memory/WCET/battery/mutation targets are not approved and must not be represented as achieved.
-- No independent review has been recorded yet.
-- The current T1 workflow excludes docs-only PRs via paths-ignore; documentation changes therefore need a dedicated validation path or revised trigger before docs-only PR CI can be considered verified.
-- The current workflow's visible steps do not yet implement all contract-proposed T1 checks (Python strict lint, dependency/license policy, secrets scan, golden vectors/SBOM). Do not claim those gates exist until configured and observed.
+- No independent safety review has been recorded.
+- The visible T1 workflow currently runs format, clippy, Rust tests, Python smoke tests, requirement/hazard traceability, documentation integrity, and size policy. It does not yet implement all contract-proposed checks (Python strict lint/type checking, dependency/license policy, secrets scan, golden vectors/SBOM).
+- T2/T3/T4 are not implemented/verified.
+- Branch protection and account enforcement settings have not been fully verified.
+- Documentation integrity CI must be re-run on the latest proposed head SHA after this specification expansion.
 
 ## Active work and blockers
-- Issue #4: Complete remaining M0 foundation gates — open and authoritative for lockfile, CI tiers/budget verification, private evidence backup/restore, size-guard negative test, repository bootstrap, independent safety review, and evidence-backed status.
-- Specification alignment: proposed in branch `agent/6-specification-alignment`; pending PR/CI/review. It must not be represented as merged or CI-verified until GitHub confirms it.
+- Issue #4: remaining M0 gates — lockfile, CI tiers/budget verification, private evidence backup/restore, size-guard negative test, repository bootstrap, independent safety review and evidence-backed status.
+- PR #7: specification/agent-readiness alignment. Keep open until documentation CI and human review are complete. Do not merge or close Issue #4 on the basis of documentation expansion alone.
 
 ## Session log
 - 2026-11-23: established M0 branch and initial PR #3.
@@ -49,3 +53,5 @@ Last updated: 2026-11-23
 - 2026-11-23: linked SYS-01/SYS-02 tests and added clippy/trace checks to T1.
 - 2026-11-23: T1 passed; PR #3 squash-merged to main as `7eb3098d064234044d1f5f64a8d9a9b2985c92dd`.
 - 2026-11-23: opened Issue #4 for remaining M0 gates.
+- 2026-11-23: added agent readiness, coverage matrix, human gates, docs validation and phase-boundary guidance on PR #7.
+- 2026-11-23: expanded canonical Software Engineering Specification and section-level crosswalk; awaiting CI and human review.
