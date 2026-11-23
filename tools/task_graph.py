@@ -36,9 +36,9 @@ def validate_graph(document: object) -> list[str]:
             raise GraphError(f"duplicate task id: {task_id}")
         if not isinstance(task.get("title"), str) or not task["title"].strip():
             raise GraphError(f"{task_id}: title is required")
-        if not isinstance(task.get("issue"), int) or task["issue"] < 1:
+        if isinstance(task.get("issue"), bool) or not isinstance(task.get("issue"), int) or task["issue"] < 1:
             raise GraphError(f"{task_id}: issue must be a positive integer")
-        if task.get("status") not in STATUSES:
+        if not isinstance(task.get("status"), str) or task["status"] not in STATUSES:
             raise GraphError(f"{task_id}: invalid status")
         deps = task.get("depends_on", [])
         paths = task.get("owns_paths", [])
