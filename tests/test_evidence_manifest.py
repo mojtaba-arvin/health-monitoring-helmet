@@ -47,7 +47,7 @@ class EvidenceManifestTests(unittest.TestCase):
 
     def test_rejects_windows_path_traversal(self):
         data = manifest()
-        data["artifacts"][0]["path"] = r"..\\private\\data.json"
+        data["artifacts"][0]["path"] = r"..\private\data.json"
         with self.assertRaisesRegex(ManifestError, "canonical"):
             validate_manifest(data)
 
