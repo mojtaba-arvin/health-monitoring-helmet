@@ -4,46 +4,51 @@ Private software project for a modular helmet-based occupational health-monitori
 
 ## Start here (new agent)
 
-1. Read [AGENTS.md](AGENTS.md) and [verified project status](docs/STATUS.md).
+1. Read [AGENTS.md](AGENTS.md) and the dated [project status snapshot](docs/STATUS.md).
 2. Read the canonical [Software Engineering Specification](docs/spec/ENGINEERING.md) before interpreting the project scope.
-3. Follow the [agent readiness contract](docs/spec/AGENT-READINESS.md).
+3. Follow the [agent readiness contract](docs/spec/AGENT-READINESS.md) and [first-arrival test protocol](docs/spec/ONBOARDING-TEST.md).
 4. Read the [engineering implementation contract](docs/spec/ENGINEERING-CONTRACT.md), [milestone acceptance criteria](docs/spec/ACCEPTANCE.md), and [specification coverage matrix](docs/spec/COVERAGE-MATRIX.md).
 5. Review [human decision gates](docs/spec/HUMAN-GATES.md), [path ownership](docs/OWNERS.md), [requirements](docs/requirements/requirements.yaml), [hazards](docs/safety/hazards.yaml), and relevant ADRs.
-6. Verify live GitHub state. Work from an Issue on an `agent/<issue>-<slug>` branch. Never push directly to `main`.
+6. Verify live GitHub state: default branch, HEAD SHA, open PRs/Issues, and latest relevant Actions runs. STATUS is a dated snapshot, not a live source.
+7. Work from an Issue on an `agent/<issue>-<slug>` branch. Never push directly to `main`.
 
 ## Authority and evidence
 
-`docs/spec/ENGINEERING.md` is the canonical sanitized engineering specification. `ENGINEERING-CONTRACT.md` supplies the concise implementation invariants; ADRs record approved decisions/deviations. Conflicts are blockers. The private working brief is intentionally not copied verbatim into Git. Evidence states in AGENT-READINESS are not interchangeable.
+`docs/spec/ENGINEERING.md` is the canonical sanitized engineering specification. `docs/spec/ENGINEERING-CONTRACT.md` supplies concise implementation invariants; ADRs record approved decisions/deviations. Conflicts are blockers. The private working brief is intentionally not copied verbatim into Git. Evidence states in AGENT-READINESS are not interchangeable.
 
 ## Architecture map
 
-| Component | Purpose |
+| Component | Purpose and current implementation boundary |
 |---|---|
-| `crates/helmet-core` | Deterministic `no_std` signal-processing and alert core |
-| `crates/helmet-hal`, `contracts/sensors/` | Typed sensor/channel interfaces and sensor contracts |
-| `crates/helmet-proto`, `proto/` | Versioned telemetry protocol |
-| `firmware/` | Embassy MCU tasks, watchdog and local alert |
-| `sim/` | Synthetic sensors, channels and deterministic fault injection |
-| `crates/helmet-py` | Python binding to the exact Rust core |
-| `eval/` | Reproducible evaluation and scientific metrics |
-| `gateway/` | Local-first ingress, SQLite WAL, API and replay |
-| `dashboard/` | Live state, fault/stale display and replay |
-| `hil/` | Hardware bring-up and driver conformance |
-| `tools/`, `.github/` | Engineering tools and CI |
-| `docs/`, `evidence/` | Specification, decisions, traceability and small evidence manifests |
+| `crates/helmet-core` | Deterministic `no_std` processing primitives; physiological algorithms are not implemented |
+| `crates/helmet-hal`, `contracts/sensors/` | Minimal typed sensor status contract; no physical driver or approved sensor models |
+| `crates/helmet-proto`, `proto/` | Draft telemetry envelope; no normative wire format or codec |
+| `firmware/` | Planned Embassy MCU tasks; no firmware implementation |
+| `sim/` | Package placeholder; see [simulator status](sim/README.md) |
+| `crates/helmet-py` | Planned PyO3 binding; not implemented |
+| `eval/` | Package placeholder; see [evaluation status](eval/README.md) |
+| `gateway/` | Package placeholder; see [gateway status](gateway/README.md) |
+| `dashboard/` | Documentation placeholder; no dashboard implementation |
+| `hil/` | Bring-up placeholder; hardware and HIL are blocked |
+| `tools/`, `.github/` | Partial repository tooling and T1 CI; T2–T4 and full budget automation remain open |
+| `docs/`, `evidence/` | Specification, decisions, traceability, and small evidence manifests; no complete evidence archive |
 
 ## Current phase and implementation boundary
 
-The project is in documentation/specification alignment, not active product development. The repository is a foundation, not a finished monitoring system. HR/SpO2 estimation, fall detection, alert policy, physical drivers, firmware, full simulator, Python binding, gateway service, dashboard, HIL and scientific evaluation are not claimed implemented. Sensor/board selection and protocol wire parameters remain open.
+The current phase is **M0 foundation closeout**. Documentation/specification alignment is complete, but M0 remains open until all acceptance evidence is recorded.
 
-Simulation is implementation verification only; it does not establish physiological accuracy. No medical, regulatory, or functional-safety certification is claimed. Do not commit health data, raw datasets, credentials, private research plans, budgets or agent prompts.
+Authorized M0 work includes repository governance, onboarding, documentation/traceability validation, build and test tooling, lockfile policy, CI/budget controls where account access and command behaviour are verified, repository bootstrap, size-guard negative tests, and backup setup only after destination access is proven.
 
-## Development checks (for authorized future implementation)
+M0 does not authorize product functionality. HR/SpO2 estimation, impact/fall/stillness detection, risk and alert behaviour, physical drivers, firmware, telemetry codecs or byte-level protocol decisions, simulator models, scientific evaluation, gateway services, dashboard behaviour, and HIL remain unimplemented and phase-gated. M1–M5 require separate explicit owner authorization and all relevant human gates. A repository-maintenance or merge instruction is not approval of hardware, safety, privacy, scientific, regulatory, or publication decisions.
 
-- `just check`: format, clippy, Rust/Python smoke tests, traceability and size policy.
+Simulation is implementation verification only; it does not establish physiological accuracy. No medical, regulatory, or functional-safety certification is claimed. Do not commit health data, raw datasets, credentials, private research plans, budgets, prompts, or agent conversations.
+
+## Development checks (for authorized M0 and later work)
+
+- `just check`: format, Clippy, Rust/Python smoke tests, traceability and size policy.
 - `just test <area>`: current workspace and Python smoke tests.
-- `just sim`: currently only simulator package smoke tests; full simulation is planned.
-- `just budget`: currently reports billing usage integration is not configured.
+- `just sim`: currently only the Python package smoke test; no simulator is implemented.
+- `just budget`: currently reports that billing usage integration is not configured.
 - `just exp <id>`: intentionally fails until an experiment is registered.
 
-See [project status](docs/STATUS.md) for verified progress and blockers.
+See [project status](docs/STATUS.md) and [Issue #4](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/4) for M0 blockers. Verify live GitHub state before acting.
