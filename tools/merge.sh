@@ -27,15 +27,23 @@ if jq -e '[.labels[].name] | any(. == "human-gate" or . == "blocked-human")' <<<
 fi
 ISSUES="$(jq -r '.closingIssuesReferences[].number' <<<"$VIEW")"
 [[ -n "$ISSUES" ]] || fail "PR must close at least one task Issue"
+FILES="$(gh pr diff "$PR" --repo "$REPO" --name-only)"
 while read -r ISSUE; do
   [[ -n "$ISSUE" ]] || continue
-  ISSUE_DATA="$(gh issue view "$ISSUE" --repo "$REPO" --json state,labels)"
+  ISSUE_DATA="$(gh issue view "$ISSUE" --repo "$REPO" --json state,labels,body)"
   [[ "$(jq -r '.state' <<<"$ISSUE_DATA")" == "OPEN" ]] || fail "linked task Issue #$ISSUE is not open"
   if jq -e '[.labels[].name] | any(. == "human-gate" or . == "blocked-human")' <<<"$ISSUE_DATA" >/dev/null; then
     fail "linked Issue #$ISSUE is human-gated"
   fi
+  if jq -e '[.labels[].name] | any(. == "research")' <<<"$ISSUE_DATA" >/dev/null; then
+    ADR_PATHS="$(jq -r '.body' <<<"$ISSUE_DATA" | grep -Eo 'docs/adr/[A-Za-z0-9._/-]+\\.md' || true)"
+    [[ -n "$ADR_PATHS" ]] || fail "research Issue #$ISSUE has no declared ADR path"
+    while read -r ADR_PATH; do
+      [[ -n "$ADR_PATH" ]] || continue
+      grep -Fxq "$ADR_PATH" <<<"$FILES" || fail "research PR must include its declared ADR: $ADR_PATH"
+    done <<<"$ADR_PATHS"
+  fi
 done <<<"$ISSUES"
-FILES="$(gh pr diff "$PR" --repo "$REPO" --name-only)"
 SAFETY=0
 while IFS= read -r FILE; do
   case "$FILE" in
