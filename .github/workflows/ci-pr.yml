@@ -13,9 +13,9 @@ on:
       - 'crates/**'
       - 'firmware/**'
 
-# Per-PR concurrency cancels stale revisions on that branch. The orchestrator
-# admits no more than the configured global slot count; manual ready-for-review
-# transitions remain an owner-controlled bypass and are detected in status.
+# Workflow concurrency cancels stale revisions on the same PR branch. Job-level
+# concurrency groups serialize the two persistent GitHub slot labels globally;
+# unassigned PRs cannot start T1, even if manually marked ready.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -25,7 +25,10 @@ permissions:
 
 jobs:
   t1:
-    if: github.event.pull_request.draft == false && (vars.CI_MODE == 'normal' || vars.CI_MODE == 'lean' || (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow')))
+    if: github.event.pull_request.draft == false && (contains(github.event.pull_request.labels.*.name, 'ci-slot-1') || contains(github.event.pull_request.labels.*.name, 'ci-slot-2')) && (vars.CI_MODE == 'normal' || vars.CI_MODE == 'lean' || (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow')))
+    concurrency:
+      group: ci-t1-${{ contains(github.event.pull_request.labels.*.name, 'ci-slot-1') && '1' || '2' }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
