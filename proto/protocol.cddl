@@ -1,0 +1,12 @@
+; DRAFT ONLY — do not implement or tag until ADR approves all wire-level parameters.
+; The schema intentionally leaves sensor payloads opaque until sensor contracts exist.
+telemetry = {
+  0: uint,                 ; protocol major version
+  1: uint,                 ; device pseudonymous identifier
+  2: uint,                 ; monotonically increasing sequence number
+  3: uint,                 ; monotonic device timestamp in microseconds
+  4: uint,                 ; receive-independent frame flags / explicit fault bitmap
+  5: bstr,                 ; payload, defined by versioned sensor contract
+  ? 6: uint,               ; CRC field; width and algorithm pending ADR
+  ? 7: bstr,               ; reserved authentication tag; length/algorithm pending ADR
+}
