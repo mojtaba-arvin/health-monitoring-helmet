@@ -16,12 +16,16 @@ def validate(root: Path, require_manifest: bool = False) -> tuple[int, int]:
     manifests = sorted(evidence_root.rglob("manifest.json")) if evidence_root.exists() else []
     if require_manifest and not manifests:
         raise ManifestError("this evidence-required PR must add at least one evidence/runs/**/manifest.json")
+    versions = []
     for path in manifests:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             validate_manifest(data, root=root)
+            versions.append(data["schema_version"])
         except (OSError, UnicodeError, json.JSONDecodeError, ManifestError) as exc:
             raise ManifestError(f"{path.relative_to(root)}: {exc}") from exc
+    if require_manifest and 2 not in versions:
+        raise ManifestError("evidence-required PR must include a schema_version 2 experiment manifest")
     indexed, claims = validate_claims(root)
     return len(manifests), indexed + claims
 
