@@ -24,6 +24,8 @@ mod tests {
     impl SensorStatus for Disconnected {
         fn status(&self) -> InputStatus { InputStatus::Fault }
     }
+
+    // REQ: SYS-02
     #[test]
     fn disconnection_is_not_silent() {
         assert_eq!(Disconnected.status(), InputStatus::Fault);
