@@ -111,7 +111,7 @@ def check_markdown_links() -> tuple[int, int]:
     errors = 0
     markdown_files = sorted(ROOT.rglob("*.md"))
     for document in markdown_files:
-        if any(part in {".git", ".venv", "target", "node_modules") for part in document.parts):
+        if any(part in {".git", ".venv", "target", "node_modules"} for part in document.parts):
             continue
         content = document.read_text(encoding="utf-8")
         for match in LINK_RE.finditer(content):
