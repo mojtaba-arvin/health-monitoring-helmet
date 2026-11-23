@@ -56,4 +56,4 @@ Last updated: 2026-11-23
 - 2026-11-23: T1 passed; PR #3 squash-merged to main as `7eb3098d064234044d1f5f64a8d9a9b2985c92dd`.
 - 2026-11-23: opened Issue #4 for remaining M0 gates.
 - 2026-11-23: added agent readiness, coverage matrix, human gates, docs validation and phase-boundary guidance on PR #7.
-- 2026-11-23: expanded canonical Software Engineering Specification with a detailed source-obligation register (§21), and extended the coverage matrix to map the supplied working document's operational details; awaiting fresh CI and human review.
+- 2026-11-23: expanded canonical Software Engineering Specification with a detailed source-obligation register (§21), extended the coverage matrix to map the supplied working document's operational details, and observed T1 run #23 passing; final status-file commit requires its own T1 verification.
