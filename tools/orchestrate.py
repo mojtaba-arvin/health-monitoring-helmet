@@ -173,14 +173,22 @@ def slot_report(repo: str, prs: list[dict[str, Any]] | None = None) -> dict[str,
 
     occupied_prs = [pr for pr in prs if label_names(pr) & set(configured)]
     occupied_labels = {label for pr in occupied_prs for label in label_names(pr) if label in configured}
-    pr_branches = {pr.get("headRefName") for pr in prs}
-    orphan_runs = [run for run in active if run.get("head_branch") not in pr_branches]
-    used = len(occupied_prs) + len(orphan_runs)
+    reserved_branches = {pr.get("headRefName") for pr in occupied_prs if pr.get("headRefName")}
+    active_branches = {run.get("head_branch") for run in active if run.get("head_branch")}
+    orphan_runs = [run for run in active if run.get("head_branch") not in {pr.get("headRefName") for pr in prs}]
+    # Count active jobs even when they predate slot labels or have lost their PR.
+    # Otherwise an unlabelled run could be invisible and a second T1 job admitted.
+    unassigned_active = active_branches - reserved_branches
+    used_branches = reserved_branches | active_branches
+    used = len(used_branches)
     allowed_labels = configured[:maximum]
     free_labels = [label for label in allowed_labels if label not in occupied_labels]
+    # Conservatively reserve anonymous labels for active runs that have no label.
+    free_labels = free_labels[len(unassigned_active):]
     free = min(max(0, maximum - used), len(free_labels))
     return {"ci_mode": mode, "max_slots": maximum, "active_runs": len(active),
             "occupied_prs": len(occupied_prs), "orphan_active_runs": len(orphan_runs),
+            "unassigned_active_runs": len(unassigned_active),
             "used_slots": used, "free_slots": free, "free_slot_labels": free_labels[:free],
             "active_run_ids": [run.get("id") for run in active]}
 
