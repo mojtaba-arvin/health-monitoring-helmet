@@ -39,6 +39,7 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 | 18 | Agent first-arrival and execution | ENGINEERING.md; AGENTS.md; AGENT-READINESS.md | DOCUMENTED; blind onboarding test not yet independently performed |
 | 19 | References and external source handling | ENGINEERING.md; component contracts; ADRs | DOCUMENTED policy; exact dataset/datasheet review pending |
 | 20 | Specification change control | ENGINEERING.md; AGENT-READINESS.md; ci-pr.yml | DOCUMENTED; human review required |
+| 21 | Detailed source obligations: account assumptions, technology profile, runtime diagnostics, test tools, CI cost controls, Git/backup/publication, security lifecycle, evidence manifest and private-material exclusions | ENGINEERING.md §21; AGENTS.md; ACCEPTANCE.md; HUMAN-GATES.md; Issue #4 | DOCUMENTED as sanitized engineering requirements; all account limits and operational controls remain UNVERIFIED until live evidence exists |
 
 ## System and architecture
 
@@ -108,3 +109,27 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 6. HARDWARE_VERIFIED and SCIENTIFICALLY_VALIDATED require approved retained evidence and human sign-off.
 7. Withdrawn/not-applicable requirements retain their IDs and rationale/approval.
 8. A matrix row cannot claim a stronger status than its cited evidence.
+
+
+## Source-document obligation audit
+
+The canonical specification is a sanitized technical specification, not a verbatim transcript. The detailed obligations from the supplied working document are intentionally retained as requirements or explicit pending assumptions:
+
+| Source obligation group | Canonical location | Evidence / status |
+|---|---|---|
+| Stateless cloud-agent constraint; private-repository assumptions and plan limits | §§0, 13, 14, 17, 18, 21.1 | Agent memory contract DOCUMENTED; current account limits and enforcement UNVERIFIED |
+| Six design principles and hardware boundary | §§1–2, 5, 7, 15, 18, 21 | DOCUMENTED |
+| Twelve components, purposes, toolchain and hardware dependencies | §§3, 21.2 | DOCUMENTED; implementation status remains per component matrix |
+| Monorepo layout, shared core, sensor/protocol/recording/alert contracts | §§2–9, 21.2 | DOCUMENTED; byte-level and sensor contracts remain decision-gated |
+| FR/NFR, verification methods, traceability, functional-core/hexagonal/type/numeric rules | §§4–6, 12, 21.3–21.4 | DOCUMENTED; numeric targets proposed, not approved |
+| Hardware-free development, platform alternatives, nRF52840 candidate, simulator layers, datasets and sim-to-real limits | §§5, 10, 17, 21.2 | DOCUMENTED; physical parts and dataset licences pending |
+| FMEA, alert semantics, real-time scheduling, diagnostics, privacy and security | §§7–11, 21.3, 21.7 | DOCUMENTED; human review and physical verification pending |
+| Test families, tool candidates, quality gates, flaky-test policy | §§12, 21.4 | DOCUMENTED; only observed CI steps are CI_VERIFIED |
+| CI tiers, monthly budget proposal, mode thresholds, cost tactics, billing API and Codespaces assumptions | §§13, 17, 21.1, 21.5 | DOCUMENTED as proposals; live entitlement, usage and automation UNVERIFIED |
+| Free-plan Git substitutes, branching, review, tags, backup, size policy and public export | §§14, 17, 21.6 | DOCUMENTED; backup, restore, enforcement and export remain unverified/blocked |
+| Supply-chain, agent token, key provisioning, debug lock, OTA/secure-boot boundary | §§11, 17, 21.7 | DOCUMENTED; device-specific implementation pending |
+| Evidence archive, run manifest, claims, pre-registration, reproducibility, metrics and ethics | §§15, 21.8 | DOCUMENTED; archive, preregistration and human-data validation not started/blocked |
+| Ready-made private prompts and confidentiality restrictions | §§0, 18, 21.9 | Durable workflow requirements DOCUMENTED; private prompt text intentionally excluded |
+| Milestones, risks, human gates and open decisions | §§16–18; ACCEPTANCE.md; HUMAN-GATES.md | DOCUMENTED; milestone completion remains evidence-gated |
+
+A source obligation is not considered satisfied merely because it is mentioned: its implementation, test, CI, hardware, scientific and human-approval states remain separate. The canonical specification deliberately replaces uncertain or account-dependent claims with explicit verification gates rather than presenting assumptions as facts.
