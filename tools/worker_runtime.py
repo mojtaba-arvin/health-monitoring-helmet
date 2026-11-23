@@ -83,13 +83,15 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 if not live_pr.get("isDraft") or live_pr.get("headRefOid") != head_sha or not linked:
                     result["success"] = False
                     result["error"] = "PR must be a draft, match the reported head SHA, and close its task Issue"
-                elif report["ci_mode"] == "frozen" and "ci-allow" not in label_names(live_pr):
-                    result["success"] = False
-                    result["error"] = "frozen CI requires the ci-allow label"
-                elif report["free_slots"] > 0:
-                    reserve_slot(repo, pr_number, head_sha)
-                    gh(["pr", "ready", str(pr_number), "--repo", repo])
-                    report["free_slots"] -= 1
+                else:
+                    gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "t0-passed"])
+                    if report["ci_mode"] == "frozen" and "ci-allow" not in label_names(live_pr):
+                        result["success"] = False
+                        result["error"] = "frozen CI requires the ci-allow label"
+                    elif report["free_slots"] > 0:
+                        reserve_slot(repo, pr_number, head_sha)
+                        gh(["pr", "ready", str(pr_number), "--repo", repo])
+                        report["free_slots"] -= 1
     return results
 
 
@@ -112,12 +114,40 @@ def human_blockers(plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[s
     return blockers
 
 
+def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
+    report = slot_report(repo, prs)
+    if report["free_slots"] < 1:
+        return 0
+    issues = issue_snapshot(repo)
+    indexed = marker_index(issues)
+    task_numbers = {indexed[("task", task["id"])]["number"]
+                    for task in load_plan()["tasks"] if ("task", task["id"]) in indexed}
+    promoted = 0
+    for pr in prs:
+        if not pr.get("isDraft") or "t0-passed" not in label_names(pr):
+            continue
+        linked = any(ref.get("number") in task_numbers
+                     for ref in (pr.get("closingIssuesReferences") or []))
+        if not linked:
+            continue
+        if report["ci_mode"] == "frozen" and "ci-allow" not in label_names(pr):
+            continue
+        reserve_slot(repo, pr["number"], pr["headRefOid"])
+        gh(["pr", "ready", str(pr["number"]), "--repo", repo])
+        promoted += 1
+        if promoted >= report["free_slots"]:
+            break
+    return promoted
+
+
 def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
     worker_command()
     history: list[dict[str, Any]] = []
     while True:
         plan = load_plan()
         issues, prs = issue_snapshot(repo), pr_snapshot(repo)
+        if promote_queued_drafts(repo, prs):
+            continue
         ready, running = ready_tasks(plan, issues, prs)
         if ready:
             batch = do_work(repo, max_parallel)
