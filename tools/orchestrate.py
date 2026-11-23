@@ -236,9 +236,18 @@ def do_status(repo: str) -> dict[str, Any]:
 
 
 def do_sweep(repo: str) -> int:
+    plan = load_plan()
+    indexed = marker_index(issue_snapshot(repo))
+    task_issue_numbers = {
+        indexed[("task", task["id"])]["number"]
+        for task in plan["tasks"] if ("task", task["id"]) in indexed
+    }
     prs = pr_snapshot(repo)
     merged = 0
     for pr in sorted(prs, key=lambda item: item["number"]):
+        linked_numbers = {ref.get("number") for ref in (pr.get("closingIssuesReferences") or [])}
+        if not (linked_numbers & task_issue_numbers):
+            continue
         if pr.get("isDraft") or pr.get("baseRefName") != "main":
             continue
         number, head = pr["number"], pr["headRefOid"]
@@ -390,7 +399,12 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             merged = do_sweep(repo)
             append_sweep_status(repo, merged)
             continue
-        pending = list(prs)
+        indexed = marker_index(issues)
+        task_numbers = {indexed[("task", task["id"])]["number"]
+                        for task in plan["tasks"] if ("task", task["id"]) in indexed}
+        pending = [pr for pr in prs if any(
+            ref.get("number") in task_numbers for ref in (pr.get("closingIssuesReferences") or [])
+        )]
         if pending:
             merged = do_sweep(repo)
             append_sweep_status(repo, merged)

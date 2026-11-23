@@ -18,6 +18,6 @@ jobs:
       - name: Measure usage and update CI_MODE
         env:
           BILLING_TOKEN: ${{ secrets.BILLING_TOKEN }}
-          GH_TOKEN: ${{ secrets.BILLING_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           HELMET_ACTIONS_MONTHLY_BUDGET: ${{ vars.ACTIONS_MONTHLY_BUDGET }}
         run: python3 tools/budget.py --repo "$GITHUB_REPOSITORY" --set-mode --json

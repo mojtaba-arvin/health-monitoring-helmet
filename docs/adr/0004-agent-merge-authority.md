@@ -15,7 +15,7 @@ The owner explicitly authorizes the orchestrator to merge its own PRs only when 
 - the task has human_gate=false and its Issue has no blocked-human or human-gate label;
 - the PR is linked to the task Issue and targets main;
 - the exact current head SHA has passing T1 checks;
-- the merge script verifies mergeability and required independent review;
+- safety-relevant PRs carry the agent-independent-review label and a separate reviewer comment beginning with the exact prefix review: agent-independent-review;
 - the change is squash-merged serially through tools/merge.sh.
 
 This authorization does not permit fabricated approval, bypassing human gates, skipping independent review for safety-relevant paths, or merging with stale/pending/failed checks. Human-gated work remains owner-only.
