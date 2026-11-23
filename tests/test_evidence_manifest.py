@@ -28,7 +28,90 @@ def manifest(**overrides):
     return data
 
 
+
+def experiment_metadata(**overrides):
+    data = {
+        "id": "baseline-hr",
+        "protocol_id": "baseline-hr",
+        "protocol_tag": "protocol/baseline-hr-v1",
+        "protocol_timestamp_sha256": "c" * 64,
+        "config_sha256": "d" * 64,
+        "seeds": [42, "seed-b"],
+        "lockfiles": [{"path": "Cargo.lock", "sha256": "e" * 64}],
+        "tools": [{"name": "rustc", "version": "1.83.0"}],
+        "dataset": {
+            "name": "synthetic",
+            "version": "generated-v1",
+            "sha256": "f" * 64,
+            "license": "CC0-1.0",
+            "redistribution_allowed": True,
+        },
+        "runner": {
+            "image": "ghcr.io/example/helmet-runner@sha256:" + "a" * 64,
+            "os": "linux",
+            "architecture": "x86_64",
+            "cpu": "4-core",
+            "memory_mb": 8192,
+        },
+        "duration_seconds": 12.5,
+        "metrics": [{
+            "name": "f1",
+            "value": 0.91,
+            "unit": "ratio",
+            "confidence_interval": {"lower": 0.88, "upper": 0.94},
+        }],
+        "validation_level": "simulation",
+    }
+    data.update(overrides)
+    return data
+
+
+def manifest_v2():
+    data = manifest()
+    data["schema_version"] = 2
+    data["run"]["conclusion"] = "success"
+    data["experiment"] = experiment_metadata()
+    return data
+
 class EvidenceManifestTests(unittest.TestCase):
+
+    def test_v2_requires_full_experiment_provenance(self):
+        validate_manifest(manifest_v2())
+        data = manifest_v2()
+        data["experiment"]["lockfiles"] = []
+        with self.assertRaisesRegex(ManifestError, "lockfiles"):
+            validate_manifest(data)
+
+    def test_v2_protocol_tag_must_match_protocol_id(self):
+        data = manifest_v2()
+        data["experiment"]["protocol_tag"] = "protocol/other-v1"
+        with self.assertRaisesRegex(ManifestError, "does not match"):
+            validate_manifest(data)
+
+    def test_v2_physiological_level_requires_human_and_ethics_approval(self):
+        data = manifest_v2()
+        data["experiment"]["validation_level"] = "physiological"
+        with self.assertRaisesRegex(ManifestError, "human_approval_id"):
+            validate_manifest(data)
+
+    def test_v2_confidence_interval_must_be_ordered(self):
+        data = manifest_v2()
+        data["experiment"]["metrics"][0]["confidence_interval"] = {"lower": 0.95, "upper": 0.90}
+        with self.assertRaisesRegex(ManifestError, "lower exceeds upper"):
+            validate_manifest(data)
+
+    def test_v2_rejects_non_finite_metric(self):
+        data = manifest_v2()
+        data["experiment"]["metrics"][0]["value"] = float("nan")
+        with self.assertRaisesRegex(ManifestError, "finite number"):
+            validate_manifest(data)
+
+    def test_unknown_schema_version_is_rejected(self):
+        data = manifest_v2()
+        data["schema_version"] = 3
+        with self.assertRaisesRegex(ManifestError, "schema_version"):
+            validate_manifest(data)
+
     def test_accepts_failure_as_retained_evidence(self):
         validate_manifest(manifest())
 
