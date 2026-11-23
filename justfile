@@ -13,6 +13,7 @@ check: size-guard
     cargo test --workspace --locked
     python3 -m compileall -q tools tests
     python3 -m unittest discover -s tests -v
+    python3 tools/evidence validate
     python3 tools/trace.py
     python3 tools/docs_check.py
 
