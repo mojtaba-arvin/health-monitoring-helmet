@@ -1,0 +1,133 @@
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from tools.evidence_claims import ClaimsError, validate_claims
+
+
+def fixture(root, status="success"):
+    run_dir = root / "evidence/runs/7"
+    run_dir.mkdir(parents=True)
+    output = run_dir / "summary.json"
+    payload = b"sanitized summary"
+    output.write_bytes(payload)
+    manifest = {
+        "schema_version": 1,
+        "run": {
+            "repository": "owner/repo",
+            "workflow": "evidence",
+            "run_id": 7,
+            "commit_sha": "a" * 40,
+            "started_at": "2026-11-23T10:00:00Z",
+            "conclusion": status,
+        },
+        "artifacts": [{
+            "path": "evidence/runs/7/summary.json",
+            "classification": "derived-summary",
+            "sha256": hashlib.sha256(payload).hexdigest(),
+            "bytes": len(payload),
+        }],
+    }
+    manifest_path = run_dir / "manifest.json"
+    encoded = json.dumps(manifest, sort_keys=True).encode()
+    manifest_path.write_bytes(encoded)
+    digest = hashlib.sha256(encoded).hexdigest()
+    index = {
+        "manifest_sha256": digest,
+        "manifest_path": "evidence/runs/7/manifest.json",
+        "code_sha": "a" * 40,
+        "status": status,
+        "run_id": 7,
+    }
+    index_path = root / "evidence/index.jsonl"
+    index_path.write_text(json.dumps(index) + "\n", encoding="utf-8")
+    claims = {
+        "schema_version": 1,
+        "claims": [{
+            "id": "C-001",
+            "statement": "A deterministic implementation check passed.",
+            "manifest_sha256": digest,
+            "code_sha": "a" * 40,
+            "label": "implementation-verification",
+            "evidence_level": "simulation",
+        }],
+    }
+    (root / "evidence/claims.yaml").write_text(json.dumps(claims), encoding="utf-8")
+    return digest
+
+
+class EvidenceClaimsTests(unittest.TestCase):
+    def test_claim_must_resolve_to_indexed_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            digest = fixture(root)
+            with patch("tools.evidence_claims.commit_is_in_main", return_value=True):
+                self.assertEqual(validate_claims(root), (1, 1))
+            claims_path = root / "evidence/claims.yaml"
+            claims = json.loads(claims_path.read_text())
+            claims["claims"][0]["manifest_sha256"] = "f" * 64
+            claims_path.write_text(json.dumps(claims))
+            with patch("tools.evidence_claims.commit_is_in_main", return_value=True):
+                with self.assertRaisesRegex(ClaimsError, "absent from the index"):
+                    validate_claims(root)
+
+    def test_failed_runs_remain_indexed_but_cannot_back_claims(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture(root, status="failure")
+            with patch("tools.evidence_claims.commit_is_in_main", return_value=True):
+                with self.assertRaisesRegex(ClaimsError, "non-successful"):
+                    validate_claims(root)
+
+    def test_simulation_cannot_be_labelled_physiological(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture(root)
+            path = root / "evidence/claims.yaml"
+            claims = json.loads(path.read_text())
+            claims["claims"][0]["label"] = "physiological-validation"
+            path.write_text(json.dumps(claims))
+            with patch("tools.evidence_claims.commit_is_in_main", return_value=True):
+                with self.assertRaisesRegex(ClaimsError, "simulation evidence"):
+                    validate_claims(root)
+
+    def test_physiological_claim_requires_ethics_and_human_approval(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture(root)
+            path = root / "evidence/claims.yaml"
+            claims = json.loads(path.read_text())
+            claim = claims["claims"][0]
+            claim["label"] = "physiological-validation"
+            claim["evidence_level"] = "physiological"
+            path.write_text(json.dumps(claims))
+            with patch("tools.evidence_claims.commit_is_in_main", return_value=True):
+                with self.assertRaisesRegex(ClaimsError, "human_approval_id"):
+                    validate_claims(root)
+
+    def test_claim_code_sha_must_be_in_main_history(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture(root)
+            with patch("tools.evidence_claims.commit_is_in_main", return_value=False):
+                with self.assertRaisesRegex(ClaimsError, "not in main history"):
+                    validate_claims(root)
+
+    def test_index_manifest_hash_is_verified(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture(root)
+            index_path = root / "evidence/index.jsonl"
+            index = json.loads(index_path.read_text())
+            index["manifest_sha256"] = "f" * 64
+            index_path.write_text(json.dumps(index) + "\n")
+            with patch("tools.evidence_claims.commit_is_in_main", return_value=True):
+                with self.assertRaisesRegex(ClaimsError, "hash mismatch"):
+                    validate_claims(root)
+
+
+if __name__ == "__main__":
+    unittest.main()
