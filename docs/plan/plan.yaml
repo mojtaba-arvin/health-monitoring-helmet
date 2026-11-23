@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "mojtaba-arvin/health-monitoring-helmet",
   "source_of_truth": "docs/spec/ENGINEERING.md",
-  "generated_at": undefined,
+  "generated_at": "2026-11-23",
   "epics": [
     {"id":"M0","title":"Milestone M0","existing_issue":4,"description":"M0 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."},
     {"id":"M1","title":"Milestone M1","existing_issue":null,"description":"M1 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md."},
