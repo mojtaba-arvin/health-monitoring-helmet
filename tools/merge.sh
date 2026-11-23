@@ -19,6 +19,9 @@ jq -e '[.labels[].name] | any(. == "t0-passed")' <<<"$VIEW" >/dev/null || fail "
 [[ "$(jq -r '.mergeable' <<<"$VIEW")" == "MERGEABLE" ]] || fail "PR is not currently mergeable"
 AUTHOR="$(jq -r '.author.login' <<<"$VIEW")"
 HEAD="$(jq -r '.headRefOid' <<<"$VIEW")"
+T0_MARKER="<!-- helmet-t0:${HEAD} -->"
+T0_COMMENT_OK="$(gh api "repos/$REPO/issues/$PR/comments" --jq --arg marker "$T0_MARKER" 'any(.[]; ((.body // "") | contains($marker)) and ((.body // "") | contains("t0_command: just check")) and ((.body // "") | contains("t0_exit_code: 0")) and ((.body // "") | contains("acceptance_tests_written_first: true")))' )"
+[[ "$T0_COMMENT_OK" == "true" ]] || fail "PR has no SHA-bound successful T0 evidence comment"
 if jq -e '[.labels[].name] | any(. == "human-gate" or . == "blocked-human")' <<<"$VIEW" >/dev/null; then
   fail "human-gated PR cannot be merged by the orchestrator"
 fi
