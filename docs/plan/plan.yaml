@@ -125,7 +125,8 @@
       "paths": [
         ".github/workflows/ci-pr.yml",
         ".orchestrator/ci_slots.json",
-        "tests/test_ci_slots.py"
+        "tests/test_ci_slots.py",
+        ".github/workflows/ci-docs.yml"
       ],
       "depends_on": [
         "M0-PLAN"

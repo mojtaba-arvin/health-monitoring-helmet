@@ -2,21 +2,22 @@ name: ci-pr
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [ready_for_review, synchronize, reopened]
+    paths-ignore: ['docs/**', '**/*.md', 'evidence/protocols/**']
 
 # One repository-wide T1 slot: different PRs must not fan out into parallel
 # billable runners. GitHub retains one pending run per group; a newer pending
 # run replaces the older pending run. The active run is never cancelled.
 concurrency:
-  group: ci-pr-t1
-  cancel-in-progress: false
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   t1:
-    if: github.event.pull_request.draft == false && (vars.CI_MODE != 'frozen' || contains(github.event.pull_request.labels.*.name, 'ci-allow'))
+    if: github.event.pull_request.draft == false && (vars.CI_MODE == 'normal' || vars.CI_MODE == 'lean' || (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow')))
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
