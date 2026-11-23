@@ -1,0 +1,191 @@
+"""Isolated worker execution loop for the issue-driven orchestrator."""
+from __future__ import annotations
+import concurrent.futures
+import json
+import os
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+from tools.orchestrate import (
+    ROOT, OrchestratorError, append_sweep_status, command, do_sweep, gh,
+    gh_json, issue_snapshot, label_names, load_plan, pr_snapshot, ready_tasks,
+    reserve_slot, slot_report,
+)
+
+def worker_command() -> list[str]:
+    configured = os.environ.get("HELMET_AGENT_COMMAND", "").strip()
+    if not configured:
+        raise OrchestratorError("HELMET_AGENT_COMMAND is not configured; no subagent runtime is available")
+    return shlex.split(configured)
+
+
+def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict[str, Any]:
+    issue = int(task["issue"])
+    slug = task["id"].lower()
+    branch = f"agent/{issue}-{slug}"
+    worktree = ROOT / ".worktrees" / task["id"]
+    report_path = ROOT / ".orchestrator" / f"worker-{task['id']}.json"
+    worktree.parent.mkdir(parents=True, exist_ok=True)
+    if worktree.exists():
+        raise OrchestratorError(f"worktree already exists for {task['id']}")
+    command(["git", "fetch", "origin", "main"])
+    command(["git", "worktree", "add", "-b", branch, str(worktree), "origin/main"])
+    env = os.environ.copy()
+    env.update({"HELMET_TASK_ID": task["id"], "HELMET_ISSUE": str(issue),
+                "HELMET_BRANCH": branch, "HELMET_WORKTREE": str(worktree),
+                "HELMET_REPORT_FILE": str(report_path), "HELMET_REPOSITORY": repo})
+    result = subprocess.run(base_command, cwd=worktree, env=env, text=True, capture_output=True, check=False)
+    if result.returncode:
+        return {"task": task["id"], "success": False, "error": result.stderr[-2000:]}
+    try:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return {"task": task["id"], "success": False, "error": f"worker report missing or invalid: {exc}"}
+    if report.get("branch") != branch or report.get("t0_passed") is not True:
+        return {"task": task["id"], "success": False, "error": "worker did not prove expected branch and T0 pass"}
+    return {"task": task["id"], "issue": issue, "success": True, **report}
+
+
+def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
+    plan = load_plan()
+    issues, prs = issue_snapshot(repo), pr_snapshot(repo)
+    ready, _ = ready_tasks(plan, issues, prs)
+    report = slot_report(repo, prs)
+    if not ready:
+        print("No ready tasks. Human-gated tasks remain parked; see just status.", file=sys.stderr)
+        return []
+    command_template = worker_command()
+    selected = []
+    groups = set()
+    for task in ready:
+        if task["parallel_group"] in groups:
+            continue
+        if len(selected) >= max_parallel:
+            break
+        selected.append(task)
+        groups.add(task["parallel_group"])
+    results = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_parallel) as pool:
+        futures = [pool.submit(run_worker, repo, task, command_template) for task in selected]
+        for future in concurrent.futures.as_completed(futures):
+            result = future.result()
+            results.append(result)
+            if result.get("success") and report["free_slots"] > 0:
+                pr_number = int(result["pr_number"])
+                head_sha = str(result["head_sha"])
+                live_pr = gh_json(["pr", "view", str(pr_number), "--repo", repo,
+                                   "--json", "isDraft,headRefOid,closingIssuesReferences,labels"])
+                linked = any(ref.get("number") == int(result["issue"])
+                             for ref in live_pr.get("closingIssuesReferences", []))
+                if not live_pr.get("isDraft") or live_pr.get("headRefOid") != head_sha or not linked:
+                    result["success"] = False
+                    result["error"] = "PR must be a draft, match the reported head SHA, and close its task Issue"
+                else:
+                    gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "t0-passed"])
+                    if report["ci_mode"] == "frozen" and "ci-allow" not in label_names(live_pr):
+                        result["success"] = False
+                        result["error"] = "frozen CI requires the ci-allow label"
+                    elif report["free_slots"] > 0:
+                        reserve_slot(repo, pr_number, head_sha)
+                        gh(["pr", "ready", str(pr_number), "--repo", repo])
+                        report["free_slots"] -= 1
+    return results
+
+
+def all_tasks_closed(plan: dict[str, Any], issues: list[dict[str, Any]]) -> bool:
+    indexed = marker_index(issues)
+    return all(
+        indexed.get(("task", task["id"]), {}).get("state", "").lower() == "closed"
+        for task in plan["tasks"]
+    )
+
+
+def human_blockers(plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[str]:
+    indexed = marker_index(issues)
+    blockers = []
+    for task in plan["tasks"]:
+        issue = indexed.get(("task", task["id"]))
+        if issue and issue.get("state", "").lower() == "open":
+            if task["human_gate"] or "blocked-human" in label_names(issue):
+                blockers.append(task["id"])
+    return blockers
+
+
+def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
+    report = slot_report(repo, prs)
+    if report["free_slots"] < 1:
+        return 0
+    issues = issue_snapshot(repo)
+    indexed = marker_index(issues)
+    task_numbers = {indexed[("task", task["id"])]["number"]
+                    for task in load_plan()["tasks"] if ("task", task["id"]) in indexed}
+    promoted = 0
+    for pr in prs:
+        if not pr.get("isDraft") or "t0-passed" not in label_names(pr):
+            continue
+        linked = any(ref.get("number") in task_numbers
+                     for ref in (pr.get("closingIssuesReferences") or []))
+        if not linked:
+            continue
+        if report["ci_mode"] == "frozen" and "ci-allow" not in label_names(pr):
+            continue
+        reserve_slot(repo, pr["number"], pr["headRefOid"])
+        gh(["pr", "ready", str(pr["number"]), "--repo", repo])
+        promoted += 1
+        if promoted >= report["free_slots"]:
+            break
+    return promoted
+
+
+def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
+    worker_command()
+    history: list[dict[str, Any]] = []
+    while True:
+        plan = load_plan()
+        issues, prs = issue_snapshot(repo), pr_snapshot(repo)
+        if promote_queued_drafts(repo, prs):
+            continue
+        ready, running = ready_tasks(plan, issues, prs)
+        if ready:
+            batch = do_work(repo, max_parallel)
+            history.extend(batch)
+            merged = do_sweep(repo)
+            append_sweep_status(repo, merged)
+            continue
+        indexed = marker_index(issues)
+        task_numbers = {indexed[("task", task["id"])]["number"]
+                        for task in plan["tasks"] if ("task", task["id"]) in indexed}
+        pending = [pr for pr in prs if any(
+            ref.get("number") in task_numbers for ref in (pr.get("closingIssuesReferences") or [])
+        )]
+        if pending:
+            merged = do_sweep(repo)
+            append_sweep_status(repo, merged)
+            if merged:
+                continue
+            ci = slot_report(repo, prs)
+            if ci["ci_mode"] == "unverified" or (ci["free_slots"] == 0 and ci["active_runs"] == 0):
+                raise OrchestratorError("draft PRs are queued but CI admission is closed; budget or CI_MODE must be verified")
+            import time
+            time.sleep(30)
+            continue
+        if all_tasks_closed(plan, issues):
+            append_sweep_status(repo, 0)
+            return history
+        blockers = human_blockers(plan, issues)
+        if blockers and not running:
+            status_path = ROOT / "docs/STATUS.md"
+            if status_path.exists():
+                content = status_path.read_text(encoding="utf-8")
+                marker = "STATE: AWAITING-HUMAN"
+                if marker not in content:
+                    status_path.write_text(marker + "\n\n" + content, encoding="utf-8")
+            print("STATE: AWAITING-HUMAN")
+            print("Human-gated tasks: " + ", ".join(blockers))
+            return history
+        raise OrchestratorError("no ready task or pending PR; unresolved non-human blockers remain")
+
+

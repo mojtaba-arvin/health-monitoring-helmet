@@ -45,3 +45,5 @@ status:
 
 sweep:
     python3 tools/orchestrate.py sweep
+work:
+    python3 tools/orchestrate.py work --loop
