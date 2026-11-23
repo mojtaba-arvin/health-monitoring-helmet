@@ -190,6 +190,8 @@ def reserve_slot(repo: str, pr_number: int, head_sha: str) -> str:
     if report["free_slots"] < 1 or not report["free_slot_labels"]:
         raise OrchestratorError("no free T1 slot; leave the PR as draft")
     label = report["free_slot_labels"][0]
+    gh(["label", "create", label, "--repo", repo, "--color", "0e8a16",
+        "--description", "Global T1 CI slot reservation", "--force"])
     gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", label])
     live = gh_json(["pr", "view", str(pr_number), "--repo", repo, "--json", "headRefOid,labels,isDraft"])
     if live.get("headRefOid") != head_sha or live.get("isDraft") is not True:
