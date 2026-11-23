@@ -6,7 +6,7 @@ import argparse
 import json
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 TASK_ID = re.compile(r"^[A-Z][A-Z0-9_-]{1,31}$")
 STATUSES = {"planned", "ready", "in_progress", "blocked", "implemented", "verified"}
@@ -47,8 +47,10 @@ def validate_graph(document: object) -> list[str]:
         if not isinstance(paths, list) or any(not isinstance(x, str) or not x for x in paths):
             raise GraphError(f"{task_id}: owns_paths must be a list of non-empty paths")
         for path in paths:
-            candidate = Path(path)
-            if candidate.is_absolute() or ".." in candidate.parts:
+            candidate = PurePosixPath(path)
+            if ("\\\\" in path or candidate.is_absolute() or not candidate.parts
+                    or any(part in {".", ".."} for part in candidate.parts)
+                    or candidate.as_posix() != path):
                 raise GraphError(f"{task_id}: unsafe owned path {path!r}")
             for previous, owner in path_owners:
                 if path == previous or path.startswith(previous.rstrip("/") + "/") or previous.startswith(path.rstrip("/") + "/"):
