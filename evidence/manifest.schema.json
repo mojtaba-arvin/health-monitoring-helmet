@@ -177,7 +177,8 @@
       "properties": {
         "image": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "@sha256:[0-9a-f]{64}$"
         },
         "os": {
           "type": "string",
@@ -242,7 +243,11 @@
         "id",
         "protocol_id",
         "protocol_tag",
+        "protocol_path",
+        "protocol_sha256",
+        "protocol_timestamp_path",
         "protocol_timestamp_sha256",
+        "config_path",
         "config_sha256",
         "seeds",
         "lockfiles",
@@ -264,7 +269,8 @@
         },
         "protocol_tag": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "^protocol/[a-z0-9][a-z0-9-]{1,63}-v1$"
         },
         "protocol_timestamp_sha256": {
           "$ref": "#/definitions/sha256"
@@ -329,6 +335,21 @@
           "minLength": 1
         },
         "reference_instrument": {
+          "type": "string",
+          "minLength": 1
+        },
+        "protocol_path": {
+          "type": "string",
+          "pattern": "^evidence/protocols/.+\\.md$"
+        },
+        "protocol_sha256": {
+          "$ref": "#/definitions/sha256"
+        },
+        "protocol_timestamp_path": {
+          "type": "string",
+          "pattern": "^evidence/protocols/.+\\.ots$"
+        },
+        "config_path": {
           "type": "string",
           "minLength": 1
         }
