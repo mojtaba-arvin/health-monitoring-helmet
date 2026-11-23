@@ -35,8 +35,16 @@ class EvidenceCliTests(unittest.TestCase):
             run_dir.mkdir(parents=True)
             payload = b"summary"
             (run_dir / "summary.json").write_bytes(payload)
+            protocol_dir = root / "evidence/protocols"
+            protocol_dir.mkdir(parents=True)
+            (protocol_dir / "baseline-hr.md").write_bytes(b"protocol")
+            (protocol_dir / "baseline-hr.ots").write_bytes(b"timestamp")
+            config_dir = root / "eval/experiments"
+            config_dir.mkdir(parents=True)
+            (config_dir / "baseline-hr.json").write_bytes(b"config")
+            (root / "Cargo.lock").write_bytes(b"lock")
             manifest = {
-                "schema_version": 1,
+                "schema_version": 2,
                 "run": {
                     "repository": "owner/repo",
                     "workflow": "evidence",
@@ -44,6 +52,27 @@ class EvidenceCliTests(unittest.TestCase):
                     "commit_sha": "a" * 40,
                     "started_at": "2026-11-23T10:00:00Z",
                     "conclusion": "success",
+                },
+                "experiment": {
+                    "id": "baseline-hr",
+                    "protocol_id": "baseline-hr",
+                    "protocol_tag": "protocol/baseline-hr-v1",
+                    "protocol_path": "evidence/protocols/baseline-hr.md",
+                    "protocol_sha256": hashlib.sha256(b"protocol").hexdigest(),
+                    "protocol_timestamp_path": "evidence/protocols/baseline-hr.ots",
+                    "protocol_timestamp_sha256": hashlib.sha256(b"timestamp").hexdigest(),
+                    "config_path": "eval/experiments/baseline-hr.json",
+                    "config_sha256": hashlib.sha256(b"config").hexdigest(),
+                    "seeds": [1],
+                    "lockfiles": [{"path": "Cargo.lock", "sha256": hashlib.sha256(b"lock").hexdigest()}],
+                    "tools": [{"name": "python", "version": "3.12"}],
+                    "dataset": {"name": "synthetic", "version": "v1", "sha256": "b" * 64,
+                                "license": "CC0-1.0", "redistribution_allowed": True},
+                    "runner": {"image": "ghcr.io/example/runner@sha256:" + "c" * 64,
+                               "os": "linux", "architecture": "x86_64", "cpu": "4-core", "memory_mb": 4096},
+                    "duration_seconds": 1.0,
+                    "metrics": [{"name": "f1", "value": 0.9, "unit": "ratio"}],
+                    "validation_level": "simulation",
                 },
                 "artifacts": [{
                     "path": "evidence/runs/1/summary.json",
