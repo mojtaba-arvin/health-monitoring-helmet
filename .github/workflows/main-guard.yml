@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   detect:
+    env:
+      CI_MODE: ${{ vars.CI_MODE }}
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
