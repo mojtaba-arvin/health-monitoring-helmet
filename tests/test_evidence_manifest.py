@@ -57,6 +57,18 @@ class EvidenceManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ManifestError, "prohibited"):
             validate_manifest(data)
 
+    def test_rejects_non_string_classification(self):
+        data = manifest()
+        data["artifacts"][0]["classification"] = []
+        with self.assertRaisesRegex(ManifestError, "classification"):
+            validate_manifest(data)
+
+    def test_rejects_non_string_conclusion(self):
+        data = manifest()
+        data["run"]["conclusion"] = []
+        with self.assertRaisesRegex(ManifestError, "conclusion"):
+            validate_manifest(data)
+
     def test_rejects_unapproved_classification(self):
         data = manifest()
         data["artifacts"][0]["classification"] = "raw-data"
