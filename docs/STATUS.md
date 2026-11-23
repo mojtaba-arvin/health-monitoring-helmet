@@ -4,13 +4,15 @@ Last updated: 2026-11-23
 
 ## Current truth
 
-- Default branch: `main`. Last live HEAD verified before PR #11: `8e0bdc640dde728519026840a51487d9d64cc465` (PR #10 squash merge). This SHA is an audit snapshot, not a live pointer; fetch current GitHub metadata before acting.
+- Default branch: `main`. Last live HEAD verified at this audit point: `116c874357da5ba7a9b51ec0ed9991d05e3eb3cc` (PR #13 squash merge). This SHA is an audit snapshot, not a live pointer; fetch current GitHub metadata before acting.
 - M0 foundation PR #3 was squash-merged to main at `7eb3098d064234044d1f5f64a8d9a9b2985c92dd`.
 - PR #7 (canonical specification and agent-readiness package) was squash-merged at `d7f25e0c0df5c3235afc75625e67a8e0d481ca23`. Its T1 run #24 passed on exact source head `98ada71f50c046bc49c2f46a5bc7258ecb7017a5`; the separate post-merge main-guard passed on the merge commit.
 - PR #8 (post-merge status correction) was squash-merged at `58842f1f093ecac9c3bac47d2552f14aa6b07f13`. Its T1 run #25 passed on exact PR head `9b3db583c3d9992c797b5244ba7c0ab5dee236cb`.
 - PR #9 (M0 scope, onboarding, component status, lockfile policy, and size-guard tests) was squash-merged at `4fb021db8172c892bdc83b3ebe62fefbb0b2fee0`; source head `23b9473ac76b2028d2e4974cea311596e34f242a`. T1 run #31 passed on that exact PR head; post-merge main-guard run #5 passed on the merge commit.
 - PR #10 (post-merge status/coverage evidence sync) was squash-merged at `8e0bdc640dde728519026840a51487d9d64cc465`; its T1 run #33 passed on source head `fd05962c7ad48a7c90df26dbd78efb9923451c75`; post-merge main-guard run #6 passed on the merge commit.
-- PR #11 main-guard enhancement was squash-merged at `0d8a47370bd4e1bd3f76a3969e8540207181a5a9`; final source head `7fb89cb1d18bac907cf38d9290feb625617ce600`. T1 run #37 passed on that exact head, including six isolated policy tests. Live main-guard run #7 passed on the merge commit and verified the pushed commit was linear, Conventional Commit, associated with a merged PR into main, and linked to an Issue.
+- PR #11 main-guard enhancement was squash-merged at `0d8a47370bd4e1bd3f76a3969e8540207181a5a9`; final source head `7fb89cb1d18bac907cf38d9290feb625617ce600`. T1 run #37 passed on that exact head, including six isolated policy tests. Live main-guard run #7 passed on the merge commit.
+- PR #12 (post-merge evidence sync) was squash-merged at `ddf3b20f8345d8b8983e23b0e1ab56894d201130`; T1 run #39 passed on exact source head `95b3271cd71a9d8820f9bc8f264859008b22a11e`; live main-guard run #8 passed.
+- PR #13 (repository bootstrap tooling and issue templates) was squash-merged at `116c874357da5ba7a9b51ec0ed9991d05e3eb3cc`; T1 run #41 passed on exact source head `4f76cf55ca206241e0a46c13dc6806fe0d67a6f9`; live main-guard run #9 passed on the merge commit.
 - Documentation/specification alignment is complete. The current engineering phase is **M0 foundation closeout**, not product development.
 - M0 permits repository governance, agent onboarding, documentation/traceability validation, build/test tooling, reproducible lockfile policy, CI/budget tooling where account permissions and inputs are verified, repository bootstrap, safe negative tests, and backup setup only after destination access is proven.
 - M0 does NOT authorize HR/SpO2 algorithms, impact/fall/stillness detection, risk/alert behaviour, sensor-specific drivers, firmware, final protocol bytes/codecs, simulator models, scientific evaluation, gateway services, dashboard functionality, or HIL procedures. M1–M5 require separate explicit owner authorization and applicable human gates.
@@ -23,7 +25,7 @@ Last updated: 2026-11-23
 | Milestone | Status | Notes |
 |---|---|---|
 | Documentation/specification alignment | Completed | Sanitized canonical specification and source-obligation matrix are merged. This is documentary completion only. |
-| M0 Foundation | In progress | ADR 0003 resolves the dependency-free Python lockfile policy; size-guard and main-guard tests pass. Repository bootstrap tooling is implemented in dry-run/apply modes, but live account application remains unverified. Issue #4 tracks account, archive, and independent-review gates. |
+| M0 Foundation | In progress | ADR 0003 resolves the dependency-free Python lockfile policy; size-guard and main-guard tests pass. Repository bootstrap tooling, templates, and idempotency tests are merged; live `just bootstrap-apply` and account settings read-back remain unverified. Issue #4 tracks account, archive, and independent-review gates. |
 | M1 Core and simulator | Not started; phase-gated | Requires explicit phase authorization and approved sensor/algorithm decisions. |
 | M2 Protocol and firmware | Not started; decision-gated | CDDL remains draft; wire parameters, vectors, codecs, Firmware and Renode work require approved decisions and later authorization. |
 | M3 Gateway and dashboard | Not started; phase-gated | Documentation placeholders exist; service, UI, persistence, security and E2E are not implemented. |
@@ -49,7 +51,8 @@ Last updated: 2026-11-23
 - Python currently declares no third-party dependencies. ADR 0003 documents why no `uv.lock` is needed yet and makes a generated lockfile, pinned uv version, and locked CI check mandatory before the first dependency is added.
 - Size-guard tests passed in T1 run #31: 300 KiB tracked blob rejected, exact 200 KiB boundary accepted, and raw CSV extension rejected in isolated temporary Git repositories.
 - The private evidence archive, backup permissions, Release upload, and restore drill are BLOCKED/UNVERIFIED.
-- The idempotent repository bootstrap tool and tests are implemented; no live `--apply` run has been performed. Repository settings and server-side branch/ruleset enforcement remain unverified. The enhanced `main-guard` performed successfully on live post-merge run #7, verifying the real PR #11 squash commit. It remains detective, not preventive; server-side branch/ruleset enforcement is still unverified.
+- The idempotent repository bootstrap tool, tests, and issue templates are merged. PR #13 T1 run #41 passed on exact source head `4f76cf55ca206241e0a46c13dc6806fe0d67a6f9`; its 14 Python tests cover dry-run safety, convergence, idempotency, and invalid repository names. The live `just bootstrap-apply` command has NOT been executed from this environment; repository settings read-back is UNVERIFIED.
+- Enhanced `main-guard` live post-merge runs #7, #8, and #9 passed for PR #11, #12, and #13 respectively. It remains detective, not preventive; server-side branch/ruleset enforcement is still unverified.
 - No independent safety-path review has been recorded.
 - No physical sensor, hardware, physiological accuracy, medical, regulatory, or functional-safety validation is claimed.
 - Proposed latency, memory, WCET, battery, mutation, and CI budget numbers are not approved or achieved.
@@ -63,7 +66,7 @@ Last updated: 2026-11-23
 
 - 2026-11-23: established M0 foundation and merged PR #3.
 - 2026-11-23: opened Issue #4 for remaining M0 acceptance gates.
-- 2026-11-23: enhanced main guard live verification passed on PR #11 merge and PR #12 merge; bootstrap tool, templates, and idempotency tests are prepared in a follow-up PR. Live `--apply` remains unverified.
+- 2026-11-23: merged PR #13 at `116c874357da5ba7a9b51ec0ed9991d05e3eb3cc`; T1 run #41 passed on exact source head `4f76cf55ca206241e0a46c13dc6806fe0d67a6f9`; live main-guard run #9 passed. Bootstrap `--apply` remains unverified.
 - 2026-11-23: merged PR #7 with the canonical specification, source-obligation crosswalk, human gates and agent-readiness contract.
 - 2026-11-23: merged PR #8 to correct the status snapshot after PR #7.
 - 2026-11-23: clarified M0 foundation authorization versus phase-gated product development; added component placeholder READMEs, a first-arrival test protocol, and stronger documentation integrity validation. Independent onboarding execution remains unverified.
