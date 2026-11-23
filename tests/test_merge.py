@@ -13,6 +13,27 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn("rerun local T0",text)
         self.assertIn("research",text)
         self.assertIn("declared ADR",text)
+
+    def test_t0_evidence_is_sha_bound(self):
+        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
+        self.assertIn("helmet-t0:${HEAD}",text)
+        self.assertIn("t0_exit_code: 0",text)
+        self.assertIn("acceptance_tests_written_first: true",text)
+
+    def test_base_update_invalidates_t0_evidence(self):
+        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
+        self.assertIn("rerun local T0",text)
+
+    def test_human_gate_blocks_merge(self):
+        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
+        self.assertIn("human-gate",text)
+        self.assertIn("blocked-human",text)
+
+    def test_research_issue_requires_adr_in_diff(self):
+        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
+        self.assertIn("research",text)
+        self.assertIn("declared ADR",text)
+
     def test_script_serializes_merges(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
         self.assertIn("flock -x 9",text)
