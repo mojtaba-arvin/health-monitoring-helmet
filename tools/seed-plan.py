@@ -12,7 +12,8 @@ MARKER = re.compile(r"<!-- helmet-plan:(epic|task):([A-Z0-9-]+) -->")
 LABELS = {"epic": ("5319e7", "Milestone epic"), "task": ("1d76db", "Engineering task"),
           "research": ("fbca04", "Research with cited sources"),
           "human-gate": ("b60205", "Requires owner approval"),
-          "blocked-human": ("b60205", "Blocked pending owner decision")}
+          "blocked-human": ("b60205", "Blocked pending owner decision"),
+          "evidence-required": ("0e8a16", "Experiment PR requires validated evidence manifest")}
 
 class SeedError(RuntimeError):
     pass
@@ -88,17 +89,25 @@ def marker_index(repo: str) -> dict[tuple[str, str], int]:
             result[key] = issue["number"]
     return result
 
+def labels_for(item: dict[str, Any], kind: str) -> list[str]:
+    if kind == "epic":
+        return ["epic", f"milestone:{item['id']}"]
+    labels = ["task", f"area:{item['area']}", f"tier:{item['tier']}", f"parallel-group:{item['parallel_group']}"]
+    if item["research"]:
+        labels.append("research")
+    if item["human_gate"]:
+        labels += ["human-gate", "blocked-human"]
+    if item["evidence_required"]:
+        labels.append("evidence-required")
+    return labels
+
+
 def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
                  indexed: dict[tuple[str, str], int], dry_run: bool) -> int | None:
     key = (kind, item["id"])
     number = item.get("existing_issue") or indexed.get(key)
     title = f"[{item['id']}] {item['title']}"
-    labels = ["epic", f"milestone:{item['id']}"] if kind == "epic" else [
-        "task", f"area:{item['area']}", f"tier:{item['tier']}", f"parallel-group:{item['parallel_group']}"]
-    if kind == "task" and item["research"]:
-        labels.append("research")
-    if kind == "task" and item["human_gate"]:
-        labels += ["human-gate", "blocked-human"]
+    labels = labels_for(item, kind)
     if dry_run:
         print(f"DRY RUN: {'update' if number else 'create'} {kind} {item['id']}")
         return number
