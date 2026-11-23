@@ -295,7 +295,7 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
         return {"task": task["id"], "success": False, "error": f"worker report missing or invalid: {exc}"}
     if report.get("branch") != branch or report.get("t0_passed") is not True:
         return {"task": task["id"], "success": False, "error": "worker did not prove expected branch and T0 pass"}
-    return {"task": task["id"], "success": True, **report}
+    return {"task": task["id"], "issue": issue, "success": True, **report}
 
 
 def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
@@ -387,14 +387,18 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
         if ready:
             batch = do_work(repo, max_parallel)
             history.extend(batch)
-            do_sweep(repo)
+            merged = do_sweep(repo)
+            append_sweep_status(repo, merged)
             continue
-        pending = [pr for pr in prs if not pr.get("isDraft")]
+        pending = list(prs)
         if pending:
             merged = do_sweep(repo)
             append_sweep_status(repo, merged)
             if merged:
                 continue
+            ci = slot_report(repo, prs)
+            if ci["ci_mode"] == "unverified" or (ci["free_slots"] == 0 and ci["active_runs"] == 0):
+                raise OrchestratorError("draft PRs are queued but CI admission is closed; budget or CI_MODE must be verified")
             import time
             time.sleep(30)
             continue

@@ -99,7 +99,7 @@ def main():
             allowed,reason=False,"T4 requires an existing signed preregistered protocol tag"
     result.update({"requested_tier":args.tier,"allowed":allowed,"decision":reason})
     if args.json: print(json.dumps(result,indent=2))
-    else: print(f"CI_MODE={result['ci_mode']} minutes={result.get('minutes_used','UNVERIFIED')} allowance={result.get('allowance','UNVERIFIED')}\\ntier={args.tier or 'refresh'} allowed={allowed}: {reason}")
+    else: print(f"CI_MODE={result['ci_mode']} minutes={result.get('minutes_used','UNVERIFIED')} allowance={result.get('allowance','UNVERIFIED')}\ntier={args.tier or 'refresh'} allowed={allowed}: {reason}")
     return 0 if allowed else 2
 
 if __name__=="__main__": raise SystemExit(main())

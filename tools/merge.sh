@@ -41,8 +41,9 @@ if [[ "$SAFETY" -eq 1 ]]; then
   COMMENTS="$(gh api "repos/$REPO/issues/$PR/comments" --jq '[.[] | {login: .user.login, body: .body}]')"
   REVIEWS="$(gh api "repos/$REPO/pulls/$PR/reviews" --jq '[.[] | {login: .user.login, body: .body, state: .state}]')"
   COMBINED="$(jq -s '.[0] + .[1]' <(printf '%s\n' "$COMMENTS") <(printf '%s\n' "$REVIEWS"))"
-  INDEPENDENT="$(jq -r --arg author "$AUTHOR" 'any(.[]; .login != $author and ((.body // "") | startswith("review:")))' <<<"$COMBINED")"
-  [[ "$INDEPENDENT" == "true" ]] || fail "safety-relevant PR requires a separate review: comment"
+  jq -e '[.labels[].name] | any(. == "agent-independent-review")' <<<"$VIEW" >/dev/null || fail "safety-relevant PR requires the agent-independent-review label"
+  INDEPENDENT="$(jq -r --arg author "$AUTHOR" 'any(.[]; .login != $author and ((.body // "") | startswith("review: agent-independent-review")))' <<<"$COMBINED")"
+  [[ "$INDEPENDENT" == "true" ]] || fail "safety-relevant PR requires a separate agent-independent-review comment"
 fi
 gh pr checks "$PR" --repo "$REPO" >/dev/null || fail "PR checks are not all green"
 gh pr update-branch "$PR" --repo "$REPO" >/dev/null
