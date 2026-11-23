@@ -39,7 +39,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_rejects_windows_path_traversal(self):
         with self.assertRaisesRegex(GraphError, "unsafe"):
-            validate_graph({"schema_version": 1, "tasks": [task("A1", owns_paths=[r"..\\secrets"])]})
+            validate_graph({"schema_version": 1, "tasks": [task("A1", owns_paths=[r"..\secrets"])]})
 
     def test_rejects_noncanonical_path(self):
         with self.assertRaisesRegex(GraphError, "unsafe"):
