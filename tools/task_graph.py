@@ -48,7 +48,7 @@ def validate_graph(document: object) -> list[str]:
             raise GraphError(f"{task_id}: owns_paths must be a list of non-empty paths")
         for path in paths:
             candidate = PurePosixPath(path)
-            if ("\\\\" in path or candidate.is_absolute() or not candidate.parts
+            if ("\\" in path or candidate.is_absolute() or not candidate.parts
                     or any(part in {".", ".."} for part in candidate.parts)
                     or candidate.as_posix() != path):
                 raise GraphError(f"{task_id}: unsafe owned path {path!r}")
