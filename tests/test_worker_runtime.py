@@ -1,9 +1,32 @@
 import os
 import unittest
 from unittest.mock import patch
-from tools.worker_runtime import OrchestratorError, worker_command
+from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, validate_worker_report, worker_command)
 
 class WorkerRuntimeTests(unittest.TestCase):
+
+    def test_path_ownership_uses_directory_boundaries(self):
+        self.assertTrue(path_is_owned("crates/helmet-core/src/lib.rs", ["crates/helmet-core/"]))
+        self.assertFalse(path_is_owned("crates/helmet-core-extra/src/lib.rs", ["crates/helmet-core/"]))
+
+    def test_worker_report_requires_test_first_and_successful_just_check(self):
+        report = {
+            "branch": "agent/10-m0-core", "head_sha": "a" * 40, "t0_passed": True,
+            "t0_command": "just check", "t0_exit_code": 0,
+            "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
+            "deviation": None,
+        }
+        self.assertIsNone(validate_worker_report(report, "agent/10-m0-core"))
+        report["t0_command"] = "pytest"
+        self.assertIsNotNone(validate_worker_report(report, "agent/10-m0-core"))
+
+    def test_budget_gate_fails_closed_on_unverified_usage(self):
+        with patch("tools.worker_runtime.command", return_value='{"allowed": false, "decision": "unverified"}'):
+            self.assertEqual(budget_allowed("owner/repo", "T1"), (False, "unverified"))
+
+    def test_t4_requires_dedicated_evidence_workflow(self):
+        self.assertEqual(budget_allowed("owner/repo", "T4"), (False, "T4 requires the dedicated evidence workflow"))
+
     def test_worker_command_requires_configured_runtime(self):
         with patch.dict(os.environ, {"HELMET_AGENT_COMMAND": ""}):
             with self.assertRaises(OrchestratorError):
