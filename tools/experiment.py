@@ -45,11 +45,15 @@ def verify_protocol(experiment_id):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("experiment_id")
+    parser.add_argument("--verify-only", action="store_true")
     args=parser.parse_args()
     try:
+        tag=verify_protocol(args.experiment_id)
+        if args.verify_only:
+            print(f"protocol verified: {tag}")
+            return 0
         if os.environ.get("HELMET_EVIDENCE_WORKFLOW") != "1":
             raise ExperimentError("T4 experiments may run only through the evidence workflow")
-        tag=verify_protocol(args.experiment_id)
         status=run(["git","status","--porcelain"]).stdout
         if status.strip():
             raise ExperimentError("experiment runs require a clean working tree")
