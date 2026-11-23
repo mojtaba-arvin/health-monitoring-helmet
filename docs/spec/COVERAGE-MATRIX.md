@@ -34,9 +34,9 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 | 13 | T0–T4 CI tiers | ENGINEERING.md; ENGINEERING-CONTRACT §10; .github/workflows | Policy DOCUMENTED; T2–T4 and several T1 checks NOT_IMPLEMENTED |
 | 14 | Git, review, release and repository policy | ENGINEERING.md; AGENTS.md; AGENT-READINESS.md; Issue #4 | DOCUMENTED; enforcement/account settings not fully verified |
 | 15 | Scientific evidence and publication | ENGINEERING.md; eval/; evidence/README.md; HUMAN-GATES HG-10,11,16 | DOCUMENTED; preregistration and validation NOT_STARTED/BLOCKED |
-| 16 | M0–M5 roadmap and phase boundaries | ENGINEERING.md; ACCEPTANCE.md; STATUS.md | DOCUMENTED; project currently documentation/specification phase |
+| 16 | M0–M5 roadmap and phase boundaries | ENGINEERING.md; ACCEPTANCE.md; STATUS.md; AGENTS.md; AGENT-READINESS.md | DOCUMENTED; M0 foundation closeout is current scope; M1–M5 product work remains separately phase-gated |
 | 17 | Human decisions and unresolved assumptions | ENGINEERING.md; HUMAN-GATES.md; ADRs | DOCUMENTED; gates remain open until approved |
-| 18 | Agent first-arrival and execution | ENGINEERING.md; AGENTS.md; AGENT-READINESS.md | DOCUMENTED; blind onboarding test not yet independently performed |
+| 18 | Agent first-arrival and execution | ENGINEERING.md; AGENTS.md; AGENT-READINESS.md; ONBOARDING-TEST.md | DOCUMENTED; executable onboarding protocol exists; independent blind execution remains NOT RUN / UNVERIFIED |
 | 19 | References and external source handling | ENGINEERING.md; component contracts; ADRs | DOCUMENTED policy; exact dataset/datasheet review pending |
 | 20 | Specification change control | ENGINEERING.md; AGENT-READINESS.md; ci-pr.yml | DOCUMENTED; human review required |
 | 21 | Detailed source obligations: account assumptions, technology profile, runtime diagnostics, test tools, CI cost controls, Git/backup/publication, security lifecycle, evidence manifest and private-material exclusions | ENGINEERING.md §21; AGENTS.md; ACCEPTANCE.md; HUMAN-GATES.md; Issue #4 | DOCUMENTED as sanitized engineering requirements; all account limits and operational controls remain UNVERIFIED until live evidence exists |
@@ -77,8 +77,7 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 
 | Domain | Normative source | Implementation / evidence location | Current state | Gap / next proof |
 |---|---|---|---|---|
-| Requirement IDs and hazard links | ENGINEERING.md §6; contract §5 | requirements.yaml; hazards.yaml | DOCUMENTED; trace tool IMPLEMENTED | Keep every change traceable. |
-| FMEA detection, mitigation and verification | ENGINEERING.md §11 | hazards.yaml | DOCUMENTED preliminary | Risk ratings/residual risk need human review. |
+| Requirement IDs and hazard links | ENGINEERING.md §6; contract §5 | requirements.yaml; hazards.yaml | DOCUMENTED; trace tool IMPLEMENTED | Keep every change traceable. || FMEA detection, mitigation and verification | ENGINEERING.md §11 | hazards.yaml | DOCUMENTED preliminary | Risk ratings/residual risk need human review. |
 | Unit/property/FSM/golden/differential/fuzz/mutation | ENGINEERING.md §12 | crates/*/tests; tests; eval | Foundation smoke/unit tests only | Future implementation work. |
 | Renode and fault injection | ENGINEERING.md §10, §12 | sim; firmware; hil | NOT_STARTED | Emulator integration; implementation verification only. |
 | HIL and calibration | ENGINEERING.md §10 | hil; evidence | BLOCKED | Physical hardware and approved procedure. |
