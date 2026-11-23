@@ -1,0 +1,23 @@
+name: budget-guard
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install GitHub CLI
+        run: |
+          type -p gh >/dev/null || (sudo apt-get update && sudo apt-get install -y gh)
+      - name: Measure usage and update CI_MODE
+        env:
+          BILLING_TOKEN: \${{ secrets.BILLING_TOKEN }}
+          GH_TOKEN: \${{ secrets.BILLING_TOKEN }}
+          HELMET_ACTIONS_MONTHLY_BUDGET: \${{ vars.ACTIONS_MONTHLY_BUDGET }}
+        run: python3 tools/budget.py --repo "$GITHUB_REPOSITORY" --set-mode --json
