@@ -84,6 +84,8 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                     result["success"] = False
                     result["error"] = "PR must be a draft, match the reported head SHA, and close its task Issue"
                 else:
+                    gh(["label", "create", "t0-passed", "--repo", repo, "--color", "0e8a16",
+                        "--description", "T0 passed in the isolated worker sandbox", "--force"])
                     gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "t0-passed"])
                     if report["ci_mode"] == "frozen" and "ci-allow" not in label_names(live_pr):
                         result["success"] = False
