@@ -14,6 +14,17 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn("research",text)
         self.assertIn("declared ADR",text)
 
+    def test_shell_parameter_expansions_are_active(self):
+        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
+        self.assertIn('PR="${1:', text)
+        self.assertIn('REPO="${GITHUB_REPOSITORY', text)
+        self.assertIn('LOCK="${ROOT}', text)
+        self.assertNotIn(r'PR="\${1:', text)
+
+    def test_research_adr_pattern_matches_markdown_paths(self):
+        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
+        self.assertIn(r"grep -Eo 'docs/adr/[A-Za-z0-9._/-]+\.md'", text)
+
     def test_t0_evidence_is_sha_bound(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
         self.assertIn("helmet-t0:${HEAD}",text)

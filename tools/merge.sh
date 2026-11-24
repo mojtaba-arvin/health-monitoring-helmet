@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-PR="\${1:?usage: tools/merge.sh PR_NUMBER}"
-REPO="\${GITHUB_REPOSITORY:-mojtaba-arvin/health-monitoring-helmet}"
+PR="${1:?usage: tools/merge.sh PR_NUMBER}"
+REPO="${GITHUB_REPOSITORY:-mojtaba-arvin/health-monitoring-helmet}"
 ROOT="$(git rev-parse --show-toplevel)"
-LOCK="\${ROOT}/.orchestrator/merge.lock"
+LOCK="${ROOT}/.orchestrator/merge.lock"
 mkdir -p "$(dirname "$LOCK")"
 exec 9>"$LOCK"
 flock -x 9
@@ -36,7 +36,7 @@ while read -r ISSUE; do
     fail "linked Issue #$ISSUE is human-gated"
   fi
   if jq -e '[.labels[].name] | any(. == "research")' <<<"$ISSUE_DATA" >/dev/null; then
-    ADR_PATHS="$(jq -r '.body' <<<"$ISSUE_DATA" | grep -Eo 'docs/adr/[A-Za-z0-9._/-]+\\.md' || true)"
+    ADR_PATHS="$(jq -r '.body' <<<"$ISSUE_DATA" | grep -Eo 'docs/adr/[A-Za-z0-9._/-]+\.md' || true)"
     [[ -n "$ADR_PATHS" ]] || fail "research Issue #$ISSUE has no declared ADR path"
     while read -r ADR_PATH; do
       [[ -n "$ADR_PATH" ]] || continue
