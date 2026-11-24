@@ -138,6 +138,30 @@ def create_or_resume_worktree(branch: str, worktree: Path) -> None:
     )
     if local.returncode == 0:
         command(["git", "worktree", "add", str(worktree), branch])
+        tracking = subprocess.run(
+            ["git", "show-ref", "--verify", "--quiet", f"refs/remotes/origin/{branch}"],
+            cwd=ROOT, text=True, capture_output=True, check=False,
+        )
+        if tracking.returncode == 0:
+            update = subprocess.run(
+                ["git", "merge", "--ff-only", f"origin/{branch}"],
+                cwd=worktree, text=True, capture_output=True, check=False,
+            )
+            if update.returncode:
+                # Keep every local/remote commit; a diverged branch needs manual
+                # reconciliation rather than reset, rebase, or silent overwrite.
+                try:
+                    cleanup_worktree(worktree)
+                except OrchestratorError:
+                    pass
+                raise OrchestratorError(
+                    f"local task branch {branch} diverges from origin/{branch}; "
+                    f"worktree preserved for recovery: {update.stderr.strip()}"
+                )
+        elif tracking.returncode != 1:
+            raise OrchestratorError(
+                f"cannot inspect remote-tracking task branch {branch}: {tracking.stderr.strip()}"
+            )
         return
     if local.returncode != 1:
         raise OrchestratorError(f"cannot inspect local worker branch {branch}: {local.stderr.strip()}")
