@@ -77,7 +77,8 @@
         "test_future_milestone_tasks_must_depend_on_entry_gate",
         "test_research_and_human_gate_are_explicit",
         "test_milestone_entry_chain_is_sequential",
-        "test_t4_experiment_requires_protocol_ancestor"
+        "test_t4_experiment_requires_protocol_ancestor",
+        "test_worker_report_requires_assigned_implementer_identity"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -96,7 +97,9 @@
         "tools/merge.sh",
         "tests/test_merge.py",
         "docs/adr/0004-agent-merge-authority.md",
-        "tools/bootstrap_repo.py"
+        "tools/bootstrap_repo.py",
+        "tools/review_runtime.py",
+        "tests/test_review_runtime.py"
       ],
       "depends_on": [],
       "acceptance": [
@@ -105,7 +108,10 @@
         "test_t0_evidence_is_sha_bound",
         "test_base_update_invalidates_t0_evidence",
         "test_human_gate_blocks_merge",
-        "test_research_issue_requires_adr_in_diff"
+        "test_research_issue_requires_adr_in_diff",
+        "test_safety_paths_require_independent_reviewer",
+        "test_reviewer_report_requires_distinct_identity_and_exact_sha",
+        "test_reviewer_report_requires_reproduced_test"
       ],
       "evidence_required": false,
       "human_gate": false,
