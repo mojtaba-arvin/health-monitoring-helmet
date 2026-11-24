@@ -57,3 +57,10 @@ M1–M5 require their declared dependency gates, acceptance evidence, and every 
 - Acceptance reconciliation is documentation maintenance, not a separate gate.
 - Blind Onboarding is still required for M0 and must be run by a separate clean agent session with no history of the owner conversation. Never self-certify it.
 - Merge only through tools/merge.sh. The GitHub connector cannot execute local shell or this merge script; if blocked on local execution, provide the exact command rather than using the direct merge API.
+
+
+## Task completion and gate closure
+
+- The plan seeder must not leave bootstrap tasks open when their implementation is already in a merged PR. Tasks with `completed_by_pr` may be auto-closed only after the referenced PR is confirmed MERGED with a merge SHA. `M0-PLAN` closes only after issue creation and native dependency reconciliation finish successfully.
+- Pathless, non-human milestone gates are closed with `just gate <TASK-ID>`; the command verifies all dependencies are closed and runs the named acceptance tests before closing the Issue.
+- Human-gated tasks, especially M0 Blind Onboarding, are never auto-closed by the seeder or gate command. They require the required independent evidence and explicit closeout action.
