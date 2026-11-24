@@ -39,7 +39,7 @@ class BudgetTests(unittest.TestCase):
         usage = parse_actions_usage(payload, repo="owner/a", scope="repository", require_usd=True)
         self.assertEqual(usage["minutes"], 100)
         self.assertAlmostEqual(usage["gross_usd"], 0.6)
-        self.assertFalse(usage["account_total"])
+        self.assertFalse(usage["account_actions_total"])
 
     def test_repository_scope_requires_repository_attribution(self):
         payload = {"usageItems": [
