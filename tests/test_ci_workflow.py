@@ -11,7 +11,7 @@ class CiWorkflowTests(unittest.TestCase):
         ci_docs = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
         self.assertIn("github.event.pull_request.draft == false", ci_pr)
         self.assertIn("github.event.pull_request.draft == false", ci_docs)
-        self.assertIn("types: [ready_for_review, synchronize, reopened]", ci_pr)
+        self.assertIn("types: [opened, ready_for_review, synchronize, reopened]", ci_pr)
 
     def test_contract_and_firmware_paths_are_not_excluded_from_t1(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
