@@ -28,7 +28,7 @@ class WorkerRuntimeTests(unittest.TestCase):
             "branch": "agent/10-m0-core", "head_sha": "a" * 40, "pr_number": 123, "t0_passed": True,
             "t0_command": "just check", "t0_exit_code": 0,
             "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
-            "deviation": None,
+            "deviation": None, "implementer_id": "worker-1",
         }
         self.assertIsNone(validate_worker_report(report, "agent/10-m0-core"))
         report["t0_command"] = "pytest"
@@ -39,12 +39,24 @@ class WorkerRuntimeTests(unittest.TestCase):
             "branch": "agent/10-m0-core", "head_sha": "a" * 40, "pr_number": 123,
             "t0_passed": True, "t0_command": "just check", "t0_exit_code": 0,
             "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
-            "deviation": None,
+            "deviation": None, "implementer_id": "worker-1",
         }
         self.assertIsNone(validate_worker_report(report, "agent/10-m0-core"))
         report["pr_number"] = 0
         self.assertIsNotNone(validate_worker_report(report, "agent/10-m0-core"))
         del report["pr_number"]
+        self.assertIsNotNone(validate_worker_report(report, "agent/10-m0-core"))
+
+    def test_worker_report_requires_assigned_implementer_identity(self):
+        report = {
+            "branch": "agent/10-m0-core", "head_sha": "a" * 40, "pr_number": 123,
+            "t0_passed": True, "t0_command": "just check", "t0_exit_code": 0,
+            "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
+            "deviation": None, "implementer_id": "worker-1",
+        }
+        self.assertIsNone(validate_worker_report(report, "agent/10-m0-core", "worker-1"))
+        self.assertIsNotNone(validate_worker_report(report, "agent/10-m0-core", "worker-2"))
+        del report["implementer_id"]
         self.assertIsNotNone(validate_worker_report(report, "agent/10-m0-core"))
 
     def test_budget_gate_fails_closed_on_unverified_usage(self):
@@ -107,17 +119,21 @@ class WorkerRuntimeTests(unittest.TestCase):
         report = {
             "head_sha": "b" * 40, "t0_command": "just check", "t0_exit_code": 0,
             "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
-            "deviation": None,
+            "deviation": None, "implementer_id": "worker-1",
         }
         comment = t0_evidence_comment(report)
         self.assertIn("<!-- helmet-t0:" + "b" * 40 + " -->", comment)
         self.assertIn("t0_exit_code: 0", comment)
+        self.assertIn("implementer-id: worker-1", comment)
 
 
     def test_evidence_required_and_ci_allow_labels_propagate(self):
         issue = {"labels":[{"name":"evidence-required"},{"name":"ci-allow"},{"name":"task"}]}
         self.assertEqual(task_pr_labels(issue), ["evidence-required", "ci-allow"])
-\n    def test_worker_command_requires_configured_runtime(self):
+        issue["labels"].extend([{"name": "human-gate"}, {"name": "blocked-human"}])
+        self.assertEqual(task_pr_labels(issue), ["evidence-required", "ci-allow", "human-gate", "blocked-human"])
+
+    def test_worker_command_requires_configured_runtime(self):
         with patch.dict(os.environ, {"HELMET_AGENT_COMMAND": ""}):
             with self.assertRaises(OrchestratorError):
                 worker_command()
