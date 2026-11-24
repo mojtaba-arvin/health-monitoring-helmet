@@ -216,7 +216,6 @@
         "tests/test_experiment.py",
         "tools/results_from_manifests.py",
         "tests/test_results_from_manifests.py",
-        ".github/workflows/evidence.yml",
         "tools/evidence_claims.py",
         "tests/test_evidence_claims.py",
         "tools/evidence",
@@ -1131,7 +1130,8 @@
       "paths": [
         "eval/experiments/",
         "evidence/index.jsonl",
-        "evidence/runs/"
+        "evidence/runs/",
+        ".github/workflows/evidence.yml"
       ],
       "depends_on": [
         "M5-PREREG",

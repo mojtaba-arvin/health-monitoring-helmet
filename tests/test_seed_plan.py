@@ -54,6 +54,15 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(tasks["M0-BUDGET-OWNER"]["depends_on"], ["M0-BUDGET"])
         self.assertIn("M0-BUDGET-OWNER", tasks["M0-CLOSEOUT"]["depends_on"])
 
+    def test_t4_evidence_workflow_is_phase_gated(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        self.assertNotIn(".github/workflows/evidence.yml", tasks["M0-EVIDENCE"]["paths"])
+        self.assertIn(".github/workflows/evidence.yml", tasks["M5-EXPERIMENT"]["paths"])
+        self.assertEqual(tasks["M5-EXPERIMENT"]["tier"], "T4")
+        self.assertIn("M0-ARCHIVE", tasks["M5-EXPERIMENT"]["depends_on"])
+
     def test_research_and_human_gate_are_explicit(self):
         task = {"id":"M2-MCU","title":"MCU","description":"Research",
                 "acceptance":["mcu_sources_verified"],"paths":["docs/adr/0006-mcu-selection.md"],
