@@ -150,7 +150,8 @@ if [[ "$SAFETY" -eq 1 ]]; then
   INDEPENDENT="$(jq -r --arg author "$AUTHOR" --arg head "$HEAD" --arg implementer "$IMPLEMENTER_ID" 'any(.[]; .login != $author and ((.body // "") | startswith("review: agent-independent-review")) and ((.body // "") | contains("reviewed_sha: " + $head)) and ((.body // "") | contains("implementer_id: " + $implementer)) and ((.body // "") | contains("independent: true")) and ((.body // "") | contains("test_result: passed")) and ((.body // "") | test("test_command: .+")) and ((.body // "") | test("reviewer_id: [A-Za-z0-9._:-]+\\n")) and (((.body // "") | contains("reviewer_id: " + $implementer + "\n")) | not))' <<<"$COMBINED")"
   [[ "$INDEPENDENT" == "true" ]] || fail "safety-relevant PR requires an exact-head independent reviewer comment from a non-author identity"
 fi
-gh pr checks "$PR" --repo "$REPO" >/dev/null || fail "PR checks are not all green"
+# The exact-head ci-pr/ci-docs jobs were validated above. Do not use `gh pr checks`
+# here: when invoked by the hosted merge workflow it would wait on itself.
 gh pr update-branch "$PR" --repo "$REPO" >/dev/null
 UPDATED="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,mergeable)"
 [[ "$(jq -r '.state' <<<"$UPDATED")" == "OPEN" ]] || fail "PR changed state during update"
@@ -163,7 +164,10 @@ if [[ "$NEW_HEAD" != "$HEAD" ]]; then
 fi
 FINAL_HEAD="$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq '.headRefOid')"
 [[ "$FINAL_HEAD" == "$HEAD" ]] || fail "PR head changed during final verification"
-gh pr checks "$PR" --repo "$REPO" >/dev/null || fail "final exact-head checks are not green"
+# Re-read the exact-head workflow evidence after branch-update and head checks.
+RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_page=100" |\n  jq -c --arg head "$HEAD" --arg pr "$PR" '[.[] | .workflow_runs[]? |\n    select(.head_sha == $head and .event == "pull_request" and\n      any(.pull_requests[]?; .number == ($pr | tonumber))) |\n    {id, name, status, conclusion, head_sha, event, pull_requests, created_at}]')"
+if [[ "$REQUIRES_CODE" -eq 1 ]]; then require_workflow "ci-pr" "t1"; fi
+if [[ "$REQUIRES_DOCS" -eq 1 ]]; then require_workflow "ci-docs" "docs"; fi
 gh pr merge "$PR" --repo "$REPO" --squash --delete-branch
 MERGED="$(gh pr view "$PR" --repo "$REPO" --json state --jq '.state')"
 [[ "$MERGED" == "MERGED" ]] || fail "GitHub did not confirm merge"
