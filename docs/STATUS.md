@@ -15,7 +15,7 @@ Current owner authorization: M0–M5 planning and implementation, recorded in Is
 ## Verification
 
 - Existing merged T1 evidence is limited to the exact PR runs listed above; it does not verify the new PR #31 code.
-- PR #31 exact head `ea06e3dfd2845c00465bda651f4e0eb55e88d480` remains Draft. Its `ci-pr` run #220 and `ci-docs` run #92 were both skipped because the PR is Draft. T0 (`just check`) has not been executed in this connector session; no T1 job has run.
+- PR #31 remains Draft. The latest observed `ci-pr` run #220 and `ci-docs` run #92 on the preceding head `ea06e3dfd2845c00465bda651f4e0eb55e88d480` were both skipped because the PR is Draft; the current head has no workflow run yet. T0 (`just check`) has not been executed in this connector session; no T1 job has run.
 - CI minutes used: UNVERIFIED. Current vars.CI_MODE: UNVERIFIED in this session. No live billing endpoint call or authenticated repository-variable read has been performed.
 - The budget guard implementation is in PR #31; owner scope/cap, billing token permission, fallback approval, and CI_MODE write permission remain human-gated in M0-BUDGET-OWNER.
 - A real worker requires HELMET_AGENT_COMMAND and an isolated worktree runner. Neither is configured in this connector session. A separate independent-review runner is also not configured; safety PRs remain unmergeable without its review record.
