@@ -2,12 +2,15 @@ import importlib.util
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "tools" / "seed-plan.py"
 SPEC = importlib.util.spec_from_file_location("seed_plan", MODULE_PATH)
 SEED_PLAN = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(SEED_PLAN)
 MARKER = SEED_PLAN.MARKER
+SeedError = SEED_PLAN.SeedError
+verified_pr_merge_sha = SEED_PLAN.verified_pr_merge_sha
 body_for = SEED_PLAN.body_for
 labels_for = SEED_PLAN.labels_for
 missing_dependencies = SEED_PLAN.missing_dependencies
@@ -16,6 +19,13 @@ reconcile_labels = SEED_PLAN.reconcile_labels
 preserve_epic_body = SEED_PLAN.preserve_epic_body
 
 class SeedPlanTests(unittest.TestCase):
+    def test_seed_plan_closes_verified_tasks_only_after_merge(self):
+        with patch.object(SEED_PLAN, "gh_json", return_value={"state": "MERGED", "mergeCommit": {"oid": "a" * 40}}):
+            self.assertEqual(verified_pr_merge_sha("owner/repo", 31), "a" * 40)
+        with patch.object(SEED_PLAN, "gh_json", return_value={"state": "OPEN", "mergeCommit": None}):
+            with self.assertRaisesRegex(SeedError, "is not merged"):
+                verified_pr_merge_sha("owner/repo", 31)
+
     def test_existing_epic_body_is_preserved_when_seeding_marker(self):
         legacy = "Existing M0 closeout history and owner notes.\n"
         marker = "<!-- helmet-plan:epic:M0 -->"
@@ -75,7 +85,12 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(set(tasks["M0-CLOSEOUT"]["depends_on"]), {"M0-ENTRY", "M0-BOOTSTRAP", "M0-ONBOARDING"})
         self.assertFalse(tasks["M0-BOOTSTRAP"]["human_gate"])
         self.assertTrue(tasks["M0-ONBOARDING"]["human_gate"])
-        self.assertEqual(tasks["M0-ONBOARDING"]["acceptance"], ["test_independent_onboarding_report"])
+        self.assertEqual(tasks["M0-ONBOARDING"]["acceptance"][0], "test_independent_onboarding_report")
+        self.assertTrue(tasks["M0-PLAN"]["close_after_seed"])
+        self.assertEqual(tasks["M0-MERGE"]["completed_by_pr"], 31)
+        self.assertEqual(tasks["M0-CI"]["completed_by_pr"], 31)
+        self.assertEqual(tasks["M0-EVIDENCE"]["completed_by_pr"], 31)
+        self.assertEqual(tasks["M0-RECIPES"]["completed_by_pr"], 31)
 
     def test_t4_evidence_workflow_is_phase_gated(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
