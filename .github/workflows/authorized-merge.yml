@@ -1,0 +1,92 @@
+name: Authorized merge gate
+
+on:
+  # This workflow is loaded from the trusted default branch. It never checks
+  # out or executes pull-request code.
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  actions: read
+  checks: read
+  contents: write
+  issues: read
+  pull-requests: write
+
+concurrency:
+  group: helmet-authorized-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      github.actor == 'mojtaba-arvin' &&
+      github.event.pull_request.user.login == 'mojtaba-arvin' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout trusted merge-gate implementation
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Wait for required exact-head CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          FILES="$(gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files" | jq -r '.[].filename')"
+          NEED_CODE=0
+          NEED_DOCS=0
+          while IFS= read -r file; do
+            [[ -n "$file" ]] || continue
+            case "$file" in
+              docs/*|*.md|evidence/protocols/*) NEED_DOCS=1 ;;
+              *) NEED_CODE=1 ;;
+            esac
+          done <<< "$FILES"
+
+          for attempt in $(seq 1 150); do
+            RUNS="$(gh api "repos/$GH_REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100")"
+            WAITING=0
+            for workflow in ci-pr ci-docs; do
+              [[ "$workflow" == "ci-pr" && "$NEED_CODE" -eq 0 ]] && continue
+              [[ "$workflow" == "ci-docs" && "$NEED_DOCS" -eq 0 ]] && continue
+              state="$(jq -r --arg name "$workflow" --arg sha "$HEAD_SHA" --arg pr "$PR_NUMBER" '
+                ([.workflow_runs[]? |
+                  select(.name == $name and .head_sha == $sha and .event == "pull_request" and
+                    any(.pull_requests[]?; .number == ($pr | tonumber)))] |
+                  sort_by(.created_at) | last) as $run |
+                if $run == null then "missing"
+                elif $run.status != "completed" then "pending"
+                else ($run.conclusion // "unknown") end
+              ' <<< "$RUNS")"
+              case "$state" in
+                success) ;;
+                missing|pending) WAITING=1 ;;
+                *) echo "Required workflow $workflow concluded: $state" >&2; exit 1 ;;
+              esac
+            done
+            if [[ "$WAITING" -eq 0 ]]; then
+              echo "All required exact-head CI workflows completed successfully."
+              exit 0
+            fi
+            echo "Required CI is still pending (attempt $attempt/150); waiting 10 seconds."
+            sleep 10
+          done
+          echo "Timed out waiting for exact-head CI." >&2
+          exit 1
+
+      - name: Execute canonical merge gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: tools/merge.sh "${{ github.event.pull_request.number }}"
