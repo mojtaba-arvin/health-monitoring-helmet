@@ -53,6 +53,19 @@ def path_is_owned(path: str, prefixes: list[str]) -> bool:
     return False
 
 
+def requires_t1(files: list[str]) -> bool:
+    """Return whether changed paths require the code T1 workflow and a global slot."""
+    if not files:
+        return True
+    for path in files:
+        if path.startswith(("proto/", "contracts/", "crates/", "firmware/")):
+            return True
+        if path.startswith("docs/") or path.endswith(".md") or path.startswith("evidence/protocols/"):
+            continue
+        return True
+    return False
+
+
 def t0_evidence_comment(report: dict[str, Any]) -> str:
     files = "\n".join(f"- {path}" for path in report["files_changed"])
     deviation = report.get("deviation") or "None"
@@ -138,10 +151,7 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
         issue = next((item for item in issues if item.get("number") == task["issue"]), {})
         ci_allow = "ci-allow" in label_names(issue)
         if not task["paths"]:
-            allowed, reason = budget_allowed(repo, task["tier"], ci_allow=ci_allow)
-            if not allowed:
-                results.append({"task": task["id"], "success": False, "blocked": "budget", "reason": reason})
-                continue
+            # Pathless milestone gates run local acceptance checks; they do not consume hosted CI.
             gate_script = ROOT / "tools" / "gates.py"
             if not gate_script.exists():
                 raise OrchestratorError("tools/gates.py is required before pathless milestone gates can close")
@@ -154,10 +164,13 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             results.append({"task": task["id"], "success": False, "blocked": "evidence-workflow",
                             "reason": "T4 execution is reserved for the dedicated evidence workflow"})
             continue
-        allowed, reason = budget_allowed(repo, task["tier"], ci_allow=ci_allow)
-        if not allowed:
-            results.append({"task": task["id"], "success": False, "blocked": "budget", "reason": reason})
-            continue
+        # T1 tasks must be allowed to execute local T0 and open a draft PR even
+        # when hosted CI admission is unverified. T2/T3 work remains budget-gated.
+        if task["tier"] in {"T2", "T3"}:
+            allowed, reason = budget_allowed(repo, task["tier"], ci_allow=ci_allow)
+            if not allowed:
+                results.append({"task": task["id"], "success": False, "blocked": "budget", "reason": reason})
+                continue
         worker_tasks.append((task, ci_allow))
     command_template = worker_command() if worker_tasks else []
     selected = []
@@ -197,10 +210,20 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 "--description", "T0 passed in the isolated worker sandbox", "--force"])
             gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "t0-passed"])
             gh(["pr", "comment", str(pr_number), "--repo", repo, "--body", t0_evidence_comment(result)])
-            report = slot_report(repo)
             for label in task_pr_labels(issue_item):
                 gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", label])
-                report = slot_report(repo)
+            # The worker has already proved local T0. Budget/CI admission is
+            # checked only now, immediately before promoting the draft.
+            allowed, reason = budget_allowed(repo, "T1", ci_allow=ci_allow)
+            if not allowed:
+                result["t1_admission_blocked"] = reason
+                continue
+            if not requires_t1(actual_files):
+                # Docs-only PRs use ci-docs and never reserve a T1 slot.
+                gh(["pr", "ready", str(pr_number), "--repo", repo])
+                result["ci_admission"] = "docs"
+                continue
+            report = slot_report(repo)
             if task.get("human_gate") and task.get("research"):
                 gh(["issue", "comment", str(result["issue"]), "--repo", repo, "--body",
                     "Research proposal PR opened. This task is human-gated: the proposal is not an approval, must remain marked AWAITING-HUMAN, and will not be merged by the orchestrator. Please review the cited evidence and record the decision here."])
@@ -237,12 +260,13 @@ def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
     if reconciled:
         prs = pr_snapshot(repo)
     report = slot_report(repo, prs)
-    if report["free_slots"] < 1:
-        return 0
     issues = issue_snapshot(repo)
     indexed = marker_index(issues)
-    task_numbers = {indexed[("task", task["id"])]["number"]
-                    for task in load_plan()["tasks"] if ("task", task["id"]) in indexed}
+    tasks_by_issue = {}
+    for task in load_plan()["tasks"]:
+        issue = indexed.get(("task", task["id"]))
+        if issue:
+            tasks_by_issue[int(issue["number"])] = task
     promoted = reconciled
     for pr in prs:
         if not pr.get("isDraft") or "t0-passed" not in label_names(pr):
@@ -251,17 +275,27 @@ def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
         marker = f"<!-- helmet-t0:{pr['headRefOid']} -->"
         if not any(marker in (comment.get("body") or "") for comment in comments):
             continue
-        linked = any(ref.get("number") in task_numbers
-                     for ref in (pr.get("closingIssuesReferences") or []))
-        if not linked:
+        linked_numbers = [ref.get("number") for ref in (pr.get("closingIssuesReferences") or [])
+                          if ref.get("number") in tasks_by_issue]
+        if not linked_numbers:
             continue
-        if report["ci_mode"] == "frozen" and "ci-allow" not in label_names(pr):
+        task = tasks_by_issue[linked_numbers[0]]
+        ci_allow = "ci-allow" in label_names(pr)
+        allowed, _reason = budget_allowed(repo, "T1", ci_allow=ci_allow)
+        if not allowed:
             continue
+        actual_files = gh(["pr", "diff", str(pr["number"]), "--repo", repo, "--name-only"]).splitlines()
+        if not requires_t1(actual_files):
+            # Documentation-only changes use ci-docs without consuming a T1 slot.
+            gh(["pr", "ready", str(pr["number"]), "--repo", repo])
+            promoted += 1
+            continue
+        if report["free_slots"] < 1:
+            break
         reserve_slot(repo, pr["number"], pr["headRefOid"])
         gh(["pr", "ready", str(pr["number"]), "--repo", repo])
+        report["free_slots"] -= 1
         promoted += 1
-        if promoted >= report["free_slots"]:
-            break
     return promoted
 
 
