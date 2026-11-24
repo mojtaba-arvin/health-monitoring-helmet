@@ -331,6 +331,9 @@ Rules:
 - Draft PRs do not run T1; a PR may be marked ready only after T0 passes and a global slot is reserved.
 - Docs-only changes use a lightweight docs workflow, do not reserve a T1 slot, and still run documentation integrity checks.
 - T1 admission is normal: ci-slot-1 and ci-slot-2; lean: ci-slot-1 only; frozen: no new T1 except ci-allow on ci-slot-1; unverified: no new T1. Slot labels are global reservations. Branch concurrency cancels stale revisions on the same PR branch.
+- The ci-pr workflow triggers only on ready_for_review, synchronize, and reopened, and explicitly excludes draft PRs. Its branch concurrency group is keyed by github.ref with cancel-in-progress=true. Its paths-ignore list is limited to docs/**, Markdown files, and evidence/protocols/**; proto/, contracts/, crates/, and firmware/ MUST remain T1-relevant.
+- A daily budget-guard workflow measures usage and updates vars.CI_MODE. Every CI workflow reads CI_MODE and fails closed when it is missing or unverified. just budget MUST read trusted billing usage or the documented billable-run fallback and exit non-zero when the requested tier is not allowed.
+- Temporary Actions artifacts use retention-days: 1. Raw data and large logs MUST NOT be uploaded; evidence is retained only through the separately approved evidence destination.
 - Use Ubuntu 24.04 and pinned toolchains/actions; least-privilege permissions.
 - CI must not assume billing API access, plan quotas, budget mode, or Codespaces availability. Verify actual account access or record an ADR-backed alternative.
 - T1 target checks include formatting, clippy, Python lint/type checks, tests, traceability, golden vectors, dependency/license policy, secrets scan, and size guard. The currently visible workflow is a subset; do not claim absent checks.
@@ -509,7 +512,7 @@ The original one-job proposal is superseded by ADR 0014: up to two global T1 slo
 
 - Documentation-only changes MUST still run documentation integrity validation; path filters or `[skip ci]` MUST NOT silently bypass specification/link checks.
 - Cache keys MUST include toolchain/lockfile identity. Cache size and eviction are observed, not assumed.
-- Artifacts are temporary transfer only, with short retention; scientific evidence belongs in the separately controlled archive. Current quotas and retention behaviour must be verified.
+- Artifacts are temporary transfer only, with retention-days: 1; scientific evidence belongs in the separately controlled archive. Current quotas and retention behaviour must be verified.
 - `just budget` MUST fail closed or clearly report UNVERIFIED when billing data is unavailable; it must never invent remaining minutes or authorize expensive runs on guessed quota.
 - A CI mode variable is policy input, not proof of budget enforcement. Each workflow must define what happens when the variable is missing, stale or invalid.
 
