@@ -54,7 +54,8 @@ class MilestoneGateTests(unittest.TestCase):
         self.assertIn("ci-slot-1", contents["docs/spec/CI-BUDGET-CONTROLS.md"]) 
         self.assertIn("project-specific billing integration", contents["docs/spec/CI-BUDGET-CONTROLS.md"].lower())
         self.assertIn("HELMET_REVIEW_COMMAND", contents["docs/spec/AGENT-ORCHESTRATION.md"])
-        self.assertIn("STATE: BOOTSTRAP-MERGED; PLAN-SEED-BLOCKED", contents["docs/STATUS.md"])
+        self.assertIn("STATE: HOSTED-MERGE-ACTIVE; PLAN-SEED-CATCHUP-PENDING", contents["docs/STATUS.md"])
+        self.assertNotIn("STATE: BOOTSTRAP-MERGED; PLAN-SEED-BLOCKED", contents["docs/STATUS.md"])
         self.assertNotIn("STATE: IMPLEMENTATION-IN-PR", contents["docs/STATUS.md"])
 
     def test_task_issue_markers_are_unique(self):

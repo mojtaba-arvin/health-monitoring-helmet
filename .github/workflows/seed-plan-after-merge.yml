@@ -1,0 +1,84 @@
+name: Seed M0 after hosted merge
+
+on:
+  # Exact PR #32 SHA only; this is a one-time recovery for the GITHUB_TOKEN push suppression.
+  workflow_run:
+    workflows: ["ci-pr"]
+    types: [completed]
+    branches: [fix/seed-plan-pythonpath]
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: helmet-m0-seed-after-pr32
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'fix/seed-plan-pythonpath' &&
+      github.event.workflow_run.head_sha == 'c7782c2dfcc7393efda682b95bf4ba7b27c7f8d1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+    steps:
+      - name: Checkout trusted main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Verify PR #32 is merged
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          state="$(gh pr view 32 --repo "$GH_REPO" --json state --jq '.state')"
+          [[ "$state" == "MERGED" ]] || { echo "PR #32 is not merged" >&2; exit 1; }
+
+      - name: Install GitHub CLI with issue dependency support
+        run: |
+          set -euo pipefail
+          if ! gh issue edit --help | grep -q -- '--add-blocked-by'; then
+            version="2.94.0"
+            archive="/tmp/gh_${version}_linux_amd64.tar.gz"
+            curl -fsSL "https://github.com/cli/cli/releases/download/v${version}/gh_${version}_linux_amd64.tar.gz" -o "${archive}"
+            tar -xzf "${archive}" -C /tmp
+            sudo install -m 0755 "/tmp/gh_${version}_linux_amd64/bin/gh" /usr/local/bin/gh
+          fi
+          gh --version
+          for flag in --parent --add-blocked-by --add-blocking; do
+            gh issue edit --help | grep -- "${flag}"
+          done
+
+      - name: Seed six milestone epics and 46 task Issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/seed-plan.py --repo "${GITHUB_REPOSITORY}"
+
+      - name: Close verified bootstrap and entry gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/gates.py --repo "${GITHUB_REPOSITORY}" --task M0-BOOTSTRAP --close
+          python3 tools/gates.py --repo "${GITHUB_REPOSITORY}" --task M0-ENTRY --close
+
+      - name: Record seed result in M0 ledger
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue comment 4 --repo "${GITHUB_REPOSITORY}" --body "$(cat <<'EOF'
+          <!-- helmet-plan-seed:main -->
+          Seeded the 6 milestone epics and 46 task Issues from the merged plan.
+          The idempotent seeder verified PR #31's merge SHA before closing completed bootstrap tasks, then closed M0-PLAN only after native dependency reconciliation.
+          M0-BOOTSTRAP and M0-ENTRY acceptance gates passed and were closed.
+          M0-ONBOARDING remains OPEN and NOT RUN; it still requires a genuinely independent clean agent session with no history of the owner conversation.
+          EOF
+          )"
