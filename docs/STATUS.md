@@ -13,8 +13,11 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 - The first post-merge `seed-plan.yml` dispatch, run `45438667980`, failed before creating Issues: `tools/seed-plan.py` could not import the `tools` namespace because the repository root was absent from `PYTHONPATH`. No seed or gate closure is claimed from that run.
 - PR #32 (`fix/seed-plan-pythonpath`) merged on 2026-11-24 at `e559f104d26f9bb787bee0634f508d012c4aa83a`; exact head `c7782c2dfcc7393efda682b95bf4ba7b27c7f8d1`. `ci-pr` run #361 and `ci-docs` run #229 passed on that head; the hosted `bootstrap_merge` job executed `tools/merge.sh` successfully.
 - PR #32 also installed `.github/workflows/authorized-merge.yml`: future owner-authored, same-repository PRs to `main` are gated on a GitHub-hosted runner. It checks out trusted `main` code only, waits for exact-head `ci-pr`/`ci-docs`, then executes the canonical `tools/merge.sh`; no local shell is required for future merges.
-- The canonical plan contains 6 milestone epics and 46 tasks. The first hosted catch-up created all 6 epic Issues and all 46 task Issues, but failed during parent/dependency reconciliation on the `blockedBy` GraphQL connection shape. PR #90 fixes `blockedBy` connection normalization. The next run then exposed duplicate parent-link creation for M0-PLAN, which was already a sub-issue of the M0 epic. Issue #91 / PR #92 add idempotent parent reconciliation by reading the REST sub-issues list and scope the one-time catch-up to PR #92's owner-controlled retry branch. No dependency or gate completion is claimed until the idempotent rerun succeeds.
-- The PR #32 merge used `GITHUB_TOKEN`; GitHub suppresses follow-on `push` workflow events from that token, so `seed-plan.yml` did not run automatically. Issue #34 / PR #35 add a trusted `workflow_run` catch-up path; Issue #36 / PR #37 add the exact-head `ci-docs` rerun as a trigger because re-running PR #32's `ci-pr` job also schedules its obsolete one-time bootstrap job. Only after the catch-up run succeeds may the six epics, 46 tasks, dependency edges, and gate closures be claimed.
+- The canonical plan contains 6 milestone epics and 46 tasks. PR #90 normalized the GitHub CLI `blockedBy` GraphQL connection shape; PR #92 made parent reconciliation idempotent by reading existing REST sub-issues; PR #94 added bounded retries for transient GitHub API errors. All three fixes are merged.
+- **Successful M0 seed evidence:** trusted catch-up run `45449163491`, attempt 3, completed successfully on 2026-11-24. The runner checked out trusted `main` at `cb3c7817627be63a430a5e261fac0752cb00c062`. Live readback confirms 6 epics and 46 task Issues, with all 46 tasks linked to the correct epic (M0 9, M1 14, M2 6, M3 6, M4 4, M5 7). The seeder completed the full dependency reconciliation successfully; independent readback verified all 9 M0 dependency sets exactly match `docs/plan/plan.yaml`.
+- The seeder closed the 7 verified non-human M0 tasks: `M0-PLAN`, `M0-MERGE`, `M0-CI`, `M0-EVIDENCE`, `M0-RECIPES`, `M0-BOOTSTRAP`, and `M0-ENTRY`. The separate `tools/gates.py --close` steps for `M0-BOOTSTRAP` and `M0-ENTRY` passed. `M0-ONBOARDING` (#48) remains OPEN / NOT RUN; `M0-CLOSEOUT` (#51) and the M0 ledger (#4) remain OPEN pending independent onboarding.
+- PR #94 (`fix(seeder): retry transient GitHub API failures`) merged at `cb3c7817627be63a430a5e261fac0752cb00c062`. Its exact head `df8f8064a295e7c03c05e6e56e2bd48f5d045b2f` passed `ci-pr` and `ci-docs`; the hosted canonical merge gate completed successfully.
+- The PR #32 merge used `GITHUB_TOKEN`, which suppressed the follow-on `push` event. The trusted one-time `workflow_run` catch-up completed successfully on attempt 3 after PR #94. Its branch-scoped recovery workflow is being retired; the permanent `.github/workflows/authorized-merge.yml` and original `.github/workflows/seed-plan.yml` remain.
 - CI evidence is SHA-specific. Do not reuse earlier green statuses for later commits.
 
 ## Owner decisions that must persist
@@ -31,7 +34,7 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 
 | Milestone | Current state | Exit/entry boundary |
 |---|---|---|
-| M0 | PRs #31 and #32 merged; hosted merge gate is active; 6-epic/46-task seeding is pending catch-up; Blind Onboarding not run | Seed the 46-task plan, close verified foundation tasks, and pass independent Blind Onboarding |
+| M0 | Plan seeded and dependency graph reconciled; 7 non-human foundation tasks closed; Blind Onboarding not run | Complete independent Blind Onboarding, then pass M0-CLOSEOUT |
 | M1 | Planned; not started | M0 closeout first; sensor contracts, dataset rights, algorithm acceptance and alert thresholds require human approval |
 | M2 | Planned; not started | M1 gate first; MCU and wire protocol require owner approval |
 | M3 | Planned; not started | M2 gate first; privacy, retention, access and deletion require approval |
@@ -45,27 +48,23 @@ No production helmet-domain implementation, hardware verification, physiological
 - The GitHub connector can read and update repository files, PRs, Issues, and workflow metadata. It cannot execute commands in the owner's local shell or a local worker worktree. GitHub-hosted Actions can execute the canonical merge script and CI; a genuinely independent clean agent session is still required for Blind Onboarding.
 - The external worker adapter still requires a configured `HELMET_AGENT_COMMAND` and isolated worktree runner. A task DAG is not a running multi-agent runtime.
 - Do not claim CI verification for any commit after the exact SHA listed above until its own runs complete successfully.
-- Keep Issue #4 open as the M0 closeout ledger until the independent onboarding evidence is recorded and the bootstrap has been merged through the authorized script.
+- Keep Issue #4 open as the M0 closeout ledger until independent onboarding evidence is recorded and M0-CLOSEOUT (#51) passes. The bootstrap PRs are already merged through the authorized script.
 
 ## Current state
 
-STATE: HOSTED-MERGE-ACTIVE; PLAN-SEED-ISSUES-CREATED; DEPENDENCY-RECONCILIATION-PENDING
+STATE: HOSTED-MERGE-ACTIVE; PLAN-SEEDED; DEPENDENCIES-RECONCILED; M0-FOUNDATION-GATES-CLOSED; BLIND-ONBOARDING-PENDING
 
 
-
-## Seeder retry hardening
-
-- PR #92 is merged. Its idempotent parent reconciliation eliminated the duplicate sub-issue failure.
-- The next catch-up attempt reached GitHub label reconciliation but received a transient REST HTTP 503. The seeder currently fails immediately on transient `gh` API errors; PR #94 adds bounded exponential retry (5 attempts, 1/2/4/8-second waits) and unit tests; its exact-head CI is pending.
-- The one-time catch-up workflow remains a recovery mechanism, not proof of a successful seed. Verify the exact hosted run, all 6 epic / 46 task markers, parent links, dependency edges, completed-task closures, and bootstrap/entry gate results before updating M0 state.
 
 ## Current truth
 
-PR #31, #32, #35, and #37 are merged. The hosted canonical merge gate is active. The first trusted catch-up run created all 6 epics and 46 tasks, then failed on the `blockedBy` GraphQL response shape; Issue #89 tracks the normalization fix and a rerun.
+PRs #31, #32, #35, #37, #90, #92, and #94 are merged. The canonical hosted merge gate is active. The successful catch-up run and full issue graph are recorded above and in Issue #4's M0 ledger comment.
+
+The 7 M0 foundation tasks and both non-human bootstrap/entry gates are closed. M0-ONBOARDING (#48) is OPEN / NOT RUN; M0-CLOSEOUT (#51) and epic Issue #4 remain open. M1–M5 product implementation has not started and remains phase-gated.
 
 ## Unverified / blocked
 
-- Independent Blind Onboarding has NOT RUN; a genuinely separate clean agent session is required. Self-review is not evidence.
+- Independent Blind Onboarding has NOT RUN; a genuinely separate clean agent session is required. This session cannot satisfy that independence requirement. The next operator must execute `docs/spec/ONBOARDING-TEST.md` against the then-current exact `main` SHA, record reviewer/session identity, answers, and findings in Issue #48, and only then run the M0-CLOSEOUT gate.
 - Future PR merges must use the hosted `.github/workflows/authorized-merge.yml` entry point, which executes `tools/merge.sh` from trusted `main`. Never use the GitHub merge API directly.
 - The external worker runtime is not configured in this connector session; autonomous worktree workers are not running.
 - Sanitized Release-asset publication is planned under M5; it is not implemented yet and is not an M0 gate.
