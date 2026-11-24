@@ -40,3 +40,10 @@ Read this file, [project status](docs/STATUS.md), and the [canonical Software En
 
 ## Done
 Done means acceptance criteria pass, relevant tests and required CI are green on the exact proposed SHA, decisions are documented, required human review is obtained, status/coverage are updated, and no unsupported claim is introduced. If a check cannot run, record UNVERIFIED and why; never describe it as passed.
+
+
+## M0 foundation closeout and phase authorization
+
+M0 foundation closeout is governed by the live Issue #4 ledger and exact-head acceptance evidence. The owner authorized M0–M5 planning and implementation on 2026-11-24; this authorization does not waive milestone entry/exit criteria or human gates.
+
+M1–M5 require their declared dependency gates, acceptance evidence, and every applicable approval in `docs/spec/HUMAN-GATES.md`. Do not interpret roadmap inclusion as permission to bypass those gates or make unapproved sensor, protocol, safety, privacy, hardware, ethics, or scientific decisions.
