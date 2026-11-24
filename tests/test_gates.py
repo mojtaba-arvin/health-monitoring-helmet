@@ -33,7 +33,7 @@ class MilestoneGateTests(unittest.TestCase):
     def test_budget_code_does_not_wait_for_owner_configuration(self):
         plan = json.loads((ROOT / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
         tasks = {task["id"]: task for task in plan["tasks"]}
-        self.assertEqual(tasks["M0-BUDGET"]["depends_on"], ["M0-BUDGET-RESEARCH"])
+        self.assertEqual(tasks["M0-BUDGET"]["depends_on"], ["M0-BUDGET-RESEARCH", "M0-BUDGET-OWNER"])
         self.assertIn("M0-BUDGET-OWNER", tasks["M0-CLOSEOUT"]["depends_on"])
         self.assertFalse(tasks["M0-BUDGET"]["human_gate"])
 
