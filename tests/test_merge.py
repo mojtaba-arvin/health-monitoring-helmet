@@ -26,7 +26,7 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn("declared ADR",text)
 
     def test_merge_script_has_valid_bash_syntax(self):
-        script = ROOT / "tools" / "merge.sh"
+        script = Path(__file__).resolve().parents[1] / "tools" / "merge.sh"
         result = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
