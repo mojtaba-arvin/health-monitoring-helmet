@@ -29,9 +29,10 @@ A checked box means the evidence exists and has been reviewed; a planned command
 - [x] Size guard rejects tracked files above 200 KiB and raw-data formats; isolated temporary-Git-repository tests prove 300 KiB rejection, exact-200-KiB acceptance, and CSV rejection without adding a large fixture to project history (T1 run #29, exact PR head SHA 6ba98e8efef4bf2d91a41b0ed934a4ba3d2882ba).
 - [ ] Changes are delivered through a draft PR; no direct push to main.
 - [x] Idempotent repository bootstrap script, labels, milestones, issue templates, and repository merge settings are implemented and unit-tested; PR #13 T1 run #41 passed on exact source head `4f76cf55ca206241e0a46c13dc6806fe0d67a6f9`.
-- [ ] Owner runs `just bootstrap-apply` from an authenticated GitHub CLI session with repository Administration write access and verifies live label, milestone, and repository-setting read-back; this environment did not execute the live account mutation.
+- [x] Owner live readback confirmed labels, M0–M5 milestones, private visibility, squash-only/manual merge, auto-merge off, delete-branch-on-merge, wiki off, and projects off; see Issue #4.
 - [x] The post-push main guard rejects unassociated commits, non-linear history, non-Conventional-Commit subjects, and PRs without an Issue reference; T1 unit tests and live post-merge runs #7, #8, and #9 passed. It detects after the push and does not replace branch protection.
-- [x] CI budget enforcement, billing integration, private backup/restore, pre-product independent safety review, and acceptance reconciliation are explicitly excluded from M0 exit criteria by the owner decisions recorded in Issue #4, ADR 0013, and ADR 0016. `CI_MODE` is admission policy only, not a billing measurement.\n- [ ] Independent Blind Onboarding must pass in a genuinely separate clean agent session; self-review is not accepted.
+- [x] CI budget enforcement, billing integration, private backup/restore, pre-product independent safety review, and acceptance reconciliation are explicitly excluded from M0 exit criteria by the owner decisions recorded in Issue #4, ADR 0013, and ADR 0016. `CI_MODE` is admission policy only, not a billing measurement.
+- [ ] Independent Blind Onboarding must pass in a genuinely separate clean agent session; self-review is not accepted.
 - [ ] All M0 acceptance rows have evidence; no blocked row is marked complete.
 
 ## M1 — Core and simulator
