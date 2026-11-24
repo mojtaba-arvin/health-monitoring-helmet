@@ -1,6 +1,6 @@
 # Human decision and approval gates
 
-This register identifies decisions that an autonomous implementation agent must not make by inference. It is intentionally conservative. Each decision should become an ADR or an approved record before dependent work is treated as normative.
+This register identifies decisions that an autonomous implementation agent must not make by inference. Project-specific billing enforcement and a private backup repository were explicitly excluded by the owner and are not active human gates; see ADR 0013 and ADR 0016. It is intentionally conservative. Each decision should become an ADR or an approved record before dependent work is treated as normative.
 
 | Gate | Decision required | Required evidence / reviewer | Blocks |
 |---|---|---|---|
@@ -16,8 +16,6 @@ This register identifies decisions that an autonomous implementation agent must 
 | HG-10 | Public dataset licences, data use, ethics approval, consent and publication permissions | Source licence and ethics/data owner approval | Scientific evaluation and paper claims |
 | HG-11 | Reference instruments, calibration traceability, participant protocol and sample size | Approved scientific protocol and independent review | Physiological validation |
 | HG-12 | Numeric NFRs: latency, WCET, memory, battery life, mutation score, CI minutes | Rationale, measurement method, baseline and owner approval | Binding gates and performance claims |
-| HG-13 | Budget policy, billing API, CI_MODE, scheduled workflow permissions and minute allocation | Actual account call, permission proof, cost/benefit ADR | Automated budget enforcement and expensive CI |
-| HG-14 | Private evidence repository, backup target, retention and restore permissions | Provisioning, access test, restore drill | Off-repository evidence/release |
 | HG-15 | Risk acceptance, residual risk, intended regulatory pathway and safety claims | Qualified independent reviewer and owner sign-off | External safety/compliance claims |
 | HG-16 | Paper hypotheses, preregistration, statistical plan, exclusions and confirmatory claims | Preregistered protocol and independent scientific review | M5 publication evidence |
 

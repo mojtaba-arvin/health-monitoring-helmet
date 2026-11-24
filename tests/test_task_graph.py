@@ -1,49 +1,146 @@
+import json
 import unittest
+from pathlib import Path
 
-from tools.task_graph import GraphError, validate_graph
+from tools.task_graph import GraphError, validate_plan
 
 
-def task(task_id, **kwargs):
-    return {"id": task_id, "title": task_id, "issue": 4, "status": "planned",
-            "depends_on": [], "owns_paths": [], **kwargs}
+def task(task_id, *, milestone="M0", paths=None, depends_on=None, **extra):
+    value = {
+        "id": task_id, "title": task_id, "milestone": milestone, "area": "tools",
+        "tier": "T1", "paths": [] if paths is None else paths,
+        "depends_on": [] if depends_on is None else depends_on,
+        "acceptance": ["test_placeholder"], "evidence_required": False,
+        "human_gate": False, "research": False, "parallel_group": "A",
+        "issue": None, "status": "planned",
+    }
+    value.update(extra)
+    return value
+
+
+def valid_plan():
+    return {
+        "schema_version": 1,
+        "epics": [{"id": "M0"}],
+        "tasks": [
+            task("M0-ENTRY"),
+            task("M0-PLAN", paths=["tools/plan.py"]),
+            task("M0-CI", paths=[".github/workflows/ci.yml"], depends_on=["M0-PLAN"]),
+            task("M0-CLOSEOUT", depends_on=["M0-ENTRY", "M0-CI"]),
+        ],
+    }
 
 
 class TaskGraphTests(unittest.TestCase):
-    def test_accepts_independent_tasks_and_dag(self):
-        graph = {"schema_version": 1, "tasks": [
-            task("A1", owns_paths=["docs/a.md"]),
-            task("B1", depends_on=["A1"], owns_paths=["tools/b.py"]),
-            task("C1", owns_paths=["tests/c.py"]),
-        ]}
-        self.assertEqual(validate_graph(graph), ["A1", "B1", "C1"])
+    def test_accepts_complete_plan_with_disjoint_paths(self):
+        plan = valid_plan()
+        self.assertEqual(validate_plan(plan), ["M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"])
+
+    def test_repository_plan_has_valid_milestone_entry_dependencies(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        validate_plan(plan)
+
+    def test_sequential_tasks_can_reuse_paths_after_dependency(self):
+        plan = valid_plan()
+        plan["tasks"][2]["paths"] = ["tools/plan.py/subdir"]
+        self.assertEqual(validate_plan(plan), ["M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"])
+
+    def test_parallel_tasks_cannot_reuse_paths(self):
+        plan = valid_plan()
+        plan["tasks"][2]["paths"] = ["tools/plan.py/subdir"]
+        plan["tasks"][2]["depends_on"] = []
+        with self.assertRaisesRegex(GraphError, "overlaps without dependency ordering"):
+            validate_plan(plan)
+
+    def test_future_milestone_tasks_must_depend_on_entry_gate(self):
+        plan = valid_plan()
+        plan["epics"].append({"id": "M1"})
+        plan["tasks"].append(task("M1-ENTRY", milestone="M1", depends_on=["M0-CLOSEOUT"]))
+        plan["tasks"].append(task("M1-CORE", milestone="M1", paths=["crates/core/"]))
+        with self.assertRaisesRegex(GraphError, "must depend transitively"):
+            validate_plan(plan)
+
+    def test_milestone_entry_chain_is_sequential(self):
+        plan = valid_plan()
+        plan["epics"].append({"id": "M1"})
+        plan["tasks"].append(task("M1-ENTRY", milestone="M1"))
+        with self.assertRaisesRegex(GraphError, "previous milestone exit gate"):
+            validate_plan(plan)
+
+    def test_t4_experiment_requires_protocol_ancestor(self):
+        plan = valid_plan()
+        plan["epics"].append({"id": "M1"})
+        plan["tasks"].extend([
+            task("M1-ENTRY", milestone="M1", depends_on=["M0-CLOSEOUT"]),
+            task("M1-PROTOCOL", milestone="M1", paths=["evidence/protocols/test.md"], depends_on=["M1-ENTRY"]),
+            task("M1-EXPERIMENT", milestone="M1", paths=["eval/experiment.py"],
+                 depends_on=["M1-ENTRY"], tier="T4", evidence_required=True),
+        ])
+        with self.assertRaisesRegex(GraphError, "must depend on a protocol task"):
+            validate_plan(plan)
 
     def test_rejects_unknown_dependency(self):
+        plan = valid_plan()
+        plan["tasks"][1]["depends_on"] = ["M0-MISSING"]
         with self.assertRaisesRegex(GraphError, "unknown dependency"):
-            validate_graph({"schema_version": 1, "tasks": [task("A1", depends_on=["Z9"])]})
+            validate_plan(plan)
 
     def test_rejects_cycle(self):
+        plan = valid_plan()
+        plan["tasks"][1]["depends_on"] = ["M0-CI"]
+        plan["tasks"][2]["depends_on"] = ["M0-PLAN"]
         with self.assertRaisesRegex(GraphError, "cycle"):
-            validate_graph({"schema_version": 1, "tasks": [
-                task("A1", depends_on=["B1"]), task("B1", depends_on=["A1"])
-            ]})
+            validate_plan(plan)
 
     def test_rejects_overlapping_path_ownership(self):
-        with self.assertRaisesRegex(GraphError, "overlaps"):
-            validate_graph({"schema_version": 1, "tasks": [
-                task("A1", owns_paths=["docs"]), task("B1", owns_paths=["docs/spec.md"])
-            ]})
+        plan = valid_plan()
+        plan["tasks"][2]["paths"] = ["tools/plan.py/child.py"]
+        plan["tasks"][2]["depends_on"] = []
+        with self.assertRaisesRegex(GraphError, "overlaps without dependency ordering"):
+            validate_plan(plan)
+
+    def test_rejects_windows_path_traversal(self):
+        plan = valid_plan()
+        plan["tasks"][1]["paths"] = ["..\\outside"]
+        with self.assertRaisesRegex(GraphError, "unsafe"):
+            validate_plan(plan)
+
+    def test_rejects_noncanonical_path(self):
+        plan = valid_plan()
+        plan["tasks"][1]["paths"] = ["tools//runner.py"]
+        with self.assertRaisesRegex(GraphError, "noncanonical"):
+            validate_plan(plan)
+
+    def test_rejects_non_string_status(self):
+        plan = valid_plan()
+        plan["tasks"][1]["status"] = []
+        with self.assertRaisesRegex(GraphError, "status"):
+            validate_plan(plan)
+
+    def test_rejects_boolean_issue_number(self):
+        plan = valid_plan()
+        plan["tasks"][1]["issue"] = True
+        with self.assertRaisesRegex(GraphError, "issue"):
+            validate_plan(plan)
 
     def test_rejects_path_traversal(self):
+        plan = valid_plan()
+        plan["tasks"][1]["paths"] = ["../secrets"]
         with self.assertRaisesRegex(GraphError, "unsafe"):
-            validate_graph({"schema_version": 1, "tasks": [task("A1", owns_paths=["../secrets"])]})
+            validate_plan(plan)
 
     def test_rejects_duplicate_ids(self):
+        plan = valid_plan()
+        plan["tasks"].append(task("M0-PLAN"))
         with self.assertRaisesRegex(GraphError, "duplicate"):
-            validate_graph({"schema_version": 1, "tasks": [task("A1"), task("A1")]})
+            validate_plan(plan)
 
     def test_rejects_invalid_schema(self):
+        plan = valid_plan()
+        plan["schema_version"] = 2
         with self.assertRaisesRegex(GraphError, "schema_version"):
-            validate_graph({"schema_version": 2, "tasks": [task("A1")]})
+            validate_plan(plan)
 
 
 if __name__ == "__main__":

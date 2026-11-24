@@ -88,24 +88,24 @@ Typed errors mandatory; no unwrap/expect/panic in sample path. Unsafe outside co
 
 ## 10. CI and Git operating model
 
-T0 local; T1 ready PR on Ubuntu 24.04; T2 labelled/manual simulation, short fuzz and E2E; T3 weekly/manual full regression; T4 tagged/manual reproducible evidence run. Proposed minute allocations are estimates; verify actual account usage and permissions. Draft PRs may skip T1; skipped is not passed.
+T0 local; T1 ready PR on Ubuntu 24.04; T2 labelled/manual simulation, short fuzz and E2E; T3 weekly/manual full regression; T4 tagged/manual reproducible evidence run. CI_MODE is an owner-managed admission setting, not a billing measurement. The project does not implement billing integration or budget enforcement. Draft PRs may skip T1; skipped is not passed.
 
-Short-lived `agent/<issue>-<slug>` branches, early draft PR, small changes, Conventional Commits, squash merge and linear history. Never push directly to main. The main-guard checks ancestry, one-parent linear history, Conventional Commit subjects, and an associated merged PR with an Issue reference; it runs after the push and is detective, not preventive. Merge automation must check CI and human gates; agents do not merge their own safety-critical work. Weekly encrypted/offsite backup only after separate evidence repository provisioning and access verification.
+Short-lived `agent/<issue>-<slug>` branches, early draft PR, small changes, Conventional Commits, squash merge and linear history. Never push directly to main. The main-guard checks ancestry, one-parent linear history, Conventional Commit subjects, and an associated merged PR with an Issue reference; it runs after the push and is detective, not preventive. Merge automation must check CI and human gates; agents do not merge their own safety-critical work. Sanitized derived evidence may be attached to GitHub Releases under ADR 0016; Release assets are not immutable backups. No private backup repository or restore drill is an M0 gate.
 
 Tracked blob <=200 KiB. No raw Parquet, CSV, NumPy arrays, packet captures, logs or health data in Git. 50 MiB pack is warning. Results only in reviewed result-freeze changes.
 
 ## 11. Scientific evidence and claims
 
-Every paper number traces to run ID, code SHA, clean config, preregistered protocol, dataset refs, seeds, lockfile/tool versions, runner environment, metrics/confidence intervals, status and output hashes. Large outputs belong in controlled archive; Git contains protocols, small manifests, claims and index. Failed runs remain indexed; claims without valid manifest hashes are rejected.
+Every paper number traces to run ID, code SHA, clean config, preregistered protocol, dataset refs, seeds, lockfile/tool versions, runner environment, metrics/confidence intervals, status and output hashes. Allow-listed sanitized derived outputs may be published as GitHub Release assets with source SHA, manifest, classification and checksums; Release assets are not immutable backups. Git contains protocols, small manifests, claims and index. Failed runs remain indexed; claims without valid manifest hashes are rejected.
 
 Preregister hypotheses, metrics, thresholds, split, exclusions, statistics and sample-size rationale; signed protocol tag and timestamp hash. T4 repeats each experiment twice and reports instability. Use at least 30 seeds for randomized components where applicable and bootstrap confidence intervals. HR metrics: MAE/RMSE/correlation/Bland–Altman; SpO2: ARMS against reference; events: sensitivity/specificity/PR-AUC/false alerts per hour/detection delay. Subject-wise splits. Verify applicable ISO/FDA guidance before citation. Simulation and real hardware results remain separate.
 
-Human data requires ethics, consent/data rights, privacy/legal review. Paper freeze requires claims review, reproducibility instructions, citation metadata and archive DOI (Zenodo/OSF to be selected).
+Human data requires ethics, consent/data rights, privacy/legal review. Paper freeze requires claims review, reproducibility instructions, citation metadata and archive DOI after an appropriate publication archive is selected and approved.
 
 ## 12. Milestones
 
-M0 foundation; M1 core/simulator; M2 protocol/firmware; M3 gateway/dashboard; M4 hardware-ready; M5 scientific evidence. Full scope and exit evidence are in [ENGINEERING.md §16](ENGINEERING.md#16-milestones-and-phase-boundaries) and [ACCEPTANCE.md](ACCEPTANCE.md). Milestones close only with acceptance, CI evidence, ADRs, STATUS and independent review. Physical/ethics blockers cannot be waived by simulation.
+M0 foundation; M1 core/simulator; M2 protocol/firmware; M3 gateway/dashboard; M4 hardware-ready; M5 scientific evidence. Full scope and exit evidence are in [ENGINEERING.md §16](ENGINEERING.md#16-milestones-and-phase-boundaries) and [ACCEPTANCE.md](ACCEPTANCE.md). Milestones close only with acceptance, exact-head CI evidence, ADRs, and STATUS; independent review is required when safety-sensitive code is changed, not as a pre-product M0 gate. Physical/ethics blockers cannot be waived by simulation.
 
 ## 13. Human decisions
 
-MCU; sensors/placement/datasheets; FR/NFR and alert thresholds; licence; machine-account policy; claim scope; authenticity/confidentiality; dataset/journal policy; retention/ethics; evidence archive; second private repo availability. Until decided, mark pending and do not guess. See [HUMAN-GATES.md](HUMAN-GATES.md).
+MCU; sensors/placement/datasheets; FR/NFR and alert thresholds; licence; machine-account policy; claim scope; authenticity/confidentiality; dataset/journal policy; retention/ethics; approved evidence publication destination and allow-list. Until decided, mark pending and do not guess. See [HUMAN-GATES.md](HUMAN-GATES.md).

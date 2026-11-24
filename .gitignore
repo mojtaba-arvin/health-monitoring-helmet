@@ -12,3 +12,8 @@ build/
 *.npy
 *.log
 .env
+
+# Local orchestration state and isolated worker worktrees
+.orchestrator/*.lock
+.orchestrator/worker-*.json
+.worktrees/

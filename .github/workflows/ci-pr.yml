@@ -2,41 +2,68 @@ name: ci-pr
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, ready_for_review, synchronize, reopened]
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - '!evidence/protocols/**'
+      - 'proto/**'
+      - 'contracts/**'
+      - 'crates/**'
+      - 'firmware/**'
 
-# One repository-wide T1 slot: different PRs must not fan out into parallel
-# billable runners. GitHub retains one pending run per group; a newer pending
-# run replaces the older pending run. The active run is never cancelled.
+# Workflow concurrency cancels stale revisions on the same PR branch. Job-level
+# concurrency groups serialize the two persistent GitHub slot labels globally.
 concurrency:
-  group: ci-pr-t1
-  cancel-in-progress: false
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   t1:
-    if: github.event.pull_request.draft == false && (vars.CI_MODE != 'frozen' || contains(github.event.pull_request.labels.*.name, 'ci-allow'))
+    if: github.event.pull_request.draft == false && ((vars.CI_MODE == 'normal' && (contains(github.event.pull_request.labels.*.name, 'ci-slot-1') || contains(github.event.pull_request.labels.*.name, 'ci-slot-2'))) || (vars.CI_MODE == 'lean' && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')) || (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow') && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')))
+    concurrency:
+      group: ci-t1-${{ contains(github.event.pull_request.labels.*.name, 'ci-slot-1') && '1' || '2' }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
-      - name: Checkout
+      - name: Checkout exact PR head
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
       - name: Install Rust
         run: |
           rustup toolchain install 1.83.0 --profile minimal --component rustfmt --component clippy
           rustup default 1.83.0
-      - name: Format
-        run: cargo fmt --all -- --check
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Rust tests
-        run: cargo test --workspace --locked
-      - name: Python smoke tests
-        run: python3 -m unittest discover -s tests -v
-      - name: Requirements and hazard traceability
-        run: python3 tools/trace.py
+      - name: Install just
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes just
+      - name: 'Supervisor T0: just check'
+        env:
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          actual_head="$(git rev-parse HEAD)"
+          test "$actual_head" = "$EXPECTED_HEAD_SHA"
+          just check
+      - name: Evidence manifest and claims gate
+        if: contains(github.event.pull_request.labels.*.name, 'evidence-required')
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed_files="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
+          if ! grep -Eq '^evidence/runs/.+/manifest\.json$' <<< "$changed_files"; then
+            echo "evidence-required PR must add evidence/runs/**/manifest.json"
+            exit 1
+          fi
+          python3 tools/evidence validate --require-manifest
+      - name: Manifest-generated result tables
+        run: python3 tools/results_from_manifests.py --check
       - name: Documentation integrity
         run: python3 tools/docs_check.py
-      - name: Size policy
-        run: python3 tools/size_guard.py

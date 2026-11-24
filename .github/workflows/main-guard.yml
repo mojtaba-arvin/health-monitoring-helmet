@@ -19,6 +19,7 @@ jobs:
           fetch-depth: 0
       - name: Detect main-branch policy violations
         env:
+          CI_MODE: ${{ vars.CI_MODE }}
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
           EVENT_CREATED: ${{ github.event.created }}

@@ -1,0 +1,20 @@
+name: ci-docs
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['docs/**', '**/*.md', 'evidence/protocols/**']
+permissions:
+  contents: read
+jobs:
+  docs:
+    if: github.event.pull_request.draft == false && (vars.CI_MODE == 'normal' || vars.CI_MODE == 'lean' || (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow')))
+    env:
+      CI_MODE: ${{ vars.CI_MODE }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Documentation integrity
+        run: python3 tools/docs_check.py
+      - name: Requirements and hazard traceability
+        run: python3 tools/trace.py

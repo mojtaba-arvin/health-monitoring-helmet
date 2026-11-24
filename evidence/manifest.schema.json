@@ -1,21 +1,26 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/helmet/evidence-manifest.schema.json",
-  "title": "Helmet sanitized evidence manifest",
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "schema_version",
-    "run",
-    "artifacts"
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Helmet Evidence Manifest",
+  "description": "Version 1 records sanitized CI evidence; version 2 records reproducible scientific experiment provenance.",
+  "oneOf": [
+    {
+      "$ref": "#/definitions/v1"
+    },
+    {
+      "$ref": "#/definitions/v2"
+    }
   ],
-  "properties": {
-    "schema_version": {
-      "const": 1
+  "definitions": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
     },
     "run": {
       "type": "object",
-      "additionalProperties": false,
       "required": [
         "repository",
         "workflow",
@@ -38,8 +43,7 @@
           "minimum": 1
         },
         "commit_sha": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{40}$"
+          "$ref": "#/definitions/commit"
         },
         "started_at": {
           "type": "string",
@@ -58,41 +62,408 @@
             "incomplete"
           ]
         }
-      }
+      },
+      "additionalProperties": false
     },
-    "artifacts": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "path",
-          "classification",
-          "sha256",
-          "bytes"
-        ],
-        "properties": {
-          "path": {
-            "type": "string",
-            "minLength": 1
+    "artifact": {
+      "type": "object",
+      "required": [
+        "path",
+        "classification",
+        "sha256",
+        "bytes"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(evidence/runs/|docs/results/)"
+        },
+        "classification": {
+          "enum": [
+            "sanitized-metadata",
+            "derived-summary",
+            "test-report"
+          ]
+        },
+        "sha256": {
+          "$ref": "#/definitions/sha256"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "lockfile": {
+      "type": "object",
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/definitions/sha256"
+        }
+      },
+      "additionalProperties": false
+    },
+    "tool": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "dataset": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "sha256",
+        "license",
+        "redistribution_allowed"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/definitions/sha256"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "redistribution_allowed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "runner": {
+      "type": "object",
+      "required": [
+        "image",
+        "os",
+        "architecture",
+        "cpu",
+        "memory_mb"
+      ],
+      "properties": {
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "@sha256:[0-9a-f]{64}$"
+        },
+        "os": {
+          "type": "string",
+          "minLength": 1
+        },
+        "architecture": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cpu": {
+          "type": "string",
+          "minLength": 1
+        },
+        "memory_mb": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "metric": {
+      "type": "object",
+      "required": [
+        "name",
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "confidence_interval": {
+          "type": "object",
+          "required": [
+            "lower",
+            "upper"
+          ],
+          "properties": {
+            "lower": {
+              "type": "number"
+            },
+            "upper": {
+              "type": "number"
+            }
           },
-          "classification": {
-            "enum": [
-              "sanitized-metadata",
-              "derived-summary",
-              "test-report"
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "experiment": {
+      "type": "object",
+      "required": [
+        "id",
+        "protocol_id",
+        "protocol_tag",
+        "protocol_path",
+        "protocol_sha256",
+        "protocol_timestamp_path",
+        "protocol_timestamp_sha256",
+        "config_path",
+        "config_sha256",
+        "seeds",
+        "lockfiles",
+        "tools",
+        "dataset",
+        "runner",
+        "duration_seconds",
+        "metrics",
+        "validation_level"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+        },
+        "protocol_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+        },
+        "protocol_tag": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^protocol/[a-z0-9][a-z0-9-]{1,63}-v1$"
+        },
+        "protocol_timestamp_sha256": {
+          "$ref": "#/definitions/sha256"
+        },
+        "config_sha256": {
+          "$ref": "#/definitions/sha256"
+        },
+        "seeds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "lockfiles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/lockfile"
+          }
+        },
+        "tools": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/tool"
+          }
+        },
+        "dataset": {
+          "$ref": "#/definitions/dataset"
+        },
+        "runner": {
+          "$ref": "#/definitions/runner"
+        },
+        "duration_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "metrics": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/metric"
+          }
+        },
+        "validation_level": {
+          "enum": [
+            "simulation",
+            "implementation",
+            "physiological"
+          ]
+        },
+        "human_approval_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ethics_approval_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reference_instrument": {
+          "type": "string",
+          "minLength": 1
+        },
+        "protocol_path": {
+          "type": "string",
+          "pattern": "^evidence/protocols/.+\\.md$"
+        },
+        "protocol_sha256": {
+          "$ref": "#/definitions/sha256"
+        },
+        "protocol_timestamp_path": {
+          "type": "string",
+          "pattern": "^evidence/protocols/.+\\.ots$"
+        },
+        "config_path": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "validation_level": {
+                "const": "physiological"
+              }
+            },
+            "required": [
+              "validation_level"
             ]
           },
-          "sha256": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
+          "then": {
+            "required": [
+              "human_approval_id",
+              "ethics_approval_id",
+              "reference_instrument"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "validation_level": {
+                "enum": [
+                  "simulation",
+                  "implementation"
+                ]
+              }
+            },
+            "required": [
+              "validation_level"
+            ]
           },
-          "bytes": {
-            "type": "integer",
-            "minimum": 0
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "human_approval_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "ethics_approval_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "reference_instrument"
+                  ]
+                }
+              ]
+            }
           }
         }
-      }
+      ],
+      "additionalProperties": false
+    },
+    "v1": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "run",
+        "artifacts"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "run": {
+          "$ref": "#/definitions/run"
+        },
+        "artifacts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/artifact"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "v2": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "run",
+        "experiment",
+        "artifacts"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "run": {
+          "$ref": "#/definitions/run"
+        },
+        "experiment": {
+          "$ref": "#/definitions/experiment"
+        },
+        "artifacts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/artifact"
+          }
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

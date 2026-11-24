@@ -1,4 +1,7 @@
+import hashlib
+import tempfile
 import unittest
+from pathlib import Path
 
 from tools.evidence_manifest import ManifestError, validate_manifest
 
@@ -25,13 +28,185 @@ def manifest(**overrides):
     return data
 
 
+
+def experiment_metadata(**overrides):
+    data = {
+        "id": "baseline-hr",
+        "protocol_id": "baseline-hr",
+        "protocol_tag": "protocol/baseline-hr-v1",
+        "protocol_path": "evidence/protocols/baseline-hr.md",
+        "protocol_sha256": "b" * 64,
+        "protocol_timestamp_path": "evidence/protocols/baseline-hr.ots",
+        "protocol_timestamp_sha256": "c" * 64,
+        "config_path": "eval/experiments/baseline-hr.json",
+        "config_sha256": "d" * 64,
+        "seeds": [42, "seed-b"],
+        "lockfiles": [{"path": "Cargo.lock", "sha256": "e" * 64}],
+        "tools": [{"name": "rustc", "version": "1.83.0"}],
+        "dataset": {
+            "name": "synthetic",
+            "version": "generated-v1",
+            "sha256": "f" * 64,
+            "license": "CC0-1.0",
+            "redistribution_allowed": True,
+        },
+        "runner": {
+            "image": "ghcr.io/example/helmet-runner@sha256:" + "a" * 64,
+            "os": "linux",
+            "architecture": "x86_64",
+            "cpu": "4-core",
+            "memory_mb": 8192,
+        },
+        "duration_seconds": 12.5,
+        "metrics": [{
+            "name": "f1",
+            "value": 0.91,
+            "unit": "ratio",
+            "confidence_interval": {"lower": 0.88, "upper": 0.94},
+        }],
+        "validation_level": "simulation",
+    }
+    data.update(overrides)
+    return data
+
+
+def manifest_v2():
+    data = manifest()
+    data["schema_version"] = 2
+    data["run"]["conclusion"] = "success"
+    data["experiment"] = experiment_metadata()
+    return data
+
 class EvidenceManifestTests(unittest.TestCase):
+
+
+    def test_v2_verifies_protocol_timestamp_config_and_lockfile_hashes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            files = {
+                "evidence/protocols/baseline-hr.md": b"protocol",
+                "evidence/protocols/baseline-hr.ots": b"timestamp-proof",
+                "eval/experiments/baseline-hr.json": b"config",
+                "Cargo.lock": b"lockfile",
+                "evidence/runs/42/summary.json": b"sanitized summary",
+            }
+            for relative, payload in files.items():
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(payload)
+            data = manifest_v2()
+            experiment = data["experiment"]
+            experiment["protocol_sha256"] = hashlib.sha256(files["evidence/protocols/baseline-hr.md"]).hexdigest()
+            experiment["protocol_timestamp_sha256"] = hashlib.sha256(files["evidence/protocols/baseline-hr.ots"]).hexdigest()
+            experiment["config_sha256"] = hashlib.sha256(files["eval/experiments/baseline-hr.json"]).hexdigest()
+            experiment["lockfiles"][0]["sha256"] = hashlib.sha256(files["Cargo.lock"]).hexdigest()
+            data["artifacts"][0]["sha256"] = hashlib.sha256(files["evidence/runs/42/summary.json"]).hexdigest()
+            data["artifacts"][0]["bytes"] = len(files["evidence/runs/42/summary.json"])
+            validate_manifest(data, root=root)
+            experiment["config_sha256"] = "0" * 64
+            with self.assertRaisesRegex(ManifestError, "config.sha256"):
+                validate_manifest(data, root=root)
+
+    def test_v2_requires_full_experiment_provenance(self):
+        validate_manifest(manifest_v2())
+        data = manifest_v2()
+        data["experiment"]["lockfiles"] = []
+        with self.assertRaisesRegex(ManifestError, "lockfiles"):
+            validate_manifest(data)
+
+    def test_v2_protocol_tag_must_match_protocol_id(self):
+        data = manifest_v2()
+        data["experiment"]["protocol_tag"] = "protocol/other-v1"
+        with self.assertRaisesRegex(ManifestError, "does not match"):
+            validate_manifest(data)
+
+    def test_v2_physiological_level_requires_human_and_ethics_approval(self):
+        data = manifest_v2()
+        data["experiment"]["validation_level"] = "physiological"
+        with self.assertRaisesRegex(ManifestError, "human_approval_id"):
+            validate_manifest(data)
+
+    def test_v2_confidence_interval_must_be_ordered(self):
+        data = manifest_v2()
+        data["experiment"]["metrics"][0]["confidence_interval"] = {"lower": 0.95, "upper": 0.90}
+        with self.assertRaisesRegex(ManifestError, "lower exceeds upper"):
+            validate_manifest(data)
+
+    def test_v2_rejects_non_finite_metric(self):
+        data = manifest_v2()
+        data["experiment"]["metrics"][0]["value"] = float("nan")
+        with self.assertRaisesRegex(ManifestError, "finite number"):
+            validate_manifest(data)
+
+    def test_unknown_schema_version_is_rejected(self):
+        data = manifest_v2()
+        data["schema_version"] = 3
+        with self.assertRaisesRegex(ManifestError, "schema_version"):
+            validate_manifest(data)
+
     def test_accepts_failure_as_retained_evidence(self):
         validate_manifest(manifest())
 
-    def test_accepts_empty_artifact_list(self):
+    def test_rejects_empty_artifact_list(self):
         data = manifest(artifacts=[])
-        validate_manifest(data)
+        with self.assertRaisesRegex(ManifestError, "at least one"):
+            validate_manifest(data)
+
+
+    def test_rejects_windows_path_traversal(self):
+        data = manifest()
+        data["artifacts"][0]["path"] = r"evidence\\runs\\42\\summary.json"
+        with self.assertRaisesRegex(ManifestError, "canonical"):
+            validate_manifest(data)
+
+    def test_rejects_noncanonical_path(self):
+        data = manifest()
+        data["artifacts"][0]["path"] = "evidence/runs/42//summary.json"
+        with self.assertRaisesRegex(ManifestError, "canonical"):
+            validate_manifest(data)
+
+    def test_rejects_hidden_raw_extension(self):
+        data = manifest()
+        data["artifacts"][0]["path"] = "evidence/runs/42/export.csv.json"
+        with self.assertRaisesRegex(ManifestError, "prohibited"):
+            validate_manifest(data)
+
+    def test_rejects_path_outside_allowlist(self):
+        data = manifest()
+        data["artifacts"][0]["path"] = "evidence/private/secret.json"
+        with self.assertRaisesRegex(ManifestError, "allowed evidence"):
+            validate_manifest(data)
+
+    def test_rejects_boolean_run_id_and_bytes(self):
+        data = manifest()
+        data["run"]["run_id"] = True
+        with self.assertRaisesRegex(ManifestError, "run_id"):
+            validate_manifest(data)
+        data = manifest()
+        data["artifacts"][0]["bytes"] = True
+        with self.assertRaisesRegex(ManifestError, "bytes"):
+            validate_manifest(data)
+
+    def test_rejects_unknown_fields(self):
+        data = manifest()
+        data["unexpected"] = "value"
+        with self.assertRaisesRegex(ManifestError, "unknown"):
+            validate_manifest(data)
+
+    def test_verifies_output_size_and_hash_when_root_is_supplied(self):
+        payload = b"sanitized summary\\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "evidence/runs/42/summary.json"
+            output.parent.mkdir(parents=True)
+            output.write_bytes(payload)
+            data = manifest()
+            data["artifacts"][0]["bytes"] = len(payload)
+            data["artifacts"][0]["sha256"] = hashlib.sha256(payload).hexdigest()
+            validate_manifest(data, root=root)
+            data["artifacts"][0]["sha256"] = "c" * 64
+            with self.assertRaisesRegex(ManifestError, "does not match"):
+                validate_manifest(data, root=root)
 
     def test_rejects_short_commit_sha(self):
         data = manifest()
@@ -41,7 +216,7 @@ class EvidenceManifestTests(unittest.TestCase):
 
     def test_rejects_raw_dataset_extension(self):
         data = manifest()
-        data["artifacts"][0]["path"] = "evidence/raw/session.csv"
+        data["artifacts"][0]["path"] = "evidence/runs/42/session.csv"
         with self.assertRaisesRegex(ManifestError, "prohibited"):
             validate_manifest(data)
 
@@ -66,6 +241,18 @@ class EvidenceManifestTests(unittest.TestCase):
     def test_rejects_unknown_conclusion(self):
         data = manifest()
         data["run"]["conclusion"] = "passed-ish"
+        with self.assertRaisesRegex(ManifestError, "conclusion"):
+            validate_manifest(data)
+
+    def test_rejects_non_string_classification(self):
+        data = manifest()
+        data["artifacts"][0]["classification"] = []
+        with self.assertRaisesRegex(ManifestError, "classification"):
+            validate_manifest(data)
+
+    def test_rejects_non_string_conclusion(self):
+        data = manifest()
+        data["run"]["conclusion"] = []
         with self.assertRaisesRegex(ManifestError, "conclusion"):
             validate_manifest(data)
 

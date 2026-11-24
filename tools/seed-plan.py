@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""Idempotently seed milestone epics, task issues, sub-issues, and dependencies."""
+from __future__ import annotations
+import argparse, json, re, subprocess, sys
+from pathlib import Path
+from typing import Any
+
+from tools.task_graph import validate_plan
+
+ROOT = Path(__file__).resolve().parents[1]
+MARKER = re.compile(r"<!-- helmet-plan:(epic|task):([A-Z0-9-]+) -->")
+LABELS = {"epic": ("5319e7", "Milestone epic"), "task": ("1d76db", "Engineering task"),
+          "research": ("fbca04", "Research with cited sources"),
+          "human-gate": ("b60205", "Requires owner approval"),
+          "blocked-human": ("b60205", "Blocked pending owner decision"),
+          "evidence-required": ("0e8a16", "Experiment PR requires validated evidence manifest")}
+
+class SeedError(RuntimeError):
+    pass
+
+def gh(args: list[str]) -> str:
+    result = subprocess.run(["gh", *args], text=True, capture_output=True, check=False)
+    if result.returncode:
+        raise SeedError(result.stderr.strip() or result.stdout.strip() or "gh command failed")
+    return result.stdout.strip()
+
+def gh_json(args: list[str]) -> Any:
+    try:
+        return json.loads(gh(args))
+    except json.JSONDecodeError as exc:
+        raise SeedError(f"invalid JSON from gh: {exc}") from exc
+
+def ensure_label(repo: str, name: str) -> None:
+    color, description = LABELS.get(name, ("c5def5" if name.startswith("tier:") else "1d76db", name))
+    gh(["label", "create", name, "--repo", repo, "--color", color,
+        "--description", description, "--force"])
+
+def ensure_milestones(repo: str, ids: list[str], dry_run: bool) -> dict[str, int]:
+    existing = gh_json(["api", "--paginate", f"repos/{repo}/milestones?state=all&per_page=100"])
+    by_title = {item["title"]: item["number"] for item in existing}
+    for name in ids:
+        if name not in by_title:
+            if dry_run:
+                print(f"DRY RUN: create milestone {name}")
+                continue
+            item = gh_json(["api", "--method", "POST", f"repos/{repo}/milestones",
+                            "-f", f"title={name}", "-f", "state=open",
+                            "-f", f"description=Engineering milestone {name}"])
+            by_title[name] = item["number"]
+    return by_title
+
+def body_for(item: dict[str, Any], kind: str) -> str:
+    lines = [f"<!-- helmet-plan:{kind}:{item['id']} -->", "## Goal", "",
+             item.get("description", item.get("title", ""))]
+    if kind == "task":
+        if item.get("completed_by_pr"):
+            lines += ["", f"Completion evidence: PR #{item['completed_by_pr']} must be merged before this seeded task can be closed."]
+        if item.get("close_after_seed"):
+            lines += ["", "Completion evidence: this task closes only after the idempotent seeder has created all planned Issues and dependency edges."]
+        lines += ["", "## Acceptance criteria"]
+        lines += [f"- [ ] {name}" for name in item["acceptance"]]
+        lines += ["", "## Paths owned"]
+        lines += [f"- {path}" for path in item["paths"]] or ["- No repository paths; external approval or milestone gate."]
+        lines += ["", f"Milestone: {item['milestone']}",
+                  f"Area: {item['area']} | Tier: {item['tier']} | Parallel group: {item['parallel_group']}",
+                  f"Evidence manifest required: {str(item['evidence_required']).lower()}",
+                  f"Human gate: {str(item['human_gate']).lower()} | Research: {str(item['research']).lower()}",
+                  f"Dependencies: {', '.join(item['depends_on']) if item['depends_on'] else 'None'}"]
+        if item["research"]:
+            lines += ["", "## Research contract",
+                      "- Use official sources only; include exact revision/version, URL, and access date.",
+                      "- Mark unverifiable facts UNVERIFIED; do not create implementation dependencies on them.",
+                      "- Deliver an ADR or registry entry before dependent implementation is admitted."]
+        if item["human_gate"]:
+            lines += ["", "HUMAN GATE: Do not merge or mark complete until explicit owner approval and evidence are recorded."]
+    return "\n".join(lines) + "\n"
+
+def preserve_epic_body(current_body: str, marker: str) -> str:
+    """Add the managed epic marker without replacing the legacy closeout ledger."""
+    if marker in current_body:
+        return current_body
+    return current_body.rstrip() + "\n\n" + marker + "\n"
+
+
+def verified_pr_merge_sha(repo: str, pr_number: int) -> str:
+    """Return the merge SHA only when the referenced PR is actually merged."""
+    result = gh_json(["pr", "view", str(pr_number), "--repo", repo, "--json", "state,mergeCommit"])
+    merge_sha = (result.get("mergeCommit") or {}).get("oid")
+    if result.get("state") != "MERGED" or not isinstance(merge_sha, str) or not merge_sha:
+        raise SeedError(f"completion PR #{pr_number} is not merged; refusing to close seeded task")
+    return merge_sha
+
+
+def validate_completion_prs(repo: str, tasks: list[dict[str, Any]]) -> dict[int, str]:
+    """Validate every pre-completed task reference before mutating GitHub."""
+    verified = {}
+    for task in tasks:
+        number = task.get("completed_by_pr")
+        if number is not None:
+            if type(number) is not int or number < 1:
+                raise SeedError(f"{task['id']}: completed_by_pr must be a positive PR number")
+            verified[number] = verified_pr_merge_sha(repo, number)
+    return verified
+
+
+def close_completed_tasks(repo: str, tasks: list[dict[str, Any]],
+                          task_numbers: dict[str, int], verified_prs: dict[int, str],
+                          dry_run: bool) -> list[str]:
+    """Close only tasks whose declared PR is merged or whose seeding action completed."""
+    closed: set[str] = set()
+    closed_now: list[str] = []
+    progress = True
+    while progress:
+        progress = False
+        for task in tasks:
+            task_id = task["id"]
+            if task_id in closed or not (task.get("close_after_seed") or task.get("completed_by_pr")):
+                continue
+            if any(dependency not in closed and
+                   gh_json(["issue", "view", str(task_numbers[dependency]), "--repo", repo, "--json", "state"]).get("state") != "CLOSED"
+                   for dependency in task["depends_on"]):
+                continue
+            pr_number = task.get("completed_by_pr")
+            if pr_number is not None and pr_number not in verified_prs:
+                raise SeedError(f"{task_id}: completion PR was not verified")
+            issue_number = task_numbers[task_id]
+            state = gh_json(["issue", "view", str(issue_number), "--repo", repo, "--json", "state"]).get("state")
+            if state == "OPEN":
+                if dry_run:
+                    print(f"DRY RUN: close completed task {task_id} (Issue #{issue_number})")
+                else:
+                    gh(["issue", "close", str(issue_number), "--repo", repo, "--reason", "completed"])
+                    closed_now.append(task_id)
+            elif state != "CLOSED":
+                raise SeedError(f"{task_id}: unexpected GitHub issue state {state!r}")
+            closed.add(task_id)
+            progress = True
+    return closed_now
+
+
+def missing_dependencies(existing: set[int], expected: list[int]) -> list[int]:
+    """Return only dependency edges that are not already present."""
+    return [number for number in expected if number not in existing]
+
+
+def stale_dependencies(existing: set[int], expected: list[int]) -> list[int]:
+    """Return obsolete dependency edges so re-seeding reconciles the graph."""
+    return sorted(existing - set(expected))
+
+
+def reconcile_labels(existing: set[str], desired: list[str]) -> tuple[list[str], list[str]]:
+    """Reconcile plan-owned labels while preserving unrelated operational labels."""
+    managed = {"epic", "task", "research", "human-gate", "blocked-human", "evidence-required"}
+    def is_managed(label: str) -> bool:
+        return label in managed or label.startswith(("area:", "tier:", "parallel-group:", "milestone:"))
+    current_managed = {label for label in existing if is_managed(label)}
+    desired_set = set(desired)
+    return sorted(desired_set - existing), sorted(current_managed - desired_set)
+
+
+def marker_index(repo: str) -> dict[tuple[str, str], int]:
+    issues = gh_json(["issue", "list", "--repo", repo, "--state", "all", "--limit", "500",
+                      "--json", "number,title,body,state"])
+    result: dict[tuple[str, str], int] = {}
+    for issue in issues:
+        match = MARKER.search(issue.get("body") or "")
+        if match:
+            key = (match.group(1), match.group(2))
+            if key in result:
+                raise SeedError(f"duplicate issue marker {key}")
+            result[key] = issue["number"]
+    return result
+
+def labels_for(item: dict[str, Any], kind: str) -> list[str]:
+    if kind == "epic":
+        return ["epic", f"milestone:{item['id']}"]
+    labels = ["task", f"area:{item['area']}", f"tier:{item['tier']}", f"parallel-group:{item['parallel_group']}"]
+    if item["research"]:
+        labels.append("research")
+    if item["human_gate"]:
+        labels += ["human-gate", "blocked-human"]
+    if item["evidence_required"]:
+        labels.append("evidence-required")
+    return labels
+
+
+def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
+                 indexed: dict[tuple[str, str], int], dry_run: bool) -> int | None:
+    key = (kind, item["id"])
+    marked_number = indexed.get(key)
+    configured_number = item.get("existing_issue")
+    if configured_number and marked_number and configured_number != marked_number:
+        raise SeedError(f"{key} marker already belongs to Issue #{marked_number}, not configured Issue #{configured_number}")
+    number = marked_number or configured_number
+    title = f"[{item['id']}] {item['title']}"
+    labels = labels_for(item, kind)
+    if dry_run:
+        print(f"DRY RUN: {'update' if number else 'create'} {kind} {item['id']}")
+        return number
+    for label in labels:
+        ensure_label(repo, label)
+    body = body_for(item, kind)
+    if number:
+        current = gh_json(["issue", "view", str(number), "--repo", repo, "--json", "body,labels"])
+        current_body = current.get("body") or ""
+        if kind == "epic" and item.get("existing_issue"):
+            marker = f"<!-- helmet-plan:epic:{item['id']} -->"
+            current_body = preserve_epic_body(current_body, marker)
+        else:
+            current_body = body
+        current_labels = {label.get("name") for label in current.get("labels", [])
+                          if isinstance(label, dict) and isinstance(label.get("name"), str)}
+        add_labels, remove_labels = reconcile_labels(current_labels, labels)
+        command = ["issue", "edit", str(number), "--repo", repo, "--body", current_body,
+                   "--milestone", milestone]
+        if not (kind == "epic" and item.get("existing_issue")):
+            command += ["--title", title]
+        if add_labels:
+            command += ["--add-label", ",".join(add_labels)]
+        if remove_labels:
+            command += ["--remove-label", ",".join(remove_labels)]
+        gh(command)
+    else:
+        url = gh(["issue", "create", "--repo", repo, "--title", title, "--body", body,
+                  "--milestone", milestone, "--label", ",".join(labels)])
+        number = int(url.rstrip("/").split("/")[-1])
+        indexed[key] = number
+    return number
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", default="mojtaba-arvin/health-monitoring-helmet")
+    parser.add_argument("--plan", type=Path, default=ROOT / "docs/plan/plan.yaml")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    try:
+        plan = json.loads(args.plan.read_text(encoding="utf-8"))
+        validate_plan(plan)
+        gh(["auth", "status"])
+        version = gh(["--version"])
+        match = re.search(r"gh version (\d+)\.(\d+)", version)
+        if not match or tuple(map(int, match.groups())) < (2, 94):
+            raise SeedError("GitHub CLI >= 2.94 is required")
+        help_text = gh(["issue", "edit", "--help"])
+        for flag in ("--parent", "--add-blocked-by", "--add-blocking"):
+            if flag not in help_text:
+                raise SeedError(f"gh issue edit does not support required flag {flag}")
+        verified_prs = {} if args.dry_run else validate_completion_prs(args.repo, plan["tasks"])
+        indexed = marker_index(args.repo)
+        milestone_numbers = ensure_milestones(args.repo, [e["id"] for e in plan["epics"]], args.dry_run)
+        for epic in plan["epics"]:
+            number = upsert_issue(args.repo, epic, "epic", epic["id"], indexed, args.dry_run)
+            if number is not None:
+                epic["issue"] = number
+        for task in plan["tasks"]:
+            number = upsert_issue(args.repo, task, "task", task["milestone"], indexed, args.dry_run)
+            if number is not None:
+                task["issue"] = number
+        if not args.dry_run:
+            epic_ids = {e["id"]: e["issue"] for e in plan["epics"]}
+            task_ids = {t["id"]: t["issue"] for t in plan["tasks"]}
+            for task in plan["tasks"]:
+                number = str(task_ids[task["id"]])
+                gh(["issue", "edit", number, "--repo", args.repo, "--parent", str(epic_ids[task["milestone"]])])
+                existing_edges = gh_json(["issue", "view", number, "--repo", args.repo, "--json", "blockedBy"])
+                existing_numbers = {edge["number"] for edge in existing_edges.get("blockedBy", [])}
+                expected_numbers = [task_ids[dependency] for dependency in task["depends_on"]]
+                for dependency_number in stale_dependencies(existing_numbers, expected_numbers):
+                    gh(["issue", "edit", number, "--repo", args.repo,
+                        "--remove-blocked-by", str(dependency_number)])
+                for dependency_number in missing_dependencies(existing_numbers, expected_numbers):
+                    gh(["issue", "edit", number, "--repo", args.repo,
+                        "--add-blocked-by", str(dependency_number)])
+            closed_tasks = close_completed_tasks(args.repo, plan["tasks"], task_ids, verified_prs, args.dry_run)
+            args.plan.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
+        else:
+            closed_tasks = []
+        print(f"plan seed {'previewed' if args.dry_run else 'completed'}: {len(plan['epics'])} epics, {len(plan['tasks'])} tasks; auto-closed {len(closed_tasks)} verified tasks")
+        return 0
+    except (OSError, json.JSONDecodeError, SeedError, KeyError, TypeError, ValueError) as exc:
+        print(f"seed-plan: {exc}", file=sys.stderr)
+        return 1
+
+if __name__ == "__main__":
+    raise SystemExit(main())
