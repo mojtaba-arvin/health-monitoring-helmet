@@ -22,7 +22,7 @@ Read this document together with:
 
 **Authority order:** owner-approved decision recorded in an ADR or signed approval record; this canonical specification; the engineering contract; agent operating rules; milestone acceptance; implementation details. A lower-level artifact MUST NOT silently change a higher-level requirement. A conflict between approved sources is a blocker until reconciled by the owner. ADRs may record approved deviations; they do not silently erase the baseline.
 
-On 2026-11-24, the owner explicitly authorized M0–M5 planning and implementation and delegated merge authority for non-human-gated tasks to the orchestrator. This authorization is recorded in Issue #4 and ADR 0014. It activates the roadmap but does not approve any decision listed in §17 or waive milestone entry/exit gates, independent safety review, ethics, privacy, hardware, or scientific approval.
+On 2026-11-24, the owner explicitly authorized M0–M5 planning and implementation and delegated merge authority for non-human-gated tasks to the orchestrator. This authorization is recorded in Issue #4 and ADR 0014. It activates the roadmap but does not approve any decision listed in §17 or waive milestone entry/exit gates, independent safety review, ethics, privacy, hardware, or scientific approval. ADR 0014 records the one-time bootstrap consolidation required to install the plan/seeder/merge controls; subsequent implementation PRs MUST be task-scoped.
 
 Changes to this specification require a reviewable PR, a linked Issue, a coverage-matrix update, documentation validation, and human review for safety, sensor, protocol, privacy, security, scientific, or external-claim changes. Preserve requirement IDs and decision history. Never rewrite uncertainty into certainty.
 
