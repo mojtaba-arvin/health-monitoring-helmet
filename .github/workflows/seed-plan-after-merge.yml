@@ -5,7 +5,7 @@ on:
   workflow_run:
     workflows: ["ci-pr", "ci-docs"]
     types: [completed]
-    branches: [fix/seed-plan-pythonpath]
+    branches: [fix/seed-blockedby-connection]
 
 permissions:
   actions: read
@@ -21,8 +21,8 @@ jobs:
   seed:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_branch == 'fix/seed-plan-pythonpath' &&
-      github.event.workflow_run.head_sha == 'c7782c2dfcc7393efda682b95bf4ba7b27c7f8d1'
+      github.event.workflow_run.head_branch == 'fix/seed-blockedby-connection' &&
+      github.event.workflow_run.head_sha == 'c04a9ccb3a1e873ec8816f5a457fc7f5647fb69c'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
