@@ -50,7 +50,7 @@ RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_p
   jq -c --arg head "$HEAD" --arg pr "$PR" '[.[] | .workflow_runs[]? |
     select(.head_sha == $head and .event == "pull_request" and
       any(.pull_requests[]?; .number == ($pr | tonumber))) |
-    {name, status, conclusion}]')"
+    {id, name, status, conclusion, head_sha, event, pull_requests, created_at}]')"
 require_workflow() {
   local NAME="$1"
   local JOB="$2"
