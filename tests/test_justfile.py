@@ -9,6 +9,10 @@ class JustfileTests(unittest.TestCase):
     def setUp(self):
         self.text = JUSTFILE.read_text(encoding="utf-8")
 
+    def test_just_gate_runs_milestone_gate(self):
+        self.assertIn('gate task:', self.text)
+        self.assertIn('python3 tools/gates.py --task "{{task}}"', self.text)
+
     def test_just_plan_runs_idempotent_seeder(self):
         self.assertIn("plan:\n    python3 tools/seed-plan.py", self.text)
         self.assertIn("def upsert_issue", (ROOT / "tools" / "seed-plan.py").read_text(encoding="utf-8"))
