@@ -9,7 +9,7 @@ A checked box means the evidence exists and has been reviewed; a planned command
 - [ ] No ambiguity remains about authority order, normative language, unresolved human decisions, confidentiality, or change control.
 - [ ] All 12 components have purpose, boundary, repository path, dependencies, and hardware status documented.
 - [ ] Requirements, hazards, sensor contracts, protocol, recording, alert FSM, privacy/security, test strategy, CI tiers, Git policy, scientific evidence, roadmap, and agent workflow are represented.
-- [ ] Every unknown/proposed parameter is explicitly pending; no inferred hardware, sensor, threshold, protocol, budget, regulatory or scientific decision is presented as approved.
+- [ ] Every unknown/proposed parameter is explicitly pending; no inferred hardware, sensor, threshold, protocol, regulatory or scientific decision is presented as approved.
 - [ ] README, AGENTS.md, STATUS.md, AGENT-READINESS.md, ENGINEERING-CONTRACT.md, ACCEPTANCE.md, HUMAN-GATES.md and COVERAGE-MATRIX.md agree on the canonical source and phase boundary.
 - [x] Owner authorization for M0–M5 planning/implementation is recorded in Issue #4 and ADR 0014; milestone entry/exit gates and all human gates remain mandatory.
 - [ ] Documentation integrity validation checks canonical file presence, component placeholder documents, mandatory sections, and local links.
@@ -25,13 +25,13 @@ A checked box means the evidence exists and has been reviewed; a planned command
 - [x] Python dependency lockfile policy is documented in ADR 0003: no Python dependencies exist yet; any future dependency requires a generated lockfile, pinned uv version, and locked CI validation.
 - [ ] CI runs on Ubuntu 24.04 with least-privilege permissions and pinned third-party actions.
 - [x] Required T1 checks are implemented, tested, and run on the exact PR head; docs-only changes have an explicit documentation validation path (verified by PR #20 T1 run #49 on exact head `781b651fd735e8ef18ae4b3e72dba29cda767576`).
-- [x] The previous one-active T1 policy was CI-verified in PR #18 (run #47, exact head `acdf6dccfb82a6a534113c56b88f10b9717c9ac5`). [ ] The owner-authorized two-slot replacement (normal=2, lean=1, frozen=0 unless ci-allow) is in PR #31 Draft and is not yet T0/T1 verified.
+- [x] The owner-authorized two-slot T1 admission policy (normal=2, lean=1, frozen=0 unless ci-allow) is implemented in PR #31 and exact-head CI passed on `b7f06e7e17798ea6b0e879b7ac3285e87b10a940` (`ci-pr` #301 and `ci-docs` #171).
 - [x] Size guard rejects tracked files above 200 KiB and raw-data formats; isolated temporary-Git-repository tests prove 300 KiB rejection, exact-200-KiB acceptance, and CSV rejection without adding a large fixture to project history (T1 run #29, exact PR head SHA 6ba98e8efef4bf2d91a41b0ed934a4ba3d2882ba).
 - [ ] Changes are delivered through a draft PR; no direct push to main.
 - [x] Idempotent repository bootstrap script, labels, milestones, issue templates, and repository merge settings are implemented and unit-tested; PR #13 T1 run #41 passed on exact source head `4f76cf55ca206241e0a46c13dc6806fe0d67a6f9`.
 - [ ] Owner runs `just bootstrap-apply` from an authenticated GitHub CLI session with repository Administration write access and verifies live label, milestone, and repository-setting read-back; this environment did not execute the live account mutation.
 - [x] The post-push main guard rejects unassociated commits, non-linear history, non-Conventional-Commit subjects, and PRs without an Issue reference; T1 unit tests and live post-merge runs #7, #8, and #9 passed. It detects after the push and does not replace branch protection.
-- [ ] Billing-aware budget enforcement is in PR #31 Draft; live billing usage, owner cap, CI_MODE variable and write permission remain UNVERIFIED. Private evidence archive, backup/restore, blind onboarding and independent safety review remain owner/account-dependent or BLOCKED.
+- [x] CI budget enforcement, billing integration, private backup/restore, pre-product independent safety review, and acceptance reconciliation are explicitly excluded from M0 exit criteria by the owner decisions recorded in Issue #4, ADR 0013, and ADR 0016. `CI_MODE` is admission policy only, not a billing measurement.\n- [ ] Independent Blind Onboarding must pass in a genuinely separate clean agent session; self-review is not accepted.
 - [ ] All M0 acceptance rows have evidence; no blocked row is marked complete.
 
 ## M1 — Core and simulator
