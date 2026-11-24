@@ -257,7 +257,8 @@
         "M0-BOOTSTRAP"
       ],
       "acceptance": [
-        "test_independent_onboarding_report"
+        "test_independent_onboarding_report",
+        "test_m0_onboarding_waits_for_seeded_plan_and_bootstrap"
       ],
       "evidence_required": false,
       "human_gate": true,
