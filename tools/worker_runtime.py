@@ -130,6 +130,30 @@ def cleanup_worktree(worktree: Path) -> None:
     command(["git", "worktree", "remove", str(worktree)])
 
 
+def create_or_resume_worktree(branch: str, worktree: Path) -> None:
+    """Attach a clean worktree to an existing local/remote task branch or create it."""
+    local = subprocess.run(
+        ["git", "show-ref", "--verify", "--quiet", f"refs/heads/{branch}"],
+        cwd=ROOT, text=True, capture_output=True, check=False,
+    )
+    if local.returncode == 0:
+        command(["git", "worktree", "add", str(worktree), branch])
+        return
+    if local.returncode != 1:
+        raise OrchestratorError(f"cannot inspect local worker branch {branch}: {local.stderr.strip()}")
+    remote = subprocess.run(
+        ["git", "ls-remote", "--heads", "origin", f"refs/heads/{branch}"],
+        cwd=ROOT, text=True, capture_output=True, check=False,
+    )
+    if remote.returncode:
+        raise OrchestratorError(f"cannot inspect remote worker branch {branch}: {remote.stderr.strip()}")
+    if remote.stdout.strip():
+        command(["git", "worktree", "add", "--track", "-b", branch,
+                 str(worktree), f"origin/{branch}"])
+    else:
+        command(["git", "worktree", "add", "-b", branch, str(worktree), "origin/main"])
+
+
 def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict[str, Any]:
     issue = int(task["issue"])
     slug = task["id"].lower()
@@ -142,8 +166,8 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
     # Recover an abandoned clean worktree from an earlier interrupted attempt.
     # Never delete dirty worker output automatically.
     cleanup_worktree(worktree)
-    command(["git", "fetch", "origin", "main"])
-    command(["git", "worktree", "add", "-b", branch, str(worktree), "origin/main"])
+    command(["git", "fetch", "origin"])
+    create_or_resume_worktree(branch, worktree)
     implementer_id = uuid.uuid4().hex
     env = os.environ.copy()
     env.update({"HELMET_TASK_ID": task["id"], "HELMET_ISSUE": str(issue),
