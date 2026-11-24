@@ -76,6 +76,21 @@ def missing_dependencies(existing: set[int], expected: list[int]) -> list[int]:
     return [number for number in expected if number not in existing]
 
 
+def stale_dependencies(existing: set[int], expected: list[int]) -> list[int]:
+    """Return obsolete dependency edges so re-seeding reconciles the graph."""
+    return sorted(existing - set(expected))
+
+
+def reconcile_labels(existing: set[str], desired: list[str]) -> tuple[list[str], list[str]]:
+    """Reconcile plan-owned labels while preserving unrelated operational labels."""
+    managed = {"epic", "task", "research", "human-gate", "blocked-human", "evidence-required"}
+    def is_managed(label: str) -> bool:
+        return label in managed or label.startswith(("area:", "tier:", "parallel-group:", "milestone:"))
+    current_managed = {label for label in existing if is_managed(label)}
+    desired_set = set(desired)
+    return sorted(desired_set - existing), sorted(current_managed - desired_set)
+
+
 def marker_index(repo: str) -> dict[tuple[str, str], int]:
     issues = gh_json(["issue", "list", "--repo", repo, "--state", "all", "--limit", "500",
                       "--json", "number,title,body,state"])
@@ -105,7 +120,11 @@ def labels_for(item: dict[str, Any], kind: str) -> list[str]:
 def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
                  indexed: dict[tuple[str, str], int], dry_run: bool) -> int | None:
     key = (kind, item["id"])
-    number = item.get("existing_issue") or indexed.get(key)
+    marked_number = indexed.get(key)
+    configured_number = item.get("existing_issue")
+    if configured_number and marked_number and configured_number != marked_number:
+        raise SeedError(f"{key} marker already belongs to Issue #{marked_number}, not configured Issue #{configured_number}")
+    number = marked_number or configured_number
     title = f"[{item['id']}] {item['title']}"
     labels = labels_for(item, kind)
     if dry_run:
@@ -115,16 +134,26 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
         ensure_label(repo, label)
     body = body_for(item, kind)
     if number:
+        current = gh_json(["issue", "view", str(number), "--repo", repo, "--json", "body,labels"])
+        current_body = current.get("body") or ""
         if kind == "epic" and item.get("existing_issue"):
-            current_body = gh_json(["issue", "view", str(number), "--repo", repo, "--json", "body"]).get("body") or ""
             marker = f"<!-- helmet-plan:epic:{item['id']} -->"
             if marker not in current_body:
                 current_body = current_body.rstrip() + "\n\n" + marker + "\n"
-            gh(["issue", "edit", str(number), "--repo", repo, "--body", current_body,
-                "--milestone", milestone, "--add-label", ",".join(labels)])
         else:
-            gh(["issue", "edit", str(number), "--repo", repo, "--title", title, "--body", body,
-                "--milestone", milestone, "--add-label", ",".join(labels)])
+            current_body = body
+        current_labels = {label.get("name") for label in current.get("labels", [])
+                          if isinstance(label, dict) and isinstance(label.get("name"), str)}
+        add_labels, remove_labels = reconcile_labels(current_labels, labels)
+        command = ["issue", "edit", str(number), "--repo", repo, "--body", current_body,
+                   "--milestone", milestone]
+        if not (kind == "epic" and item.get("existing_issue")):
+            command += ["--title", title]
+        if add_labels:
+            command += ["--add-label", ",".join(add_labels)]
+        if remove_labels:
+            command += ["--remove-label", ",".join(remove_labels)]
+        gh(command)
     else:
         url = gh(["issue", "create", "--repo", repo, "--title", title, "--body", body,
                   "--milestone", milestone, "--label", ",".join(labels)])
@@ -169,6 +198,9 @@ def main() -> int:
                 existing_edges = gh_json(["issue", "view", number, "--repo", args.repo, "--json", "blockedBy"])
                 existing_numbers = {edge["number"] for edge in existing_edges.get("blockedBy", [])}
                 expected_numbers = [task_ids[dependency] for dependency in task["depends_on"]]
+                for dependency_number in stale_dependencies(existing_numbers, expected_numbers):
+                    gh(["issue", "edit", number, "--repo", args.repo,
+                        "--remove-blocked-by", str(dependency_number)])
                 for dependency_number in missing_dependencies(existing_numbers, expected_numbers):
                     gh(["issue", "edit", number, "--repo", args.repo,
                         "--add-blocked-by", str(dependency_number)])

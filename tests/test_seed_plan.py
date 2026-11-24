@@ -11,10 +11,23 @@ MARKER = SEED_PLAN.MARKER
 body_for = SEED_PLAN.body_for
 labels_for = SEED_PLAN.labels_for
 missing_dependencies = SEED_PLAN.missing_dependencies
+stale_dependencies = SEED_PLAN.stale_dependencies
+reconcile_labels = SEED_PLAN.reconcile_labels
 
 class SeedPlanTests(unittest.TestCase):
     def test_dependency_addition_is_idempotent(self):
         self.assertEqual(missing_dependencies({10, 11}, [10, 11, 12]), [12])
+
+    def test_stale_dependencies_are_removed_on_reseed(self):
+        self.assertEqual(stale_dependencies({10, 11, 12}, [10, 12]), [11])
+
+    def test_plan_labels_reconcile_without_removing_manual_labels(self):
+        existing = {"task", "area:old", "tier:T0", "parallel-group:A", "human-gate", "ci-allow"}
+        desired = ["task", "area:tools", "tier:T1", "parallel-group:B"]
+        add, remove = reconcile_labels(existing, desired)
+        self.assertEqual(add, ["area:tools", "parallel-group:B", "tier:T1"])
+        self.assertEqual(remove, ["area:old", "human-gate", "parallel-group:A", "tier:T0"])
+        self.assertNotIn("ci-allow", remove)
 
     def test_marker_is_stable(self):
         match = MARKER.search("<!-- helmet-plan:task:M1-CORE -->")
