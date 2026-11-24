@@ -6,7 +6,8 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 
 ## Repository baseline
 
-- Main HEAD before bootstrap PR #31: `2a1191e05b6ba69ac0f950b3b7da9cc83e40ffdc`.\n- Owner live readback confirmed labels, M0–M5 milestones, private visibility, squash-only/manual merge, auto-merge off, delete-branch-on-merge, wiki off, and projects off; see Issue #4.
+- Main HEAD before bootstrap PR #31: `2a1191e05b6ba69ac0f950b3b7da9cc83e40ffdc`.
+- Owner live readback confirmed labels, M0–M5 milestones, private visibility, squash-only/manual merge, auto-merge off, delete-branch-on-merge, wiki off, and projects off; see Issue #4.
 - Merged foundation PRs include #7–#20; PR #31 consolidates the issue-driven M0–M5 plan, orchestration, trusted T0, and merge controls.
 - PR #31 is open and targets main. Read the exact current head from live PR #31 metadata; this status snapshot is not a source of truth for the moving branch SHA.
 - Exact-head `ci-pr` run #301 and `ci-docs` run #171 passed on SHA `b7f06e7e17798ea6b0e879b7ac3285e87b10a940`; they validate that SHA only. Intermediate reconciliation runs exposed test syntax and STATUS-heading defects; those were corrected. Always inspect live workflow runs for the current PR head before merging.
