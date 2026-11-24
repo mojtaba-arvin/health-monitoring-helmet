@@ -28,11 +28,26 @@ class WorkerRuntimeTests(unittest.TestCase):
 
     def test_existing_local_task_branch_is_reused(self):
         worktree = Path("/tmp/helmet-worker-test")
-        with patch("tools.worker_runtime.subprocess.run",
-                   return_value=SimpleNamespace(returncode=0, stdout="", stderr="")), \
-             patch("tools.worker_runtime.command") as command:
+        with patch("tools.worker_runtime.subprocess.run", side_effect=[
+                   SimpleNamespace(returncode=0, stdout="", stderr=""),
+                   SimpleNamespace(returncode=1, stdout="", stderr=""),
+               ]) as run, patch("tools.worker_runtime.command") as command:
             create_or_resume_worktree("agent/10-m0-core", worktree)
         command.assert_called_once_with(["git", "worktree", "add", str(worktree), "agent/10-m0-core"])
+        self.assertEqual(run.call_count, 2)
+
+    def test_existing_local_task_branch_fast_forwards_to_remote_without_reset(self):
+        worktree = Path("/tmp/helmet-worker-test")
+        with patch("tools.worker_runtime.subprocess.run", side_effect=[
+                   SimpleNamespace(returncode=0, stdout="", stderr=""),
+                   SimpleNamespace(returncode=0, stdout="remote-ref", stderr=""),
+                   SimpleNamespace(returncode=0, stdout="", stderr=""),
+               ]) as run, patch("tools.worker_runtime.command") as command:
+            create_or_resume_worktree("agent/10-m0-core", worktree)
+        command.assert_called_once_with(["git", "worktree", "add", str(worktree), "agent/10-m0-core"])
+        self.assertEqual(run.call_args_list[2].args[0],
+                         ["git", "merge", "--ff-only", "origin/agent/10-m0-core"])
+        self.assertEqual(run.call_args_list[2].kwargs["cwd"], worktree)
 
     def test_existing_remote_task_branch_is_checked_out_for_retry(self):
         worktree = Path("/tmp/helmet-worker-test")
