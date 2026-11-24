@@ -131,6 +131,8 @@ def close_completed_tasks(repo: str, tasks: list[dict[str, Any]],
                 else:
                     gh(["issue", "close", str(issue_number), "--repo", repo, "--reason", "completed"])
                     closed_now.append(task_id)
+            elif state != "CLOSED":
+                raise SeedError(f"{task_id}: unexpected GitHub issue state {state!r}")
             closed.add(task_id)
             progress = True
     return closed_now
@@ -272,9 +274,7 @@ def main() -> int:
             closed_tasks = close_completed_tasks(args.repo, plan["tasks"], task_ids, verified_prs, args.dry_run)
             args.plan.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
         else:
-            closed_tasks = close_completed_tasks(args.repo, plan["tasks"],
-                                                 {task["id"]: task.get("issue") for task in plan["tasks"]},
-                                                 {}, True)
+            closed_tasks = []
         print(f"plan seed {'previewed' if args.dry_run else 'completed'}: {len(plan['epics'])} epics, {len(plan['tasks'])} tasks; auto-closed {len(closed_tasks)} verified tasks")
         return 0
     except (OSError, json.JSONDecodeError, SeedError, KeyError, TypeError, ValueError) as exc:
