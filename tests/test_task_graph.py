@@ -41,10 +41,16 @@ class TaskGraphTests(unittest.TestCase):
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         validate_plan(plan)
 
-    def test_plan_rejects_overlapping_paths(self):
+    def test_sequential_tasks_can_reuse_paths_after_dependency(self):
         plan = valid_plan()
         plan["tasks"][2]["paths"] = ["tools/plan.py/subdir"]
-        with self.assertRaisesRegex(GraphError, "overlaps"):
+        self.assertEqual(validate_plan(plan), ["M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"])
+
+    def test_parallel_tasks_cannot_reuse_paths(self):
+        plan = valid_plan()
+        plan["tasks"][2]["paths"] = ["tools/plan.py/subdir"]
+        plan["tasks"][2]["depends_on"] = []
+        with self.assertRaisesRegex(GraphError, "overlaps without dependency ordering"):
             validate_plan(plan)
 
     def test_future_milestone_tasks_must_depend_on_entry_gate(self):
@@ -90,7 +96,8 @@ class TaskGraphTests(unittest.TestCase):
     def test_rejects_overlapping_path_ownership(self):
         plan = valid_plan()
         plan["tasks"][2]["paths"] = ["tools/plan.py/child.py"]
-        with self.assertRaisesRegex(GraphError, "overlaps"):
+        plan["tasks"][2]["depends_on"] = []
+        with self.assertRaisesRegex(GraphError, "overlaps without dependency ordering"):
             validate_plan(plan)
 
     def test_rejects_windows_path_traversal(self):
