@@ -94,8 +94,12 @@ def run_review(repo: str, number: int) -> int:
 
     author = (view.get("author") or {}).get("login", "")
     implementer_id = None
+    t0_marker = f"<!-- helmet-t0:{head} -->"
     for comment in view.get("comments") or []:
-        match = re.search(r"^implementer-id: ([A-Za-z0-9._:-]+)$", comment.get("body") or "", re.MULTILINE)
+        body = comment.get("body") or ""
+        if t0_marker not in body:
+            continue
+        match = re.search(r"^implementer-id: ([A-Za-z0-9._:-]+)$", body, re.MULTILINE)
         if match:
             implementer_id = match.group(1)
             break

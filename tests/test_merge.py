@@ -21,6 +21,10 @@ class MergeScriptTests(unittest.TestCase):
             self.assertIn(path, text)
         self.assertIn("agent-independent-review", text)
         self.assertIn("review: agent-independent-review", text)
+        self.assertIn("reviewed_sha: " + "$head", text)
+        self.assertIn("implementer_id: " + "$implementer", text)
+        self.assertIn("reviewer_id: [A-Za-z0-9._:-]+", text)
+        self.assertIn("test_result: passed", text)
 
     def test_shell_parameter_expansions_are_active(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")

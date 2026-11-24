@@ -30,6 +30,7 @@ class ReviewRuntimeTests(unittest.TestCase):
         self.assertTrue(comment_matches(comment, "mojtaba-arvin", report))
         self.assertFalse(comment_matches(comment, "reviewer-bot", report))
         self.assertFalse(comment_matches(comment, "mojtaba-arvin", {**report, "reviewed_sha": "b" * 40}))
+        self.assertFalse(comment_matches(comment, "mojtaba-arvin", {**report, "implementer_id": "worker-2"}))
 
     def test_reviewer_report_requires_reproduced_test(self):
         report = {"reviewer_id": "reviewer-2", "implementer_id": "worker-1",
