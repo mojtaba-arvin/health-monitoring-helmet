@@ -18,7 +18,7 @@ Current owner authorization: M0–M5 planning and implementation, recorded in Is
 - PR #31 remains Draft. T0 (just check) has not been executed in this connector session; no T1 run has been requested for its draft head.
 - CI minutes used: UNVERIFIED. Current vars.CI_MODE: UNVERIFIED in this session. No live billing endpoint call or authenticated repository-variable read has been performed.
 - The budget guard implementation is in PR #31; owner scope/cap, billing token permission, fallback approval, and CI_MODE write permission remain human-gated in M0-BUDGET-OWNER.
-- A real worker requires HELMET_AGENT_COMMAND and an isolated worktree runner. Neither is configured in this connector session.
+- A real worker requires HELMET_AGENT_COMMAND and an isolated worktree runner. Neither is configured in this connector session. A separate independent-review runner is also not configured; safety PRs remain unmergeable without its review record.
 
 ## Domain implementation
 
