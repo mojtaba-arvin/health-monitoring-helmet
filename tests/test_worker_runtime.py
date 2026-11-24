@@ -146,7 +146,10 @@ class WorkerRuntimeTests(unittest.TestCase):
         issue = {"number": 10, "labels": [{"name": "task"}]}
         sha = "a" * 40
         report = {"task": "M0-PLAN", "issue": 10, "success": True, "pr_number": 11,
-                  "head_sha": sha, "files_changed": ["tools/orchestrate.py"]}
+                  "branch": "agent/10-m0-plan", "t0_passed": True,
+                  "t0_command": "just check", "t0_exit_code": 0,
+                  "acceptance_tests_written_first": True, "deviation": None,
+                  "implementer_id": "worker-1", "head_sha": sha, "files_changed": ["tools/orchestrate.py"]}
         live_pr = {"isDraft": True, "headRefOid": sha,
                    "closingIssuesReferences": [{"number": 10}], "labels": []}
         with patch.object(worker_runtime, "load_plan", return_value={"tasks": [task]}), \
@@ -170,7 +173,10 @@ class WorkerRuntimeTests(unittest.TestCase):
         issue = {"number": 10, "labels": [{"name": "task"}]}
         sha = "b" * 40
         report = {"task": "M0-PLAN", "issue": 10, "success": True, "pr_number": 11,
-                  "head_sha": sha, "files_changed": ["docs/spec/ENGINEERING.md"]}
+                  "branch": "agent/10-m0-plan", "t0_passed": True,
+                  "t0_command": "just check", "t0_exit_code": 0,
+                  "acceptance_tests_written_first": True, "deviation": None,
+                  "implementer_id": "worker-1", "head_sha": sha, "files_changed": ["docs/spec/ENGINEERING.md"]}
         live_pr = {"isDraft": True, "headRefOid": sha,
                    "closingIssuesReferences": [{"number": 10}], "labels": []}
         with patch.object(worker_runtime, "load_plan", return_value={"tasks": [task]}), \
