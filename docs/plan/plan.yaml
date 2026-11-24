@@ -185,7 +185,8 @@
         ".orchestrator/ci_slots.json",
         "tests/test_ci_slots.py",
         ".github/workflows/ci-docs.yml",
-        "tests/test_ci_workflow.py"
+        "tests/test_ci_workflow.py",
+        "docs/adr/0014-owner-scope-and-ci-admission.md"
       ],
       "depends_on": [
         "M0-PLAN",
@@ -199,7 +200,15 @@
         "test_draft_prs_do_not_start_t1_or_docs_ci",
         "test_contract_and_firmware_paths_are_not_excluded_from_t1",
         "test_docs_only_changes_use_docs_workflow",
-        "test_each_workflow_reads_ci_mode"
+        "test_each_workflow_reads_ci_mode",
+        "test_unlabelled_active_pr_run_consumes_slot",
+        "test_orphan_active_run_consumes_slot",
+        "test_two_unassigned_active_runs_exhaust_slots",
+        "test_lean_mode_demotes_slot_two_pr_without_active_run",
+        "test_active_slot_two_run_is_not_demoted_mid_run",
+        "test_frozen_mode_removes_reservations_without_ci_allow",
+        "test_lean_and_frozen_admission_requires_slot_one",
+        "test_ci_slot_policy_recorded_as_superseding_adr"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -493,7 +502,7 @@
       "area": "core",
       "tier": "T0",
       "paths": [
-        "docs/adr/0014-algorithm-acceptance.md"
+        "docs/adr/0015-algorithm-acceptance.md"
       ],
       "depends_on": [
         "M1-SENSOR"
