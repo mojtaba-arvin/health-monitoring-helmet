@@ -63,6 +63,15 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(tasks["M5-EXPERIMENT"]["tier"], "T4")
         self.assertIn("M0-ARCHIVE", tasks["M5-EXPERIMENT"]["depends_on"])
 
+    def test_core_algorithms_wait_for_sensor_and_algorithm_approval(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        self.assertTrue(tasks["M1-ALGORITHM-DECISIONS"]["research"])
+        self.assertTrue(tasks["M1-ALGORITHM-DECISIONS"]["human_gate"])
+        self.assertIn("M1-SENSOR", tasks["M1-ALGORITHM-DECISIONS"]["depends_on"])
+        self.assertIn("M1-ALGORITHM-DECISIONS", tasks["M1-CORE"]["depends_on"])
+
     def test_research_and_human_gate_are_explicit(self):
         task = {"id":"M2-MCU","title":"MCU","description":"Research",
                 "acceptance":["mcu_sources_verified"],"paths":["docs/adr/0006-mcu-selection.md"],
