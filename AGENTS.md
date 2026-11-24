@@ -64,3 +64,10 @@ M1–M5 require their declared dependency gates, acceptance evidence, and every 
 - The plan seeder must not leave bootstrap tasks open when their implementation is already in a merged PR. Tasks with `completed_by_pr` may be auto-closed only after the referenced PR is confirmed MERGED with a merge SHA. `M0-PLAN` closes only after issue creation and native dependency reconciliation finish successfully.
 - Pathless, non-human milestone gates are closed with `just gate <TASK-ID>`; the command verifies all dependencies are closed and runs the named acceptance tests before closing the Issue.
 - Human-gated tasks, especially M0 Blind Onboarding, are never auto-closed by the seeder or gate command. They require the required independent evidence and explicit closeout action.
+
+
+## CI tier admission
+
+- T1 uses CI_MODE and the global slot labels; it is never blocked on billing usage. A T1 PR with no free slot remains a draft and can be promoted when a slot becomes free.
+- Pathful T2/T3 tasks require the owner-applied `ci-allow` label plus CI_MODE=normal or lean (T3 requires normal). This is explicit admission control, not a billing budget guard. Pathless milestone gate checks do not consume a hosted slot.
+- T4 execution must use the dedicated evidence workflow and is never run by the generic worker. The sanitized Release workflow itself is a T1 engineering task and may proceed in parallel with M5 ethics research after M5 entry.
