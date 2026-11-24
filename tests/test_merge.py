@@ -21,9 +21,9 @@ class MergeScriptTests(unittest.TestCase):
             self.assertIn(path, text)
         self.assertIn("agent-independent-review", text)
         self.assertIn("review: agent-independent-review", text)
-        self.assertIn("reviewed_sha: " + "$head", text)
-        self.assertIn("implementer_id: " + "$implementer", text)
-        self.assertIn("reviewer_id: [A-Za-z0-9._:-]+", text)
+        self.assertIn('contains("reviewed_sha: " + $head)', text)
+        self.assertIn('contains("implementer_id: " + $implementer)', text)
+        self.assertIn(r'test("reviewer_id: [A-Za-z0-9._:-]+\\n")', text)
         self.assertIn("test_result: passed", text)
 
     def test_shell_parameter_expansions_are_active(self):
@@ -42,6 +42,8 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn("helmet-t0:${HEAD}",text)
         self.assertIn("t0_exit_code: 0",text)
         self.assertIn("acceptance_tests_written_first: true",text)
+        self.assertIn("IMPLEMENTER_ID=", text)
+        self.assertIn("implementer-id:", text)
 
     def test_base_update_invalidates_t0_evidence(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
