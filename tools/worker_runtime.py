@@ -29,21 +29,22 @@ def worker_command() -> list[str]:
     return shlex.split(configured)
 
 
-def budget_allowed(repo: str, tier: str, *, ci_allow: bool = False) -> tuple[bool, str]:
-    if tier == "T0":
-        return True, "T0 has no hosted Actions-minute cost"
-    script = ROOT / "tools/budget.py"
-    if not script.exists() or tier == "T4":
-        return False, "T4 requires the dedicated evidence workflow" if tier == "T4" else "budget gate is unavailable"
-    args = [sys.executable, str(script), "--repo", repo, "--tier", tier, "--json"]
-    if ci_allow:
-        args.append("--ci-allow")
-    raw = command(args, check=False)
-    try:
-        result = json.loads(raw)
-    except json.JSONDecodeError:
-        return False, "budget gate returned invalid or unavailable usage data"
-    return result.get("allowed") is True, str(result.get("decision", "budget denied"))
+def tier_admission_allowed(repo: str, tier: str, *, ci_allow: bool = False) -> tuple[bool, str]:
+    """Apply manual CI admission policy without measuring or enforcing billing budgets."""
+    if tier in {"T0", "T1"}:
+        return True, "local T0/T1 admission is not billing-budget gated"
+    if tier == "T4":
+        return False, "T4 requires the dedicated evidence workflow and human approvals"
+    if tier not in {"T2", "T3"}:
+        return False, f"unsupported CI tier: {tier}"
+    if not ci_allow:
+        return False, f"{tier} requires an explicit ci-allow label"
+    mode = ci_mode(repo)
+    if mode not in {"normal", "lean"}:
+        return False, f"CI_MODE={mode} does not admit {tier}"
+    if tier == "T3" and mode != "normal":
+        return False, "T3 requires CI_MODE=normal"
+    return True, f"{tier} manually admitted under CI_MODE={mode}"
 
 
 def path_is_owned(path: str, prefixes: list[str]) -> bool:
@@ -355,12 +356,11 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             results.append({"task": task["id"], "success": False, "blocked": "evidence-workflow",
                             "reason": "T4 execution is reserved for the dedicated evidence workflow"})
             continue
-        # T1 tasks must be allowed to execute local T0 and open a draft PR even
-        # when hosted CI admission is unverified. T2/T3 work remains budget-gated.
+        # Higher tiers require explicit owner-controlled admission, not billing usage.
         if task["tier"] in {"T2", "T3"}:
-            allowed, reason = budget_allowed(repo, task["tier"], ci_allow=ci_allow)
+            allowed, reason = tier_admission_allowed(repo, task["tier"], ci_allow=ci_allow)
             if not allowed:
-                results.append({"task": task["id"], "success": False, "blocked": "budget", "reason": reason})
+                results.append({"task": task["id"], "success": False, "blocked": "ci-admission", "reason": reason})
                 continue
         worker_tasks.append((task, ci_allow))
     command_template = worker_command() if worker_tasks else []
@@ -413,17 +413,13 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             gh(["pr", "comment", str(pr_number), "--repo", repo, "--body", t0_evidence_comment(result, t0)])
             for label in task_pr_labels(issue_item):
                 gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", label])
-            # Docs-only PRs rely on local T0 and ci-docs (which is skipped in
-            # unverified mode); they never reserve a T1 slot or hosted T1 budget.
+            # Docs-only PRs rely on local T0 and ci-docs; they never reserve a T1 slot.
             if not requires_t1(actual_files):
                 gh(["pr", "ready", str(pr_number), "--repo", repo])
                 result["ci_admission"] = "docs"
                 continue
             # Code PRs are admitted to hosted T1 only after local T0 succeeds.
-            allowed, reason = budget_allowed(repo, "T1", ci_allow=ci_allow)
-            if not allowed:
-                result["t1_admission_blocked"] = reason
-                continue
+            # CI_MODE and the global slot reservation are the only admission controls.
             report = slot_report(repo)
             if task.get("human_gate") and task.get("research"):
                 gh(["issue", "comment", str(result["issue"]), "--repo", repo, "--body",
@@ -434,6 +430,10 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 reserve_slot(repo, pr_number, head_sha)
                 gh(["pr", "ready", str(pr_number), "--repo", repo])
                 report["free_slots"] -= 1
+            else:
+                result["t1_admission_blocked"] = (
+                    f"CI_MODE={report.get('ci_mode', 'unverified')} has no free T1 slot; PR remains draft"
+                )
     return results
 
 
@@ -484,12 +484,9 @@ def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
         ci_allow = "ci-allow" in label_names(pr)
         actual_files = gh(["pr", "diff", str(pr["number"]), "--repo", repo, "--name-only"]).splitlines()
         if not requires_t1(actual_files):
-            # Documentation-only changes rely on T0 and never consume hosted T1 budget or slots.
+            # Documentation-only changes rely on T0 and never consume hosted T1 slots.
             gh(["pr", "ready", str(pr["number"]), "--repo", repo])
             promoted += 1
-            continue
-        allowed, _reason = budget_allowed(repo, "T1", ci_allow=ci_allow)
-        if not allowed:
             continue
         if report["free_slots"] < 1:
             break
@@ -537,7 +534,7 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 continue
             ci = slot_report(repo, prs)
             if ci["ci_mode"] == "unverified" or (ci["free_slots"] == 0 and ci["active_runs"] == 0):
-                raise OrchestratorError("non-human PRs are queued but CI admission is closed; budget or CI_MODE must be verified")
+                raise OrchestratorError("non-human PRs are queued but CI admission is closed; CI_MODE and free T1 slots must be available")
             import time
             time.sleep(30)
             continue
