@@ -278,7 +278,9 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
     command(["git", "fetch", "origin"])
     create_or_resume_worktree(branch, worktree)
     implementer_id = uuid.uuid4().hex
-    env = os.environ.copy()
+    env = {key: value for key, value in os.environ.items()
+           if key not in {"GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN",
+                          "ACTIONS_RUNTIME_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_TOKEN"}}
     env.update({"HELMET_TASK_ID": task["id"], "HELMET_ISSUE": str(issue),
                 "HELMET_IMPLEMENTER_ID": implementer_id,
                 "HELMET_BRANCH": branch, "HELMET_WORKTREE": str(worktree),
