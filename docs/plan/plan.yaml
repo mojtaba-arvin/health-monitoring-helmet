@@ -92,14 +92,16 @@
         "test_worker_report_requires_assigned_implementer_identity",
         "test_governance_docs_reflect_owner_authorization",
         "test_m0_plan_depends_on_merge_gate",
-        "test_existing_epic_body_is_preserved_when_seeding_marker"
+        "test_existing_epic_body_is_preserved_when_seeding_marker",
+        "test_seed_plan_closes_verified_tasks_only_after_merge"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "issue": null,
       "status": "planned",
-      "parallel_group": "A"
+      "parallel_group": "A",
+      "close_after_seed": true
     },
     {
       "id": "M0-MERGE",
@@ -134,7 +136,8 @@
       "research": false,
       "issue": null,
       "status": "planned",
-      "parallel_group": "B"
+      "parallel_group": "B",
+      "completed_by_pr": 31
     },
     {
       "id": "M0-CI",
@@ -177,7 +180,8 @@
       "research": false,
       "issue": null,
       "status": "planned",
-      "parallel_group": "D"
+      "parallel_group": "D",
+      "completed_by_pr": 31
     },
     {
       "id": "M0-EVIDENCE",
@@ -222,7 +226,8 @@
       "issue": null,
       "status": "planned",
       "parallel_group": "E",
-      "description": "Implement a versioned experiment manifest with non-empty output hashes, path allow-lists, and file/hash verification; append failed runs to evidence/index.jsonl; validate claims against indexed manifest hashes and code SHAs in main; generate docs/results only from manifests; label implementation-verification separately from physiological-validation; enforce signed protocol tags and OpenTimestamps before T4. Raw human data must never enter Git, Releases, or CI."
+      "description": "Implement a versioned experiment manifest with non-empty output hashes, path allow-lists, and file/hash verification; append failed runs to evidence/index.jsonl; validate claims against indexed manifest hashes and code SHAs in main; generate docs/results only from manifests; label implementation-verification separately from physiological-validation; enforce signed protocol tags and OpenTimestamps before T4. Raw human data must never enter Git, Releases, or CI.",
+      "completed_by_pr": 31
     },
     {
       "id": "M0-BOOTSTRAP",
@@ -233,7 +238,7 @@
       "paths": [],
       "depends_on": [],
       "acceptance": [
-        "repository_settings_readback_recorded_in_issue_4"
+        "test_m0_bootstrap_readback_recorded"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -291,14 +296,16 @@
         "test_just_sweep_uses_serialized_merge_gate",
         "test_just_work_uses_worker_runtime",
         "test_just_exp_refuses_without_signed_protocol_and_evidence_workflow",
-        "test_justfile_has_no_project_specific_budget_enforcement"
+        "test_justfile_has_no_project_specific_budget_enforcement",
+        "test_just_gate_runs_milestone_gate"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "issue": null,
       "status": "planned",
-      "parallel_group": "L"
+      "parallel_group": "L",
+      "completed_by_pr": 31
     },
     {
       "id": "M0-ENTRY",
