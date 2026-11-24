@@ -11,7 +11,7 @@ fail() { printf 'merge-gate: %s\n' "$*" >&2; exit 1; }
 command -v gh >/dev/null || fail "GitHub CLI is required"
 command -v jq >/dev/null || fail "jq is required"
 gh auth status >/dev/null 2>&1 || fail "GitHub CLI is not authenticated"
-VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,mergeable,author,labels,closingIssuesReferences)"
+VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,mergeable,author,labels,closingIssuesReferences,body)"
 [[ "$(jq -r '.state' <<<"$VIEW")" == "OPEN" ]] || fail "PR is not open"
 [[ "$(jq -r '.isDraft' <<<"$VIEW")" == "false" ]] || fail "draft PR cannot be merged"
 jq -e '[.labels[].name] | any(. == "t0-passed")' <<<"$VIEW" >/dev/null || fail "PR lacks verified local T0 evidence"
@@ -33,7 +33,23 @@ if jq -e '[.labels[].name] | any(. == "human-gate" or . == "blocked-human")' <<<
   fail "human-gated PR cannot be merged by the orchestrator"
 fi
 ISSUES="$(jq -r '.closingIssuesReferences[].number' <<<"$VIEW")"
-[[ -n "$ISSUES" ]] || fail "PR must close at least one task Issue"
+if [[ -z "$ISSUES" ]]; then
+  # The one-time M0 bootstrap intentionally preserves Issue #4 as the live
+  # closeout ledger instead of closing it. Require an explicit marker and
+  # verify that ledger is still open; ordinary task PRs must close an Issue.
+  BOOTSTRAP_MARKER="<!-- helmet-bootstrap:m0 issue:4 -->"
+  grep -Fq "$BOOTSTRAP_MARKER" <<<"$(jq -r '.body // ""' <<<"$VIEW")" ||
+    fail "PR must close a task Issue or carry the explicit M0 bootstrap marker"
+  BOOTSTRAP_ISSUE="$(gh issue view 4 --repo "$REPO" --json state --jq '.state')"
+  [[ "$BOOTSTRAP_ISSUE" == "OPEN" ]] ||
+    fail "M0 bootstrap requires the existing Issue #4 ledger to remain open"
+else
+  while read -r ISSUE; do
+    [[ -n "$ISSUE" ]] || continue
+    gh issue view "$ISSUE" --repo "$REPO" --json number >/dev/null ||
+      fail "linked task Issue #$ISSUE cannot be read"
+  done <<<"$ISSUES"
+fi
 FILES="$(gh api --paginate "repos/$REPO/pulls/$PR/files" | jq -r '.[].filename')"
 [[ -n "$FILES" ]] || fail "PR changes no files"
 REQUIRES_CODE=0
