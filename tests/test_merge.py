@@ -59,7 +59,7 @@ class MergeScriptTests(unittest.TestCase):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
         self.assertIn('PR="${1:', text)
         self.assertIn('REPO="${GITHUB_REPOSITORY', text)
-        self.assertIn('LOCK="${ROOT}', text)
+        self.assertIn('LOCK_DIR="${ROOT}', text)
         self.assertNotIn(r'PR="\${1:', text)
 
     def test_research_adr_pattern_matches_markdown_paths(self):
@@ -100,5 +100,7 @@ class MergeScriptTests(unittest.TestCase):
 
     def test_script_serializes_merges(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn("flock -x 9",text)
+        self.assertIn('mkdir "$LOCK_DIR"', text)
+        self.assertIn("trap cleanup_lock EXIT INT TERM", text)
+        self.assertNotIn("flock", text)
 if __name__=="__main__": unittest.main()
