@@ -156,7 +156,9 @@ def read_state() -> dict[str, Any]:
     except (OSError, json.JSONDecodeError) as exc:
         raise OrchestratorError(f"invalid CI slot state: {exc}") from exc
     if (state.get("schema_version") != 1 or not isinstance(state.get("slot_labels"), list)
-            or len(state["slot_labels"]) < 2):
+            or len(state["slot_labels"]) < 2
+            or any(not isinstance(label, str) or not label for label in state["slot_labels"])
+            or len(set(state["slot_labels"])) != len(state["slot_labels"])):
         raise OrchestratorError("CI slot state schema is invalid")
     return state
 
@@ -210,11 +212,48 @@ def slot_report(repo: str, prs: list[dict[str, Any]] | None = None) -> dict[str,
             "active_run_ids": [run.get("id") for run in active]}
 
 
+def reconcile_slot_mode(repo: str, prs: list[dict[str, Any]] | None = None) -> int:
+    """Demote stale reservations that are not admissible under the current CI_MODE."""
+    mode = ci_mode(repo)
+    prs = prs if prs is not None else pr_snapshot(repo)
+    active_branches = {run.get("head_branch") for run in workflow_runs(repo)
+                       if run.get("status") in ACTIVE_RUN_STATES and run.get("head_branch")}
+    configured = set(read_state().get("slot_labels", ["ci-slot-1", "ci-slot-2"]))
+    changed = 0
+    for pr in prs:
+        labels = label_names(pr)
+        assigned = labels & configured
+        if not assigned:
+            continue
+        if mode == "normal":
+            allowed = configured
+        elif mode == "lean":
+            allowed = {"ci-slot-1"}
+        elif mode == "frozen" and "ci-allow" in labels:
+            allowed = {"ci-slot-1"}
+        else:
+            allowed = set()
+        disallowed = assigned - allowed
+        if not disallowed:
+            continue
+        branch = pr.get("headRefName")
+        if branch in active_branches:
+            continue
+        if not pr.get("isDraft"):
+            gh(["pr", "ready", str(pr["number"]), "--repo", repo, "--undo"])
+        gh(["pr", "edit", str(pr["number"]), "--repo", repo,
+            "--remove-label", ",".join(sorted(disallowed))])
+        changed += 1
+    return changed
+
+
 def reserve_slot(repo: str, pr_number: int, head_sha: str) -> str:
     report = slot_report(repo)
     if report["free_slots"] < 1 or not report["free_slot_labels"]:
         raise OrchestratorError("no free T1 slot; leave the PR as draft")
     label = report["free_slot_labels"][0]
+    gh(["label", "create", label, "--repo", repo, "--color", "0e8a16",
+        "--description", "Global T1 CI slot reservation", "--force"])
     gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", label])
     live = gh_json(["pr", "view", str(pr_number), "--repo", repo, "--json", "headRefOid,labels,isDraft"])
     if live.get("headRefOid") != head_sha or live.get("isDraft") is not True:

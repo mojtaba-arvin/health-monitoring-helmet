@@ -231,6 +231,9 @@ def human_blockers(plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[s
 
 
 def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
+    reconciled = reconcile_slot_mode(repo, prs)
+    if reconciled:
+        prs = pr_snapshot(repo)
     report = slot_report(repo, prs)
     if report["free_slots"] < 1:
         return 0
@@ -238,7 +241,7 @@ def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
     indexed = marker_index(issues)
     task_numbers = {indexed[("task", task["id"])]["number"]
                     for task in load_plan()["tasks"] if ("task", task["id"]) in indexed}
-    promoted = 0
+    promoted = reconciled
     for pr in prs:
         if not pr.get("isDraft") or "t0-passed" not in label_names(pr):
             continue

@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   t1:
-    if: github.event.pull_request.draft == false && (contains(github.event.pull_request.labels.*.name, 'ci-slot-1') || contains(github.event.pull_request.labels.*.name, 'ci-slot-2')) && (vars.CI_MODE == 'normal' || vars.CI_MODE == 'lean' || (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow')))
+    if: github.event.pull_request.draft == false && ((vars.CI_MODE == 'normal' && (contains(github.event.pull_request.labels.*.name, 'ci-slot-1') || contains(github.event.pull_request.labels.*.name, 'ci-slot-2'))) || (vars.CI_MODE == 'lean' && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')) || (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow') && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')))
     concurrency:
       group: ci-t1-${{ contains(github.event.pull_request.labels.*.name, 'ci-slot-1') && '1' || '2' }}
       cancel-in-progress: false

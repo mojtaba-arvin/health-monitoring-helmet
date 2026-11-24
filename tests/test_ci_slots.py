@@ -1,5 +1,5 @@
 from unittest.mock import patch
-from tools.orchestrate import slot_report
+from tools.orchestrate import reconcile_slot_mode, slot_report
 STATE = {"schema_version": 1, "max_slots": 2, "slot_labels": ["ci-slot-1", "ci-slot-2"]}
 def report(mode, prs, runs=None):
     with patch("tools.orchestrate.read_state", return_value=STATE), patch("tools.orchestrate.ci_mode", return_value=mode), patch("tools.orchestrate.workflow_runs", return_value=runs or []):
@@ -42,3 +42,25 @@ def test_two_unassigned_active_runs_exhaust_slots():
     ]
     result = report("normal", [], runs)
     assert result["free_slots"] == 0
+
+def test_lean_mode_demotes_slot_two_pr_without_active_run():
+    prs = [pr(12, "ci-slot-2")]
+    with patch("tools.orchestrate.ci_mode", return_value="lean"), patch("tools.orchestrate.workflow_runs", return_value=[]), patch("tools.orchestrate.gh") as gh:
+        assert reconcile_slot_mode("mojtaba-arvin/health-monitoring-helmet", prs) == 1
+    gh.assert_any_call(["pr", "ready", "12", "--repo", "mojtaba-arvin/health-monitoring-helmet", "--undo"])
+    gh.assert_any_call(["pr", "edit", "12", "--repo", "mojtaba-arvin/health-monitoring-helmet", "--remove-label", "ci-slot-2"])
+
+
+def test_active_slot_two_run_is_not_demoted_mid_run():
+    prs = [pr(12, "ci-slot-2")]
+    runs = [{"status": "in_progress", "head_branch": "agent/12"}]
+    with patch("tools.orchestrate.ci_mode", return_value="lean"), patch("tools.orchestrate.workflow_runs", return_value=runs), patch("tools.orchestrate.gh") as gh:
+        assert reconcile_slot_mode("mojtaba-arvin/health-monitoring-helmet", prs) == 0
+    gh.assert_not_called()
+
+
+def test_frozen_mode_removes_reservations_without_ci_allow():
+    prs = [pr(13, "ci-slot-1")]
+    with patch("tools.orchestrate.ci_mode", return_value="frozen"), patch("tools.orchestrate.workflow_runs", return_value=[]), patch("tools.orchestrate.gh") as gh:
+        assert reconcile_slot_mode("mojtaba-arvin/health-monitoring-helmet", prs) == 1
+    gh.assert_any_call(["pr", "edit", "13", "--repo", "mojtaba-arvin/health-monitoring-helmet", "--remove-label", "ci-slot-1"])
