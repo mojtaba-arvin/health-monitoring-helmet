@@ -123,8 +123,10 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
         raise OrchestratorError(f"worktree already exists for {task['id']}")
     command(["git", "fetch", "origin", "main"])
     command(["git", "worktree", "add", "-b", branch, str(worktree), "origin/main"])
+    implementer_id = uuid.uuid4().hex
     env = os.environ.copy()
     env.update({"HELMET_TASK_ID": task["id"], "HELMET_ISSUE": str(issue),
+                "HELMET_IMPLEMENTER_ID": implementer_id,
                 "HELMET_BRANCH": branch, "HELMET_WORKTREE": str(worktree),
                 "HELMET_REPORT_FILE": str(report_path), "HELMET_REPOSITORY": repo,
                 "HELMET_HUMAN_GATE": "1" if task.get("human_gate") else "0",
