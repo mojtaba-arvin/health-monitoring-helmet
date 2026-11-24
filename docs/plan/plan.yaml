@@ -371,6 +371,40 @@
       "parallel_group": "I"
     },
     {
+      "id": "M1-APPROVAL",
+      "title": "Implement durable owner approval for human-gated research tasks",
+      "milestone": "M1",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "tools/seed-plan.py",
+        "tools/merge.sh",
+        "tools/worker_runtime.py",
+        "tools/orchestrate.py",
+        "tests/test_seed_plan.py",
+        "tests/test_merge.py",
+        "tests/test_worker_runtime.py",
+        "docs/plan/ORCHESTRATION.md",
+        "AGENTS.md"
+      ],
+      "depends_on": [
+        "M1-ENTRY"
+      ],
+      "acceptance": [
+        "test_human_approval_marker_binds_issue_pr_head_and_owner",
+        "test_seed_plan_preserves_human_approval",
+        "test_merge_requires_owner_approval_for_human_gated_issue",
+        "test_worker_sweep_honors_human_approval"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "C",
+      "description": "Implement a machine-verifiable approval record for existing human gates. Require a repo-owner Issue comment bound to the task ID, exact PR head SHA, decision, and ADR path plus a `human-approved` label. Preserve approved state during idempotent reseeding; do not re-add human-gate/blocked-human labels after valid approval. Make tools/merge.sh and worker sweep verify the owner identity and exact-head approval. Never let the worker or PR author self-approve. Until this task is complete, human-gated research proposal PRs remain parked and must not merge."
+    },
+    {
       "id": "M1-DATASETS",
       "title": "Research dataset versions, hashes, licences, and redistribution rights",
       "description": "For PPG-DaLiA, WESAD, BIDMC, SisFall, and UP-Fall, record exact release/version, official landing page, licence, SHA-256, redistribution permission, and access date in evidence/datasets/registry.yaml and ADR 0005. Mark unverifiable facts UNVERIFIED.",
@@ -382,7 +416,8 @@
         "docs/adr/0005-dataset-rights.md"
       ],
       "depends_on": [
-        "M1-ENTRY"
+        "M1-ENTRY",
+        "M1-APPROVAL"
       ],
       "acceptance": [
         "test_dataset_registry_schema",
@@ -405,7 +440,8 @@
         "docs/adr/0006-sensor-contracts.md"
       ],
       "depends_on": [
-        "M1-ENTRY"
+        "M1-ENTRY",
+        "M1-APPROVAL"
       ],
       "acceptance": [
         "test_sensor_options_and_datasheets_reviewed"
@@ -480,7 +516,8 @@
         "docs/adr/0012-alert-thresholds-proposal.md"
       ],
       "depends_on": [
-        "M1-ENTRY"
+        "M1-ENTRY",
+        "M1-APPROVAL"
       ],
       "acceptance": [
         "test_alert_threshold_sources_and_rationale",
