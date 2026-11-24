@@ -25,7 +25,7 @@ An agent MAY work on M0 repository infrastructure: documentation and onboarding 
 
 M0 authorization does NOT permit product functionality. An agent MUST NOT implement physiological algorithms, impact/fall/stillness detection, risk scoring or alert-state behaviour, sensor-specific drivers, firmware, telemetry codecs or protocol wire parameters, simulation models, scientific evaluation, gateway services, dashboard functionality, or HIL procedures.
 
-M1–M5 require separate explicit owner authorization for the phase and the applicable human gates in `HUMAN-GATES.md`. A general instruction to repair the repository, and permission to merge a documentation/governance PR, do not approve hardware, sensor, safety, privacy, scientific, budget, regulatory, or publication decisions.
+The owner explicitly authorized M0–M5 planning and implementation on 2026-11-24; the authorization is recorded in Issue #4 and ADR 0014. Every milestone entry/exit dependency and every applicable human gate in HUMAN-GATES.md remains mandatory. This authorization does not approve hardware, sensor, safety, privacy, scientific, budget, regulatory, or publication decisions.
 
 The current next safe work item is the open M0 closeout Issue #4. Before acting, verify it is still open and inspect its current checklist and linked PRs. If all safe M0 work is exhausted, report the remaining external/human blockers; do not cross the phase boundary.
 
