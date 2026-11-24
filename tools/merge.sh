@@ -35,6 +35,29 @@ fi
 ISSUES="$(jq -r '.closingIssuesReferences[].number' <<<"$VIEW")"
 [[ -n "$ISSUES" ]] || fail "PR must close at least one task Issue"
 FILES="$(gh api --paginate "repos/$REPO/pulls/$PR/files" | jq -r '.[].filename')"
+REQUIRES_CODE=0
+REQUIRES_DOCS=0
+while IFS= read -r FILE; do
+  [[ -n "$FILE" ]] || continue
+  case "$FILE" in
+    docs/*|*.md|evidence/protocols/*) REQUIRES_DOCS=1 ;;
+    *) REQUIRES_CODE=1 ;;
+  esac
+done <<<"$FILES"
+# A successful checks command is not enough: GitHub treats skipped workflows
+# as non-failing. Require completed SUCCESS runs for this exact PR and head.
+RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_page=100" |
+  jq -c --arg head "$HEAD" --arg pr "$PR" '[.[] | .workflow_runs[]? |
+    select(.head_sha == $head and .event == "pull_request" and
+      any(.pull_requests[]?; .number == ($pr | tonumber))) |
+    {name, status, conclusion}]')"
+require_workflow() {
+  local NAME="$1"
+  jq -e --arg name "$NAME" 'any(.[]; .name == $name and .status == "completed" and .conclusion == "success")' \
+    <<<"$RUNS" >/dev/null || fail "required workflow $NAME has no completed SUCCESS run for this PR head"
+}
+[[ "$REQUIRES_CODE" -eq 0 ]] || require_workflow "ci-pr"
+[[ "$REQUIRES_DOCS" -eq 0 ]] || require_workflow "ci-docs"
 while read -r ISSUE; do
   [[ -n "$ISSUE" ]] || continue
   ISSUE_DATA="$(gh issue view "$ISSUE" --repo "$REPO" --json state,labels,body,blockedBy)"
