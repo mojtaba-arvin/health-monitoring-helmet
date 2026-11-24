@@ -30,12 +30,11 @@ class MilestoneGateTests(unittest.TestCase):
         self.assertEqual(open_blockers({"depends_on": ["M0-PLAN"]}, {}),
                          ["M0-PLAN: issue not seeded"])
 
-    def test_budget_code_does_not_wait_for_owner_configuration(self):
+    def test_m0_closeout_excludes_budget_and_private_backup(self):
         plan = json.loads((ROOT / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
         tasks = {task["id"]: task for task in plan["tasks"]}
-        self.assertEqual(tasks["M0-BUDGET"]["depends_on"], ["M0-BUDGET-RESEARCH", "M0-BUDGET-OWNER"])
-        self.assertIn("M0-BUDGET-OWNER", tasks["M0-CLOSEOUT"]["depends_on"])
-        self.assertFalse(tasks["M0-BUDGET"]["human_gate"])
+        self.assertFalse({"M0-BUDGET", "M0-BUDGET-OWNER", "M0-ARCHIVE"} & tasks.keys())
+        self.assertEqual(set(tasks["M0-CLOSEOUT"]["depends_on"]), {"M0-ENTRY", "M0-BOOTSTRAP", "M0-ONBOARDING"})
 
     def test_m0_plan_depends_on_merge_gate(self):
         plan = json.loads((ROOT / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
@@ -52,7 +51,7 @@ class MilestoneGateTests(unittest.TestCase):
         contents = {path: (ROOT / path).read_text(encoding="utf-8") for path in paths}
         self.assertIn("M0–M5", contents["docs/spec/ENGINEERING.md"])
         self.assertIn("ADR 0014", contents["AGENTS.md"])
-        self.assertIn("ci-slot-1", contents["docs/spec/CI-BUDGET-CONTROLS.md"])
+        self.assertIn("ci-slot-1", contents["docs/spec/CI-BUDGET-CONTROLS.md"])\n        self.assertIn("no project-specific billing integration", contents["docs/spec/CI-BUDGET-CONTROLS.md"].lower())
         self.assertIn("HELMET_REVIEW_COMMAND", contents["docs/spec/AGENT-ORCHESTRATION.md"])
         self.assertIn("STATE: IMPLEMENTATION-IN-PR", contents["docs/STATUS.md"])
 
