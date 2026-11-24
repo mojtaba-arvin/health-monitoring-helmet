@@ -175,7 +175,8 @@
         "tests/test_budget.py"
       ],
       "depends_on": [
-        "M0-BUDGET-RESEARCH"
+        "M0-BUDGET-RESEARCH",
+        "M0-BUDGET-OWNER"
       ],
       "acceptance": [
         "test_mode_thresholds",
@@ -301,7 +302,10 @@
       "acceptance": [
         "test_backup_destination_verified",
         "test_bundle_integrity",
-        "test_restore_drill_recorded"
+        "test_restore_drill_recorded",
+        "helmet_evidence_private_repository_provisioned",
+        "least_privilege_backup_access_verified",
+        "encrypted_backup_and_offline_copy_verified"
       ],
       "evidence_required": true,
       "human_gate": true,
@@ -309,7 +313,7 @@
       "issue": null,
       "status": "planned",
       "parallel_group": "F",
-      "description": "Human-gated setup of the private evidence archive, least-privilege access, backup, and restore verification. Do not create or configure an external repository without owner-provided access and approval."
+      "description": "Owner-approved provider decision (ADR 0016): GitHub Releases for allow-listed sanitized derived bundles; private helmet-evidence repository for encrypted weekly backups and permitted large derived outputs. Implementation remains human-gated until destination provisioning, least-privilege access, encryption/key handling, offline copy, and a verified restore drill are evidenced. Never upload raw human data, identifiers, recordings, credentials, or restricted datasets."
     },
     {
       "id": "M0-BOOTSTRAP",
