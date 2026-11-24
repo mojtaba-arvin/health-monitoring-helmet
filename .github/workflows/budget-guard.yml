@@ -23,5 +23,8 @@ jobs:
           CI_MODE: ${{ vars.CI_MODE }}
           BILLING_TOKEN: ${{ secrets.BILLING_TOKEN }}
           GH_TOKEN: ${{ github.token }}
-          HELMET_ACTIONS_MONTHLY_BUDGET: ${{ vars.ACTIONS_MONTHLY_BUDGET }}
+          ACTIONS_BUDGET_SCOPE: ${{ vars.ACTIONS_BUDGET_SCOPE }}
+          ACTIONS_MONTHLY_BUDGET_USD: ${{ vars.ACTIONS_MONTHLY_BUDGET_USD }}
+          ACTIONS_MONTHLY_BUDGET_MINUTES: ${{ vars.ACTIONS_MONTHLY_BUDGET_MINUTES }}
+          ACTIONS_LINUX_PRICE_PER_MINUTE_USD: ${{ vars.ACTIONS_LINUX_PRICE_PER_MINUTE_USD }}
         run: python3 tools/budget.py --repo "$GITHUB_REPOSITORY" --set-mode --json
