@@ -14,7 +14,7 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 - PR #32 (`fix/seed-plan-pythonpath`) merged on 2026-11-24 at `e559f104d26f9bb787bee0634f508d012c4aa83a`; exact head `c7782c2dfcc7393efda682b95bf4ba7b27c7f8d1`. `ci-pr` run #361 and `ci-docs` run #229 passed on that head; the hosted `bootstrap_merge` job executed `tools/merge.sh` successfully.
 - PR #32 also installed `.github/workflows/authorized-merge.yml`: future owner-authored, same-repository PRs to `main` are gated on a GitHub-hosted runner. It checks out trusted `main` code only, waits for exact-head `ci-pr`/`ci-docs`, then executes the canonical `tools/merge.sh`; no local shell is required for future merges.
 - The canonical plan contains 6 milestone epics and 46 tasks. They have NOT yet been verified as seeded into GitHub Issues.
-- The PR #32 merge used `GITHUB_TOKEN`; GitHub suppresses follow-on `push` workflow events from that token, so `seed-plan.yml` did not run automatically. PR #34 tracks a trusted `workflow_run` catch-up path; only after that run succeeds may the six epics, 46 tasks, dependency edges, and gate closures be claimed.
+- The PR #32 merge used `GITHUB_TOKEN`; GitHub suppresses follow-on `push` workflow events from that token, so `seed-plan.yml` did not run automatically. Issue #34 / PR #35 add a trusted `workflow_run` catch-up path; only after that run succeeds may the six epics, 46 tasks, dependency edges, and gate closures be claimed.
 - CI evidence is SHA-specific. Do not reuse earlier green statuses for later commits.
 
 ## Owner decisions that must persist
