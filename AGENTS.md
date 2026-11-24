@@ -84,3 +84,8 @@ M1–M5 require their declared dependency gates, acceptance evidence, and every 
 
 - After the bootstrap plan lands on main, `.github/workflows/seed-plan.yml` runs the idempotent seeder with only contents-read, issues-write, and pull-requests-read permissions. It closes only PR-verified completed tasks and runs the M0-BOOTSTRAP and M0-ENTRY acceptance gates.
 - The workflow must leave M0-ONBOARDING open and NOT RUN. It cannot self-certify the independent clean-session test.
+
+
+## Sequential path ownership
+
+- A later task may reuse files owned by an earlier task only when the plan has a transitive dependency path from the later task to the earlier owner. Parallel or unrelated tasks must have disjoint owned paths. Never remove dependencies merely to silence a path-overlap validation error.
