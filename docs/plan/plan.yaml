@@ -78,7 +78,9 @@
         "docs/spec/CI-BUDGET-CONTROLS.md",
         "docs/spec/AGENT-READINESS.md"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "M0-MERGE"
+      ],
       "acceptance": [
         "test_accepts_complete_plan_with_disjoint_paths",
         "test_dependency_addition_is_idempotent",
@@ -89,7 +91,8 @@
         "test_t4_experiment_requires_protocol_ancestor",
         "test_worker_report_requires_assigned_implementer_identity",
         "test_budget_code_does_not_wait_for_owner_configuration",
-        "test_governance_docs_reflect_owner_authorization"
+        "test_governance_docs_reflect_owner_authorization",
+        "test_m0_plan_depends_on_merge_gate"
       ],
       "evidence_required": false,
       "human_gate": false,

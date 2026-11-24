@@ -37,6 +37,12 @@ class MilestoneGateTests(unittest.TestCase):
         self.assertIn("M0-BUDGET-OWNER", tasks["M0-CLOSEOUT"]["depends_on"])
         self.assertFalse(tasks["M0-BUDGET"]["human_gate"])
 
+    def test_m0_plan_depends_on_merge_gate(self):
+        plan = json.loads((ROOT / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        self.assertEqual(tasks["M0-MERGE"]["depends_on"], [])
+        self.assertIn("M0-MERGE", tasks["M0-PLAN"]["depends_on"])
+
     def test_governance_docs_reflect_owner_authorization(self):
         paths = ["AGENTS.md", "README.md", "docs/STATUS.md",
                  "docs/spec/ENGINEERING.md", "docs/spec/ACCEPTANCE.md",
