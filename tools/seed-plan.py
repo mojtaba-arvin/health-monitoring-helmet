@@ -19,7 +19,7 @@ class SeedError(RuntimeError):
     pass
 
 TRANSIENT_GH_ERROR = re.compile(
-    r"HTTP (?:429|5\\d\\d)\\b|timed? out|connection reset|connection refused|"
+    r"HTTP (?:429|5\d\d)\b|timed? out|connection reset|connection refused|"
     r"temporarily unavailable|no server is currently available",
     re.IGNORECASE,
 )
