@@ -12,7 +12,7 @@ from typing import Any
 
 from tools.orchestrate import (
     ROOT, OrchestratorError, append_sweep_status, command, do_sweep, gh,
-    gh_json, issue_snapshot, label_names, load_plan, marker_index, pr_snapshot, ready_tasks,
+    gh_json, issue_snapshot, label_names, load_plan, marker_index, pr_snapshot, ready_tasks, ci_mode,
     reconcile_slot_mode, reserve_slot, slot_report,
 )
 
