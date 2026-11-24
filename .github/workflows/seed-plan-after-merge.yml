@@ -1,11 +1,11 @@
 name: Seed M0 after hosted merge
 
 on:
-  # Exact PR #32 SHA only; this is a one-time recovery for the GITHUB_TOKEN push suppression.
+  # One-time branch-scoped recovery; the runner checks out trusted main only.
   workflow_run:
     workflows: ["ci-pr", "ci-docs"]
     types: [completed]
-    branches: [fix/seed-plan-pythonpath]
+    branches: [fix/seed-retry-trigger]
 
 permissions:
   actions: read
@@ -21,8 +21,8 @@ jobs:
   seed:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_branch == 'fix/seed-plan-pythonpath' &&
-      github.event.workflow_run.head_sha == 'c7782c2dfcc7393efda682b95bf4ba7b27c7f8d1'
+      github.event.workflow_run.head_branch == 'fix/seed-retry-trigger' &&
+      github.event.workflow_run.head_sha == '032a96d2fad12a446aad7668a09001c0017963fc'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
