@@ -308,6 +308,8 @@ def main() -> int:
                        and verify_signed_tag(args.protocol_tag))
             reason = "T4 requires the dedicated evidence workflow and a signed protocol tag"
 
+    if args.set_mode and result.get("mode_update_ok") is False:
+        allowed, reason = False, "CI_MODE update failed; admission is denied"
     result.update({"requested_tier": args.tier, "allowed": allowed, "decision": reason})
     if args.json:
         print(json.dumps(result, indent=2))
