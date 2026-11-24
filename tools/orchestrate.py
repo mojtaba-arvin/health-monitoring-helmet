@@ -113,7 +113,7 @@ def ready_tasks(plan: dict[str, Any], issues: list[dict[str, Any]],
             continue
         labels = label_names(issue)
         proposal_only = bool(task["human_gate"] and task["research"])
-        if (task["tier"] in {"T2", "T3"} and task["paths"] and "ci-allow" not in labels:
+        if (task.get("tier") in {"T2", "T3"} and task["paths"] and "ci-allow" not in labels:
             continue
         if (task["human_gate"] and not proposal_only) or task["area"] == "blocked-human":
             continue
