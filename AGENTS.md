@@ -47,3 +47,13 @@ Done means acceptance criteria pass, relevant tests and required CI are green on
 M0 foundation closeout is governed by the live Issue #4 ledger and exact-head acceptance evidence. The owner authorized M0–M5 planning and implementation on 2026-11-24; this authorization does not waive milestone entry/exit criteria or human gates.
 
 M1–M5 require their declared dependency gates, acceptance evidence, and every applicable approval in `docs/spec/HUMAN-GATES.md`. Do not interpret roadmap inclusion as permission to bypass those gates or make unapproved sensor, protocol, safety, privacy, hardware, ethics, or scientific decisions.
+
+
+## Durable owner decisions — 2026-11-24
+
+- Do not build project-specific billing integration, Actions usage metering, monthly caps, billing-token workflows, or budget enforcement. GitHub-native Actions controls are sufficient; CI_MODE is admission policy only.
+- Do not reopen private backup/restore provisioning as an M0 gate. Sanitized derived evidence is designated for GitHub Releases; assets are not immutable backups. Implement publication in the later evidence workflow.
+- Independent safety review is required for future safety-sensitive changes, not as a pre-product M0 bootstrap gate. The author must never self-approve.
+- Acceptance reconciliation is documentation maintenance, not a separate gate.
+- Blind Onboarding is still required for M0 and must be run by a separate clean agent session with no history of the owner conversation. Never self-certify it.
+- Merge only through tools/merge.sh. The GitHub connector cannot execute local shell or this merge script; if blocked on local execution, provide the exact command rather than using the direct merge API.
