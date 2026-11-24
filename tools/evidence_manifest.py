@@ -92,7 +92,8 @@ def _verified_file(root: Path | None, value: object, digest: object, field: str,
         raise ManifestError(f"{field}.sha256 does not match the source file")
 
 
-def _validate_experiment(experiment: object, root: Path | None = None) -> dict[str, Any]:    if not isinstance(experiment, dict):
+def _validate_experiment(experiment: object, root: Path | None = None) -> dict[str, Any]:
+    if not isinstance(experiment, dict):
         raise ManifestError("experiment must be an object")
     required = {
         "id", "protocol_id", "protocol_tag", "protocol_path", "protocol_sha256", "protocol_timestamp_path", "protocol_timestamp_sha256", "config_path", "config_sha256",
