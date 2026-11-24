@@ -347,12 +347,12 @@ def append_sweep_status(repo: str, merged: int) -> None:
     # Persist the audit event in the canonical M0 ledger; a local STATUS.md
     # write alone disappears when the ephemeral runner/worktree is discarded.
     gh(["issue", "comment", "4", "--repo", repo, "--body",
-        "<!-- helmet-orchestrator-sweep -->\\n" + line])
+        "<!-- helmet-orchestrator-sweep -->\n" + line])
     content = path.read_text(encoding="utf-8")
     heading = "## Orchestration activity"
     if heading not in content:
-        content = content.rstrip() + "\\n\\n" + heading + "\\n\\n"
-    path.write_text(content.rstrip() + "\\n" + line + "\\n", encoding="utf-8")
+        content = content.rstrip() + "\n\n" + heading + "\n\n"
+    path.write_text(content.rstrip() + "\n" + line + "\n", encoding="utf-8")
 
 
 def main() -> int:
