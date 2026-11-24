@@ -89,6 +89,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default="mojtaba-arvin/health-monitoring-helmet")
     parser.add_argument("--task", required=True)
+    parser.add_argument("--close", action="store_true", help="close the gate Issue after acceptance passes")
     args = parser.parse_args()
     try:
         plan = json.loads((ROOT / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
@@ -105,8 +106,9 @@ def main() -> int:
         if blockers:
             raise GateError("gate dependencies are not closed: " + "; ".join(blockers))
         run_acceptance(task)
-        gh(["issue", "close", str(issue["number"]), "--repo", args.repo, "--reason", "completed"])
-        print(f"gate passed and closed: {task['id']}; closed dependencies: {', '.join(task['depends_on'])}")
+        if args.close:
+            gh(["issue", "close", str(issue["number"]), "--repo", args.repo, "--reason", "completed"])
+        print(f"gate passed{' and closed' if args.close else ''}: {task['id']}; closed dependencies: {', '.join(task['depends_on'])}")
         return 0
     except (OSError, json.JSONDecodeError, GateError, KeyError, TypeError, ValueError) as exc:
         print(f"milestone-gate: {exc}", file=sys.stderr)
