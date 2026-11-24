@@ -8,9 +8,9 @@ Current owner authorization: M0–M5 planning and implementation, recorded in Is
 
 - Main HEAD at last live check: 2a1191e05b6ba69ac0f950b3b7da9cc83e40ffdc.
 - Merged foundation PRs: #15 (agent DAG/orchestration contract), #18 (previous single-active T1 policy), #20 (sanitized evidence manifest schema/validator).
-- PR #21 remains Draft, not merged. Its T1 run #56 passed on exact head c912422545033ce65e54405f9c8101290624aed4.
-- PR #31 is Draft and currently based on agent/4-orchestrator-core-clean; it consolidates the plan seeder, orchestrator/worker adapter, merge gate, budget guard, CI slot policy, experiment preflight, and acceptance hardening. Latest SHA is maintained by the live PR, not this snapshot.
-- The plan on the PR #31 branch contains six milestone epics and 48 tasks. It is not on main and has not been seeded into GitHub Issues; just plan has not been executed.
+- PR #21 was closed as superseded by PR #31 on 2026-11-24. Its historical T1 run #56 passed on exact head c912422545033ce65e54405f9c8101290624aed4, but does not validate PR #31.
+- PRs #23, #24, and #26 were closed as superseded after their changed paths were consolidated into PR #31; their source branches are retained. PR #31 now targets main and GitHub reports its merge state clean. It remains Draft and has no T0/T1 verification.
+- The plan on the PR #31 branch contains six milestone epics and 48 tasks, not the earlier 44-task count. The four additional tasks and their rationale are recorded in the PR review comments; reconcile the count before seeding. The plan is not on main and has not been seeded into GitHub Issues; just plan has not been executed.
 
 ## Verification
 
@@ -26,7 +26,7 @@ No production helmet-domain implementation is claimed. Rust physiological algori
 
 ## Human gates and external dependencies
 
-- M0: budget scope/cap/billing permissions; private evidence archive and restore; repository Administration settings; blind onboarding in a separate clean session.
+- M0: budget scope/cap/billing permissions; evidence archive/backup destination decision and restore verification (provider not selected; no second GitHub repository assumed); repository Administration read-back; blind onboarding and independent safety review.
 - M1: sensor contracts, dataset licences/redistribution, algorithm acceptance, alert thresholds/debounce/hysteresis.
 - M2: MCU and protocol decisions.
 - M3: privacy, retention, access and deletion policy.
