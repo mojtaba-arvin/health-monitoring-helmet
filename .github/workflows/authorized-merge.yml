@@ -1,0 +1,73 @@
+name: Authorized merge gate
+
+on:
+  # One-time bootstrap: PR #32 introduces this workflow. Restrict this path
+  # to the owner and the exact branch; subsequent merges use pull_request_target.
+  push:
+    branches: [fix/seed-plan-pythonpath]
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  actions: read
+  checks: read
+  contents: write
+  issues: read
+  pull-requests: write
+
+concurrency:
+  group: helmet-authorized-merge-${{ github.event.pull_request.number || 'bootstrap-32' }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      (github.event_name == 'push' &&
+       github.actor == 'mojtaba-arvin' &&
+       github.ref == 'refs/heads/fix/seed-plan-pythonpath') ||
+      (github.event_name == 'pull_request_target' &&
+       github.actor == 'mojtaba-arvin' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.base.ref == 'main' &&
+       github.event.pull_request.draft == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout trusted merge-gate implementation
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          # During bootstrap, use the PR branch that adds this workflow.
+          # For all later PRs, execute only the trusted implementation on main.
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Wait for PR checks on the current head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            PR=32
+          else
+            PR="$EVENT_PR"
+          fi
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "Could not resolve PR number" >&2; exit 1; }
+          echo "Waiting for required checks on PR #$PR"
+          gh pr checks "$PR" --repo "$GH_REPO" --watch --interval 10
+
+      - name: Execute canonical merge gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            PR=32
+          else
+            PR="${{ github.event.pull_request.number }}"
+          fi
+          tools/merge.sh "$PR"
