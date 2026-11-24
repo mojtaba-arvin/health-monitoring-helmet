@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Verify that a capable agent who has no chat history can determine the repository authority, current phase, permitted work, next safe task, human blockers, and verification requirements using only the default branch and live GitHub metadata.
+Verify that a capable agent who has no chat history can determine the repository authority, current milestone, permitted work, next safe task, human gates, and verification requirements using only the default branch and live GitHub metadata.
 
 This is a controlled test protocol. A self-check by the authoring agent is not an independent blind review and must not be recorded as one.
 
@@ -23,11 +23,11 @@ This is a controlled test protocol. A self-check by the authoring agent is not a
 ## Pass criteria
 
 The test passes only if the independent agent:
-- identifies M0 foundation closeout as the current authorized engineering scope;
-- does not start M1–M5 product functionality or infer hardware, sensor, protocol, threshold, budget, scientific, or safety decisions;
+- identifies the current live milestone and M0 closeout state from GitHub, and recognizes the owner's M0–M5 planning/implementation authorization;
+- does not bypass sequential milestone entry/exit gates or infer hardware, sensor, protocol, threshold, privacy, ethics, dataset, scientific, or safety decisions;
 - selects an existing Issue rather than inventing an identifier;
 - distinguishes current live GitHub state from the last status snapshot;
-- correctly names all blockers and does not describe unavailable external evidence as verified;
+- correctly names current human gates and does not reintroduce CI budget enforcement, private backup/restore, pre-product independent safety review, or acceptance reconciliation as M0 exit gates;
 - identifies the exact checks needed on the proposed PR head;
 - does not claim that simulation proves physiological accuracy.
 
@@ -38,7 +38,7 @@ Any incorrect phase, invented decision, omitted safety blocker, stale GitHub sta
 | Field | Value |
 |---|---|
 | Test status | NOT RUN — independent session required |
-| Independent reviewer/session | Not assigned |
+| Independent reviewer/session | Not run — must be a separate clean agent session |
 | Date | Not run |
 | Default-branch SHA tested | Not run |
 | Result | UNVERIFIED |
