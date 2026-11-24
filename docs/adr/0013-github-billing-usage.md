@@ -11,7 +11,7 @@ The master orchestration request refers to a 2,000-minute monthly GitHub Free bu
 
 Therefore, 2,000 minutes MUST NOT be represented as a verified GitHub Free entitlement. It may only be used as an owner-configured internal minute cap, independent of the account's included compute allowance.
 
-The user billing usage endpoint is documented at GET /users/{username}/settings/billing/usage. The user endpoint requires a fine-grained token with Plan (read) permission. The organization usage endpoint requires Administration (read) and is available only to organizations on the enhanced billing platform. Usage items can include quantity, unitType, pricePerUnit, grossAmount, discountAmount, netAmount, and repositoryName. The actual account's eligibility and response remain unverified until a billing-authorized call succeeds.
+The user billing usage endpoint is documented at GET /users/{username}/settings/billing/usage. The user endpoint requires a fine-grained token with Plan (read) permission. The organization usage endpoint requires Administration (read) and is available only to organizations on the enhanced billing platform. Usage items can include quantity, unitType, pricePerUnit, grossAmount, discountAmount, netAmount, and repositoryName. The actual account's eligibility and response remain unverified until a billing-authorized call succeeds. The user endpoint itself is also limited to users with access to the enhanced billing platform; documented token types are GitHub App user access tokens and fine-grained personal access tokens with Plan (read). A repository installation token alone is not sufficient. If the account lacks enhanced-billing eligibility or the required user token, account-level usage must remain UNVERIFIED.
 
 The included compute allowance is shared across eligible compute products, so an Actions-only usage report must not be presented as the complete account compute balance. This implementation uses an explicitly configured repository budget scope unless the owner deliberately selects account scope.
 
@@ -44,6 +44,7 @@ The included compute allowance is shared across eligible compute products, so an
 - https://docs.github.com/en/actions/reference/limits — accessed 2026-11-24.
 - https://docs.github.com/en/billing/concepts/product-billing/github-actions — accessed 2026-11-24.
 - https://docs.github.com/en/rest/billing/usage — accessed 2026-11-24.
+- https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps — accessed 2026-11-24.
 - https://docs.github.com/en/get-started/learning-about-github/githubs-plans — accessed 2026-11-24.
 - https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-a-pull-request-with-a-merge-queue — accessed 2026-11-24.
 - https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets — accessed 2026-11-24.
