@@ -17,10 +17,10 @@ The included compute allowance is shared across eligible compute products, so an
 
 ## Decision
 
-1. The budget guard measures both Actions minutes and USD cost when the billing endpoint supplies both. It uses gross cost conservatively for the budget ratio.
+1. The budget guard measures Actions minute quantity and gross USD cost from `product=Actions`, `unitType=minutes` usage items. `ACTIONS_BUDGET_SCOPE=account` means account-wide Actions usage only; it is not the complete shared compute balance across every GitHub product. `ACTIONS_BUDGET_SCOPE=repository` filters by `repositoryName`. Gross cost is used conservatively.
 2. The primary budget is an owner-configured monthly USD cap. An optional owner-configured minute cap is an additional internal policy, not a GitHub plan entitlement.
 3. When both caps are configured, CI_MODE is selected using the larger of the two utilization ratios. The thresholds remain normal <= 60%, lean > 60% and <= 85%, and frozen > 85%.
-4. If the billing endpoint is unavailable, the fallback sums every billable job duration across every run attempt. It may estimate USD only with an explicitly configured runner price per minute. It never assumes a price or a 2,000-minute allowance.
+4. If the billing endpoint is unavailable, the repository fallback sums supported Ubuntu-hosted job durations across every run attempt in the UTC calendar month. Unknown runner classes, incomplete timestamps, or incomplete usage fail closed. It may estimate USD only with an explicitly configured `ACTIONS_LINUX_PRICE_PER_MINUTE_USD`; it never assumes a price or a 2,000-minute allowance.
 5. A repository-scoped fallback cannot authorize an account-wide budget. Missing scope, caps, pricing needed for the selected cap, unknown runner types, or incomplete usage data fail closed to CI_MODE=unverified.
 6. The current workflow uploads no Actions artifacts. Evidence outputs belong in Releases/private evidence storage, not temporary workflow artifacts.
 7. Merge queue is not used. GitHub documents merge queues for public repositories owned by organizations or private repositories owned by organizations using GitHub Enterprise Cloud. This repository is private and personally owned. A live rulesets API request also returned 403 with an explicit Pro-or-public entitlement message.
@@ -36,22 +36,23 @@ The included compute allowance is shared across eligible compute products, so an
 - Rulesets: unavailable; live API returned 403 with an explicit Pro-or-public entitlement message.
 - Branch protection: UNVERIFIED; live API returned 403 because the connected integration lacks access.
 - Merge queue: not eligible under the documented private-repository ownership/plan requirements.
-- Repository-scoped fallback: implemented to sum all attempts; not yet executed in an authenticated CLI session.
+- Budget guard implementation and unit tests: present in PR #31; T0 has not yet run. The authenticated billing endpoint and repository fallback have NOT been executed in this session.
+- `account` scope is account-wide Actions usage only, not the account's complete shared compute usage. `repository` scope filters Actions usage by `repositoryName`.
 
 ## Sources
 
-- https://docs.github.com/en/actions/reference/limits — accessed 2026-11-23.
-- https://docs.github.com/en/billing/concepts/product-billing/github-actions — accessed 2026-11-23.
-- https://docs.github.com/en/rest/billing/usage — accessed 2026-11-23.
-- https://docs.github.com/en/get-started/learning-about-github/githubs-plans — accessed 2026-11-23.
-- https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-a-pull-request-with-a-merge-queue — accessed 2026-11-23.
-- https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets — accessed 2026-11-23.
-- https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule — accessed 2026-11-23.
+- https://docs.github.com/en/actions/reference/limits — accessed 2026-11-24.
+- https://docs.github.com/en/billing/concepts/product-billing/github-actions — accessed 2026-11-24.
+- https://docs.github.com/en/rest/billing/usage — accessed 2026-11-24.
+- https://docs.github.com/en/get-started/learning-about-github/githubs-plans — accessed 2026-11-24.
+- https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-a-pull-request-with-a-merge-queue — accessed 2026-11-24.
+- https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets — accessed 2026-11-24.
+- https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule — accessed 2026-11-24.
 
 ## Consequences
 
-- The owner must set ACTIONS_BUDGET_SCOPE and at least one explicit monthly budget cap before hosted CI admission can be authorized.
-- ACTIONS_MONTHLY_BUDGET_MINUTES, if set, is an internal repository policy cap only. It is not a GitHub Free plan allowance.
-- ACTIONS_MONTHLY_BUDGET_USD is the preferred cap. ACTIONS_LINUX_PRICE_PER_MINUTE_USD is required only when the billing API is unavailable and a USD estimate is needed.
+- The owner must set `ACTIONS_BUDGET_SCOPE` to `account` or `repository` and at least one explicit monthly budget cap before hosted CI admission can be authorized.
+- `ACTIONS_MONTHLY_BUDGET_MINUTES`, if set, is an internal policy cap over measured Actions runner minutes only. It is not a GitHub Free plan allowance.
+- `ACTIONS_MONTHLY_BUDGET_USD` is the preferred Actions USD cap. `ACTIONS_LINUX_PRICE_PER_MINUTE_USD` is required only when the repository fallback is used with a USD cap.
 - A missing, stale, or unverified CI_MODE blocks hosted test admission.
 - The old 2,000-minute assumption is superseded by current official billing documentation; this is a documented specification deviation, not an implementation shortcut.
