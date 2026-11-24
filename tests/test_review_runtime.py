@@ -1,6 +1,6 @@
 import unittest
 
-from tools.review_runtime import is_safety_relevant, validate_review_report
+from tools.review_runtime import comment_matches, is_safety_relevant, validate_review_report
 
 
 class ReviewRuntimeTests(unittest.TestCase):
@@ -20,6 +20,16 @@ class ReviewRuntimeTests(unittest.TestCase):
         self.assertIsNotNone(validate_review_report(report, "b" * 40, "worker-1"))
         report["reviewer_id"] = "worker-1"
         self.assertIsNotNone(validate_review_report(report, "a" * 40, "worker-1"))
+
+    def test_review_comment_must_be_non_author_and_exact_sha(self):
+        report = {"reviewer_id": "reviewer-2", "reviewed_sha": "a" * 40,
+                  "test_command": "cargo test", "test_result": "passed"}
+        comment = {"author": {"login": "reviewer-bot"},
+                   "body": "review: agent-independent-review\nreviewer_id: reviewer-2\n"
+                           + "reviewed_sha: " + "a" * 40 + "\ntest_result: passed\ncargo test"}
+        self.assertTrue(comment_matches(comment, "mojtaba-arvin", report))
+        self.assertFalse(comment_matches(comment, "reviewer-bot", report))
+        self.assertFalse(comment_matches(comment, "mojtaba-arvin", {**report, "reviewed_sha": "b" * 40}))
 
     def test_reviewer_report_requires_reproduced_test(self):
         report = {"reviewer_id": "reviewer-2", "implementer_id": "worker-1",

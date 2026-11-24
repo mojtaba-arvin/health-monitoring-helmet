@@ -111,7 +111,9 @@
         "test_research_issue_requires_adr_in_diff",
         "test_safety_paths_require_independent_reviewer",
         "test_reviewer_report_requires_distinct_identity_and_exact_sha",
-        "test_reviewer_report_requires_reproduced_test"
+        "test_reviewer_report_requires_reproduced_test",
+        "test_safety_paths_require_independent_review",
+        "test_review_comment_must_be_non_author_and_exact_sha"
       ],
       "evidence_required": false,
       "human_gate": false,

@@ -14,6 +14,14 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn("research",text)
         self.assertIn("declared ADR",text)
 
+    def test_safety_paths_require_independent_review(self):
+        text = (Path(__file__).resolve().parents[1] / "tools" / "merge.sh").read_text(encoding="utf-8")
+        for path in ("crates/helmet-core/*", "crates/helmet-proto/*", "crates/helmet-hal/*",
+                     "proto/*", "evidence/protocols/*", "firmware/*", "*alert*", "*fall*", "*protocol*"):
+            self.assertIn(path, text)
+        self.assertIn("agent-independent-review", text)
+        self.assertIn("review: agent-independent-review", text)
+
     def test_shell_parameter_expansions_are_active(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
         self.assertIn('PR="${1:', text)
