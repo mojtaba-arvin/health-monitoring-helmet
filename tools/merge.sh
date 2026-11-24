@@ -3,7 +3,7 @@ set -euo pipefail
 PR="${1:?usage: tools/merge.sh PR_NUMBER}"
 REPO="${GITHUB_REPOSITORY:-mojtaba-arvin/health-monitoring-helmet}"
 ROOT="$(git rev-parse --show-toplevel)"
-# macOS does not ship with flock. Use mkdir as a portable atomic lock.
+# Use mkdir as a portable atomic lock across macOS and Linux.
 # A concurrent invocation fails closed; remove the directory only after
 # confirming no merge-gate process is still running.
 LOCK_DIR="${ROOT}/.orchestrator/merge.lock.d"
