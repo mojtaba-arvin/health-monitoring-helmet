@@ -11,13 +11,26 @@ class WorkerRuntimeTests(unittest.TestCase):
 
     def test_worker_report_requires_test_first_and_successful_just_check(self):
         report = {
-            "branch": "agent/10-m0-core", "head_sha": "a" * 40, "t0_passed": True,
+            "branch": "agent/10-m0-core", "head_sha": "a" * 40, "pr_number": 123, "t0_passed": True,
             "t0_command": "just check", "t0_exit_code": 0,
             "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
             "deviation": None,
         }
         self.assertIsNone(validate_worker_report(report, "agent/10-m0-core"))
         report["t0_command"] = "pytest"
+        self.assertIsNotNone(validate_worker_report(report, "agent/10-m0-core"))
+
+    def test_worker_report_requires_positive_pr_number(self):
+        report = {
+            "branch": "agent/10-m0-core", "head_sha": "a" * 40, "pr_number": 123,
+            "t0_passed": True, "t0_command": "just check", "t0_exit_code": 0,
+            "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
+            "deviation": None,
+        }
+        self.assertIsNone(validate_worker_report(report, "agent/10-m0-core"))
+        report["pr_number"] = 0
+        self.assertIsNotNone(validate_worker_report(report, "agent/10-m0-core"))
+        del report["pr_number"]
         self.assertIsNotNone(validate_worker_report(report, "agent/10-m0-core"))
 
     def test_budget_gate_fails_closed_on_unverified_usage(self):
