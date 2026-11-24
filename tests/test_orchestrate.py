@@ -39,9 +39,9 @@ class OrchestratorTests(unittest.TestCase):
         self.assertEqual([task["id"] for task in ready], ["M1-ALERT-THRESHOLDS"])
 
     def test_human_gated_non_research_tasks_stay_parked(self):
-        plan = {"tasks": [{"id": "M0-ARCHIVE", "depends_on": [], "paths": ["tools/backup.py"],
+        plan = {"tasks": [{"id": "M0-ONBOARDING", "depends_on": [], "paths": ["docs/spec/ONBOARDING-TEST.md"],
                            "human_gate": True, "research": False, "area": "tools"}]}
-        issues = [{"number": 2, "body": "<!-- helmet-plan:task:M0-ARCHIVE -->",
+        issues = [{"number": 2, "body": "<!-- helmet-plan:task:M0-ONBOARDING -->",
                    "state": "open", "labels": [{"name": "blocked-human"}], "blockedBy": []}]
         ready, _ = ready_tasks(plan, issues, [])
         self.assertEqual(ready, [])
