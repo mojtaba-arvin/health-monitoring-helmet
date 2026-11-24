@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 from tools import worker_runtime
-from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, requires_t1, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels, cleanup_worktree, create_or_resume_worktree, supervisor_t0)
+from tools.worker_runtime import (OrchestratorError, tier_admission_allowed, path_is_owned, requires_t1, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels, cleanup_worktree, create_or_resume_worktree, supervisor_t0)
 
 class WorkerRuntimeTests(unittest.TestCase):
 
@@ -140,11 +140,17 @@ class WorkerRuntimeTests(unittest.TestCase):
         del report["implementer_id"]
         self.assertIsNotNone(validate_worker_report(report, "agent/10-m0-core"))
 
-    def test_budget_gate_fails_closed_on_unverified_usage(self):
-        with patch("tools.worker_runtime.Path.exists", return_value=True), patch("tools.worker_runtime.command", return_value='{"allowed": false, "decision": "unverified"}'):
-            self.assertEqual(budget_allowed("owner/repo", "T1"), (False, "unverified"))
+    def test_t2_t3_require_explicit_ci_admission_not_billing_usage(self):
+        with patch.object(worker_runtime, "ci_mode", return_value="lean"):
+            self.assertEqual(tier_admission_allowed("owner/repo", "T2"), (False, "T2 requires an explicit ci-allow label"))
+            self.assertTrue(tier_admission_allowed("owner/repo", "T2", ci_allow=True)[0])
+            self.assertFalse(tier_admission_allowed("owner/repo", "T3", ci_allow=True)[0])
+        with patch.object(worker_runtime, "ci_mode", return_value="normal"):
+            self.assertTrue(tier_admission_allowed("owner/repo", "T3", ci_allow=True)[0])
+        with patch.object(worker_runtime, "ci_mode", return_value="unverified"):
+            self.assertFalse(tier_admission_allowed("owner/repo", "T2", ci_allow=True)[0])
 
-    def test_t1_local_worker_runs_when_budget_is_unverified(self):
+    def test_t1_local_worker_runs_when_ci_mode_is_unverified(self):
         task = {"id": "M0-PLAN", "issue": 10, "tier": "T1", "paths": ["tools/"],
                 "parallel_group": "A", "human_gate": False, "research": False}
         issue = {"number": 10, "labels": [{"name": "task"}]}
@@ -166,12 +172,13 @@ class WorkerRuntimeTests(unittest.TestCase):
              patch.object(worker_runtime, "gh_json", return_value=live_pr), \
              patch.object(worker_runtime, "supervisor_t0", return_value={"head_sha": sha, "checkout_sha": sha, "command": "just check", "exit_code": 0, "log_sha256": "a" * 64, "completed_at": "2026-11-24T00:00:00+00:00"}) as t0, \
              patch.object(worker_runtime, "gh", return_value="tools/orchestrate.py\n"), \
-             patch.object(worker_runtime, "budget_allowed", return_value=(False, "unverified")) as budget:
+             patch.object(worker_runtime, "ci_mode", return_value="unverified") as mode:
             results = worker_runtime.do_work("owner/repo", 1)
         self.assertTrue(run.called)
         t0.assert_called_once_with("owner/repo", "agent/10-m0-plan", sha, "M0-PLAN")
-        self.assertEqual(results[0]["t1_admission_blocked"], "unverified")
-        budget.assert_called_once_with("owner/repo", "T1", ci_allow=False)
+        self.assertIn("CI_MODE=unverified", results[0]["t1_admission_blocked"])
+        self.assertTrue(results[0]["success"])
+        mode.assert_not_called()
 
     def test_docs_only_pr_uses_docs_ci_without_a_t1_slot(self):
         task = {"id": "M0-PLAN", "issue": 10, "tier": "T1", "paths": ["docs/"],
@@ -195,16 +202,16 @@ class WorkerRuntimeTests(unittest.TestCase):
              patch.object(worker_runtime, "gh_json", return_value=live_pr), \
              patch.object(worker_runtime, "supervisor_t0", return_value={"head_sha": sha, "checkout_sha": sha, "command": "just check", "exit_code": 0, "log_sha256": "a" * 64, "completed_at": "2026-11-24T00:00:00+00:00"}), \
              patch.object(worker_runtime, "gh", return_value="docs/spec/ENGINEERING.md\n"), \
-             patch.object(worker_runtime, "budget_allowed", return_value=(False, "unverified")) as budget, \
+             patch.object(worker_runtime, "ci_mode", return_value="unverified") as mode, \
              patch.object(worker_runtime, "reserve_slot") as reserve:
             results = worker_runtime.do_work("owner/repo", 1)
         self.assertTrue(results[0]["success"])
         self.assertEqual(results[0]["ci_admission"], "docs")
         reserve.assert_not_called()
-        budget.assert_not_called()
+        mode.assert_not_called()
 
     def test_t4_requires_dedicated_evidence_workflow(self):
-        self.assertEqual(budget_allowed("owner/repo", "T4"), (False, "T4 requires the dedicated evidence workflow"))
+        self.assertFalse(tier_admission_allowed("owner/repo", "T4")[0])
 
     def test_t0_comment_uses_supervisor_evidence_not_worker_claims(self):
         report = {
