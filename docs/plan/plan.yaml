@@ -90,7 +90,6 @@
         "test_milestone_entry_chain_is_sequential",
         "test_t4_experiment_requires_protocol_ancestor",
         "test_worker_report_requires_assigned_implementer_identity",
-        "test_budget_code_does_not_wait_for_owner_configuration",
         "test_governance_docs_reflect_owner_authorization",
         "test_m0_plan_depends_on_merge_gate",
         "test_existing_epic_body_is_preserved_when_seeding_marker"
@@ -136,66 +135,6 @@
       "issue": null,
       "status": "planned",
       "parallel_group": "B"
-    },
-    {
-      "id": "M0-BUDGET-RESEARCH",
-      "title": "Verify GitHub plan, Actions billing API, and merge-queue constraints",
-      "description": "Dedicated research task. Use official GitHub documentation and live repository/API evidence only. Record the current plan allowance model, billing endpoint permissions and usage schema, artifact/cache limits, merge-queue eligibility, and access dates in ADR 0013. Mark actual account-specific plan, usage, and permissions UNVERIFIED when no authorized call is available.",
-      "milestone": "M0",
-      "area": "tools",
-      "tier": "T0",
-      "paths": [
-        "docs/adr/0013-github-billing-usage.md",
-        "tests/test_budget_research.py"
-      ],
-      "depends_on": [],
-      "acceptance": [
-        "test_official_plan_limits_are_sourced",
-        "test_billing_usage_endpoint_and_permissions_are_sourced",
-        "test_merge_queue_eligibility_is_sourced",
-        "test_account_specific_values_are_marked_unverified"
-      ],
-      "evidence_required": false,
-      "human_gate": false,
-      "research": true,
-      "issue": null,
-      "status": "planned",
-      "parallel_group": "N"
-    },
-    {
-      "id": "M0-BUDGET",
-      "title": "Implement measured budget accounting and tier admission",
-      "description": "Implement the real billing-usage budget guard and daily CI_MODE refresh. Code and tests must fail closed when owner inputs are absent; the separate M0-BUDGET-OWNER task gates activation with real account scope, caps, billing access, and variable-write permission.",
-      "milestone": "M0",
-      "area": "tools",
-      "tier": "T1",
-      "paths": [
-        "tools/budget.py",
-        ".github/workflows/budget-guard.yml",
-        "tests/test_budget.py"
-      ],
-      "depends_on": [
-        "M0-BUDGET-RESEARCH",
-        "M0-BUDGET-OWNER"
-      ],
-      "acceptance": [
-        "test_mode_thresholds",
-        "test_parse_account_actions_minutes_and_gross_cost",
-        "test_repository_scope_filters_other_repositories",
-        "test_repository_scope_requires_repository_attribution",
-        "test_missing_gross_cost_fails_when_usd_cap_is_requested",
-        "test_empty_usage_and_invalid_values_fail_closed",
-        "test_larger_of_minute_and_usd_utilization_controls_mode",
-        "test_minute_only_budget_is_supported",
-        "test_missing_measurement_fails_closed",
-        "test_fallback_counts_all_rerun_attempts"
-      ],
-      "evidence_required": false,
-      "human_gate": false,
-      "research": false,
-      "issue": null,
-      "status": "planned",
-      "parallel_group": "C"
     },
     {
       "id": "M0-CI",
@@ -286,36 +225,6 @@
       "description": "Implement a versioned experiment manifest with non-empty output hashes, path allow-lists, and file/hash verification; append failed runs to evidence/index.jsonl; validate claims against indexed manifest hashes and code SHAs in main; generate docs/results only from manifests; label implementation-verification separately from physiological-validation; enforce signed protocol tags and OpenTimestamps before T4. Raw human data must never enter Git, Releases, or CI."
     },
     {
-      "id": "M0-ARCHIVE",
-      "title": "Verify private evidence archive, backup, and restore workflow",
-      "milestone": "M0",
-      "area": "evidence",
-      "tier": "T2",
-      "paths": [
-        "tools/backup.py",
-        ".github/workflows/backup.yml",
-        "tests/test_backup.py"
-      ],
-      "depends_on": [
-        "M0-EVIDENCE"
-      ],
-      "acceptance": [
-        "test_backup_destination_verified",
-        "test_bundle_integrity",
-        "test_restore_drill_recorded",
-        "helmet_evidence_private_repository_provisioned",
-        "least_privilege_backup_access_verified",
-        "encrypted_backup_and_offline_copy_verified"
-      ],
-      "evidence_required": true,
-      "human_gate": true,
-      "research": false,
-      "issue": null,
-      "status": "planned",
-      "parallel_group": "F",
-      "description": "Owner-approved provider decision (ADR 0016): GitHub Releases for allow-listed sanitized derived bundles; private helmet-evidence repository for encrypted weekly backups and permitted large derived outputs. Implementation remains human-gated until destination provisioning, least-privilege access, encryption/key handling, offline copy, and a verified restore drill are evidenced. Never upload raw human data, identifiers, recordings, credentials, or restricted datasets."
-    },
-    {
       "id": "M0-BOOTSTRAP",
       "title": "Apply and read back repository bootstrap settings",
       "milestone": "M0",
@@ -324,33 +233,34 @@
       "paths": [],
       "depends_on": [],
       "acceptance": [
-        "test_bootstrap_apply_readback_verified"
+        "repository_settings_readback_recorded_in_issue_4"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": false,
       "issue": null,
       "status": "planned",
-      "parallel_group": "G"
+      "parallel_group": "G",
+      "description": "Repository bootstrap settings (labels, milestones, squash-only/manual merge, auto-merge off, delete-branch-on-merge) were live-read and confirmed by the owner. Preserve the readback evidence in Issue #4; do not repeat account mutations unless drift is detected."
     },
     {
       "id": "M0-ONBOARDING",
-      "title": "Run independent clean-session onboarding and safety review",
+      "title": "Run independent clean-session Blind Onboarding",
       "milestone": "M0",
       "area": "docs",
       "tier": "T0",
       "paths": [],
       "depends_on": [],
       "acceptance": [
-        "test_independent_onboarding_report",
-        "test_independent_safety_review_report"
+        "test_independent_onboarding_report"
       ],
       "evidence_required": false,
       "human_gate": true,
       "research": false,
       "issue": null,
       "status": "planned",
-      "parallel_group": "H"
+      "parallel_group": "H",
+      "description": "Execute docs/spec/ONBOARDING-TEST.md in a genuinely independent clean agent session with no history of the owner conversation. Record the exact main SHA, session/reviewer identity, answers, and findings. Self-review is not acceptable. Independent safety review is not an M0 bootstrap gate; it remains mandatory for future safety-sensitive changes."
     },
     {
       "id": "M0-RECIPES",
@@ -366,7 +276,6 @@
       "depends_on": [
         "M0-PLAN",
         "M0-MERGE",
-        "M0-BUDGET",
         "M0-CI",
         "M0-EVIDENCE"
       ],
@@ -375,8 +284,8 @@
         "test_just_next_returns_ready_set",
         "test_just_sweep_uses_serialized_merge_gate",
         "test_just_work_uses_worker_runtime",
-        "test_just_budget_fails_closed_on_unverified_usage",
-        "test_just_exp_refuses_without_signed_protocol_and_evidence_workflow"
+        "test_just_exp_refuses_without_signed_protocol_and_evidence_workflow",
+        "test_justfile_has_no_project_specific_budget_enforcement"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -384,30 +293,6 @@
       "issue": null,
       "status": "planned",
       "parallel_group": "L"
-    },
-    {
-      "id": "M0-BUDGET-OWNER",
-      "title": "Verify and approve account-specific CI budget inputs",
-      "description": "Human-owned M0 gate: choose account-wide Actions or repository scope, set an explicit monthly USD and/or internal minute cap, verify the billing token permission or approve the documented repository fallback, and verify the workflow can update CI_MODE. Do not infer a GitHub Free minute allowance.",
-      "milestone": "M0",
-      "area": "tools",
-      "tier": "T0",
-      "paths": [],
-      "depends_on": [
-        "M0-BUDGET-RESEARCH"
-      ],
-      "acceptance": [
-        "owner_budget_scope_recorded",
-        "monthly_usd_or_minute_cap_recorded",
-        "billing_usage_access_verified_or_repository_fallback_approved",
-        "ci_mode_variable_write_permission_verified"
-      ],
-      "evidence_required": false,
-      "human_gate": true,
-      "research": false,
-      "issue": null,
-      "status": "planned",
-      "parallel_group": "M"
     },
     {
       "id": "M0-ENTRY",
@@ -431,17 +316,15 @@
     },
     {
       "id": "M0-CLOSEOUT",
-      "title": "Close M0 after all M0 acceptance and owner-dependent gates are evidenced",
+      "title": "Close M0 after foundation controls and independent onboarding are evidenced",
       "milestone": "M0",
       "area": "governance",
       "tier": "T1",
       "paths": [],
       "depends_on": [
         "M0-ENTRY",
-        "M0-ARCHIVE",
         "M0-BOOTSTRAP",
-        "M0-ONBOARDING",
-        "M0-BUDGET-OWNER"
+        "M0-ONBOARDING"
       ],
       "acceptance": [
         "test_m0_acceptance_reconciliation"
@@ -451,7 +334,8 @@
       "research": false,
       "issue": null,
       "status": "planned",
-      "parallel_group": "I"
+      "parallel_group": "I",
+      "description": "Close M0 after the repository foundation is reproducible, bootstrap settings are verified, and the independent Blind Onboarding test has passed. CI budget enforcement, private backup/restore, pre-product independent safety review, and acceptance reconciliation are not M0 exit gates."
     },
     {
       "id": "M1-ENTRY",
@@ -1194,7 +1078,7 @@
     },
     {
       "id": "M5-EXPERIMENT",
-      "title": "Run reproducible T4 experiments and archive immutable evidence",
+      "title": "Run reproducible T4 experiments and publish sanitized Release evidence",
       "milestone": "M5",
       "area": "eval",
       "tier": "T4",
@@ -1205,20 +1089,23 @@
         ".github/workflows/evidence.yml"
       ],
       "depends_on": [
-        "M5-PREREG",
-        "M0-ARCHIVE"
+        "M5-PREREG"
       ],
       "acceptance": [
         "test_t4_runs_twice",
         "test_manifest_hashes_verified",
-        "test_failed_runs_retained"
+        "test_failed_runs_retained",
+        "test_release_asset_allowlist_and_metadata",
+        "test_release_assets_not_described_as_immutable_backup",
+        "test_raw_or_identifying_data_rejected_from_release"
       ],
       "evidence_required": true,
       "human_gate": false,
       "issue": null,
       "status": "planned",
       "research": false,
-      "parallel_group": "C"
+      "parallel_group": "C",
+      "description": "Run approved reproducible T4 experiments and publish only allow-listed sanitized derived evidence as GitHub Release assets. Each asset must identify source SHA, protocol/version, manifest, classification, and SHA-256. Release assets are not immutable backups. No raw human data, identifiers, recordings, restricted datasets, credentials, or private keys may be uploaded."
     },
     {
       "id": "M5-PAPER",
