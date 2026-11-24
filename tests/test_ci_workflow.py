@@ -37,6 +37,14 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("vars.CI_MODE == 'lean' && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')", workflow)
         self.assertIn("vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow') && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')", workflow)
 
+    def test_ci_slot_policy_recorded_as_superseding_adr(self):
+        adr = (ROOT / "docs" / "adr" / "0014-owner-scope-and-ci-admission.md").read_text(encoding="utf-8")
+        self.assertIn("Supersedes: ADR 0001", adr)
+        self.assertIn("ci-slot-1", adr)
+        self.assertIn("ci-slot-2", adr)
+        self.assertIn("Unverified mode admits no new T1 work", adr)
+        self.assertIn("Issue #4", adr)
+
     def test_each_workflow_reads_ci_mode(self):
         ci_pr = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         ci_docs = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
