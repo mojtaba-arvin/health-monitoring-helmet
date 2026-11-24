@@ -3,10 +3,17 @@ set -euo pipefail
 PR="${1:?usage: tools/merge.sh PR_NUMBER}"
 REPO="${GITHUB_REPOSITORY:-mojtaba-arvin/health-monitoring-helmet}"
 ROOT="$(git rev-parse --show-toplevel)"
-LOCK="${ROOT}/.orchestrator/merge.lock"
-mkdir -p "$(dirname "$LOCK")"
-exec 9>"$LOCK"
-flock -x 9
+# macOS does not ship with flock. Use mkdir as a portable atomic lock.
+# A concurrent invocation fails closed; remove the directory only after
+# confirming no merge-gate process is still running.
+LOCK_DIR="${ROOT}/.orchestrator/merge.lock.d"
+mkdir -p "$(dirname "$LOCK_DIR")"
+if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+  printf 'merge-gate: another merge invocation holds %s; if stale, inspect processes and remove it manually\n' "$LOCK_DIR" >&2
+  exit 1
+fi
+cleanup_lock() { rmdir "$LOCK_DIR" 2>/dev/null || true; }
+trap cleanup_lock EXIT INT TERM
 fail() { printf 'merge-gate: %s\n' "$*" >&2; exit 1; }
 command -v gh >/dev/null || fail "GitHub CLI is required"
 command -v jq >/dev/null || fail "jq is required"
