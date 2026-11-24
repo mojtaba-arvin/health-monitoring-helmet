@@ -13,6 +13,7 @@ labels_for = SEED_PLAN.labels_for
 missing_dependencies = SEED_PLAN.missing_dependencies
 stale_dependencies = SEED_PLAN.stale_dependencies
 reconcile_labels = SEED_PLAN.reconcile_labels
+preserve_epic_body = SEED_PLAN.preserve_epic_body
 
 class SeedPlanTests(unittest.TestCase):
     def test_existing_epic_body_is_preserved_when_seeding_marker(self):
