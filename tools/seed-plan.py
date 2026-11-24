@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Idempotently seed milestone epics, task issues, sub-issues, and dependencies."""
 from __future__ import annotations
-import argparse, json, re, subprocess, sys
+import argparse, json, re, subprocess, sys, time
 from pathlib import Path
 from typing import Any
 
@@ -18,11 +18,31 @@ LABELS = {"epic": ("5319e7", "Milestone epic"), "task": ("1d76db", "Engineering 
 class SeedError(RuntimeError):
     pass
 
+TRANSIENT_GH_ERROR = re.compile(
+    r"HTTP (?:429|5\\d\\d)\\b|timed? out|connection reset|connection refused|"
+    r"temporarily unavailable|no server is currently available",
+    re.IGNORECASE,
+)
+GH_MAX_ATTEMPTS = 5
+
+
 def gh(args: list[str]) -> str:
-    result = subprocess.run(["gh", *args], text=True, capture_output=True, check=False)
-    if result.returncode:
-        raise SeedError(result.stderr.strip() or result.stdout.strip() or "gh command failed")
-    return result.stdout.strip()
+    """Run gh with bounded exponential retry for transient GitHub/API failures."""
+    for attempt in range(GH_MAX_ATTEMPTS):
+        result = subprocess.run(["gh", *args], text=True, capture_output=True, check=False)
+        if result.returncode == 0:
+            return result.stdout.strip()
+        message = result.stderr.strip() or result.stdout.strip() or "gh command failed"
+        if attempt + 1 >= GH_MAX_ATTEMPTS or not TRANSIENT_GH_ERROR.search(message):
+            raise SeedError(message)
+        delay = min(2 ** attempt, 8)
+        print(
+            f"seed-plan: transient GitHub CLI failure; retry {attempt + 1}/{GH_MAX_ATTEMPTS - 1} "
+            f"in {delay}s: {message}",
+            file=sys.stderr,
+        )
+        time.sleep(delay)
+    raise SeedError("GitHub CLI retry loop exhausted")
 
 def gh_json(args: list[str]) -> Any:
     try:
