@@ -44,4 +44,4 @@ For safety-relevant paths, sweep invokes tools/review_runtime.py. It requires HE
 
 ## Evidence and safety
 
-T2/T3 require explicit manual invocation and CI_MODE admission; no project-specific billing budget gate exists. T4 additionally requires human-approved data rights and ethics, Every experiment directly depends on a protocol task; T4 additionally requires a signed protocol tag, OpenTimestamps proof, a versioned manifest, and the dedicated evidence workflow. Raw human data never enters Git, Actions artifacts, or Releases. Simulation is implementation verification, never physiological validation.
+T2/T3 require explicit manual invocation and CI_MODE admission; no project-specific billing budget gate exists. Every experiment directly depends on a protocol task. T4 additionally requires human-approved data rights and ethics, a signed protocol tag, OpenTimestamps proof, a versioned manifest, and the dedicated evidence workflow. Raw human data never enters Git, Actions artifacts, or Releases. Simulation is implementation verification, never physiological validation.
