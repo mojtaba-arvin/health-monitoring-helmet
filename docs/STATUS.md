@@ -47,7 +47,7 @@ No production helmet-domain implementation, hardware verification, physiological
 
 - The GitHub connector can read and update repository files, PRs, Issues, and workflow metadata. It cannot execute commands in the owner's local shell or a local worker worktree. GitHub-hosted Actions can execute the canonical merge script and CI; a genuinely independent clean agent session is still required for Blind Onboarding.
 - The external worker adapter still requires a configured `HELMET_AGENT_COMMAND` and isolated worktree runner. A task DAG is not a running multi-agent runtime.
-- Do not claim CI verification for any commit after the exact SHA listed above until its own runs complete successfully.
+- CI evidence is commit-specific. Latest verified PR head: `df8f8064a295e7c03c05e6e56e2bd48f5d045b2f` (`ci-pr` and `ci-docs` passed); latest verified `main` checkout used for M0 seeding: `cb3c7817627be63a430a5e261fac0752cb00c062`.
 - Keep Issue #4 open as the M0 closeout ledger until independent onboarding evidence is recorded and M0-CLOSEOUT (#51) passes. The bootstrap PRs are already merged through the authorized script.
 
 ## Current state
