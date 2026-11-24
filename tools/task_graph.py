@@ -88,7 +88,7 @@ def validate_plan(document: object) -> list[str]:
         for path in task["paths"]:
             candidate = PurePosixPath(path.rstrip("/"))
             if (not path.rstrip("/") or path.startswith("/") or "\\" in path
-                    or ".." in candidate.parts or "." in candidate.parts
+                    or ".." in candidate.parts or "." in candidate.parts or candidate.as_posix() == "."
                     or path.count("//") or path.rstrip("/") != candidate.as_posix()):
                 raise GraphError(f"{task_id}: unsafe or noncanonical owned path {path!r}")
             normalized = candidate.as_posix()
@@ -157,8 +157,8 @@ def validate_plan(document: object) -> list[str]:
         if task_id.endswith("-EVAL") or task_id.endswith("-EXPERIMENT"):
             if not task["evidence_required"]:
                 raise GraphError(f"{task_id}: experiment tasks must require an evidence manifest")
-            if not any(depends_transitively(task_id, protocol_id) for protocol_id in protocol_tasks):
-                raise GraphError(f"{task_id}: experiment task must depend on a protocol task")
+            if not any(protocol_id in task["depends_on"] for protocol_id in protocol_tasks):
+                raise GraphError(f"{task_id}: experiment task must directly depend on a protocol task")
 
     return list(by_id)
 
