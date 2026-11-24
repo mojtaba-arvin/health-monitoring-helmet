@@ -1,9 +1,9 @@
 name: Authorized merge gate
 
 on:
-  # Same-repository owner PRs only. The workflow checks out the trusted main
-  # implementation after bootstrap; it never executes arbitrary PR code.
-  pull_request:
+  # This workflow is loaded from the trusted default branch. It never checks
+  # out or executes pull-request code.
+  pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
@@ -28,12 +28,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout merge-gate implementation
+      - name: Checkout trusted merge-gate implementation
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          # Bootstrap PR #32 carries the corrected script. Later PRs always
-          # execute the already-merged implementation from the trusted main.
-          ref: ${{ github.event.pull_request.number == 32 && github.event.pull_request.head.sha || 'main' }}
+          ref: main
           persist-credentials: false
           fetch-depth: 0
 
@@ -45,9 +43,6 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]
-          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
-
           FILES="$(gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files" | jq -r '.[].filename')"
           NEED_CODE=0
           NEED_DOCS=0
@@ -65,7 +60,6 @@ jobs:
             for workflow in ci-pr ci-docs; do
               [[ "$workflow" == "ci-pr" && "$NEED_CODE" -eq 0 ]] && continue
               [[ "$workflow" == "ci-docs" && "$NEED_DOCS" -eq 0 ]] && continue
-
               state="$(jq -r --arg name "$workflow" --arg sha "$HEAD_SHA" --arg pr "$PR_NUMBER" '
                 ([.workflow_runs[]? |
                   select(.name == $name and .head_sha == $sha and .event == "pull_request" and
@@ -75,14 +69,12 @@ jobs:
                 elif $run.status != "completed" then "pending"
                 else ($run.conclusion // "unknown") end
               ' <<< "$RUNS")"
-
               case "$state" in
                 success) ;;
                 missing|pending) WAITING=1 ;;
                 *) echo "Required workflow $workflow concluded: $state" >&2; exit 1 ;;
               esac
             done
-
             if [[ "$WAITING" -eq 0 ]]; then
               echo "All required exact-head CI workflows completed successfully."
               exit 0
@@ -90,7 +82,6 @@ jobs:
             echo "Required CI is still pending (attempt $attempt/150); waiting 10 seconds."
             sleep 10
           done
-
           echo "Timed out waiting for exact-head CI." >&2
           exit 1
 
