@@ -92,7 +92,8 @@
         "test_worker_report_requires_assigned_implementer_identity",
         "test_budget_code_does_not_wait_for_owner_configuration",
         "test_governance_docs_reflect_owner_authorization",
-        "test_m0_plan_depends_on_merge_gate"
+        "test_m0_plan_depends_on_merge_gate",
+        "test_existing_epic_body_is_preserved_when_seeding_marker"
       ],
       "evidence_required": false,
       "human_gate": false,

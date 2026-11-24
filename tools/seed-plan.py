@@ -71,6 +71,13 @@ def body_for(item: dict[str, Any], kind: str) -> str:
             lines += ["", "HUMAN GATE: Do not merge or mark complete until explicit owner approval and evidence are recorded."]
     return "\n".join(lines) + "\n"
 
+def preserve_epic_body(current_body: str, marker: str) -> str:
+    """Add the managed epic marker without replacing the legacy closeout ledger."""
+    if marker in current_body:
+        return current_body
+    return current_body.rstrip() + "\n\n" + marker + "\n"
+
+
 def missing_dependencies(existing: set[int], expected: list[int]) -> list[int]:
     """Return only dependency edges that are not already present."""
     return [number for number in expected if number not in existing]
@@ -138,8 +145,7 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
         current_body = current.get("body") or ""
         if kind == "epic" and item.get("existing_issue"):
             marker = f"<!-- helmet-plan:epic:{item['id']} -->"
-            if marker not in current_body:
-                current_body = current_body.rstrip() + "\n\n" + marker + "\n"
+            current_body = preserve_epic_body(current_body, marker)
         else:
             current_body = body
         current_labels = {label.get("name") for label in current.get("labels", [])

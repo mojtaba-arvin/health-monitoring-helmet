@@ -15,6 +15,14 @@ stale_dependencies = SEED_PLAN.stale_dependencies
 reconcile_labels = SEED_PLAN.reconcile_labels
 
 class SeedPlanTests(unittest.TestCase):
+    def test_existing_epic_body_is_preserved_when_seeding_marker(self):
+        legacy = "Existing M0 closeout history and owner notes.\n"
+        marker = "<!-- helmet-plan:epic:M0 -->"
+        updated = preserve_epic_body(legacy, marker)
+        self.assertTrue(updated.startswith(legacy))
+        self.assertEqual(updated.count(marker), 1)
+        self.assertEqual(preserve_epic_body(updated, marker), updated)
+
     def test_dependency_addition_is_idempotent(self):
         self.assertEqual(missing_dependencies({10, 11}, [10, 11, 12]), [12])
 
