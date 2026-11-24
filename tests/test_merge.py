@@ -7,6 +7,8 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn("--squash --delete-branch",text)
         self.assertIn("blocked-human",text)
         self.assertIn("t0-passed",text)
+        self.assertIn("Supervisor T0: just check", text)
+        self.assertIn("exact-head supervisor T0", text)
         self.assertIn('PR changes no files', text)
         self.assertIn("helmet-t0:",text)
         self.assertIn("t0_command: just check",text)
