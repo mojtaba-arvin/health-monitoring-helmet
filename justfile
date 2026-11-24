@@ -25,8 +25,8 @@ test area:
 sim:
     python3 -m unittest discover -s sim/tests -v
 
-gate:
-    @echo "Advisory only until repository branch controls and independent review are configured."
+gate task:
+    python3 tools/gates.py --task "{{task}}"
 
 exp id:
     python3 tools/experiment.py "{{id}}" --verify-only
