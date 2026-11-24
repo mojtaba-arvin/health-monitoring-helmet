@@ -35,6 +35,7 @@ fi
 ISSUES="$(jq -r '.closingIssuesReferences[].number' <<<"$VIEW")"
 [[ -n "$ISSUES" ]] || fail "PR must close at least one task Issue"
 FILES="$(gh api --paginate "repos/$REPO/pulls/$PR/files" | jq -r '.[].filename')"
+[[ -n "$FILES" ]] || fail "PR changes no files"
 REQUIRES_CODE=0
 REQUIRES_DOCS=0
 while IFS= read -r FILE; do
