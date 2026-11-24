@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 from tools import worker_runtime
-from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, requires_t1, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels, cleanup_worktree)
+from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, requires_t1, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels, cleanup_worktree, create_or_resume_worktree)
 
 class WorkerRuntimeTests(unittest.TestCase):
 
@@ -25,6 +25,26 @@ class WorkerRuntimeTests(unittest.TestCase):
 
     def test_mixed_docs_and_code_changes_require_t1(self):
         self.assertTrue(requires_t1(["docs/spec/ENGINEERING.md", "tools/orchestrate.py"]))
+
+    def test_existing_local_task_branch_is_reused(self):
+        worktree = Path("/tmp/helmet-worker-test")
+        with patch("tools.worker_runtime.subprocess.run",
+                   return_value=SimpleNamespace(returncode=0, stdout="", stderr="")), \
+             patch("tools.worker_runtime.command") as command:
+            create_or_resume_worktree("agent/10-m0-core", worktree)
+        command.assert_called_once_with(["git", "worktree", "add", str(worktree), "agent/10-m0-core"])
+
+    def test_existing_remote_task_branch_is_checked_out_for_retry(self):
+        worktree = Path("/tmp/helmet-worker-test")
+        with patch("tools.worker_runtime.subprocess.run", side_effect=[
+                   SimpleNamespace(returncode=1, stdout="", stderr=""),
+                   SimpleNamespace(returncode=0, stdout="deadbeef refs/heads/agent/10-m0-core", stderr=""),
+               ]), patch("tools.worker_runtime.command") as command:
+            create_or_resume_worktree("agent/10-m0-core", worktree)
+        command.assert_called_once_with([
+            "git", "worktree", "add", "--track", "-b", "agent/10-m0-core",
+            str(worktree), "origin/agent/10-m0-core"
+        ])
 
     def test_clean_stale_worktree_is_removed(self):
         with tempfile.TemporaryDirectory() as directory:
