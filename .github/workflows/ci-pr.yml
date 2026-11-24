@@ -67,3 +67,62 @@ jobs:
         run: python3 tools/results_from_manifests.py --check
       - name: Documentation integrity
         run: python3 tools/docs_check.py
+  # One-time bootstrap for PR #32: the general pull_request_target merge
+  # workflow becomes active only after this PR lands on main.
+  bootstrap_merge:
+    needs: t1
+    if: >-
+      github.event.pull_request.number == 32 &&
+      github.actor == 'mojtaba-arvin' &&
+      github.event.pull_request.user.login == 'mojtaba-arvin' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.draft == false &&
+      needs.t1.result == 'success'
+    permissions:
+      actions: read
+      checks: read
+      contents: write
+      issues: read
+      pull-requests: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout PR #32 merge-gate implementation
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Wait for docs CI on the exact PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 150); do
+            runs="$(gh api "repos/$GH_REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100")"
+            state="$(jq -r --arg sha "$HEAD_SHA" --arg pr "$PR_NUMBER" '
+              ([.workflow_runs[]? |
+                select(.name == "ci-docs" and .head_sha == $sha and .event == "pull_request" and
+                  any(.pull_requests[]?; .number == ($pr | tonumber)))] |
+                sort_by(.created_at) | last) as $run |
+              if $run == null then "missing"
+              elif $run.status != "completed" then "pending"
+              else ($run.conclusion // "unknown") end
+            ' <<< "$runs")"
+            case "$state" in
+              success) echo "ci-docs passed on exact head $HEAD_SHA"; exit 0 ;;
+              missing|pending) sleep 10 ;;
+              *) echo "ci-docs concluded: $state" >&2; exit 1 ;;
+            esac
+          done
+          echo "Timed out waiting for ci-docs." >&2
+          exit 1
+      - name: Execute canonical merge gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: tools/merge.sh "32"
