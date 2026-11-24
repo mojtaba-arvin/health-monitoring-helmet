@@ -150,8 +150,8 @@ class WorkerRuntimeTests(unittest.TestCase):
         issue = {"number": 10, "labels": [{"name": "task"}]}
         sha = "a" * 40
         report = {"task": "M0-PLAN", "issue": 10, "success": True, "pr_number": 11,
-                  "branch": "agent/10-m0-plan", "t0_passed": True,
-                  "t0_command": "just check", "t0_exit_code": 0,
+                  "branch": "agent/10-m0-plan", "t0_passed": False,
+                  "t0_command": "forged success", "t0_exit_code": 91,
                   "acceptance_tests_written_first": True, "deviation": None,
                   "implementer_id": "worker-1", "head_sha": sha, "files_changed": ["tools/orchestrate.py"]}
         live_pr = {"isDraft": True, "headRefName": "agent/10-m0-plan", "headRefOid": sha,
@@ -164,11 +164,12 @@ class WorkerRuntimeTests(unittest.TestCase):
              patch.object(worker_runtime, "worker_command", return_value=["agent-runner"]), \
              patch.object(worker_runtime, "run_worker", return_value=report) as run, \
              patch.object(worker_runtime, "gh_json", return_value=live_pr), \
-             patch.object(worker_runtime, "supervisor_t0", return_value={"head_sha": sha, "checkout_sha": sha, "command": "just check", "exit_code": 0, "log_sha256": "a" * 64, "completed_at": "2026-11-24T00:00:00+00:00"}), \
+             patch.object(worker_runtime, "supervisor_t0", return_value={"head_sha": sha, "checkout_sha": sha, "command": "just check", "exit_code": 0, "log_sha256": "a" * 64, "completed_at": "2026-11-24T00:00:00+00:00"}) as t0, \
              patch.object(worker_runtime, "gh", return_value="tools/orchestrate.py\n"), \
              patch.object(worker_runtime, "budget_allowed", return_value=(False, "unverified")) as budget:
             results = worker_runtime.do_work("owner/repo", 1)
         self.assertTrue(run.called)
+        t0.assert_called_once_with("owner/repo", "agent/10-m0-plan", sha, "M0-PLAN")
         self.assertEqual(results[0]["t1_admission_blocked"], "unverified")
         budget.assert_called_once_with("owner/repo", "T1", ci_allow=False)
 
