@@ -31,7 +31,7 @@ This repository code supports an external isolated-worktree worker adapter. The 
 
 ## Independent review, CI slots, and merge sweep
 
-For safety-relevant paths, sweep invokes tools/review_runtime.py. It requires HELMET_REVIEW_COMMAND to launch a distinct reviewer session and, when needed, HELMET_REVIEW_GH_TOKEN for a separate GitHub identity. The reviewer must reproduce a test, return a report bound to the exact PR SHA with reviewer_id different from implementer-id, and post a review: agent-independent-review comment. The controller verifies the comment is from a non-author identity and adds the required label. Missing runner, identity mismatch, dirty review worktree, failed test, or stale SHA blocks merge.
+For safety-relevant paths, sweep invokes tools/review_runtime.py. It requires HELMET_REVIEW_COMMAND to launch a distinct reviewer session and, when needed, HELMET_REVIEW_GH_TOKEN for a separate GitHub identity. The reviewer must reproduce a test, return a report bound to the exact PR SHA with reviewer_id different from implementer-id, and post a review: agent-independent-review comment containing independent: true, reviewer_id, implementer_id, reviewed_sha, test_result: passed, and test_command. The controller verifies the comment is from a non-author identity and adds the required label. Missing runner, identity mismatch, dirty review worktree, failed test, or stale SHA blocks merge.
 
 - normal: at most two T1 slots (ci-slot-1 and ci-slot-2).
 - lean: one T1 slot (ci-slot-1).
