@@ -158,7 +158,7 @@ def validate_plan(document: object) -> list[str]:
             if not task["evidence_required"]:
                 raise GraphError(f"{task_id}: experiment tasks must require an evidence manifest")
             if not any(protocol_id in task["depends_on"] for protocol_id in protocol_tasks):
-                raise GraphError(f"{task_id}: experiment task must directly depend on a protocol task")
+                raise GraphError(f"{task_id}: experiment task must depend on a protocol task directly")
 
     return list(by_id)
 
