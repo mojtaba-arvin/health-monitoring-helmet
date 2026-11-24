@@ -23,22 +23,14 @@ test area:
     python3 -m unittest discover -s tests -v
 
 sim:
-    python3 tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier T2 --manual
     python3 -m unittest discover -s sim/tests -v
 
 gate:
     @echo "Advisory only until repository branch controls and independent review are configured."
 
-budget tier="T1":
-    python3 tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier "{{tier}}" --set-mode
-
-budget-manual tier="T2":
-    python3 tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier "{{tier}}" --manual --set-mode
-
 exp id:
     python3 tools/experiment.py "{{id}}" --verify-only
-    python3 tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier T4 --protocol-tag "protocol/{{id}}-v1"
-    @echo "T4 remains disabled until the dedicated evidence workflow and archive prerequisites are verified." >&2
+    @echo "T4 remains disabled until approved protocol, ethics/data rights, and evidence workflow gates are satisfied." >&2
     exit 2
 
 fig:
