@@ -53,6 +53,12 @@ STATE: HOSTED-MERGE-ACTIVE; PLAN-SEED-ISSUES-CREATED; DEPENDENCY-RECONCILIATION-
 
 
 
+## Seeder retry hardening
+
+- PR #92 is merged. Its idempotent parent reconciliation eliminated the duplicate sub-issue failure.
+- The next catch-up attempt reached GitHub label reconciliation but received a transient REST HTTP 503. The seeder currently fails immediately on transient `gh` API errors; PR #94 adds bounded exponential retry (5 attempts, 1/2/4/8-second waits) and unit tests; its exact-head CI is pending.
+- The one-time catch-up workflow remains a recovery mechanism, not proof of a successful seed. Verify the exact hosted run, all 6 epic / 46 task markers, parent links, dependency edges, completed-task closures, and bootstrap/entry gate results before updating M0 state.
+
 ## Current truth
 
 PR #31, #32, #35, and #37 are merged. The hosted canonical merge gate is active. The first trusted catch-up run created all 6 epics and 46 tasks, then failed on the `blockedBy` GraphQL response shape; Issue #89 tracks the normalization fix and a rerun.

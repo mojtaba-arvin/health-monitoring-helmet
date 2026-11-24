@@ -21,6 +21,27 @@ reconcile_labels = SEED_PLAN.reconcile_labels
 preserve_epic_body = SEED_PLAN.preserve_epic_body
 
 class SeedPlanTests(unittest.TestCase):
+    def test_gh_retries_transient_server_errors_with_bounded_backoff(self):
+        failures = [
+            SEED_PLAN.subprocess.CompletedProcess(["gh"], 1, "", "HTTP 503: temporarily unavailable"),
+            SEED_PLAN.subprocess.CompletedProcess(["gh"], 1, "", "HTTP 502: bad gateway"),
+            SEED_PLAN.subprocess.CompletedProcess(["gh"], 0, "label-created\n", ""),
+        ]
+        with patch.object(SEED_PLAN.subprocess, "run", side_effect=failures) as run, \
+             patch.object(SEED_PLAN.time, "sleep") as sleep:
+            self.assertEqual(SEED_PLAN.gh(["label", "create", "area:tools"]), "label-created")
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [1, 2])
+
+    def test_gh_does_not_retry_permanent_errors(self):
+        failure = SEED_PLAN.subprocess.CompletedProcess(["gh"], 1, "", "HTTP 404: not found")
+        with patch.object(SEED_PLAN.subprocess, "run", return_value=failure) as run, \
+             patch.object(SEED_PLAN.time, "sleep") as sleep:
+            with self.assertRaisesRegex(SeedError, "HTTP 404"):
+                SEED_PLAN.gh(["issue", "view", "1"])
+        run.assert_called_once()
+        sleep.assert_not_called()
+
     def test_seed_plan_closes_verified_tasks_only_after_merge(self):
         with patch.object(SEED_PLAN, "gh_json", return_value={"state": "MERGED", "mergeCommit": {"oid": "a" * 40}}):
             self.assertEqual(verified_pr_merge_sha("owner/repo", 31), "a" * 40)
