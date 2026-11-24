@@ -116,7 +116,7 @@ while read -r ISSUE; do
   [[ -n "$ISSUE" ]] || continue
   ISSUE_DATA="$(gh issue view "$ISSUE" --repo "$REPO" --json state,labels,body,blockedBy)"
   [[ "$(jq -r '.state' <<<"$ISSUE_DATA")" == "OPEN" ]] || fail "linked task Issue #$ISSUE is not open"
-  BLOCKERS="$(jq -r '.blockedBy[]?.number' <<<"$ISSUE_DATA")"
+  BLOCKERS="$(jq -r '(.blockedBy.nodes // .blockedBy // [])[]? | .number? // empty' <<<"$ISSUE_DATA")"
   while read -r BLOCKER; do
     [[ -n "$BLOCKER" ]] || continue
     BLOCKER_STATE="$(gh issue view "$BLOCKER" --repo "$REPO" --json state --jq '.state')"
