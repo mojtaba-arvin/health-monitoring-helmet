@@ -98,10 +98,6 @@ def validate_plan(document: object) -> list[str]:
                     or path.count("//") or path.rstrip("/") != candidate.as_posix()):
                 raise GraphError(f"{task_id}: unsafe or noncanonical owned path {path!r}")
             normalized = candidate.as_posix()
-            for previous, owner in path_owners:
-                if (normalized == previous or normalized.startswith(previous + "/")
-                        or previous.startswith(normalized + "/")):
-                    raise GraphError(f"path ownership overlaps: {owner} ({previous}) and {task_id} ({normalized})")
             path_owners.append((normalized, task_id))
         by_id[task_id] = task
 
@@ -111,6 +107,30 @@ def validate_plan(document: object) -> list[str]:
                 raise GraphError(f"{task_id}: unknown dependency {dependency}")
             if dependency == task_id:
                 raise GraphError(f"{task_id}: task cannot depend on itself")
+
+    def depends_transitively(task_id: str, ancestor_id: str) -> bool:
+        pending = list(by_id[task_id]["depends_on"])
+        seen: set[str] = set()
+        while pending:
+            dependency = pending.pop()
+            if dependency == ancestor_id:
+                return True
+            if dependency in seen:
+                continue
+            seen.add(dependency)
+            pending.extend(by_id[dependency]["depends_on"])
+        return False
+
+    for index, (path, owner) in enumerate(path_owners):
+        for other_path, other_owner in path_owners[index + 1:]:
+            overlaps = (path == other_path or path.startswith(other_path + "/")
+                        or other_path.startswith(path + "/"))
+            if overlaps and not (depends_transitively(owner, other_owner)
+                                 or depends_transitively(other_owner, owner)):
+                raise GraphError(
+                    f"path ownership overlaps without dependency ordering: "
+                    f"{owner} ({path}) and {other_owner} ({other_path})"
+                )
 
     visiting: set[str] = set()
     visited: set[str] = set()
