@@ -379,7 +379,7 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             pr_number = int(result["pr_number"])
             head_sha = str(result["head_sha"])
             live_pr = gh_json(["pr", "view", str(pr_number), "--repo", repo,
-                               "--json", "isDraft,headRefOid,closingIssuesReferences,labels"])
+                               "--json", "isDraft,headRefName,headRefOid,closingIssuesReferences,labels"])
             linked = any(ref.get("number") == int(result["issue"])
                          for ref in live_pr.get("closingIssuesReferences", []))
             task = next(item for item, _ in selected if item["id"] == result["task"])
@@ -388,15 +388,25 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             actual_files = gh(["pr", "diff", str(pr_number), "--repo", repo, "--name-only"]).splitlines()
             reported_files = set(result.get("files_changed", []))
             owned = all(path_is_owned(file, task["paths"]) for file in actual_files)
-            if (not live_pr.get("isDraft") or live_pr.get("headRefOid") != head_sha or not linked
+            if (not live_pr.get("isDraft") or live_pr.get("headRefName") != result.get("branch")
+                    or live_pr.get("headRefOid") != head_sha or not linked
                     or not actual_files or set(actual_files) != reported_files or not owned):
                 result["success"] = False
-                result["error"] = "PR must be a draft, match the reported head SHA, close its task Issue, and change only owned paths"
+                result["error"] = "PR must be a draft, match the worker branch and exact reported SHA, close its task Issue, and change only owned paths"
                 continue
+            # T0 is supervisor-owned. Worker-authored t0_passed/t0_command/t0_exit_code
+            # fields are intentionally ignored; only this fresh checkout can mint evidence.
+            try:
+                t0 = supervisor_t0(repo, result["branch"], head_sha, result["task"])
+            except OrchestratorError as exc:
+                result["success"] = False
+                result["error"] = f"supervisor T0 rejected {head_sha}: {exc}"
+                continue
+            result["t0_evidence"] = t0
             gh(["label", "create", "t0-passed", "--repo", repo, "--color", "0e8a16",
-                "--description", "T0 passed in the isolated worker sandbox", "--force"])
+                "--description", "T0 passed by supervisor on exact PR head", "--force"])
             gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "t0-passed"])
-            gh(["pr", "comment", str(pr_number), "--repo", repo, "--body", t0_evidence_comment(result)])
+            gh(["pr", "comment", str(pr_number), "--repo", repo, "--body", t0_evidence_comment(result, t0)])
             for label in task_pr_labels(issue_item):
                 gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", label])
             # Docs-only PRs rely on local T0 and ci-docs (which is skipped in
