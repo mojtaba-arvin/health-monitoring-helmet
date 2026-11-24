@@ -68,7 +68,7 @@ class WorkerRuntimeTests(unittest.TestCase):
              patch.object(worker_runtime, "worker_command", return_value=["agent-runner"]), \
              patch.object(worker_runtime, "run_worker", return_value=report) as run, \
              patch.object(worker_runtime, "gh_json", return_value=live_pr), \
-             patch.object(worker_runtime, "gh", return_value="tools/orchestrate.py\\n"), \
+             patch.object(worker_runtime, "gh", return_value="tools/orchestrate.py\n"), \
              patch.object(worker_runtime, "budget_allowed", return_value=(False, "unverified")) as budget:
             results = worker_runtime.do_work("owner/repo", 1)
         self.assertTrue(run.called)
@@ -92,7 +92,7 @@ class WorkerRuntimeTests(unittest.TestCase):
              patch.object(worker_runtime, "worker_command", return_value=["agent-runner"]), \
              patch.object(worker_runtime, "run_worker", return_value=report), \
              patch.object(worker_runtime, "gh_json", return_value=live_pr), \
-             patch.object(worker_runtime, "gh", return_value="docs/spec/ENGINEERING.md\\n"), \
+             patch.object(worker_runtime, "gh", return_value="docs/spec/ENGINEERING.md\n"), \
              patch.object(worker_runtime, "budget_allowed", return_value=(True, "normal")), \
              patch.object(worker_runtime, "reserve_slot") as reserve:
             results = worker_runtime.do_work("owner/repo", 1)
