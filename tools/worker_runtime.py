@@ -346,7 +346,6 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             if ci["ci_mode"] == "unverified" or (ci["free_slots"] == 0 and ci["active_runs"] == 0):
                 raise OrchestratorError("non-human PRs are queued but CI admission is closed; budget or CI_MODE must be verified")
             import time
-import uuid
             time.sleep(30)
             continue
         if all_tasks_closed(plan, issues):
