@@ -272,10 +272,11 @@
       ],
       "evidence_required": true,
       "human_gate": true,
-      "research": true,
+      "research": false,
       "issue": null,
       "status": "planned",
-      "parallel_group": "F"
+      "parallel_group": "F",
+      "description": "Human-gated setup of the private evidence archive, least-privilege access, backup, and restore verification. Do not create or configure an external repository without owner-provided access and approval."
     },
     {
       "id": "M0-BOOTSTRAP",
