@@ -231,8 +231,8 @@ class WorkerRuntimeTests(unittest.TestCase):
             with patch.object(worker_runtime, "ROOT", root), \
                  patch("tools.worker_runtime.command") as command, \
                  patch("tools.worker_runtime.subprocess.run", side_effect=[
-                     SimpleNamespace(returncode=0, stdout=f"{sha}\\trefs/heads/agent/10-m0-core\\n", stderr=""),
-                     SimpleNamespace(returncode=0, stdout=sha + "\\n", stderr=""),
+                     SimpleNamespace(returncode=0, stdout=f"{sha}\trefs/heads/agent/10-m0-core\n", stderr=""),
+                     SimpleNamespace(returncode=0, stdout=sha + "\n", stderr=""),
                      SimpleNamespace(returncode=0, stdout="all checks passed", stderr=""),
                      SimpleNamespace(returncode=0, stdout="", stderr=""),
                  ]) as run:
@@ -250,7 +250,7 @@ class WorkerRuntimeTests(unittest.TestCase):
     def test_supervisor_t0_rejects_moved_remote_branch_before_running_tests(self):
         sha = "e" * 40
         with patch("tools.worker_runtime.subprocess.run",
-                   return_value=SimpleNamespace(returncode=0, stdout=("f" * 40) + " refs/heads/x\\n", stderr="")) as run:
+                   return_value=SimpleNamespace(returncode=0, stdout=("f" * 40) + " refs/heads/x\n", stderr="")) as run:
             with self.assertRaisesRegex(OrchestratorError, "SHA mismatch"):
                 supervisor_t0("owner/repo", "agent/10-m0-core", sha, "M0-CORE")
         run.assert_called_once()
