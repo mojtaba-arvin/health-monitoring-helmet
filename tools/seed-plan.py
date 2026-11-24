@@ -173,6 +173,22 @@ def blocked_by_numbers(value: Any) -> set[int]:
     return numbers
 
 
+def sub_issue_numbers(repo: str, parent_number: int) -> set[int]:
+    """Read existing children through the REST sub-issues endpoint."""
+    items = gh_json(["api", f"repos/{repo}/issues/{parent_number}/sub_issues?per_page=100"])
+    if not isinstance(items, list):
+        raise SeedError(f"sub-issues response for parent #{parent_number} must be a list")
+    numbers: set[int] = set()
+    for item in items:
+        if not isinstance(item, dict):
+            raise SeedError(f"sub-issue for parent #{parent_number} must be an object")
+        number = item.get("number")
+        if type(number) is not int or number < 1:
+            raise SeedError(f"sub-issue for parent #{parent_number} must contain a positive issue number")
+        numbers.add(number)
+    return numbers
+
+
 def reconcile_labels(existing: set[str], desired: list[str]) -> tuple[list[str], list[str]]:
     """Reconcile plan-owned labels while preserving unrelated operational labels."""
     managed = {"epic", "task", "research", "human-gate", "blocked-human", "evidence-required"}
@@ -284,9 +300,16 @@ def main() -> int:
         if not args.dry_run:
             epic_ids = {e["id"]: e["issue"] for e in plan["epics"]}
             task_ids = {t["id"]: t["issue"] for t in plan["tasks"]}
+            parent_children = {
+                parent_number: sub_issue_numbers(args.repo, parent_number)
+                for parent_number in set(epic_ids.values())
+            }
             for task in plan["tasks"]:
                 number = str(task_ids[task["id"]])
-                gh(["issue", "edit", number, "--repo", args.repo, "--parent", str(epic_ids[task["milestone"]])])
+                parent_number = epic_ids[task["milestone"]]
+                if int(number) not in parent_children[parent_number]:
+                    gh(["issue", "edit", number, "--repo", args.repo, "--parent", str(parent_number)])
+                    parent_children[parent_number].add(int(number))
                 existing_edges = gh_json(["issue", "view", number, "--repo", args.repo, "--json", "blockedBy"])
                 existing_numbers = blocked_by_numbers(existing_edges.get("blockedBy", []))
                 expected_numbers = [task_ids[dependency] for dependency in task["depends_on"]]
