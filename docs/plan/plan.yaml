@@ -252,7 +252,10 @@
       "paths": [
         "docs/spec/ONBOARDING-TEST.md"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "M0-PLAN",
+        "M0-BOOTSTRAP"
+      ],
       "acceptance": [
         "test_independent_onboarding_report"
       ],
