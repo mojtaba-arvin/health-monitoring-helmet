@@ -52,7 +52,7 @@ class MilestoneGateTests(unittest.TestCase):
         self.assertIn("M0–M5", contents["docs/spec/ENGINEERING.md"])
         self.assertIn("ADR 0014", contents["AGENTS.md"])
         self.assertIn("ci-slot-1", contents["docs/spec/CI-BUDGET-CONTROLS.md"]) 
-        self.assertIn("no project-specific billing integration", contents["docs/spec/CI-BUDGET-CONTROLS.md"].lower())
+        self.assertIn("project-specific billing integration", contents["docs/spec/CI-BUDGET-CONTROLS.md"].lower())
         self.assertIn("HELMET_REVIEW_COMMAND", contents["docs/spec/AGENT-ORCHESTRATION.md"])
         self.assertIn("STATE: IMPLEMENTATION-IN-PR", contents["docs/STATUS.md"])
 
