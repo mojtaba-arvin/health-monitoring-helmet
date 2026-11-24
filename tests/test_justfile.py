@@ -29,11 +29,12 @@ class JustfileTests(unittest.TestCase):
         worker = (ROOT / "tools" / "worker_runtime.py").read_text(encoding="utf-8")
         self.assertIn("HELMET_AGENT_COMMAND", worker)
 
-    def test_just_budget_fails_closed_on_unverified_usage(self):
-        self.assertIn('budget tier="T1":', self.text)
-        self.assertIn('tools/budget.py --repo "mojtaba-arvin/health-monitoring-helmet" --tier "{{tier}}" --set-mode', self.text)
-        budget = (ROOT / "tools" / "budget.py").read_text(encoding="utf-8")
-        self.assertIn("trusted usage, scope, and monthly budget are unverified", budget)
+    def test_justfile_has_no_project_specific_budget_enforcement(self):
+        self.assertNotIn("tools/budget.py", self.text)
+        self.assertNotIn("budget tier", self.text)
+        self.assertNotIn("budget-manual", self.text)
+        orchestrator = (ROOT / "tools" / "orchestrate.py").read_text(encoding="utf-8")
+        self.assertNotIn("tools/budget.py", orchestrator)
 
     def test_just_exp_refuses_without_signed_protocol_and_evidence_workflow(self):
         self.assertIn('tools/experiment.py "{{id}}" --verify-only', self.text)
