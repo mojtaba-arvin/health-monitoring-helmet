@@ -68,6 +68,7 @@ def requires_t1(files: list[str]) -> bool:
 
 
 def t0_evidence_comment(report: dict[str, Any]) -> str:
+    # Callers validate the complete worker report before emitting SHA-bound evidence.
     files = "\n".join(f"- {path}" for path in report["files_changed"])
     deviation = report.get("deviation") or "None"
     return (
