@@ -67,49 +67,132 @@ def requires_t1(files: list[str]) -> bool:
     return False
 
 
-def t0_evidence_comment(report: dict[str, Any]) -> str:
-    # Callers validate the complete worker report before emitting SHA-bound evidence.
-    files = "\n".join(f"- {path}" for path in report["files_changed"])
+def t0_evidence_comment(report: dict[str, Any], evidence: dict[str, Any]) -> str:
+    """Render only supervisor-produced T0 evidence; worker T0 claims are never copied."""
+    files = "\\n".join(f"- {path}" for path in report["files_changed"])
     deviation = report.get("deviation") or "None"
     return (
-        f"<!-- helmet-t0:{report['head_sha']} -->\n"
-        "T0 evidence (isolated worker):\n"
-        f"- head_sha: {report['head_sha']}\n"
-        f"- t0_command: {report['t0_command']}\n"
-        f"- t0_exit_code: {report['t0_exit_code']}\n"
-        f"implementer-id: {report['implementer_id']}\n"
-        f"- acceptance_tests_written_first: {str(report['acceptance_tests_written_first']).lower()}\n"
-        f"- deviation: {deviation}\n"
-        f"- files_changed:\n{files}"
+        f"<!-- helmet-t0:{evidence['head_sha']} -->\\n"
+        "T0 attestation (supervisor-owned):\\n"
+        f"- t0_verifier: orchestrator-supervisor\\n"
+        f"- t0_head_sha: {evidence['head_sha']}\\n"
+        f"- t0_checkout_sha: {evidence['checkout_sha']}\\n"
+        f"- t0_command: {evidence['command']}\\n"
+        f"- t0_exit_code: {evidence['exit_code']}\\n"
+        f"- t0_log_sha256: {evidence['log_sha256']}\\n"
+        f"- t0_completed_at: {evidence['completed_at']}\\n"
+        f"implementer-id: {report['implementer_id']}\\n"
+        f"- acceptance_tests_written_first: {str(report['acceptance_tests_written_first']).lower()}\\n"
+        f"- deviation: {deviation}\\n"
+        f"- files_changed:\\n{files}"
     )
 
 
 def validate_worker_report(report: dict[str, Any], branch: str, expected_implementer_id: str | None = None) -> str | None:
-    required = {"branch", "head_sha", "pr_number", "t0_passed", "t0_command", "t0_exit_code",
-                "acceptance_tests_written_first", "files_changed", "deviation", "implementer_id"}
+    """Validate worker delivery metadata. T0 fields in this untrusted report are ignored."""
+    required = {"branch", "head_sha", "pr_number", "acceptance_tests_written_first",
+                "files_changed", "deviation", "implementer_id"}
     missing = sorted(required - set(report))
     if missing:
         return "worker report missing required fields: " + ", ".join(missing)
-    if report.get("branch") != branch or report.get("t0_passed") is not True:
-        return "worker did not prove the expected branch and T0 pass"
+    if report.get("branch") != branch:
+        return "worker report branch does not match the assigned branch"
     if not isinstance(report.get("implementer_id"), str) or not report["implementer_id"].strip():
         return "worker report must include its implementer identity"
     if expected_implementer_id and report["implementer_id"] != expected_implementer_id:
         return "worker report implementer identity does not match the assigned worker session"
     if type(report.get("pr_number")) is not int or report["pr_number"] < 1:
         return "worker report must include a positive integer PR number"
-    if report.get("t0_command") != "just check" or type(report.get("t0_exit_code")) is not int or report["t0_exit_code"] != 0:
-        return "worker must report a successful just check T0 run"
     if report.get("acceptance_tests_written_first") is not True:
         return "worker did not confirm acceptance tests were written first"
-    if not isinstance(report.get("head_sha"), str) or len(report["head_sha"]) != 40:
-        return "worker report has no full commit SHA"
+    sha = report.get("head_sha")
+    if not isinstance(sha, str) or len(sha) != 40 or any(ch not in "0123456789abcdef" for ch in sha.lower()):
+        return "worker report has no valid full commit SHA"
     files = report.get("files_changed")
     if not isinstance(files, list) or not files or any(not isinstance(item, str) for item in files):
         return "worker report must include a non-empty files_changed list"
     if report.get("deviation") is not None and not isinstance(report.get("deviation"), str):
         return "worker deviation must be a string or null"
     return None
+
+
+def supervisor_t0(repo: str, branch: str, expected_sha: str, task_id: str) -> dict[str, Any]:
+    """Run just check in a fresh supervisor-owned checkout and attest its real result."""
+    remote = subprocess.run(
+        ["git", "ls-remote", "--heads", "origin", f"refs/heads/{branch}"],
+        cwd=ROOT, text=True, capture_output=True, check=False,
+    )
+    if remote.returncode:
+        raise OrchestratorError(f"cannot verify remote worker branch {branch}: {remote.stderr.strip()}")
+    remote_lines = [line.split() for line in remote.stdout.splitlines() if line.split()]
+    if not remote_lines or remote_lines[0][0] != expected_sha:
+        actual = remote_lines[0][0] if remote_lines else "missing"
+        raise OrchestratorError(f"worker branch moved or SHA mismatch: expected {expected_sha}, remote {actual}")
+
+    evidence_root = ROOT / ".orchestrator" / "t0-evidence"
+    evidence_root.mkdir(parents=True, exist_ok=True)
+    worktree = ROOT / ".worktrees" / f"supervisor-t0-{task_id.lower()}-{uuid.uuid4().hex[:8]}"
+    added = False
+    try:
+        command(["git", "worktree", "add", "--detach", str(worktree), expected_sha])
+        added = True
+        checkout = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=worktree, text=True,
+            capture_output=True, check=False,
+        )
+        checkout_sha = checkout.stdout.strip()
+        if checkout.returncode or checkout_sha != expected_sha:
+            raise OrchestratorError(
+                f"supervisor checkout SHA mismatch: expected {expected_sha}, got {checkout_sha or checkout.stderr.strip()}"
+            )
+
+        # Do not expose worker identity, GitHub credentials, or orchestration secrets
+        # to code executed by the verifier. Preserve toolchain/cache environment.
+        env = {key: value for key, value in os.environ.items()
+               if not key.startswith("HELMET_")
+               and key not in {"GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN"}}
+        try:
+            result = subprocess.run(
+                ["just", "check"], cwd=worktree, env=env, text=True,
+                capture_output=True, check=False, timeout=1800,
+            )
+            exit_code = result.returncode
+            output = result.stdout + "\\n--- stderr ---\\n" + result.stderr
+        except subprocess.TimeoutExpired as exc:
+            exit_code = 124
+            stdout = exc.stdout.decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+            stderr = exc.stderr.decode(errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+            output = stdout + "\\n--- stderr ---\\n" + stderr + "\\nSupervisor T0 timed out after 1800 seconds.\\n"
+        except FileNotFoundError as exc:
+            raise OrchestratorError(f"supervisor cannot execute just check: {exc}") from exc
+
+        import hashlib
+        from datetime import datetime, timezone
+        completed_at = datetime.now(timezone.utc).isoformat()
+        log_sha = hashlib.sha256(output.encode("utf-8")).hexdigest()
+        log_path = evidence_root / f"{expected_sha}.log"
+        log_path.write_text(output, encoding="utf-8")
+        evidence = {
+            "repository": repo, "task_id": task_id, "branch": branch,
+            "head_sha": expected_sha, "checkout_sha": checkout_sha,
+            "command": "just check", "exit_code": exit_code,
+            "log_sha256": log_sha, "log_path": str(log_path),
+            "completed_at": completed_at,
+        }
+        (evidence_root / f"{expected_sha}.json").write_text(
+            json.dumps(evidence, indent=2) + "\\n", encoding="utf-8"
+        )
+        if exit_code != 0:
+            raise OrchestratorError(
+                f"supervisor T0 failed for {expected_sha} (exit {exit_code}); log: {log_path}"
+            )
+        return evidence
+    finally:
+        if added:
+            subprocess.run(
+                ["git", "worktree", "remove", "--force", str(worktree)],
+                cwd=ROOT, text=True, capture_output=True, check=False,
+            )
 
 
 def cleanup_worktree(worktree: Path) -> None:
