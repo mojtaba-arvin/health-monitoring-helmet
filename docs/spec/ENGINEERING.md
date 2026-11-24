@@ -22,6 +22,8 @@ Read this document together with:
 
 **Authority order:** owner-approved decision recorded in an ADR or signed approval record; this canonical specification; the engineering contract; agent operating rules; milestone acceptance; implementation details. A lower-level artifact MUST NOT silently change a higher-level requirement. A conflict between approved sources is a blocker until reconciled by the owner. ADRs may record approved deviations; they do not silently erase the baseline.
 
+On 2026-11-24, the owner explicitly authorized M0–M5 planning and implementation and delegated merge authority for non-human-gated tasks to the orchestrator. This authorization is recorded in Issue #4 and ADR 0014. It activates the roadmap but does not approve any decision listed in §17 or waive milestone entry/exit gates, independent safety review, ethics, privacy, hardware, or scientific approval.
+
 Changes to this specification require a reviewable PR, a linked Issue, a coverage-matrix update, documentation validation, and human review for safety, sensor, protocol, privacy, security, scientific, or external-claim changes. Preserve requirement IDs and decision history. Never rewrite uncertainty into certainty.
 
 ## 1. Purpose, intended use, and limits
@@ -320,14 +322,15 @@ CI tiers describe intended policy; they are not all implemented merely because t
 | Tier | Trigger / intent | Expected scope | Cost and evidence rule |
 |---|---|---|---|
 | T0 | Local, before push | Format, clippy, focused tests, traceability, size checks | Must be runnable locally; report exact commands |
-| T1 | Ready-for-review PR, Ubuntu 24.04 | fmt, clippy, ruff, mypy strict, tests, traceability, golden vectors, dependency/license policy, secrets scan, size guard | One bounded job; success must match exact PR head SHA |
+| T1 | Ready-for-review PR, Ubuntu 24.04 | fmt, clippy, ruff, mypy strict, tests, traceability, golden vectors, dependency/license policy, secrets scan, size guard | Up to two bounded jobs in normal, one in lean, zero in frozen unless ci-allow; success must match exact PR head SHA and a reserved slot |
 | T2 | Labelled/manual | Simulation, short fuzzing, E2E and focused integration | Explicit opt-in and bounded timeout |
 | T3 | Weekly/manual | Full regression, longer fuzz/mutation and dependency audit | Scheduled/manual only after budget and commands verified |
 | T4 | Tagged/manual evidence run | Reproducible experiment/evidence pipeline, repeated runs and manifest validation | Human-authorized, immutable evidence outputs |
 
 Rules:
-- Draft PRs may intentionally skip T1; skipped is not passed.
-- Docs-only changes must still run documentation integrity checks.
+- Draft PRs do not run T1; a PR may be marked ready only after T0 passes and a global slot is reserved.
+- Docs-only changes use a lightweight docs workflow, do not reserve a T1 slot, and still run documentation integrity checks.
+- T1 admission is normal: ci-slot-1 and ci-slot-2; lean: ci-slot-1 only; frozen: no new T1 except ci-allow on ci-slot-1; unverified: no new T1. Slot labels are global reservations. Branch concurrency cancels stale revisions on the same PR branch.
 - Use Ubuntu 24.04 and pinned toolchains/actions; least-privilege permissions.
 - CI must not assume billing API access, plan quotas, budget mode, or Codespaces availability. Verify actual account access or record an ADR-backed alternative.
 - T1 target checks include formatting, clippy, Python lint/type checks, tests, traceability, golden vectors, dependency/license policy, secrets scan, and size guard. The currently visible workflow is a subset; do not claim absent checks.
@@ -342,11 +345,11 @@ Rules:
 - Link each change to a real Issue; never invent an Issue number.
 - Open a draft PR early; keep changes small and reviewable.
 - Use Conventional Commits with component scope and Issue trailer.
-- Expected integration is squash merge with linear history, subject to repository settings and human approval.
-- Agents MUST NOT merge their own changes. Safety-critical, protocol, privacy, security, evidence and external-claim changes require human review.
+- Expected integration is serialized squash merge with linear history through tools/merge.sh, subject to repository settings. The orchestrator is authorized to merge tasks with human_gate=false after all gates pass; human-gated tasks are never merged by the orchestrator.
+- The orchestrator may merge its own PRs only through tools/merge.sh for tasks with human_gate=false, after exact-head CI, T0 evidence, native dependency closure, research ADRs and required independent review pass. Safety-critical, protocol, privacy, security, evidence and external-claim changes require independent review and any applicable human approval.
 - Required CI must pass on the exact proposed head SHA. A skipped or unrelated successful run is not evidence.
 - Main-guard is detective, not preventive. Private Free-plan branch protection may be unavailable; verify actual enforcement rather than assume it.
-- Merge automation, if ever enabled, must check every required CI and human gate.
+- Merge automation must use tools/merge.sh and check every required CI, native dependency, research ADR, human gate, and independent-review requirement.
 - Releases and result-freeze commits are human-reviewed. No automatic publication of unreviewed scientific results.
 
 Repository size and data rules:
@@ -385,7 +388,7 @@ Final paper freeze requires claims review, reproducibility instructions, citatio
 
 ## 16. Milestones and phase boundaries
 
-The project is currently in a documentation/specification-alignment phase, not active product development. The milestone roadmap is a future plan, not authorization to begin implementation.
+The owner authorized execution of M0–M5 on 2026-11-24 (Issue #4; ADR 0014). The roadmap is now the execution plan, but no task may bypass its milestone entry/exit dependencies or applicable human gates.
 
 | Milestone | Scope | Exit evidence |
 |---|---|---|
@@ -396,7 +399,7 @@ The project is currently in a documentation/specification-alignment phase, not a
 | M4 — Hardware-ready | HIL, driver conformance, bring-up/calibration and recording round-trip | Identified physical parts, calibration, physical test reports and independent review |
 | M5 — Paper evidence | Ethics-approved real data, preregistration, calibration, confirmatory evaluation, evidence archive and claims review | Reproducible manifests, independent rerun, archive and human scientific approval |
 
-Milestones close only when acceptance rows, CI evidence, ADRs, STATUS update and independent review are recorded. Physical and ethics blockers cannot be waived by simulation. A phase transition requires explicit owner authorization; this document alone does not start development.
+Milestones close only when acceptance rows, CI evidence, ADRs, STATUS update and independent review are recorded. Physical and ethics blockers cannot be waived by simulation. The M0–M5 authorization is recorded in Issue #4 and ADR 0014. Each subsequent milestone still requires its exit/entry gate and all applicable human approvals; the authorization does not approve unresolved decisions in §17.
 
 ## 17. Human decisions and unresolved assumptions
 
@@ -424,8 +427,8 @@ A new agent MUST:
 3. Inspect actual files/tests before accepting status statements.
 4. Identify requirement IDs, hazard IDs, owners, acceptance criteria, dependencies, ADRs and human gates for the requested task.
 5. Classify the work as documentation, implementation, protocol, safety, security, scientific evidence or hardware-dependent.
-6. Respect the current phase boundary. During documentation-only phase, do not start product implementation or treat roadmap tasks as authorization.
-7. Work from a linked Issue on a short-lived branch; open a reviewable PR; never push directly to main or merge.
+6. Respect the issue graph and milestone entry/exit gates. M0–M5 are authorized, but only tasks whose dependencies are closed may start; human gates remain mandatory. A human-gated research task may prepare a proposal marked AWAITING-HUMAN, but it cannot be merged by the orchestrator.
+7. Work from a linked Issue on a short-lived branch; open a reviewable PR; never push directly to main. Merge only through tools/merge.sh when human_gate=false and all required gates pass.
 8. Record exact commands, exit codes, SHA and workflow evidence. Missing evidence is UNVERIFIED, not passed.
 9. Update status, acceptance and coverage in the same PR when project truth changes.
 10. Stop only the affected scope when a human gate, missing hardware, permission, data right, ethics approval, credential, evidence archive or unresolved conflict blocks it; continue independent safe documentation work.
@@ -465,7 +468,7 @@ This section preserves implementation-relevant details from the supplied working
 
 - The repository is intended to remain private. GitHub is the durable project memory available to a stateless cloud agent; each new session MUST reconstruct context from this repository and live GitHub state, not chat history.
 - The original planning baseline assumed a GitHub Free private repository with 2,000 Actions minutes/month, 500 MB artifact storage and 10 GB cache, with each job rounded up to a full minute and private-repository protection limitations. These are planning assumptions, NOT trusted facts. M0 MUST verify current plan entitlements, billing usage, rounding, artifact/cache quotas, branch/ruleset enforcement and runner multipliers against the actual account and current GitHub documentation/API. Record the observed date, response and limitations in an ADR or status evidence.
-- The original plan's CI allocation was T1 500 min/month, T2 400, T3 160, T4 300 and 640 reserve. Its proposed modes were normal up to 60%, lean from 60–85%, and frozen above 85%, with a daily mode update and T1-only exception labelled `ci-allow`. These figures and thresholds are proposals only. Do not configure or report them as active until measured usage, endpoint access, permissions and the complete workflow policy are verified.
+- The original tier allocations (T1 500 min/month, T2 400, T3 160, T4 300, 640 reserve) remain unapproved planning figures and MUST NOT be treated as quotas. The owner-authorized CI_MODE thresholds are normal at or below 60%, lean above 60% through 85%, and frozen above 85%, with daily updates; they govern admission only after actual usage, owner cap, endpoint access, permissions and workflow policy are verified. Frozen permits only a ci-allow T1 exception; unverified fails closed.
 - The billing-usage endpoint was expected to require a classic personal access token. A token with billing access MUST remain in an Actions secret and MUST NOT be given to the coding agent. If the endpoint is unavailable, use measured per-run billable time only after documenting the method and limitations in an ADR.
 - Codespaces capacity was proposed as a separate source of long-running compute. Availability, entitlement and whether the agent sandbox can launch it are UNVERIFIED; never make a workflow depend on it without a real test.
 
@@ -493,7 +496,7 @@ The intended technology profile is:
 
 The required test families are defined in §12. Candidate tools from the working plan include cargo-nextest, pytest, proptest, Hypothesis, insta, cargo-fuzz, cargo-mutants, mutmut, cargo-llvm-cov, cargo-geiger, cargo-deny, pip-audit, mypy and ruff. A tool name in this list does not mean it is installed, pinned, licensed, run or required by the current T1 workflow; each must be evaluated and adopted through a reproducible change.
 
-- T1 is intended as one bounded Ubuntu 24.04 job where practical. The proposed checks include rustfmt, selected Clippy lints, Rust tests, Python tests, ruff, mypy strict, branch-coverage non-regression on core/proto, golden vectors, traceability, dependency/source/licence policy, secret scanning and size guard. The actual workflow's executed steps are the only checks that may be reported as CI-verified.
+- T1 is intended as up to two bounded Ubuntu 24.04 jobs in normal mode, one in lean, and none in frozen except ci-allow; each job remains bounded. The proposed checks include rustfmt, selected Clippy lints, Rust tests, Python tests, ruff, mypy strict, branch-coverage non-regression on core/proto, golden vectors, traceability, dependency/source/licence policy, secret scanning and size guard. The actual workflow's executed steps are the only checks that may be reported as CI-verified.
 - T2 is opt-in/manual and may include Renode, short fuzzing and focused end-to-end tests. The original short-fuzz proposal was 60–90 seconds per target; this is a tuning candidate, not a measured guarantee.
 - T3 is weekly/manual and may include longer fuzzing, mutation testing and full regression. The proposed >80% mutation score applies only to safety modules after implementation and human approval of the threshold.
 - T4 is tagged/manual and reserved for reproducible evidence runs, repeated execution and manifest validation. It MUST NOT run confirmatory human-data experiments without approved preregistration, ethics/data permissions and human authorization.
@@ -502,7 +505,7 @@ The required test families are defined in §12. Candidate tools from the working
 
 ### 21.5 CI cost-control tactics and limits
 
-The original plan proposed: one T1 job rather than multiple short jobs; Ubuntu-only runners; draft PRs until local T0 passes; concurrency cancellation per PR/branch; cache reads for PRs and cache writes only from trusted main workflows; pinned/prebuilt tools; short-lived Actions artifacts; no Docker builds or multi-toolchain T1 matrix; weekly maximum schedule; and grouped, low-frequency dependency updates. These remain design guidance subject to current GitHub behaviour and actual measurement.
+The original one-job proposal is superseded by ADR 0014: up to two global T1 slots in normal mode, one in lean, and none in frozen except ci-allow. Other cost-control tactics remain: Ubuntu-only runners; draft PRs until local T0 passes; branch-level concurrency cancellation; cache reads for PRs and cache writes only from trusted main workflows; pinned/prebuilt tools; short-lived Actions artifacts; no Docker builds or multi-toolchain T1 matrix; weekly maximum schedule; and grouped, low-frequency dependency updates. These remain subject to current GitHub behaviour and actual measurement.
 
 - Documentation-only changes MUST still run documentation integrity validation; path filters or `[skip ci]` MUST NOT silently bypass specification/link checks.
 - Cache keys MUST include toolchain/lockfile identity. Cache size and eviction are observed, not assumed.
@@ -513,7 +516,7 @@ The original plan proposed: one T1 job rather than multiple short jobs; Ubuntu-o
 ### 21.6 Git controls, backup, and publication boundary
 
 - Private-plan branch protection limitations are a risk assumption, not a substitute for checking actual repository settings. A `main-guard` can detect policy violations after the event; it cannot prevent them. Agent instructions and scripts are compensating controls, not server-side enforcement.
-- The proposed `tools/merge.sh` must check exact PR head SHA, required checks, review/human-gate labels and mergeability before any authorized merge. An agent MUST NOT merge its own change; this specification does not grant merge authorization.
+- The proposed `tools/merge.sh` must check exact PR head SHA, required checks, review/human-gate labels and mergeability before any authorized merge. The owner authorized the orchestrator to merge its own PRs for human_gate=false tasks through tools/merge.sh, as recorded in Issue #4 and ADR 0014. Human-gated tasks MUST NOT be merged by the orchestrator.
 - Safety paths such as alert logic, protocol schemas and evidence protocols require independent review. A `human-approved` label is meaningful only if its application is restricted to the human owner; GitHub identity limitations when sharing one token must be documented.
 - Weekly repository backup to a second private `helmet-evidence` repository, encrypted where appropriate, plus periodic offline copy and a tested restore procedure were proposed. This is BLOCKED until the destination is provisioned, access is verified and a restore drill succeeds. Never claim a backup exists from a script or plan alone.
 - Signed milestone/protocol/paper tags and OpenTimestamps were proposed for integrity and preregistration provenance. Signing keys and timestamp receipts must be handled without committing secrets; verify the exact tag/ref and timestamp evidence before claiming completion.
