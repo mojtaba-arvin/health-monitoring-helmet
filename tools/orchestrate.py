@@ -263,17 +263,6 @@ def reserve_slot(repo: str, pr_number: int, head_sha: str) -> str:
     return label
 
 
-def budget_snapshot(repo: str) -> dict[str, Any]:
-    script = ROOT / "tools/budget.py"
-    if not script.exists():
-        return {"status": "UNVERIFIED", "reason": "tools/budget.py is not implemented"}
-    raw = command([sys.executable, str(script), "--repo", repo, "--json"], check=False)
-    try:
-        return json.loads(raw)
-    except json.JSONDecodeError:
-        return {"status": "UNVERIFIED", "reason": raw or "budget command failed"}
-
-
 def do_status(repo: str) -> dict[str, Any]:
     plan = load_plan()
     issues, prs = issue_snapshot(repo), pr_snapshot(repo)
@@ -282,11 +271,10 @@ def do_status(repo: str) -> dict[str, Any]:
     epics = [{"id": epic["id"], "issue": indexed.get(("epic", epic["id"]), {}).get("number"),
               "state": indexed.get(("epic", epic["id"]), {}).get("state", "not-seeded")}
              for epic in plan["epics"]]
-    budget = budget_snapshot(repo)
     return {"epics": epics, "ready_tasks": ready, "running_tasks": [t["id"] for t in running],
             "pending_prs": [{"number": p["number"], "title": p["title"], "draft": p["isDraft"],
                              "head_sha": p["headRefOid"]} for p in prs],
-            "ci": slot_report(repo, prs), "budget": budget}
+            "ci": slot_report(repo, prs)}
 
 
 def do_sweep(repo: str) -> int:
@@ -338,12 +326,10 @@ def append_sweep_status(repo: str, merged: int) -> None:
     path = ROOT / "docs/STATUS.md"
     if not path.exists():
         return
-    budget = budget_snapshot(repo)
     mode = ci_mode(repo)
-    minutes = budget.get("minutes_used", "UNVERIFIED")
     timestamp = datetime.now(timezone.utc).isoformat()
     line = (f"- {timestamp}: orchestrator sweep merged={merged}; "
-            f"CI_MODE={mode}; Actions minutes used={minutes}.")
+            f"CI_MODE admission={mode}; billing usage is not measured by this project.")
     # Persist the audit event in the canonical M0 ledger; a local STATUS.md
     # write alone disappears when the ephemeral runner/worktree is discarded.
     gh(["issue", "comment", "4", "--repo", repo, "--body",
