@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import unittest
 from pathlib import Path
 
@@ -37,6 +38,21 @@ class SeedPlanTests(unittest.TestCase):
                 "evidence_required":True}
         self.assertIn("evidence-required", labels_for(task, "task"))
         self.assertNotIn("evidence-required", labels_for(task, "epic"))
+
+    def test_plan_assigns_justfile_to_one_recipe_task(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        owners = [task["id"] for task in plan["tasks"] if "justfile" in task["paths"]]
+        self.assertEqual(owners, ["M0-RECIPES"])
+
+    def test_budget_code_and_owner_configuration_are_separate_gates(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        self.assertFalse(tasks["M0-BUDGET"]["human_gate"])
+        self.assertTrue(tasks["M0-BUDGET-OWNER"]["human_gate"])
+        self.assertEqual(tasks["M0-BUDGET-OWNER"]["depends_on"], ["M0-BUDGET"])
+        self.assertIn("M0-BUDGET-OWNER", tasks["M0-CLOSEOUT"]["depends_on"])
 
     def test_research_and_human_gate_are_explicit(self):
         task = {"id":"M2-MCU","title":"MCU","description":"Research",
