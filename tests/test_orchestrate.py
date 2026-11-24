@@ -29,6 +29,23 @@ class OrchestratorTests(unittest.TestCase):
         ready, _ = ready_tasks(plan, issues, [])
         self.assertEqual([task["id"] for task in ready], ["M0-TASK"])
 
+    def test_human_gated_research_tasks_can_prepare_proposals(self):
+        plan = {"tasks": [{"id": "M1-ALERT-THRESHOLDS", "depends_on": [], "paths": ["docs/adr/0012-alert-thresholds-proposal.md"],
+                           "human_gate": True, "research": True, "area": "core"}]}
+        issues = [{"number": 2, "body": "<!-- helmet-plan:task:M1-ALERT-THRESHOLDS -->",
+                   "state": "open", "labels": [{"name": "blocked-human"}, {"name": "research"}],
+                   "blockedBy": []}]
+        ready, _ = ready_tasks(plan, issues, [])
+        self.assertEqual([task["id"] for task in ready], ["M1-ALERT-THRESHOLDS"])
+
+    def test_human_gated_non_research_tasks_stay_parked(self):
+        plan = {"tasks": [{"id": "M0-ARCHIVE", "depends_on": [], "paths": ["tools/backup.py"],
+                           "human_gate": True, "research": False, "area": "tools"}]}
+        issues = [{"number": 2, "body": "<!-- helmet-plan:task:M0-ARCHIVE -->",
+                   "state": "open", "labels": [{"name": "blocked-human"}], "blockedBy": []}]
+        ready, _ = ready_tasks(plan, issues, [])
+        self.assertEqual(ready, [])
+
     def test_equal_paths_conflict(self):
         self.assertTrue(paths_overlap(["proto/"], ["proto/"]))
 

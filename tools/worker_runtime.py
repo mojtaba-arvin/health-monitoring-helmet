@@ -105,7 +105,9 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
     env = os.environ.copy()
     env.update({"HELMET_TASK_ID": task["id"], "HELMET_ISSUE": str(issue),
                 "HELMET_BRANCH": branch, "HELMET_WORKTREE": str(worktree),
-                "HELMET_REPORT_FILE": str(report_path), "HELMET_REPOSITORY": repo})
+                "HELMET_REPORT_FILE": str(report_path), "HELMET_REPOSITORY": repo,
+                "HELMET_HUMAN_GATE": "1" if task.get("human_gate") else "0",
+                "HELMET_PROPOSAL_ONLY": "1" if task.get("human_gate") and task.get("research") else "0"})
     result = subprocess.run(base_command, cwd=worktree, env=env, text=True, capture_output=True, check=False)
     if result.returncode:
         return {"task": task["id"], "success": False, "error": result.stderr[-2000:]}

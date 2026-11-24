@@ -112,7 +112,10 @@ def ready_tasks(plan: dict[str, Any], issues: list[dict[str, Any]],
         if not issue or issue.get("state", "").lower() != "open":
             continue
         labels = label_names(issue)
-        if task["human_gate"] or "blocked-human" in labels or task["area"] == "blocked-human":
+        proposal_only = bool(task["human_gate"] and task["research"])
+        if (task["human_gate"] and not proposal_only) or task["area"] == "blocked-human":
+            continue
+        if "blocked-human" in labels and not proposal_only:
             continue
         if "status:in-progress" in labels or issue_has_open_pr(issue["number"], prs):
             continue
