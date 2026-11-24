@@ -78,3 +78,9 @@ M1–M5 require their declared dependency gates, acceptance evidence, and every 
 - Human-gated research proposal PRs remain parked until M1-APPROVAL implements a durable approval record tied to the exact Issue/task ID, PR head SHA, ADR path, and repository-owner identity.
 - Removing `human-gate` or `blocked-human` labels alone is not sufficient approval. Do not merge proposal PRs without the structured owner approval comment and preserved `human-approved` state.
 - Never self-approve. The worker/PR author is not the approving authority.
+
+
+## Plan seeding automation
+
+- After the bootstrap plan lands on main, `.github/workflows/seed-plan.yml` runs the idempotent seeder with only contents-read, issues-write, and pull-requests-read permissions. It closes only PR-verified completed tasks and runs the M0-BOOTSTRAP and M0-ENTRY acceptance gates.
+- The workflow must leave M0-ONBOARDING open and NOT RUN. It cannot self-certify the independent clean-session test.
