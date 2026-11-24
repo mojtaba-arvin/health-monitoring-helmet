@@ -64,8 +64,8 @@ class SeedPlanTests(unittest.TestCase):
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertFalse(tasks["M0-BUDGET"]["human_gate"])
         self.assertTrue(tasks["M0-BUDGET-OWNER"]["human_gate"])
-        self.assertEqual(tasks["M0-BUDGET"]["depends_on"], ["M0-BUDGET-RESEARCH"])
-        self.assertEqual(tasks["M0-BUDGET-OWNER"]["depends_on"], ["M0-BUDGET"])
+        self.assertEqual(tasks["M0-BUDGET"]["depends_on"], ["M0-BUDGET-RESEARCH", "M0-BUDGET-OWNER"])
+        self.assertEqual(tasks["M0-BUDGET-OWNER"]["depends_on"], ["M0-BUDGET-RESEARCH"])
         self.assertIn("M0-BUDGET-OWNER", tasks["M0-CLOSEOUT"]["depends_on"])
 
     def test_t4_evidence_workflow_is_phase_gated(self):
