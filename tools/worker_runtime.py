@@ -17,7 +17,8 @@ from tools.orchestrate import (
 
 def task_pr_labels(issue: dict[str, Any]) -> list[str]:
     labels = label_names(issue)
-    return [name for name in ("evidence-required", "ci-allow") if name in labels]
+    return [name for name in ("evidence-required", "ci-allow", "human-gate", "blocked-human")
+            if name in labels]
 
 
 def worker_command() -> list[str]:
@@ -194,9 +195,13 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 "--description", "T0 passed in the isolated worker sandbox", "--force"])
             gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", "t0-passed"])
             gh(["pr", "comment", str(pr_number), "--repo", repo, "--body", t0_evidence_comment(result)])
+            report = slot_report(repo)
             for label in task_pr_labels(issue_item):
                 gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", label])
                 report = slot_report(repo)
+            if task.get("human_gate") and task.get("research"):
+                gh(["issue", "comment", str(result["issue"]), "--repo", repo, "--body",
+                    "Research proposal PR opened. This task is human-gated: the proposal is not an approval, must remain marked AWAITING-HUMAN, and will not be merged by the orchestrator. Please review the cited evidence and record the decision here."])
             # A T0-complete PR remains a draft when no T1 slot is free. The
             # t0-passed label is retained so the controller can promote it later.
             if report["free_slots"] > 0:
@@ -279,9 +284,12 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
         indexed = marker_index(issues)
         task_numbers = {indexed[("task", task["id"])]["number"]
                         for task in plan["tasks"] if ("task", task["id"]) in indexed}
-        pending = [pr for pr in prs if any(
+        pending_all = [pr for pr in prs if any(
             ref.get("number") in task_numbers for ref in (pr.get("closingIssuesReferences") or [])
         )]
+        human_pending = [pr for pr in pending_all
+                         if label_names(pr) & {"human-gate", "blocked-human"}]
+        pending = [pr for pr in pending_all if pr not in human_pending]
         if pending:
             merged = do_sweep(repo)
             append_sweep_status(repo, merged)
@@ -289,7 +297,7 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 continue
             ci = slot_report(repo, prs)
             if ci["ci_mode"] == "unverified" or (ci["free_slots"] == 0 and ci["active_runs"] == 0):
-                raise OrchestratorError("draft PRs are queued but CI admission is closed; budget or CI_MODE must be verified")
+                raise OrchestratorError("non-human PRs are queued but CI admission is closed; budget or CI_MODE must be verified")
             import time
             time.sleep(30)
             continue
@@ -297,15 +305,25 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             append_sweep_status(repo, 0)
             return history
         blockers = human_blockers(plan, issues)
-        if blockers and not running:
+        nonhuman_running = [task for task in running if not task.get("human_gate")]
+        if blockers and not nonhuman_running:
+            indexed = marker_index(issues)
+            details = []
+            for task_id in blockers:
+                issue = indexed.get(("task", task_id), {})
+                details.append(f"{task_id} (Issue #{issue.get('number', 'not-seeded')})")
+            state_line = "STATE: AWAITING-HUMAN"
             status_path = ROOT / "docs/STATUS.md"
             if status_path.exists():
                 content = status_path.read_text(encoding="utf-8")
-                marker = "STATE: AWAITING-HUMAN"
-                if marker not in content:
-                    status_path.write_text(marker + "\n\n" + content, encoding="utf-8")
-            print("STATE: AWAITING-HUMAN")
-            print("Human-gated tasks: " + ", ".join(blockers))
+                content = "\n".join(line for line in content.splitlines() if not line.startswith("STATE: AWAITING-HUMAN") and not line.startswith("Human-gated tasks:"))
+                status_path.write_text(state_line + "\nHuman-gated tasks: " + ", ".join(details) + "\n\n" + content.lstrip(), encoding="utf-8")
+            epic = indexed.get(("epic", "M0"))
+            if epic:
+                gh(["issue", "comment", str(epic["number"]), "--repo", repo, "--body",
+                    state_line + "\nHuman-gated tasks: " + ", ".join(details)])
+            print(state_line)
+            print("Human-gated tasks: " + ", ".join(details))
             return history
         raise OrchestratorError("no ready task or pending PR; unresolved non-human blockers remain")
 
