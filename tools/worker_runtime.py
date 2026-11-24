@@ -111,6 +111,25 @@ def validate_worker_report(report: dict[str, Any], branch: str, expected_impleme
     return None
 
 
+def cleanup_worktree(worktree: Path) -> None:
+    """Remove a clean worker worktree; preserve dirty work for explicit recovery."""
+    if not worktree.exists():
+        return
+    status = subprocess.run(
+        ["git", "status", "--porcelain"], cwd=worktree, text=True,
+        capture_output=True, check=False,
+    )
+    if status.returncode:
+        raise OrchestratorError(
+            f"cannot inspect stale worktree {worktree}: {status.stderr.strip()}"
+        )
+    if status.stdout.strip():
+        raise OrchestratorError(
+            f"worker worktree is dirty and was preserved for recovery: {worktree}"
+        )
+    command(["git", "worktree", "remove", str(worktree)])
+
+
 def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict[str, Any]:
     issue = int(task["issue"])
     slug = task["id"].lower()
@@ -120,8 +139,9 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
     worktree.parent.mkdir(parents=True, exist_ok=True)
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.unlink(missing_ok=True)
-    if worktree.exists():
-        raise OrchestratorError(f"worktree already exists for {task['id']}")
+    # Recover an abandoned clean worktree from an earlier interrupted attempt.
+    # Never delete dirty worker output automatically.
+    cleanup_worktree(worktree)
     command(["git", "fetch", "origin", "main"])
     command(["git", "worktree", "add", "-b", branch, str(worktree), "origin/main"])
     implementer_id = uuid.uuid4().hex
@@ -132,17 +152,25 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
                 "HELMET_REPORT_FILE": str(report_path), "HELMET_REPOSITORY": repo,
                 "HELMET_HUMAN_GATE": "1" if task.get("human_gate") else "0",
                 "HELMET_PROPOSAL_ONLY": "1" if task.get("human_gate") and task.get("research") else "0"})
-    result = subprocess.run(base_command, cwd=worktree, env=env, text=True, capture_output=True, check=False)
-    if result.returncode:
-        return {"task": task["id"], "success": False, "error": result.stderr[-2000:]}
     try:
-        report = json.loads(report_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        return {"task": task["id"], "success": False, "error": f"worker report missing or invalid: {exc}"}
-    invalid = validate_worker_report(report, branch)
-    if invalid:
-        return {"task": task["id"], "success": False, "error": invalid}
-    return {"task": task["id"], "issue": issue, "success": True, **report}
+        result = subprocess.run(base_command, cwd=worktree, env=env, text=True,
+                                capture_output=True, check=False)
+        if result.returncode:
+            return {"task": task["id"], "success": False, "error": result.stderr[-2000:]}
+        try:
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            return {"task": task["id"], "success": False,
+                    "error": f"worker report missing or invalid: {exc}"}
+        invalid = validate_worker_report(report, branch, implementer_id)
+        if invalid:
+            return {"task": task["id"], "success": False, "error": invalid}
+        return {"task": task["id"], "issue": issue, "success": True, **report}
+    finally:
+        # A successful worker has pushed its PR and must leave a clean checkout.
+        # On failure, remove only a clean checkout; dirty state is retained and
+        # surfaced as an explicit recovery blocker instead of being discarded.
+        cleanup_worktree(worktree)
 
 
 def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
