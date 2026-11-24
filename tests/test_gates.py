@@ -1,4 +1,8 @@
+import json
 import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
 from tools.gates import GateError, index_task_issues, open_blockers, validate_gate_task
 
 
@@ -25,6 +29,13 @@ class MilestoneGateTests(unittest.TestCase):
     def test_gate_rejects_unseeded_dependency_issue(self):
         self.assertEqual(open_blockers({"depends_on": ["M0-PLAN"]}, {}),
                          ["M0-PLAN: issue not seeded"])
+
+    def test_budget_code_does_not_wait_for_owner_configuration(self):
+        plan = json.loads((ROOT / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        self.assertEqual(tasks["M0-BUDGET"]["depends_on"], ["M0-BUDGET-RESEARCH"])
+        self.assertIn("M0-BUDGET-OWNER", tasks["M0-CLOSEOUT"]["depends_on"])
+        self.assertFalse(tasks["M0-BUDGET"]["human_gate"])
 
     def test_task_issue_markers_are_unique(self):
         issues = [
