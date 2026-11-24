@@ -1,3 +1,4 @@
+import subprocess
 import unittest
 from pathlib import Path
 class MergeScriptTests(unittest.TestCase):
@@ -23,6 +24,11 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn('head_sha == $head', text)
         self.assertIn("research",text)
         self.assertIn("declared ADR",text)
+
+    def test_merge_script_has_valid_bash_syntax(self):
+        script = ROOT / "tools" / "merge.sh"
+        result = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_safety_paths_require_independent_review(self):
         text = (Path(__file__).resolve().parents[1] / "tools" / "merge.sh").read_text(encoding="utf-8")
