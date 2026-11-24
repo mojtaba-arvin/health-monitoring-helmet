@@ -1,8 +1,11 @@
 import os
+import tempfile
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 from tools import worker_runtime
-from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, requires_t1, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels)
+from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, requires_t1, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels, cleanup_worktree)
 
 class WorkerRuntimeTests(unittest.TestCase):
 
@@ -22,6 +25,28 @@ class WorkerRuntimeTests(unittest.TestCase):
 
     def test_mixed_docs_and_code_changes_require_t1(self):
         self.assertTrue(requires_t1(["docs/spec/ENGINEERING.md", "tools/orchestrate.py"]))
+
+    def test_clean_stale_worktree_is_removed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            worktree = Path(directory) / "worker"
+            worktree.mkdir()
+            with patch("tools.worker_runtime.subprocess.run",
+                       return_value=SimpleNamespace(returncode=0, stdout="", stderr="")), \
+                 patch("tools.worker_runtime.command") as command:
+                cleanup_worktree(worktree)
+            command.assert_called_once_with(["git", "worktree", "remove", str(worktree)])
+
+    def test_dirty_stale_worktree_is_preserved_for_recovery(self):
+        with tempfile.TemporaryDirectory() as directory:
+            worktree = Path(directory) / "worker"
+            worktree.mkdir()
+            with patch("tools.worker_runtime.subprocess.run",
+                       return_value=SimpleNamespace(returncode=0, stdout=" M file.py\n", stderr="")), \
+                 patch("tools.worker_runtime.command") as command:
+                with self.assertRaisesRegex(OrchestratorError, "preserved for recovery"):
+                    cleanup_worktree(worktree)
+            self.assertTrue(worktree.exists())
+            command.assert_not_called()
 
     def test_worker_report_requires_test_first_and_successful_just_check(self):
         report = {
