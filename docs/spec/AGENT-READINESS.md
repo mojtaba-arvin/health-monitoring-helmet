@@ -91,3 +91,10 @@ A task is complete only when acceptance criteria are explicit and satisfied; req
 ## 8. Stop and escalate conditions
 
 Stop only the affected scope and record a blocker when a normative protocol/sensor/safety/scientific choice lacks approval; a change could convert invalid input into healthy data or suppress an alert; required credentials, billing access, private evidence repository, hardware, data rights, ethics approval or reference instrument are unavailable; a dependency cannot be pinned/licensed/verified; or the contract is contradictory. Continue independent safe M0 documentation and infrastructure work.
+
+
+## Current authorization clarification
+
+M0 foundation closeout remains the immediate bootstrap gate. The owner authorized M0–M5 planning and implementation on 2026-11-24, as recorded in Issue #4 and ADR 0014. This expands the permitted planning/implementation horizon but does not make later milestones ready automatically.
+
+M1–M5 require their explicit milestone entry dependencies, acceptance evidence, and all applicable human approvals. No sensor, algorithm, alert threshold, protocol, hardware, privacy, ethics, data-rights, or scientific decision is approved merely by appearing in the plan.
