@@ -37,6 +37,19 @@ class MilestoneGateTests(unittest.TestCase):
         self.assertIn("M0-BUDGET-OWNER", tasks["M0-CLOSEOUT"]["depends_on"])
         self.assertFalse(tasks["M0-BUDGET"]["human_gate"])
 
+    def test_governance_docs_reflect_owner_authorization(self):
+        paths = ["AGENTS.md", "README.md", "docs/STATUS.md",
+                 "docs/spec/ENGINEERING.md", "docs/spec/ACCEPTANCE.md",
+                 "docs/spec/COVERAGE-MATRIX.md", "docs/spec/AGENT-ORCHESTRATION.md",
+                 "docs/spec/CI-BUDGET-CONTROLS.md", "docs/spec/AGENT-READINESS.md",
+                 "docs/plan/ORCHESTRATION.md"]
+        contents = {path: (ROOT / path).read_text(encoding="utf-8") for path in paths}
+        self.assertIn("M0–M5", contents["docs/spec/ENGINEERING.md"])
+        self.assertIn("ADR 0014", contents["AGENTS.md"])
+        self.assertIn("ci-slot-1", contents["docs/spec/CI-BUDGET-CONTROLS.md"])
+        self.assertIn("HELMET_REVIEW_COMMAND", contents["docs/spec/AGENT-ORCHESTRATION.md"])
+        self.assertIn("STATE: IMPLEMENTATION-IN-PR", contents["docs/STATUS.md"])
+
     def test_task_issue_markers_are_unique(self):
         issues = [
             {"number": 1, "body": "<!-- helmet-plan:task:M0-PLAN -->", "state": "closed"},

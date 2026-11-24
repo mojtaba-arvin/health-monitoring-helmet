@@ -67,7 +67,16 @@
         "tests/test_worker_runtime.py",
         "tools/gates.py",
         "tests/test_gates.py",
-        "tests/test_milestone_gates.py"
+        "tests/test_milestone_gates.py",
+        "AGENTS.md",
+        "README.md",
+        "docs/STATUS.md",
+        "docs/spec/ENGINEERING.md",
+        "docs/spec/ACCEPTANCE.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "docs/spec/AGENT-ORCHESTRATION.md",
+        "docs/spec/CI-BUDGET-CONTROLS.md",
+        "docs/spec/AGENT-READINESS.md"
       ],
       "depends_on": [],
       "acceptance": [
@@ -79,7 +88,8 @@
         "test_milestone_entry_chain_is_sequential",
         "test_t4_experiment_requires_protocol_ancestor",
         "test_worker_report_requires_assigned_implementer_identity",
-        "test_budget_code_does_not_wait_for_owner_configuration"
+        "test_budget_code_does_not_wait_for_owner_configuration",
+        "test_governance_docs_reflect_owner_authorization"
       ],
       "evidence_required": false,
       "human_gate": false,
