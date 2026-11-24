@@ -31,6 +31,12 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("vars.CI_MODE == 'frozen'", workflow)
         self.assertIn("'ci-allow'", workflow)
 
+    def test_lean_and_frozen_admission_requires_slot_one(self):
+        workflow = (ROOT / ".github" / "workflows" / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("vars.CI_MODE == 'normal'", workflow)
+        self.assertIn("vars.CI_MODE == 'lean' && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')", workflow)
+        self.assertIn("vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow') && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')", workflow)
+
     def test_each_workflow_reads_ci_mode(self):
         ci_pr = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         ci_docs = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
