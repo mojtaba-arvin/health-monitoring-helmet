@@ -10,7 +10,7 @@ Current owner authorization: M0–M5 planning and implementation, recorded in Is
 - Merged foundation PRs: #15 (agent DAG/orchestration contract), #18 (previous single-active T1 policy), #20 (sanitized evidence manifest schema/validator).
 - PR #21 was closed as superseded by PR #31 on 2026-11-24. Its historical T1 run #56 passed on exact head c912422545033ce65e54405f9c8101290624aed4, but does not validate PR #31.
 - PRs #23, #24, and #26 were closed as superseded after their changed paths were consolidated into PR #31; their source branches are retained. PR #31 now targets main and GitHub reports its merge state clean. It remains Draft and has no T0/T1 verification.
-- The plan on the PR #31 branch contains six milestone epics and 48 tasks, not the earlier 44-task count. The four additional tasks and their rationale are recorded in the PR review comments; reconcile the count before seeding. The plan is not on main and has not been seeded into GitHub Issues; just plan has not been executed.
+- The plan on PR #31 contains six milestone epics and 48 tasks. The 48-task count is intentional: four additional tasks isolate research, recipes, owner billing configuration, and algorithm acceptance decisions. The plan is not on main and has not been seeded into GitHub Issues; `just plan` has not been executed.
 
 ## Verification
 
@@ -26,7 +26,7 @@ No production helmet-domain implementation is claimed. Rust physiological algori
 
 ## Human gates and external dependencies
 
-- M0: budget scope/cap/billing permissions; evidence archive/backup destination decision and restore verification (provider not selected; no second GitHub repository assumed); repository Administration read-back; blind onboarding and independent safety review.
+- M0: budget scope/cap/billing permissions; provisioning and access verification for the owner-selected private `helmet-evidence` repository; encryption/key handling, offline copy and restore drill; repository Administration read-back; blind onboarding and independent safety review.
 - M1: sensor contracts, dataset licences/redistribution, algorithm acceptance, alert thresholds/debounce/hysteresis.
 - M2: MCU and protocol decisions.
 - M3: privacy, retention, access and deletion policy.
@@ -38,3 +38,9 @@ No production helmet-domain implementation is claimed. Rust physiological algori
 
 STATE: IMPLEMENTATION-IN-PR  
 Do not report CI minutes, budget utilization, medical accuracy, fall-detection performance, battery life, or hardware verification without retained evidence and exact SHA/run references.
+
+## Archive and backup decision (2026-11-24)
+
+- ADR 0016 records the owner-approved decision: GitHub Releases for allow-listed sanitized derived bundles; private `helmet-evidence` for encrypted weekly repository backups and permitted large derived outputs.
+- The GitHub connector available in this execution session exposes no repository-creation operation. `helmet-evidence` was not provisioned; existence, access, token scope, encryption secrets, offline copy, and restore are UNVERIFIED/BLOCKED.
+- M0-ARCHIVE remains human-gated until those operational proofs exist. No raw human data, direct identifiers, recordings, restricted datasets, credentials, or private keys may enter Git, Releases, Actions artifacts, or the backup repository.
