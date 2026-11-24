@@ -151,7 +151,8 @@ def supervisor_t0(repo: str, branch: str, expected_sha: str, task_id: str) -> di
         # to code executed by the verifier. Preserve toolchain/cache environment.
         env = {key: value for key, value in os.environ.items()
                if not key.startswith("HELMET_")
-               and key not in {"GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN"}}
+               and key not in {"GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN",
+                               "ACTIONS_RUNTIME_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_TOKEN"}}
         try:
             result = subprocess.run(
                 ["just", "check"], cwd=worktree, env=env, text=True,
