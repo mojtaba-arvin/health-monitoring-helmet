@@ -30,14 +30,14 @@ Private software project for a modular helmet-based occupational health-monitori
 | `gateway/` | Package placeholder; see [gateway status](gateway/README.md) |
 | `dashboard/` | Documentation placeholder; no dashboard implementation |
 | `hil/` | Bring-up placeholder; hardware and HIL are blocked |
-| `tools/`, `.github/` | M0 tooling includes task-DAG validation, global T1 admission, and manifest validation; T2–T4 and billing-aware budget enforcement remain open |
-| `docs/`, `evidence/` | Specification, orchestration/CI contracts, traceability, and validated small run manifests; private archive/backup/restore remain blocked |
+| `tools/`, `.github/` | M0 tooling includes task-DAG validation, global T1 admission, and manifest validation; T2–T4 remain milestone- and human-gated |
+| `docs/`, `evidence/` | Specification, orchestration/CI contracts, traceability, and validated small run manifests; sanitized derived bundles are designated for GitHub Releases |
 
 ## Current phase and implementation boundary
 
 The current phase is **M0 foundation closeout**. Documentation/specification alignment is complete, but M0 remains open until all acceptance evidence is recorded.
 
-Authorized M0 work includes repository governance, onboarding, documentation/traceability validation, build and test tooling, lockfile policy, CI/budget controls where account access and command behaviour are verified, repository bootstrap, size-guard negative tests, and backup setup only after destination access is proven.
+Authorized M0 work includes repository governance, onboarding, documentation/traceability validation, build and test tooling, lockfile policy, GitHub-native CI admission controls, repository bootstrap, and size-guard negative tests. No project-specific billing integration or private backup/restore provisioning is required.
 
 The owner authorized M0–M5 planning and implementation on 2026-11-24 (recorded in Issue #4 and ADR 0014). Milestone entry/exit gates and all human gates remain mandatory. HR/SpO2 algorithms, fall detection, alert thresholds, sensor/MCU selection, protocol parameters, dataset rights, privacy/retention, ethics, hardware, and final paper claims remain unimplemented or decision-gated until their research ADRs and required human approvals are complete.
 
@@ -50,7 +50,7 @@ Simulation is implementation verification only; it does not establish physiologi
 - `just sim`: currently only the Python package smoke test; no simulator is implemented.
 - `just bootstrap`: read-only bootstrap preview for `mojtaba-arvin/health-monitoring-helmet`; pass a different `repo` argument to target another repository.
 - `just bootstrap-apply`: applies labels, milestones, and squash-only/branch-cleanup repository settings using `gh auth login` with repository Administration write access. It does not configure branch protection, rulesets, secrets, or external repositories. Always review the dry-run first.
-- `just budget`: runs the fail-closed budget guard; it remains unavailable for T1/T2/T3/T4 admission until the owner configures a trusted billing scope, monthly cap, billing access, and CI_MODE write permission.
+- `CI_MODE` controls T1 admission slots only; it is not a billing measurement. No `just budget` command or project-specific billing guard exists.
 - `just exp <id>`: intentionally fails until an experiment is registered.
 
-See [project status](docs/STATUS.md), [CI scheduling and budget controls](docs/spec/CI-BUDGET-CONTROLS.md), [evidence manifest policy](evidence/MANIFESTS.md), and [Issue #4](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/4) for M0 blockers. Verify live GitHub state before acting.
+See [project status](docs/STATUS.md), [CI admission controls](docs/spec/CI-BUDGET-CONTROLS.md), [evidence manifest policy](evidence/MANIFESTS.md), and [Issue #4](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/4) for the current M0 closeout state. Verify live GitHub state before acting.
