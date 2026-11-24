@@ -1,106 +1,46 @@
 #!/usr/bin/env python3
-"""Validate a small, explicit multi-agent task DAG without executing agents."""
+"""Validate the canonical M0..M5 execution plan before any GitHub mutation."""
 from __future__ import annotations
 
 import argparse
 import json
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 TASK_ID = re.compile(r"^[A-Z][A-Z0-9_-]{1,31}$")
 STATUSES = {"planned", "ready", "in_progress", "blocked", "implemented", "verified"}
-ROOT = Path(__file__).resolve().parents[1]
+EXIT_GATES = {"M0": "M0-CLOSEOUT", "M1": "M1-GATE", "M2": "M2-GATE",
+              "M3": "M3-GATE", "M4": "M4-GATE", "M5": "M5-GATE"}
 
 
 class GraphError(ValueError):
     """Raised when a task graph is ambiguous or unsafe."""
 
 
-def validate_graph(document: object) -> list[str]:
-    if not isinstance(document, dict) or document.get("schema_version") != 1:
-        raise GraphError("schema_version must be 1")
-    tasks = document.get("tasks")
-    if not isinstance(tasks, list) or not tasks:
-        raise GraphError("tasks must be a non-empty list")
-
-    by_id: dict[str, dict] = {}
-    path_owners: list[tuple[str, str]] = []
-    for task in tasks:
-        if not isinstance(task, dict):
-            raise GraphError("each task must be an object")
-        task_id = task.get("id")
-        if not isinstance(task_id, str) or not TASK_ID.fullmatch(task_id):
-            raise GraphError(f"invalid task id: {task_id!r}")
-        if task_id in by_id:
-            raise GraphError(f"duplicate task id: {task_id}")
-        if not isinstance(task.get("title"), str) or not task["title"].strip():
-            raise GraphError(f"{task_id}: title is required")
-        if not isinstance(task.get("issue"), int) or task["issue"] < 1:
-            raise GraphError(f"{task_id}: issue must be a positive integer")
-        if task.get("status") not in STATUSES:
-            raise GraphError(f"{task_id}: invalid status")
-        deps = task.get("depends_on", [])
-        paths = task.get("owns_paths", [])
-        if not isinstance(deps, list) or any(not isinstance(x, str) for x in deps):
-            raise GraphError(f"{task_id}: depends_on must be a list of task ids")
-        if not isinstance(paths, list) or any(not isinstance(x, str) or not x for x in paths):
-            raise GraphError(f"{task_id}: owns_paths must be a list of non-empty paths")
-        for path in paths:
-            candidate = Path(path)
-            if candidate.is_absolute() or ".." in candidate.parts:
-                raise GraphError(f"{task_id}: unsafe owned path {path!r}")
-            for previous, owner in path_owners:
-                if path == previous or path.startswith(previous.rstrip("/") + "/") or previous.startswith(path.rstrip("/") + "/"):
-                    raise GraphError(f"path ownership overlaps: {owner} ({previous}) and {task_id} ({path})")
-            path_owners.append((path, task_id))
-        by_id[task_id] = task
-
-    for task_id, task in by_id.items():
-        for dependency in task.get("depends_on", []):
-            if dependency not in by_id:
-                raise GraphError(f"{task_id}: unknown dependency {dependency}")
-            if dependency == task_id:
-                raise GraphError(f"{task_id}: task cannot depend on itself")
-
-    visiting: set[str] = set()
-    visited: set[str] = set()
-
-    def visit(task_id: str) -> None:
-        if task_id in visiting:
-            raise GraphError(f"dependency cycle includes {task_id}")
-        if task_id in visited:
-            return
-        visiting.add(task_id)
-        for dependency in by_id[task_id].get("depends_on", []):
-            visit(dependency)
-        visiting.remove(task_id)
-        visited.add(task_id)
-
-    for task_id in by_id:
-        visit(task_id)
-    return [task_id for task_id in by_id if all(dep in visited for dep in by_id[task_id].get("depends_on", []))]
-
-
-
 def validate_plan(document: object) -> list[str]:
-    """Validate the richer plan.yaml contract before any GitHub mutation."""
+    """Validate the complete plan schema, ownership, DAG, and milestone gates."""
     if not isinstance(document, dict) or document.get("schema_version") != 1:
         raise GraphError("plan schema_version must be 1")
-    epics = document.get("epics")
-    tasks = document.get("tasks")
+    epics, tasks = document.get("epics"), document.get("tasks")
     if not isinstance(epics, list) or not epics or not isinstance(tasks, list) or not tasks:
         raise GraphError("plan must contain non-empty epics and tasks")
-    epic_ids = [epic.get("id") for epic in epics if isinstance(epic, dict)]
-    if len(epic_ids) != len(epics) or len(set(epic_ids)) != len(epic_ids):
-        raise GraphError("epic IDs must be unique strings")
-    if any(not isinstance(value, str) or not value for value in epic_ids):
-        raise GraphError("epic IDs must be non-empty strings")
 
-    by_id: dict[str, dict] = {}
-    path_owners: list[tuple[str, str]] = []
+    epic_ids = []
+    for epic in epics:
+        if not isinstance(epic, dict):
+            raise GraphError("each epic must be an object")
+        epic_id = epic.get("id")
+        if not isinstance(epic_id, str) or not epic_id:
+            raise GraphError("epic IDs must be non-empty strings")
+        epic_ids.append(epic_id)
+    if len(set(epic_ids)) != len(epic_ids):
+        raise GraphError("epic IDs must be unique")
+
     required = {"id", "title", "milestone", "area", "tier", "paths", "depends_on",
                 "acceptance", "evidence_required", "human_gate", "research", "parallel_group"}
+    by_id: dict[str, dict] = {}
+    path_owners: list[tuple[str, str]] = []
     for task in tasks:
         if not isinstance(task, dict):
             raise GraphError("each plan task must be an object")
@@ -115,34 +55,48 @@ def validate_plan(document: object) -> list[str]:
         if not isinstance(task["title"], str) or not task["title"].strip():
             raise GraphError(f"{task_id}: title is required")
         if task["milestone"] not in epic_ids:
-            raise GraphError(f"{task_id}: unknown milestone {task['milestone']}")
+            raise GraphError(f"{task_id}: unknown milestone {task['milestone']!r}")
+        if not isinstance(task["area"], str) or not task["area"].strip():
+            raise GraphError(f"{task_id}: area is required")
         if task["tier"] not in {"T0", "T1", "T2", "T3", "T4"}:
             raise GraphError(f"{task_id}: invalid CI tier")
         for field in ("evidence_required", "human_gate", "research"):
             if type(task[field]) is not bool:
                 raise GraphError(f"{task_id}: {field} must be boolean")
-        if not isinstance(task["parallel_group"], str) or not task["parallel_group"]:
+        if not isinstance(task["parallel_group"], str) or not task["parallel_group"].strip():
             raise GraphError(f"{task_id}: parallel_group is required")
         if not isinstance(task["acceptance"], list) or not task["acceptance"] or any(
-            not isinstance(name, str) or not name for name in task["acceptance"]
+            not isinstance(name, str) or not name.strip() for name in task["acceptance"]
         ):
             raise GraphError(f"{task_id}: acceptance must contain named checks")
         if not isinstance(task["depends_on"], list) or any(
-            not isinstance(dep, str) for dep in task["depends_on"]
+            not isinstance(dep, str) or not dep for dep in task["depends_on"]
         ):
             raise GraphError(f"{task_id}: depends_on must be a list of task IDs")
+        if len(set(task["depends_on"])) != len(task["depends_on"]):
+            raise GraphError(f"{task_id}: duplicate dependency")
         if not isinstance(task["paths"], list) or any(
             not isinstance(path, str) or not path for path in task["paths"]
         ):
             raise GraphError(f"{task_id}: paths must be a list of non-empty strings")
+        if "status" in task and (not isinstance(task["status"], str) or task["status"] not in STATUSES):
+            raise GraphError(f"{task_id}: invalid status")
+        if "issue" in task and task["issue"] is not None:
+            if type(task["issue"]) is not int or task["issue"] < 1:
+                raise GraphError(f"{task_id}: issue must be a positive integer or null")
+
         for path in task["paths"]:
-            candidate = Path(path)
-            if candidate.is_absolute() or ".." in candidate.parts or "\\" in path:
-                raise GraphError(f"{task_id}: unsafe owned path {path!r}")
+            candidate = PurePosixPath(path.rstrip("/"))
+            if (not path.rstrip("/") or path.startswith("/") or "\\" in path
+                    or ".." in candidate.parts or "." in candidate.parts
+                    or path.count("//") or path.rstrip("/") != candidate.as_posix()):
+                raise GraphError(f"{task_id}: unsafe or noncanonical owned path {path!r}")
+            normalized = candidate.as_posix()
             for previous, owner in path_owners:
-                if path == previous or path.startswith(previous.rstrip("/") + "/") or previous.startswith(path.rstrip("/") + "/"):
-                    raise GraphError(f"path ownership overlaps: {owner} ({previous}) and {task_id} ({path})")
-            path_owners.append((path, task_id))
+                if (normalized == previous or normalized.startswith(previous + "/")
+                        or previous.startswith(normalized + "/")):
+                    raise GraphError(f"path ownership overlaps: {owner} ({previous}) and {task_id} ({normalized})")
+            path_owners.append((normalized, task_id))
         by_id[task_id] = task
 
     for task_id, task in by_id.items():
@@ -152,29 +106,9 @@ def validate_plan(document: object) -> list[str]:
             if dependency == task_id:
                 raise GraphError(f"{task_id}: task cannot depend on itself")
 
-    def depends_transitively(task_id: str, target: str, seen: set[str] | None = None) -> bool:
-        seen = set() if seen is None else seen
-        if task_id in seen:
-            return False
-        seen.add(task_id)
-        for dependency in by_id[task_id]["depends_on"]:
-            if dependency == target or depends_transitively(dependency, target, seen):
-                return True
-        return False
-
-    for milestone in epic_ids:
-        entry_id = f"{milestone}-ENTRY"
-        if entry_id not in by_id or by_id[entry_id]["milestone"] != milestone:
-            raise GraphError(f"{milestone}: milestone entry task {entry_id} is required")
-        if milestone == "M0":
-            continue
-        for task_id, task in by_id.items():
-            if task["milestone"] == milestone and task_id != entry_id:
-                if not depends_transitively(task_id, entry_id):
-                    raise GraphError(f"{task_id}: must depend transitively on milestone entry gate {entry_id}")
-
     visiting: set[str] = set()
     visited: set[str] = set()
+
     def visit(task_id: str) -> None:
         if task_id in visiting:
             raise GraphError(f"dependency cycle includes {task_id}")
@@ -188,20 +122,58 @@ def validate_plan(document: object) -> list[str]:
 
     for task_id in by_id:
         visit(task_id)
+
+    def depends_transitively(task_id: str, target: str, seen: set[str] | None = None) -> bool:
+        seen = set() if seen is None else seen
+        if task_id in seen:
+            return False
+        seen.add(task_id)
+        return any(dep == target or depends_transitively(dep, target, seen)
+                   for dep in by_id[task_id]["depends_on"])
+
+    for index, milestone in enumerate(epic_ids):
+        entry_id = f"{milestone}-ENTRY"
+        if entry_id not in by_id or by_id[entry_id]["milestone"] != milestone:
+            raise GraphError(f"{milestone}: milestone entry task {entry_id} is required")
+        if index:
+            previous = epic_ids[index - 1]
+            previous_exit = EXIT_GATES.get(previous)
+            if not previous_exit or previous_exit not in by_id:
+                raise GraphError(f"{previous}: milestone exit gate is required")
+            if not depends_transitively(entry_id, previous_exit):
+                raise GraphError(f"{entry_id}: must depend on previous milestone exit gate {previous_exit}")
+        if milestone == "M0":
+            continue
+        for task_id, task in by_id.items():
+            if task["milestone"] == milestone and task_id != entry_id:
+                if not depends_transitively(task_id, entry_id):
+                    raise GraphError(f"{task_id}: must depend transitively on milestone entry gate {entry_id}")
+
+    protocol_tasks = {
+        task_id for task_id, task in by_id.items()
+        if any(path.startswith("evidence/protocols/") for path in task["paths"])
+    }
+    for task_id, task in by_id.items():
+        if task_id.endswith("-EVAL") or task_id.endswith("-EXPERIMENT"):
+            if not task["evidence_required"]:
+                raise GraphError(f"{task_id}: experiment tasks must require an evidence manifest")
+            if not any(depends_transitively(task_id, protocol_id) for protocol_id in protocol_tasks):
+                raise GraphError(f"{task_id}: experiment task must depend on a protocol task")
+
     return list(by_id)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("graph", type=Path, help="UTF-8 JSON task graph")
+    parser.add_argument("plan", type=Path, help="JSON-compatible YAML plan file")
     args = parser.parse_args()
     try:
-        document = json.loads(args.graph.read_text(encoding="utf-8"))
-        validate_graph(document)
+        document = json.loads(args.plan.read_text(encoding="utf-8"))
+        task_ids = validate_plan(document)
     except (OSError, UnicodeError, json.JSONDecodeError, GraphError) as exc:
         print(f"task-graph: {exc}", file=sys.stderr)
         return 1
-    print(f"task-graph: valid ({len(document['tasks'])} tasks)")
+    print(f"task-graph: valid ({len(task_ids)} tasks)")
     return 0
 
 

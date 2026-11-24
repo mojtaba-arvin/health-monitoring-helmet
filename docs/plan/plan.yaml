@@ -75,7 +75,9 @@
         "test_dependency_addition_is_idempotent",
         "test_task_body_contains_acceptance_paths_and_dependencies",
         "test_future_milestone_tasks_must_depend_on_entry_gate",
-        "test_research_and_human_gate_are_explicit"
+        "test_research_and_human_gate_are_explicit",
+        "test_milestone_entry_chain_is_sequential",
+        "test_t4_experiment_requires_protocol_ancestor"
       ],
       "evidence_required": false,
       "human_gate": false,
