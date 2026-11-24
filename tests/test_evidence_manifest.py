@@ -88,6 +88,7 @@ class EvidenceManifestTests(unittest.TestCase):
                 "evidence/protocols/baseline-hr.ots": b"timestamp-proof",
                 "eval/experiments/baseline-hr.json": b"config",
                 "Cargo.lock": b"lockfile",
+                "evidence/runs/42/summary.json": b"sanitized summary",
             }
             for relative, payload in files.items():
                 path = root / relative
@@ -99,6 +100,8 @@ class EvidenceManifestTests(unittest.TestCase):
             experiment["protocol_timestamp_sha256"] = hashlib.sha256(files["evidence/protocols/baseline-hr.ots"]).hexdigest()
             experiment["config_sha256"] = hashlib.sha256(files["eval/experiments/baseline-hr.json"]).hexdigest()
             experiment["lockfiles"][0]["sha256"] = hashlib.sha256(files["Cargo.lock"]).hexdigest()
+            data["artifacts"][0]["sha256"] = hashlib.sha256(files["evidence/runs/42/summary.json"]).hexdigest()
+            data["artifacts"][0]["bytes"] = len(files["evidence/runs/42/summary.json"])
             validate_manifest(data, root=root)
             experiment["config_sha256"] = "0" * 64
             with self.assertRaisesRegex(ManifestError, "config.sha256"):
