@@ -2,69 +2,49 @@
 
 Last updated: 2026-11-24  
 Canonical source: docs/spec/ENGINEERING.md  
-Current owner authorization: M0–M5 planning and implementation, recorded in Issue #4 comment on 2026-11-24 and ADR 0014. This does not waive milestone entry/exit gates or any human gate.
+Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 and ADR 0014. This does not waive sequential milestone entry/exit gates or human approvals.
 
 ## Repository baseline
 
-- Main HEAD at last live check: 2a1191e05b6ba69ac0f950b3b7da9cc83e40ffdc.
-- Merged foundation PRs: #15 (agent DAG/orchestration contract), #18 (previous single-active T1 policy), #20 (sanitized evidence manifest schema/validator).
-- PR #21 was closed as superseded by PR #31 on 2026-11-24. Its historical T1 run #56 passed on exact head c912422545033ce65e54405f9c8101290624aed4, but does not validate PR #31.
-- PRs #23, #24, and #26 were closed as superseded after their changed paths were consolidated into PR #31; their source branches are retained. PR #31 targets main, is Ready for review, and GitHub reports it mergeable. Exact-head T1 and docs CI now pass; local T0 evidence remains outstanding.
-- The plan on PR #31 contains six milestone epics and 48 tasks. The 48-task count is intentional: four additional tasks isolate research, recipes, owner billing configuration, and algorithm acceptance decisions. The plan is not on main and has not been seeded into GitHub Issues; `just plan` has not been executed.
+- Main HEAD before bootstrap PR #31: `2a1191e05b6ba69ac0f950b3b7da9cc83e40ffdc`.
+- Merged foundation PRs include #7–#20; PR #31 consolidates the issue-driven M0–M5 plan, orchestration, trusted T0, and merge controls.
+- PR #31 is open and targets main. Latest verified head before the current owner-decision reconciliation: `b7f06e7e17798ea6b0e879b7ac3285e87b10a940`.
+- Exact-head `ci-pr` run #301 and `ci-docs` run #171 passed on that SHA. T1 included supervisor-owned `just check`, 178 Python tests, Rust formatting/Clippy/tests, manifest checks, traceability, documentation integrity, and size policy.
+- The GitHub Contents API commits used for the current plan/documentation reconciliation have not yet been validated by CI. Do not reuse the earlier green status as evidence for those newer commits.
+- The canonical plan is being reconciled from 48 to 44 tasks: the three project-specific billing tasks and private backup/restore task are removed. The 44-task plan is not yet merged or seeded into GitHub Issues.
+- After the bootstrap PR is merged through `tools/merge.sh`, run the idempotent seeder and reconcile all 6 milestone epics, task Issues, labels, parent relationships, and native dependency edges.
 
-## Verification
+## Owner decisions that must persist
 
-- Existing merged T1 evidence is limited to the exact PR runs listed above; it does not verify the new PR #31 code.
-- Verified snapshot before this STATUS refresh: PR #31 was Ready for review at head `234e5c179a2e9aa5d2643bc4f969454f5d015b04`. Exact-head `ci-pr` run #271 (`t1`) and `ci-docs` run #143 (`docs`) both completed successfully. T1 included Rust format, Clippy, Rust workspace tests, 175 Python tests, manifest-generated result table checks, requirements/hazard traceability, documentation integrity, and size policy. T0 (`just check`) has not been executed in this connector session; no SHA-bound T0 evidence or `t0-passed` label exists.
-- Repository Actions Variable `CI_MODE=lean` was verified by the owner via `gh variable get`. CI minutes used and budget utilization remain UNVERIFIED; lean mode is admission policy, not a billing measurement.
-- The budget guard implementation is in PR #31; owner scope/cap, billing token permission, fallback approval, and CI_MODE write permission remain human-gated in M0-BUDGET-OWNER.
-- The merge gate requires closing Issue references for ordinary task PRs; the one-time bootstrap exception is limited to the explicit `<!-- helmet-bootstrap:m0 issue:4 -->` marker and a live check that Issue #4 remains open. These regression tests passed in the 175-test Python suite.
-- The merge gate now checks the latest required workflow run and its `t1`/`docs` job for the exact PR and head SHA, rather than relying only on `gh pr checks` (which can treat skipped workflows as non-failing). These regression tests passed in the 175-test Python suite. Worker retry handling fast-forwards only when safe, preserves divergent refs, and preserves dirty worktrees; the related regression tests also passed.
-- A real worker requires HELMET_AGENT_COMMAND and an isolated worktree runner. Neither is configured in this connector session. A separate independent-review runner is also not configured; safety PRs remain unmergeable without its review record.
-
-## Domain implementation
-
-No production helmet-domain implementation is claimed. Rust physiological algorithms, sensor adapters, protocol codec, firmware, simulator, PyO3 binding, evaluation pipeline, gateway, dashboard, HIL, and scientific validation remain NOT_STARTED or decision-gated. Simulation cannot be labelled physiological validation.
-
-## Human gates and external dependencies
-
-- M0: budget scope/cap/billing permissions; provisioning and access verification for the owner-selected private `helmet-evidence` repository; encryption/key handling, offline copy and restore drill; repository Administration read-back; blind onboarding and independent safety review.
-- M1: sensor contracts, dataset licences/redistribution, algorithm acceptance, alert thresholds/debounce/hysteresis.
-- M2: MCU and protocol decisions.
-- M3: privacy, retention, access and deletion policy.
-- M4: physical board/sensors and HIL access.
-- M5: ethics/data approval, confirmatory preregistration, final paper claims.
-- Research workers may prepare proposals marked AWAITING-HUMAN; no proposal is treated as approval or merged by the orchestrator.
-
-## Current state
-
-STATE: IMPLEMENTATION-IN-PR  
-Do not report CI minutes, budget utilization, medical accuracy, fall-detection performance, battery life, or hardware verification without retained evidence and exact SHA/run references.
-
-## Archive and backup decision (2026-11-24)
-
-- ADR 0016 records the owner-approved decision: GitHub Releases for allow-listed sanitized derived bundles; private `helmet-evidence` for encrypted weekly repository backups and permitted large derived outputs.
-- The GitHub connector available in this execution session exposes no repository-creation operation. `helmet-evidence` was not provisioned; existence, access, token scope, encryption secrets, offline copy, and restore are UNVERIFIED/BLOCKED.
-- M0-ARCHIVE remains human-gated until those operational proofs exist. No raw human data, direct identifiers, recordings, restricted datasets, credentials, or private keys may enter Git, Releases, Actions artifacts, or the backup repository.
-
-## Branch consolidation audit (2026-11-24)
-
-- Fifteen `agent/*` branches are currently visible, including the PR #31 head. All fourteen other branch heads have commits not contained in the PR #31 branch (the branch-to-PR comparisons report non-zero behind counts); they are not safe deletion candidates.
-- The fourteen side branches remain retained because each has unique commits relative to PR #31. No branch was force-updated or deleted.
-- PR #31 has not been merged: exact-head T1/docs are green, but T0 `just check` evidence and the matching `t0-passed` label are still absent.
-
-
-## Current truth
-
-Live GitHub state checked 2026-11-24: PR #31 is open, ready for review, and targets main. Latest verified head snapshot is `234e5c179a2e9aa5d2643bc4f969454f5d015b04`; exact-head T1 run #271 and docs run #143 both passed. `CI_MODE=lean` is verified by the owner. T0 `just check` and SHA-bound T0 evidence are not recorded; these remain merge blockers.
+- No project-specific billing integration, usage meter, monthly spend cap, billing secret, or automated budget guard. GitHub-native Actions controls are sufficient. `CI_MODE` is admission policy only, not a billing measurement. ADR 0013 is superseded.
+- Sanitized derived evidence belongs in allow-listed GitHub Release assets with source SHA, manifest, classification, and checksums. Release assets are not immutable backups and can be deleted by a write-authorized actor. Private `helmet-evidence` provisioning, encrypted backups, offline copies, and restore drills are not M0 gates. ADR 0016 records this.
+- Independent safety review is not a pre-product M0 gate. It remains mandatory for future safety-sensitive code changes; the author cannot self-approve.
+- Acceptance reconciliation is documentation maintenance, not an independent M0 gate.
+- Blind Onboarding remains a substantive M0 requirement and must be run by a genuinely independent clean agent session with no history of the owner conversation. Self-review is not evidence.
+- GitHub Free branch/ruleset limitation is accepted with ADR 0004 compensating controls. `tools/merge.sh` is the sole authorized merge path; main-guard is detective, not preventive.
+- The owner authorized merging non-human-gated engineering tasks only after exact-head CI, dependencies, and all applicable human gates pass. Never bypass the sole merge path.
 
 ## Milestones
 
-M0 remains in foundation closeout and is not accepted. The M0–M5 plan defines six epics and 48 tasks, but has not yet been seeded into GitHub Issues. M1–M5 remain planned and dependency-gated; no domain implementation, hardware verification, or scientific validation is claimed.
+| Milestone | Current state | Exit/entry boundary |
+|---|---|---|
+| M0 | Foundation closeout; bootstrap PR #31 unmerged | Merge bootstrap, seed the 44-task plan, close verified foundation tasks, and pass independent Blind Onboarding |
+| M1 | Planned; not started | M0 closeout first; sensor contracts, dataset rights, algorithm acceptance and alert thresholds require human approval |
+| M2 | Planned; not started | M1 gate first; MCU and wire protocol require owner approval |
+| M3 | Planned; not started | M2 gate first; privacy, retention, access and deletion require approval |
+| M4 | Planned; not started | M3 gate first; physical board/sensors and HIL access require approval |
+| M5 | Planned; not started | M4 gate first; ethics, consent, data rights, preregistration and scientific claims require approval |
 
-## Unverified / blocked
+No production helmet-domain implementation, hardware verification, physiological accuracy, or scientific validation is claimed.
 
-- Earlier docs run #134 and T1 run #263 failed on older heads; the documentation contract and T1 regressions were repaired. Exact-head docs #143 and T1 #271 pass on the verified snapshot.
-- T0 `just check` has not been run in this execution environment; exact-head T0 evidence and the `t0-passed` label are absent.
-- The private evidence archive, encryption/key controls, offline copy, and restore drill remain human-gated and unverified.
-- Budget/Actions consumption is not verified; lean mode is an admission policy, not a billing guarantee.
+## Tooling and execution limits
+
+- The GitHub connector can read and update repository files, PRs, Issues, and workflow metadata. It cannot execute local `gh`, `just check`, a local worker worktree, or a genuinely independent clean agent session.
+- The external worker adapter still requires a configured `HELMET_AGENT_COMMAND` and isolated worktree runner. A task DAG is not a running multi-agent runtime.
+- Do not claim CI verification for any commit after the exact SHA listed above until its own runs complete successfully.
+- Keep Issue #4 open as the M0 closeout ledger until the independent onboarding evidence is recorded and the bootstrap has been merged through the authorized script.
+
+## Current state
+
+STATE: IMPLEMENTATION-IN-PR
+
