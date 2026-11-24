@@ -402,7 +402,7 @@ The owner authorized execution of M0–M5 on 2026-11-24 (Issue #4; ADR 0014). Th
 | M4 — Hardware-ready | HIL, driver conformance, bring-up/calibration and recording round-trip | Identified physical parts, calibration, physical test reports and independent review |
 | M5 — Paper evidence | Ethics-approved real data, preregistration, calibration, confirmatory evaluation, sanitized evidence publication and claims review | Reproducible manifests, independent rerun, archive and human scientific approval |
 
-Milestones close only when acceptance rows, CI evidence, ADRs, STATUS update and independent review are recorded. Physical and ethics blockers cannot be waived by simulation. The M0–M5 authorization is recorded in Issue #4 and ADR 0014. Each subsequent milestone still requires its exit/entry gate and all applicable human approvals; the authorization does not approve unresolved decisions in §17.
+Milestones close only when acceptance rows, exact-head CI evidence, ADRs, and STATUS update are recorded. Independent review is required for safety-sensitive changes when such code exists; it is not a pre-product M0 gate. Physical and ethics blockers cannot be waived by simulation. The M0–M5 authorization is recorded in Issue #4 and ADR 0014. Each subsequent milestone still requires its exit/entry gate and all applicable human approvals; the authorization does not approve unresolved decisions in §17.
 
 ## 17. Human decisions and unresolved assumptions
 
