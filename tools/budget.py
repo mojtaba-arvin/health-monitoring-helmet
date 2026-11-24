@@ -18,7 +18,10 @@ def gh(args: list[str], *, token: str | None = None, check: bool = True) -> str:
     env = os.environ.copy()
     if token:
         env["GH_TOKEN"] = token
-    result = subprocess.run(["gh", *args], text=True, capture_output=True, env=env, check=False)
+    try:
+        result = subprocess.run(["gh", *args], text=True, capture_output=True, env=env, check=False)
+    except OSError as exc:
+        raise BudgetError(f"GitHub CLI is unavailable: {exc}") from exc
     if check and result.returncode:
         raise BudgetError(result.stderr.strip() or result.stdout.strip() or "gh command failed")
     return result.stdout.strip()
@@ -88,7 +91,7 @@ def parse_actions_usage(payload: dict, *, repo: str, scope: str, require_usd: bo
         "minutes": minutes,
         "gross_usd": gross_usd if cost_complete else None,
         "scope": scope,
-        "account_total": scope == "account",
+        "account_actions_total": scope == "account",
         "source": "user-billing-usage-api",
         "items_seen": matched,
     }
@@ -162,7 +165,11 @@ def fallback_repository_usage(repo: str, now: datetime,
                     unknown.append({"run_id": run["id"], "attempt": attempt,
                                     "job": job.get("name"), "reason": f"invalid timestamps: {exc}"})
                     continue
-                minutes = math.ceil(max(0, (finished - started).total_seconds()) / 60)
+                if finished < started:
+                    unknown.append({"run_id": run["id"], "attempt": attempt,
+                                    "job": job.get("name"), "reason": "completed_at precedes started_at"})
+                    continue
+                minutes = math.ceil((finished - started).total_seconds() / 60)
                 total_minutes += minutes
                 if linux_price is not None:
                     total_usd += minutes * linux_price
@@ -170,7 +177,7 @@ def fallback_repository_usage(repo: str, now: datetime,
         "minutes": total_minutes,
         "gross_usd": total_usd if linux_price is not None else None,
         "scope": "repository",
-        "account_total": False,
+        "account_actions_total": False,
         "source": "repository-job-duration-fallback",
         "unknown_jobs": unknown,
         "runs_seen": len(runs),
@@ -274,8 +281,11 @@ def main() -> int:
             gh(["variable", "set", "CI_MODE", "--repo", args.repo, "--body", result["ci_mode"]])
         except BudgetError as exc:
             result["source_error"] = f"{result.get('source_error') or ''}; CI_MODE update failed: {exc}".strip("; ")
+            result["mode_update_ok"] = False
+        else:
+            result["mode_update_ok"] = True
 
-    allowed = True
+    allowed = not (args.set_mode and result.get("mode_update_ok") is False)
     reason = "T0 has no hosted Actions-minute cost"
     if args.tier and args.tier != "T0":
         mode = result["ci_mode"]
@@ -292,7 +302,7 @@ def main() -> int:
             allowed, reason = False, "trusted usage, scope, and monthly budget are unverified"
 
         if args.tier == "T4":
-            allowed = (args.evidence_workflow
+            allowed = (mode == "normal" and args.evidence_workflow
                        and os.environ.get("HELMET_EVIDENCE_WORKFLOW") == "1"
                        and bool(args.protocol_tag)
                        and verify_signed_tag(args.protocol_tag))
