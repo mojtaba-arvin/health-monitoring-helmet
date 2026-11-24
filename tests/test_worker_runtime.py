@@ -49,6 +49,23 @@ class WorkerRuntimeTests(unittest.TestCase):
                          ["git", "merge", "--ff-only", "origin/agent/10-m0-core"])
         self.assertEqual(run.call_args_list[2].kwargs["cwd"], worktree)
 
+    def test_diverged_local_task_branch_fails_closed_without_reset(self):
+        with tempfile.TemporaryDirectory() as directory:
+            worktree = Path(directory) / "worker"
+            worktree.mkdir()
+            with patch("tools.worker_runtime.subprocess.run", side_effect=[
+                       SimpleNamespace(returncode=0, stdout="", stderr=""),
+                       SimpleNamespace(returncode=0, stdout="remote-ref", stderr=""),
+                       SimpleNamespace(returncode=1, stdout="", stderr="Not possible to fast-forward"),
+                       SimpleNamespace(returncode=0, stdout="", stderr=""),
+                   ]), patch("tools.worker_runtime.command") as command:
+                with self.assertRaisesRegex(OrchestratorError, "diverges"):
+                    create_or_resume_worktree("agent/10-m0-core", worktree)
+            self.assertEqual(command.call_args_list[0].args[0],
+                             ["git", "worktree", "add", str(worktree), "agent/10-m0-core"])
+            self.assertEqual(command.call_args_list[1].args[0],
+                             ["git", "worktree", "remove", str(worktree)])
+
     def test_existing_remote_task_branch_is_checked_out_for_retry(self):
         worktree = Path("/tmp/helmet-worker-test")
         with patch("tools.worker_runtime.subprocess.run", side_effect=[
