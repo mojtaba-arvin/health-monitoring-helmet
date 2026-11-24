@@ -200,25 +200,44 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
                 "HELMET_REPORT_FILE": str(report_path), "HELMET_REPOSITORY": repo,
                 "HELMET_HUMAN_GATE": "1" if task.get("human_gate") else "0",
                 "HELMET_PROPOSAL_ONLY": "1" if task.get("human_gate") and task.get("research") else "0"})
+    worker_result: dict[str, Any] = {"task": task["id"], "success": False,
+                                      "error": "worker did not produce a result"}
     try:
         result = subprocess.run(base_command, cwd=worktree, env=env, text=True,
                                 capture_output=True, check=False)
         if result.returncode:
-            return {"task": task["id"], "success": False, "error": result.stderr[-2000:]}
-        try:
-            report = json.loads(report_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            return {"task": task["id"], "success": False,
-                    "error": f"worker report missing or invalid: {exc}"}
-        invalid = validate_worker_report(report, branch, implementer_id)
-        if invalid:
-            return {"task": task["id"], "success": False, "error": invalid}
-        return {"task": task["id"], "issue": issue, "success": True, **report}
+            worker_result = {"task": task["id"], "success": False,
+                             "error": result.stderr[-2000:]}
+        else:
+            try:
+                report = json.loads(report_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                worker_result = {"task": task["id"], "success": False,
+                                 "error": f"worker report missing or invalid: {exc}"}
+            else:
+                invalid = validate_worker_report(report, branch, implementer_id)
+                if invalid:
+                    worker_result = {"task": task["id"], "success": False, "error": invalid}
+                else:
+                    worker_result = {"task": task["id"], "issue": issue,
+                                     "success": True, **report}
+    except Exception as exc:
+        worker_result = {"task": task["id"], "success": False,
+                         "error": f"worker execution failed: {exc}"}
     finally:
-        # A successful worker has pushed its PR and must leave a clean checkout.
-        # On failure, remove only a clean checkout; dirty state is retained and
-        # surfaced as an explicit recovery blocker instead of being discarded.
-        cleanup_worktree(worktree)
+        # Preserve the primary worker result while making dirty-worktree recovery
+        # visible. Never turn a failed worker into an uncaught future exception.
+        try:
+            cleanup_worktree(worktree)
+        except OrchestratorError as cleanup_error:
+            detail = str(cleanup_error)
+            if worker_result.get("success"):
+                worker_result["success"] = False
+                worker_result["error"] = detail
+            else:
+                previous = str(worker_result.get("error", "")).strip()
+                worker_result["error"] = f"{previous}; {detail}" if previous else detail
+    return worker_result
 
 
 def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
