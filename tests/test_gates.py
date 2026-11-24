@@ -51,7 +51,8 @@ class MilestoneGateTests(unittest.TestCase):
         contents = {path: (ROOT / path).read_text(encoding="utf-8") for path in paths}
         self.assertIn("M0–M5", contents["docs/spec/ENGINEERING.md"])
         self.assertIn("ADR 0014", contents["AGENTS.md"])
-        self.assertIn("ci-slot-1", contents["docs/spec/CI-BUDGET-CONTROLS.md"])\n        self.assertIn("no project-specific billing integration", contents["docs/spec/CI-BUDGET-CONTROLS.md"].lower())
+        self.assertIn("ci-slot-1", contents["docs/spec/CI-BUDGET-CONTROLS.md"]) 
+        self.assertIn("no project-specific billing integration", contents["docs/spec/CI-BUDGET-CONTROLS.md"].lower())
         self.assertIn("HELMET_REVIEW_COMMAND", contents["docs/spec/AGENT-ORCHESTRATION.md"])
         self.assertIn("STATE: IMPLEMENTATION-IN-PR", contents["docs/STATUS.md"])
 
