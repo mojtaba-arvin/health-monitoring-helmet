@@ -9,11 +9,12 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 - Main HEAD before bootstrap PR #31: `2a1191e05b6ba69ac0f950b3b7da9cc83e40ffdc`.
 - Owner live readback confirmed labels, M0–M5 milestones, private visibility, squash-only/manual merge, auto-merge off, delete-branch-on-merge, wiki off, and projects off; see Issue #4.
 - Merged foundation PRs include #7–#20; PR #31 consolidates the issue-driven M0–M5 plan, orchestration, trusted T0, and merge controls.
-- PR #31 is open and targets main. Read the exact current head from live PR #31 metadata; this status snapshot is not a source of truth for the moving branch SHA.
-- Exact-head `ci-pr` run #301 and `ci-docs` run #171 passed on SHA `b7f06e7e17798ea6b0e879b7ac3285e87b10a940`; they validate that SHA only. Intermediate reconciliation runs exposed test syntax and STATUS-heading defects; those were corrected. Always inspect live workflow runs for the current PR head before merging.
-- CI evidence is SHA-specific. Do not reuse an earlier green status as evidence for a later commit.
-- The canonical plan has been reconciled to 46 tasks: the three project-specific billing tasks and private backup/restore task are removed. The 46-task plan is not yet merged or seeded into GitHub Issues.
-- After the bootstrap PR is merged through `tools/merge.sh`, run the idempotent seeder and reconcile all 6 milestone epics, task Issues, labels, parent relationships, and native dependency edges.
+- PR #31 was merged to `main` at `617f69d54da837994c7c3e6b618e4797f7594a86` on 2026-11-24. Its exact head was `c1f7a755c0966433b8de1e4eb6857a75c660f73a`; `ci-pr` #348 and `ci-docs` #218 passed on that head.
+- The first post-merge `seed-plan.yml` dispatch, run `45438667980`, failed before creating Issues: `tools/seed-plan.py` could not import the `tools` namespace because the repository root was absent from `PYTHONPATH`. No seed or gate closure is claimed from that run.
+- PR #32 (`fix/seed-plan-pythonpath`) adds `PYTHONPATH: ${{ github.workspace }}` to the seed job so both the seeder and gate runner can import repository modules. It is open pending validation and merge through the authorized merge path.
+- The canonical plan contains 6 milestone epics and 46 tasks. These have not yet been verified as seeded into GitHub Issues.
+- After PR #32 is merged, rerun `seed-plan.yml` on `main` and verify all milestone epics, task Issues, labels, parent relationships, native dependency edges, and gate closures.
+- CI evidence is SHA-specific. Do not reuse earlier green statuses for later commits.
 
 ## Owner decisions that must persist
 
@@ -29,7 +30,7 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 
 | Milestone | Current state | Exit/entry boundary |
 |---|---|---|
-| M0 | Foundation closeout; bootstrap PR #31 unmerged | Merge bootstrap, seed the 46-task plan, close verified foundation tasks, and pass independent Blind Onboarding |
+| M0 | Bootstrap PR #31 merged; plan seeding failed and is awaiting workflow fix; Blind Onboarding not run | Seed the 46-task plan, close verified foundation tasks, and pass independent Blind Onboarding |
 | M1 | Planned; not started | M0 closeout first; sensor contracts, dataset rights, algorithm acceptance and alert thresholds require human approval |
 | M2 | Planned; not started | M1 gate first; MCU and wire protocol require owner approval |
 | M3 | Planned; not started | M2 gate first; privacy, retention, access and deletion require approval |
@@ -47,17 +48,17 @@ No production helmet-domain implementation, hardware verification, physiological
 
 ## Current state
 
-STATE: IMPLEMENTATION-IN-PR
+STATE: BOOTSTRAP-MERGED; PLAN-SEED-BLOCKED
 
 
 
 ## Current truth
 
-PR #31 remains open and unmerged. Consult live PR #31 metadata for the exact head and its exact-head workflow runs. The earlier successful runs #301/#171 apply only to `b7f06e7e17798ea6b0e879b7ac3285e87b10a940`; they do not validate later commits.
+PR #31 is merged. PR #32 contains the seed-workflow Python import-path fix and must be validated on its exact head before merge.
 
 ## Unverified / blocked
 
 - Independent Blind Onboarding has NOT RUN; a genuinely separate clean agent session is required. Self-review is not evidence.
-- The local `tools/merge.sh` execution is unavailable through the GitHub connector. The authorized merge path must be run from a checkout with GitHub CLI authentication.
+- The authorized `tools/merge.sh` path must be used for PR merges; the GitHub connector cannot execute the local script.
 - The external worker runtime is not configured in this connector session; autonomous worktree workers are not running.
 - Sanitized Release-asset publication is planned under M5; it is not implemented yet and is not an M0 gate.
