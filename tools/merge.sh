@@ -18,11 +18,12 @@ fail() { printf 'merge-gate: %s\n' "$*" >&2; exit 1; }
 command -v gh >/dev/null || fail "GitHub CLI is required"
 command -v jq >/dev/null || fail "jq is required"
 gh auth status >/dev/null 2>&1 || fail "GitHub CLI is not authenticated"
-VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,mergeable,author,labels,closingIssuesReferences,body)"
+VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,author,labels,closingIssuesReferences,body)"
 [[ "$(jq -r '.state' <<<"$VIEW")" == "OPEN" ]] || fail "PR is not open"
 [[ "$(jq -r '.isDraft' <<<"$VIEW")" == "false" ]] || fail "draft PR cannot be merged"
 [[ "$(jq -r '.baseRefName' <<<"$VIEW")" == "main" ]] || fail "PR must target main"
-[[ "$(jq -r '.mergeable' <<<"$VIEW")" == "MERGEABLE" ]] || fail "PR is not currently mergeable"
+MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
+[[ "$MERGEABLE" == "true" ]] || fail "GitHub REST has not confirmed the PR is mergeable"
 AUTHOR="$(jq -r '.author.login' <<<"$VIEW")"
 HEAD="$(jq -r '.headRefOid' <<<"$VIEW")"
 T0_MARKER="<!-- helmet-t0:${HEAD} -->"
@@ -153,11 +154,12 @@ fi
 # The exact-head ci-pr/ci-docs jobs were validated above. Do not use `gh pr checks`
 # here: when invoked by the hosted merge workflow it would wait on itself.
 gh pr update-branch "$PR" --repo "$REPO" >/dev/null
-UPDATED="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,mergeable)"
+UPDATED="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName)"
 [[ "$(jq -r '.state' <<<"$UPDATED")" == "OPEN" ]] || fail "PR changed state during update"
 [[ "$(jq -r '.isDraft' <<<"$UPDATED")" == "false" ]] || fail "PR became draft during update"
 [[ "$(jq -r '.baseRefName' <<<"$UPDATED")" == "main" ]] || fail "PR base changed during update"
-[[ "$(jq -r '.mergeable' <<<"$UPDATED")" == "MERGEABLE" ]] || fail "PR is not mergeable after branch update"
+MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
+[[ "$MERGEABLE" == "true" ]] || fail "GitHub REST has not confirmed mergeability after branch update"
 NEW_HEAD="$(jq -r '.headRefOid' <<<"$UPDATED")"
 if [[ "$NEW_HEAD" != "$HEAD" ]]; then
   fail "base update changed the PR head; rerun local T0 and refresh SHA-bound evidence before merging"
