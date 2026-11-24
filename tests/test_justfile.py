@@ -19,7 +19,9 @@ class JustfileTests(unittest.TestCase):
     def test_just_sweep_uses_serialized_merge_gate(self):
         self.assertIn("sweep:\n    python3 tools/orchestrate.py sweep", self.text)
         merge = (ROOT / "tools" / "merge.sh").read_text(encoding="utf-8")
-        self.assertIn("flock -x 9", merge)
+        self.assertIn('LOCK_DIR="${ROOT}/.orchestrator/merge.lock.d', merge)
+        self.assertIn('mkdir "$LOCK_DIR"', merge)
+        self.assertIn("trap cleanup_lock EXIT INT TERM", merge)
         self.assertIn("gh pr merge", merge)
 
     def test_just_work_uses_worker_runtime(self):
