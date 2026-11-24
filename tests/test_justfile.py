@@ -38,8 +38,8 @@ class JustfileTests(unittest.TestCase):
 
     def test_just_exp_refuses_without_signed_protocol_and_evidence_workflow(self):
         self.assertIn('tools/experiment.py "{{id}}" --verify-only', self.text)
-        self.assertIn("--tier T4 --protocol-tag", self.text)
-        self.assertIn("T4 remains disabled until the dedicated evidence workflow", self.text)
+        self.assertIn("approved protocol, ethics/data rights, and evidence workflow gates", self.text)
+        self.assertNotIn("tools/budget.py", self.text)
 
 
 if __name__ == "__main__":
