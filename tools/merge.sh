@@ -20,14 +20,21 @@ jq -e '[.labels[].name] | any(. == "t0-passed")' <<<"$VIEW" >/dev/null || fail "
 AUTHOR="$(jq -r '.author.login' <<<"$VIEW")"
 HEAD="$(jq -r '.headRefOid' <<<"$VIEW")"
 T0_MARKER="<!-- helmet-t0:${HEAD} -->"
-T0_COMMENT_OK="$(gh api "repos/$REPO/issues/$PR/comments" --jq --arg marker "$T0_MARKER" 'any(.[]; ((.body // "") | contains($marker)) and ((.body // "") | contains("t0_command: just check")) and ((.body // "") | contains("t0_exit_code: 0")) and ((.body // "") | contains("acceptance_tests_written_first: true")))' )"
-[[ "$T0_COMMENT_OK" == "true" ]] || fail "PR has no SHA-bound successful T0 evidence comment"
+COMMENTS_RAW="$(gh api --paginate "repos/$REPO/issues/$PR/comments")"
+COMMENTS="$(jq -s 'add' <<<"$COMMENTS_RAW")"
+T0_COMMENT="$(jq -r --arg marker "$T0_MARKER" '[.[] | select((.body // "") | contains($marker))][0].body // empty' <<<"$COMMENTS")"
+[[ -n "$T0_COMMENT" ]] || fail "PR has no SHA-bound successful T0 evidence comment"
+grep -Fq "t0_command: just check" <<<"$T0_COMMENT" || fail "T0 command is not just check"
+grep -Fq "t0_exit_code: 0" <<<"$T0_COMMENT" || fail "T0 did not exit successfully"
+grep -Fq "acceptance_tests_written_first: true" <<<"$T0_COMMENT" || fail "acceptance tests were not written first"
+IMPLEMENTER_ID="$(sed -n 's/^implementer-id: //p' <<<"$T0_COMMENT" | head -n1)"
+[[ -n "$IMPLEMENTER_ID" ]] || fail "T0 evidence has no implementer identity"
 if jq -e '[.labels[].name] | any(. == "human-gate" or . == "blocked-human")' <<<"$VIEW" >/dev/null; then
   fail "human-gated PR cannot be merged by the orchestrator"
 fi
 ISSUES="$(jq -r '.closingIssuesReferences[].number' <<<"$VIEW")"
 [[ -n "$ISSUES" ]] || fail "PR must close at least one task Issue"
-FILES="$(gh pr diff "$PR" --repo "$REPO" --name-only)"
+FILES="$(gh api --paginate "repos/$REPO/pulls/$PR/files" | jq -r '.[].filename')"
 while read -r ISSUE; do
   [[ -n "$ISSUE" ]] || continue
   ISSUE_DATA="$(gh issue view "$ISSUE" --repo "$REPO" --json state,labels,body,blockedBy)"
@@ -57,12 +64,14 @@ while IFS= read -r FILE; do
   esac
 done <<<"$FILES"
 if [[ "$SAFETY" -eq 1 ]]; then
-  COMMENTS="$(gh api "repos/$REPO/issues/$PR/comments" --jq '[.[] | {login: .user.login, body: .body}]')"
-  REVIEWS="$(gh api "repos/$REPO/pulls/$PR/reviews" --jq '[.[] | {login: .user.login, body: .body, state: .state}]')"
+  COMMENTS_RAW="$(gh api --paginate "repos/$REPO/issues/$PR/comments")"
+  REVIEWS_RAW="$(gh api --paginate "repos/$REPO/pulls/$PR/reviews")"
+  COMMENTS="$(jq -s 'add | map({login: .user.login, body: .body})' <<<"$COMMENTS_RAW")"
+  REVIEWS="$(jq -s 'add | map({login: .user.login, body: .body, state: .state})' <<<"$REVIEWS_RAW")"
   COMBINED="$(jq -s '.[0] + .[1]' <(printf '%s\n' "$COMMENTS") <(printf '%s\n' "$REVIEWS"))"
   jq -e '[.labels[].name] | any(. == "agent-independent-review")' <<<"$VIEW" >/dev/null || fail "safety-relevant PR requires the agent-independent-review label"
-  INDEPENDENT="$(jq -r --arg author "$AUTHOR" 'any(.[]; .login != $author and ((.body // "") | startswith("review: agent-independent-review")))' <<<"$COMBINED")"
-  [[ "$INDEPENDENT" == "true" ]] || fail "safety-relevant PR requires a separate agent-independent-review comment"
+  INDEPENDENT="$(jq -r --arg author "$AUTHOR" --arg head "$HEAD" --arg implementer "$IMPLEMENTER_ID" 'any(.[]; .login != $author and ((.body // "") | startswith("review: agent-independent-review")) and ((.body // "") | contains("reviewed_sha: " + $head)) and ((.body // "") | contains("implementer_id: " + $implementer)) and ((.body // "") | contains("test_result: passed")) and ((.body // "") | contains("test_command: ")) and (((.body // "") | contains("reviewer_id: " + $implementer + "\n")) | not))' <<<"$COMBINED")"
+  [[ "$INDEPENDENT" == "true" ]] || fail "safety-relevant PR requires an exact-head independent reviewer comment from a non-author identity"
 fi
 gh pr checks "$PR" --repo "$REPO" >/dev/null || fail "PR checks are not all green"
 gh pr update-branch "$PR" --repo "$REPO" >/dev/null
