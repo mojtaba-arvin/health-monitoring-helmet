@@ -88,6 +88,30 @@ class TaskGraphTests(unittest.TestCase):
                 task("A1", owns_paths=["docs"]), task("B1", owns_paths=["docs/spec.md"])
             ]})
 
+    def test_rejects_windows_path_traversal(self):
+        plan = valid_plan()
+        plan["tasks"][0]["paths"] = ["..\\outside"]
+        with self.assertRaisesRegex(GraphError, "unsafe"):
+            validate_plan(plan)
+
+    def test_rejects_noncanonical_path(self):
+        plan = valid_plan()
+        plan["tasks"][0]["paths"] = ["tools//runner.py"]
+        with self.assertRaisesRegex(GraphError, "noncanonical"):
+            validate_plan(plan)
+
+    def test_rejects_non_string_status(self):
+        plan = valid_plan()
+        plan["tasks"][0]["status"] = []
+        with self.assertRaisesRegex(GraphError, "status"):
+            validate_plan(plan)
+
+    def test_rejects_boolean_issue_number(self):
+        plan = valid_plan()
+        plan["tasks"][0]["issue"] = True
+        with self.assertRaisesRegex(GraphError, "issue"):
+            validate_plan(plan)
+
     def test_rejects_path_traversal(self):
         with self.assertRaisesRegex(GraphError, "unsafe"):
             validate_graph({"schema_version": 1, "tasks": [task("A1", owns_paths=["../secrets"])]})

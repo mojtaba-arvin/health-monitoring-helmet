@@ -241,6 +241,24 @@ class EvidenceManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ManifestError, "conclusion"):
             validate_manifest(data)
 
+    def test_rejects_non_string_status(self):
+        data = manifest()
+        data["run"]["status"] = []
+        with self.assertRaisesRegex(ManifestError, "status"):
+            validate_manifest(data)
+
+    def test_rejects_non_string_classification(self):
+        data = manifest()
+        data["artifacts"][0]["classification"] = []
+        with self.assertRaisesRegex(ManifestError, "classification"):
+            validate_manifest(data)
+
+    def test_rejects_non_string_conclusion(self):
+        data = manifest()
+        data["run"]["conclusion"] = []
+        with self.assertRaisesRegex(ManifestError, "conclusion"):
+            validate_manifest(data)
+
 
 if __name__ == "__main__":
     unittest.main()
