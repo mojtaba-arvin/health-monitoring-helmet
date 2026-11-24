@@ -18,13 +18,15 @@ ADR 0001 limited the initial implementation to M0 scaffolding and one active Ubu
 5. Docs-only PRs use the lightweight documentation workflow and do not reserve a T1 slot. That workflow still respects CI_MODE; frozen mode requires ci-allow.
 6. A human-gated research task may produce a clearly marked proposal (for example AWAITING-HUMAN) and a blocked-human PR. Such a PR is never merged by the orchestrator. Human-gated operational tasks without a research deliverable remain parked.
 7. tools/merge.sh remains the only merge path. It requires green checks, current-head T0 evidence, closed native issue blockers, no human-gate label, and an independent review record for safety-relevant paths.
+8. The first plan/orchestration bootstrap may consolidate the plan graph, seeder, orchestration, CI/budget/evidence/merge controls, and governance synchronization in one initial PR because these controls and the task issue graph do not yet exist on main. This is a one-time sequencing deviation, not a new PR convention. The bootstrap remains Draft until exact T0/T1 gates pass; after the graph is seeded, each implementation PR must be task-scoped and satisfy native dependency edges. The bootstrap must not mark human-gated tasks complete.
+9. Budget-guard code depends on the billing research ADR, not on owner account configuration. It may be implemented and merged fail-closed; M0-BUDGET-OWNER separately gates activation using verified account scope, monthly cap, billing access, and CI_MODE write permission.
 
 ## Consequences
 
 - The former one-active-T1 policy in ADR 0001 is superseded by the two-slot policy above; its other foundation and scope decisions remain intact.
-- This ADR does not assume a 2,000-minute GitHub Free allowance. Billing usage, account scope, monthly cap, and permission to update vars.CI_MODE remain unverified until the owner completes M0-BUDGET-OWNER and the authenticated budget check succeeds.
+- This ADR does not assume a 2,000-minute GitHub Free allowance. Billing usage, account scope, monthly cap, and permission to update vars.CI_MODE remain unverified until the owner completes M0-BUDGET-OWNER and the authenticated budget check succeeds. Missing owner inputs keep CI_MODE unverified and admit no T1 work.
 - T2/T3/T4 remain closed unless their tier budget gate passes. T4 additionally requires the dedicated evidence workflow and a signed, timestamped protocol.
-- The GitHub connector used during plan authoring cannot execute gh, local just check, or a configured HELMET_AGENT_COMMAND; code and tests in a PR are not claimed as locally executed.
+- The GitHub connector used during plan authoring cannot execute gh, local just check, or configured HELMET_AGENT_COMMAND / HELMET_REVIEW_COMMAND processes; code and tests in a PR are not claimed as locally executed.
 
 ## Sources
 
