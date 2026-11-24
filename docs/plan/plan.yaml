@@ -327,7 +327,7 @@
         "M0-ONBOARDING"
       ],
       "acceptance": [
-        "test_m0_acceptance_reconciliation"
+        "test_m0_closeout_gate_dependencies_match_owner_decisions"
       ],
       "evidence_required": false,
       "human_gate": false,
