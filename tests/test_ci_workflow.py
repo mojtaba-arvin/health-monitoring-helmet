@@ -51,11 +51,10 @@ class CiWorkflowTests(unittest.TestCase):
     def test_each_workflow_reads_ci_mode(self):
         ci_pr = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         ci_docs = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
-        budget = (WORKFLOWS / "budget-guard.yml").read_text(encoding="utf-8")
         main_guard = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
         self.assertIn("vars.CI_MODE", ci_pr)
         self.assertIn("CI_MODE:", ci_docs)
-        self.assertIn("CI_MODE:", budget)
+        self.assertFalse((WORKFLOWS / "budget-guard.yml").exists())
         self.assertIn("CI_MODE:", main_guard)
 
 
