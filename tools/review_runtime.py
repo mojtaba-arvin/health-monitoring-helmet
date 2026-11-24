@@ -73,6 +73,7 @@ def comment_matches(comment: dict[str, Any], author: str, report: dict[str, Any]
         comment.get("author", {}).get("login") != author
         and body.startswith(ACTIVE_REVIEW_PREFIX)
         and f"reviewer_id: {report['reviewer_id']}" in body
+        and f"implementer_id: {report['implementer_id']}" in body
         and f"reviewed_sha: {report['reviewed_sha']}" in body
         and f"test_result: {report['test_result']}" in body
         and report["test_command"] in body
@@ -101,10 +102,21 @@ def run_review(repo: str, number: int) -> int:
     if not implementer_id:
         raise ReviewError("PR is missing the exact-head implementer identity comment")
 
-    existing = next((c for c in view.get("comments") or []
-                     if (c.get("body") or "").startswith(ACTIVE_REVIEW_PREFIX)
-                     and c.get("author", {}).get("login") != author
-                     and f"reviewed_sha: {head}" in (c.get("body") or "")), None)
+    def existing_review_is_valid(comment: dict[str, Any]) -> bool:
+        body = comment.get("body") or ""
+        reviewer_match = re.search(r"^reviewer_id: ([A-Za-z0-9._:-]+)$", body, re.MULTILINE)
+        return (
+            comment.get("author", {}).get("login") != author
+            and body.startswith(ACTIVE_REVIEW_PREFIX)
+            and f"reviewed_sha: {head}" in body
+            and f"implementer_id: {implementer_id}" in body
+            and "test_result: passed" in body
+            and bool(re.search(r"^test_command: .+$", body, re.MULTILINE))
+            and reviewer_match is not None
+            and reviewer_match.group(1) != implementer_id
+        )
+
+    existing = next((c for c in view.get("comments") or [] if existing_review_is_valid(c)), None)
     if existing and any(label.get("name") == "agent-independent-review" for label in view.get("labels") or []):
         return 0
 

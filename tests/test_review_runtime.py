@@ -22,11 +22,11 @@ class ReviewRuntimeTests(unittest.TestCase):
         self.assertIsNotNone(validate_review_report(report, "a" * 40, "worker-1"))
 
     def test_review_comment_must_be_non_author_and_exact_sha(self):
-        report = {"reviewer_id": "reviewer-2", "reviewed_sha": "a" * 40,
-                  "test_command": "cargo test", "test_result": "passed"}
+        report = {"reviewer_id": "reviewer-2", "implementer_id": "worker-1",
+                  "reviewed_sha": "a" * 40, "test_command": "cargo test", "test_result": "passed"}
         comment = {"author": {"login": "reviewer-bot"},
-                   "body": "review: agent-independent-review\nreviewer_id: reviewer-2\n"
-                           + "reviewed_sha: " + "a" * 40 + "\ntest_result: passed\ncargo test"}
+                   "body": "review: agent-independent-review\nreviewer_id: reviewer-2\nimplementer_id: worker-1\n"
+                           + "reviewed_sha: " + "a" * 40 + "\ntest_result: passed\ntest_command: cargo test"}
         self.assertTrue(comment_matches(comment, "mojtaba-arvin", report))
         self.assertFalse(comment_matches(comment, "reviewer-bot", report))
         self.assertFalse(comment_matches(comment, "mojtaba-arvin", {**report, "reviewed_sha": "b" * 40}))
