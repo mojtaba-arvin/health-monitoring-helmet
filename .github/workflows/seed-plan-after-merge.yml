@@ -1,7 +1,7 @@
 name: Seed M0 after hosted merge
 
 on:
-  # Exact PR #32 SHA only; this is a one-time recovery for the GITHUB_TOKEN push suppression.
+  # One-time branch-scoped recovery; the runner checks out trusted main only.
   workflow_run:
     workflows: ["ci-pr", "ci-docs"]
     types: [completed]
