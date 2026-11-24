@@ -120,7 +120,8 @@
       "area": "tools",
       "tier": "T0",
       "paths": [
-        "docs/adr/0013-github-billing-usage.md"
+        "docs/adr/0013-github-billing-usage.md",
+        "tests/test_budget_research.py"
       ],
       "depends_on": [],
       "acceptance": [
@@ -321,7 +322,8 @@
       "area": "tools",
       "tier": "T1",
       "paths": [
-        "justfile"
+        "justfile",
+        "tests/test_justfile.py"
       ],
       "depends_on": [
         "M0-PLAN",
