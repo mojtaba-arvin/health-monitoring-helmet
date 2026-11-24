@@ -26,7 +26,7 @@ sim:
     python3 -m unittest discover -s sim/tests -v
 
 gate task:
-    python3 tools/gates.py --task "{{task}}"
+    python3 tools/gates.py --task "{{task}}" --close
 
 exp id:
     python3 tools/experiment.py "{{id}}" --verify-only
