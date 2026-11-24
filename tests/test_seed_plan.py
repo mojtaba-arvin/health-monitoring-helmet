@@ -77,6 +77,17 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(tasks["M0-BUDGET-OWNER"]["depends_on"], ["M0-BUDGET-RESEARCH"])
         self.assertIn("M0-BUDGET-OWNER", tasks["M0-CLOSEOUT"]["depends_on"])
 
+    def test_archive_task_records_selected_destination_and_remains_gated_until_restore(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        archive = tasks["M0-ARCHIVE"]
+        self.assertTrue(archive["human_gate"])
+        self.assertIn("helmet-evidence", archive["description"])
+        self.assertIn("tools/backup.py", archive["paths"])
+        self.assertIn("test_restore_drill_recorded", archive["acceptance"])
+        self.assertIn("helmet_evidence_private_repository_provisioned", archive["acceptance"])
+
     def test_t4_evidence_workflow_is_phase_gated(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
