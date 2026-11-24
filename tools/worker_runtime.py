@@ -217,16 +217,16 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             gh(["pr", "comment", str(pr_number), "--repo", repo, "--body", t0_evidence_comment(result)])
             for label in task_pr_labels(issue_item):
                 gh(["pr", "edit", str(pr_number), "--repo", repo, "--add-label", label])
-            # The worker has already proved local T0. Budget/CI admission is
-            # checked only now, immediately before promoting the draft.
+            # Docs-only PRs rely on local T0 and ci-docs (which is skipped in
+            # unverified mode); they never reserve a T1 slot or hosted T1 budget.
+            if not requires_t1(actual_files):
+                gh(["pr", "ready", str(pr_number), "--repo", repo])
+                result["ci_admission"] = "docs"
+                continue
+            # Code PRs are admitted to hosted T1 only after local T0 succeeds.
             allowed, reason = budget_allowed(repo, "T1", ci_allow=ci_allow)
             if not allowed:
                 result["t1_admission_blocked"] = reason
-                continue
-            if not requires_t1(actual_files):
-                # Docs-only PRs use ci-docs and never reserve a T1 slot.
-                gh(["pr", "ready", str(pr_number), "--repo", repo])
-                result["ci_admission"] = "docs"
                 continue
             report = slot_report(repo)
             if task.get("human_gate") and task.get("research"):
@@ -286,14 +286,14 @@ def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
             continue
         task = tasks_by_issue[linked_numbers[0]]
         ci_allow = "ci-allow" in label_names(pr)
-        allowed, _reason = budget_allowed(repo, "T1", ci_allow=ci_allow)
-        if not allowed:
-            continue
         actual_files = gh(["pr", "diff", str(pr["number"]), "--repo", repo, "--name-only"]).splitlines()
         if not requires_t1(actual_files):
-            # Documentation-only changes use ci-docs without consuming a T1 slot.
+            # Documentation-only changes rely on T0 and never consume hosted T1 budget or slots.
             gh(["pr", "ready", str(pr["number"]), "--repo", repo])
             promoted += 1
+            continue
+        allowed, _reason = budget_allowed(repo, "T1", ci_allow=ci_allow)
+        if not allowed:
             continue
         if report["free_slots"] < 1:
             break
