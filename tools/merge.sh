@@ -53,11 +53,21 @@ RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_p
     {name, status, conclusion}]')"
 require_workflow() {
   local NAME="$1"
-  jq -e --arg name "$NAME" 'any(.[]; .name == $name and .status == "completed" and .conclusion == "success")' \
-    <<<"$RUNS" >/dev/null || fail "required workflow $NAME has no completed SUCCESS run for this PR head"
+  local JOB="$2"
+  local RUN_ID
+  RUN_ID="$(jq -r --arg name "$NAME" --arg head "$HEAD" --arg pr "$PR" \
+    '([.[] | select(.name == $name and .head_sha == $head and .event == "pull_request" and
+      any(.pull_requests[]?; .number == ($pr | tonumber)))] | sort_by(.created_at) | last | .id) // empty' \
+    <<<"$RUNS")"
+  [[ -n "$RUN_ID" ]] || fail "required workflow $NAME has no run for this PR head"
+  local JOBS
+  JOBS="$(gh api --paginate --slurp "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" |
+    jq -c '[.[] | .jobs[]? | {name, status, conclusion}]')"
+  jq -e --arg job "$JOB" 'any(.[]; .name == $job and .status == "completed" and .conclusion == "success")' \
+    <<<"$JOBS" >/dev/null || fail "required workflow job $NAME/$JOB did not complete successfully on this PR head"
 }
-[[ "$REQUIRES_CODE" -eq 0 ]] || require_workflow "ci-pr"
-[[ "$REQUIRES_DOCS" -eq 0 ]] || require_workflow "ci-docs"
+[[ "$REQUIRES_CODE" -eq 0 ]] || require_workflow "ci-pr" "t1"
+[[ "$REQUIRES_DOCS" -eq 0 ]] || require_workflow "ci-docs" "docs"
 while read -r ISSUE; do
   [[ -n "$ISSUE" ]] || continue
   ISSUE_DATA="$(gh issue view "$ISSUE" --repo "$REPO" --json state,labels,body,blockedBy)"
