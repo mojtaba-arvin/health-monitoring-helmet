@@ -71,3 +71,10 @@ M1–M5 require their declared dependency gates, acceptance evidence, and every 
 - T1 uses CI_MODE and the global slot labels; it is never blocked on billing usage. A T1 PR with no free slot remains a draft and can be promoted when a slot becomes free.
 - Pathful T2/T3 tasks require the owner-applied `ci-allow` label plus CI_MODE=normal or lean (T3 requires normal). This is explicit admission control, not a billing budget guard. Pathless milestone gate checks do not consume a hosted slot.
 - T4 execution must use the dedicated evidence workflow and is never run by the generic worker. The sanitized Release workflow itself is a T1 engineering task and may proceed in parallel with M5 ethics research after M5 entry.
+
+
+## Human-gated research approval
+
+- Human-gated research proposal PRs remain parked until M1-APPROVAL implements a durable approval record tied to the exact Issue/task ID, PR head SHA, ADR path, and repository-owner identity.
+- Removing `human-gate` or `blocked-human` labels alone is not sufficient approval. Do not merge proposal PRs without the structured owner approval comment and preserved `human-approved` state.
+- Never self-approve. The worker/PR author is not the approving authority.
