@@ -28,7 +28,7 @@ The owner previously verified `CI_MODE=lean`. Re-check live value before schedul
 
 ## Higher tiers and evidence
 
-- T2/T3 require explicit manual invocation and available CI admission; there is no billing-budget check.
+- T2/T3 require the owner-applied `ci-allow` label and `CI_MODE=normal` or `lean`; T3 requires `normal`. Pathless milestone gates do not consume a T1 slot. This is an admission policy, not billing-budget enforcement.
 - T4 remains disabled until its signed protocol, OpenTimestamps proof, dataset/data rights, ethics approvals, versioned manifest, and dedicated evidence workflow are satisfied.
 - Temporary Actions artifacts are transfer-only and must not contain raw human data, health recordings, secrets, or large logs.
 - Approved sanitized derived evidence may be attached to GitHub Releases with source SHA, protocol/version where applicable, manifest, evidence classification, and SHA-256 checksums. Release assets do not expire under the Actions artifact retention policy, but they are not immutable backups and may be deleted by a write-authorized actor.
