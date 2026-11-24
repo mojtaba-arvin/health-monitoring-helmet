@@ -17,6 +17,12 @@ class GateError(RuntimeError):
     pass
 
 
+def gh(args: list[str]) -> None:
+    result = subprocess.run(["gh", *args], text=True, capture_output=True, check=False)
+    if result.returncode:
+        raise GateError(result.stderr.strip() or result.stdout.strip() or "gh command failed")
+
+
 def gh_json(args: list[str]):
     result = subprocess.run(["gh", *args], text=True, capture_output=True, check=False)
     if result.returncode:
@@ -99,7 +105,8 @@ def main() -> int:
         if blockers:
             raise GateError("gate dependencies are not closed: " + "; ".join(blockers))
         run_acceptance(task)
-        print(f"gate passed: {task['id']}; closed dependencies: {', '.join(task['depends_on'])}")
+        gh(["issue", "close", str(issue["number"]), "--repo", args.repo, "--reason", "completed"])
+        print(f"gate passed and closed: {task['id']}; closed dependencies: {', '.join(task['depends_on'])}")
         return 0
     except (OSError, json.JSONDecodeError, GateError, KeyError, TypeError, ValueError) as exc:
         print(f"milestone-gate: {exc}", file=sys.stderr)
