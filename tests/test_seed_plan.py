@@ -97,7 +97,8 @@ class SeedPlanTests(unittest.TestCase):
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertNotIn(".github/workflows/evidence.yml", tasks["M0-EVIDENCE"]["paths"])
-        self.assertIn(".github/workflows/evidence.yml", tasks["M5-RELEASE-WORKFLOW"]["paths"])\n        self.assertNotIn(".github/workflows/evidence.yml", tasks["M5-EXPERIMENT"]["paths"])
+        self.assertIn(".github/workflows/evidence.yml", tasks["M5-RELEASE-WORKFLOW"]["paths"])
+        self.assertNotIn(".github/workflows/evidence.yml", tasks["M5-EXPERIMENT"]["paths"])
         self.assertEqual(tasks["M5-EXPERIMENT"]["tier"], "T4")
         self.assertNotIn("M0-ARCHIVE", tasks["M5-EXPERIMENT"]["depends_on"]) 
         self.assertIn("M5-RELEASE-WORKFLOW", {task["id"] for task in plan["tasks"]})
