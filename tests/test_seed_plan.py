@@ -67,26 +67,15 @@ class SeedPlanTests(unittest.TestCase):
         owners = [task["id"] for task in plan["tasks"] if "justfile" in task["paths"]]
         self.assertEqual(owners, ["M0-RECIPES"])
 
-    def test_budget_code_and_owner_configuration_are_separate_gates(self):
+    def test_superseded_budget_and_private_backup_tasks_are_absent(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         tasks = {task["id"]: task for task in plan["tasks"]}
-        self.assertFalse(tasks["M0-BUDGET"]["human_gate"])
-        self.assertTrue(tasks["M0-BUDGET-OWNER"]["human_gate"])
-        self.assertEqual(tasks["M0-BUDGET"]["depends_on"], ["M0-BUDGET-RESEARCH", "M0-BUDGET-OWNER"])
-        self.assertEqual(tasks["M0-BUDGET-OWNER"]["depends_on"], ["M0-BUDGET-RESEARCH"])
-        self.assertIn("M0-BUDGET-OWNER", tasks["M0-CLOSEOUT"]["depends_on"])
-
-    def test_archive_task_records_selected_destination_and_remains_gated_until_restore(self):
-        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        tasks = {task["id"]: task for task in plan["tasks"]}
-        archive = tasks["M0-ARCHIVE"]
-        self.assertTrue(archive["human_gate"])
-        self.assertIn("helmet-evidence", archive["description"])
-        self.assertIn("tools/backup.py", archive["paths"])
-        self.assertIn("test_restore_drill_recorded", archive["acceptance"])
-        self.assertIn("helmet_evidence_private_repository_provisioned", archive["acceptance"])
+        self.assertFalse({"M0-BUDGET-RESEARCH", "M0-BUDGET", "M0-BUDGET-OWNER", "M0-ARCHIVE"} & tasks.keys())
+        self.assertEqual(set(tasks["M0-CLOSEOUT"]["depends_on"]), {"M0-ENTRY", "M0-BOOTSTRAP", "M0-ONBOARDING"})
+        self.assertFalse(tasks["M0-BOOTSTRAP"]["human_gate"])
+        self.assertTrue(tasks["M0-ONBOARDING"]["human_gate"])
+        self.assertEqual(tasks["M0-ONBOARDING"]["acceptance"], ["test_independent_onboarding_report"])
 
     def test_t4_evidence_workflow_is_phase_gated(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -95,7 +84,7 @@ class SeedPlanTests(unittest.TestCase):
         self.assertNotIn(".github/workflows/evidence.yml", tasks["M0-EVIDENCE"]["paths"])
         self.assertIn(".github/workflows/evidence.yml", tasks["M5-EXPERIMENT"]["paths"])
         self.assertEqual(tasks["M5-EXPERIMENT"]["tier"], "T4")
-        self.assertIn("M0-ARCHIVE", tasks["M5-EXPERIMENT"]["depends_on"])
+        self.assertNotIn("M0-ARCHIVE", tasks["M5-EXPERIMENT"]["depends_on"])\n        self.assertIn("test_release_asset_allowlist_and_metadata", tasks["M5-EXPERIMENT"]["acceptance"])
 
     def test_core_algorithms_wait_for_sensor_and_algorithm_approval(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
