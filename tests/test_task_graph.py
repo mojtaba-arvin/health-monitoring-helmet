@@ -40,6 +40,30 @@ class TaskGraphTests(unittest.TestCase):
         with self.assertRaisesRegex(GraphError, "overlaps"):
             validate_plan(plan)
 
+    def test_future_milestone_tasks_must_depend_on_entry_gate(self):
+        plan = {"schema_version": 1, "epics": [{"id": "M0"}, {"id": "M1"}],
+                "tasks": [
+                    {"id": "M0-ENTRY", "title": "M0 entry", "milestone": "M0", "area": "tools",
+                     "tier": "T0", "paths": [], "depends_on": [], "acceptance": ["m0_gate"],
+                     "evidence_required": False, "human_gate": False, "research": False, "parallel_group": "A"},
+                    {"id": "M1-ENTRY", "title": "M1 entry", "milestone": "M1", "area": "tools",
+                     "tier": "T0", "paths": [], "depends_on": ["M0-ENTRY"], "acceptance": ["m1_gate"],
+                     "evidence_required": False, "human_gate": False, "research": False, "parallel_group": "B"},
+                    {"id": "M1-CORE", "title": "M1 core", "milestone": "M1", "area": "core",
+                     "tier": "T1", "paths": ["crates/core/"], "depends_on": [],
+                     "acceptance": ["core_tests"], "evidence_required": False,
+                     "human_gate": False, "research": False, "parallel_group": "C"},
+                ]}
+        with self.assertRaisesRegex(GraphError, "must depend transitively"):
+            validate_plan(plan)
+
+    def test_repository_plan_has_valid_milestone_entry_dependencies(self):
+        from pathlib import Path
+        import json
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        validate_plan(plan)
+
     def test_accepts_independent_tasks_and_dag(self):
         graph = {"schema_version": 1, "tasks": [
             task("A1", owns_paths=["docs/a.md"]),

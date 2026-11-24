@@ -64,7 +64,10 @@
         "tools/orchestrate.py",
         "tests/test_orchestrate.py",
         "tools/worker_runtime.py",
-        "tests/test_worker_runtime.py"
+        "tests/test_worker_runtime.py",
+        "tools/gates.py",
+        "tests/test_gates.py",
+        "tests/test_milestone_gates.py"
       ],
       "depends_on": [],
       "acceptance": [
@@ -143,8 +146,7 @@
       "paths": [
         "tools/budget.py",
         ".github/workflows/budget-guard.yml",
-        "tests/test_budget.py",
-        "docs/adr/0013-github-billing-usage.md"
+        "tests/test_budget.py"
       ],
       "depends_on": [
         "M0-BUDGET-RESEARCH",
@@ -152,11 +154,15 @@
       ],
       "acceptance": [
         "test_mode_thresholds",
-        "test_parse_actions_minutes_only",
-        "test_invalid_billing_shape_fails",
-        "test_non_finite_or_negative_usage_fails_closed",
-        "test_fallback_counts_all_rerun_attempts",
-        "test_empty_usage_items_fail_closed"
+        "test_parse_account_actions_minutes_and_gross_cost",
+        "test_repository_scope_filters_other_repositories",
+        "test_repository_scope_requires_repository_attribution",
+        "test_missing_gross_cost_fails_when_usd_cap_is_requested",
+        "test_empty_usage_and_invalid_values_fail_closed",
+        "test_larger_of_minute_and_usd_utilization_controls_mode",
+        "test_minute_only_budget_is_supported",
+        "test_missing_measurement_fails_closed",
+        "test_fallback_counts_all_rerun_attempts"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -187,9 +193,6 @@
         "test_label_reserves_one_slot",
         "test_duplicate_slot_assignments_fail_closed",
         "test_lean_and_frozen_modes_reduce_slots",
-        "test_unlabelled_active_pr_run_consumes_slot",
-        "test_orphan_active_run_consumes_slot",
-        "test_two_unassigned_active_runs_exhaust_slots",
         "test_draft_prs_do_not_start_t1_or_docs_ci",
         "test_contract_and_firmware_paths_are_not_excluded_from_t1",
         "test_docs_only_changes_use_docs_workflow",

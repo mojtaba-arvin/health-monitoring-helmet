@@ -152,6 +152,27 @@ def validate_plan(document: object) -> list[str]:
             if dependency == task_id:
                 raise GraphError(f"{task_id}: task cannot depend on itself")
 
+    def depends_transitively(task_id: str, target: str, seen: set[str] | None = None) -> bool:
+        seen = set() if seen is None else seen
+        if task_id in seen:
+            return False
+        seen.add(task_id)
+        for dependency in by_id[task_id]["depends_on"]:
+            if dependency == target or depends_transitively(dependency, target, seen):
+                return True
+        return False
+
+    for milestone in epic_ids:
+        entry_id = f"{milestone}-ENTRY"
+        if entry_id not in by_id or by_id[entry_id]["milestone"] != milestone:
+            raise GraphError(f"{milestone}: milestone entry task {entry_id} is required")
+        if milestone == "M0":
+            continue
+        for task_id, task in by_id.items():
+            if task["milestone"] == milestone and task_id != entry_id:
+                if not depends_transitively(task_id, entry_id):
+                    raise GraphError(f"{task_id}: must depend transitively on milestone entry gate {entry_id}")
+
     visiting: set[str] = set()
     visited: set[str] = set()
     def visit(task_id: str) -> None:
