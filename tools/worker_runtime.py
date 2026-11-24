@@ -451,7 +451,9 @@ def human_blockers(plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[s
     for task in plan["tasks"]:
         issue = indexed.get(("task", task["id"]))
         if issue and issue.get("state", "").lower() == "open":
-            if task["human_gate"] or "blocked-human" in label_names(issue):
+            labels = label_names(issue)
+            manual_tier_gate = task["tier"] in {"T2", "T3"} and task["paths"] and "ci-allow" not in labels
+            if task["human_gate"] or "blocked-human" in labels or manual_tier_gate:
                 blockers.append(task["id"])
     return blockers
 
