@@ -11,7 +11,7 @@ class JustfileTests(unittest.TestCase):
 
     def test_just_gate_runs_milestone_gate(self):
         self.assertIn('gate task:', self.text)
-        self.assertIn('python3 tools/gates.py --task "{{task}}"', self.text)
+        self.assertIn('python3 tools/gates.py --task "{{task}}" --close', self.text)
 
     def test_just_plan_runs_idempotent_seeder(self):
         self.assertIn("plan:\n    python3 tools/seed-plan.py", self.text)
