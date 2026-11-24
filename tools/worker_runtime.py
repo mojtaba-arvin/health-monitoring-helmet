@@ -75,20 +75,25 @@ def t0_evidence_comment(report: dict[str, Any]) -> str:
         f"- head_sha: {report['head_sha']}\n"
         f"- t0_command: {report['t0_command']}\n"
         f"- t0_exit_code: {report['t0_exit_code']}\n"
+        f"- implementer-id: {report['implementer_id']}\n"
         f"- acceptance_tests_written_first: {str(report['acceptance_tests_written_first']).lower()}\n"
         f"- deviation: {deviation}\n"
         f"- files_changed:\n{files}"
     )
 
 
-def validate_worker_report(report: dict[str, Any], branch: str) -> str | None:
+def validate_worker_report(report: dict[str, Any], branch: str, expected_implementer_id: str | None = None) -> str | None:
     required = {"branch", "head_sha", "pr_number", "t0_passed", "t0_command", "t0_exit_code",
-                "acceptance_tests_written_first", "files_changed", "deviation"}
+                "acceptance_tests_written_first", "files_changed", "deviation", "implementer_id"}
     missing = sorted(required - set(report))
     if missing:
         return "worker report missing required fields: " + ", ".join(missing)
     if report.get("branch") != branch or report.get("t0_passed") is not True:
         return "worker did not prove the expected branch and T0 pass"
+    if not isinstance(report.get("implementer_id"), str) or not report["implementer_id"].strip():
+        return "worker report must include its implementer identity"
+    if expected_implementer_id and report["implementer_id"] != expected_implementer_id:
+        return "worker report implementer identity does not match the assigned worker session"
     if type(report.get("pr_number")) is not int or report["pr_number"] < 1:
         return "worker report must include a positive integer PR number"
     if report.get("t0_command") != "just check" or type(report.get("t0_exit_code")) is not int or report["t0_exit_code"] != 0:
@@ -338,6 +343,7 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             if ci["ci_mode"] == "unverified" or (ci["free_slots"] == 0 and ci["active_runs"] == 0):
                 raise OrchestratorError("non-human PRs are queued but CI admission is closed; budget or CI_MODE must be verified")
             import time
+import uuid
             time.sleep(30)
             continue
         if all_tasks_closed(plan, issues):
