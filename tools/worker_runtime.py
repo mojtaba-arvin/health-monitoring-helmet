@@ -69,13 +69,15 @@ def t0_evidence_comment(report: dict[str, Any]) -> str:
 
 
 def validate_worker_report(report: dict[str, Any], branch: str) -> str | None:
-    required = {"branch", "head_sha", "t0_passed", "t0_command", "t0_exit_code",
+    required = {"branch", "head_sha", "pr_number", "t0_passed", "t0_command", "t0_exit_code",
                 "acceptance_tests_written_first", "files_changed", "deviation"}
     missing = sorted(required - set(report))
     if missing:
         return "worker report missing required fields: " + ", ".join(missing)
     if report.get("branch") != branch or report.get("t0_passed") is not True:
         return "worker did not prove the expected branch and T0 pass"
+    if type(report.get("pr_number")) is not int or report["pr_number"] < 1:
+        return "worker report must include a positive integer PR number"
     if report.get("t0_command") != "just check" or type(report.get("t0_exit_code")) is not int or report["t0_exit_code"] != 0:
         return "worker must report a successful just check T0 run"
     if report.get("acceptance_tests_written_first") is not True:
