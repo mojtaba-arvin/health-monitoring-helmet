@@ -25,7 +25,7 @@ An agent MAY work on M0 repository infrastructure: documentation and onboarding 
 
 M0 authorization does NOT permit product functionality. An agent MUST NOT implement physiological algorithms, impact/fall/stillness detection, risk scoring or alert-state behaviour, sensor-specific drivers, firmware, telemetry codecs or protocol wire parameters, simulation models, scientific evaluation, gateway services, dashboard functionality, or HIL procedures.
 
-The owner explicitly authorized M0–M5 planning and implementation on 2026-11-24; the authorization is recorded in Issue #4 and ADR 0014. Every milestone entry/exit dependency and every applicable human gate in HUMAN-GATES.md remains mandatory. This authorization does not approve hardware, sensor, safety, privacy, scientific, budget, regulatory, or publication decisions.
+The owner explicitly authorized M0–M5 planning and implementation on 2026-11-24; the authorization is recorded in Issue #4 and ADR 0014. Every milestone entry/exit dependency and every applicable human gate in HUMAN-GATES.md remains mandatory. This authorization does not approve hardware, sensor, safety, privacy, scientific, regulatory, or publication decisions.
 
 The current next safe work item is the open M0 closeout Issue #4 and the bootstrap PR #31. Verify live GitHub state before acting. Budget enforcement, backup/restore drills, independent safety review at this pre-product stage, and acceptance reconciliation are not M0 exit gates. Blind Onboarding remains required and cannot be self-reviewed. M1–M5 engineering work must follow the task graph and milestone entry gates; no product-domain implementation may cross a human gate.
 
@@ -38,7 +38,7 @@ Before selecting work, the agent MUST:
 - Select an existing Issue or create a narrowly scoped Issue before implementation. Never invent an Issue number.
 - Create `agent/<issue>-<slug>` from the latest `main`; never write directly to `main`.
 - Produce a short task plan with files, validation, risks, and stop conditions in the Issue/PR description.
-- Run or inspect `just check`, `just test <area>`, `just sim`, `just budget`, and `just exp <id>` only when authorized and appropriate; report exact commands and exit status.
+- Run or inspect `just check`, `just test <area>`, `just sim`, and `just exp <id>` only when authorized and appropriate; report exact commands and exit status.
 - Distinguish the date/SHA recorded in STATUS from current live GitHub metadata. Never infer that a PR is still open or a run is still current from a stale status entry.
 
 If any prerequisite cannot be inspected, state it as UNVERIFIED or BLOCKED. Do not infer a green CI result from a missing run, skipped job, stale status, or successful unrelated commit.
@@ -90,7 +90,7 @@ A task is complete only when acceptance criteria are explicit and satisfied; req
 
 ## 8. Stop and escalate conditions
 
-Stop only the affected scope and record a blocker when a normative protocol/sensor/safety/scientific choice lacks approval; a change could convert invalid input into healthy data or suppress an alert; required credentials, billing access, private evidence repository, hardware, data rights, ethics approval or reference instrument are unavailable; a dependency cannot be pinned/licensed/verified; or the contract is contradictory. Continue independent safe M0 documentation and infrastructure work.
+Stop only the affected scope and record a blocker when a normative protocol/sensor/safety/scientific choice lacks approval; a change could convert invalid input into healthy data or suppress an alert; required credentials, hardware, data rights, ethics approval or reference instrument are unavailable; a dependency cannot be pinned/licensed/verified; or the contract is contradictory. Continue independent safe M0 documentation and infrastructure work.
 
 
 ## Current authorization clarification
