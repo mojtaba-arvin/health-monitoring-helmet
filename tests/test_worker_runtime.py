@@ -105,12 +105,13 @@ class WorkerRuntimeTests(unittest.TestCase):
              patch.object(worker_runtime, "run_worker", return_value=report), \
              patch.object(worker_runtime, "gh_json", return_value=live_pr), \
              patch.object(worker_runtime, "gh", return_value="docs/spec/ENGINEERING.md\n"), \
-             patch.object(worker_runtime, "budget_allowed", return_value=(True, "normal")), \
+             patch.object(worker_runtime, "budget_allowed", return_value=(False, "unverified")) as budget, \
              patch.object(worker_runtime, "reserve_slot") as reserve:
             results = worker_runtime.do_work("owner/repo", 1)
         self.assertTrue(results[0]["success"])
         self.assertEqual(results[0]["ci_admission"], "docs")
         reserve.assert_not_called()
+        budget.assert_not_called()
 
     def test_t4_requires_dedicated_evidence_workflow(self):
         self.assertEqual(budget_allowed("owner/repo", "T4"), (False, "T4 requires the dedicated evidence workflow"))
