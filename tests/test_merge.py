@@ -11,6 +11,11 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn("t0_command: just check",text)
         self.assertIn("gh pr update-branch",text)
         self.assertIn("rerun local T0",text)
+        self.assertIn('require_workflow "ci-pr"', text)
+        self.assertIn('require_workflow "ci-docs"', text)
+        self.assertIn('conclusion == "success"', text)
+        self.assertIn('event == "pull_request"', text)
+        self.assertIn('head_sha == $head', text)
         self.assertIn("research",text)
         self.assertIn("declared ADR",text)
 
