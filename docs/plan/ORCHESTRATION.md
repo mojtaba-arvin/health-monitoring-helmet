@@ -13,6 +13,7 @@ This file is the short entry point for the machine-readable plan in plan.yaml. N
 - Sweep: only tools/merge.sh may merge; it verifies green exact-head checks, current T0 evidence, closed native blockers, research ADR merge, human gates, and independent safety review, then squash-merges serially and deletes the branch.
 - Billing: no project-specific billing integration or budget enforcement exists or will be built. CI_MODE is admission policy only; never report it as usage measurement.
 - Evidence: sanitized, allow-listed derived bundles are published as GitHub Release assets with source SHA, manifest, classification, and hashes. Release assets are not immutable backups. Publication implementation belongs to the later evidence workflow, not M0 closeout.
+- Human-gated research proposals remain parked until a dedicated M1-APPROVAL task implements a durable owner approval marker tied to the exact PR head, task ID, and ADR. Never merge such proposals by merely removing blocker labels. The author/worker cannot self-approve.
 - Human stop: if no non-human work remains, write STATE: AWAITING-HUMAN with exact Issue numbers and stop.
 
 Execution boundary: the external worker adapter requires HELMET_AGENT_COMMAND and a local/cloud worktree runner. The current ChatGPT GitHub connector cannot execute gh, just check, or spawn that process; code presence and a draft PR are not evidence of autonomous execution.
