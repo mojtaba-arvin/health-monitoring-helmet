@@ -249,7 +249,9 @@
       "milestone": "M0",
       "area": "docs",
       "tier": "T0",
-      "paths": [],
+      "paths": [
+        "docs/spec/ONBOARDING-TEST.md"
+      ],
       "depends_on": [],
       "acceptance": [
         "test_independent_onboarding_report"
