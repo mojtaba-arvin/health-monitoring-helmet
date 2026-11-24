@@ -25,7 +25,7 @@ class ReviewRuntimeTests(unittest.TestCase):
         report = {"reviewer_id": "reviewer-2", "implementer_id": "worker-1",
                   "reviewed_sha": "a" * 40, "test_command": "cargo test", "test_result": "passed"}
         comment = {"author": {"login": "reviewer-bot"},
-                   "body": "review: agent-independent-review\nreviewer_id: reviewer-2\nimplementer_id: worker-1\n"
+                   "body": "review: agent-independent-review\nindependent: true\nreviewer_id: reviewer-2\nimplementer_id: worker-1\n"
                            + "reviewed_sha: " + "a" * 40 + "\ntest_result: passed\ntest_command: cargo test"}
         self.assertTrue(comment_matches(comment, "mojtaba-arvin", report))
         self.assertFalse(comment_matches(comment, "reviewer-bot", report))

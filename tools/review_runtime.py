@@ -72,6 +72,7 @@ def comment_matches(comment: dict[str, Any], author: str, report: dict[str, Any]
     return (
         comment.get("author", {}).get("login") != author
         and body.startswith(ACTIVE_REVIEW_PREFIX)
+        and "independent: true" in body
         and f"reviewer_id: {report['reviewer_id']}" in body
         and f"implementer_id: {report['implementer_id']}" in body
         and f"reviewed_sha: {report['reviewed_sha']}" in body
@@ -114,6 +115,7 @@ def run_review(repo: str, number: int) -> int:
             and body.startswith(ACTIVE_REVIEW_PREFIX)
             and f"reviewed_sha: {head}" in body
             and f"implementer_id: {implementer_id}" in body
+            and "independent: true" in body
             and "test_result: passed" in body
             and bool(re.search(r"^test_command: .+$", body, re.MULTILINE))
             and reviewer_match is not None
