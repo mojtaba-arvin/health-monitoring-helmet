@@ -17,6 +17,10 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         deps = set(tasks()["M0-CLOSEOUT"]["depends_on"])
         self.assertEqual(deps, {"M0-ENTRY", "M0-BOOTSTRAP", "M0-ONBOARDING"})
 
+    def test_m0_bootstrap_readback_recorded(self):
+        status = (PLAN_PATH.parents[1] / "STATUS.md").read_text(encoding="utf-8")
+        self.assertIn("Owner live readback confirmed", status)
+
     def test_m0_onboarding_waits_for_seeded_plan_and_bootstrap(self):
         self.assertEqual(set(tasks()["M0-ONBOARDING"]["depends_on"]), {"M0-PLAN", "M0-BOOTSTRAP"})
 
