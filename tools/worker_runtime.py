@@ -132,6 +132,7 @@ def supervisor_t0(repo: str, branch: str, expected_sha: str, task_id: str) -> di
     evidence_root = ROOT / ".orchestrator" / "t0-evidence"
     evidence_root.mkdir(parents=True, exist_ok=True)
     worktree = ROOT / ".worktrees" / f"supervisor-t0-{task_id.lower()}-{uuid.uuid4().hex[:8]}"
+    worktree.parent.mkdir(parents=True, exist_ok=True)
     added = False
     try:
         command(["git", "worktree", "add", "--detach", str(worktree), expected_sha])
