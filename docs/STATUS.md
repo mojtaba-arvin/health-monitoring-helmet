@@ -52,3 +52,20 @@ Do not report CI minutes, budget utilization, medical accuracy, fall-detection p
 - PR #31 is the only open PR. Seventeen `agent/*` branches were compared against `main`; active M0 changes are consolidated in PR #31.
 - The only changed-path names outside PR #31 were `evidence/MANIFESTS.md` and `docs/spec/HUMAN-GATES.md`, whose branch contents are byte-identical to `main`, plus `tools/docs_check.py` from `agent/6-specification-alignment`, which is older than the current main version and was not cherry-picked.
 - Source branch refs are retained. No stale branch was force-updated or deleted. PR #31 has not been merged because exact-head T0/T1 evidence is absent.
+
+
+## Current truth
+
+Live GitHub state checked 2026-11-24: PR #31 is open, ready for review, and targets main. Its current head is `b35122cd714456b05ab21503ed89425a21b508c2`. Repository Actions Variable `CI_MODE=lean` is verified by the owner. Exact-head CI runs #262 (T1) and #134 (docs) were admitted; docs failed and T1 was still running at the last check. No T0 run or SHA-bound T0 evidence is recorded. These are blockers, not completed gates.
+
+## Milestones
+
+M0 remains in foundation closeout and is not accepted. The M0–M5 plan defines six epics and 48 tasks, but has not yet been seeded into GitHub Issues. M1–M5 remain planned and dependency-gated; no domain implementation, hardware verification, or scientific validation is claimed.
+
+## Unverified / blocked
+
+- Docs CI #134 failed because required markers are absent in AGENTS.md, docs/STATUS.md, and docs/spec/AGENT-READINESS.md. The required markers are being restored without weakening tools/docs_check.py.
+- T1 CI #262 had completed Rust format, Clippy, and Rust tests successfully; Python and subsequent gates were still running at last inspection.
+- T0 `just check` has not been run in this execution environment; exact-head T0 evidence and the `t0-passed` label are absent.
+- The private evidence archive, encryption/key controls, offline copy, and restore drill remain human-gated and unverified.
+- Budget/Actions consumption is not verified; lean mode is an admission policy, not a billing guarantee.
