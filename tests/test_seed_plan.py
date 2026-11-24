@@ -16,6 +16,7 @@ labels_for = SEED_PLAN.labels_for
 missing_dependencies = SEED_PLAN.missing_dependencies
 stale_dependencies = SEED_PLAN.stale_dependencies
 blocked_by_numbers = SEED_PLAN.blocked_by_numbers
+sub_issue_numbers = SEED_PLAN.sub_issue_numbers
 reconcile_labels = SEED_PLAN.reconcile_labels
 preserve_epic_body = SEED_PLAN.preserve_epic_body
 
@@ -52,6 +53,15 @@ class SeedPlanTests(unittest.TestCase):
     def test_blocked_by_rejects_malformed_connection(self):
         with self.assertRaisesRegex(SeedError, "nodes must be a list"):
             blocked_by_numbers({"nodes": "not-a-list"})
+
+    def test_parent_reconciliation_reads_existing_subissues(self):
+        with patch.object(SEED_PLAN, "gh_json", return_value=[
+            {"number": 43}, {"number": 44}
+        ]) as gh_json:
+            self.assertEqual(sub_issue_numbers("owner/repo", 4), {43, 44})
+            gh_json.assert_called_once_with([
+                "api", "repos/owner/repo/issues/4/sub_issues?per_page=100"
+            ])
 
     def test_plan_labels_reconcile_without_removing_manual_labels(self):
         existing = {"task", "area:old", "tier:T0", "parallel-group:A", "human-gate", "ci-allow"}
