@@ -12,7 +12,7 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 - PR #31 is open and targets main. Read the exact current head from live PR #31 metadata; this status snapshot is not a source of truth for the moving branch SHA.
 - Exact-head `ci-pr` run #301 and `ci-docs` run #171 passed on SHA `b7f06e7e17798ea6b0e879b7ac3285e87b10a940`; they validate that SHA only. Intermediate reconciliation runs exposed test syntax and STATUS-heading defects; those were corrected. Always inspect live workflow runs for the current PR head before merging.
 - CI evidence is SHA-specific. Do not reuse an earlier green status as evidence for a later commit.
-- The canonical plan has been reconciled to 45 tasks: the three project-specific billing tasks and private backup/restore task are removed. The 45-task plan is not yet merged or seeded into GitHub Issues.
+- The canonical plan has been reconciled to 46 tasks: the three project-specific billing tasks and private backup/restore task are removed. The 46-task plan is not yet merged or seeded into GitHub Issues.
 - After the bootstrap PR is merged through `tools/merge.sh`, run the idempotent seeder and reconcile all 6 milestone epics, task Issues, labels, parent relationships, and native dependency edges.
 
 ## Owner decisions that must persist
