@@ -84,7 +84,8 @@ class SeedPlanTests(unittest.TestCase):
         self.assertNotIn(".github/workflows/evidence.yml", tasks["M0-EVIDENCE"]["paths"])
         self.assertIn(".github/workflows/evidence.yml", tasks["M5-EXPERIMENT"]["paths"])
         self.assertEqual(tasks["M5-EXPERIMENT"]["tier"], "T4")
-        self.assertNotIn("M0-ARCHIVE", tasks["M5-EXPERIMENT"]["depends_on"])\n        self.assertIn("test_release_asset_allowlist_and_metadata", tasks["M5-EXPERIMENT"]["acceptance"])
+        self.assertNotIn("M0-ARCHIVE", tasks["M5-EXPERIMENT"]["depends_on"]) 
+        self.assertIn("test_release_asset_allowlist_and_metadata", tasks["M5-EXPERIMENT"]["acceptance"])
 
     def test_core_algorithms_wait_for_sensor_and_algorithm_approval(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
