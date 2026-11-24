@@ -110,9 +110,33 @@
       "parallel_group": "B"
     },
     {
+      "id": "M0-BUDGET-RESEARCH",
+      "title": "Verify GitHub plan, Actions billing API, and merge-queue constraints",
+      "description": "Dedicated research task. Use official GitHub documentation and live repository/API evidence only. Record the current plan allowance model, billing endpoint permissions and usage schema, artifact/cache limits, merge-queue eligibility, and access dates in ADR 0013. Mark actual account-specific plan, usage, and permissions UNVERIFIED when no authorized call is available.",
+      "milestone": "M0",
+      "area": "tools",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0013-github-billing-usage.md"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "test_official_plan_limits_are_sourced",
+        "test_billing_usage_endpoint_and_permissions_are_sourced",
+        "test_merge_queue_eligibility_is_sourced",
+        "test_account_specific_values_are_marked_unverified"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": null,
+      "status": "planned",
+      "parallel_group": "N"
+    },
+    {
       "id": "M0-BUDGET",
       "title": "Implement measured budget accounting and tier admission",
-      "description": "Research current GitHub Actions billing usage and implement a fail-closed USD/minute budget guard. The code may merge with account-specific inputs unverified; owner configuration and live permission verification are tracked separately by M0-BUDGET-OWNER. Record official sources and access dates in ADR 0013.",
+      "description": "Implement the measured USD/minute Actions budget guard, daily CI_MODE refresh, and fail-closed tier admission. This implementation depends on the official-source research ADR and the owner-approved budget scope/cap inputs.",
       "milestone": "M0",
       "area": "tools",
       "tier": "T1",
@@ -122,7 +146,10 @@
         "tests/test_budget.py",
         "docs/adr/0013-github-billing-usage.md"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "M0-BUDGET-RESEARCH",
+        "M0-BUDGET-OWNER"
+      ],
       "acceptance": [
         "test_mode_thresholds",
         "test_parse_actions_minutes_only",
@@ -133,7 +160,7 @@
       ],
       "evidence_required": false,
       "human_gate": false,
-      "research": true,
+      "research": false,
       "issue": null,
       "status": "planned",
       "parallel_group": "C"
@@ -325,7 +352,7 @@
       "tier": "T0",
       "paths": [],
       "depends_on": [
-        "M0-BUDGET"
+        "M0-BUDGET-RESEARCH"
       ],
       "acceptance": [
         "owner_budget_scope_recorded",

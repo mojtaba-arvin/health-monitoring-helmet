@@ -30,8 +30,14 @@ ISSUES="$(jq -r '.closingIssuesReferences[].number' <<<"$VIEW")"
 FILES="$(gh pr diff "$PR" --repo "$REPO" --name-only)"
 while read -r ISSUE; do
   [[ -n "$ISSUE" ]] || continue
-  ISSUE_DATA="$(gh issue view "$ISSUE" --repo "$REPO" --json state,labels,body)"
+  ISSUE_DATA="$(gh issue view "$ISSUE" --repo "$REPO" --json state,labels,body,blockedBy)"
   [[ "$(jq -r '.state' <<<"$ISSUE_DATA")" == "OPEN" ]] || fail "linked task Issue #$ISSUE is not open"
+  BLOCKERS="$(jq -r '.blockedBy[]?.number' <<<"$ISSUE_DATA")"
+  while read -r BLOCKER; do
+    [[ -n "$BLOCKER" ]] || continue
+    BLOCKER_STATE="$(gh issue view "$BLOCKER" --repo "$REPO" --json state --jq '.state')"
+    [[ "$BLOCKER_STATE" == "CLOSED" ]] || fail "linked Issue #$ISSUE is blocked by open Issue #$BLOCKER"
+  done <<<"$BLOCKERS"
   if jq -e '[.labels[].name] | any(. == "human-gate" or . == "blocked-human")' <<<"$ISSUE_DATA" >/dev/null; then
     fail "linked Issue #$ISSUE is human-gated"
   fi

@@ -35,6 +35,12 @@ class MergeScriptTests(unittest.TestCase):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
         self.assertIn("rerun local T0",text)
 
+    def test_native_blockers_must_be_closed_before_merge(self):
+        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
+        self.assertIn("blockedBy", text)
+        self.assertIn("BLOCKER_STATE", text)
+        self.assertIn("blocked by open Issue", text)
+
     def test_human_gate_blocks_merge(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
         self.assertIn("human-gate",text)
