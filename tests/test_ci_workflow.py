@@ -48,6 +48,16 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("Unverified mode admits no new T1 work", adr)
         self.assertIn("Issue #4", adr)
 
+    def test_plan_seeder_runs_only_on_main_with_least_privilege(self):
+        workflow = (WORKFLOWS / "seed-plan.yml").read_text(encoding="utf-8")
+        self.assertIn("branches: [main]", workflow)
+        self.assertIn("issues: write", workflow)
+        self.assertIn("pull-requests: read", workflow)
+        self.assertIn("python3 tools/seed-plan.py", workflow)
+        self.assertIn("--task M0-BOOTSTRAP --close", workflow)
+        self.assertIn("--task M0-ENTRY --close", workflow)
+        self.assertNotIn("pull_request:", workflow)
+
     def test_each_workflow_reads_ci_mode(self):
         ci_pr = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         ci_docs = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
