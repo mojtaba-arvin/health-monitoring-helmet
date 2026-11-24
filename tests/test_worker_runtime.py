@@ -1,6 +1,7 @@
 import os
 import unittest
 from unittest.mock import patch
+from tools import worker_runtime
 from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, requires_t1, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels)
 
 class WorkerRuntimeTests(unittest.TestCase):
@@ -49,6 +50,55 @@ class WorkerRuntimeTests(unittest.TestCase):
     def test_budget_gate_fails_closed_on_unverified_usage(self):
         with patch("tools.worker_runtime.Path.exists", return_value=True), patch("tools.worker_runtime.command", return_value='{"allowed": false, "decision": "unverified"}'):
             self.assertEqual(budget_allowed("owner/repo", "T1"), (False, "unverified"))
+
+    def test_t1_local_worker_runs_when_budget_is_unverified(self):
+        task = {"id": "M0-PLAN", "issue": 10, "tier": "T1", "paths": ["tools/"],
+                "parallel_group": "A", "human_gate": False, "research": False}
+        issue = {"number": 10, "labels": [{"name": "task"}]}
+        sha = "a" * 40
+        report = {"task": "M0-PLAN", "issue": 10, "success": True, "pr_number": 11,
+                  "head_sha": sha, "files_changed": ["tools/orchestrate.py"]}
+        live_pr = {"isDraft": True, "headRefOid": sha,
+                   "closingIssuesReferences": [{"number": 10}], "labels": []}
+        with patch.object(worker_runtime, "load_plan", return_value={"tasks": [task]}), \
+             patch.object(worker_runtime, "issue_snapshot", return_value=[issue]), \
+             patch.object(worker_runtime, "pr_snapshot", return_value=[]), \
+             patch.object(worker_runtime, "ready_tasks", return_value=([task], [])), \
+             patch.object(worker_runtime, "slot_report", return_value={"free_slots": 0, "ci_mode": "unverified"}), \
+             patch.object(worker_runtime, "worker_command", return_value=["agent-runner"]), \
+             patch.object(worker_runtime, "run_worker", return_value=report) as run, \
+             patch.object(worker_runtime, "gh_json", return_value=live_pr), \
+             patch.object(worker_runtime, "gh", return_value="tools/orchestrate.py\\n"), \
+             patch.object(worker_runtime, "budget_allowed", return_value=(False, "unverified")) as budget:
+            results = worker_runtime.do_work("owner/repo", 1)
+        self.assertTrue(run.called)
+        self.assertEqual(results[0]["t1_admission_blocked"], "unverified")
+        budget.assert_called_once_with("owner/repo", "T1", ci_allow=False)
+
+    def test_docs_only_pr_uses_docs_ci_without_a_t1_slot(self):
+        task = {"id": "M0-PLAN", "issue": 10, "tier": "T1", "paths": ["docs/"],
+                "parallel_group": "A", "human_gate": False, "research": False}
+        issue = {"number": 10, "labels": [{"name": "task"}]}
+        sha = "b" * 40
+        report = {"task": "M0-PLAN", "issue": 10, "success": True, "pr_number": 11,
+                  "head_sha": sha, "files_changed": ["docs/spec/ENGINEERING.md"]}
+        live_pr = {"isDraft": True, "headRefOid": sha,
+                   "closingIssuesReferences": [{"number": 10}], "labels": []}
+        with patch.object(worker_runtime, "load_plan", return_value={"tasks": [task]}), \
+             patch.object(worker_runtime, "issue_snapshot", return_value=[issue]), \
+             patch.object(worker_runtime, "pr_snapshot", return_value=[]), \
+             patch.object(worker_runtime, "ready_tasks", return_value=([task], [])), \
+             patch.object(worker_runtime, "slot_report", return_value={"free_slots": 0, "ci_mode": "normal"}), \
+             patch.object(worker_runtime, "worker_command", return_value=["agent-runner"]), \
+             patch.object(worker_runtime, "run_worker", return_value=report), \
+             patch.object(worker_runtime, "gh_json", return_value=live_pr), \
+             patch.object(worker_runtime, "gh", return_value="docs/spec/ENGINEERING.md\\n"), \
+             patch.object(worker_runtime, "budget_allowed", return_value=(True, "normal")), \
+             patch.object(worker_runtime, "reserve_slot") as reserve:
+            results = worker_runtime.do_work("owner/repo", 1)
+        self.assertTrue(results[0]["success"])
+        self.assertEqual(results[0]["ci_admission"], "docs")
+        reserve.assert_not_called()
 
     def test_t4_requires_dedicated_evidence_workflow(self):
         self.assertEqual(budget_allowed("owner/repo", "T4"), (False, "T4 requires the dedicated evidence workflow"))
