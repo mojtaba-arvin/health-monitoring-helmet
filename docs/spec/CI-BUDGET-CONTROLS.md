@@ -1,41 +1,45 @@
-# CI scheduling and budget controls (M0)
+# CI budget and admission controls
 
-## T1 admission and concurrency
+This is the operational policy for the canonical CI tiers in ENGINEERING.md §13. ADR 0013 records billing-source research; ADR 0014 records the owner-authorized two-slot admission policy.
 
-`.github/workflows/ci-pr.yml` uses one repository-wide concurrency group, `ci-pr-t1`, with `cancel-in-progress: false`.
+## CI_MODE
 
-- At most one T1 run is active for this workflow group.
-- GitHub keeps at most one pending run in the group. A newer pending run replaces the older pending run; this is a latest-pending policy, not a FIFO queue.
-- A running T1 is not cancelled when another PR is updated.
-- Different PRs therefore do not create parallel T1 runners. A superseded pending SHA must not be reported as verified.
-- Draft PRs skip T1. Skipped is not passed; mark the PR ready for review to request the run.
-- After a run starts, verify its head SHA equals the current PR head before treating it as evidence. If the PR changes, the old run is stale for the new head.
+The repository variable vars.CI_MODE is one of:
 
-This intentionally chooses bounded cost and latest-state validation over a FIFO queue. Do not add another concurrency group to the same T1 job or split T1 into multiple billable jobs without measuring the billing and runtime impact.
+- normal: at most two T1 slots.
+- lean: at most one T1 slot.
+- frozen: no new T1 slots unless the PR has ci-allow; then one slot only.
+- unverified: no new T1/T2/T3/T4 admission.
 
-## CI modes and manual controls
+A missing, malformed, or unverified budget measurement must fail closed to unverified. The daily budget-guard workflow refreshes vars.CI_MODE. All workflows read CI_MODE; main-guard remains a detective safety check and is not disabled by budget mode.
 
-The existing `CI_MODE=frozen` repository variable is an admission freeze: T1 runs only when the PR carries the `ci-allow` label. This is an operational override, not a billing-aware budget guard. Keep the default unset/normal unless the owner intentionally freezes CI.
+## Usage measurement
 
-T0 remains local and should run before pushing. T2/T3/T4 remain disabled until each has a real command, pinned dependencies, explicit permissions, runtime bounds, and a cost owner. Never add empty jobs merely to create tiers.
+tools/budget.py reads the official GitHub billing usage endpoint when authorized. ACTIONS_BUDGET_SCOPE must explicitly be account or repository. Account scope means account-wide Actions usage only; it is not the full shared compute balance across all GitHub products. Repository scope filters by repositoryName.
 
-## Budget truth and fail-closed policy
+The guard measures Actions minutes and gross USD usage when available. If the billing endpoint is unavailable, repository fallback sums supported Ubuntu-hosted job durations across every run attempt in the UTC calendar month. Unknown runner classes, missing timestamps, incomplete usage, or missing scope/cap fail closed. A USD cap with repository fallback additionally requires ACTIONS_LINUX_PRICE_PER_MINUTE_USD; no runner price or Free-plan minute allowance is inferred.
 
-Actual Actions entitlement, consumption, billing API access, monthly allowance, and Codespaces entitlement are account-specific and have not been verified in this repository session. No numeric monthly cap is asserted. The current `just budget` command remains informational.
+Required owner inputs are ACTIONS_BUDGET_SCOPE, at least one of ACTIONS_MONTHLY_BUDGET_USD or ACTIONS_MONTHLY_BUDGET_MINUTES, billing usage access (or explicit approval of the repository fallback), and permission for the workflow to update vars.CI_MODE. These inputs are tracked by the human-gated M0-BUDGET-OWNER task. Actual account usage and CI_MODE remain UNVERIFIED until the authenticated check succeeds.
 
-Until a trusted billing source and owner-approved ceiling exist:
-1. Do not estimate remaining minutes from plan assumptions.
-2. Do not let a workflow infer a budget from elapsed runtime or a proposed target.
-3. If the owner freezes CI, require explicit `ci-allow` admission as above.
-4. Preserve run IDs, head SHAs, conclusion, and timestamps for audit.
-5. Treat missing, skipped, cancelled, stale-SHA, and unavailable billing data as UNVERIFIED, not as success or zero spend.
+Thresholds: normal at or below 60%; lean above 60% through 85%; frozen above 85%. The requested tier must be allowed or just budget exits non-zero.
 
-A future billing guard must define its source endpoint, permissions, timezone/window, currency, rounding, cache freshness, fail-closed behaviour, emergency override, and audit log in an ADR before it can block or admit CI automatically.
+## T1 admission
 
-## Cost and throughput checks
+- Draft PRs do not run T1.
+- Normal admits ci-slot-1 and ci-slot-2; lean admits ci-slot-1 only; frozen admits ci-slot-1 only with ci-allow; unverified admits none.
+- .orchestrator/ci_slots.json declares the two persistent slot labels. The orchestrator reserves labels before marking a PR ready and reconciles stale reservations if CI_MODE tightens.
+- Job concurrency groups serialize each slot globally. Branch concurrency is keyed by github.ref and uses cancel-in-progress=true to cancel stale revisions on the same PR branch. Active runs are not cancelled by a mode change; they finish and consume their reserved capacity.
+- Docs-only PRs use ci-docs, do not consume a T1 slot, and still respect CI_MODE. Frozen docs checks require ci-allow.
+- T1 runs format, clippy, Rust tests, Python tests, evidence/claims checks, traceability, docs integrity, and size guard as applicable.
 
-- Keep T1 as one job unless a measured wall-clock benefit exceeds per-job billing rounding.
-- Use pinned action SHAs and least-privilege permissions.
-- Avoid duplicate push and pull_request validation for the same change unless a separate trust boundary requires it.
-- Continue independent local work while a T1 run is pending or active; do not launch another hosted T1 to bypass the queue.
-- Re-run only after a meaningful source change or an explicit failed-job retry; retain the failed attempt record.
+## Higher tiers and artifacts
+
+- T2/T3 require a successful budget check and explicit manual invocation.
+- T4 is disabled outside the dedicated evidence workflow. It requires a signed protocol/<id>-v1 tag, a valid OpenTimestamps proof, a versioned manifest, and allowed evidence destinations.
+- Temporary Actions artifacts use retention-days: 1. Raw data, health recordings, secrets, and large logs are never uploaded as artifacts.
+- Evidence is retained through the private evidence archive/Releases only after owner-approved destination, access, backup, and restore gates are complete.
+- No merge queue is assumed. tools/merge.sh is the only serialized squash-merge path.
+
+## Current verification state
+
+The previous single-active T1 policy passed PR #18 T1 run #47 on exact head acdf6dccfb82a6a534113c56b88f10b9717c9ac5. The two-slot policy and budget guard are in PR #31 Draft and have not run T0/T1 in this connector session. Live billing usage, owner caps, repository variable values, billing permissions, and CI_MODE write permission are UNVERIFIED. Do not report CI minutes or budget utilization until measured.

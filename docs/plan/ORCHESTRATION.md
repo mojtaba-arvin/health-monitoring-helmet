@@ -1,22 +1,15 @@
-# Plan execution notes
+# Plan execution entry point
 
-This file is the plan-specific entry point. It deliberately reuses [AGENT-ORCHESTRATION.md](../spec/AGENT-ORCHESTRATION.md) and [AGENT-READINESS.md](../spec/AGENT-READINESS.md) instead of duplicating their role, security, review, and evidence rules.
+This file is the short entry point for the machine-readable plan in plan.yaml. Normative engineering, safety, human-gate, and detailed CI rules remain in docs/spec/ENGINEERING.md, HUMAN-GATES.md, AGENT-ORCHESTRATION.md, and CI-BUDGET-CONTROLS.md; do not duplicate those documents here.
 
-## Canonical graph
+- Plan graph: six milestone epics (M0–M5), stable task IDs, owned paths, acceptance checks, evidence requirements, human gates, research flags, parallel groups, and native GitHub dependency edges.
+- Ready set: all plan and native blockedBy dependencies closed; paths disjoint from in-progress work; parallel_group available; area not blocked-human. Human-gated research tasks may produce proposal-only PRs, never merge; operational human-gated tasks remain parked.
+- Future milestone tasks must depend transitively on their milestone ENTRY gate, and each ENTRY gate depends on the previous milestone exit gate.
+- Seed: just plan reconciles existing marker Issues, plan-owned labels, parent/sub-issue relationships, and native blocked-by edges; it does not create duplicates.
+- Work: each worker uses an isolated git worktree and agent/<issue>-<slug>, writes acceptance tests first, runs just check, pushes once, and opens a draft PR closing the Issue.
+- Slots: normal=2, lean=1, frozen=0 unless ci-allow (one slot), unverified=0. Draft PRs do not run T1. Docs-only PRs use ci-docs and do not reserve T1 slots.
+- Sweep: only tools/merge.sh may merge; it verifies green exact-head checks, current T0 evidence, closed native blockers, research ADR merge, human gates, and independent safety review, then squash-merges serially and deletes the branch.
+- Budget: just budget measures actual Actions usage or a conservative repository fallback and fails closed; no fixed 2,000-minute entitlement is assumed.
+- Human stop: if no non-human work remains, write STATE: AWAITING-HUMAN with exact Issue numbers and stop.
 
-- Machine-readable plan: [plan.yaml](plan.yaml), encoded as JSON-compatible YAML so the seeder needs no third-party parser.
-- Normative requirements: [ENGINEERING.md](../spec/ENGINEERING.md).
-- Milestone exits: [ACCEPTANCE.md](../spec/ACCEPTANCE.md).
-- Human-owned decisions: [HUMAN-GATES.md](../spec/HUMAN-GATES.md).
-
-## Ready-set rule
-
-A task is eligible only when all dependency Issues are closed, its human gate is not pending, its area is not labelled `blocked-human`, and its owned paths do not overlap any in-progress task. Research dependencies must be merged before dependent implementation. Contract paths are serialization points.
-
-## CI-slot and merge rules
-
-The orchestrator is a single controller, not a distributed agent runtime. It reads live Actions runs before admitting a PR and respects CI mode and slot policy. A local JSON state file alone is not a distributed semaphore. Skipped, cancelled, stale-SHA, and unavailable billing data are never success. Merge sweeps are serialized and must invoke the repository merge script after exact-head, check, review, human-gate, and mergeability validation; they must not call the GitHub merge API directly.
-
-## Execution boundary
-
-The repository can schedule and queue tasks, but this GitHub connection does not provide subagent spawning or isolated worktree execution. The controller must report that limitation instead of claiming autonomous parallel implementation.
+Execution boundary: the external worker adapter requires HELMET_AGENT_COMMAND and a local/cloud worktree runner. The current ChatGPT GitHub connector cannot execute gh, just check, or spawn that process; code presence and a draft PR are not evidence of autonomous execution.

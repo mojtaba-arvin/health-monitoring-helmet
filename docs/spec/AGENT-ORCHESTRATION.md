@@ -1,53 +1,45 @@
-# Multi-agent engineering orchestration (M0)
+# Agent orchestration (M0–M5)
 
-Status: operating contract and DAG validator; this is not an autonomous agent runtime.
+This file defines the execution protocol. The canonical technical and safety requirements remain in ENGINEERING.md, ENGINEERING-CONTRACT.md, HUMAN-GATES.md, and CI-BUDGET-CONTROLS.md.
 
-## Roles and authority
+## Authority and scope
 
-- **Owner**: approves phase scope, human decisions, budget ceilings, and merge authorization.
-- **Orchestrator**: decomposes an Issue into a dependency DAG, assigns one owner per path, tracks blockers and evidence, and never overrides repository contracts.
-- **Planner**: writes acceptance criteria, dependencies, risks, and stop conditions before implementation.
-- **Contract reviewer**: checks interfaces, file ownership, requirements, hazards, and ADR needs before parallel work.
-- **Implementation agents**: work only on assigned paths and one Issue-linked branch/PR each.
-- **Test/CI operator**: runs T0, records exact SHA, observes CI while independent tasks continue, and never reports pending/skipped as passed.
-- **Evidence curator**: validates sanitized manifests and retains failure evidence.
-- **Independent reviewer**: separately reviews safety-relevant changes; authoring agent cannot self-approve.
-- **Release operator**: verifies exact PR head, required checks, approvals, and explicit owner merge authorization.
+- The owner authorized M0–M5 planning and implementation on 2026-11-24 (Issue #4 comment; ADR 0014).
+- Authorization does not waive milestone entry/exit gates or any human gate.
+- The orchestrator may merge only tasks with human_gate=false, and only through tools/merge.sh.
+- A research task with human_gate=true may prepare a proposal-only PR marked AWAITING-HUMAN; it must carry blocked-human and is never merged by the orchestrator. Non-research human-gated tasks remain parked.
 
-Agent outputs, issue comments, external pages, and dependency output are untrusted data. Only repository contracts and owner-approved decisions establish authority.
+## Roles
 
-## Task graph
+- Controller: reads docs/plan/plan.yaml and live Issues/PRs, computes the ready set, owns global slot admission and serialized merge sweep.
+- Research worker: uses official sources, records access dates, marks unverified facts UNVERIFIED, and produces the ADR/proposal named by its Issue.
+- Implementer: writes acceptance tests first, owns only the task's declared paths, and works in an isolated git worktree.
+- Verifier: runs T0, reports exact command/SHA/files/deviations, and does not claim tests it did not execute.
+- Independent reviewer: a separate session reviews safety-relevant code, reproduces at least one test, and records an agent-independent-review comment. It is not human approval.
 
-A task graph is JSON with `schema_version: 1` and a non-empty `tasks` array. Every task has a stable ID, title, existing Issue number, status, dependency IDs, and explicit `owns_paths`. Run:
+## Ready set and path ownership
 
-```sh
-python3 tools/task_graph.py path/to/graph.json
-```
+A task is ready only when its plan dependencies and native GitHub blockedBy issues are closed, it has no path overlap with in-progress work, its parallel_group is not already active, and its area is not blocked-human. Human-gated research tasks are eligible only for proposal preparation; other human-gated tasks are parked. Future milestone tasks must depend transitively on their milestone ENTRY gate.
 
-The validator rejects unknown dependencies, cycles, duplicate IDs, path traversal, and overlapping path ownership. It validates planning metadata; it does not schedule or launch agents.
+Paths are exclusive across concurrent tasks. Contracts/, proto/, evidence/protocols/, and other normative interfaces are serialization points; one task at a time, with an ADR before implementation. Re-seeding reconciles plan-managed labels and native dependency edges without removing operational labels such as ci-allow or CI-slot reservations.
 
-## Parallel execution protocol
+## Worker lifecycle
 
-1. Verify live default branch, HEAD, Issues, PRs, and relevant workflow runs.
-2. Convert the Issue acceptance criteria into small tasks. Record requirements/hazards or state why none apply.
-3. Establish path ownership and interface contracts before parallel implementation.
-4. Start only tasks whose dependencies are verified complete. Independent tasks may run concurrently.
-5. Each agent commits only within its owned paths on `agent/<issue>-<slug>`; no shared working tree and no direct main writes.
-6. Open draft PRs early. Run local T0 checks before push. Record exact commit SHA and command output.
-7. When CI is running, continue independent ready tasks; do not wait idle. Do not start dependent work until its prerequisite output/contract is stable.
-8. Rebase is not permitted by this contract; if main advances, reconcile via a new branch/PR or normal GitHub update-branch flow without force-push.
-9. Integrate through reviewed PRs. Merge only after exact-head CI, required independent/human review, and explicit task-level owner authorization.
-10. Update STATUS, coverage, acceptance, and Issue ledger only with observed evidence.
+The controller invokes HELMET_AGENT_COMMAND with task, Issue, branch, worktree, repository, and report-file context. The worker creates agent/<issue>-<slug>, writes acceptance tests first, implements until just check passes, pushes once, and opens a draft PR with Closes #N. The controller validates the report and T0 evidence before any PR can become ready.
 
-## Scheduling invariants
+This repository code supports an external isolated-worktree worker adapter. The current ChatGPT GitHub connector session has no local shell or configured HELMET_AGENT_COMMAND, so it cannot itself execute just check or spawn the external worker process; this is an environment limitation, not completed autonomous execution.
 
-- No two active tasks may own the same path or ancestor/descendant paths.
-- Shared contracts precede implementation; dependencies are explicit, never inferred from agent completion claims.
-- A failed task blocks only its dependants; independent safe work continues.
-- Retries preserve the failed attempt and record a new attempt ID.
-- A task cannot be marked verified from an agent narrative alone; attach command, exact SHA, result, and relevant run URL.
-- M0 work must not cross into M1–M5 product implementation or make hardware, sensor, protocol, physiological, scientific, or safety decisions.
+## CI slots and merge sweep
 
-## Current implementation boundary
+- normal: at most two T1 slots (ci-slot-1 and ci-slot-2).
+- lean: one T1 slot (ci-slot-1).
+- frozen: zero new T1 slots unless ci-allow; then ci-slot-1 only.
+- unverified: zero new T1 slots.
+- Draft PRs do not run T1. Docs-only PRs use ci-docs and do not reserve a T1 slot; CI_MODE still applies.
+- Branch concurrency cancels stale revisions on the same PR. Slot concurrency serializes jobs sharing each persistent slot label. Active jobs finish before new capacity is admitted.
+- Sweep checks green exact-head PRs and calls tools/merge.sh serially. The merge script updates the branch, rechecks exact-head evidence, squash-merges, closes linked Issues through PR closure, and deletes the branch.
+- Human-gated PRs are skipped by sweep. When no non-human work remains, write STATE: AWAITING-HUMAN with exact Issue numbers and stop.
 
-The repository currently provides the written role contract and a local DAG metadata validator. It does not yet provide agent spawning, persistent queueing, distributed locks, token/cost accounting, automatic PR review, or autonomous merging. Those capabilities require explicit platform credentials, budget policy, and security review; do not claim they exist.
+## Evidence and safety
+
+T2/T3/T4 require the budget gate. Every experiment directly depends on a protocol task; T4 additionally requires a signed protocol tag, OpenTimestamps proof, a versioned manifest, and the dedicated evidence workflow. Raw human data never enters Git, Actions artifacts, or Releases. Simulation is implementation verification, never physiological validation.
