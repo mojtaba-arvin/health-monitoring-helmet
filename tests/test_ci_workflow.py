@@ -26,6 +26,10 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("docs/**", workflow)
         self.assertIn("**/*.md", workflow)
         self.assertIn("Documentation integrity", workflow)
+        self.assertIn("vars.CI_MODE == 'normal'", workflow)
+        self.assertIn("vars.CI_MODE == 'lean'", workflow)
+        self.assertIn("vars.CI_MODE == 'frozen'", workflow)
+        self.assertIn("'ci-allow'", workflow)
 
     def test_each_workflow_reads_ci_mode(self):
         ci_pr = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")

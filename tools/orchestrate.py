@@ -146,8 +146,9 @@ def read_state() -> dict[str, Any]:
 
 
 def workflow_runs(repo: str) -> list[dict[str, Any]]:
-    payload = gh_json(["api", f"repos/{repo}/actions/runs?per_page=100"])
-    return [run for run in payload.get("workflow_runs", []) if run.get("name") == "ci-pr"]
+    pages = gh_json(["api", "--paginate", "--slurp", f"repos/{repo}/actions/runs?per_page=100"])
+    runs = [run for page in pages for run in page.get("workflow_runs", [])]
+    return [run for run in runs if run.get("name") == "ci-pr"]
 
 
 def ci_mode(repo: str) -> str:

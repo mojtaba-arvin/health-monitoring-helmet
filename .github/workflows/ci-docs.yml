@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   docs:
-    if: github.event.pull_request.draft == false
+    if: github.event.pull_request.draft == false && (vars.CI_MODE == 'normal' || vars.CI_MODE == 'lean' || (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow')))
     env:
       CI_MODE: ${{ vars.CI_MODE }}
     runs-on: ubuntu-24.04
