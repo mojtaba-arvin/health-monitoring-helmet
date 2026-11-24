@@ -35,6 +35,18 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn("test_result: passed", text)
         self.assertIn("independent: true", text)
 
+    def test_bootstrap_pr_preserves_m0_ledger_with_explicit_marker(self):
+        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
+        self.assertIn("helmet-bootstrap:m0 issue:4", text)
+        self.assertIn("BOOTSTRAP_ISSUE", text)
+        self.assertIn('== "OPEN"', text)
+        self.assertIn("PR must close a task Issue or carry the explicit M0 bootstrap marker", text)
+
+    def test_regular_pr_still_requires_task_issue_association(self):
+        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
+        self.assertIn("PR must close a task Issue or carry the explicit M0 bootstrap marker", text)
+        self.assertIn('closingIssuesReferences[].number', text)
+
     def test_shell_parameter_expansions_are_active(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
         self.assertIn('PR="${1:', text)
