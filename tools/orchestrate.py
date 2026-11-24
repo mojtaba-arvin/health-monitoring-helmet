@@ -314,6 +314,13 @@ def do_sweep(repo: str) -> int:
             continue
         if any(name in label_names(current) for name in ("human-gate", "blocked-human")):
             continue
+        review_script = ROOT / "tools/review_runtime.py"
+        if not review_script.exists():
+            raise OrchestratorError("tools/review_runtime.py is missing; sweep refuses to bypass independent safety review")
+        try:
+            command(["python3", str(review_script), "--repo", repo, "--pr", str(number)])
+        except OrchestratorError:
+            continue
         merge_script = ROOT / "tools/merge.sh"
         if not merge_script.exists():
             raise OrchestratorError("tools/merge.sh is missing; sweep refuses to bypass the merge gate")
