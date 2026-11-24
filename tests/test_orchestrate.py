@@ -1,11 +1,33 @@
 import unittest
 
-from tools.orchestrate import paths_overlap
+from tools.orchestrate import paths_overlap, ready_tasks
 
 
 class OrchestratorTests(unittest.TestCase):
     def test_disjoint_paths_can_run_in_parallel(self):
         self.assertFalse(paths_overlap(["crates/helmet-core/"], ["sim/"]))
+
+    def test_ready_tasks_respects_open_native_blockers(self):
+        plan = {"tasks": [{"id": "M0-TASK", "depends_on": [], "paths": ["tools/x.py"],
+                           "human_gate": False, "area": "tools"}]}
+        issues = [
+            {"number": 2, "body": "<!-- helmet-plan:task:M0-TASK -->", "state": "open",
+             "labels": [], "blockedBy": [{"number": 1}]},
+            {"number": 1, "body": "blocking task", "state": "open", "labels": [], "blockedBy": []},
+        ]
+        ready, _ = ready_tasks(plan, issues, [])
+        self.assertEqual(ready, [])
+
+    def test_ready_tasks_unblocks_when_native_blocker_is_closed(self):
+        plan = {"tasks": [{"id": "M0-TASK", "depends_on": [], "paths": ["tools/x.py"],
+                           "human_gate": False, "area": "tools"}]}
+        issues = [
+            {"number": 2, "body": "<!-- helmet-plan:task:M0-TASK -->", "state": "open",
+             "labels": [], "blockedBy": [{"number": 1}]},
+            {"number": 1, "body": "blocking task", "state": "closed", "labels": [], "blockedBy": []},
+        ]
+        ready, _ = ready_tasks(plan, issues, [])
+        self.assertEqual([task["id"] for task in ready], ["M0-TASK"])
 
     def test_equal_paths_conflict(self):
         self.assertTrue(paths_overlap(["proto/"], ["proto/"]))

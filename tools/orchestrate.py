@@ -51,7 +51,7 @@ def load_plan() -> dict[str, Any]:
 
 def issue_snapshot(repo: str) -> list[dict[str, Any]]:
     return gh_json(["issue", "list", "--repo", repo, "--state", "all", "--limit", "500",
-                    "--json", "number,title,body,state,labels,url"])
+                    "--json", "number,title,body,state,labels,url,blockedBy"])
 
 
 def pr_snapshot(repo: str) -> list[dict[str, Any]]:
@@ -95,6 +95,7 @@ def issue_has_open_pr(issue_number: int, prs: list[dict[str, Any]]) -> bool:
 def ready_tasks(plan: dict[str, Any], issues: list[dict[str, Any]],
                 prs: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     indexed = marker_index(issues)
+    issues_by_number = {issue["number"]: issue for issue in issues}
     task_issues = {task["id"]: indexed.get(("task", task["id"])) for task in plan["tasks"]}
     running = []
     for task in plan["tasks"]:
@@ -119,6 +120,18 @@ def ready_tasks(plan: dict[str, Any], issues: list[dict[str, Any]],
         for dependency in task["depends_on"]:
             dependency_issue = task_issues.get(dependency)
             if not dependency_issue or dependency_issue.get("state", "").lower() != "closed":
+                dependencies_closed = False
+                break
+        native_blockers = issue.get("blockedBy", [])
+        if native_blockers is None:
+            native_blockers = []
+        if not isinstance(native_blockers, list):
+            raise OrchestratorError(f"Issue #{issue['number']} has an invalid blockedBy field")
+        for blocker in native_blockers:
+            if not isinstance(blocker, dict) or not isinstance(blocker.get("number"), int):
+                raise OrchestratorError(f"Issue #{issue['number']} has an invalid native blocker")
+            blocker_issue = issues_by_number.get(blocker["number"])
+            if not blocker_issue or blocker_issue.get("state", "").lower() != "closed":
                 dependencies_closed = False
                 break
         if not dependencies_closed:
