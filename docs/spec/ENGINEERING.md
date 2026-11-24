@@ -395,7 +395,7 @@ The owner authorized execution of M0–M5 on 2026-11-24 (Issue #4; ADR 0014). Th
 
 | Milestone | Scope | Exit evidence |
 |---|---|---|
-| M0 — Foundation | Repository governance, workspace, CI admission, tools, acceptance criteria, lockfiles, traceability, and reproducible checks | All M0 acceptance rows, reproducible checks, reviewed ADRs, status and independent review |
+| M0 — Foundation | Repository governance, workspace, CI admission, tools, acceptance criteria, lockfiles, traceability, and reproducible checks | All M0 acceptance rows, reproducible checks, reviewed ADRs, status, and the independent Blind Onboarding test; independent safety review is deferred until safety-sensitive code exists |
 | M1 — Core and simulator | Core algorithms, HAL simulator, PyO3, public-dataset baseline, differential/fault/property/mutation tests | Approved sensor contracts, algorithm review, repeatable tests, explicit limits of dataset evidence |
 | M2 — Protocol and firmware | Approved schema/golden vectors, Rust/Python codec, Renode firmware/channel model, timing/memory measurement | Protocol ADR, byte-level vectors, fuzz/replay results, emulator evidence and human review |
 | M3 — Gateway and dashboard | Local-first persistence, API, authentication, replay, stale/fault UI, end-to-end tests | Recovery, privacy/security review, deterministic replay and E2E evidence |
