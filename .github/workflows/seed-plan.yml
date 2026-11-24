@@ -25,6 +25,8 @@ jobs:
   seed:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
