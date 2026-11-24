@@ -516,7 +516,7 @@ The original one-job proposal is superseded by ADR 0014: up to two global T1 slo
 
 - CI_MODE is an admission-policy input, not a billing measurement. Each workflow must fail closed when it is missing or invalid.
 
-### 21.6 Git controls, backup, and publication boundary
+### 21.6 Git controls and evidence publication boundary
 
 - Private-plan branch protection limitations are a risk assumption, not a substitute for checking actual repository settings. A `main-guard` can detect policy violations after the event; it cannot prevent them. Agent instructions and scripts are compensating controls, not server-side enforcement.
 - The proposed `tools/merge.sh` must check exact PR head SHA, required checks, review/human-gate labels and mergeability before any authorized merge. The owner authorized the orchestrator to merge its own PRs for human_gate=false tasks through tools/merge.sh, as recorded in Issue #4 and ADR 0014. Human-gated tasks MUST NOT be merged by the orchestrator.
@@ -536,7 +536,7 @@ The original one-job proposal is superseded by ADR 0014: up to two global T1 slo
 - Debug-port locking (for example APPROTECT on a selected nRF52 device) is a hardware bring-up requirement only if applicable to the approved MCU; it must be physically verified.
 - Privacy policy must state occupational safety monitoring, not staff performance evaluation. Pseudonymous IDs, separately controlled identity mapping, minimum collection, retention/deletion and lawful basis require legal/privacy/ethics review.
 
-### 21.8 Evidence archive and experiment-manifest details
+### 21.8 Sanitized evidence publication and experiment-manifest details
 
 - The primary Git repository holds source, protocols, small manifests, `claims.yaml`, `index.jsonl` and compact summaries only. GitHub Releases hold allow-listed sanitized derived bundles with source SHA, manifest, evidence classification and SHA-256 checksums. A private `helmet-evidence` backup repository is not part of the approved M0 scope. Raw human data, direct identifiers, recordings, restricted datasets and credentials are prohibited in Git, Releases, and Actions artifacts.
 - A run manifest must identify run/experiment/protocol IDs; clean code SHA; configuration hash; seeds; Cargo/Python lockfile hashes; tool versions; dataset name/version/hash/licence; runner image and CPU/environment; start/runtime metadata; metric summaries and confidence intervals; success/failure status; and output names, sizes and SHA-256 hashes.
