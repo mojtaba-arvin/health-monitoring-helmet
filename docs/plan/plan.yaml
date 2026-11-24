@@ -78,7 +78,8 @@
         "test_research_and_human_gate_are_explicit",
         "test_milestone_entry_chain_is_sequential",
         "test_t4_experiment_requires_protocol_ancestor",
-        "test_worker_report_requires_assigned_implementer_identity"
+        "test_worker_report_requires_assigned_implementer_identity",
+        "test_budget_code_does_not_wait_for_owner_configuration"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -150,7 +151,7 @@
     {
       "id": "M0-BUDGET",
       "title": "Implement measured budget accounting and tier admission",
-      "description": "Implement the measured USD/minute Actions budget guard, daily CI_MODE refresh, and fail-closed tier admission. This implementation depends on the official-source research ADR and the owner-approved budget scope/cap inputs.",
+      "description": "Implement the real billing-usage budget guard and daily CI_MODE refresh. Code and tests must fail closed when owner inputs are absent; the separate M0-BUDGET-OWNER task gates activation with real account scope, caps, billing access, and variable-write permission.",
       "milestone": "M0",
       "area": "tools",
       "tier": "T1",
@@ -160,8 +161,7 @@
         "tests/test_budget.py"
       ],
       "depends_on": [
-        "M0-BUDGET-RESEARCH",
-        "M0-BUDGET-OWNER"
+        "M0-BUDGET-RESEARCH"
       ],
       "acceptance": [
         "test_mode_thresholds",
