@@ -8,6 +8,7 @@ This file is the short entry point for the machine-readable plan in plan.yaml. N
 - Seed: just plan reconciles existing marker Issues, plan-owned labels, parent/sub-issue relationships, and native blocked-by edges; it does not create duplicates.
 - Work: each worker uses an isolated git worktree and agent/<issue>-<slug>, writes acceptance tests first, runs just check, pushes once, and opens a draft PR closing the Issue.
 - Slots: normal=2, lean=1, frozen=0 unless ci-allow (one slot), unverified=0. Draft PRs do not run T1. Docs-only PRs use ci-docs and do not reserve T1 slots.
+- Safety review: tools/review_runtime.py requires HELMET_REVIEW_COMMAND, a distinct reviewer identity, a reproduced test, exact-head report, and a non-author review comment before merge.
 - Sweep: only tools/merge.sh may merge; it verifies green exact-head checks, current T0 evidence, closed native blockers, research ADR merge, human gates, and independent safety review, then squash-merges serially and deletes the branch.
 - Budget: just budget measures actual Actions usage or a conservative repository fallback and fails closed; no fixed 2,000-minute entitlement is assumed.
 - Human stop: if no non-human work remains, write STATE: AWAITING-HUMAN with exact Issue numbers and stop.

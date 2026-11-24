@@ -15,7 +15,7 @@ This file defines the execution protocol. The canonical technical and safety req
 - Research worker: uses official sources, records access dates, marks unverified facts UNVERIFIED, and produces the ADR/proposal named by its Issue.
 - Implementer: writes acceptance tests first, owns only the task's declared paths, and works in an isolated git worktree.
 - Verifier: runs T0, reports exact command/SHA/files/deviations, and does not claim tests it did not execute.
-- Independent reviewer: a separate session reviews safety-relevant code, reproduces at least one test, and records an agent-independent-review comment. It is not human approval.
+- Independent reviewer: a separate session reviews safety-relevant code, reproduces at least one test, and posts an agent-independent-review comment from a GitHub identity different from the PR author. It is not human approval.
 
 ## Ready set and path ownership
 
@@ -25,11 +25,13 @@ Paths are exclusive across concurrent tasks. Contracts/, proto/, evidence/protoc
 
 ## Worker lifecycle
 
-The controller invokes HELMET_AGENT_COMMAND with task, Issue, branch, worktree, repository, and report-file context. The worker creates agent/<issue>-<slug>, writes acceptance tests first, implements until just check passes, pushes once, and opens a draft PR with Closes #N. The controller validates the report and T0 evidence before any PR can become ready.
+The controller invokes HELMET_AGENT_COMMAND with task, Issue, branch, worktree, repository, and report-file context. The worker creates agent/<issue>-<slug>, writes acceptance tests first, implements until just check passes, pushes once, and opens a draft PR with Closes #N. The controller validates the report and T0 evidence before any PR can become ready. The report carries a unique implementer-id bound to the exact-head T0 comment.
 
 This repository code supports an external isolated-worktree worker adapter. The current ChatGPT GitHub connector session has no local shell or configured HELMET_AGENT_COMMAND, so it cannot itself execute just check or spawn the external worker process; this is an environment limitation, not completed autonomous execution.
 
-## CI slots and merge sweep
+## Independent review, CI slots, and merge sweep
+
+For safety-relevant paths, sweep invokes tools/review_runtime.py. It requires HELMET_REVIEW_COMMAND to launch a distinct reviewer session and, when needed, HELMET_REVIEW_GH_TOKEN for a separate GitHub identity. The reviewer must reproduce a test, return a report bound to the exact PR SHA with reviewer_id different from implementer-id, and post a review: agent-independent-review comment. The controller verifies the comment is from a non-author identity and adds the required label. Missing runner, identity mismatch, dirty review worktree, failed test, or stale SHA blocks merge.
 
 - normal: at most two T1 slots (ci-slot-1 and ci-slot-2).
 - lean: one T1 slot (ci-slot-1).
