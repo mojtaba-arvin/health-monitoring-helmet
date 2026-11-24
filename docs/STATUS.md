@@ -44,3 +44,9 @@ Do not report CI minutes, budget utilization, medical accuracy, fall-detection p
 - ADR 0016 records the owner-approved decision: GitHub Releases for allow-listed sanitized derived bundles; private `helmet-evidence` for encrypted weekly repository backups and permitted large derived outputs.
 - The GitHub connector available in this execution session exposes no repository-creation operation. `helmet-evidence` was not provisioned; existence, access, token scope, encryption secrets, offline copy, and restore are UNVERIFIED/BLOCKED.
 - M0-ARCHIVE remains human-gated until those operational proofs exist. No raw human data, direct identifiers, recordings, restricted datasets, credentials, or private keys may enter Git, Releases, Actions artifacts, or the backup repository.
+
+## Branch consolidation audit (2026-11-24)
+
+- PR #31 is the only open PR. Seventeen `agent/*` branches were compared against `main`; active M0 changes are consolidated in PR #31.
+- The only changed-path names outside PR #31 were `evidence/MANIFESTS.md` and `docs/spec/HUMAN-GATES.md`, whose branch contents are byte-identical to `main`, plus `tools/docs_check.py` from `agent/6-specification-alignment`, which is older than the current main version and was not cherry-picked.
+- Source branch refs are retained. No stale branch was force-updated or deleted. PR #31 has not been merged because exact-head T0/T1 evidence is absent.
