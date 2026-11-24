@@ -87,7 +87,7 @@ def run_review(repo: str, number: int) -> int:
     head = view.get("headRefOid")
     if not isinstance(head, str) or len(head) != 40:
         raise ReviewError("PR head SHA is unavailable")
-    paths = gh(["pr", "diff", str(number), "--repo", repo, "--name-only"]).splitlines()
+    paths = gh(["api", f"repos/{repo}/pulls/{number}/files", "--paginate", "--jq", ".[].filename"]).splitlines()
     if not is_safety_relevant(paths):
         return 0
 
@@ -117,6 +117,7 @@ def run_review(repo: str, number: int) -> int:
     if worktree.exists():
         raise ReviewError(f"review worktree already exists: {worktree}")
     report_path.parent.mkdir(parents=True, exist_ok=True)
+    worktree.parent.mkdir(parents=True, exist_ok=True)
     report_path.unlink(missing_ok=True)
     subprocess.run(["git", "fetch", "origin", f"refs/pull/{number}/head"], cwd=ROOT,
                    text=True, capture_output=True, check=True)
@@ -134,6 +135,9 @@ def run_review(repo: str, number: int) -> int:
             "HELMET_REVIEW_COMMENT_PREFIX": ACTIVE_REVIEW_PREFIX,
             "HELMET_IMPLEMENTER_ID": implementer_id,
         })
+        reviewer_token = os.environ.get("HELMET_REVIEW_GH_TOKEN")
+        if reviewer_token:
+            env["GH_TOKEN"] = reviewer_token
         result = subprocess.run(shlex.split(command), cwd=worktree, env=env, text=True, check=False)
         if result.returncode:
             raise ReviewError(f"independent reviewer command failed with exit code {result.returncode}")
