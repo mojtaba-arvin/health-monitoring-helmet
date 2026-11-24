@@ -29,7 +29,7 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 
 | Milestone | Current state | Exit/entry boundary |
 |---|---|---|
-| M0 | Foundation closeout; bootstrap PR #31 unmerged | Merge bootstrap, seed the 44-task plan, close verified foundation tasks, and pass independent Blind Onboarding |
+| M0 | Foundation closeout; bootstrap PR #31 unmerged | Merge bootstrap, seed the 46-task plan, close verified foundation tasks, and pass independent Blind Onboarding |
 | M1 | Planned; not started | M0 closeout first; sensor contracts, dataset rights, algorithm acceptance and alert thresholds require human approval |
 | M2 | Planned; not started | M1 gate first; MCU and wire protocol require owner approval |
 | M3 | Planned; not started | M2 gate first; privacy, retention, access and deletion require approval |
