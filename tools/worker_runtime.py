@@ -137,8 +137,12 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             if not allowed:
                 results.append({"task": task["id"], "success": False, "blocked": "budget", "reason": reason})
                 continue
+            gate_script = ROOT / "tools" / "gates.py"
+            if not gate_script.exists():
+                raise OrchestratorError("tools/gates.py is required before pathless milestone gates can close")
+            command([sys.executable, str(gate_script), "--repo", repo, "--task", task["id"]])
             gh(["issue", "close", str(task["issue"]), "--repo", repo,
-                "--comment", "Automated milestone gate passed: all declared dependency issues are closed and the required tier budget check passed."])
+                "--comment", "Automated milestone gate passed: dependency Issues are closed and named acceptance tests passed."])
             results.append({"task": task["id"], "issue": task["issue"], "success": True, "gate_closed": True})
             continue
         if task["tier"] == "T4":
