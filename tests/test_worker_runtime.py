@@ -1,13 +1,26 @@
 import os
 import unittest
 from unittest.mock import patch
-from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels)
+from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, requires_t1, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels)
 
 class WorkerRuntimeTests(unittest.TestCase):
 
     def test_path_ownership_uses_directory_boundaries(self):
         self.assertTrue(path_is_owned("crates/helmet-core/src/lib.rs", ["crates/helmet-core/"]))
         self.assertFalse(path_is_owned("crates/helmet-core-extra/src/lib.rs", ["crates/helmet-core/"]))
+
+    def test_docs_only_changes_do_not_require_t1(self):
+        self.assertFalse(requires_t1(["docs/spec/ENGINEERING.md", "README.md"]))
+        self.assertFalse(requires_t1(["evidence/protocols/m1-baseline.md"]))
+
+    def test_contract_and_firmware_paths_reinclude_t1(self):
+        for path in ("proto/telemetry.yaml", "contracts/sensors/status.yaml",
+                     "crates/helmet-core/src/lib.rs", "firmware/src/main.rs"):
+            with self.subTest(path=path):
+                self.assertTrue(requires_t1([path]))
+
+    def test_mixed_docs_and_code_changes_require_t1(self):
+        self.assertTrue(requires_t1(["docs/spec/ENGINEERING.md", "tools/orchestrate.py"]))
 
     def test_worker_report_requires_test_first_and_successful_just_check(self):
         report = {
