@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 from tools import worker_runtime
-from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, requires_t1, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels, cleanup_worktree, create_or_resume_worktree)
+from tools.worker_runtime import (OrchestratorError, budget_allowed, path_is_owned, requires_t1, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels, cleanup_worktree, create_or_resume_worktree, supervisor_t0)
 
 class WorkerRuntimeTests(unittest.TestCase):
 
@@ -100,16 +100,20 @@ class WorkerRuntimeTests(unittest.TestCase):
             self.assertTrue(worktree.exists())
             command.assert_not_called()
 
-    def test_worker_report_requires_test_first_and_successful_just_check(self):
+    def test_worker_t0_claims_are_ignored_even_when_forged_or_false(self):
         report = {
-            "branch": "agent/10-m0-core", "head_sha": "a" * 40, "pr_number": 123, "t0_passed": True,
-            "t0_command": "just check", "t0_exit_code": 0,
+            "branch": "agent/10-m0-core", "head_sha": "a" * 40, "pr_number": 123,
+            "t0_passed": True, "t0_command": "just check", "t0_exit_code": 0,
             "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
             "deviation": None, "implementer_id": "worker-1",
         }
         self.assertIsNone(validate_worker_report(report, "agent/10-m0-core"))
-        report["t0_command"] = "pytest"
-        self.assertIsNotNone(validate_worker_report(report, "agent/10-m0-core"))
+        report.update({"t0_passed": False, "t0_command": "not-run", "t0_exit_code": 99})
+        self.assertIsNone(validate_worker_report(report, "agent/10-m0-core"))
+        del report["t0_passed"]
+        del report["t0_command"]
+        del report["t0_exit_code"]
+        self.assertIsNone(validate_worker_report(report, "agent/10-m0-core"))
 
     def test_worker_report_requires_positive_pr_number(self):
         report = {
@@ -150,7 +154,7 @@ class WorkerRuntimeTests(unittest.TestCase):
                   "t0_command": "just check", "t0_exit_code": 0,
                   "acceptance_tests_written_first": True, "deviation": None,
                   "implementer_id": "worker-1", "head_sha": sha, "files_changed": ["tools/orchestrate.py"]}
-        live_pr = {"isDraft": True, "headRefOid": sha,
+        live_pr = {"isDraft": True, "headRefName": "agent/10-m0-plan", "headRefOid": sha,
                    "closingIssuesReferences": [{"number": 10}], "labels": []}
         with patch.object(worker_runtime, "load_plan", return_value={"tasks": [task]}), \
              patch.object(worker_runtime, "issue_snapshot", return_value=[issue]), \
@@ -160,6 +164,7 @@ class WorkerRuntimeTests(unittest.TestCase):
              patch.object(worker_runtime, "worker_command", return_value=["agent-runner"]), \
              patch.object(worker_runtime, "run_worker", return_value=report) as run, \
              patch.object(worker_runtime, "gh_json", return_value=live_pr), \
+             patch.object(worker_runtime, "supervisor_t0", return_value={"head_sha": sha, "checkout_sha": sha, "command": "just check", "exit_code": 0, "log_sha256": "a" * 64, "completed_at": "2026-11-24T00:00:00+00:00"}), \
              patch.object(worker_runtime, "gh", return_value="tools/orchestrate.py\n"), \
              patch.object(worker_runtime, "budget_allowed", return_value=(False, "unverified")) as budget:
             results = worker_runtime.do_work("owner/repo", 1)
@@ -177,7 +182,7 @@ class WorkerRuntimeTests(unittest.TestCase):
                   "t0_command": "just check", "t0_exit_code": 0,
                   "acceptance_tests_written_first": True, "deviation": None,
                   "implementer_id": "worker-1", "head_sha": sha, "files_changed": ["docs/spec/ENGINEERING.md"]}
-        live_pr = {"isDraft": True, "headRefOid": sha,
+        live_pr = {"isDraft": True, "headRefName": "agent/10-m0-plan", "headRefOid": sha,
                    "closingIssuesReferences": [{"number": 10}], "labels": []}
         with patch.object(worker_runtime, "load_plan", return_value={"tasks": [task]}), \
              patch.object(worker_runtime, "issue_snapshot", return_value=[issue]), \
@@ -187,6 +192,7 @@ class WorkerRuntimeTests(unittest.TestCase):
              patch.object(worker_runtime, "worker_command", return_value=["agent-runner"]), \
              patch.object(worker_runtime, "run_worker", return_value=report), \
              patch.object(worker_runtime, "gh_json", return_value=live_pr), \
+             patch.object(worker_runtime, "supervisor_t0", return_value={"head_sha": sha, "checkout_sha": sha, "command": "just check", "exit_code": 0, "log_sha256": "a" * 64, "completed_at": "2026-11-24T00:00:00+00:00"}), \
              patch.object(worker_runtime, "gh", return_value="docs/spec/ENGINEERING.md\n"), \
              patch.object(worker_runtime, "budget_allowed", return_value=(False, "unverified")) as budget, \
              patch.object(worker_runtime, "reserve_slot") as reserve:
@@ -199,16 +205,55 @@ class WorkerRuntimeTests(unittest.TestCase):
     def test_t4_requires_dedicated_evidence_workflow(self):
         self.assertEqual(budget_allowed("owner/repo", "T4"), (False, "T4 requires the dedicated evidence workflow"))
 
-    def test_t0_comment_is_bound_to_exact_head(self):
+    def test_t0_comment_uses_supervisor_evidence_not_worker_claims(self):
         report = {
-            "head_sha": "b" * 40, "t0_command": "just check", "t0_exit_code": 0,
-            "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
-            "deviation": None, "implementer_id": "worker-1",
+            "head_sha": "b" * 40, "t0_passed": False, "t0_command": "forged",
+            "t0_exit_code": 77, "acceptance_tests_written_first": True,
+            "files_changed": ["src/lib.rs"], "deviation": None, "implementer_id": "worker-1",
         }
-        comment = t0_evidence_comment(report)
+        evidence = {
+            "head_sha": "b" * 40, "checkout_sha": "b" * 40,
+            "command": "just check", "exit_code": 0, "log_sha256": "c" * 64,
+            "completed_at": "2026-11-24T00:00:00+00:00",
+        }
+        comment = t0_evidence_comment(report, evidence)
         self.assertIn("<!-- helmet-t0:" + "b" * 40 + " -->", comment)
-        self.assertIn("t0_exit_code: 0", comment)
+        self.assertIn("T0 attestation (supervisor-owned)", comment)
+        self.assertIn("- t0_exit_code: 0", comment)
+        self.assertIn("- t0_command: just check", comment)
+        self.assertNotIn("t0_exit_code: 77", comment)
         self.assertIn("implementer-id: worker-1", comment)
+
+    def test_supervisor_t0_checks_remote_sha_checkout_and_real_exit_code(self):
+        sha = "d" * 40
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.object(worker_runtime, "ROOT", root), \
+                 patch("tools.worker_runtime.command") as command, \
+                 patch("tools.worker_runtime.subprocess.run", side_effect=[
+                     SimpleNamespace(returncode=0, stdout=f"{sha}\\trefs/heads/agent/10-m0-core\\n", stderr=""),
+                     SimpleNamespace(returncode=0, stdout=sha + "\\n", stderr=""),
+                     SimpleNamespace(returncode=0, stdout="all checks passed", stderr=""),
+                     SimpleNamespace(returncode=0, stdout="", stderr=""),
+                 ]) as run:
+                evidence = supervisor_t0("owner/repo", "agent/10-m0-core", sha, "M0-CORE")
+            self.assertEqual(evidence["head_sha"], sha)
+            self.assertEqual(evidence["checkout_sha"], sha)
+            self.assertEqual(evidence["command"], "just check")
+            self.assertEqual(evidence["exit_code"], 0)
+            self.assertEqual(len(evidence["log_sha256"]), 64)
+            self.assertEqual(run.call_args_list[2].args[0], ["just", "check"])
+            self.assertNotIn("GH_TOKEN", run.call_args_list[2].kwargs["env"])
+            self.assertEqual(command.call_args_list[0].args[0][0:3],
+                             ["git", "worktree", "add", "--detach"])
+
+    def test_supervisor_t0_rejects_moved_remote_branch_before_running_tests(self):
+        sha = "e" * 40
+        with patch("tools.worker_runtime.subprocess.run",
+                   return_value=SimpleNamespace(returncode=0, stdout=("f" * 40) + " refs/heads/x\\n", stderr="")) as run:
+            with self.assertRaisesRegex(OrchestratorError, "SHA mismatch"):
+                supervisor_t0("owner/repo", "agent/10-m0-core", sha, "M0-CORE")
+        run.assert_called_once()
 
 
     def test_evidence_required_and_ci_allow_labels_propagate(self):
