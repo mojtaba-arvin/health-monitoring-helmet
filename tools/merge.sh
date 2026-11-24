@@ -165,7 +165,11 @@ fi
 FINAL_HEAD="$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq '.headRefOid')"
 [[ "$FINAL_HEAD" == "$HEAD" ]] || fail "PR head changed during final verification"
 # Re-read the exact-head workflow evidence after branch-update and head checks.
-RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_page=100" |\n  jq -c --arg head "$HEAD" --arg pr "$PR" '[.[] | .workflow_runs[]? |\n    select(.head_sha == $head and .event == "pull_request" and\n      any(.pull_requests[]?; .number == ($pr | tonumber))) |\n    {id, name, status, conclusion, head_sha, event, pull_requests, created_at}]')"
+RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_page=100" |
+  jq -c --arg head "$HEAD" --arg pr "$PR" '[.[] | .workflow_runs[]? |
+    select(.head_sha == $head and .event == "pull_request" and
+      any(.pull_requests[]?; .number == ($pr | tonumber))) |
+    {id, name, status, conclusion, head_sha, event, pull_requests, created_at}]')"
 if [[ "$REQUIRES_CODE" -eq 1 ]]; then require_workflow "ci-pr" "t1"; fi
 if [[ "$REQUIRES_DOCS" -eq 1 ]]; then require_workflow "ci-docs" "docs"; fi
 gh pr merge "$PR" --repo "$REPO" --squash --delete-branch
