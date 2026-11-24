@@ -149,7 +149,7 @@ def stale_dependencies(existing: set[int], expected: list[int]) -> list[int]:
 
 
 def blocked_by_numbers(value: Any) -> set[int]:
-    """Normalize gh's blockedBy list and GraphQL connection representations."""
+    """Normalize gh's blockedBy list and GraphQL connection representations.\n\n    GitHub CLI versions may serialize the same GraphQL connection as a node list\n    or as an object containing nodes and pagination metadata.\n    """
     if isinstance(value, list):
         nodes = value
     elif isinstance(value, dict):
