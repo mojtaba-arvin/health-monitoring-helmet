@@ -69,22 +69,22 @@ def requires_t1(files: list[str]) -> bool:
 
 def t0_evidence_comment(report: dict[str, Any], evidence: dict[str, Any]) -> str:
     """Render only supervisor-produced T0 evidence; worker T0 claims are never copied."""
-    files = "\\n".join(f"- {path}" for path in report["files_changed"])
+    files = "\n".join(f"- {path}" for path in report["files_changed"])
     deviation = report.get("deviation") or "None"
     return (
-        f"<!-- helmet-t0:{evidence['head_sha']} -->\\n"
-        "T0 attestation (supervisor-owned):\\n"
-        f"- t0_verifier: orchestrator-supervisor\\n"
-        f"- t0_head_sha: {evidence['head_sha']}\\n"
-        f"- t0_checkout_sha: {evidence['checkout_sha']}\\n"
-        f"- t0_command: {evidence['command']}\\n"
-        f"- t0_exit_code: {evidence['exit_code']}\\n"
-        f"- t0_log_sha256: {evidence['log_sha256']}\\n"
-        f"- t0_completed_at: {evidence['completed_at']}\\n"
-        f"implementer-id: {report['implementer_id']}\\n"
-        f"- acceptance_tests_written_first: {str(report['acceptance_tests_written_first']).lower()}\\n"
-        f"- deviation: {deviation}\\n"
-        f"- files_changed:\\n{files}"
+        f"<!-- helmet-t0:{evidence['head_sha']} -->\n"
+        "T0 attestation (supervisor-owned):\n"
+        f"- t0_verifier: orchestrator-supervisor\n"
+        f"- t0_head_sha: {evidence['head_sha']}\n"
+        f"- t0_checkout_sha: {evidence['checkout_sha']}\n"
+        f"- t0_command: {evidence['command']}\n"
+        f"- t0_exit_code: {evidence['exit_code']}\n"
+        f"- t0_log_sha256: {evidence['log_sha256']}\n"
+        f"- t0_completed_at: {evidence['completed_at']}\n"
+        f"implementer-id: {report['implementer_id']}\n"
+        f"- acceptance_tests_written_first: {str(report['acceptance_tests_written_first']).lower()}\n"
+        f"- deviation: {deviation}\n"
+        f"- files_changed:\n{files}"
     )
 
 
@@ -157,12 +157,12 @@ def supervisor_t0(repo: str, branch: str, expected_sha: str, task_id: str) -> di
                 capture_output=True, check=False, timeout=1800,
             )
             exit_code = result.returncode
-            output = result.stdout + "\\n--- stderr ---\\n" + result.stderr
+            output = result.stdout + "\n--- stderr ---\n" + result.stderr
         except subprocess.TimeoutExpired as exc:
             exit_code = 124
             stdout = exc.stdout.decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
             stderr = exc.stderr.decode(errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-            output = stdout + "\\n--- stderr ---\\n" + stderr + "\\nSupervisor T0 timed out after 1800 seconds.\\n"
+            output = stdout + "\n--- stderr ---\n" + stderr + "\nSupervisor T0 timed out after 1800 seconds.\n"
         except FileNotFoundError as exc:
             raise OrchestratorError(f"supervisor cannot execute just check: {exc}") from exc
 
@@ -180,7 +180,7 @@ def supervisor_t0(repo: str, branch: str, expected_sha: str, task_id: str) -> di
             "completed_at": completed_at,
         }
         (evidence_root / f"{expected_sha}.json").write_text(
-            json.dumps(evidence, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(evidence, indent=2) + "\n", encoding="utf-8"
         )
         if exit_code != 0:
             raise OrchestratorError(
