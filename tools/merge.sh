@@ -53,7 +53,7 @@ done <<<"$ISSUES"
 SAFETY=0
 while IFS= read -r FILE; do
   case "$FILE" in
-    crates/helmet-core/*|crates/helmet-proto/*|proto/*|evidence/protocols/*|*alert*|*fall*|contracts/sensors/*) SAFETY=1 ;;
+    crates/helmet-core/*|crates/helmet-proto/*|crates/helmet-hal/*|proto/*|evidence/protocols/*|firmware/*|*alert*|*fall*|*sensor*|*protocol*|contracts/sensors/*) SAFETY=1 ;;
   esac
 done <<<"$FILES"
 if [[ "$SAFETY" -eq 1 ]]; then

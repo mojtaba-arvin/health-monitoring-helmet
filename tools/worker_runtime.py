@@ -75,7 +75,7 @@ def t0_evidence_comment(report: dict[str, Any]) -> str:
         f"- head_sha: {report['head_sha']}\n"
         f"- t0_command: {report['t0_command']}\n"
         f"- t0_exit_code: {report['t0_exit_code']}\n"
-        f"- implementer-id: {report['implementer_id']}\n"
+        f"implementer-id: {report['implementer_id']}\n"
         f"- acceptance_tests_written_first: {str(report['acceptance_tests_written_first']).lower()}\n"
         f"- deviation: {deviation}\n"
         f"- files_changed:\n{files}"

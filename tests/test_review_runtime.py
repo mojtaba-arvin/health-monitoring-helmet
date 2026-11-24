@@ -7,6 +7,8 @@ class ReviewRuntimeTests(unittest.TestCase):
     def test_safety_paths_require_independent_reviewer(self):
         self.assertTrue(is_safety_relevant(["crates/helmet-core/src/lib.rs"]))
         self.assertTrue(is_safety_relevant(["docs/adr/0012-alert-thresholds.md"]))
+        self.assertTrue(is_safety_relevant(["firmware/src/main.rs"]))
+        self.assertTrue(is_safety_relevant(["crates/helmet-hal/src/lib.rs"]))
         self.assertFalse(is_safety_relevant(["tools/budget.py", "docs/README.md"]))
 
     def test_reviewer_report_requires_distinct_identity_and_exact_sha(self):

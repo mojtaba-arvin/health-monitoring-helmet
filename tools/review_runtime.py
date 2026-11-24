@@ -14,9 +14,9 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 ACTIVE_REVIEW_PREFIX = "review: agent-independent-review"
-SAFETY_PREFIXES = ("crates/helmet-core/", "crates/helmet-proto/", "proto/",
-                   "evidence/protocols/", "contracts/sensors/", "firmware/")
-SAFETY_NAMES = ("alert", "fall")
+SAFETY_PREFIXES = ("crates/helmet-core/", "crates/helmet-proto/", "crates/helmet-hal/",
+                   "proto/", "evidence/protocols/", "contracts/sensors/", "firmware/")
+SAFETY_NAMES = ("alert", "fall", "sensor", "protocol")
 
 
 class ReviewError(RuntimeError):
