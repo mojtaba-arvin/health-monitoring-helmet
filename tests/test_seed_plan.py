@@ -15,6 +15,7 @@ body_for = SEED_PLAN.body_for
 labels_for = SEED_PLAN.labels_for
 missing_dependencies = SEED_PLAN.missing_dependencies
 stale_dependencies = SEED_PLAN.stale_dependencies
+blocked_by_numbers = SEED_PLAN.blocked_by_numbers
 reconcile_labels = SEED_PLAN.reconcile_labels
 preserve_epic_body = SEED_PLAN.preserve_epic_body
 
@@ -39,6 +40,18 @@ class SeedPlanTests(unittest.TestCase):
 
     def test_stale_dependencies_are_removed_on_reseed(self):
         self.assertEqual(stale_dependencies({10, 11, 12}, [10, 12]), [11])
+
+    def test_blocked_by_accepts_graphql_connection_shape(self):
+        self.assertEqual(blocked_by_numbers({"totalCount": 2, "nodes": [
+            {"number": 10}, {"number": 12}
+        ]}), {10, 12})
+
+    def test_blocked_by_accepts_legacy_list_shape(self):
+        self.assertEqual(blocked_by_numbers([{"number": 10}, {"number": 12}]), {10, 12})
+
+    def test_blocked_by_rejects_malformed_connection(self):
+        with self.assertRaisesRegex(SeedError, "nodes must be a list"):
+            blocked_by_numbers({"nodes": "not-a-list"})
 
     def test_plan_labels_reconcile_without_removing_manual_labels(self):
         existing = {"task", "area:old", "tier:T0", "parallel-group:A", "human-gate", "ci-allow"}

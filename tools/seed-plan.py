@@ -148,6 +148,31 @@ def stale_dependencies(existing: set[int], expected: list[int]) -> list[int]:
     return sorted(existing - set(expected))
 
 
+def blocked_by_numbers(value: Any) -> set[int]:
+    """Normalize gh's blockedBy list and GraphQL connection representations.\n\n    GitHub CLI versions may serialize the same GraphQL connection as a node list\n    or as an object containing nodes and pagination metadata.\n    """
+    if isinstance(value, list):
+        nodes = value
+    elif isinstance(value, dict):
+        nodes = value.get("nodes", [])
+        if not isinstance(nodes, list):
+            raise SeedError("blockedBy connection nodes must be a list")
+        unexpected = set(value) - {"nodes", "totalCount", "pageInfo"}
+        if unexpected:
+            raise SeedError(f"unsupported blockedBy connection fields: {sorted(unexpected)}")
+    else:
+        raise SeedError("blockedBy must be a list or GraphQL connection object")
+
+    numbers: set[int] = set()
+    for edge in nodes:
+        if not isinstance(edge, dict):
+            raise SeedError("blockedBy edge must be an object")
+        number = edge.get("number")
+        if type(number) is not int or number < 1:
+            raise SeedError("blockedBy edge must contain a positive integer issue number")
+        numbers.add(number)
+    return numbers
+
+
 def reconcile_labels(existing: set[str], desired: list[str]) -> tuple[list[str], list[str]]:
     """Reconcile plan-owned labels while preserving unrelated operational labels."""
     managed = {"epic", "task", "research", "human-gate", "blocked-human", "evidence-required"}
@@ -263,7 +288,7 @@ def main() -> int:
                 number = str(task_ids[task["id"]])
                 gh(["issue", "edit", number, "--repo", args.repo, "--parent", str(epic_ids[task["milestone"]])])
                 existing_edges = gh_json(["issue", "view", number, "--repo", args.repo, "--json", "blockedBy"])
-                existing_numbers = {edge["number"] for edge in existing_edges.get("blockedBy", [])}
+                existing_numbers = blocked_by_numbers(existing_edges.get("blockedBy", []))
                 expected_numbers = [task_ids[dependency] for dependency in task["depends_on"]]
                 for dependency_number in stale_dependencies(existing_numbers, expected_numbers):
                     gh(["issue", "edit", number, "--repo", args.repo,
