@@ -13,9 +13,9 @@ class MilestoneAcceptanceTests(unittest.TestCase):
     def test_m0_entry_gate_check(self):
         self.assertIn("M0-RECIPES", tasks()["M0-ENTRY"]["depends_on"])
 
-    def test_m0_acceptance_reconciliation(self):
+    def test_m0_closeout_gate_dependencies_match_owner_decisions(self):
         deps = set(tasks()["M0-CLOSEOUT"]["depends_on"])
-        self.assertTrue({"M0-ENTRY", "M0-BOOTSTRAP", "M0-ONBOARDING"} <= deps)
+        self.assertEqual(deps, {"M0-ENTRY", "M0-BOOTSTRAP", "M0-ONBOARDING"})
 
     def test_m1_entry_gate_check(self):
         self.assertIn("M0-CLOSEOUT", tasks()["M1-ENTRY"]["depends_on"])
