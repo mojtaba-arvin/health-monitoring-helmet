@@ -152,8 +152,7 @@
         "tests/test_budget.py"
       ],
       "depends_on": [
-        "M0-BUDGET-RESEARCH",
-        "M0-BUDGET-OWNER"
+        "M0-BUDGET-RESEARCH"
       ],
       "acceptance": [
         "test_mode_thresholds",
@@ -368,7 +367,7 @@
       "tier": "T0",
       "paths": [],
       "depends_on": [
-        "M0-BUDGET-RESEARCH"
+        "M0-BUDGET"
       ],
       "acceptance": [
         "owner_budget_scope_recorded",
