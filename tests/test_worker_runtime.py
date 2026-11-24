@@ -245,6 +245,7 @@ class WorkerRuntimeTests(unittest.TestCase):
             self.assertEqual(len(evidence["log_sha256"]), 64)
             self.assertEqual(run.call_args_list[2].args[0], ["just", "check"])
             self.assertNotIn("GH_TOKEN", run.call_args_list[2].kwargs["env"])
+            self.assertNotIn("ACTIONS_RUNTIME_TOKEN", run.call_args_list[2].kwargs["env"])
             self.assertEqual(command.call_args_list[0].args[0][0:4],
                              ["git", "worktree", "add", "--detach"])
 
