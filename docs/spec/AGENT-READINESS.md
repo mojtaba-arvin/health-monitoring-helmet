@@ -19,15 +19,15 @@ The private working brief is intentionally not mirrored verbatim. The repository
 
 ## 2. Current phase boundary and authorized scope
 
-The current phase is **M0 foundation closeout**. Documentation/specification alignment is complete, while M0 remains open until its acceptance criteria have evidence.
+The immediate closeout phase is **M0 foundation**. The owner authorized M0–M5 planning and implementation on 2026-11-24; this does not waive sequential milestone entry/exit gates or human approvals. M0 remains open until its substantive acceptance evidence, especially the independent Blind Onboarding test, is recorded.
 
-An agent MAY work on M0 repository infrastructure: documentation and onboarding consistency, traceability/docs validators, build/test tooling, reproducible lockfile policy, CI workflows, budget guard where account inputs and permissions are verified, repository bootstrap, size-guard negative tests, and backup setup only after the destination repository and permissions are verified.
+An agent MAY work on M0 repository infrastructure: documentation and onboarding consistency, traceability/docs validators, build/test tooling, reproducible lockfile policy, CI workflows using GitHub-native controls, repository bootstrap, size-guard negative tests, and sanitized evidence publication to GitHub Releases. Do not build project-specific billing integration or CI budget enforcement. Release assets are the agreed retention mechanism, not immutable backups.
 
 M0 authorization does NOT permit product functionality. An agent MUST NOT implement physiological algorithms, impact/fall/stillness detection, risk scoring or alert-state behaviour, sensor-specific drivers, firmware, telemetry codecs or protocol wire parameters, simulation models, scientific evaluation, gateway services, dashboard functionality, or HIL procedures.
 
 The owner explicitly authorized M0–M5 planning and implementation on 2026-11-24; the authorization is recorded in Issue #4 and ADR 0014. Every milestone entry/exit dependency and every applicable human gate in HUMAN-GATES.md remains mandatory. This authorization does not approve hardware, sensor, safety, privacy, scientific, budget, regulatory, or publication decisions.
 
-The current next safe work item is the open M0 closeout Issue #4. Before acting, verify it is still open and inspect its current checklist and linked PRs. If all safe M0 work is exhausted, report the remaining external/human blockers; do not cross the phase boundary.
+The current next safe work item is the open M0 closeout Issue #4 and the bootstrap PR #31. Verify live GitHub state before acting. Budget enforcement, backup/restore drills, independent safety review at this pre-product stage, and acceptance reconciliation are not M0 exit gates. Blind Onboarding remains required and cannot be self-reviewed. M1–M5 engineering work must follow the task graph and milestone entry gates; no product-domain implementation may cross a human gate.
 
 ## 3. First-arrival procedure
 
@@ -66,12 +66,12 @@ For every task:
 1. State requirement IDs and hazard IDs affected (or why none apply).
 2. State owning path and reviewers required by `docs/OWNERS.md`.
 3. Check whether an ADR is required. Protocol, sensor selection, core dependency, safety behaviour, privacy, retention, cryptography, scientific methodology and external claims require an ADR/human approval before becoming normative.
-4. Remain within M0 foundation closeout unless a separate written owner authorization names a later phase and its scope.
+4. Follow the explicit M0–M5 authorization recorded in Issue #4 and ADR 0014, but do not bypass sequential milestone entry/exit gates or any human gate.
 5. Make the smallest coherent change; preserve requirement IDs and decision history.
 6. Validate links, required sections, consistency, privacy and confidentiality.
 7. Update `docs/STATUS.md`, acceptance checklist and coverage matrix in the same change whenever reality changes. Record the status audit date and SHA; state explicitly that live GitHub is authoritative after the snapshot.
 8. Open a reviewable PR and link Issue, requirements, hazards, ADRs, evidence and human decisions.
-9. Do not merge unless the owner explicitly authorized merging for this task. Such authorization must be recorded in the task/PR context; it does not waive CI, safety gates, or required independent/human review.
+9. The owner authorized merging non-human-gated engineering tasks after all gates pass. Use `tools/merge.sh` as the sole merge path; it does not waive CI, safety gates, or required independent/human review.
 
 ## 6. Mandatory safety and privacy invariants
 
