@@ -156,7 +156,7 @@ def create_or_resume_worktree(branch: str, worktree: Path) -> None:
                     pass
                 raise OrchestratorError(
                     f"local task branch {branch} diverges from origin/{branch}; "
-                    f"worktree preserved for recovery: {update.stderr.strip()}"
+                    f"local and remote refs were preserved: {update.stderr.strip()}"
                 )
         elif tracking.returncode != 1:
             raise OrchestratorError(
