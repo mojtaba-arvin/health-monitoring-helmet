@@ -33,6 +33,10 @@ Private software project for a modular helmet-based occupational health-monitori
 | `tools/`, `.github/` | M0/M1 tooling includes task-DAG validation, global T1 admission, manifest validation, and agent-owned preparation for human-gated tasks; T2–T4 remain milestone-gated and external execution remains separately approved |
 | `docs/`, `evidence/` | Specification, orchestration/CI contracts, traceability, and validated small run manifests; sanitized derived bundles are designated for GitHub Releases |
 
+## M0 foundation closeout (completed)
+
+M0 is complete. PR #99 merged the independent Blind Onboarding evidence; Issues #48, #51, and #4 are closed. M1 entry and approval infrastructure are also complete through Issues #52 and #53, with implementation merged in PRs #102 and #103.
+
 ## Current phase and implementation boundary
 
 The current phase is **M1 decision preparation**. M0 is complete; M1-ENTRY (#52) and M1-APPROVAL (#53) are closed. Dataset rights (#54), sensor contracts (#55), and alert thresholds (#58) are being prepared in parallel; algorithm acceptance (#56) follows the sensor decision.
