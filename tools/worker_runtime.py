@@ -70,14 +70,20 @@ def path_is_owned(path: str, prefixes: list[str]) -> bool:
     return False
 
 
-PREPARATION_PATH_PREFIXES = ("docs/adr/", "docs/proposals/", "evidence/datasets/", "evidence/protocols/")
+PREPARATION_BLOCKED_PATHS = (
+    "evidence/runs/", "evidence/index.jsonl", "evidence/claims.yaml",
+    "docs/results/",
+)
 
 
 def preparation_paths_allowed(task: dict[str, Any], files: list[str]) -> bool:
-    """Prevent a human-gated preparation worker from touching operational outputs."""
-    if not task.get("human_gate"):
+    """Allow implementation drafts, but block generated results and publication evidence."""
+    if not task.get("agent_prepare_only", task.get("human_gate")):
         return True
-    return bool(files) and all(path.startswith(PREPARATION_PATH_PREFIXES) for path in files)
+    return bool(files) and all(
+        not any(path == blocked or path.startswith(blocked) for blocked in PREPARATION_BLOCKED_PATHS)
+        for path in files
+    )
 
 
 def requires_t1(files: list[str]) -> bool:
