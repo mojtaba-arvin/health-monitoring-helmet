@@ -26,7 +26,7 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 
 A human gate means human decision only. The agent owns research, official-source verification, option comparison, proposal preparation, tests, implementation preparation, and merge preparation. After presenting the complete decision packet in ChatGPT, the agent asks one explicit yes/no question. A positive answer is recorded as a delegated attestation bound to the exact task, Issue, PR, scope, and head SHA. Silence is not approval. No sensor, MCU, protocol, physiological algorithm, alert threshold, privacy policy, ethics approval, hardware procurement, participant experiment, or scientific claim is approved by this policy change.
 
-All gated tasks may receive preparation-only work after their normal dependencies close. Until the approval implementation is merged, current main-branch runtime behavior remains unchanged and fail-closed.
+All gated tasks may receive preparation-only work after their normal dependencies close. Preparation-only workers are restricted to docs/adr/, docs/proposals/, evidence/datasets/, and evidence/protocols/; they cannot write experiment outputs, final results, hardware operations, or publication artifacts. Until the approval implementation is merged, current main-branch runtime behavior remains unchanged and fail-closed.
 
 ## Milestones
 
