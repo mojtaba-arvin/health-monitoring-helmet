@@ -6,8 +6,9 @@ This file defines the execution protocol. The canonical technical and safety req
 
 - The owner authorized M0–M5 planning and implementation on 2026-11-24 (Issue #4 comment; ADR 0014).
 - Authorization does not waive milestone entry/exit gates or any human gate.
-- The orchestrator may merge only tasks with human_gate=false, and only through tools/merge.sh.
-- A research task with human_gate=true may prepare a proposal-only PR marked AWAITING-HUMAN; it must carry blocked-human and is never merged by the orchestrator. Non-research human-gated tasks remain parked.
+- The orchestrator may prepare every human-gated task once ordinary milestone and dependency prerequisites are met. Preparation is not approval or permission to perform gated external actions.
+- Every human-gated worker receives HELMET_PREPARE_ONLY=1 and HELMET_PROPOSAL_ONLY=1. It must produce only a non-normative decision packet and must not operationalize the decision.
+- Human-gated PRs remain marked by their Issue labels and may be merged only when tools/merge.sh verifies an owner-authenticated delegated approval attestation for the exact task, Issue, PR, and head SHA.
 
 ## Roles
 
@@ -19,7 +20,7 @@ This file defines the execution protocol. The canonical technical and safety req
 
 ## Ready set and path ownership
 
-A task is ready only when its plan dependencies and native GitHub blockedBy issues are closed, it has no path overlap with in-progress work, its parallel_group is not already active, and its area is not blocked-human. Human-gated research tasks are eligible only for proposal preparation; other human-gated tasks are parked. Future milestone tasks must depend transitively on their milestone ENTRY gate.
+A task is ready only when its plan dependencies and native GitHub blockedBy issues are closed, it has no path overlap with in-progress work, its parallel_group is not already active, and its area is not blocked-human. Human-gated tasks of every kind are eligible for agent-owned preparation; the worker is explicitly restricted to a non-normative decision packet until approval. Future milestone tasks must depend transitively on their milestone ENTRY gate.
 
 Paths are exclusive across concurrent tasks. Contracts/, proto/, evidence/protocols/, and other normative interfaces are serialization points; one task at a time, with an ADR before implementation. Re-seeding reconciles plan-managed labels and native dependency edges without removing operational labels such as ci-allow or CI-slot reservations.
 
@@ -40,7 +41,7 @@ For safety-relevant paths, sweep invokes tools/review_runtime.py. It requires HE
 - Draft PRs do not run T1. Docs-only PRs use ci-docs and do not reserve a T1 slot; CI_MODE still applies.
 - Branch concurrency cancels stale revisions on the same PR. Slot concurrency serializes jobs sharing each persistent slot label. Active jobs finish before new capacity is admitted.
 - Sweep checks green exact-head PRs and calls tools/merge.sh serially. The merge script updates the branch, rechecks exact-head evidence, squash-merges, closes linked Issues through PR closure, and deletes the branch.
-- Human-gated PRs are skipped by sweep. When no non-human work remains, write STATE: AWAITING-HUMAN with exact Issue numbers and stop.
+- Human-gated PRs are considered by sweep but tools/merge.sh rejects them unless an exact-head delegated owner approval is present. Missing approval is a pending decision, not a request for owner research or execution. When all available preparation is complete and no other work remains, write STATE: AWAITING-HUMAN with exact Issue numbers and decision packets.
 
 ## Evidence and safety
 
