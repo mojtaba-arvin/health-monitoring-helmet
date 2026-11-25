@@ -20,6 +20,8 @@ Canonical source: docs/spec/ENGINEERING.md
 ## Operating decisions
 
 - No independent peer-review or second-reviewer workflow is used in this project. Legacy independent-review metadata is historical only and does not block merges.
+- human gate means human decision only: ChatGPT owner approval is reserved for genuinely sensitive decisions.
+- Numeric physiological and fall thresholds remain disabled and UNSET.
 - Routine reversible engineering choices are agent-owned. Explicit yes/no approval in ChatGPT is reserved for materially sensitive decisions (physiological algorithm acceptance, numeric thresholds/activation, physical configuration/procurement, privacy/security/legal/ethics, scientific protocols, and external claims).
 - `tools/merge.sh` is the sole authorized merge path. Direct merge API and direct pushes are prohibited by operating procedure.
 - Exact-head hosted CI and supervisor T0 evidence remain mandatory. Missing or stale evidence is never represented as passing.
