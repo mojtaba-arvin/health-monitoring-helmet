@@ -45,7 +45,6 @@ LABELS = (
     Label("evidence", "0e8a16", "Requires scientific evidence"),
     Label("human-gate", "b60205", "Requires explicit human approval"),
     Label("human-approved", "0e8a16", "Human approval recorded"),
-    Label("agent-independent-review", "0e8a16", "Separate agent review completed; not human approval"),
     Label("ci-slot-1", "0e8a16", "Global T1 CI slot 1 reservation"),
     Label("ci-slot-2", "0e8a16", "Global T1 CI slot 2 reservation"),
     Label("t0-passed", "0e8a16", "T0 passed in isolated worker sandbox"),
