@@ -6,6 +6,7 @@ Canonical source: docs/spec/ENGINEERING.md
 ## Verified baseline
 
 - Repository remains private.
+- Owner live readback confirmed the private repository and M0 bootstrap settings; the durable readback is recorded in Issue #4.
 - M0 is complete. PR #99 and M0 recovery work are merged; Issues #48, #51, #4, #91, #93, and #95 are closed.
 - M1-ENTRY (#52) and M1-APPROVAL (#53) are complete.
 - Dataset rights decision (#54 / PR #104) is approved and merged. Its scope remains limited to ADR 0005; no raw dataset mirroring or rights expansion.
@@ -44,7 +45,7 @@ Canonical source: docs/spec/ENGINEERING.md
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-MERGED; M1-SENSOR-AND-ALERT-PROPOSALS-PENDING-GOVERNANCE-PR-114; M1-ALGORITHM-DECISION-HUMAN-GATED
+STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-APPROVED-AND-MERGED; M1-SENSOR-AND-ALERT-PROPOSALS-PENDING-GOVERNANCE-PR-114; M1-ALGORITHM-DECISION-HUMAN-GATED
 
 ## Unverified / blocked
 
