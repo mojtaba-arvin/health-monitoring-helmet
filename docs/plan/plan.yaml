@@ -555,7 +555,9 @@
       "area": "core",
       "tier": "T1",
       "paths": [
-        "crates/helmet-core/src/alert/"
+        "crates/helmet-core/src/lib.rs",
+        "crates/helmet-core/src/alert/",
+        "evidence/runs/m1-alert-fsm/"
       ],
       "depends_on": [
         "M1-CORE",
@@ -645,12 +647,14 @@
     },
     {
       "id": "M1-PROTOCOL",
-      "title": "Pre-register exploratory implementation-verification baseline",
+      "title": "Prepare exploratory implementation-verification protocol and signature gate",
       "milestone": "M1",
       "area": "eval",
-      "tier": "T0",
+      "tier": "T1",
       "paths": [
-        "evidence/protocols/m1-baseline.md"
+        "docs/plan/plan.yaml",
+        "evidence/protocols/m1-baseline.md",
+        "tests/test_experiment.py"
       ],
       "depends_on": [
         "M1-DATASETS",
