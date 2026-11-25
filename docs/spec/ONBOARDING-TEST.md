@@ -1,4 +1,4 @@
-# One-time first-arrival onboarding test
+# First-arrival onboarding test
 
 ## Purpose
 
