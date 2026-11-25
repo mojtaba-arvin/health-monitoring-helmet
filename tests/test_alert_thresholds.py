@@ -34,9 +34,10 @@ class AlertThresholdProposalTests(unittest.TestCase):
         self.assertIn("APPROVAL_SCOPE", merge)
         self.assertIn("PROPOSED — AGENT-OWNED NON-NUMERIC SEMANTICS", ADR.read_text(encoding="utf-8"))
 
-    def test_non_numeric_semantics_and_thresholds_remain_disabled(self):
+    def test_proposal_marked_awaiting_human(self):
         text = ADR.read_text(encoding="utf-8")
         self.assertIn("Status: PROPOSED — AGENT-OWNED NON-NUMERIC SEMANTICS", text)
+        self.assertIn("Numeric thresholds and operational alert activation: AWAITING HUMAN APPROVAL", text)
         for label in ("High/low heart rate", "Low SpO2", "Fall-event confidence", "Sensor stale/disconnect"):
             self.assertIn(label, text)
         self.assertGreaterEqual(text.count("UNSET"), 12)
