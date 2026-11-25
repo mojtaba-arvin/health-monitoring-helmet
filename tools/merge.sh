@@ -123,8 +123,10 @@ while read -r ISSUE; do
   if jq -e '[.labels[].name] | any(. == "human-gate" or . == "blocked-human")' <<<"$ISSUE_DATA" >/dev/null; then
     TASK_ID="$(sed -n 's/^<!-- helmet-plan:task:\([A-Z0-9-]*\) -->$/\1/p' <<<"$(jq -r '.body // ""' <<<"$ISSUE_DATA")" | head -n1)"
     [[ -n "$TASK_ID" ]] || fail "human-gated Issue #$ISSUE has no canonical task marker"
-    python3 "$ROOT/tools/human_approval.py" --repo "$REPO" --issue "$ISSUE" --pr "$PR" --head "$HEAD" --task "$TASK_ID" ||
-      fail "human-gated Issue #$ISSUE lacks a valid owner approval for exact PR head $HEAD"
+    APPROVAL_SCOPE="$(sed -n 's/^Approval scope: //p' <<<"$(jq -r '.body // ""' <<<"$VIEW")" | head -n1)"
+    [[ -n "$APPROVAL_SCOPE" ]] || fail "human-gated PR must declare an exact Approval scope in its body"
+    python3 "$ROOT/tools/human_approval.py" --repo "$REPO" --issue "$ISSUE" --pr "$PR" --head "$HEAD" --task "$TASK_ID" --scope "$APPROVAL_SCOPE" ||
+      fail "human-gated Issue #$ISSUE lacks a valid owner approval for exact PR head $HEAD and declared scope"
   fi
   if jq -e '[.labels[].name] | any(. == "research")' <<<"$ISSUE_DATA" >/dev/null; then
     ADR_PATHS="$(jq -r '.body' <<<"$ISSUE_DATA" | grep -Eo 'docs/adr/[A-Za-z0-9._/-]+\.md' || true)"
