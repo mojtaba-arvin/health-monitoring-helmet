@@ -112,12 +112,13 @@ def ready_tasks(plan: dict[str, Any], issues: list[dict[str, Any]],
         if not issue or issue.get("state", "").lower() != "open":
             continue
         labels = label_names(issue)
-        proposal_only = bool(task["human_gate"] and task["research"])
+        # Human gates stop the decision, not agent-owned research and preparation.
+        prepare_only = bool(task["human_gate"])
         if task.get("tier") in {"T2", "T3"} and task["paths"] and "ci-allow" not in labels:
             continue
-        if (task["human_gate"] and not proposal_only) or task["area"] == "blocked-human":
+        if task["area"] == "blocked-human":
             continue
-        if "blocked-human" in labels and not proposal_only:
+        if "blocked-human" in labels and not prepare_only:
             continue
         if "status:in-progress" in labels or issue_has_open_pr(issue["number"], prs):
             continue
@@ -143,7 +144,8 @@ def ready_tasks(plan: dict[str, Any], issues: list[dict[str, Any]],
             continue
         if any(paths_overlap(task["paths"], running_task["paths"]) for running_task in running):
             continue
-        ready.append({**task, "issue": issue["number"], "issue_url": issue.get("url")})
+        ready.append({**task, "issue": issue["number"], "issue_url": issue.get("url"),
+                      "agent_prepare_only": prepare_only})
     return ready, running
 
 
@@ -302,8 +304,7 @@ def do_sweep(repo: str) -> int:
                            "--json", "headRefOid,isDraft,state,labels"])
         if current.get("headRefOid") != head or current.get("isDraft") or current.get("state") != "OPEN":
             continue
-        if any(name in label_names(current) for name in ("human-gate", "blocked-human")):
-            continue
+        # The merge script verifies exact-head delegated approval for gated Issues.
         review_script = ROOT / "tools/review_runtime.py"
         if not review_script.exists():
             raise OrchestratorError("tools/review_runtime.py is missing; sweep refuses to bypass independent safety review")
