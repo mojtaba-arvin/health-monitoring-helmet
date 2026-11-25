@@ -11,8 +11,8 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 - Main HEAD at start of this work: `d4935af5d71f483454f77b7d875ba9c63b64114f`.
 - M0 is complete: PR #99 merged; independent Blind Onboarding evidence is recorded; Issues #48, #51, and #4 are closed.
 - The plan contains 6 milestone epics and 46 tasks. M1–M5 work remains governed by milestone entry/exit dependencies.
-- M1-ENTRY (#52) is open and depends on the closed M0-CLOSEOUT task (#51). Its acceptance check is `test_m1_entry_gate_check`; it must pass in the hosted test suite before #52 is closed.
-- M1-APPROVAL (#53) is being implemented in PR #102; all code and governance changes remain unmerged until the authorized merge gate completes.
+- M1-ENTRY (#52) is closed after `test_m1_entry_gate_check` passed in hosted `just check` on PR #102 head `8394641dcf2618a683cdc1c02ef877f7e769e839`.
+- M1-APPROVAL implementation merged through PR #102 at `01b18b7d85a04eff1d36acfb7cd2b7df7eb4cb46`; a follow-up PR #103 reconciles the task-owned path ledger and status snapshot before Issue #53 is closed.
 
 ## Durable owner decisions
 
@@ -27,14 +27,14 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 
 A human gate means human decision only. The agent owns research, official-source verification, option comparison, proposal preparation, tests, implementation preparation, and merge preparation. After presenting the complete decision packet in ChatGPT, the agent asks one explicit yes/no question. A positive answer is recorded as a delegated attestation bound to the exact task, Issue, PR, scope, and head SHA. Silence is not approval. No sensor, MCU, protocol, physiological algorithm, alert threshold, privacy policy, ethics approval, hardware procurement, participant experiment, or scientific claim is approved by this policy change.
 
-All gated tasks may receive preparation-only work after their normal dependencies close. Preparation-only workers may draft implementation and documents within declared paths, but cannot write generated experiment runs, evidence indexes/claims, or final results. They must not execute experiments, collect data, procure hardware, sign/timestamp protocols, or publish claims. Until the approval implementation is merged, current main-branch runtime behavior remains unchanged and fail-closed.
+All gated tasks may receive preparation-only work after their normal dependencies close. Preparation-only workers may draft implementation and documents within declared paths, but cannot write generated experiment runs, evidence indexes/claims, or final results. They must not execute experiments, collect data, procure hardware, sign/timestamp protocols, or publish claims. The approval implementation is merged. Human-gated decisions remain fail-closed until each exact proposal receives an explicit owner yes/no and a matching delegated attestation; safety, ethics, privacy, security, scientific and physical-verification controls remain in force.
 
 ## Milestones
 
 | Milestone | State | Boundary |
 |---|---|---|
 | M0 | COMPLETE | Independent onboarding and closeout passed and merged |
-| M1 | ENTRY PENDING | #52 must pass its acceptance check; #53 implements the approval protocol |
+| M1 | ENTRY COMPLETE; APPROVAL MERGED | #52 closed; PR #102 merged; #53 path-ledger reconciliation tracked in PR #103 |
 | M2 | NOT STARTED | Requires M1 exit |
 | M3 | NOT STARTED | Requires M2 exit |
 | M4 | NOT STARTED | Requires M3 exit and physical hardware verification |
@@ -51,7 +51,7 @@ No production helmet-domain implementation, hardware verification, physiological
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-ENTRY-PENDING; M1-APPROVAL-IN-PROGRESS; HUMAN-GATES-FAIL-CLOSED-UNTIL-IMPLEMENTED
+STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-MERGED; ISSUE-53-RECONCILIATION-PENDING
 
 ## Unverified / blocked
 
