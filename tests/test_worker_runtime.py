@@ -279,10 +279,12 @@ class WorkerRuntimeTests(unittest.TestCase):
     def test_human_gated_preparation_rejects_operational_paths(self):
         task = {"human_gate": True}
         self.assertTrue(worker_runtime.preparation_paths_allowed(task, ["docs/adr/0006-sensor-contracts.md"]))
-        self.assertTrue(worker_runtime.preparation_paths_allowed(task, ["docs/proposals/M5-EXPERIMENT.md"]))
-        self.assertFalse(worker_runtime.preparation_paths_allowed(task, ["eval/experiments/run.py"]))
+        self.assertTrue(worker_runtime.preparation_paths_allowed(task, ["eval/experiments/runner.py"]))
+        self.assertTrue(worker_runtime.preparation_paths_allowed(task, ["docs/paper/draft.md"]))
         self.assertFalse(worker_runtime.preparation_paths_allowed(task, ["evidence/runs/raw.json"]))
-        self.assertTrue(worker_runtime.preparation_paths_allowed({"human_gate": False}, ["eval/experiments/run.py"]))
+        self.assertFalse(worker_runtime.preparation_paths_allowed(task, ["evidence/index.jsonl"]))
+        self.assertFalse(worker_runtime.preparation_paths_allowed(task, ["docs/results/claims.md"]))
+        self.assertTrue(worker_runtime.preparation_paths_allowed({"human_gate": False}, ["evidence/runs/manifest.json"]))
 
     def test_human_gated_worker_environment_is_preparation_only(self):
         self.assertEqual(worker_runtime.gate_worker_environment({"human_gate": True}), {
