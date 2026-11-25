@@ -1,19 +1,9 @@
-# Plan execution entry point
+# Orchestration contract
 
-This file is the short entry point for the machine-readable plan in plan.yaml. Normative engineering, safety, human-gate, and detailed CI rules remain in docs/spec/ENGINEERING.md, HUMAN-GATES.md, AGENT-ORCHESTRATION.md, and CI-BUDGET-CONTROLS.md.
-
-- Plan graph: six milestone epics, stable task IDs, owned paths, acceptance checks, evidence requirements, human gates, research flags, parallel groups, and native GitHub dependency edges.
-- Ready set: all plan and native blockedBy dependencies closed; paths disjoint from in-progress work; parallel_group available; area not blocked-human. Static plan ownership may reuse a path only when the later task depends transitively on the earlier owner; unrelated/parallel tasks must remain disjoint. All human-gated tasks may receive agent-owned preparation-only work after dependencies close. No gated decision is operationalized until the owner explicitly answers yes in ChatGPT and the exact-head delegated approval attestation is recorded.
-- Future milestone tasks must depend transitively on their milestone ENTRY gate, and each ENTRY gate depends on the previous milestone exit gate.
-- Seed: the main-branch `seed-plan` workflow runs the idempotent seeder after the bootstrap plan is merged. It reconciles marker Issues, plan-owned labels, parent/sub-issue relationships, and native blocked-by edges; it does not create duplicates. It closes only tasks explicitly marked with a merged completion PR, after verifying the PR's merge SHA; M0-PLAN closes only after the complete seed and dependency reconciliation succeeds. The workflow then runs M0-BOOTSTRAP and M0-ENTRY gates; Blind Onboarding remains open. It closes only tasks explicitly marked with a merged completion PR, after verifying the PR's merge SHA; M0-PLAN closes only after the complete seed and dependency reconciliation succeeds.
-- Work: each worker uses an isolated git worktree and agent/<issue>-<slug>, writes acceptance tests first, runs just check, pushes once, and opens a draft PR closing the Issue.
-- Slots: normal=2, lean=1, frozen=0 unless ci-allow (one slot), unverified=0. Draft PRs do not run T1. Docs-only PRs use ci-docs and do not reserve T1 slots.
-- Safety review: tools/review_runtime.py requires HELMET_REVIEW_COMMAND, a distinct reviewer identity, a reproduced test, exact-head report, and a non-author review comment before merge for safety-sensitive changes.
-- Gate: `just gate <TASK-ID>` runs the named pathless milestone acceptance suite and closes that gate Issue only after all dependencies are closed and tests pass. It cannot close human-gated tasks.
-- Sweep: only tools/merge.sh may merge; it verifies green exact-head checks, current T0 evidence, closed native blockers, research ADR merge, human gates, and independent safety review, then squash-merges serially and deletes the branch.
-- Billing: no project-specific billing integration or budget enforcement exists or will be built. CI_MODE is admission policy only; never report it as usage measurement.
-- Evidence: sanitized, allow-listed derived bundles are published as GitHub Release assets with source SHA, manifest, classification, and hashes. Release assets are not immutable backups. Publication implementation belongs to the later evidence workflow, not M0 closeout.
-- Human-gated tasks are not parked from research or proposal preparation. M1-APPROVAL implements a delegated owner-approval attestation tied to exact task ID, Issue, PR number, head SHA, scope, ChatGPT source, recording agent, and timestamp. Removing blocker labels never constitutes approval; a changed head invalidates approval. The worker/PR author cannot self-approve.
-- Human stop: when agent-owned preparation is complete and a decision is pending, write STATE: AWAITING-HUMAN with exact Issue numbers and prepared decision packets; ask only for explicit yes/no approval.
-
-Execution boundary: the external worker adapter requires HELMET_AGENT_COMMAND and a local/cloud worktree runner. The current ChatGPT GitHub connector cannot execute gh, just check, or spawn that process; code presence and a draft PR are not evidence of autonomous execution.
+- The orchestrator reads docs/plan/plan.yaml, reconciles native GitHub Issues and dependencies, and admits only tasks whose dependencies are closed.
+- The agent owns research, implementation, tests, documentation, CI observation, and merge preparation.
+- No independent peer-review or second-reviewer process is used.
+- Human gates are reserved for sensitive decisions. Approval is requested in ChatGPT and recorded as a delegated exact-task/exact-PR/exact-SHA attestation.
+- The canonical merge path is tools/merge.sh. It enforces exact-head CI, supervisor T0, dependency closure, and the owner attestation only for explicitly human-gated tasks.
+- The legacy HELMET_REVIEW_COMMAND runner has been removed. Do not configure or recreate it.
+- Local commands are NOT RUN unless an available local runner actually executes them. Hosted CI is the verification authority in this connector workflow.
