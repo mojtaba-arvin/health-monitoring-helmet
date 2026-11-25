@@ -1,4 +1,5 @@
 import sys
+import subprocess
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,6 +12,18 @@ from helmet_py import Observation, validate_batch
 
 
 class PythonRustCoreParityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        result = subprocess.run(
+            ["cargo", "build", "-p", "helmet-py", "--locked"],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"Rust bridge build failed: {result.stderr}")
+
     def test_python_rust_core_parity(self):
         cases = [
             Observation(None, (1, 1), "valid"),

@@ -11,7 +11,6 @@ check: size-guard
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets --locked -- -D warnings
     cargo test --workspace --locked
-    cargo build -p helmet-py --locked
     python3 -m compileall -q tools tests
     python3 -m unittest discover -s tests -v
     python3 tools/evidence validate
@@ -21,11 +20,10 @@ check: size-guard
 
 test area:
     cargo test --workspace --locked
-    cargo build -p helmet-py --locked
     python3 -m unittest discover -s tests -v
 
 sim:
-    python3 -m unittest discover -s tests -p 'test_simulator.py' -v
+    python3 -m unittest discover -s sim/tests -v
 
 gate task:
     python3 tools/gates.py --task "{{task}}" --close
