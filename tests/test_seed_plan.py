@@ -180,7 +180,9 @@ class SeedPlanTests(unittest.TestCase):
         body = body_for(task, "task")
         self.assertIn("official sources only", body)
         self.assertIn("UNVERIFIED", body)
-        self.assertIn("HUMAN GATE", body)
+        self.assertIn("HUMAN DECISION GATE", body)
+        self.assertIn("agent owns research", body.lower())
+        self.assertIn("explicitly approves", body)
 
 if __name__ == "__main__":
     unittest.main()

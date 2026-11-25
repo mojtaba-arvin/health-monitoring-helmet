@@ -374,7 +374,7 @@
     },
     {
       "id": "M1-APPROVAL",
-      "title": "Implement durable owner approval for human-gated research tasks",
+      "title": "Implement agent-owned preparation and exact-head delegated approval",
       "milestone": "M1",
       "area": "tools",
       "tier": "T1",
@@ -387,16 +387,24 @@
         "tests/test_merge.py",
         "tests/test_worker_runtime.py",
         "docs/plan/ORCHESTRATION.md",
-        "AGENTS.md"
+        "AGENTS.md",
+        "tools/human_approval.py",
+        "tests/test_human_approval.py",
+        "docs/spec/HUMAN-GATES.md",
+        "docs/spec/AGENT-ORCHESTRATION.md",
+        "docs/STATUS.md"
       ],
       "depends_on": [
         "M1-ENTRY"
       ],
       "acceptance": [
-        "test_human_approval_marker_binds_issue_pr_head_and_owner",
-        "test_seed_plan_preserves_human_approval",
-        "test_merge_requires_owner_approval_for_human_gated_issue",
-        "test_worker_sweep_honors_human_approval"
+        "test_human_approval_requires_owner_and_exact_head",
+        "test_human_approval_rejects_wrong_task_issue_pr_scope_and_sha",
+        "test_human_approval_rejects_missing_or_malformed_attestation",
+        "test_seed_plan_preserves_human_gate_and_audit_comments",
+        "test_merge_requires_exact_head_owner_approval_for_human_gated_issue",
+        "test_worker_prepares_all_human_gated_tasks_without_operationalizing_them",
+        "test_worker_sweep_does_not_skip_approved_human_gated_prs"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -404,7 +412,7 @@
       "issue": null,
       "status": "planned",
       "parallel_group": "C",
-      "description": "Implement a machine-verifiable approval record for existing human gates. Require a repo-owner Issue comment bound to the task ID, exact PR head SHA, decision, and ADR path plus a `human-approved` label. Preserve approved state during idempotent reseeding; do not re-add human-gate/blocked-human labels after valid approval. Make tools/merge.sh and worker sweep verify the owner identity and exact-head approval. Never let the worker or PR author self-approve. Until this task is complete, human-gated research proposal PRs remain parked and must not merge."
+      "description": "Implement a fail-closed approval protocol: agents perform research, evidence gathering, option analysis, decision-packet preparation, implementation preparation, and verification. Human gates require only an explicit owner yes/no after the complete packet is presented in ChatGPT. An affirmative response is recorded as an auditable delegated attestation bound to task ID, Issue, exact PR head SHA, decision scope, source channel, recording agent, and timestamp. Never claim the GitHub comment was typed by the owner or infer approval from silence. Reseeding preserves comments; changed heads invalidate approval."
     },
     {
       "id": "M1-DATASETS",
@@ -1111,6 +1119,7 @@
       "area": "evidence",
       "tier": "T0",
       "paths": [
+        "docs/proposals/M5-PREREG.md",
         "evidence/protocols/confirmatory-v1.md"
       ],
       "depends_on": [
@@ -1162,6 +1171,7 @@
       "area": "eval",
       "tier": "T4",
       "paths": [
+        "docs/proposals/M5-EXPERIMENT.md",
         "eval/experiments/",
         "evidence/index.jsonl",
         "evidence/runs/"
@@ -1190,6 +1200,7 @@
       "area": "evidence",
       "tier": "T4",
       "paths": [
+        "docs/proposals/M5-PAPER.md",
         "docs/results/",
         "docs/paper/",
         "evidence/claims.yaml"

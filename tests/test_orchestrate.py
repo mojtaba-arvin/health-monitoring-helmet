@@ -49,13 +49,15 @@ class OrchestratorTests(unittest.TestCase):
         ready, _ = ready_tasks(plan, issues, [])
         self.assertEqual([task["id"] for task in ready], ["M1-ALERT-THRESHOLDS"])
 
-    def test_human_gated_non_research_tasks_stay_parked(self):
-        plan = {"tasks": [{"id": "M0-ONBOARDING", "depends_on": [], "paths": ["docs/spec/ONBOARDING-TEST.md"],
-                           "human_gate": True, "research": False, "area": "tools"}]}
-        issues = [{"number": 2, "body": "<!-- helmet-plan:task:M0-ONBOARDING -->",
-                   "state": "open", "labels": [{"name": "blocked-human"}], "blockedBy": []}]
+    def test_human_gated_non_research_tasks_are_prepared_only(self):
+        plan = {"tasks": [{"id": "M5-PAPER", "depends_on": [], "paths": ["docs/paper/"],
+                           "human_gate": True, "research": False, "area": "evidence"}]}
+        issues = [{"number": 2, "body": "<!-- helmet-plan:task:M5-PAPER -->",
+                   "state": "open", "labels": [{"name": "human-gate"}, {"name": "blocked-human"}],
+                   "blockedBy": []}]
         ready, _ = ready_tasks(plan, issues, [])
-        self.assertEqual(ready, [])
+        self.assertEqual([task["id"] for task in ready], ["M5-PAPER"])
+        self.assertTrue(ready[0]["agent_prepare_only"])
 
     def test_equal_paths_conflict(self):
         self.assertTrue(paths_overlap(["proto/"], ["proto/"]))

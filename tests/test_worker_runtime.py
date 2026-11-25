@@ -271,6 +271,27 @@ class WorkerRuntimeTests(unittest.TestCase):
         issue["labels"].extend([{"name": "human-gate"}, {"name": "blocked-human"}])
         self.assertEqual(task_pr_labels(issue), ["evidence-required", "ci-allow", "human-gate", "blocked-human"])
 
+    def test_t4_is_allowed_only_for_human_gated_preparation(self):
+        self.assertTrue(worker_runtime.task_preparation_allowed({"tier": "T4", "human_gate": True}))
+        self.assertFalse(worker_runtime.task_preparation_allowed({"tier": "T4", "human_gate": False}))
+        self.assertTrue(worker_runtime.task_preparation_allowed({"tier": "T1", "human_gate": False}))
+
+    def test_human_gated_preparation_rejects_operational_paths(self):
+        task = {"human_gate": True}
+        self.assertTrue(worker_runtime.preparation_paths_allowed(task, ["docs/adr/0006-sensor-contracts.md"]))
+        self.assertTrue(worker_runtime.preparation_paths_allowed(task, ["eval/experiments/runner.py"]))
+        self.assertTrue(worker_runtime.preparation_paths_allowed(task, ["docs/paper/draft.md"]))
+        self.assertFalse(worker_runtime.preparation_paths_allowed(task, ["evidence/runs/raw.json"]))
+        self.assertFalse(worker_runtime.preparation_paths_allowed(task, ["evidence/index.jsonl"]))
+        self.assertFalse(worker_runtime.preparation_paths_allowed(task, ["docs/results/claims.md"]))
+        self.assertTrue(worker_runtime.preparation_paths_allowed({"human_gate": False}, ["evidence/runs/manifest.json"]))
+
+    def test_human_gated_worker_environment_is_preparation_only(self):
+        self.assertEqual(worker_runtime.gate_worker_environment({"human_gate": True}), {
+            "HELMET_HUMAN_GATE": "1", "HELMET_PREPARE_ONLY": "1", "HELMET_PROPOSAL_ONLY": "1"})
+        self.assertEqual(worker_runtime.gate_worker_environment({"human_gate": False}), {
+            "HELMET_HUMAN_GATE": "0", "HELMET_PREPARE_ONLY": "0", "HELMET_PROPOSAL_ONLY": "0"})
+
     def test_worker_command_requires_configured_runtime(self):
         with patch.dict(os.environ, {"HELMET_AGENT_COMMAND": ""}):
             with self.assertRaises(OrchestratorError):

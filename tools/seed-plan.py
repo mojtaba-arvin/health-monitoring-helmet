@@ -92,7 +92,7 @@ def body_for(item: dict[str, Any], kind: str) -> str:
                       "- Mark unverifiable facts UNVERIFIED; do not create implementation dependencies on them.",
                       "- Deliver an ADR or registry entry before dependent implementation is admitted."]
         if item["human_gate"]:
-            lines += ["", "HUMAN GATE: Do not merge or mark complete until explicit owner approval and evidence are recorded."]
+            lines += ["", "HUMAN DECISION GATE: The agent owns research, evidence gathering, option analysis, decision-packet preparation, implementation preparation, and verification. This task may be prepared by an agent, but no normative decision, external action, data collection, procurement, or publication may proceed until the owner explicitly approves the exact proposal. Ask one clear yes/no question in ChatGPT only after the packet is complete. Silence is not approval."]
     return "\n".join(lines) + "\n"
 
 def preserve_epic_body(current_body: str, marker: str) -> str:
