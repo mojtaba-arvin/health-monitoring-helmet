@@ -11,10 +11,12 @@ class HumanApprovalTests(unittest.TestCase):
         self.assertTrue(approval_matches(self.comment,owner=self.owner,task_id="M1-SENSOR",issue=55,pr_number=123,head_sha=self.head,scope='Approve the sensor contract proposal as written'))
     def test_rejects_non_owner_comment(self):
         c={**self.comment,"user":{"login":"untrusted-user"}}
-        self.assertFalse(approval_matches(c,owner=self.owner,task_id="M1-SENSOR",issue=55,pr_number=123,head_sha=self.head))
+        self.assertFalse(approval_matches(c,owner=self.owner,task_id="M1-SENSOR",issue=55,pr_number=123,head_sha=self.head,scope='Approve the sensor contract proposal as written'))
     def test_human_approval_rejects_wrong_task_issue_pr_scope_and_sha(self):
-        for kw in ({"task_id":"M1-OTHER"},{"issue":56},{"pr_number":124},{"head_sha":"b"*40}):
-            args={"owner":self.owner,"task_id":"M1-SENSOR","issue":55,"pr_number":123,"head_sha":self.head};args.update(kw)
+        for kw in ({"task_id":"M1-OTHER"},{"issue":56},{"pr_number":124},{"head_sha":"b"*40},
+                   {"scope":"Approve a different proposal"}):
+            args={"owner":self.owner,"task_id":"M1-SENSOR","issue":55,"pr_number":123,"head_sha":self.head,
+                  "scope":"Approve the sensor contract proposal as written"};args.update(kw)
             self.assertFalse(approval_matches(self.comment,**args))
     def test_rejects_rejection_wrong_source_or_missing_scope(self):
         for old,new in (("decision: approve","decision: reject"),("source: ChatGPT conversation","source: GitHub comment"),
