@@ -30,16 +30,16 @@ Private software project for a modular helmet-based occupational health-monitori
 | `gateway/` | Package placeholder; see [gateway status](gateway/README.md) |
 | `dashboard/` | Documentation placeholder; no dashboard implementation |
 | `hil/` | Bring-up placeholder; hardware and HIL are blocked |
-| `tools/`, `.github/` | M0 tooling includes task-DAG validation, global T1 admission, and manifest validation; T2–T4 remain milestone- and human-gated |
+| `tools/`, `.github/` | M0/M1 tooling includes task-DAG validation, global T1 admission, manifest validation, and agent-owned preparation for human-gated tasks; T2–T4 remain milestone-gated and external execution remains separately approved |
 | `docs/`, `evidence/` | Specification, orchestration/CI contracts, traceability, and validated small run manifests; sanitized derived bundles are designated for GitHub Releases |
 
 ## Current phase and implementation boundary
 
-The current phase is **M0 foundation closeout**. Documentation/specification alignment is complete, but M0 remains open until all acceptance evidence is recorded.
+The current phase is **M1 decision preparation**. M0 is complete; M1-ENTRY (#52) and M1-APPROVAL (#53) are closed. Dataset rights (#54), sensor contracts (#55), and alert thresholds (#58) are being prepared in parallel; algorithm acceptance (#56) follows the sensor decision.
 
 Authorized M0 work includes repository governance, onboarding, documentation/traceability validation, build and test tooling, lockfile policy, GitHub-native CI admission controls, repository bootstrap, and size-guard negative tests. No project-specific billing integration or private backup/restore provisioning is required.
 
-The owner authorized M0–M5 planning and implementation on 2026-11-24 (recorded in Issue #4 and ADR 0014). Milestone entry/exit gates and all human gates remain mandatory. HR/SpO2 algorithms, fall detection, alert thresholds, sensor/MCU selection, protocol parameters, dataset rights, privacy/retention, ethics, hardware, and final paper claims remain unimplemented or decision-gated until their research ADRs and required human approvals are complete.
+The owner authorized M0–M5 planning and implementation on 2026-11-24 (recorded in Issue #4 and ADR 0014). Milestone entry/exit gates and all human decisions remain mandatory. A human gate means owner decision only: the agent performs research, option analysis, implementation preparation, tests, and evidence gathering. A gated PR may merge only after an explicit yes is recorded against its exact head and declared scope. HR/SpO2 algorithms, fall detection, alert thresholds, sensor/MCU selection, protocol parameters, dataset rights, privacy/retention, ethics, hardware, and final paper claims remain decision-gated until their proposals are approved.
 
 Simulation is implementation verification only; it does not establish physiological accuracy. No medical, regulatory, or functional-safety certification is claimed. Do not commit health data, raw datasets, credentials, private research plans, budgets, prompts, or agent conversations.
 
@@ -53,4 +53,4 @@ Simulation is implementation verification only; it does not establish physiologi
 - `CI_MODE` controls T1 admission slots only; it is not a billing measurement. No `just budget` command or project-specific billing guard exists.
 - `just exp <id>`: intentionally fails until an experiment is registered.
 
-See [project status](docs/STATUS.md), [CI admission controls](docs/spec/CI-BUDGET-CONTROLS.md), [evidence manifest policy](evidence/MANIFESTS.md), and [Issue #4](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/4) for the current M0 closeout state. Verify live GitHub state before acting.
+See [project status](docs/STATUS.md), [CI admission controls](docs/spec/CI-BUDGET-CONTROLS.md), [evidence manifest policy](evidence/MANIFESTS.md), and the live M1 task graph for current state. Verify live GitHub state before acting.
