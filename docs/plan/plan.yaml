@@ -697,8 +697,13 @@
       "area": "eval",
       "tier": "T1",
       "paths": [
+        "docs/plan/plan.yaml",
+        "docs/STATUS.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "eval/README.md",
         "eval/baseline/",
-        "tests/test_evaluation_metrics.py"
+        "tests/test_evaluation_metrics.py",
+        "tests/test_seed_plan.py"
       ],
       "depends_on": [
         "M1-PROTOCOL",
