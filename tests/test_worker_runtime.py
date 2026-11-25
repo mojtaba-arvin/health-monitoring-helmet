@@ -271,6 +271,12 @@ class WorkerRuntimeTests(unittest.TestCase):
         issue["labels"].extend([{"name": "human-gate"}, {"name": "blocked-human"}])
         self.assertEqual(task_pr_labels(issue), ["evidence-required", "ci-allow", "human-gate", "blocked-human"])
 
+    def test_human_gated_worker_environment_is_preparation_only(self):
+        self.assertEqual(worker_runtime.gate_worker_environment({"human_gate": True}), {
+            "HELMET_HUMAN_GATE": "1", "HELMET_PREPARE_ONLY": "1", "HELMET_PROPOSAL_ONLY": "1"})
+        self.assertEqual(worker_runtime.gate_worker_environment({"human_gate": False}), {
+            "HELMET_HUMAN_GATE": "0", "HELMET_PREPARE_ONLY": "0", "HELMET_PROPOSAL_ONLY": "0"})
+
     def test_worker_command_requires_configured_runtime(self):
         with patch.dict(os.environ, {"HELMET_AGENT_COMMAND": ""}):
             with self.assertRaises(OrchestratorError):
