@@ -10,11 +10,11 @@ Read this file, [project status](docs/STATUS.md), and the [canonical Software En
 
 ## Current phase and permitted scope
 - Current authorization: **M0–M5 planning and implementation**, explicitly granted by the owner on 2026-11-24 and recorded in Issue #4 and ADR 0014. Every milestone entry/exit gate and every applicable human gate remains mandatory.
-- M0–M5 work may proceed only through the issue graph and milestone gates. Research tasks with human_gate=true may prepare clearly marked proposal PRs; they remain blocked-human and are never merged by the orchestrator. Operational human-gated tasks remain parked until owner action.
+- M0–M5 work proceeds through the issue graph and milestone gates. For every human-gated task, the agent owns research, evidence gathering, option analysis, decision-packet preparation, implementation preparation, tests, and merge preparation. Human gates require only an explicit owner yes/no in ChatGPT after the packet is complete. All gated worker runs are preparation-only; no normative decision, external action, procurement, data collection, participant activity, or publication occurs before approval.
 - The M0–M5 authorization is not approval of sensor models, MCU, protocol parameters, alert thresholds, dataset licences, privacy/retention, ethics, physical hardware, or final paper claims. Do not implement dependent functionality before its research ADR and human approval are complete.
 - Do not bypass a milestone entry gate. A general repository-maintenance instruction does not waive the applicable safety, privacy, scientific, regulatory, or human decisions.
 - Never select hardware/sensors, invent thresholds, finalize protocol bytes, or treat the roadmap as authorization.
-- When no non-human ready task remains, write STATE: AWAITING-HUMAN with exact Issue numbers and stop; never cross a milestone or human gate.
+- When no further agent-owned preparation is ready, write STATE: AWAITING-HUMAN with exact Issue numbers and complete decision packets; ask the owner only for the specific yes/no decisions. Never infer approval or cross a milestone gate.
 
 ## Safety and science
 - Hardware is unavailable until explicitly recorded otherwise; physical drivers stay behind HAL interfaces.
@@ -22,12 +22,12 @@ Read this file, [project status](docs/STATUS.md), and the [canonical Software En
 - Never invent sensor properties, sampling rates, alert thresholds, battery life, latency, WCET, memory, accuracy, or performance metrics. Proposed targets require human approval and an ADR.
 - No health data, raw recordings, credentials, tokens, research proposal, budget, prompts, or agent conversations in Git, Actions artifacts, or Releases.
 - A sensor, processing, or communication fault must never be represented as a healthy measurement.
-- Human approvals listed in `docs/spec/HUMAN-GATES.md` cannot be inferred or self-approved by an agent.
+- Human approvals listed in `docs/spec/HUMAN-GATES.md` cannot be inferred or self-approved by an agent. A yes in ChatGPT is recorded by the agent as a truthful delegated attestation bound to the exact PR head; it is not described as an owner-typed GitHub comment.
 
 ## Git
 - Work on `agent/<issue>-<slug>`; never push directly to main.
 - Link changes to an Issue; keep PRs small; use Conventional Commits with a component scope and `Issue: #N` trailer.
-- Open draft PRs. The owner has authorized the orchestrator to merge tasks with human_gate=false after every gate passes. Use tools/merge.sh as the only merge path; it serializes squash merges, checks exact-head T0/T1 evidence and native blockers, and rejects human-gated work. Never push to main, rewrite history, or force-push.
+- Open draft PRs. The owner has authorized the orchestrator to merge tasks with human_gate=false after every gate passes. Use tools/merge.sh as the only merge path; it serializes squash merges, checks exact-head T0/T1 evidence and native blockers, and requires a valid exact-head delegated approval attestation for human-gated work. Never push to main, rewrite history, or force-push.
 - Changes under `contracts/` and `proto/` require an ADR and golden-test review.
 - Pin third-party Actions to full commit SHAs and use least-privilege workflow permissions.
 - Reject tracked blobs over 200 KiB and raw datasets/recordings.
