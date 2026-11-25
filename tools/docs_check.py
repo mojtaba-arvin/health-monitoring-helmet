@@ -92,7 +92,7 @@ REQUIRED = {
     ".github/ISSUE_TEMPLATE/config.yml": ("blank_issues_enabled: false",),
     "docs/spec/ONBOARDING-TEST.md": (
         "# First-arrival onboarding test",
-        "NOT RUN — independent session required",
+        "## Execution record",
         "Do not change this record to PASS based on a self-review",
     ),
 }
