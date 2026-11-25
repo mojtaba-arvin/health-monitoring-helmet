@@ -22,7 +22,7 @@ class HumanApprovalTests(unittest.TestCase):
         for old,new in (("decision: approve","decision: reject"),("source: ChatGPT conversation","source: GitHub comment"),
                         ("scope: Approve the sensor contract proposal as written","scope: ")):
             c={**self.comment,"body":self.body.replace(old,new)}
-            self.assertFalse(approval_matches(c,owner=self.owner,task_id="M1-SENSOR",issue=55,pr_number=123,head_sha=self.head))
+            self.assertFalse(approval_matches(c,owner=self.owner,task_id="M1-SENSOR",issue=55,pr_number=123,head_sha=self.head,scope='Approve the sensor contract proposal as written'))
     def test_human_approval_rejects_missing_or_malformed_attestation(self):
         self.assertIsNone(parse_attestation("not an approval"))
         self.assertIsNone(parse_attestation(self.body+"\nhead_sha: "+self.head))
@@ -75,5 +75,5 @@ class HumanApprovalTests(unittest.TestCase):
 
     def test_rejects_timezone_free_timestamp(self):
         c={**self.comment,"body":self.body.replace("2026-11-25T12:00:00+00:00","2026-11-25T12:00:00")}
-        self.assertFalse(approval_matches(c,owner=self.owner,task_id="M1-SENSOR",issue=55,pr_number=123,head_sha=self.head))
+        self.assertFalse(approval_matches(c,owner=self.owner,task_id="M1-SENSOR",issue=55,pr_number=123,head_sha=self.head,scope='Approve the sensor contract proposal as written'))
 if __name__=="__main__": unittest.main()
