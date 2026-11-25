@@ -7,7 +7,7 @@ Canonical source: docs/spec/ENGINEERING.md
 
 - Repository remains private.
 - Owner live readback confirmed the private repository and M0 bootstrap settings; the durable readback is recorded in Issue #4.
-- M0 is complete. PR #99 and M0 recovery work are merged; Issues #48, #51, #4, #91, #93, and #95 are closed.
+- M0 is complete. PR #99 and M0 recovery work are merged. Issues #48, #51, and #4 are closed; recovery Issues #91, #93, and #95 are also closed.
 - M1-ENTRY (#52) and M1-APPROVAL (#53) are complete.
 - Dataset rights decision (#54 / PR #104) is approved and merged. Its scope remains limited to ADR 0005; no raw dataset mirroring or rights expansion.
 - Sensor candidate proposal (#55 / PR #105) has passing exact-head `ci-pr` and `ci-docs` on `7a418a283f3f7bb721db49468aebbe47b0956e2c`. It is a design-stage candidate decision only; no physical board, placement, sampling, calibration, procurement, or hardware verification is approved.
@@ -19,7 +19,7 @@ Canonical source: docs/spec/ENGINEERING.md
 
 ## Operating decisions
 
-- No independent peer-review or second-reviewer workflow is used in this project.
+- No independent peer-review or second-reviewer workflow is used in this project. Legacy independent-review metadata is historical only and does not block merges.
 - Routine reversible engineering choices are agent-owned. Explicit yes/no approval in ChatGPT is reserved for materially sensitive decisions (physiological algorithm acceptance, numeric thresholds/activation, physical configuration/procurement, privacy/security/legal/ethics, scientific protocols, and external claims).
 - `tools/merge.sh` is the sole authorized merge path. Direct merge API and direct pushes are prohibited by operating procedure.
 - Exact-head hosted CI and supervisor T0 evidence remain mandatory. Missing or stale evidence is never represented as passing.
