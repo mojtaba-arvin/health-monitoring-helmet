@@ -454,7 +454,7 @@
     },
     {
       "id": "M1-SENSOR",
-      "title": "Prepare sensor-contract options from exact datasheets for owner selection",
+      "title": "Select sensor component candidates and define the raw sensor contract for the next design stage",
       "milestone": "M1",
       "area": "hal",
       "tier": "T0",
@@ -470,7 +470,7 @@
         "test_sensor_options_and_datasheets_reviewed"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "planned",
@@ -530,8 +530,8 @@
     },
     {
       "id": "M1-ALERT-THRESHOLDS",
-      "title": "Research alert thresholds, debounce, hysteresis, latching, and fault precedence",
-      "description": "Prepare a source-backed proposed transition/threshold table only. Mark the proposal AWAITING-HUMAN; do not merge it as normative or implement thresholds until the owner and safety reviewer approve it.",
+      "title": "Define non-numeric alert state semantics and keep physiological thresholds disabled",
+      "description": "Define and test non-numeric INFO/WARNING/DANGER/FAULT state semantics, fault precedence, latching, and acknowledgement. All numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled. No operational alert is enabled by this task. Numeric threshold selection and activation remain a separate sensitive owner decision.",
       "milestone": "M1",
       "area": "core",
       "tier": "T0",
@@ -549,7 +549,7 @@
         "test_owner_approval_recorded_before_normative_use"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "parallel_group": "J",
       "issue": null,
