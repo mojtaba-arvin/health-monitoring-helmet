@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/helmet-core", "crates/helmet-hal", "crates/helmet-proto"]
+members = ["crates/helmet-core", "crates/helmet-hal", "crates/helmet-proto", "crates/helmet-py"]
 
 [workspace.package]
 edition = "2021"
