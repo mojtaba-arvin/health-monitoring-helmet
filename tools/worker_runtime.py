@@ -479,14 +479,23 @@ def all_tasks_closed(plan: dict[str, Any], issues: list[dict[str, Any]]) -> bool
 
 def human_blockers(plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[str]:
     indexed = marker_index(issues)
+    by_number = {issue["number"]: issue for issue in issues}
     blockers = []
     for task in plan["tasks"]:
         issue = indexed.get(("task", task["id"]))
-        if issue and issue.get("state", "").lower() == "open":
-            labels = label_names(issue)
-            manual_tier_gate = task["tier"] in {"T2", "T3"} and task["paths"] and "ci-allow" not in labels
-            if task["human_gate"] or "blocked-human" in labels or manual_tier_gate:
-                blockers.append(task["id"])
+        if not issue or issue.get("state", "").lower() != "open":
+            continue
+        labels = label_names(issue)
+        manual_tier_gate = task["tier"] in {"T2", "T3"} and task["paths"] and "ci-allow" not in labels
+        if not (task["human_gate"] or "blocked-human" in labels or manual_tier_gate):
+            continue
+        if any(indexed.get(dep, {}).get("state", "").lower() != "closed" for dep in task["depends_on"]):
+            continue
+        native_blockers = issue.get("blockedBy") or []
+        if any(not isinstance(item, dict) or by_number.get(item.get("number"), {}).get("state", "").lower() != "closed"
+               for item in native_blockers):
+            continue
+        blockers.append(task["id"])
     return blockers
 
 
