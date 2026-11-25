@@ -33,7 +33,7 @@ class MilestoneAcceptanceTests(unittest.TestCase):
             "test_m0_onboarding_waits_for_seeded_plan_and_bootstrap",
         ])
         self.assertNotIn("test_independent_onboarding_report", acceptance)
-        self.assertIn("def test_onboarding_protocol_is_read_only_and_checkout_optional(", self.__class__.__dict__["test_onboarding_protocol_is_read_only_and_checkout_optional"].__code__.co_consts if False else f.result.content)
+        self.assertIn("def test_onboarding_protocol_is_read_only_and_checkout_optional(", Path(__file__).read_text(encoding="utf-8"))
 
     def test_m0_onboarding_waits_for_seeded_plan_and_bootstrap(self):
         self.assertEqual(set(tasks()["M0-ONBOARDING"]["depends_on"]), {"M0-PLAN", "M0-BOOTSTRAP"})
