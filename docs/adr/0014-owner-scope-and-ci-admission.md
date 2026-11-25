@@ -26,7 +26,7 @@ ADR 0001 limited the initial implementation to M0 scaffolding and one active Ubu
 - The former one-active-T1 policy in ADR 0001 is superseded by the two-slot policy above; its other foundation and scope decisions remain intact.
 - No project-specific billing integration, monthly cap, usage meter, or billing-token workflow will be built. CI_MODE is an admission-policy input, not a usage measurement; missing or invalid CI_MODE admits no new T1 work.
 - T2/T3 require explicit manual invocation and CI_MODE admission. T4 additionally requires human-approved data rights and ethics, the dedicated evidence workflow, and a signed, timestamped protocol.
-- The GitHub connector used during plan authoring cannot execute local gh or just check commands; code and tests in a PR are not claimed as locally executed. The legacy HELMET_REVIEW_COMMAND process has been retired.
+- The GitHub connector used during plan authoring cannot execute local gh or just check commands; code and tests in a PR are not claimed as locally executed. The peer-review runner has been removed; no reviewer command is configured.
 
 ## Sources
 
