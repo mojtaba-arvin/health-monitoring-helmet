@@ -28,7 +28,7 @@ A human gate means human decision only. The agent owns research, official-source
 
 All gated tasks may receive preparation-only work after their normal dependencies close. Until the approval implementation is merged, current main-branch runtime behavior remains unchanged and fail-closed.
 
-## Milestone state
+## Milestones
 
 | Milestone | State | Boundary |
 |---|---|---|
@@ -48,6 +48,12 @@ No production helmet-domain implementation, hardware verification, physiological
 - The external isolated-worktree worker adapter requires `HELMET_AGENT_COMMAND` and a configured runner. This is separate from the agent's ability to implement and review changes through repository tools.
 - Hardware/HIL, independent clean-session review, and participant experiments must never be reported as run unless their required independent resources actually executed them.
 
-## Current state
+## Current truth
 
 STATE: M0-COMPLETE; M1-ENTRY-PENDING; M1-APPROVAL-IN-PROGRESS; HUMAN-GATES-FAIL-CLOSED-UNTIL-IMPLEMENTED
+
+## Unverified / blocked
+
+- PR #101 has not passed CI yet. Its current `ci-docs` and authorized-merge runs failed because the status and human-gate documents omitted required headings; `ci-pr` was skipped because no CI slot label was assigned. These are workflow/admission failures, not passing test evidence.
+- M1-ENTRY (#52) remains open until its acceptance test is verified in hosted CI.
+- The external worker adapter still requires a configured `HELMET_AGENT_COMMAND` and isolated runner; this connector cannot start that local process.
