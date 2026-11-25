@@ -1,5 +1,6 @@
 use super::*;
 
+// REQ: SYS-02
 fn metadata(sequence: u64, status: InputStatus) -> SampleMetadata {
     SampleMetadata {
         timestamp: TimestampMicros(sequence * 10),
