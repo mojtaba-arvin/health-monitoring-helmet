@@ -99,7 +99,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "A",
       "close_after_seed": true
     },
@@ -129,7 +129,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "B",
       "completed_by_pr": 31
     },
@@ -175,7 +175,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "D",
       "completed_by_pr": 31
     },
@@ -220,7 +220,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "E",
       "description": "Implement a versioned experiment manifest with non-empty output hashes, path allow-lists, and file/hash verification; append failed runs to evidence/index.jsonl; validate claims against indexed manifest hashes and code SHAs in main; generate docs/results only from manifests; label implementation-verification separately from physiological-validation; enforce signed protocol tags and OpenTimestamps before T4. Raw human data must never enter Git, Releases, or CI.",
       "completed_by_pr": 31
@@ -240,9 +240,10 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "G",
-      "description": "Repository bootstrap settings (labels, milestones, squash-only/manual merge, auto-merge off, delete-branch-on-merge) were live-read and confirmed by the owner. Preserve the readback evidence in Issue #4; do not repeat account mutations unless drift is detected."
+      "description": "Repository bootstrap settings (labels, milestones, squash-only/manual merge, auto-merge off, delete-branch-on-merge) were live-read and confirmed by the owner. Preserve the readback evidence in Issue #4; do not repeat account mutations unless drift is detected.",
+      "completed_by_pr": 13
     },
     {
       "id": "M0-ONBOARDING",
@@ -265,9 +266,10 @@
       "human_gate": true,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "H",
-      "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit owner approval in ChatGPT."
+      "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit owner approval in ChatGPT.",
+      "completed_by_pr": 99
     },
     {
       "id": "M0-RECIPES",
@@ -299,7 +301,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "L",
       "completed_by_pr": 31
     },
@@ -320,7 +322,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "I"
     },
     {
@@ -342,7 +344,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "I",
       "description": "Close M0 after the repository foundation is reproducible, bootstrap settings are verified, and the one-time independent Blind Onboarding test has passed. CI budget enforcement, private backup/restore, peer code review, and acceptance reconciliation are not M0 exit gates."
     },
@@ -363,7 +365,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "I"
     },
     {
@@ -407,7 +409,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "C",
       "description": "Implement a fail-closed approval protocol: agents perform research, evidence gathering, option analysis, decision-packet preparation, implementation preparation, and verification. Human gates require only an explicit owner yes/no after the complete packet is presented in ChatGPT. An affirmative response is recorded as an auditable delegated attestation bound to task ID, Issue, exact PR head SHA, decision scope, source channel, recording agent, and timestamp. Never claim the GitHub comment was typed by the owner or infer approval from silence. Reseeding preserves comments; changed heads invalidate approval."
     },
@@ -443,8 +445,9 @@
       "human_gate": true,
       "research": true,
       "issue": null,
-      "status": "planned",
-      "parallel_group": "A"
+      "status": "verified",
+      "parallel_group": "A",
+      "completed_by_pr": 104
     },
     {
       "id": "M1-SENSOR",
@@ -467,8 +470,9 @@
       "human_gate": false,
       "research": true,
       "issue": null,
-      "status": "planned",
-      "parallel_group": "B"
+      "status": "verified",
+      "parallel_group": "B",
+      "completed_by_pr": 105
     },
     {
       "id": "M1-ALGORITHM-DECISIONS",
@@ -493,8 +497,9 @@
       "human_gate": true,
       "research": true,
       "issue": null,
-      "status": "planned",
-      "parallel_group": "O"
+      "status": "verified",
+      "parallel_group": "O",
+      "completed_by_pr": 118
     },
     {
       "id": "M1-CORE",
@@ -518,8 +523,9 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
-      "parallel_group": "C"
+      "status": "verified",
+      "parallel_group": "C",
+      "completed_by_pr": 121
     },
     {
       "id": "M1-ALERT-THRESHOLDS",
@@ -546,7 +552,8 @@
       "research": true,
       "parallel_group": "J",
       "issue": null,
-      "status": "planned"
+      "status": "verified",
+      "completed_by_pr": 106
     },
     {
       "id": "M1-ALERT-FSM",
@@ -555,6 +562,7 @@
       "area": "core",
       "tier": "T1",
       "paths": [
+        "crates/helmet-core/src/lib.rs",
         "crates/helmet-core/src/alert/"
       ],
       "depends_on": [
@@ -566,12 +574,13 @@
         "test_fault_precedence_tests",
         "test_hysteresis_property_tests"
       ],
-      "evidence_required": true,
+      "evidence_required": false,
       "human_gate": false,
       "research": false,
       "parallel_group": "K",
       "issue": null,
-      "status": "planned"
+      "status": "verified",
+      "completed_by_pr": 125
     },
     {
       "id": "M1-HAL",
@@ -595,17 +604,19 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
-      "parallel_group": "D"
+      "status": "verified",
+      "parallel_group": "D",
+      "completed_by_pr": 124
     },
     {
       "id": "M1-SIM",
       "title": "Implement deterministic simulator and fault injection",
       "milestone": "M1",
       "area": "sim",
-      "tier": "T2",
+      "tier": "T1",
       "paths": [
-        "sim/"
+        "sim/",
+        "tests/test_simulator.py"
       ],
       "depends_on": [
         "M1-HAL"
@@ -614,21 +625,24 @@
         "test_seeded_simulation_replay",
         "test_sensor_fault_injection"
       ],
-      "evidence_required": true,
+      "evidence_required": false,
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "ready",
       "parallel_group": "E"
     },
     {
       "id": "M1-PY",
-      "title": "Bind exact Rust core to Python and prove parity",
+      "title": "Expose Rust core to Python through a dependency-free batch bridge and prove parity",
       "milestone": "M1",
       "area": "core",
       "tier": "T1",
       "paths": [
-        "crates/helmet-py/"
+        "Cargo.toml",
+        "Cargo.lock",
+        "crates/helmet-py/",
+        "tests/test_python_rust_core_parity.py"
       ],
       "depends_on": [
         "M1-CORE"
@@ -640,17 +654,22 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "ready",
       "parallel_group": "F"
     },
     {
       "id": "M1-PROTOCOL",
-      "title": "Pre-register exploratory implementation-verification baseline",
+      "title": "Prepare implementation-verification protocol and reconcile M1 status",
       "milestone": "M1",
       "area": "eval",
-      "tier": "T0",
+      "tier": "T1",
       "paths": [
-        "evidence/protocols/m1-baseline.md"
+        "docs/STATUS.md",
+        "docs/plan/plan.yaml",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "evidence/protocols/m1-baseline.md",
+        "tests/test_experiment.py",
+        "tests/test_seed_plan.py"
       ],
       "depends_on": [
         "M1-DATASETS",
@@ -658,23 +677,26 @@
       ],
       "acceptance": [
         "test_protocol_tag_signature_check",
-        "test_experiment_requires_protocol"
+        "test_experiment_requires_protocol",
+        "m1_status_and_coverage_reconciliation"
       ],
-      "evidence_required": true,
+      "evidence_required": false,
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
-      "parallel_group": "G"
+      "status": "verified",
+      "parallel_group": "G",
+      "completed_by_pr": 126
     },
     {
-      "id": "M1-EVAL",
-      "title": "Build baseline evaluation with implementation-verification labels",
+      "id": "M1-METRICS",
+      "title": "Implement implementation-verification metrics and non-accuracy guardrails",
       "milestone": "M1",
       "area": "eval",
-      "tier": "T2",
+      "tier": "T1",
       "paths": [
-        "eval/baseline/"
+        "eval/baseline/",
+        "tests/test_evaluation_metrics.py"
       ],
       "depends_on": [
         "M1-PROTOCOL",
@@ -685,12 +707,39 @@
         "test_metrics_and_confidence_intervals",
         "test_simulation_not_accuracy"
       ],
-      "evidence_required": true,
+      "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 129,
       "status": "planned",
       "parallel_group": "H"
+    },
+    {
+      "id": "M1-EVAL",
+      "title": "Run the gated implementation-verification evaluation",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T4",
+      "paths": [
+        "evidence/runs/m1-eval/"
+      ],
+      "depends_on": [
+        "M1-PROTOCOL",
+        "M1-SIM",
+        "M1-PY",
+        "M1-METRICS"
+      ],
+      "acceptance": [
+        "m1_eval_evidence_manifest",
+        "m1_eval_report",
+        "m1_eval_claims_gate"
+      ],
+      "evidence_required": true,
+      "human_gate": true,
+      "research": true,
+      "issue": null,
+      "status": "blocked",
+      "parallel_group": "I"
     },
     {
       "id": "M1-GATE",

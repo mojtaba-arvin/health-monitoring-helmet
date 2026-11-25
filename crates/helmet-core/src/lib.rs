@@ -5,6 +5,9 @@
 //! contracts. It intentionally contains no physiological estimators,
 //! thresholds, sensor drivers, or alert policy.
 
+/// Non-numeric alert state machine and its typed transition contract.
+pub mod alert;
+
 /// Monotonic device timestamp in microseconds.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub struct TimestampMicros(pub u64);
