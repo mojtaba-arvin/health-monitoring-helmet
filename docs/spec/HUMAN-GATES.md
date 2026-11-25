@@ -54,7 +54,7 @@ approved_at: <timezone-aware ISO-8601 timestamp>
 
 The merge gate accepts an attestation only when the GitHub comment author is the repository owner, all task/Issue/PR/head fields match the live records, decision is exactly `approve`, scope is non-empty, source and recording identity match the format above, and the timestamp is valid. The PR head is the approval's immutable scope boundary. A changed head, different task, different PR, or different scope requires a new yes/no decision and new attestation. The agent must never fabricate the owner's answer or write an approval after anything other than an explicit affirmative response.
 
-## Approval record content
+## Approval record format
 
 Each decision packet and resulting ADR must record:
 - Gate ID and precise decision statement/scope.
