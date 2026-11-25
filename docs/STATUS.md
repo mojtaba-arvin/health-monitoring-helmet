@@ -12,7 +12,7 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 - M0 is complete: PR #99 merged; independent Blind Onboarding evidence is recorded; Issues #48, #51, and #4 are closed.
 - The plan contains 6 milestone epics and 46 tasks. M1–M5 work remains governed by milestone entry/exit dependencies.
 - M1-ENTRY (#52) is open and depends on the closed M0-CLOSEOUT task (#51). Its acceptance check is `test_m1_entry_gate_check`; it must pass in the hosted test suite before #52 is closed.
-- M1-APPROVAL (#53) is the active engineering task to implement agent-owned preparation and exact-head delegated approval.
+- M1-APPROVAL (#53) is being implemented in PR #102; all code and governance changes remain unmerged until the authorized merge gate completes.
 
 ## Durable owner decisions
 
