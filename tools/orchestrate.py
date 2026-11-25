@@ -315,7 +315,12 @@ def do_sweep(repo: str) -> int:
         merge_script = ROOT / "tools/merge.sh"
         if not merge_script.exists():
             raise OrchestratorError("tools/merge.sh is missing; sweep refuses to bypass the merge gate")
-        command(["bash", str(merge_script), str(number)])
+        try:
+            command(["bash", str(merge_script), str(number)])
+        except OrchestratorError as exc:
+            if "lacks a valid owner approval for exact PR head" in str(exc):
+                continue
+            raise
         for reference in pr.get("closingIssuesReferences") or []:
             issue_number = str(reference["number"])
             state = gh_json(["issue", "view", issue_number, "--repo", repo, "--json", "state"])
