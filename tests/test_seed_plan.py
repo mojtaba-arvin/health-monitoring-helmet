@@ -166,6 +166,8 @@ class SeedPlanTests(unittest.TestCase):
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertTrue(tasks["M1-ALGORITHM-DECISIONS"]["research"])
         self.assertTrue(tasks["M1-ALGORITHM-DECISIONS"]["human_gate"])
+        self.assertFalse(tasks["M1-SENSOR"]["human_gate"])
+        self.assertFalse(tasks["M1-ALERT-THRESHOLDS"]["human_gate"])
         self.assertIn("M1-APPROVAL", tasks["M1-DATASETS"]["depends_on"])
         self.assertIn("M1-APPROVAL", tasks["M1-SENSOR"]["depends_on"])
         self.assertIn("M1-APPROVAL", tasks["M1-ALERT-THRESHOLDS"]["depends_on"])

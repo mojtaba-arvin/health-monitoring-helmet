@@ -104,7 +104,7 @@ Human data requires ethics, consent/data rights, privacy/legal review. Paper fre
 
 ## 12. Milestones
 
-M0 foundation; M1 core/simulator; M2 protocol/firmware; M3 gateway/dashboard; M4 hardware-ready; M5 scientific evidence. Full scope and exit evidence are in [ENGINEERING.md §16](ENGINEERING.md#16-milestones-and-phase-boundaries) and [ACCEPTANCE.md](ACCEPTANCE.md). Milestones close only with acceptance, exact-head CI evidence, ADRs, and STATUS; independent review is required when safety-sensitive code is changed, not as a pre-product M0 gate. Physical/ethics blockers cannot be waived by simulation.
+M0 foundation; M1 core/simulator; M2 protocol/firmware; M3 gateway/dashboard; M4 hardware-ready; M5 scientific evidence. Full scope and exit evidence are in [ENGINEERING.md §16](ENGINEERING.md#16-milestones-and-phase-boundaries) and [ACCEPTANCE.md](ACCEPTANCE.md). Milestones close only with acceptance, exact-head CI evidence, ADRs, and STATUS; peer review is not part of the project workflow; sensitive decisions require explicit owner approval, not a pre-product M0 review gate. Physical/ethics blockers cannot be waived by simulation.
 
 ## 13. Human decisions
 

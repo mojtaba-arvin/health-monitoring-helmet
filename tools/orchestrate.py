@@ -304,14 +304,8 @@ def do_sweep(repo: str) -> int:
                            "--json", "headRefOid,isDraft,state,labels"])
         if current.get("headRefOid") != head or current.get("isDraft") or current.get("state") != "OPEN":
             continue
-        # The merge script verifies exact-head delegated approval for gated Issues.
-        review_script = ROOT / "tools/review_runtime.py"
-        if not review_script.exists():
-            raise OrchestratorError("tools/review_runtime.py is missing; sweep refuses to bypass independent safety review")
-        try:
-            command(["python3", str(review_script), "--repo", repo, "--pr", str(number)])
-        except OrchestratorError:
-            continue
+        # No peer-review workflow is used; merge.sh enforces CI, T0, dependencies,
+        # and explicit ChatGPT owner decisions only for sensitive tasks.
         merge_script = ROOT / "tools/merge.sh"
         if not merge_script.exists():
             raise OrchestratorError("tools/merge.sh is missing; sweep refuses to bypass the merge gate")

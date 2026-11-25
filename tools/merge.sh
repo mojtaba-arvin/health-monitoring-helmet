@@ -137,22 +137,6 @@ while read -r ISSUE; do
     done <<<"$ADR_PATHS"
   fi
 done <<<"$ISSUES"
-SAFETY=0
-while IFS= read -r FILE; do
-  case "$FILE" in
-    crates/helmet-core/*|crates/helmet-proto/*|crates/helmet-hal/*|proto/*|evidence/protocols/*|firmware/*|*alert*|*fall*|*sensor*|*protocol*|contracts/sensors/*) SAFETY=1 ;;
-  esac
-done <<<"$FILES"
-if [[ "$SAFETY" -eq 1 ]]; then
-  COMMENTS_RAW="$(gh api --paginate "repos/$REPO/issues/$PR/comments")"
-  REVIEWS_RAW="$(gh api --paginate "repos/$REPO/pulls/$PR/reviews")"
-  COMMENTS="$(jq -s 'add | map({login: .user.login, body: .body})' <<<"$COMMENTS_RAW")"
-  REVIEWS="$(jq -s 'add | map({login: .user.login, body: .body, state: .state})' <<<"$REVIEWS_RAW")"
-  COMBINED="$(jq -s '.[0] + .[1]' <(printf '%s\n' "$COMMENTS") <(printf '%s\n' "$REVIEWS"))"
-  jq -e '[.labels[].name] | any(. == "agent-independent-review")' <<<"$VIEW" >/dev/null || fail "safety-relevant PR requires the agent-independent-review label"
-  INDEPENDENT="$(jq -r --arg author "$AUTHOR" --arg head "$HEAD" --arg implementer "$IMPLEMENTER_ID" 'any(.[]; .login != $author and ((.body // "") | startswith("review: agent-independent-review")) and ((.body // "") | contains("reviewed_sha: " + $head)) and ((.body // "") | contains("implementer_id: " + $implementer)) and ((.body // "") | contains("independent: true")) and ((.body // "") | contains("test_result: passed")) and ((.body // "") | test("test_command: .+")) and ((.body // "") | test("reviewer_id: [A-Za-z0-9._:-]+\\n")) and (((.body // "") | contains("reviewer_id: " + $implementer + "\n")) | not))' <<<"$COMBINED")"
-  [[ "$INDEPENDENT" == "true" ]] || fail "safety-relevant PR requires an exact-head independent reviewer comment from a non-author identity"
-fi
 # The exact-head ci-pr/ci-docs jobs were validated above. Do not use `gh pr checks`
 # here: when invoked by the hosted merge workflow it would wait on itself.
 gh pr update-branch "$PR" --repo "$REPO" >/dev/null
