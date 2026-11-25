@@ -3,7 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from tools.experiment import ExperimentError, protocol_tag, verify_timestamp
+from tools.experiment import ExperimentError, protocol_tag, verify_protocol, verify_timestamp
 
 
 class ExperimentGateTests(unittest.TestCase):
