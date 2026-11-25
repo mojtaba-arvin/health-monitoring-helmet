@@ -14,5 +14,6 @@ This package currently contains a synthetic-only implementation-verification met
 ## Current evidence
 
 - Synthetic metric calculations and confidence-interval tests are implemented in M1-METRICS.
-- No experiment registry, dataset adapter, raw-data loader, confirmatory baseline, evidence writer, or paper claim is implemented.
+- Dataset adapters, raw-data loaders, experiment registry, confirmatory analysis, and paper claims are not implemented.
+- Any T4 experiment requires a signed, timestamped, preregistered protocol and schema-v2 evidence manifest.
 - M1-EVAL remains blocked by protocol, data-rights, reference-instrument, ethics, and human-approval gates.
