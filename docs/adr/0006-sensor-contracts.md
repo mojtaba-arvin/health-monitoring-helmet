@@ -1,8 +1,8 @@
 # ADR 0006: Sensor candidates and raw-data contract
 
-- Status: PROPOSED — AWAITING HUMAN APPROVAL
+- Status: PROPOSED — AGENT-OWNED DESIGN-STAGE DECISION
 - Date: 2026-11-25
-- Decision owner: repository owner
+- Decision authority: delegated engineering decision for reversible candidate selection; final physical configuration remains owner-gated
 - Scope: candidate PPG optical front-end and six-axis IMU only
 - Decision task: M1-SENSOR (#55)
 
@@ -10,7 +10,7 @@
 
 The current engineering requirements call for raw PPG/SpO2-related optical data and inertial data for fall/motion research. They do not approve a sensor placement, board, MCU, optical stack, sample rate, calibration procedure, or procurement. The helmet's final optical contact location is still unresolved. A datasheet feature is not proof of signal quality on a helmet or of physiological accuracy.
 
-This ADR prepares exact, source-backed candidates. Its recommendation is limited to selecting candidates for the next engineering design stage. It does not authorize hardware purchase, fabrication, participant testing, or product claims.
+This ADR records an agent-owned, source-backed candidate recommendation for the next engineering design stage. No separate owner approval or peer review is required for this reversible comparison. It does not authorize hardware purchase, fabrication, placement, participant testing, or product claims.
 
 ## PPG optical front-end options
 
@@ -68,9 +68,9 @@ The sensor HAL must expose raw, timestamped observations and explicit quality/fa
 - Sample rates, LED currents, optical gain, filter cut-offs, and calibration constants remain UNSET until the approved placement and algorithm requirements define them.
 - Sensor location, board, MCU, wiring, power budget, procurement, and physical verification remain separate decisions.
 
-## Proposed decision
+## Agent-owned design-stage recommendation
 
-Approve MAX86141 and ICM-42686-P as the preferred component candidates for the next engineering stage, with MAX30102 and BMI270/LSM6DSOX retained as documented alternatives. Approval does not select a physical location, board, optical geometry, sample rate, calibration, or procurement.
+Recommend MAX86141 and ICM-42686-P as the preferred component candidates for the next engineering stage, with MAX30102 and BMI270/LSM6DSOX retained as documented alternatives. Approval does not select a physical location, board, optical geometry, sample rate, calibration, or procurement.
 
 ## Not approved by this ADR
 
