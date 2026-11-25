@@ -12,7 +12,8 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 - M0 is complete: PR #99 merged; independent Blind Onboarding evidence is recorded; Issues #48, #51, and #4 are closed.
 - The plan contains 6 milestone epics and 46 tasks. M1–M5 work remains governed by milestone entry/exit dependencies.
 - M1-ENTRY (#52) is closed after `test_m1_entry_gate_check` passed in hosted `just check` on PR #102 head `8394641dcf2618a683cdc1c02ef877f7e769e839`.
-- M1-APPROVAL implementation merged through PR #102 at `01b18b7d85a04eff1d36acfb7cd2b7df7eb4cb46`; a follow-up PR #103 reconciles the task-owned path ledger and status snapshot before Issue #53 is closed.
+- M1-APPROVAL implementation merged through PR #102 at `01b18b7d85a04eff1d36acfb7cd2b7df7eb4cb46`; PR #103 merged the final task-owned path ledger and status reconciliation; Issues #52 and #53 are closed.
+- M1 decision preparation is now unblocked: dataset rights (#54), sensor contracts (#55), and alert thresholds (#58) can be prepared in parallel; algorithm acceptance (#56) depends on #55.
 
 ## Durable owner decisions
 
@@ -51,10 +52,10 @@ No production helmet-domain implementation, hardware verification, physiological
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-MERGED; ISSUE-53-RECONCILIATION-PENDING
+STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DECISION-PREPARATION-IN-PROGRESS
 
 ## Unverified / blocked
 
 - PR #102 carries both ci-slot-1 and ci-allow admission labels so the configured CI_MODE can schedule its code checks. Exact-head CI must complete before merge.
-- M1-ENTRY (#52) remains open until its acceptance test is verified in hosted CI.
+- M1-ENTRY (#52) is closed; its acceptance test passed in hosted CI.
 - The external worker adapter still requires a configured `HELMET_AGENT_COMMAND` and isolated runner; this connector cannot start that local process.
