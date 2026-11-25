@@ -1119,6 +1119,7 @@
       "area": "evidence",
       "tier": "T0",
       "paths": [
+        "docs/proposals/M5-PREREG.md",
         "evidence/protocols/confirmatory-v1.md"
       ],
       "depends_on": [
