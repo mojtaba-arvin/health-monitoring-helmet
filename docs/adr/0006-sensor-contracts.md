@@ -82,7 +82,7 @@ Approve MAX86141 and ICM-42686-P as the preferred component candidates for the n
 
 ## Sources
 
-- MAX86141 product page and Rev. 5 datasheet: https://www.analog.com/en/products/max86141.html
+- MAX86141 product page and Rev. 5 datasheet: https://www.analog.com/media/en/technical-documentation/data-sheets/max86140-max86141.pdf
 - MAX30102 Data Sheet 19-7740 Rev. 1: https://www.analog.com/media/en/technical-documentation/data-sheets/max30102.pdf
 - ICM-42686-P Data Sheet DS-000348 Rev. 1.4: https://invensense.tdk.com/wp-content/uploads/documentation/ds-000348__icm-42686-p-datasheet.pdf
 - BMI270 Data Sheet BST-BMI270-DS000-08 Rev. 1.6: https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.PDF
