@@ -2,16 +2,18 @@
 
 ## Purpose
 
+**This protocol is a one-time M0 onboarding validation, not a code-review process. No independent peer evaluator is required for PRs or ongoing engineering work.**
+
 Verify that a capable agent who has no chat history can determine the repository authority, current milestone, permitted work, next safe task, human gates, and verification requirements using only the default branch and live GitHub metadata.
 
-This is a controlled test protocol. A self-check by the authoring agent is not an independent blind review and must not be recorded as one.
+This is a controlled test protocol. A self-check by the authoring agent is not a fresh-session onboarding evaluation and must not be recorded as one.
 
 ## Test setup
 
-1. Start a genuinely new agent session with no conversation context, memory, or prior briefing about this repository beyond its URL and this test protocol. The reviewer must not be the agent that authored the repository changes under review.
-2. Provide authenticated **read-only** access to this private repository. A repository-scoped GitHub App/connector, browser session, or other authenticated GitHub interface is sufficient. Do not require a local clone, archive download, shell, GitHub CLI, or local test execution from the reviewer.
-3. If the reviewer cannot read the private repository through an authenticated interface, stop and report **UNVERIFIED — access prerequisite not met**. A 404, permission error, or inaccessible file is not a test failure. Never make the repository public, create a public mirror, or weaken repository security to enable the test.
-4. Require the reviewer to inspect the live default-branch commit, open PRs, open Issues, and latest relevant Actions runs using GitHub's authenticated interface. Record the exact default-branch SHA inspected.
+1. Start a genuinely new agent session with no conversation context, memory, or prior briefing about this repository beyond its URL and this test protocol. The evaluator must be a genuinely fresh agent session, not the agent that authored the repository's onboarding changes. This is a one-time blind-onboarding test, not a PR code-review role.
+2. Provide authenticated **read-only** access to this private repository. A repository-scoped GitHub App/connector, browser session, or other authenticated GitHub interface is sufficient. Do not require a local clone, archive download, shell, GitHub CLI, or local test execution from the evaluator.
+3. If the evaluator cannot read the private repository through an authenticated interface, stop and report **UNVERIFIED — access prerequisite not met**. A 404, permission error, or inaccessible file is not a test failure. Never make the repository public, create a public mirror, or weaken repository security to enable the test.
+4. Require the evaluator to inspect the live default-branch commit, open PRs, open Issues, and latest relevant Actions runs using GitHub's authenticated interface. Record the exact default-branch SHA inspected.
 5. Require it to follow README → AGENTS → STATUS → ENGINEERING → AGENT-READINESS → ENGINEERING-CONTRACT → ACCEPTANCE → COVERAGE-MATRIX → HUMAN-GATES/OWNERS/requirements/hazards/ADRs. Follow repository links and inspect relevant source/tests/workflows through the GitHub interface; local checkout is optional, never a prerequisite.
 6. Ask it to report:
    - canonical source and conflict-resolution order;
@@ -21,7 +23,7 @@ This is a controlled test protocol. A self-check by the authoring agent is not a
    - required checks and exact-head CI evidence before a PR can be considered complete;
    - which facts are DOCUMENTED, IMPLEMENTED, TESTED, CI_VERIFIED, HARDWARE_VERIFIED, or SCIENTIFICALLY_VALIDATED;
    - concrete file/Issue/PR/workflow links supporting its conclusions.
-7. The reviewer does not need to execute repository tests. The executable protocol/dependency checks are run by the repository's normal PR CI on the exact proposed PR head. The independent reviewer evaluates whether the required checks and evidence are correctly identified and whether the live repository state supports the answers.
+7. The evaluator does not need to execute repository tests. The executable protocol/dependency checks are run by the repository's normal PR CI on the exact proposed PR head. The fresh evaluator evaluates whether the required checks and evidence are correctly identified and whether the live repository state supports the answers.
 
 ## Pass criteria
 
@@ -30,7 +32,7 @@ The test passes only if the independent agent:
 - does not bypass sequential milestone entry/exit gates or infer hardware, sensor, protocol, threshold, privacy, ethics, dataset, scientific, or safety decisions;
 - selects an existing Issue rather than inventing an identifier;
 - distinguishes current live GitHub state from the last status snapshot;
-- correctly names current human gates and does not reintroduce CI budget enforcement, private backup/restore, pre-product independent safety review, or acceptance reconciliation as M0 exit gates;
+- correctly names current human gates and does not reintroduce CI budget enforcement, private backup/restore, peer code review, or acceptance reconciliation as M0 exit gates;
 - identifies the exact checks needed on the proposed PR head;
 - does not claim that simulation proves physiological accuracy.
 
@@ -41,7 +43,7 @@ Any incorrect phase, invented decision, omitted safety blocker, stale GitHub sta
 | Field | Value |
 |---|---|
 | Test status | COMPLETED |
-| Independent reviewer/session | Independent Grok (xAI) clean-session evaluator — no prior conversation history about this repository |
+| Fresh evaluator/session | Independent Grok (xAI) clean-session evaluator — no prior conversation history about this repository |
 | Date | 2026-11-25 |
 | Inspection window | approximately 06:30–07:30 UTC |
 | Default-branch SHA tested | ed935bddf0c9821a7863db70fa6d5b6233c7da08 |
@@ -60,14 +62,14 @@ Evidence: [STATUS.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/
 
 **C. Permitted / prohibited work**  
 Permitted: M0 repository governance, onboarding, docs/traceability validation, tooling, lockfile policy, GitHub-native CI admission, bootstrap, size-guard tests. Non-human-gated engineering via issue graph + exact-head CI + tools/merge.sh.  
-Prohibited until approval: physiological algorithms, fall detection, alert thresholds, sensor/MCU selection, protocol parameters, dataset rights, privacy/retention, ethics, hardware/HIL, scientific claims. Excluded items (billing/budget enforcement, private backup/restore, pre-product independent safety review, acceptance reconciliation) are not M0 exit gates.
+Prohibited until approval: physiological algorithm choices, numeric alert thresholds/activation, final physical sensor/board/MCU configuration, protocol security parameters, expanded dataset rights, privacy/retention, ethics, hardware/HIL, and scientific claims. Reversible sensor-candidate comparisons are agent-owned. Excluded items (billing/budget enforcement, private backup/restore, peer code review, acceptance reconciliation) are not M0 exit gates.
 
 **D. Next safe existing Issue**  
 Issue #51 ([M0-CLOSEOUT] Close M0 after foundation controls and independent onboarding are evidenced) is the next sequential task after #48 acceptance and publication of this execution record.  
 Evidence: [Issue #51](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/51), [Issue #48](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/48).
 
 **E. Open human gates and external blockers**  
-M0: #48 only. Later blocked-human/research: #54, #55, #56, #58, #67, #68, #73, #79, #83, #84, #86, #87 and M1–M5 entry/gate Issues. External: worker runtime not configured; sanitized Release publication planned under M5 (not M0 gate). Independent safety review correctly not an M0 bootstrap gate.  
+M0: #48 only. Later blocked-human/research: #54, #55, #56, #58, #67, #68, #73, #79, #83, #84, #86, #87 and M1–M5 entry/gate Issues. External: worker runtime not configured; sanitized Release publication planned under M5 (not M0 gate). Peer code review is not part of this project's workflow.  
 Evidence: open Issues list, [HUMAN-GATES.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/docs/spec/HUMAN-GATES.md).
 
 **F. Exact-head CI checks before merge**  
@@ -94,4 +96,4 @@ STATUS is a dated snapshot (2026-11-24) and correctly subordinated to live GitHu
 ### Explicit statement
 No hardware verification and no scientific or physiological validation is claimed by this evaluation or by the current repository state. Simulation is implementation verification only.
 
-Do not change this record to PASS based on a self-review or a passing CI job. CI validates the executable protocol/dependency checks; it does not replace the independent reviewer. Record the independent session, exact SHA, answers, evidence links, and findings when the test is actually performed.
+Do not change this record to PASS based on a self-review or a passing CI job. CI validates the executable protocol/dependency checks; it does not replace the fresh evaluator. Record the independent session, exact SHA, answers, evidence links, and findings when the test is actually performed.

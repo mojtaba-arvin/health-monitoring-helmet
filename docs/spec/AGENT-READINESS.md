@@ -54,7 +54,7 @@ If any prerequisite cannot be inspected, state it as UNVERIFIED or BLOCKED. Do n
 | TESTED | Named test ran and passed; identify command, commit, and result. |
 | CI_VERIFIED | Required workflow completed successfully on the exact PR head SHA. |
 | HARDWARE_VERIFIED | Physical hardware and identified revision were tested; attach safe evidence manifest. |
-| SCIENTIFICALLY_VALIDATED | Approved protocol, ethics/data permission, reference instrument, analysis, and independent review support the claim. |
+| SCIENTIFICALLY_VALIDATED | Approved protocol, ethics/data permission, reference instrument, reproducible analysis, and explicit owner acceptance support the claim; external scientific/ethics approvals remain applicable where required. |
 | BLOCKED | Work cannot proceed without a named dependency or decision. |
 | UNVERIFIED | Evidence is absent, inaccessible, stale, or insufficient. |
 
@@ -64,14 +64,14 @@ Never collapse these states into “done”, “complete”, “supported”, �
 
 For every task:
 1. State requirement IDs and hazard IDs affected (or why none apply).
-2. State owning path and reviewers required by `docs/OWNERS.md`.
+2. State the owning path and sensitive decision boundary defined in `docs/OWNERS.md`.
 3. Check whether an ADR is required. Protocol, sensor selection, core dependency, safety behaviour, privacy, retention, cryptography, scientific methodology and external claims require an ADR/human approval before becoming normative.
 4. Follow the explicit M0–M5 authorization recorded in Issue #4 and ADR 0014, but do not bypass sequential milestone entry/exit gates or any human gate.
 5. Make the smallest coherent change; preserve requirement IDs and decision history.
 6. Validate links, required sections, consistency, privacy and confidentiality.
 7. Update `docs/STATUS.md`, acceptance checklist and coverage matrix in the same change whenever reality changes. Record the status audit date and SHA; state explicitly that live GitHub is authoritative after the snapshot.
 8. Open a reviewable PR and link Issue, requirements, hazards, ADRs, evidence and human decisions.
-9. The owner authorized merging non-human-gated engineering tasks after all gates pass. Use `tools/merge.sh` as the sole merge path; it does not waive CI, safety gates, or required independent/human review.
+9. The owner authorized agent merges through `tools/merge.sh` after all gates pass. Tasks marked human-gated require an exact-scope owner approval in ChatGPT; no peer review is required. This does not waive CI, safety, data-rights, privacy, ethics, or scientific validation requirements.
 
 ## 6. Mandatory safety and privacy invariants
 
@@ -86,7 +86,7 @@ For every task:
 
 ## 7. Definition of Done
 
-A task is complete only when acceptance criteria are explicit and satisfied; requirements/hazards are traceable; relevant checks pass on the proposed SHA; required CI passes on the exact PR head; no human gate is silently assumed; docs/status/coverage match reality; required human review is obtained; and the PR is open and reviewable (or merged only with explicit owner authorization). If a check cannot run, record UNVERIFIED and why.
+A task is complete only when acceptance criteria are explicit and satisfied; requirements/hazards are traceable; relevant checks pass on the proposed SHA; required CI passes on the exact PR head; no human gate is silently assumed; docs/status/coverage match reality; required ChatGPT owner approval is obtained for sensitive decisions; and the PR is open and reviewable (or merged only with explicit owner authorization). If a check cannot run, record UNVERIFIED and why.
 
 ## 8. Stop and escalate conditions
 

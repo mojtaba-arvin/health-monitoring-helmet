@@ -1,4 +1,4 @@
-# Preliminary hazard register. Risk ratings and residual risk require human review.
+# Preliminary hazard register. Material residual-risk acceptance requires an explicit owner decision in ChatGPT; automated verification remains mandatory.
 hazards:
   - id: HAZ-01
     failure: PPG sensor disconnected or saturated
@@ -74,6 +74,6 @@ hazards:
     failure: Scientific result is irreproducible or misrepresented
     effect: Invalid paper claim or false confidence
     detection: Manifest and claims validation
-    mitigation: Preregistration, immutable run evidence, independent review
+    mitigation: Preregistration, immutable run evidence, reproducible independent rerun, and owner approval
     verification: Re-run and claims check
     requirements: [NFR-08]

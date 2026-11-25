@@ -162,7 +162,7 @@ Required design properties:
 - local alert operation does not depend on gateway connectivity;
 - alert events are never silently dropped.
 
-The exact thresholds and numeric timing values are not specified by inference. A reviewed transition table and exhaustive model-based tests are prerequisites for implementation acceptance.
+The exact thresholds and numeric timing values are not specified by inference. A documented transition table and exhaustive model-based tests are prerequisites for implementation acceptance.
 
 ### 6.5 Functional requirement baseline
 
@@ -208,7 +208,7 @@ Firmware is expected to use Embassy with hardware timer/DMA sampling, monotonic 
 - replay protection, counter rollover and resynchronization;
 - optional IR FEC profile and version negotiation.
 
-Rust and Python codecs MUST agree byte-for-byte against reviewed golden vectors. Include malformed-frame, fuzz, corruption, duplication, replay, loss, reordering, counter-wrap, and unknown-field tests. Authentication must use audited libraries; no bespoke cryptographic primitive. Whether the link requires authenticity only or confidentiality as well is a human threat-model decision.
+Rust and Python codecs MUST agree byte-for-byte against versioned, documented golden vectors. Include malformed-frame, fuzz, corruption, duplication, replay, loss, reordering, counter-wrap, and unknown-field tests. Authentication must use audited libraries; no bespoke cryptographic primitive. Whether the link requires authenticity only or confidentiality as well is a sensitive threat-model decision requiring explicit owner approval in ChatGPT.
 
 IR carrier, optics, modulation, line coding, FEC, range, ambient-light/sunlight tolerance, EMI, retries, and drop policy require component datasheets and physical testing. Simulation can model a channel but cannot establish optical range or real-world immunity.
 
@@ -265,7 +265,7 @@ Maintain the preliminary FMEA/hazard register in `docs/safety/hazards.yaml`. Eve
 - gateway persistence loss/corruption;
 - irreproducible or misrepresented scientific result.
 
-Hazard analysis must also consider EMI-induced reset/corruption, queue overflow, clock/timestamp faults, parser/configuration faults, privacy breach, unauthorized control/access, dependency compromise, and agent prompt injection as the design evolves. Risk ratings and residual risk require qualified human review.
+Hazard analysis must also consider EMI-induced reset/corruption, queue overflow, clock/timestamp faults, parser/configuration faults, privacy breach, unauthorized control/access, dependency compromise, and agent prompt injection as the design evolves. Risk ratings and material residual-risk acceptance require explicit owner approval in ChatGPT; external legal/ethics approvals remain applicable where required.
 
 ### 11.1 Safety invariants
 - Missing, stale, saturated, corrupt, out-of-range or low-quality input is not a healthy reading.
@@ -280,7 +280,7 @@ Hazard analysis must also consider EMI-induced reset/corruption, queue overflow,
 ### 11.2 Privacy and data protection
 - Purpose is occupational safety monitoring, not worker performance scoring or covert surveillance.
 - Use pseudonymous identifiers; keep identity mapping separately access-controlled.
-- Collect the minimum necessary data and define purpose, access, retention, deletion, export, incident response and lawful basis with qualified human review.
+- Collect the minimum necessary data and define purpose, access, retention, deletion, export, incident response and lawful basis. Privacy-sensitive boundaries require explicit owner approval in ChatGPT and applicable external legal/ethics approvals.
 - Raw human-subject data, recordings, identifying health data, credentials, tokens and private material MUST NOT enter this repository, GitHub Actions artifacts, Releases, public Issues/PRs, or logs.
 - Human data use requires ethics approval, consent where applicable, data rights, and privacy/legal approval before collection or analysis.
 
@@ -349,7 +349,7 @@ Rules:
 - Open a draft PR early; keep changes small and reviewable.
 - Use Conventional Commits with component scope and Issue trailer.
 - Expected integration is serialized squash merge with linear history through tools/merge.sh, subject to repository settings. The orchestrator is authorized to merge tasks with human_gate=false after all gates pass; human-gated tasks are never merged by the orchestrator.
-- The orchestrator may merge its own PRs only through tools/merge.sh for tasks with human_gate=false, after exact-head CI, T0 evidence, native dependency closure, research ADRs, and any applicable explicit owner decision pass. Sensitive decisions require owner approval in ChatGPT; no peer review is required.
+- The orchestrator may merge its own PRs only through tools/merge.sh after exact-head CI, T0 evidence, native dependency closure, required ADRs, and all applicable gates pass. Tasks marked human_gate=true require an exact-scope delegated owner attestation from ChatGPT; no peer review is required.
 - Required CI must pass on the exact proposed head SHA. A skipped or unrelated successful run is not evidence.
 - Main-guard is detective, not preventive. Private Free-plan branch protection may be unavailable; verify actual enforcement rather than assume it.
 - Merge automation must use tools/merge.sh and check every required CI, native dependency, research ADR, human gate, and independent-review requirement.
@@ -397,7 +397,7 @@ The owner authorized execution of M0–M5 on 2026-11-24 (Issue #4; ADR 0014). Th
 |---|---|---|
 | M0 — Foundation | Repository governance, workspace, CI admission, tools, acceptance criteria, lockfiles, traceability, and reproducible checks | All M0 acceptance rows, reproducible checks, documented ADRs, status, and the independent Blind Onboarding test; no peer code review is used |
 | M1 — Core and simulator | Core algorithms, HAL simulator, PyO3, public-dataset baseline, differential/fault/property/mutation tests | documented sensor contracts, explicit owner decision on physiological algorithms, repeatable tests, explicit limits of dataset evidence |
-| M2 — Protocol and firmware | Approved schema/golden vectors, Rust/Python codec, Renode firmware/channel model, timing/memory measurement | Protocol ADR, byte-level vectors, fuzz/replay results, emulator evidence and human review |
+| M2 — Protocol and firmware | Approved schema/golden vectors, Rust/Python codec, Renode firmware/channel model, timing/memory measurement | Protocol ADR, byte-level vectors, fuzz/replay results, emulator evidence, and owner approval for security-sensitive protocol choices |
 | M3 — Gateway and dashboard | Local-first persistence, API, authentication, replay, stale/fault UI, end-to-end tests | Recovery, owner decisions on sensitive privacy/security boundaries, deterministic replay and E2E evidence |
 | M4 — Hardware-ready | HIL, driver conformance, bring-up/calibration and recording round-trip | Identified physical parts, calibration, physical test reports and explicit owner acceptance of the resulting evidence |
 | M5 — Paper evidence | Ethics-approved real data, preregistration, calibration, confirmatory evaluation, sanitized evidence publication and claims review | Reproducible manifests, reproducible rerun, archive and human scientific approval |
