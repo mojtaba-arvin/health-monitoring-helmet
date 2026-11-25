@@ -5,8 +5,8 @@ Canonical source: docs/spec/ENGINEERING.md
 
 ## Verified baseline
 
-- Repository remains private. M0 is complete; M1-ENTRY (#52) and M1-APPROVAL (#53) are complete.
-- Dataset rights decision (#54 / PR #104) is approved and closed. Its scope remains limited to ADR 0005; no raw dataset mirroring or rights expansion is approved.
+- Repository remains private. M0 is complete; Owner live readback confirmed for the M0 bootstrap. Issues #48, #51, and #4 are closed. M1-ENTRY (#52) and M1-APPROVAL (#53) are complete.
+- Dataset rights decision (#54 / PR #104) is approved, merged, and closed. Its scope remains limited to ADR 0005; no raw dataset mirroring or rights expansion is approved.
 - Sensor candidate proposal (#55 / PR #105) is merged. MAX86141 and ICM-42686-P are design-stage preferred candidates only; no physical board, placement, sampling, calibration, procurement, or hardware verification is approved.
 - Alert-threshold research (#58 / PR #106) is merged. Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled; no runtime alert activation is authorized by that research disposition.
 - M1 algorithm boundary decision (#56 / PR #118) is approved and closed. The accepted scope is: HR only as a quality-gated, non-diagnostic trend with participant-wise benchmark splits; SpO2 remains raw optical acquisition/quality only with no numeric output or alert; helmet IMU emits generic motion/impact candidates only, with no confirmed-fall classification. ECG is the HR reference; arterial co-oximetry is required before any SpO2 validation. This decision approves scope, not physiological accuracy or medical claims.
@@ -48,7 +48,7 @@ Canonical source: docs/spec/ENGINEERING.md
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-APPROVED-AND-CLOSED; M1-SENSOR-CANDIDATES-MERGED; M1-ALERT-THRESHOLD-RESEARCH-MERGED; M1-ALGORITHM-SCOPE-APPROVED-AND-CLOSED; M1-CORE-MERGED; M1-HAL-MERGED; M1-ALERT-FSM-MERGED; M1-PROTOCOL-STATUS-PR-IN-PROGRESS; M1-SIM-PR-DRAFT; M1-PY-PR-DRAFT; M1-METRICS-PLANNED; M1-EVAL-BLOCKED
+STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-APPROVED-AND-MERGED; M1-SENSOR-CANDIDATES-MERGED; M1-ALERT-THRESHOLD-RESEARCH-MERGED; M1-ALGORITHM-SCOPE-APPROVED-AND-CLOSED; M1-CORE-MERGED; M1-HAL-MERGED; M1-ALERT-FSM-MERGED; M1-PROTOCOL-STATUS-PR-IN-PROGRESS; M1-SIM-PR-DRAFT; M1-PY-PR-DRAFT; M1-METRICS-PLANNED; M1-EVAL-BLOCKED
 
 ## Unverified / blocked
 
