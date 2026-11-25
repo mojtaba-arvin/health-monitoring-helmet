@@ -21,6 +21,14 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         status = (PLAN_PATH.parents[1] / "STATUS.md").read_text(encoding="utf-8")
         self.assertIn("Owner live readback confirmed", status)
 
+    def test_onboarding_protocol_is_read_only_and_checkout_optional(self):
+        protocol = (PLAN_PATH.parents[1] / "spec" / "ONBOARDING-TEST.md").read_text(encoding="utf-8")
+        self.assertIn("authenticated **read-only** access", protocol)
+        self.assertIn("local clone", protocol)
+        self.assertIn("local checkout is optional, never a prerequisite", protocol)
+        self.assertIn("UNVERIFIED — access prerequisite not met", protocol)
+        self.assertNotIn("test_independent_onboarding_report", tasks()["M0-ONBOARDING"]["acceptance"])
+
     def test_m0_onboarding_waits_for_seeded_plan_and_bootstrap(self):
         self.assertEqual(set(tasks()["M0-ONBOARDING"]["depends_on"]), {"M0-PLAN", "M0-BOOTSTRAP"})
 
