@@ -459,7 +459,8 @@
       "area": "hal",
       "tier": "T0",
       "paths": [
-        "docs/adr/0006-sensor-contracts.md"
+        "docs/adr/0006-sensor-contracts.md",
+        "tests/test_sensor_options.py"
       ],
       "depends_on": [
         "M1-ENTRY",
@@ -478,7 +479,7 @@
     {
       "id": "M1-ALGORITHM-DECISIONS",
       "title": "Research and approve physiological algorithm acceptance",
-      "description": "Dedicated research and human-gate task for HR, SpO2, and motion/fall algorithm choices, reference methods, units, signal-quality handling, and false-positive/false-negative trade-offs. Produce ADR 0014 with official sources and explicit UNVERIFIED items; do not implement physiological claims or algorithms until owner approval and independent technical review.",
+      "description": "Dedicated research and human-gate task for HR, SpO2, and motion/fall algorithm choices, reference methods, units, signal-quality handling, and false-positive/false-negative trade-offs. Produce ADR 0015 with official sources and explicit UNVERIFIED items; do not implement physiological claims or algorithms until owner approval and independent technical review.",
       "milestone": "M1",
       "area": "core",
       "tier": "T0",
@@ -535,7 +536,8 @@
       "area": "core",
       "tier": "T0",
       "paths": [
-        "docs/adr/0012-alert-thresholds-proposal.md"
+        "docs/adr/0012-alert-thresholds-proposal.md",
+        "tests/test_alert_thresholds.py"
       ],
       "depends_on": [
         "M1-ENTRY",
