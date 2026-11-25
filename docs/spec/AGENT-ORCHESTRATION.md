@@ -34,7 +34,7 @@ The sole authorized merge path is `tools/merge.sh`. It requires:
 - A valid delegated owner attestation only when the linked Issue is explicitly human-gated.
 - A squash merge and branch deletion after all checks pass.
 
-No peer-review runner, second GitHub identity, reviewer comment, or independent-review label is required. The legacy HELMET_REVIEW_COMMAND setting is retired and intentionally unused; do not configure it. The orchestrator sweep invokes the canonical merge gate directly after exact-head CI passes.
+No peer-review runner, second GitHub identity, reviewer comment, or independent-review label is required. The peer-review runner has been removed; do not recreate or configure a reviewer command. The orchestrator sweep invokes the canonical merge gate directly after exact-head CI passes.
 
 ## CI slots and evidence
 
