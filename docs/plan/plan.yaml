@@ -1170,6 +1170,7 @@
       "area": "eval",
       "tier": "T4",
       "paths": [
+        "docs/proposals/M5-EXPERIMENT.md",
         "eval/experiments/",
         "evidence/index.jsonl",
         "evidence/runs/"
@@ -1198,6 +1199,7 @@
       "area": "evidence",
       "tier": "T4",
       "paths": [
+        "docs/proposals/M5-PAPER.md",
         "docs/results/",
         "docs/paper/",
         "evidence/claims.yaml"
