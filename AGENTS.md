@@ -53,7 +53,7 @@ M1–M5 require their declared dependency gates, acceptance evidence, and every 
 
 - Do not build project-specific billing integration, Actions usage metering, monthly caps, billing-token workflows, or budget enforcement. GitHub-native Actions controls are sufficient; CI_MODE is admission policy only.
 - Do not reopen private backup/restore provisioning as an M0 gate. Sanitized derived evidence is designated for GitHub Releases; assets are not immutable backups. Implement publication in the later evidence workflow.
-- Independent safety review is required for future safety-sensitive changes, not as a pre-product M0 bootstrap gate. The author must never self-approve.
+- No independent peer-review workflow is used. Sensitive decisions require an explicit owner yes/no in ChatGPT; automated tests, exact-head CI, and non-fabricated evidence remain mandatory.
 - Acceptance reconciliation is documentation maintenance, not a separate gate.
 - Blind Onboarding is still required for M0 and must be run by a separate clean agent session with no history of the owner conversation. Never self-certify it.
 - Merge only through tools/merge.sh. The GitHub connector cannot execute local shell or this merge script; if blocked on local execution, provide the exact command rather than using the direct merge API.
