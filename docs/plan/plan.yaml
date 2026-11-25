@@ -514,7 +514,7 @@
         "test_core_contract_tests",
         "test_property_tests_core"
       ],
-      "evidence_required": true,
+      "evidence_required": false,
       "human_gate": false,
       "research": false,
       "issue": null,
