@@ -53,7 +53,7 @@ class MilestoneGateTests(unittest.TestCase):
         self.assertIn("ADR 0014", contents["AGENTS.md"])
         self.assertIn("ci-slot-1", contents["docs/spec/CI-BUDGET-CONTROLS.md"]) 
         self.assertIn("project-specific billing integration", contents["docs/spec/CI-BUDGET-CONTROLS.md"].lower())
-        self.assertIn("HELMET_REVIEW_COMMAND", contents["docs/spec/AGENT-ORCHESTRATION.md"])
+        self.assertIn("No peer-review runner", contents["docs/spec/AGENT-ORCHESTRATION.md"])
         self.assertIn("M0 is complete", contents["docs/STATUS.md"])
         self.assertIn("Issues #48, #51, and #4 are closed", contents["docs/STATUS.md"])
         self.assertIn("STATE: M0-COMPLETE", contents["docs/STATUS.md"])
