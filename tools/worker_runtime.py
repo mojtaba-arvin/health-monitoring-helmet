@@ -413,7 +413,7 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             pr_number = int(result["pr_number"])
             head_sha = str(result["head_sha"])
             live_pr = gh_json(["pr", "view", str(pr_number), "--repo", repo,
-                               "--json", "isDraft,headRefName,headRefOid,closingIssuesReferences,labels"])
+                               "--json", "isDraft,headRefName,headRefOid,closingIssuesReferences,labels,body"])
             linked = any(ref.get("number") == int(result["issue"])
                          for ref in live_pr.get("closingIssuesReferences", []))
             task = next(item for item, _ in selected if item["id"] == result["task"])
@@ -423,12 +423,15 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             reported_files = set(result.get("files_changed", []))
             owned = all(path_is_owned(file, task["paths"]) for file in actual_files)
             preparation_safe = preparation_paths_allowed(task, actual_files)
+            approval_scope_present = (not task.get("human_gate")
+                                      or bool(re.search(r"(?m)^Approval scope: .+\\S.*$", live_pr.get("body") or "")))
             if (not live_pr.get("isDraft") or live_pr.get("headRefName") != result.get("branch")
                     or live_pr.get("headRefOid") != head_sha or not linked
-                    or not actual_files or set(actual_files) != reported_files or not owned or not preparation_safe):
+                    or not actual_files or set(actual_files) != reported_files or not owned or not preparation_safe
+                    or not approval_scope_present):
                 result["success"] = False
                 result["error"] = ("PR must be a draft, match the worker branch and exact reported SHA, close its task Issue, and change only owned paths; "
-                                   "human-gated preparation may touch only docs/adr, docs/proposals, evidence/datasets, or evidence/protocols")
+                                   "human-gated PRs must declare an Approval scope and cannot include generated evidence outputs")
                 continue
             # T0 is supervisor-owned. Worker-authored t0_passed/t0_command/t0_exit_code
             # fields are intentionally ignored; only this fresh checkout can mint evidence.
