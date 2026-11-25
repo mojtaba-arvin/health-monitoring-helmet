@@ -61,6 +61,13 @@ class MilestoneGateTests(unittest.TestCase):
         self.assertNotIn("PLAN-SEED-ISSUES-CREATED; DEPENDENCY-RECONCILIATION-PENDING", contents["docs/STATUS.md"])
         self.assertNotIn("STATE: IMPLEMENTATION-IN-PR", contents["docs/STATUS.md"])
 
+    def test_m1_approval_task_owns_its_plan_and_status_reconciliation(self):
+        plan = json.loads((ROOT / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
+        task = next(item for item in plan["tasks"] if item["id"] == "M1-APPROVAL")
+        self.assertIn("docs/plan/plan.yaml", task["paths"])
+        self.assertIn("tests/test_gates.py", task["paths"])
+        self.assertIn("docs/STATUS.md", task["paths"])
+
     def test_task_issue_markers_are_unique(self):
         issues = [
             {"number": 1, "body": "<!-- helmet-plan:task:M0-PLAN -->", "state": "closed"},

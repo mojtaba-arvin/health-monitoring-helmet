@@ -392,7 +392,9 @@
         "tests/test_human_approval.py",
         "docs/spec/HUMAN-GATES.md",
         "docs/spec/AGENT-ORCHESTRATION.md",
-        "docs/STATUS.md"
+        "docs/STATUS.md",
+        "docs/plan/plan.yaml",
+        "tests/test_gates.py"
       ],
       "depends_on": [
         "M1-ENTRY"
