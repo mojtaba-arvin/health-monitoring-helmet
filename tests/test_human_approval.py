@@ -1,5 +1,5 @@
 import unittest
-from tools.human_approval import MARKER, approval_matches, parse_attestation
+from tools.human_approval import MARKER, approval_matches, parse_attestation, attestation_matches
 class HumanApprovalTests(unittest.TestCase):
     def setUp(self):
         self.owner="mojtaba-arvin"; self.head="a"*40
@@ -8,7 +8,7 @@ class HumanApprovalTests(unittest.TestCase):
           "source: ChatGPT conversation","recorded_by: ChatGPT agent","approved_at: 2026-11-25T12:00:00+00:00"])
         self.comment={"user":{"login":self.owner},"body":self.body}
     def test_human_approval_requires_owner_and_exact_head(self):
-        self.assertTrue(approval_matches(self.comment,owner=self.owner,task_id="M1-SENSOR",issue=55,pr_number=123,head_sha=self.head))
+        self.assertTrue(approval_matches(self.comment,owner=self.owner,task_id="M1-SENSOR",issue=55,pr_number=123,head_sha=self.head,scope='Approve the sensor contract proposal as written'))
     def test_rejects_non_owner_comment(self):
         c={**self.comment,"user":{"login":"untrusted-user"}}
         self.assertFalse(approval_matches(c,owner=self.owner,task_id="M1-SENSOR",issue=55,pr_number=123,head_sha=self.head))
@@ -60,6 +60,16 @@ class HumanApprovalTests(unittest.TestCase):
         self.assertIn('command(["bash", str(merge_script), str(number)])', source)
         self.assertIn("lacks a valid owner approval for exact PR head", source)
         self.assertNotIn('if any(name in label_names(current) for name in ("human-gate", "blocked-human")):', source)
+
+    def test_later_rejection_revokes_earlier_approval_for_same_scope(self):
+        rejection = {**self.comment, "body": self.body.replace("decision: approve", "decision: reject"),
+                     "created_at": "2026-11-25T12:05:00Z"}
+        approval = {**self.comment, "created_at": "2026-11-25T12:00:00Z"}
+        decisions = [approval, rejection]
+        valid = [c for c in decisions if attestation_matches(
+            c, owner=self.owner, task_id="M1-SENSOR", issue=55, pr_number=123,
+            head_sha=self.head, scope="Approve the sensor contract proposal as written", decision=c["body"].split("decision: ")[1].splitlines()[0])]
+        self.assertEqual(max(valid, key=lambda c: c["created_at"])["body"].split("decision: ")[1].splitlines()[0], "reject")
 
     def test_rejects_timezone_free_timestamp(self):
         c={**self.comment,"body":self.body.replace("2026-11-25T12:00:00+00:00","2026-11-25T12:00:00")}
