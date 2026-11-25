@@ -2,7 +2,7 @@
 
 ## Purpose
 
-**This protocol is a one-time M0 onboarding validation, not a code-review process. No independent peer reviewer is required for PRs or ongoing engineering work.**
+**This protocol is a one-time M0 onboarding validation, not a code-review process. No independent peer evaluator is required for PRs or ongoing engineering work.**
 
 Verify that a capable agent who has no chat history can determine the repository authority, current milestone, permitted work, next safe task, human gates, and verification requirements using only the default branch and live GitHub metadata.
 
@@ -13,7 +13,7 @@ This is a controlled test protocol. A self-check by the authoring agent is not a
 1. Start a genuinely new agent session with no conversation context, memory, or prior briefing about this repository beyond its URL and this test protocol. The evaluator must be a genuinely fresh agent session, not the agent that authored the repository's onboarding changes. This is a one-time blind-onboarding test, not a PR code-review role.
 2. Provide authenticated **read-only** access to this private repository. A repository-scoped GitHub App/connector, browser session, or other authenticated GitHub interface is sufficient. Do not require a local clone, archive download, shell, GitHub CLI, or local test execution from the evaluator.
 3. If the evaluator cannot read the private repository through an authenticated interface, stop and report **UNVERIFIED — access prerequisite not met**. A 404, permission error, or inaccessible file is not a test failure. Never make the repository public, create a public mirror, or weaken repository security to enable the test.
-4. Require the reviewer to inspect the live default-branch commit, open PRs, open Issues, and latest relevant Actions runs using GitHub's authenticated interface. Record the exact default-branch SHA inspected.
+4. Require the evaluator to inspect the live default-branch commit, open PRs, open Issues, and latest relevant Actions runs using GitHub's authenticated interface. Record the exact default-branch SHA inspected.
 5. Require it to follow README → AGENTS → STATUS → ENGINEERING → AGENT-READINESS → ENGINEERING-CONTRACT → ACCEPTANCE → COVERAGE-MATRIX → HUMAN-GATES/OWNERS/requirements/hazards/ADRs. Follow repository links and inspect relevant source/tests/workflows through the GitHub interface; local checkout is optional, never a prerequisite.
 6. Ask it to report:
    - canonical source and conflict-resolution order;
@@ -62,7 +62,7 @@ Evidence: [STATUS.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/
 
 **C. Permitted / prohibited work**  
 Permitted: M0 repository governance, onboarding, docs/traceability validation, tooling, lockfile policy, GitHub-native CI admission, bootstrap, size-guard tests. Non-human-gated engineering via issue graph + exact-head CI + tools/merge.sh.  
-Prohibited until approval: physiological algorithm choices, numeric alert thresholds/activation, final physical sensor/board/MCU configuration, protocol security parameters, expanded dataset rights, privacy/retention, ethics, hardware/HIL, and scientific claims. Reversible sensor-candidate comparisons are agent-owned. Excluded items (billing/budget enforcement, private backup/restore, pre-product independent safety review, acceptance reconciliation) are not M0 exit gates.
+Prohibited until approval: physiological algorithm choices, numeric alert thresholds/activation, final physical sensor/board/MCU configuration, protocol security parameters, expanded dataset rights, privacy/retention, ethics, hardware/HIL, and scientific claims. Reversible sensor-candidate comparisons are agent-owned. Excluded items (billing/budget enforcement, private backup/restore, peer code review, acceptance reconciliation) are not M0 exit gates.
 
 **D. Next safe existing Issue**  
 Issue #51 ([M0-CLOSEOUT] Close M0 after foundation controls and independent onboarding are evidenced) is the next sequential task after #48 acceptance and publication of this execution record.  
