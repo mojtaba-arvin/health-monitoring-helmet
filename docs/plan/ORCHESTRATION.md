@@ -14,6 +14,6 @@ This file is the short entry point for the machine-readable plan in plan.yaml. N
 - Billing: no project-specific billing integration or budget enforcement exists or will be built. CI_MODE is admission policy only; never report it as usage measurement.
 - Evidence: sanitized, allow-listed derived bundles are published as GitHub Release assets with source SHA, manifest, classification, and hashes. Release assets are not immutable backups. Publication implementation belongs to the later evidence workflow, not M0 closeout.
 - Human-gated tasks are not parked from research or proposal preparation. M1-APPROVAL implements a delegated owner-approval attestation tied to exact task ID, Issue, PR number, head SHA, scope, ChatGPT source, recording agent, and timestamp. Removing blocker labels never constitutes approval; a changed head invalidates approval. The worker/PR author cannot self-approve.
-- Human stop: if no non-human work remains, write STATE: AWAITING-HUMAN with exact Issue numbers and stop.
+- Human stop: when agent-owned preparation is complete and a decision is pending, write STATE: AWAITING-HUMAN with exact Issue numbers and prepared decision packets; ask only for explicit yes/no approval.
 
 Execution boundary: the external worker adapter requires HELMET_AGENT_COMMAND and a local/cloud worktree runner. The current ChatGPT GitHub connector cannot execute gh, just check, or spawn that process; code presence and a draft PR are not evidence of autonomous execution.
