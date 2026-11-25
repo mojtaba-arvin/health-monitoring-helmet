@@ -99,7 +99,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "A",
       "close_after_seed": true
     },
@@ -129,7 +129,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "B",
       "completed_by_pr": 31
     },
@@ -175,7 +175,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "D",
       "completed_by_pr": 31
     },
@@ -220,7 +220,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "E",
       "description": "Implement a versioned experiment manifest with non-empty output hashes, path allow-lists, and file/hash verification; append failed runs to evidence/index.jsonl; validate claims against indexed manifest hashes and code SHAs in main; generate docs/results only from manifests; label implementation-verification separately from physiological-validation; enforce signed protocol tags and OpenTimestamps before T4. Raw human data must never enter Git, Releases, or CI.",
       "completed_by_pr": 31
@@ -240,9 +240,10 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "G",
-      "description": "Repository bootstrap settings (labels, milestones, squash-only/manual merge, auto-merge off, delete-branch-on-merge) were live-read and confirmed by the owner. Preserve the readback evidence in Issue #4; do not repeat account mutations unless drift is detected."
+      "description": "Repository bootstrap settings (labels, milestones, squash-only/manual merge, auto-merge off, delete-branch-on-merge) were live-read and confirmed by the owner. Preserve the readback evidence in Issue #4; do not repeat account mutations unless drift is detected.",
+      "completed_by_pr": 13
     },
     {
       "id": "M0-ONBOARDING",
@@ -265,9 +266,10 @@
       "human_gate": true,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "H",
-      "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit owner approval in ChatGPT."
+      "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit owner approval in ChatGPT.",
+      "completed_by_pr": 99
     },
     {
       "id": "M0-RECIPES",
@@ -299,7 +301,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "L",
       "completed_by_pr": 31
     },
@@ -320,7 +322,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "I"
     },
     {
@@ -342,7 +344,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "I",
       "description": "Close M0 after the repository foundation is reproducible, bootstrap settings are verified, and the one-time independent Blind Onboarding test has passed. CI budget enforcement, private backup/restore, peer code review, and acceptance reconciliation are not M0 exit gates."
     },
@@ -363,7 +365,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "I"
     },
     {
@@ -407,7 +409,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "C",
       "description": "Implement a fail-closed approval protocol: agents perform research, evidence gathering, option analysis, decision-packet preparation, implementation preparation, and verification. Human gates require only an explicit owner yes/no after the complete packet is presented in ChatGPT. An affirmative response is recorded as an auditable delegated attestation bound to task ID, Issue, exact PR head SHA, decision scope, source channel, recording agent, and timestamp. Never claim the GitHub comment was typed by the owner or infer approval from silence. Reseeding preserves comments; changed heads invalidate approval."
     },
@@ -443,8 +445,9 @@
       "human_gate": true,
       "research": true,
       "issue": null,
-      "status": "planned",
-      "parallel_group": "A"
+      "status": "verified",
+      "parallel_group": "A",
+      "completed_by_pr": 104
     },
     {
       "id": "M1-SENSOR",
@@ -467,8 +470,9 @@
       "human_gate": false,
       "research": true,
       "issue": null,
-      "status": "planned",
-      "parallel_group": "B"
+      "status": "verified",
+      "parallel_group": "B",
+      "completed_by_pr": 105
     },
     {
       "id": "M1-ALGORITHM-DECISIONS",
@@ -493,8 +497,9 @@
       "human_gate": true,
       "research": true,
       "issue": null,
-      "status": "planned",
-      "parallel_group": "O"
+      "status": "verified",
+      "parallel_group": "O",
+      "completed_by_pr": 118
     },
     {
       "id": "M1-CORE",
@@ -518,8 +523,9 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
-      "parallel_group": "C"
+      "status": "verified",
+      "parallel_group": "C",
+      "completed_by_pr": 121
     },
     {
       "id": "M1-ALERT-THRESHOLDS",
@@ -546,7 +552,8 @@
       "research": true,
       "parallel_group": "J",
       "issue": null,
-      "status": "planned"
+      "status": "verified",
+      "completed_by_pr": 106
     },
     {
       "id": "M1-ALERT-FSM",
@@ -572,7 +579,8 @@
       "research": false,
       "parallel_group": "K",
       "issue": null,
-      "status": "planned"
+      "status": "verified",
+      "completed_by_pr": 125
     },
     {
       "id": "M1-HAL",
@@ -596,8 +604,9 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
-      "parallel_group": "D"
+      "status": "verified",
+      "parallel_group": "D",
+      "completed_by_pr": 124
     },
     {
       "id": "M1-SIM",
@@ -620,7 +629,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "ready",
       "parallel_group": "E"
     },
     {
@@ -646,7 +655,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "ready",
       "parallel_group": "F"
     },
     {
@@ -675,7 +684,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "in_progress",
       "parallel_group": "G"
     },
     {
