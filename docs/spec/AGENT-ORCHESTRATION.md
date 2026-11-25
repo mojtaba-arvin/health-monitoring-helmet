@@ -8,7 +8,7 @@ This file defines the execution protocol. The canonical technical and safety req
 - Authorization does not waive milestone entry/exit gates or any human gate.
 - The orchestrator may prepare every human-gated task once ordinary milestone and dependency prerequisites are met. Preparation is not approval or permission to perform gated external actions.
 - Every human-gated worker receives HELMET_PREPARE_ONLY=1 and HELMET_PROPOSAL_ONLY=1. It must produce only a non-normative decision packet and must not operationalize the decision.
-- Human-gated PRs remain marked by their Issue labels and may be merged only when tools/merge.sh verifies an owner-authenticated delegated approval attestation for the exact task, Issue, PR, and head SHA.
+- Human-gated PRs remain marked by their Issue labels and may be merged only when tools/merge.sh verifies an owner-authenticated delegated approval attestation for the exact task, Issue, PR, head SHA, and PR-declared Approval scope.
 
 ## Roles
 
