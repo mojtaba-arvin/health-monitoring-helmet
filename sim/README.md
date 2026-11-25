@@ -1,4 +1,8 @@
-# Deterministic simulator
+# Simulator package
+
+## Implementation status
+
+The deterministic software-only raw-count fixture generator is implemented for implementation verification. Hardware and physiological simulator models are not implemented.
 
 This package generates software-only, opaque raw-count fixtures for the optical and inertial channels and supports explicit channel/sequence fault injection.
 
