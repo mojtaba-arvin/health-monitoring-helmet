@@ -56,7 +56,7 @@ STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DECISION-PROPOSA
 
 ## Unverified / blocked
 
-- PR #104: `ci-pr` and `ci-docs` PASS on exact head `31a6316f7b5d9bf10a854d7a1d5344220f03846f`; Authorized Merge Gate correctly fails closed because no exact-scope owner approval exists.
+- PR #104: `ci-docs` has passed; its exact-head `ci-pr` result must be read live from GitHub Actions because each status update changes the PR head. Earlier heads passed, but stale green checks are not reusable. Authorized Merge Gate remains fail-closed until exact-scope owner approval is recorded.
 - PR #105 (sensor): `ci-pr` and `ci-docs` PASS on exact head `16e4d1fe3b3fcd98a4cbaa74f9b9137e45c6c7de` (193 tests).
 - PR #106 (alert): `ci-pr` and `ci-docs` PASS on exact head `918dcebcd2f47b281a63481d69255cb97b7be862` (195 tests).
 - PRs #105 and #106 remain unmerged: their Authorized Merge Gates correctly fail closed because no exact-scope owner approval has been recorded; safety-path independent review also remains mandatory.
