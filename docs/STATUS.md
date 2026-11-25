@@ -7,8 +7,9 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 ## Verified repository baseline
 
 - Repository remains private.
+- Owner live readback confirmed the private repository and the M0 bootstrap settings recorded in Issue #4; current settings must still be read from GitHub, not inferred from this historical note.
 - Main HEAD at this status refresh: `f4b3423a7c3695a846e1de65b175b0c0f91e8322` (2026-11-25).
-- M0 is COMPLETE: PR #99 merged; independent Blind Onboarding evidence is recorded; Issues #48, #51, and #4 are closed.
+- M0 is complete (COMPLETE): PR #99 merged; independent Blind Onboarding evidence is recorded; Issues #48, #51, and #4 are closed.
 - The plan contains 6 milestone epics and 46 tasks.
 - M1-ENTRY (#52) and M1-APPROVAL (#53) are closed. PR #102 merged the exact-head approval implementation; PR #103 reconciled the path ledger and status.
 - M1-DATASETS (#54) is approved and merged: PR #104 merged at `f4b3423a7c3695a846e1de65b175b0c0f91e8322`. The approved proposal head was `3b77929a97bf8796a49c9501d1a2814cdd03988a`; the owner-authorized exact-scope attestation is Issue #54 comment #7158004546.
