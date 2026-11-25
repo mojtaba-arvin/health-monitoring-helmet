@@ -22,6 +22,16 @@ def task_pr_labels(issue: dict[str, Any]) -> list[str]:
             if name in labels]
 
 
+def gate_worker_environment(task: dict[str, Any]) -> dict[str, str]:
+    """Force every human-gated worker into proposal/preparation-only mode."""
+    gated = bool(task.get("human_gate"))
+    return {
+        "HELMET_HUMAN_GATE": "1" if gated else "0",
+        "HELMET_PREPARE_ONLY": "1" if gated else "0",
+        "HELMET_PROPOSAL_ONLY": "1" if gated else "0",
+    }
+
+
 def worker_command() -> list[str]:
     configured = os.environ.get("HELMET_AGENT_COMMAND", "").strip()
     if not configured:
@@ -286,10 +296,8 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
     env.update({"HELMET_TASK_ID": task["id"], "HELMET_ISSUE": str(issue),
                 "HELMET_IMPLEMENTER_ID": implementer_id,
                 "HELMET_BRANCH": branch, "HELMET_WORKTREE": str(worktree),
-                "HELMET_REPORT_FILE": str(report_path), "HELMET_REPOSITORY": repo,
-                "HELMET_HUMAN_GATE": "1" if task.get("human_gate") else "0",
-                "HELMET_PREPARE_ONLY": "1" if task.get("human_gate") else "0",
-                "HELMET_PROPOSAL_ONLY": "1" if task.get("human_gate") else "0"})
+                "HELMET_REPORT_FILE": str(report_path), "HELMET_REPOSITORY": repo})
+    env.update(gate_worker_environment(task))
     worker_result: dict[str, Any] = {"task": task["id"], "success": False,
                                       "error": "worker did not produce a result"}
     try:
@@ -336,7 +344,7 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
     ready, _ = ready_tasks(plan, issues, prs)
     report = slot_report(repo, prs)
     if not ready:
-        print("No ready tasks. Human-gated tasks remain parked; see just status.", file=sys.stderr)
+        print("No agent-preparation tasks are ready; check milestone/dependency gates and current worker status.", file=sys.stderr)
         return []
     results = []
     worker_tasks = []
