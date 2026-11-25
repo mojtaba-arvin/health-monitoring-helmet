@@ -52,7 +52,7 @@ recorded_by: ChatGPT agent
 approved_at: <timezone-aware ISO-8601 timestamp>
 ```
 
-The merge gate accepts an attestation only when the GitHub comment author is the repository owner, all task/Issue/PR/head fields match the live records, decision is exactly `approve`, scope is non-empty, source and recording identity match the format above, and the timestamp is valid. The PR head is the approval's immutable scope boundary. A changed head, different task, different PR, or different scope requires a new yes/no decision and new attestation. The agent must never fabricate the owner's answer or write an approval after anything other than an explicit affirmative response.
+The merge gate accepts an attestation only when the GitHub comment author is the repository owner, all task/Issue/PR/head fields match the live records, and the attestation scope exactly matches the PR body's `Approval scope:` line. Decision must be `approve`, source and recording identity must match the format above, and the timestamp must be valid. The latest owner decision for the same task/Issue/PR/head/scope wins; a later rejection revokes an earlier approval without deleting audit history. The PR head and declared Approval scope are the approval's immutable boundary. Every gated PR must include a single `Approval scope: ...` line in its body. A changed head, different task, different PR, or different scope requires a new yes/no decision and new attestation. The agent must never fabricate the owner's answer or write an approval after anything other than an explicit affirmative response.
 
 ## Approval record format
 
