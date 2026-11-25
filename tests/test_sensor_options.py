@@ -8,7 +8,7 @@ ADR = ROOT / "docs" / "adr" / "0006-sensor-contracts.md"
 
 
 class SensorOptionTests(unittest.TestCase):
-    def test_sensor_options_and_datasheet_references_are_traceable(self):
+    def test_sensor_options_and_datasheets_reviewed(self):
         text = ADR.read_text(encoding="utf-8")
         lower = text.lower()
         self.assertIn("proposed — agent-owned design-stage decision", lower)
