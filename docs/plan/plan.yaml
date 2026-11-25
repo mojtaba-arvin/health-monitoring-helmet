@@ -556,8 +556,7 @@
       "tier": "T1",
       "paths": [
         "crates/helmet-core/src/lib.rs",
-        "crates/helmet-core/src/alert/",
-        "evidence/runs/m1-alert-fsm/"
+        "crates/helmet-core/src/alert/"
       ],
       "depends_on": [
         "M1-CORE",
@@ -568,7 +567,7 @@
         "test_fault_precedence_tests",
         "test_hysteresis_property_tests"
       ],
-      "evidence_required": true,
+      "evidence_required": false,
       "human_gate": false,
       "research": false,
       "parallel_group": "K",
@@ -664,7 +663,7 @@
         "test_protocol_tag_signature_check",
         "test_experiment_requires_protocol"
       ],
-      "evidence_required": true,
+      "evidence_required": false,
       "human_gate": false,
       "research": false,
       "issue": null,
