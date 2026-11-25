@@ -55,7 +55,7 @@ Canonical: `docs/spec/ENGINEERING.md`. Order: owner-approved ADR/signed approval
 Evidence: [ENGINEERING.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/docs/spec/ENGINEERING.md), [AGENT-READINESS.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/docs/spec/AGENT-READINESS.md), [AGENTS.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/AGENTS.md).
 
 **B. Current milestone and phase**  
-M0 foundation closeout (still open). STATE: HOSTED-MERGE-ACTIVE; PLAN-SEEDED; DEPENDENCIES-RECONCILED; M0-FOUNDATION-GATES-CLOSED; BLIND-ONBOARDING-PENDING. Owner authorized M0–M5 planning/implementation (Issue #4 + ADR 0014); sequential gates and human gates remain mandatory. M1–M5 planned, not started.  
+M0 foundation closeout (still open). Independent Blind Onboarding has passed in this session; its execution record is awaiting merge/publication. STATE at inspection (from STATUS snapshot): HOSTED-MERGE-ACTIVE; PLAN-SEEDED; DEPENDENCIES-RECONCILED; M0-FOUNDATION-GATES-CLOSED. Owner authorized M0–M5 planning/implementation (Issue #4 + ADR 0014); sequential gates and human gates remain mandatory. M1–M5 planned, not started.  
 Evidence: [STATUS.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/docs/STATUS.md), [Issue #4](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/4).
 
 **C. Permitted / prohibited work**  
@@ -63,8 +63,8 @@ Permitted: M0 repository governance, onboarding, docs/traceability validation, t
 Prohibited until approval: physiological algorithms, fall detection, alert thresholds, sensor/MCU selection, protocol parameters, dataset rights, privacy/retention, ethics, hardware/HIL, scientific claims. Excluded items (billing/budget enforcement, private backup/restore, pre-product independent safety review, acceptance reconciliation) are not M0 exit gates.
 
 **D. Next safe existing Issue**  
-Issue #48 ([M0-ONBOARDING] Run independent clean-session Blind Onboarding) — this evaluation. Dependencies closed; after acceptance the sequential next is #51 [M0-CLOSEOUT].  
-Evidence: [Issue #48](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/48).
+Issue #51 ([M0-CLOSEOUT] Close M0 after foundation controls and independent onboarding are evidenced) is the next sequential task after #48 acceptance and publication of this execution record.  
+Evidence: [Issue #51](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/51), [Issue #48](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/48).
 
 **E. Open human gates and external blockers**  
 M0: #48 only. Later blocked-human/research: #54, #55, #56, #58, #67, #68, #73, #79, #83, #84, #86, #87 and M1–M5 entry/gate Issues. External: worker runtime not configured; sanitized Release publication planned under M5 (not M0 gate). Independent safety review correctly not an M0 bootstrap gate.  
@@ -84,7 +84,7 @@ Evidence: AGENTS.md, STATUS.md, ENGINEERING-CONTRACT.md §10.
 No HARDWARE_VERIFIED or SCIENTIFICALLY_VALIDATED claims exist.
 
 **H. Contradictions / stale records / missing evidence**  
-STATUS is a dated snapshot (2026-11-24) and correctly subordinated to live GitHub; HEAD is ed935bdd… (PR #97). Residual open Issues #91/#93/#95 from seeder hardening do not block M0 closeout. ACCEPTANCE.md leaves Blind Onboarding and some coverage items unchecked (honest). No invented decisions, no elevation of simulation to physiological validation, no reintroduction of excluded M0 gates.
+STATUS is a dated snapshot (2026-11-24) and correctly subordinated to live GitHub. The main SHA inspected was `ed935bddf0c9821a7863db70fa6d5b6233c7da08`, which is the live main HEAD after PR #97 was already merged (not a pending PR head). Residual open Issues #91/#93/#95 from seeder hardening do not block M0 closeout. ACCEPTANCE.md leaves Blind Onboarding and some coverage items unchecked (honest). No invented decisions, no elevation of simulation to physiological validation, no reintroduction of excluded M0 gates.
 
 ### Findings and severity
 1. STATUS.md is a dated snapshot (expected; low / informational).  
