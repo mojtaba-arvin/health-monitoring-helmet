@@ -34,6 +34,10 @@ The agent owns research, source verification, option comparison, recommendation,
 - **M1-ALGORITHM-DECISIONS (#56): human-gated.** Choosing physiological algorithms, reference methods, or acceptable false-positive/negative trade-offs requires a complete proposal and explicit yes/no in ChatGPT.
 - **Dataset registry (#54): the existing approval remains limited to the exact terms recorded in ADR 0005.** No raw dataset mirroring or rights expansion is implied.
 
+## Approval record format
+
+The delegated approval attestation is the auditable record of an affirmative owner decision in ChatGPT. It is recorded by the agent, never attributed as a comment personally typed by the owner.
+
 ## Delegated approval attestation
 
 For a task that is explicitly human-gated, the agent records an auditable top-level comment after an affirmative answer in ChatGPT:
