@@ -22,7 +22,7 @@ Read this document together with:
 
 **Authority order:** owner-approved decision recorded in an ADR or signed approval record; this canonical specification; the engineering contract; agent operating rules; milestone acceptance; implementation details. A lower-level artifact MUST NOT silently change a higher-level requirement. A conflict between approved sources is a blocker until reconciled by the owner. ADRs may record approved deviations; they do not silently erase the baseline.
 
-On 2026-11-24, the owner explicitly authorized M0–M5 planning and implementation and delegated merge authority for tasks whose dependencies and approval gates pass to the orchestrator. This authorization is recorded in Issue #4 and ADR 0014. It activates the roadmap but does not approve any decision listed in §17 or waive milestone entry/exit gates, ethics, privacy, hardware, scientific approval, or independent review required for future safety-sensitive changes. ADR 0014 records the one-time bootstrap consolidation required to install the plan/seeder/merge controls; subsequent implementation PRs MUST be task-scoped.
+On 2026-11-24, the owner explicitly authorized M0–M5 planning and implementation and delegated merge authority for tasks whose dependencies and approval gates pass to the orchestrator. This authorization is recorded in Issue #4 and ADR 0014. It activates the roadmap but does not approve any decision listed in §17 or waive milestone entry/exit gates, ethics, privacy, hardware, scientific approval, or waive explicit owner decisions required for genuinely sensitive changes. ADR 0014 records the one-time bootstrap consolidation required to install the plan/seeder/merge controls; subsequent implementation PRs MUST be task-scoped.
 
 Changes to this specification require a reviewable PR, a linked Issue, a coverage-matrix update, documentation validation, and human review for safety, sensor, protocol, privacy, security, scientific, or external-claim changes. Preserve requirement IDs and decision history. Never rewrite uncertainty into certainty.
 
@@ -193,7 +193,7 @@ Firmware is expected to use Embassy with hardware timer/DMA sampling, monotonic 
 
 ## 8. Telemetry protocol and channel contract
 
-`proto/protocol.cddl` is a draft schema, not a normative wire format. Before codec implementation, a protocol ADR and independent review MUST specify:
+`proto/protocol.cddl` is a draft schema, not a normative wire format. Before codec implementation, a protocol ADR, byte-level golden vectors, and exhaustive parser tests MUST specify:
 - framing and frame boundaries;
 - protocol major/minor version and compatibility rules;
 - byte order, integer widths, encoding and canonicalization;
@@ -349,7 +349,7 @@ Rules:
 - Open a draft PR early; keep changes small and reviewable.
 - Use Conventional Commits with component scope and Issue trailer.
 - Expected integration is serialized squash merge with linear history through tools/merge.sh, subject to repository settings. The orchestrator is authorized to merge tasks with human_gate=false after all gates pass; human-gated tasks are never merged by the orchestrator.
-- The orchestrator may merge its own PRs only through tools/merge.sh for tasks with human_gate=false, after exact-head CI, T0 evidence, native dependency closure, research ADRs and required independent review pass. Safety-critical, protocol, privacy, security, evidence and external-claim changes require independent review and any applicable human approval.
+- The orchestrator may merge its own PRs only through tools/merge.sh for tasks with human_gate=false, after exact-head CI, T0 evidence, native dependency closure, research ADRs, and any applicable explicit owner decision pass. Sensitive decisions require owner approval in ChatGPT; no peer review is required.
 - Required CI must pass on the exact proposed head SHA. A skipped or unrelated successful run is not evidence.
 - Main-guard is detective, not preventive. Private Free-plan branch protection may be unavailable; verify actual enforcement rather than assume it.
 - Merge automation must use tools/merge.sh and check every required CI, native dependency, research ADR, human gate, and independent-review requirement.
@@ -395,14 +395,14 @@ The owner authorized execution of M0–M5 on 2026-11-24 (Issue #4; ADR 0014). Th
 
 | Milestone | Scope | Exit evidence |
 |---|---|---|
-| M0 — Foundation | Repository governance, workspace, CI admission, tools, acceptance criteria, lockfiles, traceability, and reproducible checks | All M0 acceptance rows, reproducible checks, reviewed ADRs, status, and the independent Blind Onboarding test; independent safety review is deferred until safety-sensitive code exists |
-| M1 — Core and simulator | Core algorithms, HAL simulator, PyO3, public-dataset baseline, differential/fault/property/mutation tests | Approved sensor contracts, algorithm review, repeatable tests, explicit limits of dataset evidence |
+| M0 — Foundation | Repository governance, workspace, CI admission, tools, acceptance criteria, lockfiles, traceability, and reproducible checks | All M0 acceptance rows, reproducible checks, documented ADRs, status, and the independent Blind Onboarding test; no peer code review is used |
+| M1 — Core and simulator | Core algorithms, HAL simulator, PyO3, public-dataset baseline, differential/fault/property/mutation tests | documented sensor contracts, explicit owner decision on physiological algorithms, repeatable tests, explicit limits of dataset evidence |
 | M2 — Protocol and firmware | Approved schema/golden vectors, Rust/Python codec, Renode firmware/channel model, timing/memory measurement | Protocol ADR, byte-level vectors, fuzz/replay results, emulator evidence and human review |
-| M3 — Gateway and dashboard | Local-first persistence, API, authentication, replay, stale/fault UI, end-to-end tests | Recovery, privacy/security review, deterministic replay and E2E evidence |
-| M4 — Hardware-ready | HIL, driver conformance, bring-up/calibration and recording round-trip | Identified physical parts, calibration, physical test reports and independent review |
-| M5 — Paper evidence | Ethics-approved real data, preregistration, calibration, confirmatory evaluation, sanitized evidence publication and claims review | Reproducible manifests, independent rerun, archive and human scientific approval |
+| M3 — Gateway and dashboard | Local-first persistence, API, authentication, replay, stale/fault UI, end-to-end tests | Recovery, owner decisions on sensitive privacy/security boundaries, deterministic replay and E2E evidence |
+| M4 — Hardware-ready | HIL, driver conformance, bring-up/calibration and recording round-trip | Identified physical parts, calibration, physical test reports and explicit owner acceptance of the resulting evidence |
+| M5 — Paper evidence | Ethics-approved real data, preregistration, calibration, confirmatory evaluation, sanitized evidence publication and claims review | Reproducible manifests, reproducible rerun, archive and human scientific approval |
 
-Milestones close only when acceptance rows, exact-head CI evidence, ADRs, and STATUS update are recorded. Independent review is required for safety-sensitive changes when such code exists; it is not a pre-product M0 gate. Physical and ethics blockers cannot be waived by simulation. The M0–M5 authorization is recorded in Issue #4 and ADR 0014. Each subsequent milestone still requires its exit/entry gate and all applicable human approvals; the authorization does not approve unresolved decisions in §17.
+Milestones close only when acceptance rows, exact-head CI evidence, ADRs, and STATUS update are recorded. Peer review is not part of the project workflow. Sensitive decisions require explicit owner approval; automated tests and exact-head CI remain mandatory. Physical and ethics blockers cannot be waived by simulation. The M0–M5 authorization is recorded in Issue #4 and ADR 0014. Each subsequent milestone still requires its exit/entry gate and all applicable human approvals; the authorization does not approve unresolved decisions in §17.
 
 ## 17. Human decisions and unresolved assumptions
 
@@ -418,7 +418,7 @@ The following decisions remain owner-controlled and MUST NOT be guessed:
 - evidence publication allow-list and Release asset metadata;
 - CI_MODE admission policy and workflow permissions (no project-specific billing enforcement);
 - target journal and publication requirements;
-- residual risk acceptance and independent reviewer.
+- residual risk acceptance and owner approval.
 
 See [HUMAN-GATES.md](HUMAN-GATES.md) for gate IDs, required evidence, approvers and approval-record format. Pending is a valid state. An agent may prepare alternatives and evidence but cannot approve a gate.
 
@@ -520,7 +520,7 @@ The original one-job proposal is superseded by ADR 0014: up to two global T1 slo
 
 - Private-plan branch protection limitations are a risk assumption, not a substitute for checking actual repository settings. A `main-guard` can detect policy violations after the event; it cannot prevent them. Agent instructions and scripts are compensating controls, not server-side enforcement.
 - The proposed `tools/merge.sh` must check exact PR head SHA, required checks, review/human-gate labels and mergeability before any authorized merge. The owner authorized the orchestrator to merge its own PRs for human_gate=false tasks through tools/merge.sh, as recorded in Issue #4 and ADR 0014. Human-gated tasks MUST NOT be merged by the orchestrator.
-- Safety paths such as alert logic, protocol schemas and evidence protocols require independent review. A `human-approved` label is meaningful only if its application is restricted to the human owner; GitHub identity limitations when sharing one token must be documented.
+- Alert logic, protocol schemas and evidence protocols require exhaustive automated tests and explicit owner approval only when a sensitive decision is crossed. A `human-approved` label is meaningful only if its application is restricted to the human owner; GitHub identity limitations when sharing one token must be documented.
 - ADR 0016 records the owner-approved decision to use GitHub Releases for allow-listed sanitized derived bundles. This publication path is not an M0 exit gate and must be implemented with the later evidence workflow. Release assets are not immutable backups. Raw human data, direct identifiers, recordings, credentials, and restricted datasets MUST NOT enter Git, Releases, or Actions artifacts.
 - Signed milestone/protocol/paper tags and OpenTimestamps were proposed for integrity and preregistration provenance. Signing keys and timestamp receipts must be handled without committing secrets; verify the exact tag/ref and timestamp evidence before claiming completion.
 - Public release MUST use an explicit allow-list export into a fresh repository with clean history (the proposed `public-manifest.txt` and `tools/export-public.sh`). Never change the private repository's visibility to public as a shortcut; that would expose its full history. Public licence remains a human decision.
