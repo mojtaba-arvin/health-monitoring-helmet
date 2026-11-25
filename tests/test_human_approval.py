@@ -58,6 +58,7 @@ class HumanApprovalTests(unittest.TestCase):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "tools" / "orchestrate.py").read_text(encoding="utf-8")
         self.assertIn('command(["bash", str(merge_script), str(number)])', source)
+        self.assertIn("lacks a valid owner approval for exact PR head", source)
         self.assertNotIn('if any(name in label_names(current) for name in ("human-gate", "blocked-human")):', source)
 
     def test_rejects_timezone_free_timestamp(self):
