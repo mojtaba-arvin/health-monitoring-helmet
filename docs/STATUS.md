@@ -41,3 +41,13 @@ Canonical source: docs/spec/ENGINEERING.md
 - Hosted CI is the verification authority; every result is tied to the exact PR head SHA.
 - This connector can edit GitHub files and inspect hosted CI but cannot execute local shell commands or `just check` in a local worktree.
 - Hardware/HIL, human-participant experiments, external legal/ethics approvals, and scientific validation must not be reported as run unless actually performed by the required resources.
+
+## Current truth
+
+STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-MERGED; M1-SENSOR-AND-ALERT-PROPOSALS-PENDING-GOVERNANCE-PR-114; M1-ALGORITHM-DECISION-HUMAN-GATED
+
+## Unverified / blocked
+
+- PR #105 and #106 exact-head CI passed on their currently recorded heads; merge waits for the peer-review policy correction in PR #114 and then exact-head re-verification.
+- Physiological algorithm selection, numeric thresholds, hardware procurement/installation, physical verification, participant experiments, and scientific claims remain gated or unverified.
+- Core/HAL/simulator/Python parity and M1 evaluation remain incomplete.
