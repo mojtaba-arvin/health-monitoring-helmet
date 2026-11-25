@@ -33,7 +33,7 @@ class PythonRustCoreParityTests(unittest.TestCase):
             Observation((1, 1), (2, 2), "invalid"),
             Observation((1, 1), (2, 2), "saturated"),
             Observation((2, 1), (1, 2), "valid"),
-            Observation((1, 1), (1, 2), "valid"),
+            Observation((1, 2), (2, 2), "valid"),
             Observation((1, 1), (2, 2), "transport_fault"),
             Observation((1, 1), (2, 2), "device_fault"),
             Observation((1, 1), (2, 2), "fifo_overrun"),

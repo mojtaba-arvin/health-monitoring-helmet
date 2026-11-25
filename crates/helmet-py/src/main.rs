@@ -103,7 +103,10 @@ fn main() {
     let stdin = io::stdin();
     for line in stdin.lock().lines() {
         match line {
-            Ok(line) => println!("{}", evaluate_line(&line)),
+            Ok(line) => {
+                let result = evaluate_line(&line);
+                println!("{result}");
+            }
             Err(_) => {
                 println!("-1");
                 break;
