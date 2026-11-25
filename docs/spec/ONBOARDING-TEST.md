@@ -8,8 +8,8 @@ This is a controlled test protocol. A self-check by the authoring agent is not a
 
 ## Test setup
 
-1. Start a genuinely new agent session with no conversation context, memory, or prior briefing about this repository beyond its URL and this test protocol. The reviewer must not be the agent that authored the repository changes under review.
-2. Provide authenticated **read-only** access to this private repository. A repository-scoped GitHub App/connector, browser session, or other authenticated GitHub interface is sufficient. Do not require a local clone, archive download, shell, GitHub CLI, or local test execution from the reviewer.
+1. Start a genuinely new agent session with no conversation context, memory, or prior briefing about this repository beyond its URL and this test protocol. The evaluator must be a genuinely fresh agent session, not the agent that authored the repository's onboarding changes. This is a one-time blind-onboarding test, not a PR code-review role.
+2. Provide authenticated **read-only** access to this private repository. A repository-scoped GitHub App/connector, browser session, or other authenticated GitHub interface is sufficient. Do not require a local clone, archive download, shell, GitHub CLI, or local test execution from the evaluator.
 3. If the reviewer cannot read the private repository through an authenticated interface, stop and report **UNVERIFIED — access prerequisite not met**. A 404, permission error, or inaccessible file is not a test failure. Never make the repository public, create a public mirror, or weaken repository security to enable the test.
 4. Require the reviewer to inspect the live default-branch commit, open PRs, open Issues, and latest relevant Actions runs using GitHub's authenticated interface. Record the exact default-branch SHA inspected.
 5. Require it to follow README → AGENTS → STATUS → ENGINEERING → AGENT-READINESS → ENGINEERING-CONTRACT → ACCEPTANCE → COVERAGE-MATRIX → HUMAN-GATES/OWNERS/requirements/hazards/ADRs. Follow repository links and inspect relevant source/tests/workflows through the GitHub interface; local checkout is optional, never a prerequisite.
