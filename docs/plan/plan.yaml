@@ -498,7 +498,7 @@
     },
     {
       "id": "M1-CORE",
-      "title": "Implement deterministic no_std core primitives and typed fault/time contracts",
+      "title": "Implement algorithm-agnostic deterministic no_std core primitives and typed fault/time contracts",
       "milestone": "M1",
       "area": "core",
       "tier": "T1",
@@ -508,8 +508,7 @@
       ],
       "depends_on": [
         "M1-ENTRY",
-        "M1-SENSOR",
-        "M1-ALGORITHM-DECISIONS"
+        "M1-SENSOR"
       ],
       "acceptance": [
         "test_core_contract_tests",
@@ -706,7 +705,8 @@
         "M1-SIM",
         "M1-PY",
         "M1-EVAL",
-        "M1-ALERT-FSM"
+        "M1-ALERT-FSM",
+        "M1-ALGORITHM-DECISIONS"
       ],
       "acceptance": [
         "test_m1_acceptance_reconciliation"
