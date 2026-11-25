@@ -651,12 +651,14 @@
     },
     {
       "id": "M1-PROTOCOL",
-      "title": "Prepare exploratory implementation-verification protocol and signature gate",
+      "title": "Prepare implementation-verification protocol and reconcile M1 status",
       "milestone": "M1",
       "area": "eval",
       "tier": "T1",
       "paths": [
         "docs/plan/plan.yaml",
+        "docs/STATUS.md",
+        "docs/spec/COVERAGE-MATRIX.md",
         "evidence/protocols/m1-baseline.md",
         "tests/test_experiment.py"
       ],
@@ -666,7 +668,8 @@
       ],
       "acceptance": [
         "test_protocol_tag_signature_check",
-        "test_experiment_requires_protocol"
+        "test_experiment_requires_protocol",
+        "m1_status_and_coverage_reconciliation"
       ],
       "evidence_required": false,
       "human_gate": false,
