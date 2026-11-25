@@ -271,6 +271,11 @@ class WorkerRuntimeTests(unittest.TestCase):
         issue["labels"].extend([{"name": "human-gate"}, {"name": "blocked-human"}])
         self.assertEqual(task_pr_labels(issue), ["evidence-required", "ci-allow", "human-gate", "blocked-human"])
 
+    def test_t4_is_allowed_only_for_human_gated_preparation(self):
+        self.assertTrue(worker_runtime.task_preparation_allowed({"tier": "T4", "human_gate": True}))
+        self.assertFalse(worker_runtime.task_preparation_allowed({"tier": "T4", "human_gate": False}))
+        self.assertTrue(worker_runtime.task_preparation_allowed({"tier": "T1", "human_gate": False}))
+
     def test_human_gated_preparation_rejects_operational_paths(self):
         task = {"human_gate": True}
         self.assertTrue(worker_runtime.preparation_paths_allowed(task, ["docs/adr/0006-sensor-contracts.md"]))
