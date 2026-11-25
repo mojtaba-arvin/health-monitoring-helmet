@@ -41,7 +41,7 @@ For safety-relevant paths, sweep invokes tools/review_runtime.py. It requires HE
 - Draft PRs do not run T1. Docs-only PRs use ci-docs and do not reserve a T1 slot; CI_MODE still applies.
 - Branch concurrency cancels stale revisions on the same PR. Slot concurrency serializes jobs sharing each persistent slot label. Active jobs finish before new capacity is admitted.
 - Sweep checks green exact-head PRs and calls tools/merge.sh serially. The merge script updates the branch, rechecks exact-head evidence, squash-merges, closes linked Issues through PR closure, and deletes the branch.
-- Human-gated PRs are considered by sweep but tools/merge.sh rejects them unless an exact-head delegated owner approval is present. Missing approval is a pending decision, not a request for owner research or execution. When all available preparation is complete and no other work remains, write STATE: AWAITING-HUMAN with exact Issue numbers and decision packets.
+- Human-gated PRs are considered by sweep but tools/merge.sh rejects them unless an exact-head delegated owner approval is present. Missing approval is a pending decision, not a request for owner research or execution. The worker accepts preparation outputs only under docs/adr/, docs/proposals/, evidence/datasets/, or evidence/protocols/; experiment outputs, final results, hardware operations, data collection, and publication remain blocked. Once exact-head CI is green, the controller reports the prepared decision packet and stops for the owner's yes/no.
 
 ## Evidence and safety
 
