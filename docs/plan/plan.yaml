@@ -531,7 +531,7 @@
     {
       "id": "M1-ALERT-THRESHOLDS",
       "title": "Define non-numeric alert state semantics and keep physiological thresholds disabled",
-      "description": "Prepare a source-backed proposed transition/threshold table only. Mark the proposal AWAITING-HUMAN; do not merge it as normative or implement thresholds until the owner and safety reviewer approve it.",
+      "description": "Define and test non-numeric INFO/WARNING/DANGER/FAULT state semantics, fault precedence, latching, and acknowledgement. All numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled. No operational alert is enabled by this task. Numeric threshold selection and activation remain a separate sensitive owner decision.",
       "milestone": "M1",
       "area": "core",
       "tier": "T0",
@@ -546,7 +546,7 @@
       "acceptance": [
         "test_alert_threshold_sources_and_rationale",
         "test_proposal_marked_awaiting_human",
-        "test_owner_approval_recorded_before_normative_use"
+        "test_numeric_thresholds_require_owner_approval_before_activation"
       ],
       "evidence_required": false,
       "human_gate": false,
