@@ -20,7 +20,7 @@ Canonical source: docs/spec/ENGINEERING.md
 
 ## Operating decisions
 
-- No independent peer-review or second-reviewer workflow is used. Human approval in ChatGPT is reserved for genuinely sensitive decisions.
+- No independent-review or second-reviewer workflow is used; human gate means human decision only. Human approval in ChatGPT is reserved for genuinely sensitive decisions and does not itself authorize experiments or external actions.
 - Numeric physiological/fall thresholds remain disabled and UNSET. No confirmed fall, emergency response, or medical/diagnostic behavior is implemented.
 - The Python bridge uses a dependency-free batch process interface to preserve the workspace unsafe-code prohibition and locked dependency policy; it is not a real-time firmware interface.
 - A software implementation PR is verified by exact-head T1 CI. Schema-v2 evidence manifests are reserved for actual experiment runs, not routine software tests.
