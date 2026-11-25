@@ -212,10 +212,7 @@ fn invalid_samples_never_recover_faults_or_clear_warnings() {
 
     for status in INVALID_STATUSES {
         assert_eq!(
-            machine.apply(
-                AlertEvent::FaultRecovered(SensorChannel::Imu),
-                Some(status)
-            ),
+            machine.apply(AlertEvent::FaultRecovered(SensorChannel::Imu), Some(status)),
             Err(AlertError::InputFault(status))
         );
         assert_eq!(

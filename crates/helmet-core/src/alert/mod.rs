@@ -120,8 +120,14 @@ impl SensorFaults {
 
     const fn with(self, channel: SensorChannel, faulted: bool) -> Self {
         match channel {
-            SensorChannel::Optical => Self { optical: faulted, imu: self.imu },
-            SensorChannel::Imu => Self { optical: self.optical, imu: faulted },
+            SensorChannel::Optical => Self {
+                optical: faulted,
+                imu: self.imu,
+            },
+            SensorChannel::Imu => Self {
+                optical: self.optical,
+                imu: faulted,
+            },
         }
     }
 }
@@ -180,7 +186,10 @@ impl AlertMachine {
     /// Create an empty state machine with no active conditions.
     pub const fn new() -> Self {
         Self {
-            faults: SensorFaults { optical: false, imu: false },
+            faults: SensorFaults {
+                optical: false,
+                imu: false,
+            },
             danger_latched_mask: 0,
             danger_active_mask: 0,
             danger_acknowledged_mask: 0,
