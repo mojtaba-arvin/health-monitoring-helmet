@@ -1,3 +1,5 @@
+//! Dependency-free batch command bridge to the shared Rust core validator.
+
 use std::io::{self, BufRead};
 
 use helmet_core::{
