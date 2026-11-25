@@ -2,64 +2,62 @@
 
 Last updated: 2026-11-25  
 Canonical source: docs/spec/ENGINEERING.md  
-Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 and ADR 0014. This does not waive sequential milestone entry/exit gates, exact-head owner decisions, or independent review.
+Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 and ADR 0014. This does not waive exact-head domain decisions, independent review, or physical/scientific verification.
 
 ## Verified repository baseline
 
 - Repository remains private.
-- Owner live readback confirmed the private repository and the M0 bootstrap settings recorded in Issue #4; current settings must still be read from GitHub, not inferred from this historical note.
-- Main HEAD at status refresh: `f9e48b0d5e1de6a78500541a2f580773c373d3b4` (2026-11-25).
-- M0 is complete: PR #99 merged; independent Blind Onboarding evidence is recorded; Issues #48, #51, and #4 are closed.
-- The plan contains 6 milestone epics and 46 tasks. M1–M5 work remains governed by milestone entry/exit dependencies.
-- M1-ENTRY (#52) is closed after `test_m1_entry_gate_check` passed in hosted `just check` on PR #102 head `8394641dcf2618a683cdc1c02ef877f7e769e839`.
-- M1-APPROVAL implementation merged through PR #102 at `01b18b7d85a04eff1d36acfb7cd2b7df7eb4cb46`; PR #103 merged the final task-owned path ledger and status reconciliation; Issues #52 and #53 are closed.
-- M1 decision preparation is active in three independent proposal tracks: dataset rights (#54 / PR #104), sensor contracts (#55 / PR #105), and alert-state semantics (#58 / PR #106). Their exact-head `ci-pr` and `ci-docs` checks passed at the last live readback; re-check after any head change. Their authorized merge gates correctly reject the proposals until exact-scope owner attestations exist. Algorithm acceptance (#56) depends on the sensor decision. No sensor, algorithm, threshold, or dataset-rights decision is yet approved.
-- M0 recovery follow-ups #91, #93, and #95 are reconciled and closed: merged PRs #90/#92 fixed dependency/parent reconciliation, PR #94 added bounded API retries, and PR #96 recorded successful catch-up run #45449163491 (attempt 3), 6 epics, 46 tasks, and 46 parent links. PR #96 retired the one-time recovery workflow while preserving the permanent seed-plan and authorized-merge workflows. Its earlier instruction to keep #48/#51 open was superseded by the later independent onboarding PASS in PR #99 and M0 closeout evidence in #51.
+- Main HEAD at this status refresh: `f4b3423a7c3695a846e1de65b175b0c0f91e8322` (2026-11-25).
+- M0 is COMPLETE: PR #99 merged; independent Blind Onboarding evidence is recorded; Issues #48, #51, and #4 are closed.
+- The plan contains 6 milestone epics and 46 tasks.
+- M1-ENTRY (#52) and M1-APPROVAL (#53) are closed. PR #102 merged the exact-head approval implementation; PR #103 reconciled the path ledger and status.
+- M1-DATASETS (#54) is approved and merged: PR #104 merged at `f4b3423a7c3695a846e1de65b175b0c0f91e8322`. The approved proposal head was `3b77929a97bf8796a49c9501d1a2814cdd03988a`; the owner-authorized exact-scope attestation is Issue #54 comment #7158004546.
+- M1-SENSOR (#55 / PR #105) has owner approval recorded against exact head `16e4d1fe3b3fcd98a4cbaa74f9b9137e45c6c7de` in Issue #55 comment #7158005296. The proposal remains unmerged pending an independent safety-relevant review.
+- M1-ALERT-THRESHOLDS (#58 / PR #106) has owner approval recorded against exact head `918dcebcd2f47b281a63481d69255cb97b7be862` in Issue #58 comment #7158005955. The proposal remains unmerged pending an independent safety-relevant review. All numeric HR, SpO2, fall, and sensor-fault thresholds remain disabled and UNSET.
+- M1-ALGORITHM-DECISIONS (#56) depends on the sensor decision and is not yet admitted for implementation. M1-CORE (#57) depends on both sensor and algorithm decisions. HAL, simulator, Python parity, and evaluation remain downstream.
+- M2–M5 have not started. No production helmet-domain implementation, hardware verification, physiological accuracy, or scientific validation is claimed.
 
 ## Durable owner decisions
 
-- CI budget enforcement, private backup/restore, pre-product safety review, and acceptance reconciliation are not M0 exit gates.
-- No project-specific billing integration, usage meter, spend cap, or automated budget guard.
+- Dataset rights policy in ADR 0005 is approved only as written. No raw dataset files or mirrors; PPG-DaLiA and WESAD are non-commercial only; BIDMC remains subject to ODC-BY and PhysioNet modified-file terms; SisFall and UP-Fall file-level rights remain unverified. Approval does not override third-party rights.
+- MAX86141 and ICM-42686-P are preferred candidates for the next engineering design stage only; MAX30102 and BMI270/LSM6DSOX remain alternatives. This does not approve placement, board, MCU, geometry, sampling, calibration, procurement, or physical tests.
+- Alert-state semantics and fault precedence are approved as proposed, but numeric thresholds remain disabled and UNSET. No alert implementation is enabled by this decision.
+- CI budget enforcement, private backup/restore, pre-product safety review, and acceptance reconciliation are not M0 exit gates. No project-specific billing integration, usage meter, spend cap, or automated budget guard.
 - Sanitized derived evidence belongs in allow-listed GitHub Release assets with source SHA, manifest, classification, and checksums. Release assets are not immutable backups.
-- Independent safety review remains mandatory for future safety-sensitive changes; the author cannot self-approve.
-- Blind Onboarding must be run by a genuinely independent clean agent session. Self-review is not evidence.
+- Independent safety review remains mandatory for safety-relevant paths; the author cannot self-approve.
 - `tools/merge.sh` remains the sole authorized merge path. Never merge directly through the GitHub merge API.
 
-## Human decision policy
+## Human decision and safety policy
 
-A human gate means human decision only. The agent owns research, official-source verification, option comparison, proposal preparation, tests, implementation preparation, and merge preparation. After presenting the complete decision packet in ChatGPT, the agent asks one explicit yes/no question. A positive answer is recorded as a delegated attestation bound to the exact task, Issue, PR, scope, and head SHA. Silence is not approval. No sensor, MCU, protocol, physiological algorithm, alert threshold, privacy policy, ethics approval, hardware procurement, participant experiment, or scientific claim is approved by this policy change.
+A human approval is valid only for its exact task, Issue, PR, declared scope, and head SHA. A changed head or scope requires a new affirmative decision and attestation. Approval does not replace independent safety, privacy, ethics, scientific, security, or physical verification.
 
-All gated tasks may receive preparation-only work after their normal dependencies close. Preparation-only workers may draft implementation and documents within declared paths, but cannot write generated experiment runs, evidence indexes/claims, or final results. They must not execute experiments, collect data, procure hardware, sign/timestamp protocols, or publish claims. The approval implementation is merged. Human-gated decisions remain fail-closed until each exact proposal receives an explicit owner yes/no and a matching delegated attestation; safety, ethics, privacy, security, scientific and physical-verification controls remain in force.
+Preparation-only research may be merged after exact owner approval, but must remain distinct from operational implementation. No procurement, participant data collection, physiological thresholds, medical claims, or final scientific claims are authorized by these M1 decisions.
 
 ## Milestones
 
 | Milestone | State | Boundary |
 |---|---|---|
 | M0 | COMPLETE | Independent onboarding and closeout passed and merged |
-| M1 | IN PROGRESS — DECISION PROPOSALS | #52 and #53 closed; dataset PR #104, sensor PR #105, and alert PR #106 are open; exact-head CI/approval gates remain |
+| M1 | IN PROGRESS — DATASET DECISION MERGED; SENSOR/ALERT REVIEW PENDING | Dataset rights approved; sensor and alert proposals owner-approved but not yet merged; algorithm decision and core/simulator work remain downstream |
 | M2 | NOT STARTED | Requires M1 exit |
 | M3 | NOT STARTED | Requires M2 exit |
 | M4 | NOT STARTED | Requires M3 exit and physical hardware verification |
 | M5 | NOT STARTED | Requires M4 exit, data rights, ethics, and preregistration |
 
-No production helmet-domain implementation, hardware verification, physiological accuracy, or scientific validation is claimed.
-
 ## Execution and verification limits
 
-- This GitHub connector can read/write repository files, Issues, branches, PRs, and workflow metadata. It cannot execute commands in a local worker worktree or run `just check` directly.
-- Hosted CI is the verification authority for code PRs. Every status must be tied to the exact PR head SHA; stale green checks are not reusable.
-- The external isolated-worktree worker adapter requires `HELMET_AGENT_COMMAND` and a configured runner. This is separate from the agent's ability to implement and review changes through repository tools.
-- Hardware/HIL, independent clean-session review, and participant experiments must never be reported as run unless their required independent resources actually executed them.
+- Hosted CI is the verification authority for repository checks; every result must be tied to the exact PR head SHA.
+- This GitHub connector can read/write repository files, Issues, branches, PRs, and workflow metadata, but cannot run a local worker worktree or execute `just check` directly.
+- The external worker adapter requires `HELMET_AGENT_COMMAND` and an isolated runner. Independent safety review additionally requires `HELMET_REVIEW_COMMAND` and a distinct reviewer identity. Neither runner is available in this session; no independent review or local T0 is claimed.
+- Hardware/HIL and participant experiments must never be reported as run unless the required independent resources actually executed them.
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DECISION-PROPOSALS-OPEN
+STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-APPROVED-AND-MERGED; M1-SENSOR-AND-ALERT-OWNER-APPROVED-REVIEW-PENDING
 
 ## Unverified / blocked
 
-- PR #104: `ci-docs` has passed; its exact-head `ci-pr` result must be read live from GitHub Actions because each status update changes the PR head. Earlier heads passed, but stale green checks are not reusable. Authorized Merge Gate remains fail-closed until exact-scope owner approval is recorded.
-- PR #105 (sensor): `ci-pr` and `ci-docs` PASS on exact head `16e4d1fe3b3fcd98a4cbaa74f9b9137e45c6c7de` (193 tests).
-- PR #106 (alert): `ci-pr` and `ci-docs` PASS on exact head `918dcebcd2f47b281a63481d69255cb97b7be862` (195 tests).
-- PRs #105 and #106 remain unmerged: their Authorized Merge Gates correctly fail closed because no exact-scope owner approval has been recorded; safety-path independent review also remains mandatory.
-- M1-ENTRY (#52) and M1-APPROVAL (#53) are closed; their hosted acceptance evidence is recorded in their merged PRs.
-- The external worker adapter still requires a configured `HELMET_AGENT_COMMAND` and isolated runner; this connector cannot start that local process.
+- PR #105: exact-head `ci-pr` (193 tests) and `ci-docs` passed on `16e4d1fe3b3fcd98a4cbaa74f9b9137e45c6c7de`; owner approval is recorded. Independent reviewer and the `agent-independent-review` report are still required before merge.
+- PR #106: exact-head `ci-pr` (195 tests) and `ci-docs` passed on `918dcebcd2f47b281a63481d69255cb97b7be862`; owner approval is recorded. Independent reviewer and the `agent-independent-review` report are still required before merge.
+- M1-ALGORITHM-DECISIONS (#56) is blocked by the unmerged sensor decision. M1-CORE, HAL, simulator, Python binding, protocol baseline, and evaluation remain blocked by their declared dependency chain.
+- The connector cannot start the external independent-review process; do not fabricate reviewer identity, review evidence, or test reproduction.
