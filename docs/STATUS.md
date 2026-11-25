@@ -10,9 +10,9 @@ Canonical source: docs/spec/ENGINEERING.md
 - M0 is complete. PR #99 and M0 recovery work are merged. Issues #48, #51, and #4 are closed; recovery Issues #91, #93, and #95 are also closed.
 - M1-ENTRY (#52) and M1-APPROVAL (#53) are complete.
 - Dataset rights decision (#54 / PR #104) is approved and merged. Its scope remains limited to ADR 0005; no raw dataset mirroring or rights expansion.
-- Sensor candidate proposal (#55 / PR #105) has passing exact-head `ci-pr` and `ci-docs` on `7a418a283f3f7bb721db49468aebbe47b0956e2c`. It is a design-stage candidate decision only; no physical board, placement, sampling, calibration, procurement, or hardware verification is approved.
-- Non-numeric alert semantics proposal (#58 / PR #106) has passing exact-head `ci-pr` and `ci-docs` on `b56864e252294cc758233393ad69d7643a3de158`. Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled; runtime alerts are not enabled by the proposal.
-- PR #114 carries the governance update removing peer-review requirements and classifying these bounded design proposals as agent-owned. No independent peer reviewer is expected or required.
+- Sensor candidate proposal (#55 / PR #105) is merged at e403e2927fd16ce114138845bcb602b2097138db after exact-head ci-pr and ci-docs passed on 0438cb44888b2e35416fed7ac601709a6389bb3a. This is a design-stage candidate decision only; no physical board, placement, sampling, calibration, procurement, or hardware verification is approved.
+- Non-numeric alert semantics proposal (#58 / PR #106) is agent-owned. Its branch is synchronized with the sensor merge; current head is da5a13e0bb4d87b29970f9459583b853103b234f. Exact-head ci-pr and ci-docs are pending. Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled; runtime alerts are not enabled by the proposal.
+- Governance policy PR #115 is merged. No independent peer reviewer is expected or required. Human approval in ChatGPT is reserved for genuinely sensitive decisions.
 - M1-ALGORITHM-DECISIONS (#56) remains human-gated because choosing physiological algorithms, reference methods, or acceptable false-positive/negative trade-offs is a sensitive product decision.
 - Core/HAL/simulator/Python parity and evaluation work has not been claimed complete. M2–M5 remain sequentially dependent on their entry gates.
 - No physical hardware verification, physiological accuracy, participant study, medical-device compliance, or scientific validation is claimed.
@@ -33,7 +33,7 @@ Canonical source: docs/spec/ENGINEERING.md
 | Milestone | State | Remaining boundary |
 |---|---|---|
 | M0 | COMPLETE | Foundation and onboarding closed |
-| M1 | IN PROGRESS | Sensor and alert proposals ready to merge after governance update; algorithm decision #56 remains human-gated; Core/HAL/Simulator/Python/evaluation still outstanding |
+| M1 | IN PROGRESS | Dataset and sensor candidate decisions merged; non-numeric alert semantics PR #106 awaiting exact-head CI/merge; algorithm decision #56 remains human-gated; Core/HAL/Simulator/Python/evaluation still outstanding |
 | M2 | NOT STARTED | Requires M1 exit |
 | M3 | NOT STARTED | Requires M2 exit |
 | M4 | NOT STARTED | Requires M3 exit and physical hardware verification |
@@ -47,10 +47,10 @@ Canonical source: docs/spec/ENGINEERING.md
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-APPROVED-AND-MERGED; M1-SENSOR-AND-ALERT-PROPOSALS-PENDING-GOVERNANCE-PR-114; M1-ALGORITHM-DECISION-HUMAN-GATED
+STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-APPROVED-AND-MERGED; M1-SENSOR-APPROVED-AND-MERGED; M1-ALERT-SEMANTICS-AGENT-OWNED-CI-PENDING; M1-ALGORITHM-DECISION-HUMAN-GATED
 
 ## Unverified / blocked
 
-- PR #105 and #106 exact-head CI passed on their currently recorded heads; merge waits for the peer-review policy correction in PR #114 and then exact-head re-verification.
+- PR #106 exact-head CI is pending on the synchronized head; previous-head results do not transfer.
 - Physiological algorithm selection, numeric thresholds, hardware procurement/installation, physical verification, participant experiments, and scientific claims remain gated or unverified.
 - Core/HAL/simulator/Python parity and M1 evaluation remain incomplete.
