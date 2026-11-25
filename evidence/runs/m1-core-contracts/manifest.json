@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "run": {
+    "repository": "mojtaba-arvin/health-monitoring-helmet",
+    "workflow": "ci-pr",
+    "run_id": 45616560422,
+    "commit_sha": "4fea87865957bd0c648edcc3202e76eb765cb067",
+    "started_at": "2026-11-25T12:43:48Z",
+    "completed_at": "2026-11-25T12:44:34Z",
+    "conclusion": "success"
+  },
+  "artifacts": [
+    {
+      "path": "evidence/runs/m1-core-contracts/report.md",
+      "classification": "test-report",
+      "sha256": "29b5bf53cd1bd804026cd28e162970c0d51852bc21029665943d6d9c92192fc6",
+      "bytes": 1047
+    }
+  ]
+}
