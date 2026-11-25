@@ -65,6 +65,16 @@ def path_is_owned(path: str, prefixes: list[str]) -> bool:
     return False
 
 
+PREPARATION_PATH_PREFIXES = ("docs/adr/", "docs/proposals/", "evidence/datasets/", "evidence/protocols/")
+
+
+def preparation_paths_allowed(task: dict[str, Any], files: list[str]) -> bool:
+    """Prevent a human-gated preparation worker from touching operational outputs."""
+    if not task.get("human_gate"):
+        return True
+    return bool(files) and all(path.startswith(PREPARATION_PATH_PREFIXES) for path in files)
+
+
 def requires_t1(files: list[str]) -> bool:
     """Return whether changed paths require the code T1 workflow and a global slot."""
     if not files:
@@ -401,11 +411,13 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             actual_files = gh(["pr", "diff", str(pr_number), "--repo", repo, "--name-only"]).splitlines()
             reported_files = set(result.get("files_changed", []))
             owned = all(path_is_owned(file, task["paths"]) for file in actual_files)
+            preparation_safe = preparation_paths_allowed(task, actual_files)
             if (not live_pr.get("isDraft") or live_pr.get("headRefName") != result.get("branch")
                     or live_pr.get("headRefOid") != head_sha or not linked
-                    or not actual_files or set(actual_files) != reported_files or not owned):
+                    or not actual_files or set(actual_files) != reported_files or not owned or not preparation_safe):
                 result["success"] = False
-                result["error"] = "PR must be a draft, match the worker branch and exact reported SHA, close its task Issue, and change only owned paths"
+                result["error"] = ("PR must be a draft, match the worker branch and exact reported SHA, close its task Issue, and change only owned paths; "
+                                   "human-gated preparation may touch only docs/adr, docs/proposals, evidence/datasets, or evidence/protocols")
                 continue
             # T0 is supervisor-owned. Worker-authored t0_passed/t0_command/t0_exit_code
             # fields are intentionally ignored; only this fresh checkout can mint evidence.
@@ -537,7 +549,43 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
         )]
         human_pending = [pr for pr in pending_all
                          if label_names(pr) & {"human-gate", "blocked-human"}]
-        pending = [pr for pr in pending_all if pr not in human_pending]
+        if human_pending:
+            awaiting_checks = []
+            failed_checks = []
+            for pr in human_pending:
+                rows = gh_json(["pr", "checks", str(pr["number"]), "--repo", repo, "--json", "name,state"])
+                states = [row.get("state", "").upper() for row in rows]
+                if not states or any(state in {"PENDING", "EXPECTED", "QUEUED", "IN_PROGRESS"} for state in states):
+                    awaiting_checks.append(pr)
+                elif any(state not in {"SUCCESS", "SKIPPED"} for state in states):
+                    failed_checks.append(pr)
+            if failed_checks:
+                raise OrchestratorError("human-gated preparation PR checks failed: " + ", ".join(
+                    f"#{pr['number']} ({pr['headRefOid']})" for pr in failed_checks))
+            if awaiting_checks:
+                import time
+                time.sleep(30)
+                continue
+            details = []
+            for pr in human_pending:
+                linked = [ref.get("number") for ref in (pr.get("closingIssuesReferences") or [])]
+                issue = next((item for item in issues if item.get("number") in linked), {})
+                marker = MARKER.search(issue.get("body") or "")
+                task_id = marker.group(1) if marker else f"Issue-{issue.get('number', '?')}"
+                details.append(f"{task_id} (Issue #{issue.get('number', '?')}, PR #{pr['number']}, head {pr['headRefOid']})")
+            state_line = "STATE: AWAITING-HUMAN"
+            status_path = ROOT / "docs/STATUS.md"
+            if status_path.exists():
+                content = status_path.read_text(encoding="utf-8")
+                content = "\n".join(line for line in content.splitlines()
+                                    if not line.startswith("STATE: AWAITING-HUMAN")
+                                    and not line.startswith("Prepared human decisions:"))
+                status_path.write_text(state_line + "\nPrepared human decisions: " + "; ".join(details)
+                                       + "\n\n" + content.lstrip(), encoding="utf-8")
+            print(state_line)
+            print("Prepared human decisions: " + "; ".join(details))
+            return history
+        pending = pending_all
         if pending:
             merged = do_sweep(repo)
             append_sweep_status(repo, merged)
