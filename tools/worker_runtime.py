@@ -288,7 +288,8 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
                 "HELMET_BRANCH": branch, "HELMET_WORKTREE": str(worktree),
                 "HELMET_REPORT_FILE": str(report_path), "HELMET_REPOSITORY": repo,
                 "HELMET_HUMAN_GATE": "1" if task.get("human_gate") else "0",
-                "HELMET_PROPOSAL_ONLY": "1" if task.get("human_gate") and task.get("research") else "0"})
+                "HELMET_PREPARE_ONLY": "1" if task.get("human_gate") else "0",
+                "HELMET_PROPOSAL_ONLY": "1" if task.get("human_gate") else "0"})
     worker_result: dict[str, Any] = {"task": task["id"], "success": False,
                                       "error": "worker did not produce a result"}
     try:
@@ -421,9 +422,9 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             # Code PRs are admitted to hosted T1 only after local T0 succeeds.
             # CI_MODE and the global slot reservation are the only admission controls.
             report = slot_report(repo)
-            if task.get("human_gate") and task.get("research"):
+            if task.get("human_gate"):
                 gh(["issue", "comment", str(result["issue"]), "--repo", repo, "--body",
-                    "Research proposal PR opened. This task is human-gated: the proposal is not an approval, must remain marked AWAITING-HUMAN, and will not be merged by the orchestrator. Please review the cited evidence and record the decision here."])
+                    "Agent-prepared decision packet PR opened. This is preparation only, not approval or authorization to operationalize the decision. The agent must present the completed packet in ChatGPT and ask for an explicit yes/no. A positive answer is recorded against this exact PR head using the delegated-approval format in docs/spec/HUMAN-GATES.md; changed heads require a new decision."])
             # A T0-complete PR remains a draft when no T1 slot is free. The
             # t0-passed label is retained so the controller can promote it later.
             if report["free_slots"] > 0:
