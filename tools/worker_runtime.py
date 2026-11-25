@@ -425,7 +425,7 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             owned = all(path_is_owned(file, task["paths"]) for file in actual_files)
             preparation_safe = preparation_paths_allowed(task, actual_files)
             approval_scope_present = (not task.get("human_gate")
-                                      or bool(re.search(r"(?m)^Approval scope: .+\\S.*$", live_pr.get("body") or "")))
+                                      or bool(re.search(r"(?m)^Approval scope: .+\S.*$", live_pr.get("body") or "")))
             if (not live_pr.get("isDraft") or live_pr.get("headRefName") != result.get("branch")
                     or live_pr.get("headRefOid") != head_sha or not linked
                     or not actual_files or set(actual_files) != reported_files or not owned or not preparation_safe
