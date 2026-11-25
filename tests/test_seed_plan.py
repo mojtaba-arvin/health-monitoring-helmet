@@ -172,7 +172,8 @@ class SeedPlanTests(unittest.TestCase):
         self.assertIn("M1-APPROVAL", tasks["M1-SENSOR"]["depends_on"])
         self.assertIn("M1-APPROVAL", tasks["M1-ALERT-THRESHOLDS"]["depends_on"])
         self.assertIn("M1-SENSOR", tasks["M1-ALGORITHM-DECISIONS"]["depends_on"])
-        self.assertIn("M1-ALGORITHM-DECISIONS", tasks["M1-CORE"]["depends_on"])
+        self.assertNotIn("M1-ALGORITHM-DECISIONS", tasks["M1-CORE"]["depends_on"])
+        self.assertIn("M1-ALGORITHM-DECISIONS", tasks["M1-GATE"]["depends_on"])
 
     def test_research_and_human_gate_are_explicit(self):
         task = {"id":"M2-MCU","title":"MCU","description":"Research",

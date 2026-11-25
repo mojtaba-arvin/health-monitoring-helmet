@@ -41,6 +41,22 @@ class TaskGraphTests(unittest.TestCase):
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         validate_plan(plan)
 
+
+    def test_m1_core_foundation_is_algorithm_agnostic(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        self.assertNotIn("M1-ALGORITHM-DECISIONS", tasks["M1-CORE"]["depends_on"])
+        self.assertIn("M1-SENSOR", tasks["M1-CORE"]["depends_on"])
+        self.assertIn("M1-ALGORITHM-DECISIONS", tasks["M1-GATE"]["depends_on"])
+
+
+    def test_m1_gate_requires_algorithm_decision(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        self.assertIn("M1-ALGORITHM-DECISIONS", tasks["M1-GATE"]["depends_on"])
+
     def test_sequential_tasks_can_reuse_paths_after_dependency(self):
         plan = valid_plan()
         plan["tasks"][2]["paths"] = ["tools/plan.py/subdir"]
