@@ -13,7 +13,7 @@ Canonical source: docs/spec/ENGINEERING.md
 - Sensor candidate proposal (#55 / PR #105) is merged at e403e2927fd16ce114138845bcb602b2097138db after exact-head ci-pr and ci-docs passed on 0438cb44888b2e35416fed7ac601709a6389bb3a. MAX86141 and ICM-42686-P are design-stage preferred candidates only; no physical board, placement, sampling, calibration, procurement, or hardware verification is approved.
 - Non-numeric alert semantics proposal (#58 / PR #106) is merged at 499b1508d9b53a8aa1ffb13ec41e38c098233d4c after exact-head ci-pr and ci-docs passed on d797d384217bd6bd6c6ab7cea39decee9fe813a6. Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled; runtime alerts are not enabled by the proposal.
 - Governance policy PR #115 is merged. No independent peer reviewer is expected or required. Human approval in ChatGPT is reserved for genuinely sensitive decisions.
-- M1-ALGORITHM-DECISIONS (#56) remains human-gated because choosing physiological algorithms, reference methods, target population, and acceptable false-positive/negative trade-offs is a sensitive product decision.
+- M1-ALGORITHM-DECISIONS (#56) remains human-gated because choosing physiological algorithms, reference methods, target population, and acceptable false-positive/negative trade-offs is a sensitive product decision. This gate blocks physiological algorithm implementation and M1 exit, but not algorithm-agnostic Core/HAL/alert-FSM/Simulator/Python infrastructure.
 - Core/HAL/simulator/Python parity and evaluation work has not been claimed complete. M2–M5 remain sequentially dependent on their entry gates.
 - No physical hardware verification, physiological accuracy, participant study, medical-device compliance, or scientific validation is claimed.
 
