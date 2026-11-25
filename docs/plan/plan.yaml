@@ -624,12 +624,16 @@
     },
     {
       "id": "M1-PY",
-      "title": "Bind exact Rust core to Python and prove parity",
+      "title": "Expose Rust core to Python through a dependency-free batch bridge and prove parity",
       "milestone": "M1",
       "area": "core",
       "tier": "T1",
       "paths": [
-        "crates/helmet-py/"
+        "Cargo.toml",
+        "Cargo.lock",
+        "justfile",
+        "crates/helmet-py/",
+        "tests/test_python_rust_core_parity.py"
       ],
       "depends_on": [
         "M1-CORE"
