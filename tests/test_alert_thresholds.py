@@ -25,7 +25,7 @@ class AlertThresholdProposalTests(unittest.TestCase):
         self.assertIn("keep all numeric hr, spo2, and fall thresholds disabled and unset", text.lower())
         self.assertIn("only one older participant performed", text)
 
-    def test_numeric_thresholds_require_owner_approval_before_activation(self):
+    def test_owner_approval_recorded_before_normative_use(self):
         helper = (ROOT / "tools" / "human_approval.py").read_text(encoding="utf-8")
         merge = (ROOT / "tools" / "merge.sh").read_text(encoding="utf-8")
         self.assertIn("approval_matches", helper)
