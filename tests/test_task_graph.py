@@ -48,6 +48,7 @@ class TaskGraphTests(unittest.TestCase):
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertNotIn("M1-ALGORITHM-DECISIONS", tasks["M1-CORE"]["depends_on"])
         self.assertIn("M1-SENSOR", tasks["M1-CORE"]["depends_on"])
+        self.assertFalse(tasks["M1-CORE"]["evidence_required"])
         self.assertIn("M1-ALGORITHM-DECISIONS", tasks["M1-GATE"]["depends_on"])
 
 
