@@ -93,13 +93,13 @@ fn test_fault_precedence_tests() {
         Ok(())
     );
     assert_eq!(
-        machine.apply(AlertEvent::FaultDetected(SensorChannel::Optical), None),
+        machine.apply(AlertEvent::FaultDetected(SensorChannel::Imu), None),
         Ok(())
     );
 
     let snapshot = machine.snapshot();
     assert_eq!(snapshot.state, AlertState::Danger);
-    assert!(snapshot.faults.optical);
+    assert!(snapshot.faults.imu);
     assert!(snapshot.danger_latched(SensorChannel::Optical));
 
     assert_eq!(
@@ -119,7 +119,7 @@ fn test_fault_precedence_tests() {
 
     assert_eq!(
         machine.apply(
-            AlertEvent::WarningDetected(SensorChannel::Imu),
+            AlertEvent::WarningDetected(SensorChannel::Optical),
             Some(InputStatus::Valid)
         ),
         Ok(())
@@ -128,15 +128,15 @@ fn test_fault_precedence_tests() {
 
     assert_eq!(
         machine.apply(
-            AlertEvent::WarningDetected(SensorChannel::Optical),
+            AlertEvent::WarningDetected(SensorChannel::Imu),
             Some(InputStatus::Valid)
         ),
-        Err(AlertError::ChannelFaulted(SensorChannel::Optical))
+        Err(AlertError::ChannelFaulted(SensorChannel::Imu))
     );
 
     assert_eq!(
         machine.apply(
-            AlertEvent::FaultRecovered(SensorChannel::Optical),
+            AlertEvent::FaultRecovered(SensorChannel::Imu),
             Some(InputStatus::Valid)
         ),
         Ok(())
