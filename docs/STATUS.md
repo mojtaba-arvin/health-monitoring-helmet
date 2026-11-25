@@ -17,7 +17,7 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
   - PR #106 / Issue #58, conservative alert-state semantics: head `918dcebcd2f47b281a63481d69255cb97b7be862`.
 - At this readback, `ci-pr` and `ci-docs` completed successfully on the exact heads of all three proposal PRs. This does not satisfy their owner-approval or independent-review gates; none is merged.
 - M1 product implementation is not yet underway: `firmware/README.md`, `sim/README.md`, and `eval/README.md` still describe planned/placeholding components. No production helmet-domain implementation, physical verification, physiological accuracy, or scientific validation is claimed.
-- M0 recovery bookkeeping remains inconsistent: Issue #93 is addressed by merged PR #94, while Issues #91 and #95 remain open. Their stale statements that M0 onboarding/closeout are still open conflict with the live closed states of #48 and #51. Reconcile those follow-ups without reopening completed gates or deleting the permanent seed/merge workflows.
+- M0 recovery bookkeeping is reconciled: Issues #91, #93, and #95 were closed with maintainer evidence comments after verifying merged PRs #90, #92, #94, and #96 and the successful catch-up run #45449163491. The stale instructions to keep #48/#51 open were superseded by the later independent onboarding PASS in PR #99 and M0 closeout evidence in #51. The one-time recovery workflow is retired; the permanent seed-plan and authorized-merge workflows remain.
 
 ## Durable owner decisions
 
@@ -62,5 +62,5 @@ STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-INFRASTRUCTURE-COMPLETE; M1-D
 
 - PRs #104–#106 have exact-head `ci-pr` and `ci-docs` success, but their delegated approval attestations and any required independent reviews are not present; merge remains blocked.
 - Issue #56 depends on the sensor decision; M1-CORE depends on the sensor and algorithm decisions. Do not bypass these dependencies by silently selecting hardware or physiological methods.
-- Issues #91 and #95 need reconciliation against the already-closed M0 onboarding/closeout records and the live workflow inventory.
+- Issues #91, #93, and #95 are closed after reconciling their original acceptance criteria with merged recovery PRs and the later M0 onboarding/closeout evidence.
 - The external worker adapter still requires a configured `HELMET_AGENT_COMMAND` and isolated runner; no local worker or local test execution is claimed.
