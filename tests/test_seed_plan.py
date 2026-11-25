@@ -130,7 +130,10 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(set(tasks["M0-CLOSEOUT"]["depends_on"]), {"M0-ENTRY", "M0-BOOTSTRAP", "M0-ONBOARDING"})
         self.assertFalse(tasks["M0-BOOTSTRAP"]["human_gate"])
         self.assertTrue(tasks["M0-ONBOARDING"]["human_gate"])
-        self.assertEqual(tasks["M0-ONBOARDING"]["acceptance"][0], "test_independent_onboarding_report")
+        self.assertEqual(tasks["M0-ONBOARDING"]["acceptance"], [
+            "test_onboarding_protocol_is_read_only_and_checkout_optional",
+            "test_m0_onboarding_waits_for_seeded_plan_and_bootstrap",
+        ])
         self.assertTrue(tasks["M0-PLAN"]["close_after_seed"])
         self.assertEqual(tasks["M0-MERGE"]["completed_by_pr"], 31)
         self.assertEqual(tasks["M0-CI"]["completed_by_pr"], 31)
