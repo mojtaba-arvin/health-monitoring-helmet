@@ -92,6 +92,9 @@ class MergeScriptTests(unittest.TestCase):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
         self.assertIn("human-gate",text)
         self.assertIn("blocked-human",text)
+        self.assertIn("human_approval.py", text)
+        self.assertIn("--head", text)
+        self.assertIn("exact PR head", text)
 
     def test_research_issue_requires_adr_in_diff(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
