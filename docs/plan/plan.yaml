@@ -264,7 +264,7 @@
         "M0-BOOTSTRAP"
       ],
       "acceptance": [
-        "test_independent_onboarding_report",
+        "test_onboarding_protocol_is_read_only_and_checkout_optional",
         "test_m0_onboarding_waits_for_seeded_plan_and_bootstrap"
       ],
       "evidence_required": false,
@@ -273,7 +273,7 @@
       "issue": null,
       "status": "planned",
       "parallel_group": "H",
-      "description": "Execute docs/spec/ONBOARDING-TEST.md in a genuinely independent clean agent session with no history of the owner conversation. Record the exact main SHA, session/reviewer identity, answers, and findings. Self-review is not acceptable. Independent safety review is not an M0 bootstrap gate; it remains mandatory for future safety-sensitive changes."
+      "description": "Execute docs/spec/ONBOARDING-TEST.md in a genuinely independent clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, reviewer/session identity, answers, evidence links, and findings. Self-review is not acceptable. Independent safety review is not an M0 bootstrap gate; it remains mandatory for future safety-sensitive changes."
     },
     {
       "id": "M0-RECIPES",
