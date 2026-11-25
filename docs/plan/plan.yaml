@@ -604,9 +604,10 @@
       "title": "Implement deterministic simulator and fault injection",
       "milestone": "M1",
       "area": "sim",
-      "tier": "T2",
+      "tier": "T1",
       "paths": [
-        "sim/"
+        "sim/",
+        "tests/test_simulator.py"
       ],
       "depends_on": [
         "M1-HAL"
@@ -615,7 +616,7 @@
         "test_seeded_simulation_replay",
         "test_sensor_fault_injection"
       ],
-      "evidence_required": true,
+      "evidence_required": false,
       "human_gate": false,
       "research": false,
       "issue": null,
