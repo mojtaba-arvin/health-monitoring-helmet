@@ -113,9 +113,7 @@
         "tools/merge.sh",
         "tests/test_merge.py",
         "docs/adr/0004-agent-merge-authority.md",
-        "tools/bootstrap_repo.py",
-        "tools/review_runtime.py",
-        "tests/test_review_runtime.py"
+        "tools/bootstrap_repo.py"
       ],
       "depends_on": [],
       "acceptance": [
@@ -125,11 +123,7 @@
         "test_base_update_invalidates_t0_evidence",
         "test_human_gate_blocks_merge",
         "test_research_issue_requires_adr_in_diff",
-        "test_safety_paths_require_independent_reviewer",
-        "test_reviewer_report_requires_distinct_identity_and_exact_sha",
-        "test_reviewer_report_requires_reproduced_test",
-        "test_safety_paths_require_independent_review",
-        "test_review_comment_must_be_non_author_and_exact_sha"
+        "test_safety_paths_do_not_require_peer_review"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -273,7 +267,7 @@
       "issue": null,
       "status": "planned",
       "parallel_group": "H",
-      "description": "Execute docs/spec/ONBOARDING-TEST.md in a genuinely independent clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, reviewer/session identity, answers, evidence links, and findings. Self-review is not acceptable. Independent safety review is not an M0 bootstrap gate; it remains mandatory for future safety-sensitive changes."
+      "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit owner approval in ChatGPT."
     },
     {
       "id": "M0-RECIPES",
@@ -350,7 +344,7 @@
       "issue": null,
       "status": "planned",
       "parallel_group": "I",
-      "description": "Close M0 after the repository foundation is reproducible, bootstrap settings are verified, and the independent Blind Onboarding test has passed. CI budget enforcement, private backup/restore, pre-product independent safety review, and acceptance reconciliation are not M0 exit gates."
+      "description": "Close M0 after the repository foundation is reproducible, bootstrap settings are verified, and the one-time independent Blind Onboarding test has passed. CI budget enforcement, private backup/restore, peer code review, and acceptance reconciliation are not M0 exit gates."
     },
     {
       "id": "M1-ENTRY",
@@ -793,7 +787,7 @@
     },
     {
       "id": "M2-PROTO",
-      "title": "Implement Rust/Python codecs and reviewed golden vectors",
+      "title": "Implement Rust/Python codecs and versioned golden vectors",
       "milestone": "M2",
       "area": "proto",
       "tier": "T1",
@@ -1209,7 +1203,7 @@
     },
     {
       "id": "M5-PAPER",
-      "title": "Review claims, figures, DOI archive, and paper freeze",
+      "title": "Finalize claims, figures, DOI archive, and paper freeze",
       "milestone": "M5",
       "area": "evidence",
       "tier": "T4",
@@ -1225,7 +1219,7 @@
       "acceptance": [
         "test_claims_resolve_to_indexed_manifests",
         "test_results_generated_from_manifests",
-        "test_paper_claims_require_human_review"
+        "test_paper_claims_require_owner_approval"
       ],
       "evidence_required": true,
       "human_gate": true,
