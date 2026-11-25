@@ -73,11 +73,14 @@ M1–M5 require their declared dependency gates, acceptance evidence, and every 
 - T4 execution must use the dedicated evidence workflow and is never run by the generic worker. The sanitized Release workflow itself is a T1 engineering task and may proceed in parallel with M5 ethics research after M5 entry.
 
 
-## Human-gated research approval
+## Human decision and approval
 
-- Human-gated research proposal PRs remain parked until M1-APPROVAL implements a durable approval record tied to the exact Issue/task ID, PR head SHA, ADR path, and repository-owner identity.
-- Removing `human-gate` or `blocked-human` labels alone is not sufficient approval. Do not merge proposal PRs without the structured owner approval comment and preserved `human-approved` state.
-- Never self-approve. The worker/PR author is not the approving authority.
+- A human gate means the owner makes the decision; the agent performs research, evidence gathering, option analysis, drafting, implementation preparation, tests, and merge preparation.
+- Every human-gated worker runs in preparation-only mode. It may prepare implementation in its isolated PR branch but cannot create experiment outputs, evidence indexes/claims, or final results, and must not execute experiments, collect data, procure hardware, sign/timestamp protocols, or publish claims.
+- Every human-gated PR must contain one non-empty `Approval scope: ...` line. After the complete packet and exact-head CI are ready, ask the owner one explicit yes/no in ChatGPT.
+- A yes is recorded on the Issue as an agent-written delegated attestation through the owner-authorized connection. The attestation binds task ID, Issue, PR number, exact head SHA, scope, source channel, recording agent, and timestamp. The GitHub comment must not claim the owner personally typed it.
+- The latest owner decision for the same exact task/Issue/PR/head/scope wins; a later rejection revokes an earlier approval. Changed heads or scopes require a new yes/no.
+- Removing `human-gate` or `blocked-human` labels is never approval. The canonical `tools/merge.sh` validates the attestation and all other merge gates. The worker/PR author cannot self-approve.
 
 
 ## Plan seeding automation
