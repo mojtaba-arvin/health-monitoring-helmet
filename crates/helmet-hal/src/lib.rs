@@ -55,6 +55,7 @@ pub struct ImuSample {
 }
 
 /// Typed port implemented by physical optical drivers and the simulator.
+// REQ: SYS-02
 pub trait PpgPort {
     /// Current transport/device status for the optical channel.
     fn status(&self) -> InputStatus;
