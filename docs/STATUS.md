@@ -30,7 +30,7 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 
 ## Human decision and safety policy
 
-A human approval is valid only for its exact task, Issue, PR, declared scope, and head SHA. A changed head or scope requires a new affirmative decision and attestation. Approval does not replace independent safety, privacy, ethics, scientific, security, or physical verification.
+Human gate means human decision only. A human approval is valid only for its exact task, Issue, PR, declared scope, and head SHA. A changed head or scope requires a new affirmative decision and attestation. Approval does not replace independent safety, privacy, ethics, scientific, security, or physical verification.
 
 Preparation-only research may be merged after exact owner approval, but must remain distinct from operational implementation. No procurement, participant data collection, physiological thresholds, medical claims, or final scientific claims are authorized by these M1 decisions.
 
