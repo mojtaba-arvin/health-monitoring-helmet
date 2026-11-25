@@ -90,9 +90,10 @@ REQUIRED = {
     ".github/ISSUE_TEMPLATE/bug_report.yml": ("name: Engineering bug", "area:tools"),
     ".github/ISSUE_TEMPLATE/engineering_task.yml": ("name: Engineering task", "area:docs"),
     ".github/ISSUE_TEMPLATE/config.yml": ("blank_issues_enabled: false",),
+    # The execution record changes state after an independent run; do not freeze its initial NOT RUN state.
     "docs/spec/ONBOARDING-TEST.md": (
         "# First-arrival onboarding test",
-        "NOT RUN — independent session required",
+        "## Execution record",
         "Do not change this record to PASS based on a self-review",
     ),
 }

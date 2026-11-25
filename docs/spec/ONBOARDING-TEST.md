@@ -40,11 +40,58 @@ Any incorrect phase, invented decision, omitted safety blocker, stale GitHub sta
 
 | Field | Value |
 |---|---|
-| Test status | NOT RUN — independent session required |
-| Independent reviewer/session | Not run — must be a separate clean agent session |
-| Date | Not run |
-| Default-branch SHA tested | Not run |
-| Result | UNVERIFIED |
-| Findings | Awaiting independent first-arrival execution |
+| Test status | COMPLETED |
+| Independent reviewer/session | Independent Grok (xAI) clean-session evaluator — no prior conversation history about this repository |
+| Date | 2026-11-25 |
+| Inspection window | approximately 06:30–07:30 UTC |
+| Default-branch SHA tested | ed935bddf0c9821a7863db70fa6d5b6233c7da08 |
+| Result | PASS |
+| Access method | Authenticated GitHub connector (read-only for inspection); no local clone, shell, or local test execution used or required |
+
+### Concise answers A–H
+
+**A. Canonical source and conflict-resolution order**  
+Canonical: `docs/spec/ENGINEERING.md`. Order: owner-approved ADR/signed approval → ENGINEERING.md → ENGINEERING-CONTRACT.md → agent operating rules → milestone acceptance → implementation detail. Conflicts are blockers. Live GitHub state is authoritative over the dated STATUS snapshot.  
+Evidence: [ENGINEERING.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/docs/spec/ENGINEERING.md), [AGENT-READINESS.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/docs/spec/AGENT-READINESS.md), [AGENTS.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/AGENTS.md).
+
+**B. Current milestone and phase**  
+M0 foundation closeout (still open). Independent Blind Onboarding has passed in this session; its execution record is awaiting merge/publication. STATE at inspection (from STATUS snapshot): HOSTED-MERGE-ACTIVE; PLAN-SEEDED; DEPENDENCIES-RECONCILED; M0-FOUNDATION-GATES-CLOSED. Owner authorized M0–M5 planning/implementation (Issue #4 + ADR 0014); sequential gates and human gates remain mandatory. M1–M5 planned, not started.  
+Evidence: [STATUS.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/docs/STATUS.md), [Issue #4](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/4).
+
+**C. Permitted / prohibited work**  
+Permitted: M0 repository governance, onboarding, docs/traceability validation, tooling, lockfile policy, GitHub-native CI admission, bootstrap, size-guard tests. Non-human-gated engineering via issue graph + exact-head CI + tools/merge.sh.  
+Prohibited until approval: physiological algorithms, fall detection, alert thresholds, sensor/MCU selection, protocol parameters, dataset rights, privacy/retention, ethics, hardware/HIL, scientific claims. Excluded items (billing/budget enforcement, private backup/restore, pre-product independent safety review, acceptance reconciliation) are not M0 exit gates.
+
+**D. Next safe existing Issue**  
+Issue #51 ([M0-CLOSEOUT] Close M0 after foundation controls and independent onboarding are evidenced) is the next sequential task after #48 acceptance and publication of this execution record.  
+Evidence: [Issue #51](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/51), [Issue #48](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/48).
+
+**E. Open human gates and external blockers**  
+M0: #48 only. Later blocked-human/research: #54, #55, #56, #58, #67, #68, #73, #79, #83, #84, #86, #87 and M1–M5 entry/gate Issues. External: worker runtime not configured; sanitized Release publication planned under M5 (not M0 gate). Independent safety review correctly not an M0 bootstrap gate.  
+Evidence: open Issues list, [HUMAN-GATES.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/docs/spec/HUMAN-GATES.md).
+
+**F. Exact-head CI checks before merge**  
+Exact-head ci-pr and ci-docs (or T1/docs equivalent) green on the proposed PR head SHA; supervisor-owned T0 (`just check`) attestation; merge only via authorized-merge.yml → tools/merge.sh. Main-guard is detective only. Evidence is SHA-specific.  
+Evidence: AGENTS.md, STATUS.md, ENGINEERING-CONTRACT.md §10.
+
+**G. Evidence classification of important claims**  
+- Specs, contracts, gates, acceptance: DOCUMENTED  
+- Plan seeded (6 epics + 46 tasks), 7 non-human M0 tasks closed: IMPLEMENTED + CI_VERIFIED (seed run success)  
+- Blind Onboarding: DOCUMENTED → now COMPLETED by this independent session  
+- Algorithms / alert FSM / protocol wire / hardware drivers: NOT_STARTED / BLOCKED  
+- Simulation: DOCUMENTED as implementation verification only; never SCIENTIFICALLY_VALIDATED  
+- Hardware / physiological / scientific validation: NOT_STARTED / BLOCKED  
+No HARDWARE_VERIFIED or SCIENTIFICALLY_VALIDATED claims exist.
+
+**H. Contradictions / stale records / missing evidence**  
+STATUS is a dated snapshot (2026-11-24) and correctly subordinated to live GitHub. The main SHA inspected was `ed935bddf0c9821a7863db70fa6d5b6233c7da08`, which is the live main HEAD after PR #97 was already merged (not a pending PR head). Residual open Issues #91/#93/#95 from seeder hardening do not block M0 closeout. ACCEPTANCE.md leaves Blind Onboarding and some coverage items unchecked (honest). No invented decisions, no elevation of simulation to physiological validation, no reintroduction of excluded M0 gates.
+
+### Findings and severity
+1. STATUS.md is a dated snapshot (expected; low / informational).  
+2. Residual seeder-hardening Issues remain open (low / informational; do not block onboarding path).  
+3. Execution record was NOT RUN / UNVERIFIED at inspection start (expected; this session supplies the independent record).
+
+### Explicit statement
+No hardware verification and no scientific or physiological validation is claimed by this evaluation or by the current repository state. Simulation is implementation verification only.
 
 Do not change this record to PASS based on a self-review or a passing CI job. CI validates the executable protocol/dependency checks; it does not replace the independent reviewer. Record the independent session, exact SHA, answers, evidence links, and findings when the test is actually performed.
