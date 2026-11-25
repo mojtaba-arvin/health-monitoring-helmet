@@ -34,7 +34,7 @@ def gh_json(args: list[str]) -> Any:
     try: return json.loads(result.stdout)
     except json.JSONDecodeError as exc: raise ApprovalError(f"GitHub returned invalid JSON: {exc}") from exc
 def valid_issue_approval(repo: str, issue: int, pr_number: int, head_sha: str, task_id: str) -> bool:
-    owner = gh_json(["api", f"repos/{repo}", "--jq", ".owner.login"])
+    owner = gh_json(["api", f"repos/{repo}"])["owner"]["login"]
     pages = gh_json(["api", "--paginate", "--slurp", f"repos/{repo}/issues/{issue}/comments?per_page=100"])
     if not isinstance(pages, list): raise ApprovalError("GitHub comments response is not a paginated list")
     comments = [comment for page in pages if isinstance(page, list) for comment in page]
