@@ -8,12 +8,12 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 
 - Repository remains private.
 - Owner live readback confirmed the private repository and the M0 bootstrap settings recorded in Issue #4; current settings must still be read from GitHub, not inferred from this historical note.
-- Main HEAD at start of this work: `d4935af5d71f483454f77b7d875ba9c63b64114f`.
+- Main HEAD at status refresh: `f9e48b0d5e1de6a78500541a2f580773c373d3b4` (2026-11-25).
 - M0 is complete: PR #99 merged; independent Blind Onboarding evidence is recorded; Issues #48, #51, and #4 are closed.
 - The plan contains 6 milestone epics and 46 tasks. M1–M5 work remains governed by milestone entry/exit dependencies.
 - M1-ENTRY (#52) is closed after `test_m1_entry_gate_check` passed in hosted `just check` on PR #102 head `8394641dcf2618a683cdc1c02ef877f7e769e839`.
 - M1-APPROVAL implementation merged through PR #102 at `01b18b7d85a04eff1d36acfb7cd2b7df7eb4cb46`; PR #103 merged the final task-owned path ledger and status reconciliation; Issues #52 and #53 are closed.
-- M1 decision preparation is now unblocked: dataset rights (#54), sensor contracts (#55), and alert thresholds (#58) can be prepared in parallel; algorithm acceptance (#56) depends on #55.
+- M1 decision preparation is active in three independent proposal tracks: dataset rights (#54 / PR #104), sensor contracts (#55 / PR #105), and alert-state semantics (#58 / PR #106). Algorithm acceptance (#56) depends on the sensor decision. These are proposals only; no sensor, algorithm, threshold, or dataset-rights decision is yet approved.
 
 ## Durable owner decisions
 
@@ -35,7 +35,7 @@ All gated tasks may receive preparation-only work after their normal dependencie
 | Milestone | State | Boundary |
 |---|---|---|
 | M0 | COMPLETE | Independent onboarding and closeout passed and merged |
-| M1 | ENTRY COMPLETE; APPROVAL MERGED | #52 closed; PR #102 merged; #53 path-ledger reconciliation tracked in PR #103 |
+| M1 | IN PROGRESS — DECISION PROPOSALS | #52 and #53 closed; dataset PR #104, sensor PR #105, and alert PR #106 are open; exact-head CI/approval gates remain |
 | M2 | NOT STARTED | Requires M1 exit |
 | M3 | NOT STARTED | Requires M2 exit |
 | M4 | NOT STARTED | Requires M3 exit and physical hardware verification |
@@ -52,10 +52,11 @@ No production helmet-domain implementation, hardware verification, physiological
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DECISION-PREPARATION-IN-PROGRESS
+STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DECISION-PROPOSALS-OPEN
 
 ## Unverified / blocked
 
-- PR #102 carries both ci-slot-1 and ci-allow admission labels so the configured CI_MODE can schedule its code checks. Exact-head CI must complete before merge.
-- M1-ENTRY (#52) is closed; its acceptance test passed in hosted CI.
+- PR #104: `ci-pr` and `ci-docs` PASS on exact head `31a6316f7b5d9bf10a854d7a1d5344220f03846f`; Authorized Merge Gate correctly fails closed because no exact-scope owner approval exists.
+- PR #105 (sensor) and PR #106 (alert): exact-head T1/docs workflows were triggered after admission labels were present; final outcomes must be read from GitHub before merge.
+- M1-ENTRY (#52) and M1-APPROVAL (#53) are closed; their hosted acceptance evidence is recorded in their merged PRs.
 - The external worker adapter still requires a configured `HELMET_AGENT_COMMAND` and isolated runner; this connector cannot start that local process.
