@@ -38,17 +38,17 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 | 17 | Human decisions and unresolved assumptions | ENGINEERING.md; HUMAN-GATES.md; ADRs | DOCUMENTED; gates remain open until approved |
 | 18 | Agent first-arrival and execution | ENGINEERING.md; AGENTS.md; AGENT-READINESS.md; AGENT-ORCHESTRATION.md; ONBOARDING-TEST.md; tools/task_graph.py; tools/worker_runtime.py | DAG validator, issue seeder, native dependency reconciliation, milestone gates, human-approval validator, and agent preparation-only orchestration are merged (PR #102/#103); hosted T1 CI_VERIFIED; external local worker command execution was NOT RUN in this connector session; Blind Onboarding is complete (PR #99) |
 | 19 | References and external source handling | ENGINEERING.md; component contracts; ADRs | DOCUMENTED policy; dataset rights proposal in ADR 0005 (PR #104), sensor candidate datasheets in ADR 0006 (PR #105); owner decisions pending |
-| 20 | Specification change control | ENGINEERING.md; AGENT-READINESS.md; ci-pr.yml | DOCUMENTED; human review required |
+| 20 | Specification change control | ENGINEERING.md; AGENT-READINESS.md; ci-pr.yml | DOCUMENTED; sensitive owner decision in ChatGPT only |
 | 21 | Detailed source obligations: account assumptions, technology profile, runtime diagnostics, test tools, CI cost controls, Git/backup/publication, security lifecycle, evidence manifest and private-material exclusions | ENGINEERING.md §21; AGENTS.md; ACCEPTANCE.md; HUMAN-GATES.md; Issue #4; CI-BUDGET-CONTROLS.md; evidence/MANIFESTS.md; ADR 0016 | Orchestration and sanitized manifest controls CI_VERIFIED (PR #15/#20); two-slot T1 admission and issue-driven loop are implemented in PR #31; latest post-reconciliation CI verification is pending; sanitized Release asset retention DOCUMENTED (ADR 0016); publication implementation belongs to M5 evidence workflow and is not an M0 gate |
 
 ## System and architecture
 
 | Domain | Normative source | Implementation / evidence location | Current state | Gap / next proof |
 |---|---|---|---|---|
-| Purpose, intended use, non-medical limitation | ENGINEERING.md §1; ENGINEERING-CONTRACT §1 | README, specification, ADR 0001 | DOCUMENTED | Human review whenever intended use changes. |
+| Purpose, intended use, non-medical limitation | ENGINEERING.md §1; ENGINEERING-CONTRACT §1 | README, specification, ADR 0001 | DOCUMENTED | Explicit owner approval in ChatGPT whenever intended use or external claims change. |
 | Twelve components and responsibilities | ENGINEERING.md §3 | README; component directories | DOCUMENTED; mostly NOT_STARTED | Implementation is outside current phase. |
 | Data flow and dependency direction | ENGINEERING.md §2; contract §§3,6 | crates and adapters | DOCUMENTED; partial skeleton | Architecture tests in future implementation phase. |
-| Multi-agent engineering orchestration | ENGINEERING.md §18; AGENT-ORCHESTRATION.md | `tools/task_graph.py`; `tools/worker_runtime.py`; `tests/test_task_graph.py` | DAG validator CI_VERIFIED (PR #15); issue graph, worker adapter, native dependency checks and serialized merge path IN-PR (PR #31 Draft) | A real worker requires a configured HELMET_AGENT_COMMAND runner; independent reviewer session remains unavailable here. |
+| Multi-agent engineering orchestration | ENGINEERING.md §18; AGENT-ORCHESTRATION.md | `tools/task_graph.py`; `tools/worker_runtime.py`; `tests/test_task_graph.py` | DAG validator CI_VERIFIED (PR #15); issue graph, worker adapter, native dependency checks and serialized merge path IN-PR (PR #31 Draft) | A real worker requires a configured HELMET_AGENT_COMMAND runner. No peer reviewer session is part of the workflow. |
 | Shared deterministic Rust core | ENGINEERING.md §4 | crates/helmet-core | IMPLEMENTED only for timestamp/fault primitives | M1-CORE is next after sensor and algorithm decision ADRs; algorithms and parity tests NOT_STARTED. |
 | HAL ports and adapters | ENGINEERING.md §5 | crates/helmet-hal; contracts/sensors | IMPLEMENTED minimal contract; candidate sensor contract proposed in PR #105 | Sensor-specific adapters remain blocked on exact sensor and placement approval. |
 | Python binding uses same Rust core | ENGINEERING.md §3, §6 | crates/helmet-py | NOT_STARTED | PyO3/maturin and parity tests. |
@@ -68,7 +68,7 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 | IMU orientation, impact/fall/stillness | ENGINEERING.md §6.3 | helmet-core; sim | NOT_STARTED | Mounting contract and physical testing. |
 | Alert FSM, debounce, hysteresis, latch, fault precedence | ENGINEERING.md §6.4; hazards HAZ-05/09 | helmet-core | DOCUMENTED; NOT_STARTED | Human-approved transition table and exhaustive tests. |
 | Thresholds, timing and numeric performance targets | ENGINEERING.md §§6–7; HUMAN-GATES | requirements.yaml; ADRs | PROPOSED / NOT APPROVED | Human decision and rationale ADR. |
-| Protocol schema and versioning | ENGINEERING.md §8; proto/README.md | proto/protocol.cddl | DRAFT only | Normative byte-level ADR and independent review. |
+| Protocol schema and versioning | ENGINEERING.md §8; proto/README.md | proto/protocol.cddl | DRAFT only | Normative byte-level ADR, golden vectors, fuzz tests, and owner approval for security-sensitive fields. |
 | Framing, CRC, max length, unknown fields, error policy | ENGINEERING.md §8 | helmet-proto; proto | NOT_STARTED; BLOCKED | Define all parameters; golden vectors and fuzz tests. |
 | MAC, replay protection, key management, confidentiality | ENGINEERING.md §8, §11 | helmet-proto; security docs | BLOCKED on threat-model decision | Audited cryptographic design and key lifecycle. |
 | IR FEC and packet-loss handling | ENGINEERING.md §8, §10 | proto; sim | OPTIONAL / NOT_STARTED | Version separately; channel simulation and physical link tests. |
@@ -79,7 +79,7 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 | Domain | Normative source | Implementation / evidence location | Current state | Gap / next proof |
 |---|---|---|---|---|
 | Requirement IDs and hazard links | ENGINEERING.md §6; contract §5 | requirements.yaml; hazards.yaml | DOCUMENTED; trace tool IMPLEMENTED | Keep every change traceable. |
-| FMEA detection, mitigation and verification | ENGINEERING.md §11 | hazards.yaml | DOCUMENTED preliminary | Risk ratings/residual risk need human review. |
+| FMEA detection, mitigation and verification | ENGINEERING.md §11 | hazards.yaml | DOCUMENTED preliminary | Risk ratings/residual risk require explicit owner acceptance in ChatGPT when materially sensitive. |
 | Unit/property/FSM/golden/differential/fuzz/mutation | ENGINEERING.md §12 | crates/*/tests; tests; eval | Foundation smoke/unit tests only | Future implementation work. |
 | Renode and fault injection | ENGINEERING.md §10, §12 | sim; firmware; hil | NOT_STARTED | Emulator integration; implementation verification only. |
 | HIL and calibration | ENGINEERING.md §10 | hil; evidence | BLOCKED | Physical hardware and approved procedure. |
@@ -127,7 +127,7 @@ The canonical specification is a sanitized technical specification, not a verbat
 | Monorepo layout, shared core, sensor/protocol/recording/alert contracts | §§2–9, 21.2 | DOCUMENTED; byte-level and sensor contracts remain decision-gated |
 | FR/NFR, verification methods, traceability, functional-core/hexagonal/type/numeric rules | §§4–6, 12, 21.3–21.4 | DOCUMENTED; numeric targets proposed, not approved |
 | Hardware-free development, platform alternatives, nRF52840 candidate, simulator layers, datasets and sim-to-real limits | §§5, 10, 17, 21.2 | DOCUMENTED; physical parts and dataset licences pending |
-| FMEA, alert semantics, real-time scheduling, diagnostics, privacy and security | §§7–11, 21.3, 21.7 | DOCUMENTED; human review and physical verification pending |
+| FMEA, alert semantics, real-time scheduling, diagnostics, privacy and security | §§7–11, 21.3, 21.7 | DOCUMENTED; sensitive owner decisions and physical verification pending |
 | Test families, tool candidates, quality gates, flaky-test policy | §§12, 21.4 | DOCUMENTED; only observed CI steps are CI_VERIFIED |
 | CI tiers, monthly budget proposal, mode thresholds, cost tactics, billing API and Codespaces assumptions | §§13, 17, 21.1, 21.5 | DOCUMENTED as proposals; project-specific billing integration explicitly rejected by owner |
 | Free-plan Git substitutes, branching, review, tags, backup, size policy and public export | §§14, 17, 21.6 | DOCUMENTED; Release retention documented; Release assets are not immutable backups |
