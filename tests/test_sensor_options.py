@@ -20,7 +20,7 @@ class SensorOptionTests(unittest.TestCase):
             "LSM6DSOX", "DS12814", "0.55 mA", "9 KB",
             "MAX86141 and ICM-42686-P",
             "sample rates", "remain UNSET",
-            "No fall label", "no board",
+            "No fall label", "board, MCU",
         ):
             self.assertIn(value.lower(), lower)
         self.assertIn("raw adc count", lower)
