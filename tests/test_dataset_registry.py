@@ -22,7 +22,13 @@ class DatasetRegistryTests(unittest.TestCase):
     def test_dataset_registry_schema(self):
         self.assertEqual(self.registry["schema_version"], 1)
         self.assertEqual(set(self.datasets), EXPECTED_IDS)
-        self.assertEqual(self.registry["status"], "PROPOSAL — AWAITING HUMAN APPROVAL")
+        self.assertEqual(self.registry["status"], "APPROVED — OWNER DECISION RECORDED")
+        self.assertEqual(self.registry["approval"]["task_id"], "M1-DATASETS")
+        self.assertEqual(self.registry["approval"]["issue"], 54)
+        self.assertEqual(self.registry["approval"]["pr_number"], 104)
+        self.assertEqual(self.registry["approval"]["proposal_head_sha"], "3b77929a97bf8796a49c9501d1a2814cdd03988a")
+        self.assertEqual(self.registry["approval"]["merge_commit_sha"], "f4b3423a7c3695a846e1de65b175b0c0f91e8322")
+        self.assertEqual(self.registry["approval"]["attestation_comment_id"], 7158004546)
         self.assertFalse(self.registry["repository_policy"]["raw_dataset_files_committed_to_git"])
         for item in self.datasets.values():
             self.assertTrue(item["title"])

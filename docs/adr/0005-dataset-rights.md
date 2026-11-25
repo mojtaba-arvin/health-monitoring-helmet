@@ -1,10 +1,11 @@
 # ADR 0005: Dataset provenance, use, and redistribution rights
 
-- Status: PROPOSED — AWAITING HUMAN APPROVAL
+- Status: APPROVED FOR THE STATED SCOPE
 - Date: 2026-11-25
 - Decision owner: repository owner
 - Scope: PPG-DaLiA, WESAD, BIDMC, SisFall, and UP-Fall dataset use, provenance, integrity metadata, and redistribution policy
 - Registry: evidence/datasets/registry.yaml
+- Approval record: Issue #54; PR #104; approved head `3b77929a97bf8796a49c9501d1a2814cdd03988a`; merge commit `f4b3423a7c3695a846e1de65b175b0c0f91e8322`; owner-authorized attestation comment #7158004546 (2026-11-25)
 
 ## Context
 
@@ -18,7 +19,7 @@ The sources show important differences:
 - SisFall's 2017 paper is CC BY 4.0, but a separate file-level licence for its supplementary dataset was not identified. Its fall data are especially limited for older adults: only one older participant performed simulated falls.
 - UP-Fall's 2019 paper is CC BY 4.0, but a separate dataset-file redistribution licence was not identified. The paper reports a very large dataset and a cohort of 17 healthy young participants.
 
-## Proposed decision
+## Approved decision
 
 1. Keep dataset binaries out of Git and do not create project-hosted raw-data mirrors.
 2. Use PPG-DaLiA only for non-commercial PPG/motion-artifact research until the UCI/provider licence conflict is resolved in writing. Do not redistribute the raw archive or use it commercially while the conflict remains.
@@ -32,7 +33,7 @@ The sources show important differences:
 
 ## Dataset selection summary
 
-| Dataset | Proposed role | Rights disposition | Integrity disposition |
+| Dataset | Approved role | Rights disposition | Integrity disposition |
 |---|---|---|---|
 | PPG-DaLiA | Primary wrist-PPG motion-artifact research | Conflicting CC BY/non-commercial terms; non-commercial only, no raw redistribution pending clarification | No source SHA-256 found |
 | WESAD | Optional stress/affect exploration | Non-commercial only; no raw mirror | No source SHA-256 found |
