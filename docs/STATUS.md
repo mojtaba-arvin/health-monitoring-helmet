@@ -1,18 +1,23 @@
 # Project status
 
-Last updated: 2026-11-25  
-Canonical source: docs/spec/ENGINEERING.md  
+Last updated: 2026-11-25
+Canonical source: docs/spec/ENGINEERING.md
 Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 and ADR 0014. This does not waive sequential milestone entry/exit gates, exact-head owner decisions, or independent review.
 
 ## Verified repository baseline
 
-- Repository remains private.
-- Owner live readback confirmed the private repository and the M0 bootstrap settings recorded in Issue #4; current settings must still be read from GitHub, not inferred from this historical note.
-- Main HEAD at start of this work: `d4935af5d71f483454f77b7d875ba9c63b64114f`.
-- M0 is complete: PR #99 merged; independent Blind Onboarding evidence is recorded; Issues #48, #51, and #4 are closed.
-- The plan contains 6 milestone epics and 46 tasks. M1–M5 work remains governed by milestone entry/exit dependencies.
-- M1-ENTRY (#52) is closed after `test_m1_entry_gate_check` passed in hosted `just check` on PR #102 head `8394641dcf2618a683cdc1c02ef877f7e769e839`.
-- M1-APPROVAL implementation merged through PR #102 at `01b18b7d85a04eff1d36acfb7cd2b7df7eb4cb46`; a follow-up PR #103 reconciles the task-owned path ledger and status snapshot before Issue #53 is closed.
+- Repository visibility is private.
+- Live `main` HEAD verified for this status reconciliation: `f9e48b0d5e1de6a78500541a2f580773c373d3b4`.
+- The plan contains 6 milestone epics and 46 tasks.
+- M0 closeout is complete: PR #99 merged; independent Blind Onboarding PASS evidence is recorded; Issues #48, #51, and #4 are closed. Issue #51 records the exact-head hosted `just check` result for PR #99: 177 tests, OK.
+- M1 entry (#52) and approval infrastructure (#53) are closed. The agent-owned preparation and exact-head delegated-approval policy is implemented in main. These closures do not approve any product-domain decision.
+- M1 decision proposals are open:
+  - PR #104 / Issue #54, dataset rights: head `8e03ebb1ddbdd4dae1d46d93e9fc0f972ca12993`.
+  - PR #105 / Issue #55, sensor candidates and raw sensor contract: head `16e4d1fe3b3fcd98a4cbaa74f9b9137e45c6c7de`.
+  - PR #106 / Issue #58, conservative alert-state semantics: head `918dcebcd2f47b281a63481d69255cb97b7be862`.
+- At this readback, `ci-pr` and `ci-docs` completed successfully on the exact heads of all three proposal PRs. This does not satisfy their owner-approval or independent-review gates; none is merged.
+- M1 product implementation is not yet underway: `firmware/README.md`, `sim/README.md`, and `eval/README.md` still describe planned/placeholding components. No production helmet-domain implementation, physical verification, physiological accuracy, or scientific validation is claimed.
+- M0 recovery bookkeeping remains inconsistent: Issue #93 is addressed by merged PR #94, while Issues #91 and #95 remain open. Their stale statements that M0 onboarding/closeout are still open conflict with the live closed states of #48 and #51. Reconcile those follow-ups without reopening completed gates or deleting the permanent seed/merge workflows.
 
 ## Durable owner decisions
 
@@ -27,16 +32,16 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 
 A human gate means human decision only. The agent owns research, official-source verification, option comparison, proposal preparation, tests, implementation preparation, and merge preparation. After presenting the complete decision packet in ChatGPT, the agent asks one explicit yes/no question. A positive answer is recorded as a delegated attestation bound to the exact task, Issue, PR, scope, and head SHA. Silence is not approval. No sensor, MCU, protocol, physiological algorithm, alert threshold, privacy policy, ethics approval, hardware procurement, participant experiment, or scientific claim is approved by this policy change.
 
-All gated tasks may receive preparation-only work after their normal dependencies close. Preparation-only workers may draft implementation and documents within declared paths, but cannot write generated experiment runs, evidence indexes/claims, or final results. They must not execute experiments, collect data, procure hardware, sign/timestamp protocols, or publish claims. The approval implementation is merged. Human-gated decisions remain fail-closed until each exact proposal receives an explicit owner yes/no and a matching delegated attestation; safety, ethics, privacy, security, scientific and physical-verification controls remain in force.
+All gated tasks may receive preparation-only work after their normal dependencies close. Preparation-only workers may draft implementation and documents within declared paths, but cannot write generated experiment runs, evidence indexes/claims, or final results. They must not execute experiments, collect data, procure hardware, sign/timestamp protocols, or publish claims. Human-gated decisions remain fail-closed until each exact proposal receives an explicit owner yes/no and a matching delegated attestation; safety, ethics, privacy, security, scientific and physical-verification controls remain in force.
 
 ## Milestones
 
 | Milestone | State | Boundary |
 |---|---|---|
-| M0 | COMPLETE | Independent onboarding and closeout passed and merged |
-| M1 | ENTRY COMPLETE; APPROVAL MERGED | #52 closed; PR #102 merged; #53 path-ledger reconciliation tracked in PR #103 |
-| M2 | NOT STARTED | Requires M1 exit |
-| M3 | NOT STARTED | Requires M2 exit |
+| M0 | COMPLETE | Independent onboarding and closeout evidence recorded; #48 and #51 closed |
+| M1 | ACTIVE — DECISION PROPOSALS | Entry and approval infrastructure complete; #104–#106 proposals have exact-head CI PASS but await required decisions/reviews; core/HAL/simulator/parity/evaluation remain unimplemented |
+| M2 | NOT STARTED | Requires M1 exit; MCU and protocol decisions remain open |
+| M3 | NOT STARTED | Requires M2 exit; privacy/retention decisions remain open |
 | M4 | NOT STARTED | Requires M3 exit and physical hardware verification |
 | M5 | NOT STARTED | Requires M4 exit, data rights, ethics, and preregistration |
 
@@ -46,15 +51,16 @@ No production helmet-domain implementation, hardware verification, physiological
 
 - This GitHub connector can read/write repository files, Issues, branches, PRs, and workflow metadata. It cannot execute commands in a local worker worktree or run `just check` directly.
 - Hosted CI is the verification authority for code PRs. Every status must be tied to the exact PR head SHA; stale green checks are not reusable.
-- The external isolated-worktree worker adapter requires `HELMET_AGENT_COMMAND` and a configured runner. This is separate from the agent's ability to implement and review changes through repository tools.
+- The external isolated-worktree worker adapter requires `HELMET_AGENT_COMMAND` and a configured runner; this connector cannot start that local process.
 - Hardware/HIL, independent clean-session review, and participant experiments must never be reported as run unless their required independent resources actually executed them.
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-MERGED; ISSUE-53-RECONCILIATION-PENDING
+STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-INFRASTRUCTURE-COMPLETE; M1-DECISION-PROPOSALS-AWAITING-OWNER-DECISIONS; M1-PRODUCT-IMPLEMENTATION-NOT-STARTED
 
 ## Unverified / blocked
 
-- PR #102 carries both ci-slot-1 and ci-allow admission labels so the configured CI_MODE can schedule its code checks. Exact-head CI must complete before merge.
-- M1-ENTRY (#52) remains open until its acceptance test is verified in hosted CI.
-- The external worker adapter still requires a configured `HELMET_AGENT_COMMAND` and isolated runner; this connector cannot start that local process.
+- PRs #104–#106 have exact-head `ci-pr` and `ci-docs` success, but their delegated approval attestations and any required independent reviews are not present; merge remains blocked.
+- Issue #56 depends on the sensor decision; M1-CORE depends on the sensor and algorithm decisions. Do not bypass these dependencies by silently selecting hardware or physiological methods.
+- Issues #91 and #95 need reconciliation against the already-closed M0 onboarding/closeout records and the live workflow inventory.
+- The external worker adapter still requires a configured `HELMET_AGENT_COMMAND` and isolated runner; no local worker or local test execution is claimed.
