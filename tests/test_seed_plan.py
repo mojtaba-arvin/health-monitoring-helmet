@@ -126,6 +126,15 @@ class SeedPlanTests(unittest.TestCase):
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         self.assertEqual(len(plan["tasks"]), 47)
         self.assertIn("M1-METRICS", {task["id"] for task in plan["tasks"]})
+        by_id = {task["id"]: task for task in plan["tasks"]}
+        self.assertEqual(by_id["M1-SIM"]["status"], "verified")
+        self.assertEqual(by_id["M1-SIM"]["completed_by_pr"], 128)
+        self.assertEqual(by_id["M1-PY"]["status"], "verified")
+        self.assertEqual(by_id["M1-PY"]["completed_by_pr"], 127)
+        self.assertEqual(by_id["M1-METRICS"]["status"], "verified")
+        self.assertEqual(by_id["M1-METRICS"]["completed_by_pr"], 129)
+        self.assertEqual(by_id["M1-EVAL"]["status"], "blocked")
+        self.assertEqual(by_id["M1-GATE"]["status"], "blocked")
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertFalse({"M0-BUDGET-RESEARCH", "M0-BUDGET", "M0-BUDGET-OWNER", "M0-ARCHIVE"} & tasks.keys())
         self.assertEqual(set(tasks["M0-CLOSEOUT"]["depends_on"]), {"M0-ENTRY", "M0-BOOTSTRAP", "M0-ONBOARDING"})

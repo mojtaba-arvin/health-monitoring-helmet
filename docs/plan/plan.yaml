@@ -629,8 +629,9 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "ready",
-      "parallel_group": "E"
+      "status": "verified",
+      "parallel_group": "E",
+      "completed_by_pr": 128
     },
     {
       "id": "M1-PY",
@@ -654,8 +655,9 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "ready",
-      "parallel_group": "F"
+      "status": "verified",
+      "parallel_group": "F",
+      "completed_by_pr": 127
     },
     {
       "id": "M1-PROTOCOL",
@@ -711,8 +713,9 @@
       "human_gate": false,
       "research": false,
       "issue": 129,
-      "status": "planned",
-      "parallel_group": "H"
+      "status": "verified",
+      "parallel_group": "H",
+      "completed_by_pr": 129
     },
     {
       "id": "M1-EVAL",
@@ -764,7 +767,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "blocked",
       "parallel_group": "I"
     },
     {
@@ -784,7 +787,7 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "planned",
+      "status": "blocked",
       "parallel_group": "I"
     },
     {
