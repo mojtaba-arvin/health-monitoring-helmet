@@ -27,7 +27,13 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         self.assertIn("local clone", protocol)
         self.assertIn("local checkout is optional, never a prerequisite", protocol)
         self.assertIn("UNVERIFIED — access prerequisite not met", protocol)
-        self.assertNotIn("test_independent_onboarding_report", tasks()["M0-ONBOARDING"]["acceptance"])
+        acceptance = tasks()["M0-ONBOARDING"]["acceptance"]
+        self.assertEqual(acceptance, [
+            "test_onboarding_protocol_is_read_only_and_checkout_optional",
+            "test_m0_onboarding_waits_for_seeded_plan_and_bootstrap",
+        ])
+        self.assertNotIn("test_independent_onboarding_report", acceptance)
+        self.assertIn("def test_onboarding_protocol_is_read_only_and_checkout_optional(", self.__class__.__dict__["test_onboarding_protocol_is_read_only_and_checkout_optional"].__code__.co_consts if False else f.result.content)
 
     def test_m0_onboarding_waits_for_seeded_plan_and_bootstrap(self):
         self.assertEqual(set(tasks()["M0-ONBOARDING"]["depends_on"]), {"M0-PLAN", "M0-BOOTSTRAP"})
