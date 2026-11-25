@@ -23,6 +23,8 @@ class SensorOptionTests(unittest.TestCase):
             "No fall label", "no board",
         ):
             self.assertIn(value.lower(), lower)
+        self.assertIn("raw adc count", lower)
+        self.assertIn("monotonic acquisition timestamp", lower)
         self.assertIn("https://www.analog.com/en/products/max86141.html", text)
         self.assertIn("https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30102.pdf", text)
         self.assertIn("https://invensense.tdk.com/wp-content/uploads/documentation/ds-000348__icm-42686-p-datasheet.pdf", text)
