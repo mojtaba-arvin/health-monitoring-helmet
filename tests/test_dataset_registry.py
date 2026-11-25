@@ -27,7 +27,7 @@ class DatasetRegistryTests(unittest.TestCase):
         for item in self.datasets.values():
             self.assertTrue(item["title"])
             self.assertTrue(item["release"]["version"])
-            self.assertTrue(item["source_url"].startswith("https://"))
+            self.assertTrue(item["release"]["source_url"].startswith("https://"))
             self.assertIn(item["license"]["status"], {
                 "CONFLICTING_TERMS", "NONCOMMERCIAL_ONLY",
                 "ODC_BY_1_0_WITH_MODIFIED_FILE_TERMS",
@@ -48,6 +48,7 @@ class DatasetRegistryTests(unittest.TestCase):
             accessed = date.fromisoformat(item["release"]["accessed_on"])
             self.assertLessEqual(accessed, date.today())
             self.assertTrue(item["release"]["version"].strip())
+            self.assertTrue(item["release"]["source_url"].startswith("https://"))
             self.assertTrue(item["integrity"]["sha256_status"])
         bidmc = self.datasets["bidmc"]
         self.assertEqual(
