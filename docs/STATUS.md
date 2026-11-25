@@ -8,9 +8,7 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 
 - Repository remains private.
 - Owner live readback confirmed the private repository and the M0 bootstrap settings recorded in Issue #4; current settings must still be read from GitHub, not inferred from this historical note.
-- Historical bootstrap snapshot (superseded): STATE: HOSTED-MERGE-ACTIVE; PLAN-SEEDED; DEPENDENCIES-RECONCILED; M0-FOUNDATION-GATES-CLOSED; BLIND-ONBOARDING-PENDING.
 - Main HEAD at start of this work: `d4935af5d71f483454f77b7d875ba9c63b64114f`.
-- Historical pre-closeout state: M0-ONBOARDING (#48) is OPEN / NOT RUN; this was superseded when independent Blind Onboarding evidence was completed and PR #99 merged.
 - M0 is complete: PR #99 merged; independent Blind Onboarding evidence is recorded; Issues #48, #51, and #4 are closed.
 - The plan contains 6 milestone epics and 46 tasks. M1–M5 work remains governed by milestone entry/exit dependencies.
 - M1-ENTRY (#52) is open and depends on the closed M0-CLOSEOUT task (#51). Its acceptance check is `test_m1_entry_gate_check`; it must pass in the hosted test suite before #52 is closed.
