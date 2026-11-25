@@ -17,7 +17,8 @@ class AlertThresholdProposalTests(unittest.TestCase):
             "https://www.mdpi.com/1424-8220/17/1/198",
         ):
             self.assertIn(source, text)
-        self.assertIn("normal range is not automatically an alert threshold", text)
+        self.assertIn("normal range is not automatically an alert threshold", text.lower())
+        self.assertIn("keep all numeric hr, spo2, and fall thresholds disabled and unset", text.lower())
         self.assertIn("only one older participant performed", text)
 
     def test_owner_approval_recorded_before_normative_use(self):
