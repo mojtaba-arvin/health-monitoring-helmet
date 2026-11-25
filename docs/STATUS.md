@@ -55,6 +55,6 @@ STATE: M0-COMPLETE; M1-ENTRY-PENDING; M1-APPROVAL-IN-PROGRESS; HUMAN-GATES-FAIL-
 
 ## Unverified / blocked
 
-- PR #101 has not passed CI yet. An earlier exact-head run found three failing tests: one stale orchestration expectation and two status-document history assertions. Those are being reconciled; no test pass is claimed.
+- PR #102 carries both ci-slot-1 and ci-allow admission labels so the configured CI_MODE can schedule its code checks. Exact-head CI must complete before merge.
 - M1-ENTRY (#52) remains open until its acceptance test is verified in hosted CI.
 - The external worker adapter still requires a configured `HELMET_AGENT_COMMAND` and isolated runner; this connector cannot start that local process.
