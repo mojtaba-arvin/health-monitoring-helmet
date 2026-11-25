@@ -5,27 +5,28 @@ Canonical source: docs/spec/ENGINEERING.md
 
 ## Verified baseline
 
-- Repository remains private.
-- Owner live readback confirmed the private repository and M0 bootstrap settings; the durable readback is recorded in Issue #4.
-- M0 is complete. PR #99 and M0 recovery work are merged. Issues #48, #51, and #4 are closed; recovery Issues #91, #93, and #95 are also closed.
-- M1-ENTRY (#52) and M1-APPROVAL (#53) are complete.
-- Dataset rights decision (#54 / PR #104) is approved and merged. Its scope remains limited to ADR 0005; no raw dataset mirroring or rights expansion.
-- Sensor candidate proposal (#55 / PR #105) is merged at e403e2927fd16ce114138845bcb602b2097138db after exact-head ci-pr and ci-docs passed on 0438cb44888b2e35416fed7ac601709a6389bb3a. MAX86141 and ICM-42686-P are design-stage preferred candidates only; no physical board, placement, sampling, calibration, procurement, or hardware verification is approved.
-- Non-numeric alert semantics proposal (#58 / PR #106) is merged at 499b1508d9b53a8aa1ffb13ec41e38c098233d4c after exact-head ci-pr and ci-docs passed on d797d384217bd6bd6c6ab7cea39decee9fe813a6. Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled; runtime alerts are not enabled by the proposal.
-- Governance policy PR #115 is merged. No independent peer reviewer is expected or required. Human approval in ChatGPT is reserved for genuinely sensitive decisions.
-- M1-ALGORITHM-DECISIONS (#56) remains human-gated because choosing physiological algorithms, reference methods, target population, and acceptable false-positive/negative trade-offs is a sensitive product decision. This gate blocks physiological algorithm implementation and M1 exit, but not algorithm-agnostic Core/HAL/alert-FSM/Simulator/Python infrastructure.
-- Core/HAL/simulator/Python parity and evaluation work has not been claimed complete. M2–M5 remain sequentially dependent on their entry gates.
-- No physical hardware verification, physiological accuracy, participant study, medical-device compliance, or scientific validation is claimed.
+- Repository remains private. M0 is complete; M1-ENTRY (#52) and M1-APPROVAL (#53) are complete.
+- Dataset rights decision (#54 / PR #104) is approved and closed. Its scope remains limited to ADR 0005; no raw dataset mirroring or rights expansion is approved.
+- Sensor candidate proposal (#55 / PR #105) is merged. MAX86141 and ICM-42686-P are design-stage preferred candidates only; no physical board, placement, sampling, calibration, procurement, or hardware verification is approved.
+- Alert-threshold research (#58 / PR #106) is merged. Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled; no runtime alert activation is authorized by that research disposition.
+- M1 algorithm boundary decision (#56 / PR #118) is approved and closed. The accepted scope is: HR only as a quality-gated, non-diagnostic trend with participant-wise benchmark splits; SpO2 remains raw optical acquisition/quality only with no numeric output or alert; helmet IMU emits generic motion/impact candidates only, with no confirmed-fall classification. ECG is the HR reference; arterial co-oximetry is required before any SpO2 validation. This decision approves scope, not physiological accuracy or medical claims.
+- Core contracts (PR #121) are merged at `6c81c2f6d5dafe3e05bfe418360e350b386d39fd`.
+- Typed HAL ports and deterministic simulator conformance backend (PR #124) are merged at `82663d63628f5dbd5e5ff2513ed75583bb9a4151`. Exact-head ci-pr and ci-docs passed; no physical sensor driver is claimed.
+- Non-numeric alert FSM (PR #125) is merged at `f0abcc1e50b7b3b41702f72fa884751887b45029`. Exact-head ci-pr and the authorized merge gate passed. The FSM records states only; it does not activate local or emergency alert outputs.
+- M1 protocol/status reconciliation is in PR #126. The implementation-verification baseline is explicitly DRAFT, unsigned, not timestamped, and not registered. No experiment is authorized or claimed.
+- Deterministic raw-count simulator is in draft PR #128. It is software replay/fault-injection only; it does not model physiological signals or hardware.
+- Python/Rust batch parity bridge is in draft PR #127. It is intended for Python-side offline evaluation, not a per-sample real-time path.
+- M1 evaluation (#64) is scoped to software metrics and non-accuracy guardrails. No scientific experiment or real-data evaluation is part of this task.
 
 ## Operating decisions
 
-- No independent peer-review or second-reviewer workflow is used in this project. The legacy agent-independent-review label is being retired and does not block merges.
-- human gate means human decision only: ChatGPT owner approval is reserved for genuinely sensitive decisions.
-- Numeric physiological and fall thresholds remain disabled and UNSET.
-- Routine reversible engineering choices are agent-owned. Explicit yes/no approval in ChatGPT is reserved for materially sensitive decisions (physiological algorithm acceptance, numeric thresholds/activation, physical configuration/procurement, privacy/security/legal/ethics, scientific protocols, and external claims).
-- `tools/merge.sh` is the sole authorized merge path. Direct merge API and direct pushes are prohibited by operating procedure.
+- No independent peer-review or second-reviewer workflow is used. Human approval in ChatGPT is reserved for genuinely sensitive decisions.
+- Numeric physiological/fall thresholds remain disabled and UNSET. No confirmed fall, emergency response, or medical/diagnostic behavior is implemented.
+- The Python bridge uses a dependency-free batch process interface to preserve the workspace unsafe-code prohibition and locked dependency policy; it is not a real-time firmware interface.
+- A software implementation PR is verified by exact-head T1 CI. Schema-v2 evidence manifests are reserved for actual experiment runs, not routine software tests.
+- `tools/merge.sh` through `.github/workflows/authorized-merge.yml` is the sole authorized merge path. Direct merge API and direct pushes are prohibited.
 - Exact-head hosted CI and supervisor T0 evidence remain mandatory. Missing or stale evidence is never represented as passing.
-- Simulation verifies software behaviour only; it does not prove physical performance or physiological accuracy.
+- Simulation verifies software behavior only; it does not prove physical performance or physiological accuracy.
 - Raw human data and restricted dataset files must never enter Git, CI artifacts, or Releases.
 
 ## Milestones
@@ -33,23 +34,25 @@ Canonical source: docs/spec/ENGINEERING.md
 | Milestone | State | Remaining boundary |
 |---|---|---|
 | M0 | COMPLETE | Foundation and onboarding closed |
-| M1 | IN PROGRESS | Dataset, sensor candidate, and non-numeric alert-state decisions merged; algorithm decision #56 remains human-gated; Core/HAL/Simulator/Python/evaluation still outstanding |
+| M1 | IN PROGRESS | Core, HAL, and non-numeric alert FSM merged; protocol/status PR #126 in progress; simulator PR #128 and Python bridge PR #127 in draft; software evaluation metrics #64 remain |
 | M2 | NOT STARTED | Requires M1 exit |
 | M3 | NOT STARTED | Requires M2 exit |
 | M4 | NOT STARTED | Requires M3 exit and physical hardware verification |
-| M5 | NOT STARTED | Requires M4 exit, data rights, ethics, and preregistration |
+| M5 | NOT STARTED | Requires M4 exit, data rights, ethics, and approved scientific protocol |
 
 ## Verification limits
 
 - Hosted CI is the verification authority; every result is tied to the exact PR head SHA.
-- This connector can edit GitHub files and inspect hosted CI but cannot execute local shell commands or `just check` in a local worktree.
+- This connector can create PR-based Git changes and inspect hosted CI, but it cannot execute a local worktree or local shell command in the repository.
 - Hardware/HIL, human-participant experiments, external legal/ethics approvals, and scientific validation must not be reported as run unless actually performed by the required resources.
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-APPROVED-AND-MERGED; M1-SENSOR-CANDIDATES-AGENT-OWNED-AND-MERGED; M1-ALERT-SEMANTICS-AGENT-OWNED-AND-MERGED; M1-ALGORITHM-DECISION-HUMAN-GATED
+STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-APPROVED-AND-CLOSED; M1-SENSOR-CANDIDATES-MERGED; M1-ALERT-THRESHOLD-RESEARCH-MERGED; M1-ALGORITHM-SCOPE-APPROVED-AND-CLOSED; M1-CORE-MERGED; M1-HAL-MERGED; M1-ALERT-FSM-MERGED; M1-PROTOCOL-STATUS-PR-IN-PROGRESS; M1-SIM-PR-DRAFT; M1-PY-PR-DRAFT; M1-EVAL-PLANNED
 
 ## Unverified / blocked
 
-- Physiological algorithm selection, numeric thresholds, hardware procurement/installation, physical verification, participant experiments, and scientific claims remain gated or unverified.
-- Core/HAL/simulator/Python parity and M1 evaluation remain incomplete.
+- Physiological accuracy, real sensor performance, hardware/HIL, participant experiments, medical-device compliance, and scientific claims remain unverified or gated.
+- Numeric HR, SpO2, fall, and sensor-fault thresholds remain unset. The approved algorithm scope must not be expanded without a new decision.
+- The M1 protocol baseline is not signed, timestamped, or registered; no T4 experiment may run.
+- Physical sensor selection, mounting, sampling rate, calibration, procurement, and hardware verification remain unapproved.

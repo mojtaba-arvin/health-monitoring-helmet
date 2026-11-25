@@ -23,17 +23,17 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 | 2 | System context and data flow | ENGINEERING.md; ENGINEERING-CONTRACT §3 | DOCUMENTED |
 | 3 | Twelve components and boundaries | ENGINEERING.md; README architecture map | DOCUMENTED; most components NOT_STARTED |
 | 4 | Core and numeric engineering contract | ENGINEERING.md; ENGINEERING-CONTRACT §6 | DOCUMENTED; numeric targets remain proposed |
-| 5 | Sensor/HAL contracts | ENGINEERING.md; contracts/sensors/README.md; HUMAN-GATES HG-03 | DOCUMENTED; candidate models/revisions proposed in ADR 0006 (PR #105); placement, board, sample rate, calibration and procurement remain UNAPPROVED |
-| 6 | Signal processing and functional requirements | ENGINEERING.md; requirements.yaml; hazards.yaml | DOCUMENTED requirements; algorithms NOT_STARTED |
-| 7 | Alerting, firmware scheduling and resilience | ENGINEERING.md; ENGINEERING-CONTRACT §§4,8; hazards | DOCUMENTED; alert-state semantics proposed in ADR 0012 (PR #106); numeric thresholds remain disabled and UNSET |
+| 5 | Sensor/HAL contracts | ENGINEERING.md; contracts/sensors/README.md; HUMAN-GATES HG-03 | IMPLEMENTED, TESTED, CI_VERIFIED for typed raw PPG/IMU ports and deterministic HAL simulator conformance (PR #124); MAX86141 and ICM-42686-P remain design-stage preferred candidates only; placement, board, sample rate, calibration and procurement remain UNAPPROVED |
+| 6 | Signal processing and functional requirements | ENGINEERING.md; requirements.yaml; hazards.yaml | DOCUMENTED requirements; M1 algorithm scope approved and closed in Issue #56; physiological estimators remain NOT_STARTED |
+| 7 | Alerting, firmware scheduling and resilience | ENGINEERING.md; ENGINEERING-CONTRACT §§4,8; hazards | IMPLEMENTED, TESTED, CI_VERIFIED for the non-numeric alert FSM (PR #125); numeric thresholds remain disabled and UNSET; no alert outputs are activated |
 | 8 | Telemetry protocol and channel | ENGINEERING.md; protocol.cddl; proto/README.md; HUMAN-GATES HG-06–08 | DRAFT only; wire format BLOCKED pending ADR |
 | 9 | Recording, storage, replay and API | ENGINEERING.md; evidence/README.md; gateway/README.md | DOCUMENTED; service/schema implementation NOT_STARTED |
-| 10 | Simulator, datasets, Renode and HIL | ENGINEERING.md; eval/README.md; sim/README.md; hil/README.md | DOCUMENTED; dataset provenance/rights proposal in ADR 0005 (PR #104); no raw data mirrored; physical validation BLOCKED |
+| 10 | Simulator, datasets, Renode and HIL | ENGINEERING.md; eval/README.md; sim/README.md; hil/README.md | Dataset-rights decision in ADR 0005 is approved and closed (#54 / PR #104); deterministic software simulator is in draft PR #128; no raw data mirrored; physical validation BLOCKED |
 | 11 | Safety, hazards, privacy and security | ENGINEERING.md; hazards.yaml; HUMAN-GATES HG-01,09,15 | DOCUMENTED preliminary; risk acceptance/review pending |
 | 12 | Test strategy and quality | ENGINEERING.md; ENGINEERING-CONTRACT §9; ci-pr.yml | DOCUMENTED; only currently observed checks count as CI_VERIFIED |
 | 13 | T0–T4 CI tiers | ENGINEERING.md; ENGINEERING-CONTRACT §10; .github/workflows; docs/spec/CI-BUDGET-CONTROLS.md | T1 admission and hosted `just check` CI_VERIFIED on PR #102 and PR #103 exact heads; 191 tests passed on PR #102; no project-specific billing guard is planned; T2–T4 remain milestone-gated and human-gated work is agent-prepared pending exact-scope approval | Verify exact-head CI and applicable technical/human gates; no billing scope, owner cap, or project-specific budget enforcement exists. |
 | 14 | Git, review, release and repository policy | ENGINEERING.md; AGENTS.md; AGENT-READINESS.md; Issue #4 | DOCUMENTED; enforcement/account settings not fully verified |
-| 15 | Scientific evidence and publication | ENGINEERING.md; eval/; evidence/README.md; HUMAN-GATES HG-10,11,16 | DOCUMENTED; preregistration and validation NOT_STARTED/BLOCKED |
+| 15 | Scientific evidence and publication | ENGINEERING.md; eval/; evidence/README.md; HUMAN-GATES HG-10,11,16 | Draft implementation-verification baseline is in PR #126; it is unsigned, not timestamped, and not registered; no experiment or scientific validation has run |
 | 16 | M0–M5 roadmap and phase boundaries | ENGINEERING.md; ACCEPTANCE.md; STATUS.md; AGENTS.md; AGENT-READINESS.md; ADR 0014 | Owner authorized M0–M5 on 2026-11-24; all milestone entry/exit and human gates remain mandatory |
 | 17 | Human decisions and unresolved assumptions | ENGINEERING.md; HUMAN-GATES.md; ADRs | DOCUMENTED; gates remain open until approved |
 | 18 | Agent first-arrival and execution | ENGINEERING.md; AGENTS.md; AGENT-READINESS.md; AGENT-ORCHESTRATION.md; ONBOARDING-TEST.md; tools/task_graph.py; tools/worker_runtime.py | DAG validator, issue seeder, native dependency reconciliation, milestone gates, human-approval validator, and agent preparation-only orchestration are merged (PR #102/#103); hosted T1 CI_VERIFIED; external local worker command execution was NOT RUN in this connector session; Blind Onboarding is complete (PR #99) |
@@ -49,11 +49,11 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 | Twelve components and responsibilities | ENGINEERING.md §3 | README; component directories | DOCUMENTED; mostly NOT_STARTED | Implementation is outside current phase. |
 | Data flow and dependency direction | ENGINEERING.md §2; contract §§3,6 | crates and adapters | DOCUMENTED; partial skeleton | Architecture tests in future implementation phase. |
 | Multi-agent engineering orchestration | ENGINEERING.md §18; AGENT-ORCHESTRATION.md | `tools/task_graph.py`; `tools/worker_runtime.py`; `tests/test_task_graph.py` | DAG validator CI_VERIFIED (PR #15); issue graph, worker adapter, native dependency checks and serialized merge path IN-PR (PR #31 Draft) | A real worker requires a configured HELMET_AGENT_COMMAND runner. No peer reviewer session is part of the workflow. |
-| Shared deterministic Rust core | ENGINEERING.md §4 | crates/helmet-core | IMPLEMENTED only for timestamp/fault primitives | M1-CORE is next after sensor and algorithm decision ADRs; algorithms and parity tests NOT_STARTED. |
-| HAL ports and adapters | ENGINEERING.md §5 | crates/helmet-hal; contracts/sensors | IMPLEMENTED minimal contract; candidate sensor contract proposed in PR #105 | Sensor-specific adapters remain blocked on exact sensor and placement approval. |
-| Python binding uses same Rust core | ENGINEERING.md §3, §6 | crates/helmet-py | NOT_STARTED | PyO3/maturin and parity tests. |
+| Shared deterministic Rust core | ENGINEERING.md §4 | crates/helmet-core | IMPLEMENTED for timestamp, sequence, and input-validity primitives plus the non-numeric alert FSM; physiological estimators and algorithm parity remain NOT_STARTED | M1-CORE is next after sensor and algorithm decision ADRs; algorithms and parity tests NOT_STARTED. |
+| HAL ports and adapters | ENGINEERING.md §5 | crates/helmet-hal; contracts/sensors | IMPLEMENTED, TESTED, CI_VERIFIED typed raw-sample ports and simulator conformance (PR #124); physical drivers and sensor-specific configuration remain UNAPPROVED | Sensor-specific adapters remain blocked on exact sensor and placement approval. |
+| Python binding uses same Rust core | ENGINEERING.md §3, §6 | crates/helmet-py | IN PR #127 | Dependency-free Rust batch-process bridge; exact-head CI pending; offline Python evaluation only, not real-time. |
 | Firmware/Embassy, timers, DMA, watchdog, local alert | ENGINEERING.md §7 | firmware/ | NOT_STARTED | Board/peripheral selection requires human decision. |
-| Simulator and deterministic fault injection | ENGINEERING.md §10 | sim/ | NOT_STARTED | Starts after HAL contract; seeded models and sensor fault acceptance tests. |
+| Simulator and deterministic fault injection | ENGINEERING.md §10 | sim/ | IN DRAFT PR #128 | Seeded opaque raw-count replay and explicit fault injection; software-only, not physiological or hardware simulation. |
 | Gateway, local-first SQLite WAL, API and replay | ENGINEERING.md §9 | gateway/ | NOT_STARTED | Service, recovery, authentication, replay and E2E tests. |
 | Dashboard, stale/fault visibility and replay | ENGINEERING.md §9 | dashboard/ | NOT_STARTED | UI and accessibility/E2E acceptance. |
 | HIL and driver conformance | ENGINEERING.md §10 | hil/ | NOT_STARTED; HARDWARE BLOCKED | Physical board, sensors, probe, calibration and test evidence. |
@@ -66,7 +66,7 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 | PPG HR and motion-artifact rejection | ENGINEERING.md §6.1 | helmet-core; eval | NOT_STARTED | Algorithm, quality gating, public-data benchmark, then approved real-data validation. |
 | SpO2 and invalid-estimate rejection | ENGINEERING.md §6.2 | helmet-core; eval | NOT_STARTED | Reference instrument and approved protocol. |
 | IMU orientation, impact/fall/stillness | ENGINEERING.md §6.3 | helmet-core; sim | NOT_STARTED | Mounting contract and physical testing. |
-| Alert FSM, debounce, hysteresis, latch, fault precedence | ENGINEERING.md §6.4; hazards HAZ-05/09 | helmet-core | DOCUMENTED; NOT_STARTED | Human-approved transition table and exhaustive tests. |
+| Alert FSM, debounce, hysteresis, latch, fault precedence | ENGINEERING.md §6.4; hazards HAZ-05/09 | helmet-core | IMPLEMENTED, TESTED, CI_VERIFIED | Non-numeric transition/latch/fault-precedence FSM in PR #125; no thresholds or output activation. |
 | Thresholds, timing and numeric performance targets | ENGINEERING.md §§6–7; HUMAN-GATES | requirements.yaml; ADRs | PROPOSED / NOT APPROVED | Human decision and rationale ADR. |
 | Protocol schema and versioning | ENGINEERING.md §8; proto/README.md | proto/protocol.cddl | DRAFT only | Normative byte-level ADR, golden vectors, fuzz tests, and owner approval for security-sensitive fields. |
 | Framing, CRC, max length, unknown fields, error policy | ENGINEERING.md §8 | helmet-proto; proto | NOT_STARTED; BLOCKED | Define all parameters; golden vectors and fuzz tests. |
@@ -79,7 +79,7 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 | Domain | Normative source | Implementation / evidence location | Current state | Gap / next proof |
 |---|---|---|---|---|
 | Requirement IDs and hazard links | ENGINEERING.md §6; contract §5 | requirements.yaml; hazards.yaml | DOCUMENTED; trace tool IMPLEMENTED | Keep every change traceable. |
-| FMEA detection, mitigation and verification | ENGINEERING.md §11 | hazards.yaml | DOCUMENTED preliminary | Risk ratings/residual risk require explicit owner acceptance in ChatGPT when materially sensitive. |
+| FMEA detection, mitigation and verification | ENGINEERING.md §11 | hazards.yaml | DOCUMENTED preliminary | Software state invariants are tested; physical risk controls and residual-risk acceptance remain pending. |
 | Unit/property/FSM/golden/differential/fuzz/mutation | ENGINEERING.md §12 | crates/*/tests; tests; eval | Foundation smoke/unit tests only | Future implementation work. |
 | Renode and fault injection | ENGINEERING.md §10, §12 | sim; firmware; hil | NOT_STARTED | Emulator integration; implementation verification only. |
 | HIL and calibration | ENGINEERING.md §10 | hil; evidence | BLOCKED | Physical hardware and approved procedure. |
@@ -100,8 +100,8 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 
 | ID | Description | Code/test pointer | Current evidence |
 |---|---|---|---|
-| SYS-01 | Strictly monotonic sample timestamps at core boundary | crates/helmet-core/src/lib.rs | Foundation test exists; exact SHA/run required for current CI claim. |
-| SYS-02 | Sensor unavailability is explicit fault, never healthy value | crates/helmet-hal/src/lib.rs | Foundation test exists; exact SHA/run required for current CI claim. |
+| SYS-01 | Strictly monotonic sample timestamps and sequence at core boundary | crates/helmet-core/src/lib.rs | IMPLEMENTED, TESTED, CI_VERIFIED on PR #121 exact head. |
+| SYS-02 | Sensor unavailability is explicit fault, never healthy value | crates/helmet-hal/src/lib.rs; crates/helmet-hal/src/tests.rs | IMPLEMENTED, TESTED, CI_VERIFIED on PR #124 exact head; no physical driver is implied. |
 
 ## Coverage rules
 
