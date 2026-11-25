@@ -394,7 +394,8 @@
         "docs/spec/AGENT-ORCHESTRATION.md",
         "docs/STATUS.md",
         "docs/plan/plan.yaml",
-        "tests/test_gates.py"
+        "tests/test_gates.py",
+        "tests/test_orchestrate.py"
       ],
       "depends_on": [
         "M1-ENTRY"
@@ -425,7 +426,16 @@
       "tier": "T0",
       "paths": [
         "evidence/datasets/registry.yaml",
-        "docs/adr/0005-dataset-rights.md"
+        "docs/adr/0005-dataset-rights.md",
+        "tests/test_dataset_registry.py",
+        "tests/test_gates.py",
+        "docs/spec/ENGINEERING.md",
+        "docs/spec/AGENT-READINESS.md",
+        "docs/spec/ENGINEERING-CONTRACT.md",
+        "README.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "docs/STATUS.md",
+        "docs/plan/plan.yaml"
       ],
       "depends_on": [
         "M1-ENTRY",
