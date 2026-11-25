@@ -11,7 +11,7 @@ Canonical source: docs/spec/ENGINEERING.md
 - Dataset rights decision (#54 / PR #104) is approved and merged. Its scope remains limited to ADR 0005; no raw dataset mirroring or rights expansion.
 - Sensor candidate proposal (#55 / PR #105) has passing exact-head `ci-pr` and `ci-docs` on `7a418a283f3f7bb721db49468aebbe47b0956e2c`. It is a design-stage candidate decision only; no physical board, placement, sampling, calibration, procurement, or hardware verification is approved.
 - Non-numeric alert semantics proposal (#58 / PR #106) has passing exact-head `ci-pr` and `ci-docs` on `b56864e252294cc758233393ad69d7643a3de158`. Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled; runtime alerts are not enabled by the proposal.
-- PR #105 and #106 are waiting on the governance update that removes the unused peer-review requirement and classifies these bounded design proposals as agent-owned. No independent peer reviewer is expected or required.
+- PR #114 carries the governance update removing peer-review requirements and classifying these bounded design proposals as agent-owned. No independent peer reviewer is expected or required.
 - M1-ALGORITHM-DECISIONS (#56) remains human-gated because choosing physiological algorithms, reference methods, or acceptable false-positive/negative trade-offs is a sensitive product decision.
 - Core/HAL/simulator/Python parity and evaluation work has not been claimed complete. M2–M5 remain sequentially dependent on their entry gates.
 - No physical hardware verification, physiological accuracy, participant study, medical-device compliance, or scientific validation is claimed.
