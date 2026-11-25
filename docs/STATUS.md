@@ -7,6 +7,8 @@ Owner authorization: M0–M5 planning and implementation, recorded in Issue #4 a
 ## Verified repository baseline
 
 - Repository remains private.
+- Owner live readback confirmed the private repository and the M0 bootstrap settings recorded in Issue #4; current settings must still be read from GitHub, not inferred from this historical note.
+- Historical bootstrap snapshot (superseded): STATE: HOSTED-MERGE-ACTIVE; PLAN-SEEDED; DEPENDENCIES-RECONCILED; M0-FOUNDATION-GATES-CLOSED; BLIND-ONBOARDING-PENDING.
 - Main HEAD at start of this work: `d4935af5d71f483454f77b7d875ba9c63b64114f`.
 - M0 is complete: PR #99 merged; independent Blind Onboarding evidence is recorded; Issues #48, #51, and #4 are closed.
 - The plan contains 6 milestone epics and 46 tasks. M1–M5 work remains governed by milestone entry/exit dependencies.
@@ -54,6 +56,6 @@ STATE: M0-COMPLETE; M1-ENTRY-PENDING; M1-APPROVAL-IN-PROGRESS; HUMAN-GATES-FAIL-
 
 ## Unverified / blocked
 
-- PR #101 has not passed CI yet. Its current `ci-docs` and authorized-merge runs failed because the status and human-gate documents omitted required headings; `ci-pr` was skipped because no CI slot label was assigned. These are workflow/admission failures, not passing test evidence.
+- PR #101 has not passed CI yet. An earlier exact-head run found three failing tests: one stale orchestration expectation and two status-document history assertions. Those are being reconciled; no test pass is claimed.
 - M1-ENTRY (#52) remains open until its acceptance test is verified in hosted CI.
 - The external worker adapter still requires a configured `HELMET_AGENT_COMMAND` and isolated runner; this connector cannot start that local process.
