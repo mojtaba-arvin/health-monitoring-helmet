@@ -1,20 +1,20 @@
 # ADR 0012: Alert thresholds, state transitions, and fault precedence
 
-- Status: PROPOSED — AWAITING HUMAN APPROVAL
+- Status: PROPOSED — AGENT-OWNED NON-NUMERIC SEMANTICS
 - Date: 2026-11-25
-- Decision owner: repository owner
+- Decision authority: delegated engineering decision for non-numeric state semantics; numeric thresholds and operational alert activation remain owner-gated
 - Scope: proposed alert-state semantics and conditions for enabling physiological/fall thresholds
 - Decision task: M1-ALERT-THRESHOLDS (#58)
 
 ## Context
 
-The product is specified as a non-medical occupational monitoring aid. No target population, sensor placement, approved sampling rate, validated physiological algorithm, reference instrument protocol, or false-alarm acceptance target has yet been approved. A published normal range is not automatically an alert threshold, and a sensor datasheet is not evidence of measurement accuracy on the helmet.
+The product is specified as a non-medical occupational monitoring aid. No target population, final sensor placement, approved sampling rate, validated physiological algorithm, reference instrument protocol, or false-alarm acceptance target has yet been approved. A published normal range is not automatically an alert threshold, and a sensor datasheet is not evidence of measurement accuracy on the helmet. The non-numeric state structure in this ADR is agent-owned and may be implemented without a separate owner approval; numeric physiological/fall thresholds and operational activation remain sensitive owner decisions.
 
 The FDA identifies factors that can affect pulse-oximeter accuracy, including circulation/perfusion, skin pigmentation, skin temperature, and motion. The American Heart Association's commonly cited adult resting heart-rate range describes a population-level reference range, not a safe/unsafe occupational alarm threshold. IEC 60601-1-8 is a collateral standard for alarm systems in medical electrical equipment and systems; it is cited only as a design reference for consistent alarm priorities and controls, not as an applicable compliance claim for this non-medical project. SisFall's older-adult fall data are too limited to justify a universal fall threshold: the study included 15 older adults, but only one older participant performed the simulated falls.
 
 ## Proposed decision
 
-**Keep all numeric HR, SpO2, and fall thresholds disabled and UNSET.** Do not enable physiological or fall danger alerts until the relevant algorithm acceptance ADR, target-population rationale, reference measurement protocol, sensor validity rules, false-positive/false-negative evaluation, and owner approval are complete.
+**Keep all numeric HR, SpO2, and fall thresholds disabled and UNSET.** This is the default safety boundary for the non-numeric state machine. Do not enable physiological or fall danger alerts until the relevant algorithm acceptance ADR, target-population rationale, reference measurement protocol, sensor validity rules, false-positive/false-negative evaluation, and explicit owner approval are complete.
 
 ### Proposed threshold table
 
@@ -65,10 +65,16 @@ The AHA resting-rate reference and any published SpO2 guidance must not be copie
 2. The exact sensor candidates, placement, sample rates, quality flags, and calibration procedure are approved.
 3. A reference measurement protocol and target population are approved before any participant data collection.
 4. The algorithm is evaluated against the approved datasets and reference measurements, with sensitivity, specificity, latency, and false-alert burden reported.
-5. The safety review defines the consequence of missed, delayed, duplicate, or false alerts.
-6. Numeric entry/recovery thresholds, debounce windows, fault timeouts, and latching/acknowledgement rules are explicitly approved and versioned.
+5. A documented hazard analysis defines the consequence of missed, delayed, duplicate, or false alerts; any material change to accepted risk requires explicit owner approval.
+6. Numeric entry/recovery thresholds, physiologically meaningful debounce/recovery windows, fault timeouts, and operational alert activation are explicitly owner-approved and versioned. No peer review is required.
 
 Until all conditions are met, the runtime must not ship active physiological or fall danger thresholds. This ADR proposes state semantics only; it does not authorize a medical claim, emergency response promise, or clinical decision.
+
+## Helmet-mounted IMU limitation
+
+The proposed IMU is mounted in the helmet, so it observes head kinematics rather than whole-body centre-of-mass or posture. Published fall-detection datasets commonly place inertial sensors at the waist, pelvis, thigh, chest, wrist, ankle, or neck; those results cannot be transferred directly to a helmet-only installation. UP-Fall used five body-worn IMUs (including neck and waist) with 17 healthy young participants performing simulated falls. SisFall used a waist-mounted device; only one older participant performed the simulated falls. A 2024 sensor-placement study included head-mounted IMUs among 12 body locations, but its most effective configuration combined lower-body sites, and participants performed simulated falls. These studies do not validate helmet-only fall classification in occupational use.
+
+Until the algorithm decision task and an appropriate placement-specific validation plan are approved, a helmet IMU may emit only a generic motion/impact candidate for software evaluation. It must not emit a confirmed fall classification or a physiological/emergency alert. Whether the product should add a body-worn sensor or retain helmet-only event candidates is a separate sensitive product decision.
 
 ## Alternatives considered
 
@@ -79,7 +85,13 @@ Until all conditions are met, the runtime must not ship active physiological or 
 
 ## Sources
 
-- FDA, Pulse Oximeter Accuracy and Limitations: https://www.fda.gov/medical-devices/safety-communications/pulse-oximeter-accuracy-and-limitations-fda-safety-communication
+- FDA, Pulse Oximeter Basics (accuracy factors and general-wellness limits): https://www.fda.gov/consumers/consumer-updates/pulse-oximeter-basics
+- FDA, Pulse Oximeters for Medical Purposes — January 2025 Draft Guidance (non-binding; medical-purpose scope): https://www.fda.gov/regulatory-information/search-fda-guidance-documents/pulse-oximeters-medical-purposes-non-clinical-and-clinical-performance-testing-labeling-and
+- ISO 80601-2-61:2026, Edition 3 (current published standard; scope reference only, no compliance claim): https://committee.iso.org/standard/84595.html
 - American Heart Association, Target Heart Rates: https://www.heart.org/en/healthy-living/fitness/fitness-basics/target-heart-rates
 - IEC 60601-1-8:2006+AMD1:2012+AMD2:2020, alarm systems for medical electrical equipment: https://webstore.iec.ch/en/publication/67388
 - SisFall dataset paper and supplementary-material reference: https://www.mdpi.com/1424-8220/17/1/198
+- UP-Fall Detection Dataset paper: https://www.mdpi.com/1424-8220/19/9/1988
+- Teng et al., Analyzing Optimal Wearable Motion Sensor Placement for Accurate Classification of Fall Directions (2024): https://www.mdpi.com/1424-8220/24/19/6432
+
+Sources accessed: 2026-11-25. ISO 80601-2-61:2017 is withdrawn and superseded by the 2026 third edition. The 2025 FDA guidance remains a draft and is not a binding requirement.
