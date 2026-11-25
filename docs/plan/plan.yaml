@@ -684,8 +684,9 @@
       "human_gate": false,
       "research": false,
       "issue": null,
-      "status": "in_progress",
-      "parallel_group": "G"
+      "status": "verified",
+      "parallel_group": "G",
+      "completed_by_pr": 126
     },
     {
       "id": "M1-METRICS",
