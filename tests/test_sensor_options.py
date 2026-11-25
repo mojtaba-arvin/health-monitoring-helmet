@@ -26,10 +26,10 @@ class SensorOptionTests(unittest.TestCase):
         self.assertIn("raw adc count", lower)
         self.assertIn("monotonic acquisition timestamp", lower)
         self.assertIn("https://www.analog.com/en/products/max86141.html", text)
-        self.assertIn("https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30102.pdf", text)
+        self.assertIn("https://www.analog.com/media/en/technical-documentation/data-sheets/max30102.pdf", text)
         self.assertIn("https://invensense.tdk.com/wp-content/uploads/documentation/ds-000348__icm-42686-p-datasheet.pdf", text)
         self.assertIn("https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.PDF", text)
-        self.assertIn("https://www.st.com/resource/en/datasheet/lsm6dsox.pdf", text)
+        self.assertIn("https://www.st.com/resource/en/datasheet/dm00557899.pdf", text)
 
 
 if __name__ == "__main__":
