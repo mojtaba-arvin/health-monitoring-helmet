@@ -1,0 +1,185 @@
+schema_version: 1
+reviewed_on: "2026-11-25"
+status: "PROPOSAL — AWAITING HUMAN APPROVAL"
+repository_policy:
+  raw_dataset_files_committed_to_git: false
+  raw_dataset_mirrors_created_by_project: false
+  unknown_or_conflicting_rights_block_redistribution: true
+  commercial_use_requires_explicit_commercial_rights: true
+  unverified_hashes_must_not_be_fabricated: true
+datasets:
+  - id: ppg-dalia
+    title: "PPG-DaLiA"
+    release:
+      version: "UCI dataset record 495; 2019 record; no semantic version published"
+      doi: "10.24432/C53890"
+      source_url: "https://archive.ics.uci.edu/dataset/495/ppg-dalia"
+      source_metadata_url: "https://archive.ics.uci.edu/api/dataset?id=495"
+      accessed_on: "2026-11-25"
+      participants: 15
+      archive_size: "2.7 GB (UCI listing)"
+      modalities: ["wrist PPG", "ECG", "three-axis acceleration"]
+    integrity:
+      sha256: null
+      sha256_status: "NOT_PUBLISHED_BY_SOURCE"
+      hash_scope: "dataset archive"
+      manifest_url: null
+    license:
+      repository_declared: "Creative Commons Attribution 4.0"
+      provider_metadata_terms: "scientific, non-commercial use"
+      status: "CONFLICTING_TERMS"
+      conservative_policy: "NONCOMMERCIAL_ONLY_PENDING_WRITTEN_CLARIFICATION"
+      evidence_urls:
+        - "https://archive.ics.uci.edu/dataset/495/ppg-dalia"
+        - "https://archive.ics.uci.edu/api/dataset?id=495"
+    redistribution:
+      raw_dataset: "BLOCKED_PENDING_CLARIFICATION"
+      repository_mirror: false
+      derived_artifacts: "sanitized metrics only, with attribution and no raw signals"
+      commercial_use: "BLOCKED_PENDING_WRITTEN_RIGHTS_CLARIFICATION"
+    proposed_role: "Primary wrist-PPG motion-artifact research benchmark; not product or clinical validation"
+    limitations:
+      - "Only 15 participants."
+      - "Wrist placement and study protocol do not validate a helmet-mounted optical site."
+      - "UCI license display and provider metadata conflict; do not rely on the permissive display alone."
+
+  - id: wesad
+    title: "WESAD (Wearable Stress and Affect Detection)"
+    release:
+      version: "2018 original release; UCI dataset record 465; no semantic version published"
+      doi: "10.24432/C57K5T"
+      source_url: "https://archive.ics.uci.edu/dataset/465/wesad+wearable+stress+and+affect+detection"
+      provider_url: "https://ubi29.informatik.uni-siegen.de/usi/data_wesad.html"
+      accessed_on: "2026-11-25"
+      participants: 15
+      archive_size: "approximately 2.5 GB (provider listing)"
+      modalities: ["chest ECG", "respiration", "EDA", "EMG", "temperature", "wrist BVP", "three-axis acceleration"]
+    integrity:
+      sha256: null
+      sha256_status: "NOT_PUBLISHED_BY_SOURCE"
+      hash_scope: "dataset archive"
+      manifest_url: null
+    license:
+      repository_declared: "UCI refers users to the linked original dataset terms"
+      provider_terms: "scientific, non-commercial use"
+      status: "NONCOMMERCIAL_ONLY"
+      conservative_policy: "NONCOMMERCIAL_RESEARCH_ONLY"
+      evidence_urls:
+        - "https://archive.ics.uci.edu/dataset/465/wesad+wearable+stress+and+affect+detection"
+        - "https://ubi29.informatik.uni-siegen.de/usi/data_wesad.html"
+    redistribution:
+      raw_dataset: "NO_RAW_MIRROR"
+      repository_mirror: false
+      derived_artifacts: "sanitized metrics only, with attribution"
+      commercial_use: "NOT_PERMITTED_UNDER_RECORDED_PROVIDER_TERMS"
+    proposed_role: "Optional exploratory dataset only if stress/affect enters approved requirements; not part of the core helmet baseline"
+    limitations:
+      - "The dataset is a laboratory stress/affect study, not a helmet or occupational safety validation."
+      - "Only 15 participants."
+      - "No source-published SHA-256 manifest was found."
+
+  - id: bidmc
+    title: "BIDMC PPG and Respiration Dataset"
+    release:
+      version: "1.0.0 (2018-06-20)"
+      doi: "10.13026/C2208R"
+      source_url: "https://physionet.org/content/bidmc/1.0.0/"
+      hash_manifest_url: "https://physionet.org/files/bidmc/1.0.0/SHA256SUMS.txt"
+      accessed_on: "2026-11-25"
+      recordings: 53
+      recording_duration: "8 minutes each"
+      modalities: ["PPG", "impedance respiration", "ECG", "HR", "RR", "SpO2", "manual breath annotations"]
+      signal_sampling: "125 Hz waveforms; 1 Hz numerics"
+    integrity:
+      file: "bidmc_data.mat"
+      sha256: "91865c2fffff70868875545f897542003d376a53262c7c0ead5b6e9109e884db"
+      sha256_status: "SOURCE_PUBLISHED_NOT_RECOMPUTED"
+      hash_scope: "bidmc_data.mat only; not the full dataset archive"
+      manifest_url: "https://physionet.org/files/bidmc/1.0.0/SHA256SUMS.txt"
+    license:
+      database_license: "Open Data Commons Attribution License v1.0"
+      file_terms: "The dataset LICENSE states that its modified PhysioNet files are subject to the PhysioNet modified-data distribution terms."
+      status: "ODC_BY_1_0_WITH_MODIFIED_FILE_TERMS"
+      conservative_policy: "LINK_TO_SOURCE; any redistribution must satisfy both database and modified-file terms"
+      evidence_urls:
+        - "https://physionet.org/content/bidmc/1.0.0/"
+        - "https://physionet.org/content/bidmc/1.0.0/LICENSE"
+        - "https://physionet.org/content/bidmc/1.0.0/SHA256SUMS.txt"
+    redistribution:
+      raw_dataset: "CONDITIONAL_SOURCE_TERMS"
+      repository_mirror: false
+      derived_artifacts: "sanitized derived metrics only; cite source and retain provenance"
+      commercial_use: "REVIEW_ODC_DATABASE_RIGHTS_AND_PHYSIONET_MODIFIED_FILE_TERMS_BEFORE_USE"
+    proposed_role: "Primary PPG/respiration algorithm benchmark; not wearable or helmet performance validation"
+    limitations:
+      - "Source recordings are from critically ill patients in an ICU."
+      - "The 53 recordings are short and do not represent free-living occupational wear."
+      - "No clinical or medical-device accuracy claim may be inferred."
+
+  - id: sisfall
+    title: "SisFall"
+    release:
+      version: "2017 paper supplementary release; no semantic version published"
+      doi: "10.3390/s17010198"
+      source_url: "https://www.mdpi.com/1424-8220/17/1/198"
+      accessed_on: "2026-11-25"
+      participants: 38
+      protocol_summary: "2,706 ADL trials and 1,798 simulated falls; 15 older adults were included, but only one older participant performed the fall simulations"
+      modalities: ["accelerometer", "gyroscope"]
+    integrity:
+      sha256: null
+      sha256_status: "NOT_PUBLISHED_BY_SOURCE"
+      hash_scope: "supplementary dataset files"
+      manifest_url: null
+    license:
+      article_license: "Creative Commons Attribution 4.0"
+      dataset_file_license: "Supplementary dataset files have no separate file-level licence statement identified in the reviewed source"
+      status: "SUPPLEMENT_SCOPE_UNVERIFIED"
+      conservative_policy: "USE_OFFICIAL_SOURCE_LINK_ONLY; no raw mirror until supplement terms are confirmed"
+      evidence_urls:
+        - "https://www.mdpi.com/1424-8220/17/1/198"
+    redistribution:
+      raw_dataset: "BLOCKED_PENDING_SUPPLEMENT_TERMS_CONFIRMATION"
+      repository_mirror: false
+      derived_artifacts: "sanitized metrics only, with attribution and no participant-identifying material"
+      commercial_use: "UNVERIFIED"
+    proposed_role: "Primary fall-detection research candidate, with strong limits on elderly-fall generalization"
+    limitations:
+      - "Only one older participant performed simulated falls."
+      - "Simulated falls are not equivalent to real workplace falls."
+      - "No source-published SHA-256 manifest was found."
+      - "Do not redistribute video or participant-identifying material."
+
+  - id: up-fall
+    title: "UP-Fall Detection Dataset"
+    release:
+      version: "2019 paper-associated release; no semantic version published"
+      doi: "10.3390/s19091988"
+      source_url: "https://www.mdpi.com/1424-8220/19/9/1988"
+      accessed_on: "2026-11-25"
+      participants: 17
+      population: "healthy young adults"
+      dataset_size: "approximately 812 GB raw data plus 171 GB feature data as reported by the paper"
+      modalities: ["wearable inertial sensors", "environmental sensors", "video", "EEG"]
+    integrity:
+      sha256: null
+      sha256_status: "NOT_PUBLISHED_BY_SOURCE"
+      hash_scope: "dataset release"
+      manifest_url: null
+    license:
+      article_license: "Creative Commons Attribution 4.0"
+      dataset_file_license: "No separate dataset-file redistribution licence identified on the reviewed official source"
+      status: "DATA_LICENSE_UNVERIFIED"
+      conservative_policy: "NO_RAW_REDISTRIBUTION_PENDING_EXPLICIT_DATASET_TERMS"
+      evidence_urls:
+        - "https://www.mdpi.com/1424-8220/19/9/1988"
+    redistribution:
+      raw_dataset: "BLOCKED_PENDING_EXPLICIT_DATASET_TERMS"
+      repository_mirror: false
+      derived_artifacts: "sanitized metrics only, with attribution"
+      commercial_use: "UNVERIFIED"
+    proposed_role: "Optional cross-dataset research only; exclude from routine baseline due size and population mismatch"
+    limitations:
+      - "The cohort is 17 healthy young participants, not the intended occupational population."
+      - "The raw dataset size makes routine CI or local mirroring impractical."
+      - "No source-published SHA-256 manifest was found."

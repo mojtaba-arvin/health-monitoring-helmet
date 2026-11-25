@@ -68,6 +68,18 @@ class MilestoneGateTests(unittest.TestCase):
         self.assertIn("tests/test_gates.py", task["paths"])
         self.assertIn("docs/STATUS.md", task["paths"])
 
+    def test_human_gates_are_agent_prepared_and_approval_only(self):
+        sources = [
+            ROOT / "docs" / "spec" / "ENGINEERING.md",
+            ROOT / "docs" / "spec" / "AGENT-READINESS.md",
+            ROOT / "README.md",
+        ]
+        combined = "\n".join(path.read_text(encoding="utf-8").lower() for path in sources)
+        self.assertIn("human gate means human decision only", combined)
+        self.assertIn("exact pr head", combined)
+        self.assertNotIn("merge only through tools/merge.sh when human_gate=false", combined)
+        self.assertNotIn("human-gated research task may prepare a proposal", combined)
+
     def test_task_issue_markers_are_unique(self):
         issues = [
             {"number": 1, "body": "<!-- helmet-plan:task:M0-PLAN -->", "state": "closed"},

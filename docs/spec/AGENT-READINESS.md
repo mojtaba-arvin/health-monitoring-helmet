@@ -19,15 +19,15 @@ The private working brief is intentionally not mirrored verbatim. The repository
 
 ## 2. Current phase boundary and authorized scope
 
-The immediate closeout phase is **M0 foundation**. The owner authorized M0–M5 planning and implementation on 2026-11-24; this does not waive sequential milestone entry/exit gates or human approvals. M0 remains open until its substantive acceptance evidence, especially the independent Blind Onboarding test, is recorded.
+The current phase is **M1 decision preparation**. M0 is complete (PR #99 and independent Blind Onboarding evidence merged); M1-ENTRY (#52) and M1-APPROVAL (#53) are closed. The owner authorized M0–M5 planning and implementation on 2026-11-24; this does not waive sequential milestone entry/exit gates or explicit human decisions.
 
 An agent MAY work on M0 repository infrastructure: documentation and onboarding consistency, traceability/docs validators, build/test tooling, reproducible lockfile policy, CI workflows using GitHub-native controls, repository bootstrap, size-guard negative tests, and sanitized evidence publication to GitHub Releases. Do not build project-specific billing integration or CI budget enforcement. Release assets are the agreed retention mechanism, not immutable backups.
 
-M0 authorization does NOT permit product functionality. An agent MUST NOT implement physiological algorithms, impact/fall/stillness detection, risk scoring or alert-state behaviour, sensor-specific drivers, firmware, telemetry codecs or protocol wire parameters, simulation models, scientific evaluation, gateway services, dashboard functionality, or HIL procedures.
+M1–M5 work may be researched and prepared by the agent on isolated branches once dependencies close. A human gate means owner decision only: the agent must prepare the complete decision packet, implementation proposal, tests, and evidence, then ask one explicit yes/no. No gated proposal may be merged, and no external procurement, data collection, experiment execution, protocol signing/timestamping, or publication may occur, until the applicable exact-head/scope approval and independent controls pass. M0's old product-functionality freeze is superseded by the current M1–M5 task graph.
 
 The owner explicitly authorized M0–M5 planning and implementation on 2026-11-24; the authorization is recorded in Issue #4 and ADR 0014. Every milestone entry/exit dependency and every applicable human gate in HUMAN-GATES.md remains mandatory. This authorization does not approve hardware, sensor, safety, privacy, scientific, regulatory, or publication decisions.
 
-The current next safe work item is the open M0 closeout Issue #4 and the bootstrap PR #31. Verify live GitHub state before acting. Budget enforcement, backup/restore drills, independent safety review at this pre-product stage, and acceptance reconciliation are not M0 exit gates. Blind Onboarding remains required and cannot be self-reviewed. M1–M5 engineering work must follow the task graph and milestone entry gates; no product-domain implementation may cross a human gate.
+The next ready M1 tasks are dataset rights (#54), sensor contracts (#55), and alert thresholds (#58), which can be prepared in parallel; algorithm acceptance (#56) depends on the sensor decision. Verify live GitHub state and the task DAG before selecting work. Budget enforcement, private backup/restore, pre-product safety review, and acceptance reconciliation are not M0 exit gates. Blind Onboarding is complete and must not be rerun as a self-review. Human gates block merge/operationalization, not agent-owned research or preparation.
 
 ## 3. First-arrival procedure
 
