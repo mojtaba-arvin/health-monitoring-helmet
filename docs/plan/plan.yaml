@@ -688,7 +688,7 @@
       "parallel_group": "G"
     },
     {
-      "id": "M1-EVAL",
+      "id": "M1-METRICS",
       "title": "Implement implementation-verification metrics and non-accuracy guardrails",
       "milestone": "M1",
       "area": "eval",
@@ -709,9 +709,36 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 129,
       "status": "planned",
       "parallel_group": "H"
+    },
+    {
+      "id": "M1-EVAL",
+      "title": "Run the gated implementation-verification evaluation",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T4",
+      "paths": [
+        "evidence/runs/m1-eval/"
+      ],
+      "depends_on": [
+        "M1-PROTOCOL",
+        "M1-SIM",
+        "M1-PY",
+        "M1-METRICS"
+      ],
+      "acceptance": [
+        "m1_eval_evidence_manifest",
+        "m1_eval_report",
+        "m1_eval_claims_gate"
+      ],
+      "evidence_required": true,
+      "human_gate": true,
+      "research": true,
+      "issue": null,
+      "status": "blocked",
+      "parallel_group": "I"
     },
     {
       "id": "M1-GATE",

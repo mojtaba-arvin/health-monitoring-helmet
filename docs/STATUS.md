@@ -16,7 +16,7 @@ Canonical source: docs/spec/ENGINEERING.md
 - M1 protocol/status reconciliation is in PR #126. The implementation-verification baseline is explicitly DRAFT, unsigned, not timestamped, and not registered. No experiment is authorized or claimed.
 - Deterministic raw-count simulator is in draft PR #128. It is software replay/fault-injection only; it does not model physiological signals or hardware.
 - Python/Rust batch parity bridge is in draft PR #127. It is intended for Python-side offline evaluation, not a per-sample real-time path.
-- M1 evaluation (#64) is scoped to software metrics and non-accuracy guardrails. No scientific experiment or real-data evaluation is part of this task.
+- M1 metrics implementation (#129) is a separate T1 software task for synthetic tests and non-accuracy guardrails. M1 evaluation (#64) remains a T4 experiment task with a human gate, schema-v2 evidence requirement, and signed/timestamped protocol prerequisite; it is BLOCKED and must not run.
 
 ## Operating decisions
 
@@ -34,7 +34,7 @@ Canonical source: docs/spec/ENGINEERING.md
 | Milestone | State | Remaining boundary |
 |---|---|---|
 | M0 | COMPLETE | Foundation and onboarding closed |
-| M1 | IN PROGRESS | Core, HAL, and non-numeric alert FSM merged; protocol/status PR #126 in progress; simulator PR #128 and Python bridge PR #127 in draft; software evaluation metrics #64 remain |
+| M1 | IN PROGRESS | Core, HAL, and non-numeric alert FSM merged; protocol/status PR #126 in progress; simulator PR #128 and Python bridge PR #127 in draft; metrics task #129 planned; experiment #64 remains gated and blocked |
 | M2 | NOT STARTED | Requires M1 exit |
 | M3 | NOT STARTED | Requires M2 exit |
 | M4 | NOT STARTED | Requires M3 exit and physical hardware verification |
@@ -48,11 +48,11 @@ Canonical source: docs/spec/ENGINEERING.md
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-APPROVED-AND-CLOSED; M1-SENSOR-CANDIDATES-MERGED; M1-ALERT-THRESHOLD-RESEARCH-MERGED; M1-ALGORITHM-SCOPE-APPROVED-AND-CLOSED; M1-CORE-MERGED; M1-HAL-MERGED; M1-ALERT-FSM-MERGED; M1-PROTOCOL-STATUS-PR-IN-PROGRESS; M1-SIM-PR-DRAFT; M1-PY-PR-DRAFT; M1-EVAL-PLANNED
+STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-APPROVED-AND-CLOSED; M1-SENSOR-CANDIDATES-MERGED; M1-ALERT-THRESHOLD-RESEARCH-MERGED; M1-ALGORITHM-SCOPE-APPROVED-AND-CLOSED; M1-CORE-MERGED; M1-HAL-MERGED; M1-ALERT-FSM-MERGED; M1-PROTOCOL-STATUS-PR-IN-PROGRESS; M1-SIM-PR-DRAFT; M1-PY-PR-DRAFT; M1-METRICS-PLANNED; M1-EVAL-BLOCKED
 
 ## Unverified / blocked
 
 - Physiological accuracy, real sensor performance, hardware/HIL, participant experiments, medical-device compliance, and scientific claims remain unverified or gated.
 - Numeric HR, SpO2, fall, and sensor-fault thresholds remain unset. The approved algorithm scope must not be expanded without a new decision.
-- The M1 protocol baseline is not signed, timestamped, or registered; no T4 experiment may run.
+- The M1 protocol baseline is not signed, timestamped, or registered; M1-EVAL (#64) is a human-gated T4 task and must not run until protocol, data-rights, ethics, and evidence gates are satisfied.
 - Physical sensor selection, mounting, sampling rate, calibration, procurement, and hardware verification remain unapproved.
