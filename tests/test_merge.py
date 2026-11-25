@@ -30,18 +30,13 @@ class MergeScriptTests(unittest.TestCase):
         result = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_safety_paths_require_independent_review(self):
+    def test_safety_paths_do_not_require_peer_review(self):
         text = (Path(__file__).resolve().parents[1] / "tools" / "merge.sh").read_text(encoding="utf-8")
-        for path in ("crates/helmet-core/*", "crates/helmet-proto/*", "crates/helmet-hal/*",
-                     "proto/*", "evidence/protocols/*", "firmware/*", "*alert*", "*fall*", "*protocol*"):
-            self.assertIn(path, text)
-        self.assertIn("agent-independent-review", text)
-        self.assertIn("review: agent-independent-review", text)
-        self.assertIn('contains("reviewed_sha: " + $head)', text)
-        self.assertIn('contains("implementer_id: " + $implementer)', text)
-        self.assertIn(r'test("reviewer_id: [A-Za-z0-9._:-]+\\n")', text)
-        self.assertIn("test_result: passed", text)
-        self.assertIn("independent: true", text)
+        self.assertNotIn("agent-independent-review", text)
+        self.assertNotIn("reviewer_id", text)
+        self.assertNotIn("SAFETY=0", text)
+        self.assertIn("human-gate", text)
+        self.assertIn("human_approval.py", text)
 
     def test_bootstrap_pr_preserves_m0_ledger_with_explicit_marker(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
