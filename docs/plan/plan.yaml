@@ -641,7 +641,6 @@
       "paths": [
         "Cargo.toml",
         "Cargo.lock",
-        "justfile",
         "crates/helmet-py/",
         "tests/test_python_rust_core_parity.py"
       ],
@@ -665,11 +664,12 @@
       "area": "eval",
       "tier": "T1",
       "paths": [
-        "docs/plan/plan.yaml",
         "docs/STATUS.md",
+        "docs/plan/plan.yaml",
         "docs/spec/COVERAGE-MATRIX.md",
         "evidence/protocols/m1-baseline.md",
-        "tests/test_experiment.py"
+        "tests/test_experiment.py",
+        "tests/test_seed_plan.py"
       ],
       "depends_on": [
         "M1-DATASETS",
