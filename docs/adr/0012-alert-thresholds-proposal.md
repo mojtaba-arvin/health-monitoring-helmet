@@ -14,7 +14,7 @@ The FDA identifies factors that can affect pulse-oximeter accuracy, including ci
 
 ## Proposed decision
 
-**Keep all numeric HR, SpO2, and fall thresholds disabled and UNSET.** This is the default safety boundary for the non-numeric state machine. Do not enable physiological or fall danger alerts until the relevant algorithm acceptance ADR, target-population rationale, reference measurement protocol, sensor validity rules, false-positive/false-negative evaluation, and explicit owner approval are complete.
+**Keep all numeric HR, SpO2, and fall thresholds disabled and UNSET.** Numeric thresholds and operational alert activation: AWAITING HUMAN APPROVAL. This is the default safety boundary for the non-numeric state machine. Do not enable physiological or fall danger alerts until the relevant algorithm acceptance ADR, target-population rationale, reference measurement protocol, sensor validity rules, false-positive/false-negative evaluation, and explicit owner approval are complete.
 
 ### Proposed threshold table
 
