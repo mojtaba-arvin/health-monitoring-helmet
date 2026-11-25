@@ -16,3 +16,10 @@ dependencies = [
 [[package]]
 name = "helmet-proto"
 version = "0.1.0"
+
+[[package]]
+name = "helmet-py"
+version = "0.1.0"
+dependencies = [
+ "helmet-core",
+]
