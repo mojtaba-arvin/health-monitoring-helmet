@@ -32,6 +32,11 @@ def gate_worker_environment(task: dict[str, Any]) -> dict[str, str]:
     }
 
 
+def task_preparation_allowed(task: dict[str, Any]) -> bool:
+    """T4 is blocked for execution, but gated decision-packet preparation is allowed."""
+    return task.get("tier") != "T4" or bool(task.get("human_gate"))
+
+
 def worker_command() -> list[str]:
     configured = os.environ.get("HELMET_AGENT_COMMAND", "").strip()
     if not configured:
@@ -371,7 +376,7 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 "--comment", "Automated milestone gate passed: dependency Issues are closed and named acceptance tests passed."])
             results.append({"task": task["id"], "issue": task["issue"], "success": True, "gate_closed": True})
             continue
-        if task["tier"] == "T4":
+        if not task_preparation_allowed(task):
             results.append({"task": task["id"], "success": False, "blocked": "evidence-workflow",
                             "reason": "T4 execution is reserved for the dedicated evidence workflow"})
             continue
