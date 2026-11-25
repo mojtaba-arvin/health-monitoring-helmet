@@ -1,16 +1,21 @@
-# Simulator package — planned, not implemented
+# Simulator package
 
-This directory is currently a Python package placeholder. It does not yet generate PPG/IMU signals, model IR/BLE channels, inject faults, or run Renode.
+## Implementation status
 
-## Contract and boundary
+The deterministic software-only raw-count fixture generator is implemented for implementation verification. Hardware and physiological simulator models are not implemented.
 
-- The normative design is in [ENGINEERING.md §10](../docs/spec/ENGINEERING.md) and the sensor/channel contracts.
-- Sensor characteristics must come from approved sensor contracts and authoritative datasheets; do not invent rates, noise, ranges, or placement assumptions.
-- Simulation output is implementation verification only. It is not physiological accuracy validation or hardware evidence.
-- Raw human-subject or identifying health data must never be placed in this repository, CI artifacts, or Releases.
+This package generates software-only, opaque raw-count fixtures for the optical and inertial channels and supports explicit channel/sequence fault injection.
 
-## Current evidence
+## Contract
 
-- Package import is covered only by the repository smoke test.
-- No simulator model, deterministic fault-injection suite, Renode integration, or scientific result is implemented.
-- The next implementation work is phase-gated by the owner and applicable human gates. M0 may improve repository tooling and package smoke tests, but must not silently create product models.
+- The caller must provide a seed, frame count, and positive timestamp step.
+- The timestamp step is a fixture-clock increment only; it is not a selected sensor sample rate.
+- A fixed xorshift64* algorithm makes replay independent of Python's random-module implementation.
+- Optical values are opaque unsigned 32-bit counts; inertial values are opaque signed 16-bit counts. These are type-domain fixtures, not claims about a sensor's usable range or physical behavior.
+- Missing observations have no raw counts. Stale, saturated, invalid, and transport/device-fault observations retain raw counts with a non-valid status.
+- Fault injection consumes the same PRNG sequence as an unfaulted replay, so faulting one channel does not perturb the other channel.
+- Configuration ID 0 is a synthetic fixture identifier, not a hardware configuration.
+
+## Explicit exclusions
+
+No physiological waveform, HR, SpO2, fall, impact severity, motion classification, sensor noise model, sample rate, calibration, mounting, optical geometry, BLE/IR model, Renode, or hardware behavior is simulated. This package establishes software replay and fault-injection behavior only. It is not scientific or hardware evidence.
