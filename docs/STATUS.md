@@ -16,7 +16,7 @@ Canonical source: docs/spec/ENGINEERING.md
 - M1 implementation-verification protocol baseline (PR #126) is merged as a draft template, but remains unsigned, not externally timestamped, and not registered. The T1 protocol-preparation task is complete; the T4 evaluation is not authorized or claimed.
 - Deterministic raw-count simulator (PR #128) is merged; exact-head ci-pr and ci-docs passed. It is software replay/fault-injection only and does not model physiological signals or hardware.
 - Python/Rust batch parity bridge (PR #127) is merged; exact-head ci-pr and ci-docs passed. It is intended for Python-side offline evaluation, not a per-sample real-time path.
-- Coverage matrix reconciliation is tracked in Issue #133 to remove stale pre-merge implementation states.
+- Coverage matrix stale implementation states were reconciled in PR #134; protocol and scientific verification limits remain unchanged.
 - M1 metrics implementation (PR #130, closing Issue #129) is merged and CI-verified; it covers synthetic implementation checks only and explicitly rejects observed data. M1 evaluation (#64) remains a separate T4, human-gated evidence task; it is BLOCKED and must not run.
 
 ## Operating decisions
