@@ -124,8 +124,9 @@ class SeedPlanTests(unittest.TestCase):
     def test_superseded_budget_and_private_backup_tasks_are_absent(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(plan["tasks"]), 47)
+        self.assertEqual(len(plan["tasks"]), 48)
         self.assertIn("M1-METRICS", {task["id"] for task in plan["tasks"]})
+        self.assertIn("M1-EVAL-GUARD", {task["id"] for task in plan["tasks"]})
         by_id = {task["id"]: task for task in plan["tasks"]}
         self.assertEqual(by_id["M1-SIM"]["status"], "verified")
         self.assertEqual(by_id["M1-SIM"]["completed_by_pr"], 128)
