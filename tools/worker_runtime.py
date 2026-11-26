@@ -23,13 +23,30 @@ def task_pr_labels(issue: dict[str, Any]) -> list[str]:
             if name in labels]
 
 
+MAX_NATIVE_WORKERS = 3
+
+
+def validate_worker_parallelism(value: int) -> int:
+    """Bound real isolated worker processes; never simulate extra workers."""
+    if type(value) is not int or value < 1 or value > MAX_NATIVE_WORKERS:
+        raise OrchestratorError(
+            f"worker parallelism must be between 1 and {MAX_NATIVE_WORKERS}; got {value!r}"
+        )
+    return value
+
+
 def gate_worker_environment(task: dict[str, Any]) -> dict[str, str]:
-    """Force every human-gated worker into proposal/preparation-only mode."""
+    """Pass the sustained-work contract while preserving human-gated preparation-only mode."""
     gated = bool(task.get("human_gate"))
     return {
         "HELMET_HUMAN_GATE": "1" if gated else "0",
         "HELMET_PREPARE_ONLY": "1" if gated else "0",
         "HELMET_PROPOSAL_ONLY": "1" if gated else "0",
+        "HELMET_WORK_PACKAGE_POLICY": "docs/spec/WORK-PACKAGE-EXECUTION.md",
+        "HELMET_WORK_PACKAGE_BUDGET_MINUTES": "30",
+        "HELMET_WORK_PACKAGE_TARGET_ITEMS": "5-10",
+        "HELMET_WORK_PACKAGE_CONTINUE_INDEPENDENT": "1",
+        "HELMET_WORK_PACKAGE_REQUIRE_EVIDENCE": "1",
     }
 
 
@@ -361,6 +378,7 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
 
 
 def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
+    max_parallel = validate_worker_parallelism(max_parallel)
     plan = load_plan()
     issues, prs = issue_snapshot(repo), pr_snapshot(repo)
     ready, _ = ready_tasks(plan, issues, prs)
@@ -545,6 +563,7 @@ def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
 
 
 def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
+    max_parallel = validate_worker_parallelism(max_parallel)
     worker_command()
     history: list[dict[str, Any]] = []
     while True:
