@@ -19,9 +19,27 @@ This file defines the execution protocol. Canonical requirements remain in ENGIN
 
 ## Ready set and path ownership
 
-A task is ready only when its plan dependencies and native GitHub blockedBy issues are closed, it has no path overlap with in-progress work, its parallel_group is not already active, and its area is not blocked-human. A human-gated task may be researched and prepared by the agent; the actual sensitive decision cannot be operationalized until approved. Future milestone tasks must depend transitively on their milestone ENTRY gate.
+A task/objective is ready only when its own canonical-plan dependencies and native GitHub blockedBy issues are satisfied, its exact paths/interfaces are available, its parallel ownership is clear, and its proposed action is permitted. Evaluate readiness per objective, not as one all-or-nothing task or command state. A human-gated objective may be researched and prepared only where the plan and AGENTS.md permit it; the sensitive decision cannot be operationalized until approved. Future milestone tasks must depend transitively on their milestone ENTRY gate.
 
 Paths are exclusive across concurrent tasks. Contracts/, proto/, evidence/protocols/, and other normative interfaces are serialization points; one task at a time, with an ADR before implementation. Re-seeding reconciles plan-managed labels and native dependency edges without removing operational labels such as ci-allow or CI-slot reservations.
+
+
+## Objective-level execution and typed readiness
+
+Workers and the controller MUST maintain a criterion/objective ledger for each task. A dependency, permission, human decision, path conflict, or failed check affects only the objective that actually consumes it.
+
+- Use `PASS` only with evidence, `FAIL` only after an actual unsuccessful attempt, `WAITING_DEPENDENCY` for a named missing prerequisite/evidence key, `BLOCKED` for a hard human/safety/policy/permission/external gate, and `NOT-RUN` when no attempt occurred.
+- A `WAITING_DEPENDENCY` or `BLOCKED` objective must name its exact plan dependency, evidence key, gate, affected paths, and resumable next action. Do not relabel a missing named prerequisite as a hard blocker.
+- A blocked objective does not make the entire worker/task/session blocked. Continue every other objective whose dependencies, paths, interfaces, and permitted work are independently established. A session with runnable objectives remains in progress.
+- Path ownership, `shared_write: false`, protected paths, and shared-interface changes are boundaries on writes to the conflicting slice, not automatic command-wide stops. Do not edit the shared slice without its assigned owner/coordination. Continue module-private work only when it is independently authorized by the canonical plan and does not depend on an unresolved interface.
+- Do not bypass any canonical dependency, milestone ENTRY/GATE, sequential subtask, or approval. For human-gated work, preparation-only research/design/tests are permitted only within the target contract's explicit scope. Normative decisions, operationalization, procurement, participant activity, signing/timestamping, T4 execution, and publication remain gated.
+- Publish `cmd_<id>_implementation_ready` when the worker's owned implementation is complete or reconciled against current main with criterion-level tests/evidence. Identify any remaining shared-integration slice.
+- Publish `cmd_<id>_integration_ready` only after all required shared migrations/contracts/wiring are merged on current main and compatibility evidence is recorded, or evidence proves no shared integration is required.
+- Legacy `cmd_<id>_acceptance_ready` is an alias for integration readiness only. It is not implementation-only readiness, independent QA, feature acceptance, or milestone completion.
+- Independent QA, when a project explicitly defines it, is a separate downstream verification result. It is not a prerequisite to implementation readiness or integration readiness unless a task-specific authoritative requirement explicitly says otherwise. No peer-review role is introduced by this rule.
+- Keep task Issues open while required objectives remain incomplete. A partial checkpoint is useful progress, not a failed run. Never close an Issue or claim acceptance from a marker alone.
+
+For this project, these semantics do not waive M0–M5 milestone gates, ADR approvals, privacy/retention, data rights, ethics/consent, hardware availability, T4 prerequisites, or scientific-claim controls. Numeric physiological/fall thresholds remain UNSET and disabled.
 
 ## Verification and merge lifecycle
 
