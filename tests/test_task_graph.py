@@ -52,6 +52,19 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M1-ALGORITHM-DECISIONS", tasks["M1-GATE"]["depends_on"])
 
 
+    def test_m1_eval_guard_is_in_plan_and_t4_depends_on_it(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        self.assertIn("M1-PROTOCOL", tasks["M1-EVAL-GUARD"]["depends_on"])
+        self.assertIn("M1-METRICS", tasks["M1-EVAL-GUARD"]["depends_on"])
+        self.assertIn("M1-EVAL-GUARD", tasks["M1-EVAL"]["depends_on"])
+        self.assertEqual(tasks["M1-EVAL-GUARD"]["issue"], 135)
+        self.assertEqual(tasks["M1-EVAL"]["issue"], 64)
+        self.assertEqual(tasks["M1-EVAL"]["tier"], "T4")
+        self.assertTrue(tasks["M1-EVAL"]["human_gate"])
+        validate_plan(plan)
+
     def test_m1_gate_requires_algorithm_decision(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))

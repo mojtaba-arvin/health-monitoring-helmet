@@ -1,0 +1,45 @@
+name: M1 evaluation gate preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      experiment_id:
+        description: Registered experiment identifier
+        required: true
+        type: string
+        default: m1-baseline
+      scope:
+        description: Exact owner-approved scope
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+
+concurrency:
+  group: m1-evaluation-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact main revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify fail-closed M1 prerequisites
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/m1_eval_gate.py \
+            --experiment-id "${{ inputs.experiment_id }}" \
+            --scope "${{ inputs.scope }}" \
+            --source-sha "${GITHUB_SHA}"
+      - name: Explicitly confirm no experiment was executed
+        run: echo "Preflight only. No experiment command or evidence output was produced."

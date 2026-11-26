@@ -723,6 +723,47 @@
       "completed_by_pr": 130
     },
     {
+      "id": "M1-EVAL-GUARD",
+      "title": "Prepare fail-closed T4 evaluation workflow and empty registry",
+      "milestone": "M1",
+      "area": "evidence",
+      "tier": "T1",
+      "paths": [
+        "eval/experiments/registry.json",
+        "eval/experiments/registry.schema.json",
+        ".github/workflows/m1-evaluation.yml",
+        "tools/m1_eval_gate.py",
+        "tests/test_m1_eval_gate.py",
+        "tests/test_task_graph.py",
+        "docs/plan/plan.yaml",
+        "docs/STATUS.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "docs/spec/AGENT-READINESS.md"
+      ],
+      "depends_on": [
+        "M1-PROTOCOL",
+        "M1-METRICS"
+      ],
+      "acceptance": [
+        "test_m1_eval_registry_is_empty_and_schema_valid",
+        "test_m1_eval_preflight_rejects_missing_signed_protocol",
+        "test_m1_eval_preflight_rejects_missing_or_invalid_ots_proof",
+        "test_m1_eval_preflight_requires_exact_owner_attestation",
+        "test_m1_eval_preflight_rejects_unregistered_or_unsafe_command",
+        "test_m1_eval_workflow_is_manual_and_least_privilege",
+        "test_m1_eval_workflow_never_uploads_raw_or_sensitive_artifacts",
+        "test_m1_eval_report_scope_excludes_unsubstantiated_performance_metrics",
+        "test_m1_eval_guard_is_in_plan_and_t4_depends_on_it"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 135,
+      "status": "planned",
+      "parallel_group": "J",
+      "description": "Prepare a dedicated manual T4 preflight workflow and empty experiment registry. This is T1 preparation only; no experiment is run or evidence created."
+    },
+    {
       "id": "M1-EVAL",
       "title": "Run the gated implementation-verification evaluation",
       "milestone": "M1",
@@ -735,7 +776,8 @@
         "M1-PROTOCOL",
         "M1-SIM",
         "M1-PY",
-        "M1-METRICS"
+        "M1-METRICS",
+        "M1-EVAL-GUARD"
       ],
       "acceptance": [
         "m1_eval_evidence_manifest",
@@ -745,7 +787,7 @@
       "evidence_required": true,
       "human_gate": true,
       "research": true,
-      "issue": null,
+      "issue": 64,
       "status": "blocked",
       "parallel_group": "I"
     },
@@ -771,7 +813,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 65,
       "status": "blocked",
       "parallel_group": "I"
     },
