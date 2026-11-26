@@ -13,10 +13,10 @@ Canonical source: docs/spec/ENGINEERING.md
 - Core contracts (PR #121) are merged at `6c81c2f6d5dafe3e05bfe418360e350b386d39fd`.
 - Typed HAL ports and deterministic simulator conformance backend (PR #124) are merged at `82663d63628f5dbd5e5ff2513ed75583bb9a4151`. Exact-head ci-pr and ci-docs passed; no physical sensor driver is claimed.
 - Non-numeric alert FSM (PR #125) is merged at `f0abcc1e50b7b3b41702f72fa884751887b45029`. Exact-head ci-pr and the authorized merge gate passed. The FSM records states only; it does not activate local or emergency alert outputs.
-- M1 implementation-verification baseline is recorded in PR #126. It remains DRAFT, unsigned, not timestamped, and not registered. No experiment is authorized or claimed.
+- M1 implementation-verification protocol baseline (PR #126) is merged as a draft template, but remains unsigned, not externally timestamped, and not registered. The T1 protocol-preparation task is complete; the T4 evaluation is not authorized or claimed.
 - Deterministic raw-count simulator (PR #128) is merged; exact-head ci-pr and ci-docs passed. It is software replay/fault-injection only and does not model physiological signals or hardware.
 - Python/Rust batch parity bridge (PR #127) is merged; exact-head ci-pr and ci-docs passed. It is intended for Python-side offline evaluation, not a per-sample real-time path.
-- M1 metrics implementation (PR #129) is a T1 software task for synthetic tests and non-accuracy guardrails. M1 evaluation (#64) remains a T4 experiment task with a human gate, schema-v2 evidence requirement, and signed/timestamped protocol prerequisite; it is BLOCKED and must not run.
+- M1 metrics implementation (PR #130, closing Issue #129) is merged and CI-verified; it covers synthetic implementation checks only and explicitly rejects observed data. M1 evaluation (#64) remains a separate T4, human-gated evidence task; it is BLOCKED and must not run.
 
 ## Operating decisions
 
@@ -34,7 +34,7 @@ Canonical source: docs/spec/ENGINEERING.md
 | Milestone | State | Remaining boundary |
 |---|---|---|
 | M0 | COMPLETE | Foundation and onboarding closed |
-| M1 | IN PROGRESS | Core, HAL, and non-numeric alert FSM merged; protocol baseline recorded in PR #126 but unsigned/unregistered; simulator PR #128 and Python bridge PR #127 in draft; metrics task #129 planned; experiment #64 remains gated and blocked |
+| M1 | SOFTWARE BASELINE COMPLETE; EXIT GATE BLOCKED | Core (#121), HAL (#124), alert FSM (#125), protocol/status baseline (#126), Python bridge (#127), simulator (#128), and synthetic metrics (#130) merged; Issues #54, #59–#63, and #129 closed. Protocol remains unsigned/unregistered; T4 evaluation #64 and M1-GATE remain blocked pending required evidence and human gate |
 | M2 | NOT STARTED | Requires M1 exit |
 | M3 | NOT STARTED | Requires M2 exit |
 | M4 | NOT STARTED | Requires M3 exit and physical hardware verification |
@@ -48,7 +48,7 @@ Canonical source: docs/spec/ENGINEERING.md
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-APPROVED-AND-MERGED; M1-SENSOR-CANDIDATES-MERGED; M1-ALERT-THRESHOLD-RESEARCH-MERGED; M1-ALGORITHM-SCOPE-APPROVED-AND-CLOSED; M1-CORE-MERGED; M1-HAL-MERGED; M1-ALERT-FSM-MERGED; M1-PROTOCOL-BASELINE-DRAFT-UNSIGNED-UNREGISTERED; M1-SIM-MERGED; M1-PY-MERGED; M1-METRICS-IMPLEMENTATION-PR129; M1-EVAL-BLOCKED; M1-GATE-BLOCKED
+STATE: M0-COMPLETE; M1-ENTRY-COMPLETE; M1-APPROVAL-COMPLETE; M1-DATASETS-APPROVED-AND-MERGED; M1-SENSOR-CANDIDATES-MERGED; M1-ALERT-THRESHOLD-RESEARCH-MERGED; M1-ALGORITHM-SCOPE-APPROVED-AND-CLOSED; M1-CORE-MERGED; M1-HAL-MERGED; M1-ALERT-FSM-MERGED; M1-PROTOCOL-BASELINE-DRAFT-UNSIGNED-UNREGISTERED; M1-SIM-MERGED; M1-PY-MERGED; M1-METRICS-IMPLEMENTATION-PR130; M1-EVAL-BLOCKED; M1-GATE-BLOCKED
 
 ## Unverified / blocked
 

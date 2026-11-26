@@ -132,16 +132,7 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(by_id["M1-PY"]["status"], "verified")
         self.assertEqual(by_id["M1-PY"]["completed_by_pr"], 127)
         self.assertEqual(by_id["M1-METRICS"]["status"], "verified")
-        self.assertEqual(by_id["M1-METRICS"]["completed_by_pr"], 129)
-        self.assertEqual(by_id["M1-EVAL"]["status"], "blocked")
-        self.assertEqual(by_id["M1-GATE"]["status"], "blocked")
-        by_id = {task["id"]: task for task in plan["tasks"]}
-        self.assertEqual(by_id["M1-SIM"]["status"], "verified")
-        self.assertEqual(by_id["M1-SIM"]["completed_by_pr"], 128)
-        self.assertEqual(by_id["M1-PY"]["status"], "verified")
-        self.assertEqual(by_id["M1-PY"]["completed_by_pr"], 127)
-        self.assertEqual(by_id["M1-METRICS"]["status"], "verified")
-        self.assertEqual(by_id["M1-METRICS"]["completed_by_pr"], 129)
+        self.assertEqual(by_id["M1-METRICS"]["completed_by_pr"], 130)
         self.assertEqual(by_id["M1-EVAL"]["status"], "blocked")
         self.assertEqual(by_id["M1-GATE"]["status"], "blocked")
         tasks = {task["id"]: task for task in plan["tasks"]}
