@@ -5,9 +5,34 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 from tools import worker_runtime
-from tools.worker_runtime import (OrchestratorError, tier_admission_allowed, path_is_owned, requires_t1, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels, cleanup_worktree, create_or_resume_worktree, supervisor_t0)
+from tools.worker_runtime import (OrchestratorError, tier_admission_allowed, path_is_owned, requires_t1, validate_worker_report, t0_evidence_comment, worker_command, task_pr_labels, cleanup_worktree, create_or_resume_worktree, supervisor_t0, gate_worker_environment, validate_worker_parallelism, MAX_NATIVE_WORKERS)
 
 class WorkerRuntimeTests(unittest.TestCase):
+
+    def test_worker_receives_sustained_work_policy_and_human_gate_flags(self):
+        normal = gate_worker_environment({"human_gate": False})
+        self.assertEqual(normal["HELMET_HUMAN_GATE"], "0")
+        self.assertEqual(normal["HELMET_PREPARE_ONLY"], "0")
+        self.assertEqual(normal["HELMET_WORK_PACKAGE_POLICY"], "docs/spec/WORK-PACKAGE-EXECUTION.md")
+        self.assertEqual(normal["HELMET_WORK_PACKAGE_BUDGET_MINUTES"], "30")
+        self.assertEqual(normal["HELMET_WORK_PACKAGE_TARGET_ITEMS"], "5-10")
+        self.assertEqual(normal["HELMET_WORK_PACKAGE_CONTINUE_INDEPENDENT"], "1")
+        self.assertEqual(normal["HELMET_WORK_PACKAGE_REQUIRE_EVIDENCE"], "1")
+
+        gated = gate_worker_environment({"human_gate": True})
+        self.assertEqual(gated["HELMET_HUMAN_GATE"], "1")
+        self.assertEqual(gated["HELMET_PREPARE_ONLY"], "1")
+        self.assertEqual(gated["HELMET_PROPOSAL_ONLY"], "1")
+        self.assertEqual(gated["HELMET_WORK_PACKAGE_POLICY"], normal["HELMET_WORK_PACKAGE_POLICY"])
+
+    def test_native_worker_parallelism_is_bounded(self):
+        self.assertEqual(MAX_NATIVE_WORKERS, 3)
+        for value in (1, 2, 3):
+            self.assertEqual(validate_worker_parallelism(value), value)
+        for value in (0, 4, -1, True, 1.5):
+            with self.subTest(value=value):
+                with self.assertRaises(OrchestratorError):
+                    validate_worker_parallelism(value)
 
     def test_path_ownership_uses_directory_boundaries(self):
         self.assertTrue(path_is_owned("crates/helmet-core/src/lib.rs", ["crates/helmet-core/"]))
