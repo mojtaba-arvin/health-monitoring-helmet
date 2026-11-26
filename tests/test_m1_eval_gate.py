@@ -44,6 +44,9 @@ class M1EvaluationGateTests(unittest.TestCase):
         self.assertFalse(gate.has_exact_approval([owner_comment], source_sha="c" * 40, protocol_sha256="b" * 64))
         reject = dict(owner_comment, body=body.replace("decision: approve", "decision: reject"))
         self.assertFalse(gate.has_exact_approval([owner_comment, reject], source_sha="a" * 40, protocol_sha256="b" * 64))
+        # Equal-second timestamps must fail closed when an explicit rejection exists.
+        same_second_reject = dict(reject, created_at=now)
+        self.assertFalse(gate.has_exact_approval([owner_comment, same_second_reject], source_sha="a" * 40, protocol_sha256="b" * 64))
 
     def test_m1_eval_preflight_rejects_unregistered_or_unsafe_command(self):
         with TemporaryDirectory() as temp:

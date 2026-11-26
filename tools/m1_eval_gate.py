@@ -94,7 +94,11 @@ def has_exact_approval(
             ):
                 decisions.append((comment.get("created_at", ""), decision))
                 break
-    return bool(decisions) and max(decisions, key=lambda item: item[0])[1] == "approve"
+    # A rejection wins when timestamps are equal (for example, comments
+    # created in the same second); a later explicit approval can supersede it.
+    return bool(decisions) and max(
+        decisions, key=lambda item: (item[0], item[1] == "reject")
+    )[1] == "approve"
 
 
 def run_protocol_verification() -> None:
@@ -104,7 +108,10 @@ def run_protocol_verification() -> None:
     )
     if result.returncode:
         detail = result.stderr.strip() or result.stdout.strip() or "verification failed"
-        raise GateError(f"signed protocol or OpenTimestamps proof is not verified: {detail}")
+        lowered = detail.lower()
+        if any(token in lowered for token in ("opentimestamps", "ots", "timestamp", "proof")):
+            raise GateError(f"OpenTimestamps proof verification failed: {detail}")
+        raise GateError(f"signed protocol verification failed: {detail}")
 
 
 def load_comments() -> list[dict[str, Any]]:
