@@ -17,13 +17,13 @@ class M1EvaluationGateTests(unittest.TestCase):
         self.assertEqual(schema["properties"]["experiments"]["type"], "object")
 
     def test_m1_eval_preflight_rejects_missing_signed_protocol(self):
-        with patch.object(gate.PROTOCOL, "is_file", return_value=True), \
+        with patch.object(gate, "PROTOCOL", Path(__file__)), \
              patch.object(gate, "run_protocol_verification", side_effect=gate.GateError("unsigned tag")):
             with self.assertRaisesRegex(gate.GateError, "signed protocol"):
                 gate.preflight(gate.PROTOCOL_ID, gate.APPROVAL_SCOPE, "a" * 40)
 
     def test_m1_eval_preflight_rejects_missing_or_invalid_ots_proof(self):
-        with patch.object(gate.PROTOCOL, "is_file", return_value=True), \
+        with patch.object(gate, "PROTOCOL", Path(__file__)), \
              patch.object(gate, "run_protocol_verification", side_effect=gate.GateError("proof is missing")):
             with self.assertRaisesRegex(gate.GateError, "OpenTimestamps"):
                 gate.preflight(gate.PROTOCOL_ID, gate.APPROVAL_SCOPE, "a" * 40)
