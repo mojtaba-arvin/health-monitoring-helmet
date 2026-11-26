@@ -90,7 +90,7 @@ A task is complete only when acceptance criteria are explicit and satisfied; req
 
 ## 8. Stop and escalate conditions
 
-Stop only the affected scope and record a blocker when a normative protocol/sensor/safety/scientific choice lacks approval; a change could convert invalid input into healthy data or suppress an alert; required credentials, hardware, data rights, ethics approval or reference instrument are unavailable; a dependency cannot be pinned/licensed/verified; or the contract is contradictory. Continue independent safe M0 documentation and infrastructure work.
+Stop only the affected objective and record its exact blocker when a normative protocol/sensor/safety/scientific choice lacks approval; a change could convert invalid input into healthy data or suppress an alert; required credentials, hardware, data rights, ethics approval or reference instrument are unavailable; a dependency cannot be pinned/licensed/verified; or the contract is contradictory. Continue every other independently authorized objective, including M1–M5 preparation/implementation where the canonical plan and AGENTS.md permit it. Do not use a blocker on one objective to suppress unrelated safe work.
 
 
 ## Current authorization clarification
@@ -98,3 +98,21 @@ Stop only the affected scope and record a blocker when a normative protocol/sens
 M0 foundation closeout remains the immediate bootstrap gate. The owner authorized M0–M5 planning and implementation on 2026-11-24, as recorded in Issue #4 and ADR 0014. This expands the permitted planning/implementation horizon but does not make later milestones ready automatically.
 
 M1–M5 require their explicit milestone entry dependencies, acceptance evidence, and all applicable human approvals. No sensor, algorithm, alert threshold, protocol, hardware, privacy, ethics, data-rights, or scientific decision is approved merely by appearing in the plan.
+
+## Objective-level execution and typed readiness
+
+Workers and the controller MUST maintain a criterion/objective ledger for each task. A dependency, permission, human decision, path conflict, or failed check affects only the objective that actually consumes it.
+
+- Use `PASS` only with evidence, `FAIL` only after an actual unsuccessful attempt, `WAITING_DEPENDENCY` for a named missing prerequisite/evidence key, `BLOCKED` for a hard human/safety/policy/permission/external gate, and `NOT-RUN` when no attempt occurred.
+- A `WAITING_DEPENDENCY` or `BLOCKED` objective must name its exact plan dependency, evidence key, gate, affected paths, and resumable next action. Do not relabel a missing named prerequisite as a hard blocker.
+- A blocked objective does not make the entire worker/task/session blocked. Continue every other objective whose dependencies, paths, interfaces, and permitted work are independently established. A session with runnable objectives remains in progress.
+- Path ownership, `shared_write: false`, protected paths, and shared-interface changes are boundaries on writes to the conflicting slice, not automatic command-wide stops. Do not edit the shared slice without its assigned owner/coordination. Continue module-private work only when it is independently authorized by the canonical plan and does not depend on an unresolved interface.
+- Do not bypass any canonical dependency, milestone ENTRY/GATE, sequential subtask, or approval. For human-gated work, preparation-only research/design/tests are permitted only within the target contract's explicit scope. Normative decisions, operationalization, procurement, participant activity, signing/timestamping, T4 execution, and publication remain gated.
+- Publish `cmd_<id>_implementation_ready` when the worker's owned implementation is complete or reconciled against current main with criterion-level tests/evidence. Identify any remaining shared-integration slice.
+- Publish `cmd_<id>_integration_ready` only after all required shared migrations/contracts/wiring are merged on current main and compatibility evidence is recorded, or evidence proves no shared integration is required.
+- Legacy `cmd_<id>_acceptance_ready` is an alias for integration readiness only. It is not implementation-only readiness, independent QA, feature acceptance, or milestone completion.
+- Independent QA, when a project explicitly defines it, is a separate downstream verification result. It is not a prerequisite to implementation readiness or integration readiness unless a task-specific authoritative requirement explicitly says otherwise. No peer-review role is introduced by this rule.
+- Keep task Issues open while required objectives remain incomplete. A partial checkpoint is useful progress, not a failed run. Never close an Issue or claim acceptance from a marker alone.
+
+For this project, these semantics do not waive M0–M5 milestone gates, ADR approvals, privacy/retention, data rights, ethics/consent, hardware availability, T4 prerequisites, or scientific-claim controls. Numeric physiological/fall thresholds remain UNSET and disabled.
+
