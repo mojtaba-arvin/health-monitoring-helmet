@@ -132,16 +132,7 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(by_id["M1-PY"]["status"], "verified")
         self.assertEqual(by_id["M1-PY"]["completed_by_pr"], 127)
         self.assertEqual(by_id["M1-METRICS"]["status"], "verified")
-        self.assertEqual(by_id["M1-METRICS"]["completed_by_pr"], 129)
-        self.assertEqual(by_id["M1-EVAL"]["status"], "blocked")
-        self.assertEqual(by_id["M1-GATE"]["status"], "blocked")
-        by_id = {task["id"]: task for task in plan["tasks"]}
-        self.assertEqual(by_id["M1-SIM"]["status"], "verified")
-        self.assertEqual(by_id["M1-SIM"]["completed_by_pr"], 128)
-        self.assertEqual(by_id["M1-PY"]["status"], "verified")
-        self.assertEqual(by_id["M1-PY"]["completed_by_pr"], 127)
-        self.assertEqual(by_id["M1-METRICS"]["status"], "verified")
-        self.assertEqual(by_id["M1-METRICS"]["completed_by_pr"], 129)
+        self.assertEqual(by_id["M1-METRICS"]["completed_by_pr"], 130)
         self.assertEqual(by_id["M1-EVAL"]["status"], "blocked")
         self.assertEqual(by_id["M1-GATE"]["status"], "blocked")
         tasks = {task["id"]: task for task in plan["tasks"]}
@@ -205,6 +196,21 @@ class SeedPlanTests(unittest.TestCase):
         self.assertIn("HUMAN DECISION GATE", body)
         self.assertIn("agent owns research", body.lower())
         self.assertIn("explicitly approves", body)
+
+
+    def test_m1_status_provenance(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+
+        self.assertEqual(tasks["M1-SIM"]["status"], "verified")
+        self.assertEqual(tasks["M1-SIM"]["completed_by_pr"], 128)
+        self.assertEqual(tasks["M1-PY"]["status"], "verified")
+        self.assertEqual(tasks["M1-PY"]["completed_by_pr"], 127)
+        self.assertEqual(tasks["M1-METRICS"]["status"], "verified")
+        self.assertEqual(tasks["M1-METRICS"]["completed_by_pr"], 130)
+        self.assertEqual(tasks["M1-EVAL"]["status"], "blocked")
+        self.assertEqual(tasks["M1-GATE"]["status"], "blocked")
 
 if __name__ == "__main__":
     unittest.main()
