@@ -45,7 +45,7 @@ Repository-local configuration, environment variables, API-created commits, and 
 `scripts/check_commit_identity.py` validates every commit in a pull request:
 - Rejects bot/agent authors and bot/AI co-author trailers.
 - Allows known automation authors only when the PR has the explicit `allow-automation-commits` label.
-- For PRs containing the `maintainer-directed-ai-work` marker, requires every commit author to be exactly `Mojtaba Arvin <m.arvin@live.com>`.
+- For PRs containing the `maintainer-directed-ai-work` marker, requires at least one commit authored by `mojtaba-arvin`; every commit attributed to that account must use exactly `Mojtaba Arvin <m.arvin@live.com>`. Other human contributor identities are allowed and preserved.
 - Preserves other human authors without relabeling them.
 
 The `Commit identity` workflow runs this check using read-only GitHub permissions. A failed check blocks merging only when repository rules require this check; configure branch protection/rulesets to require it where repository governance permits. Never bypass existing required checks or reviews.
