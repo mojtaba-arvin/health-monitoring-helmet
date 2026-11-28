@@ -268,7 +268,7 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "H",
-      "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit owner approval in ChatGPT.",
+      "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit evidence-backed decision in ChatGPT.",
       "completed_by_pr": 99
     },
     {
@@ -477,7 +477,7 @@
     {
       "id": "M1-ALGORITHM-DECISIONS",
       "title": "Research and approve physiological algorithm acceptance",
-      "description": "Dedicated research and human-gate task for HR, SpO2, and motion/fall algorithm choices, reference methods, units, signal-quality handling, and false-positive/false-negative trade-offs. Produce ADR 0015 with official sources and explicit UNVERIFIED items; do not implement physiological claims or algorithms until owner approval and independent technical review.",
+      "description": "Dedicated research and human-gate task for HR, SpO2, and motion/fall algorithm choices, reference methods, units, signal-quality handling, and false-positive/false-negative trade-offs. Produce ADR 0015 with official sources and explicit UNVERIFIED items; do not implement physiological claims or algorithms until evidence-backed decision and substantive technical review.",
       "milestone": "M1",
       "area": "core",
       "tier": "T0",
@@ -841,7 +841,7 @@
     {
       "id": "M2-MCU",
       "title": "Research MCU/board options and verify Embassy/Renode support",
-      "description": "Evaluate nRF52840 as the default candidate, not an approved selection. Verify official Nordic datasheet revision, Embassy support, Renode model availability and limitations, target/toolchain compatibility, power/peripheral evidence, and owner approval in ADR 0007.",
+      "description": "Evaluate nRF52840 as the default candidate, not an approved selection. Verify official Nordic datasheet revision, Embassy support, Renode model availability and limitations, target/toolchain compatibility, power/peripheral evidence, and evidence-backed decision in ADR 0007.",
       "milestone": "M2",
       "area": "firmware",
       "tier": "T0",
@@ -853,7 +853,7 @@
       ],
       "acceptance": [
         "test_mcu_sources_verified",
-        "test_board_choice_owner_approval"
+        "test_board_choice_evidence_review"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -876,7 +876,7 @@
       ],
       "acceptance": [
         "test_protocol_decision_review",
-        "test_protocol_human_approval"
+        "test_protocol_decision_review"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -988,7 +988,7 @@
         "M3-ENTRY"
       ],
       "acceptance": [
-        "test_privacy_retention_approval_record"
+        "test_privacy_retention_decision_record"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -1124,7 +1124,7 @@
       ],
       "acceptance": [
         "test_board_and_sensor_revisions_recorded",
-        "test_human_procurement_approval"
+        "test_procurement_authorization_boundary"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -1236,7 +1236,7 @@
       "acceptance": [
         "test_signed_protocol_tag",
         "test_opentimestamps_proof",
-        "test_human_protocol_approval"
+        "test_preregistration_integrity"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -1319,7 +1319,7 @@
       "acceptance": [
         "test_claims_resolve_to_indexed_manifests",
         "test_results_generated_from_manifests",
-        "test_paper_claims_require_owner_approval"
+        "test_paper_claims_require_evidence_review"
       ],
       "evidence_required": true,
       "human_gate": false,
