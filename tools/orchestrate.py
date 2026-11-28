@@ -183,7 +183,7 @@ def slot_report(repo: str, prs: list[dict[str, Any]] | None = None) -> dict[str,
     elif mode == "lean":
         maximum = min(1, len(configured), max(0, int(state.get("max_slots", 2))))
     elif mode == "frozen":
-        maximum = 1 if any("ci-allow" in label_names(pr) for pr in prs) else 0
+        maximum = 0
     else:
         maximum = 0
 
@@ -225,8 +225,6 @@ def reconcile_slot_mode(repo: str, prs: list[dict[str, Any]] | None = None) -> i
         if mode == "normal":
             allowed = configured
         elif mode == "lean":
-            allowed = {"ci-slot-1"}
-        elif mode == "frozen" and "ci-allow" in labels:
             allowed = {"ci-slot-1"}
         else:
             allowed = set()
