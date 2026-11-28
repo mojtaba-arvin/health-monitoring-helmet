@@ -21,9 +21,7 @@ The private working brief is intentionally not mirrored verbatim. The repository
 
 The current phase and next work must be determined from live GitHub state and the task DAG. Mechanical owner-attestation gates are removed; the owner has authorized evidence-based agent decisions. Verify dependencies, CI admission, and actual external prerequisites before selecting work. Budget enforcement, private backup/restore, pre-product safety review, and acceptance reconciliation are not M0 exit gates. Blind Onboarding is complete and must not be rerun as a self-review. Legacy human-gate labels do not block admission or merge; external prerequisites and scientific evidence remain mandatory.
 
-
-
-## GitHub Free / private-repository enforcement boundary
+### GitHub Free / private-repository enforcement boundary
 
 The owner has made a standing decision: this repository remains **private**, and no paid GitHub plan will be purchased to obtain branch-protection features. GitHub returned HTTP 403 for the private-repository branch-protection endpoint with the explicit plan message that GitHub Pro or public visibility is required. Treat this as an accepted, non-actionable platform limitation—not an open engineering blocker.
 
