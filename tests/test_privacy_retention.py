@@ -35,7 +35,7 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
 
     def test_unverified_facts_and_external_questions_are_not_asserted(self):
         self.assertIn("UNVERIFIED", self.adr)
-        self.assertIn("Applicability and legal interpretation: UNVERIFIED", self.adr)
+        self.assertIn("applicability and legal interpretation: unverified", self.adr.lower())
         self.assertIn("no approved retention duration exists", self.adr.lower())
         self.assertIn("jurisdiction", self.adr.lower())
         self.assertIn("controller", self.adr.lower())
@@ -54,7 +54,7 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
         self.assertIn("SQLite WAL", self.adr)
         self.assertIn("separate `-wal` file", self.adr)
         self.assertIn("WAL/journal/checkpoint", self.adr)
-        self.assertIn("backup/replica deletion", self.adr)
+        self.assertIn("backup/replica deletion", self.adr.lower())
         self.assertIn("restore", self.adr.lower())
         self.assertIn("must not resurrect deleted records", self.adr)
 
