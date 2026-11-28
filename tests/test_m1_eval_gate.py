@@ -129,6 +129,17 @@ class M1EvaluationGateTests(unittest.TestCase):
         self.assertIn("test_seeded_simulation_replay", [item["name"].split(".")[-1] for item in inventory])
         self.assertIn("test_sensor_fault_injection", [item["name"].split(".")[-1] for item in inventory])
 
+    def test_m1_eval_inventory_parser_preserves_python_failures_and_skips(self):
+        log = "\n".join([
+            "test_transport_error (tests.test_transport.TransportTests.test_transport_error) ... ERROR",
+            "test_hardware_only_case (tests.test_hardware.HardwareTests.test_hardware_only_case) ... skipped 'requires physical hardware'",
+        ])
+        inventory = BUILDER.parse_inventory(log)
+        self.assertEqual(
+            [(item["suite"], item["status"]) for item in inventory],
+            [("python", "failed"), ("python", "skipped")],
+        )
+
     def test_m1_eval_report_scope_excludes_unsubstantiated_performance_metrics(self):
         self.assertIn("Do not claim detector sensitivity", gate.SCOPE)
         self.assertIn("false-alarm rates", gate.SCOPE)
