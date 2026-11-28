@@ -52,6 +52,17 @@ Keep the existing compensating controls: short-lived task branches, the authoriz
 - Hardware/HIL, human-participant experiments, external legal/ethics approvals, and scientific validation must not be reported as run unless actually performed by the required resources.
 - Proposed targets are not measured results. Synthetic fixtures are not detector performance.
 
+## Main-guard incident record
+
+On 2026-11-28, after PR #168 merged, two documentation updates were accidentally committed directly to `main` through the GitHub Contents API:
+
+- `e61edd708deab1dbd116b256932b37a388c512a5` — `docs/STATUS.md`.
+- `04d5385f36d3c790946aa45dc02672d9d66c6d72` — `docs/spec/COVERAGE-MATRIX.md`.
+
+These commits are not associated with a merged PR and violate the repository's canonical PR/merge policy. The documentation content is accurate; no implementation, evidence, milestone, repository-visibility, or protection setting was changed. The post-push `main-guard` is expected to detect this direct-write violation, but its push-triggered run result is UNVERIFIED in this session because the available GitHub connector exposes PR-triggered workflow runs only. Do not claim that the guard passed.
+
+No reset, force-push, or history rewrite was performed. The incident and follow-up are tracked in Issue #172; this record is remediation documentation, not evidence that the original push complied with policy.
+
 ## Current truth
 
 STATE: M0-COMPLETE; PRIVATE-REPOSITORY-GITHUB-FREE-LIMITATION-ACCEPTED; NO-PAID-PLAN; BRANCH-PROTECTION-RULESETS-NOT-ACTIONABLE; M1-SOFTWARE-BASELINE-MERGED; M1-EVALUATION-GUARD-VERIFIED; M1-EVAL-READY-NOT-RUN; M1-GATE-NOT-ACCEPTED; MECHANICAL-HUMAN-GATES-REMOVED; EXTERNAL-ETHICS-AND-DATA-PREREQUISITES-PRESERVED; NUMERIC-THRESHOLDS-UNSET; PHYSICAL-AND-SCIENTIFIC-VALIDATION-UNVERIFIED
