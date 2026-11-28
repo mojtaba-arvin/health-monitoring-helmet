@@ -6,14 +6,11 @@ class MergeScriptTests(unittest.TestCase):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
         self.assertIn("set -euo pipefail",text)
         self.assertIn("--squash --delete-branch",text)
-        self.assertIn("t0-passed",text)
         self.assertIn("Supervisor T0: just check", text)
-        self.assertIn("exact-head supervisor T0", text)
+        self.assertIn("code changes also require supervisor T0", text)
         self.assertIn('PR changes no files', text)
-        self.assertIn("helmet-t0:",text)
-        self.assertIn("t0_command: just check",text)
         self.assertIn("gh pr update-branch",text)
-        self.assertIn("rerun local T0",text)
+        self.assertIn("rerun exact-head CI after base update",text)
         self.assertIn('require_workflow "ci-pr" "t1"', text)
         self.assertIn('require_workflow "ci-docs" "docs"', text)
         self.assertIn('conclusion == "success"', text)
@@ -58,17 +55,15 @@ class MergeScriptTests(unittest.TestCase):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
         self.assertIn(r"grep -Eo 'docs/adr/[A-Za-z0-9._/-]+\.md'", text)
 
-    def test_t0_evidence_is_sha_bound(self):
-        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn("helmet-t0:${HEAD}",text)
-        self.assertIn("t0_exit_code: 0",text)
-        self.assertIn("T0 attestation (supervisor-owned)", text)
-        self.assertIn("t0_verifier: orchestrator-supervisor", text)
-        self.assertIn("t0_checkout_sha: $HEAD", text)
-        self.assertIn("t0_log_sha256", text)
-        self.assertIn("acceptance_tests_written_first: true",text)
-        self.assertIn("IMPLEMENTER_ID=", text)
-        self.assertIn("implementer-id:", text)
+    def test_code_prs_require_exact_head_automated_supervisor_t0(self):
+        root = Path(__file__).resolve().parents[1]
+        text = (root / "tools" / "merge.sh").read_text(encoding="utf-8")
+        workflow = (root / ".github" / "workflows" / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn('$requires_code == 0 or $name != "ci-pr" or $job != "t1"', text)
+        self.assertIn("Supervisor T0: just check", text)
+        self.assertIn("ref: ${{ github.event.pull_request.head.sha }}", workflow)
+        self.assertIn('test "$actual_head" = "$EXPECTED_HEAD_SHA"', workflow)
+        self.assertIn("bash tools/ci_check.sh", workflow)
 
     def test_base_update_invalidates_t0_evidence(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
