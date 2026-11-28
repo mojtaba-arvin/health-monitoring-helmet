@@ -75,6 +75,9 @@ class M1EvaluationGateTests(unittest.TestCase):
         self.assertIn("github.ref == 'refs/heads/main'", workflow)
         self.assertIn("timeout-minutes: 60", workflow)
         self.assertIn("rust:1.83.0-bookworm@sha256:", workflow)
+        self.assertIn("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", workflow)
+        self.assertIn("actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f", workflow)
+        self.assertIn("actions/download-artifact@0d2ec9d4cbcefe257d822f108de2a1f15f8da9f6", workflow)
 
     def test_m1_eval_workflow_passes_dispatch_inputs_without_shell_interpolation(self):
         workflow = (gate.ROOT / ".github/workflows/m1-evaluation.yml").read_text(encoding="utf-8")
