@@ -13,7 +13,7 @@ Before changing anything, read:
 8. `docs/spec/HUMAN-GATES.md`, `docs/OWNERS.md`, requirements, hazards, and relevant ADRs.
 9. Relevant source, tests, workflows, and linked Issue.
 
-Authority order: owner-approved decision recorded in an ADR > canonical engineering specification > engineering contract > agent operating rules > milestone acceptance > implementation detail. A lower-level artifact cannot silently amend a higher-level contract. If two approved sources conflict, stop the affected work, record the exact conflict, and request a human decision. Do not resolve ambiguity by guessing. Live GitHub metadata governs current branch, PR, Issue, and workflow state; `docs/STATUS.md` is a dated snapshot, not a live API.
+Authority order: accepted evidence-backed ADRs under ADR 0017 > canonical engineering specification > engineering contract > agent operating rules > milestone acceptance > implementation detail. A lower-level artifact cannot silently amend a higher-level contract. If active engineering documents conflict, record the exact conflict and reconcile them through a sourced ADR or specification update; do not wait for a separate owner yes/no. If the conflict concerns an external legal, ethics, data-rights, procurement, or safety authorization, block only the affected external activity until the responsible authority's evidence exists. Do not resolve ambiguity by guessing. Live GitHub metadata governs current branch, PR, Issue, and workflow state; `docs/STATUS.md` is a dated snapshot, not a live API.
 
 The private working brief is intentionally not mirrored verbatim. The repository contains its sanitized technical obligations; private research plans, budgets, prompts, credentials, personal data, and agent conversations remain outside Git.
 
@@ -62,7 +62,7 @@ For every task:
 5. Make the smallest coherent change; preserve requirement IDs and decision history.
 6. Validate links, required sections, consistency, privacy and confidentiality.
 7. Update `docs/STATUS.md`, acceptance checklist and coverage matrix in the same change whenever reality changes. Record the status audit date and SHA; state explicitly that live GitHub is authoritative after the snapshot.
-8. Open a reviewable PR and link Issue, requirements, hazards, ADRs, evidence and human decisions.
+8. Open a reviewable PR and link the Issue, requirements, hazards, ADRs, evidence, assumptions, and applicable external prerequisites.
 9. The owner authorized agent merges through `tools/merge.sh` after all gates pass. No owner-attestation or peer-review workflow is required. This does not waive CI, safety, data-rights, privacy, ethics, or scientific validation requirements.
 
 ## 6. Mandatory safety and privacy invariants
@@ -78,15 +78,15 @@ For every task:
 
 ## 7. Definition of Done
 
-A task is complete only when acceptance criteria are explicit and satisfied; requirements/hazards are traceable; relevant checks pass on the proposed SHA; required CI passes on the exact PR head; no external prerequisite is silently assumed; docs/status/coverage match reality; material decisions have documented rationale and verification; and the PR is open and reviewable (or merged only with explicit owner authorization). If a check cannot run, record UNVERIFIED and why.
+A task is complete only when acceptance criteria are explicit and satisfied; requirements/hazards are traceable; relevant checks pass on the proposed SHA; required CI passes on the exact PR head; no external prerequisite is silently assumed; docs/status/coverage match reality; material decisions have documented rationale and verification; and the PR is open and reviewable or merged through the canonical merge gate. No separate owner yes/no or peer-review ceremony is required. If a check cannot run, record UNVERIFIED and why.
 
 ## 8. Stop and escalate conditions
 
-Stop only the affected scope and record a blocker when a normative protocol/sensor/safety/scientific choice lacks approval; a change could convert invalid input into healthy data or suppress an alert; required credentials, hardware, data rights, ethics approval or reference instrument are unavailable; a dependency cannot be pinned/licensed/verified; or the contract is contradictory. Continue independent safe M0 documentation and infrastructure work.
+Stop only the affected scope and record a blocker when a normative protocol/sensor/safety/scientific choice lacks sufficient evidence, requirements, or a required ADR; a change could convert invalid input into healthy data or suppress an alert; required credentials, hardware, data rights, ethics approval or reference instrument are unavailable; a dependency cannot be pinned/licensed/verified; or the contract is contradictory. Do not substitute an owner-attestation ceremony for technical evidence. Continue independent safe M0 documentation and infrastructure work.
 
 
 ## Current authorization clarification
 
 M0 foundation closeout remains the immediate bootstrap gate. The owner authorized M0–M5 planning and implementation on 2026-11-24, as recorded in Issue #4 and ADR 0014. This expands the permitted planning/implementation horizon but does not make later milestones ready automatically.
 
-M1–M5 require their explicit milestone entry dependencies, acceptance evidence, and all applicable human approvals. No sensor, algorithm, alert threshold, protocol, hardware, privacy, ethics, data-rights, or scientific decision is approved merely by appearing in the plan.
+M1–M5 require their explicit milestone entry dependencies, acceptance evidence, and applicable external prerequisites. Agents make engineering and research decisions through sourced ADRs, tests, and exact-head CI; no decision is selected merely by appearing in the plan. External legal, ethics, consent, data-rights, procurement, physical-safety, and scientific-validation requirements remain mandatory for the activities they govern.
