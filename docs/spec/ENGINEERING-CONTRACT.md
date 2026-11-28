@@ -92,7 +92,6 @@ T0 local; T1 ready PR on Ubuntu 24.04; T2 labelled/manual simulation, short fuzz
 
 Short-lived `agent/<issue>-<slug>` branches, early draft PR, small changes, Conventional Commits, squash merge and linear history. Never push directly to main. The main-guard checks ancestry, one-parent linear history, Conventional Commit subjects, and an associated merged PR with an Issue reference; it runs after the push and is detective, not preventive. Merge automation must check exact-head CI, T0 evidence, dependency closure, required ADRs, and mergeability. No owner yes/no, delegated-attestation comment, approval-scope field, or independent reviewer is required. Material safety decisions require documented hazard analysis, evidence, tests, and residual-risk rationale; external legal/ethics and physical-safety prerequisites remain. Sanitized derived evidence may be attached to GitHub Releases under ADR 0016; Release assets are not immutable backups. No private backup repository or restore drill is an M0 gate.
 
-
 ### GitHub Free / private-repository enforcement boundary
 
 The owner has made a standing decision: this repository remains **private**, and no paid GitHub plan will be purchased to obtain branch-protection features. GitHub returned HTTP 403 for the private-repository branch-protection endpoint with the explicit plan message that GitHub Pro or public visibility is required. Treat this as an accepted, non-actionable platform limitation—not an open engineering blocker.
