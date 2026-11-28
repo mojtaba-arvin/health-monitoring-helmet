@@ -46,7 +46,7 @@ Done means acceptance criteria pass, relevant tests and required CI are green on
 
 ## CI tier admission
 - T1 uses CI_MODE and global slot labels; it is not blocked on billing usage.
-- Pathful T2/T3 tasks require the configured CI admission label and mode; pathless milestone gate checks do not consume a hosted slot.
+- Pathful T2/T3 tasks are automatically admitted by CI_MODE and available global slots; T3 requires normal mode. Pathless milestone gate checks do not consume a hosted slot.
 - T4 experiment execution uses the dedicated evidence workflow and its independent prerequisites. No human-gate attestation is required; external ethics/consent/data-rights approvals remain mandatory when human data is involved.
 
 ## Plan seeding and task closure
