@@ -184,13 +184,17 @@ def validate_worker_report(report: dict[str, Any], branch: str, expected_impleme
     }:
         return "progress checkpoint has an unsupported stop_reason"
     if checkpoint["stop_reason"] == "blocked":
+        if checkpoint["in_progress"]:
+            return "blocked stop cannot leave authorized work in progress"
         if not checkpoint["blockers"]:
             return "blocked stop requires at least one evidence-backed blocker"
         blocker_items = {blocker["acceptance_item"] for blocker in checkpoint["blockers"]}
         if not checkpoint["remaining"] or any(item not in blocker_items for item in checkpoint["remaining"]):
             return "blocked stop must account for every remaining acceptance item with blocker evidence"
-    if checkpoint["stop_reason"] == "acceptance_exhausted" and checkpoint["remaining"]:
-        return "acceptance_exhausted stop cannot leave acceptance items remaining"
+    if checkpoint["stop_reason"] == "acceptance_exhausted" and (
+        checkpoint["remaining"] or checkpoint["in_progress"]
+    ):
+        return "acceptance_exhausted stop cannot leave acceptance items remaining or in progress"
     if checkpoint["stop_reason"] == "host_checkpoint" and not (
         isinstance(checkpoint["next_action"], str) and checkpoint["next_action"].strip()
     ):
