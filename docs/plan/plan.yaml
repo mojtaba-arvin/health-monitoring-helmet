@@ -1400,7 +1400,7 @@
         "M1-ENTRY",
         "M0-PLAN",
         "M0-EVIDENCE",
-        "M1-APPROVAL"
+        "M1-EVAL-GUARD"
       ],
       "acceptance": [
         "test_phase_independent_infrastructure_can_be_prepared_before_entry_gate",
