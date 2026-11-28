@@ -13,7 +13,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("ref: ${{ github.event.pull_request.head.sha }}", workflow)
         self.assertIn("Supervisor T0: just check", workflow)
         self.assertIn("bash tools/ci_check.sh", workflow)
-        self.assertIn("name: t1", workflow)
+        self.assertIn("\n  t1:", workflow)
 
     def test_all_pull_requests_keep_a_lightweight_required_check(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
