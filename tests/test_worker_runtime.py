@@ -132,7 +132,9 @@ class WorkerRuntimeTests(unittest.TestCase):
             "progress_checkpoint": {
                 "summary": "Acceptance checks completed; no authorized items remain.",
                 "completed": ["acceptance checks"], "in_progress": [], "remaining": [],
-                "blockers": [], "stop_reason": "acceptance_exhausted",
+                "blockers": [], "checkpoints": [{"summary": "Acceptance checks completed.",
+                    "completed": ["acceptance checks"], "in_progress": [], "remaining": []}],
+                "stop_reason": "acceptance_exhausted",
                 "next_action": "Supervisor verifies the exact PR head and T0 evidence."
             },
             "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
@@ -157,10 +159,18 @@ class WorkerRuntimeTests(unittest.TestCase):
                 "blockers": [{"gate": "human decision", "evidence": "HG-02 remains pending",
                               "acceptance_item": "approve sensor selection",
                               "next_action": "request owner yes/no"}],
+                "checkpoints": [{"summary": "Reviewed source; approval remains gated.",
+                    "completed": ["source review"], "in_progress": [],
+                    "remaining": ["approve sensor selection"]}],
                 "stop_reason": "blocked", "next_action": "continue after owner decision"
             }
         }
         self.assertIsNone(validate_worker_report(report, "agent/10-m0-core"))
+        report["progress_checkpoint"]["checkpoints"] = []
+        self.assertIn("at least one meaningful checkpoint", validate_worker_report(report, "agent/10-m0-core"))
+        report["progress_checkpoint"]["checkpoints"] = [{"summary": "Reviewed source",
+            "completed": ["source review"], "in_progress": [],
+            "remaining": ["approve sensor selection"]}]
         report["progress_checkpoint"]["blockers"][0]["evidence"] = ""
         self.assertIn("gate, evidence", validate_worker_report(report, "agent/10-m0-core"))
         report["progress_checkpoint"]["blockers"] = []
@@ -181,7 +191,9 @@ class WorkerRuntimeTests(unittest.TestCase):
             "progress_checkpoint": {
                 "summary": "Acceptance checks completed; no authorized items remain.",
                 "completed": ["acceptance checks"], "in_progress": [], "remaining": [],
-                "blockers": [], "stop_reason": "acceptance_exhausted",
+                "blockers": [], "checkpoints": [{"summary": "Acceptance checks completed.",
+                    "completed": ["acceptance checks"], "in_progress": [], "remaining": []}],
+                "stop_reason": "acceptance_exhausted",
                 "next_action": "Supervisor verifies the exact PR head and T0 evidence."
             },
             "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
@@ -200,7 +212,9 @@ class WorkerRuntimeTests(unittest.TestCase):
             "progress_checkpoint": {
                 "summary": "Acceptance checks completed; no authorized items remain.",
                 "completed": ["acceptance checks"], "in_progress": [], "remaining": [],
-                "blockers": [], "stop_reason": "acceptance_exhausted",
+                "blockers": [], "checkpoints": [{"summary": "Acceptance checks completed.",
+                    "completed": ["acceptance checks"], "in_progress": [], "remaining": []}],
+                "stop_reason": "acceptance_exhausted",
                 "next_action": "Supervisor verifies the exact PR head and T0 evidence."
             },
             "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
@@ -232,7 +246,9 @@ class WorkerRuntimeTests(unittest.TestCase):
                   "progress_checkpoint": {
                 "summary": "Acceptance checks completed; no authorized items remain.",
                 "completed": ["acceptance checks"], "in_progress": [], "remaining": [],
-                "blockers": [], "stop_reason": "acceptance_exhausted",
+                "blockers": [], "checkpoints": [{"summary": "Acceptance checks completed.",
+                    "completed": ["acceptance checks"], "in_progress": [], "remaining": []}],
+                "stop_reason": "acceptance_exhausted",
                 "next_action": "Supervisor verifies the exact PR head and T0 evidence."
             },
             "acceptance_tests_written_first": True, "deviation": None,
@@ -268,7 +284,9 @@ class WorkerRuntimeTests(unittest.TestCase):
                   "progress_checkpoint": {
                 "summary": "Acceptance checks completed; no authorized items remain.",
                 "completed": ["acceptance checks"], "in_progress": [], "remaining": [],
-                "blockers": [], "stop_reason": "acceptance_exhausted",
+                "blockers": [], "checkpoints": [{"summary": "Acceptance checks completed.",
+                    "completed": ["acceptance checks"], "in_progress": [], "remaining": []}],
+                "stop_reason": "acceptance_exhausted",
                 "next_action": "Supervisor verifies the exact PR head and T0 evidence."
             },
             "acceptance_tests_written_first": True, "deviation": None,
@@ -302,7 +320,9 @@ class WorkerRuntimeTests(unittest.TestCase):
             "t0_exit_code": 77, "progress_checkpoint": {
                 "summary": "Acceptance checks completed; no authorized items remain.",
                 "completed": ["acceptance checks"], "in_progress": [], "remaining": [],
-                "blockers": [], "stop_reason": "acceptance_exhausted",
+                "blockers": [], "checkpoints": [{"summary": "Acceptance checks completed.",
+                    "completed": ["acceptance checks"], "in_progress": [], "remaining": []}],
+                "stop_reason": "acceptance_exhausted",
                 "next_action": "Supervisor verifies the exact PR head and T0 evidence."
             },
             "acceptance_tests_written_first": True,
