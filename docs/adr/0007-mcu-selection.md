@@ -1,0 +1,217 @@
+# ADR 0007 — MCU candidate evaluation (decision pending)
+
+- **Status:** PROPOSED — NOT APPROVED; explicit owner decision required
+- **Date:** 2026-11-28
+- **Issue:** https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/67
+- **Evidence access date:** 2026-11-28
+
+## 1. Decision statement
+
+**No MCU or board is selected.** The nRF52840 is evaluated as the leading candidate because it has an official Nordic specification, explicit Embassy chip support, a Rust Cortex-M4F target, and an existing Renode nRF52840 CPU/Development Kit model. These facts make it a comparatively low-friction candidate for software preparation and implementation simulation. They do not establish that it is the correct physical design.
+
+The nRF52833 and nRF5340 remain credible alternatives. Current evidence favors nRF52840 for simulation coverage and integration simplicity; nRF5340 offers substantially more compute/memory at the cost of dual-core complexity; nRF52833 is a smaller-memory single-core alternative. None is approved.
+
+This ADR is research only. It MUST NOT be interpreted as:
+- an MCU, package, silicon revision, module, development kit, or board selection;
+- procurement, assembly, installation, or sampling authorization;
+- approval of sensor interface assignment, pin mapping, ADC configuration, DMA schedule, task priorities, clock configuration, or watchdog period;
+- approval of any current, duty-cycle, battery-life, radio-activity, sampling-rate, latency, memory, or WCET assumption;
+- evidence of physical hardware operation, power consumption, physiological accuracy, or safety/regulatory compliance.
+
+## 2. System constraints and milestone boundary
+
+The canonical engineering specification requires Embassy firmware, timer/DMA-capable acquisition, monotonic timestamps, bounded queues, watchdog/power supervision, and local outputs, while keeping hardware-specific code behind typed HAL contracts. Exact MCU, peripherals, task priorities, sample rates, and watchdog periods remain human decisions. Numeric power/performance targets remain unapproved. Hardware and physical drivers are unavailable until explicitly authorized and verified.
+
+The live project status snapshot says M1 software is complete but its exit gate remains blocked; M2 is not started. Issue #67 depends on M2-ENTRY. This research packet does not satisfy or bypass that milestone dependency. Firmware implementation and physical integration remain inadmissible until the relevant entry gate and human decisions are satisfied.
+
+## 3. Candidate A — Nordic nRF52840 (leading candidate, not selected)
+
+### 3.1 Silicon and datasheet evidence
+
+- Vendor: Nordic Semiconductor.
+- Device evaluated: nRF52840 SoC family; no package or ordering code selected.
+- **Product Specification:** nRF52840 Product Specification, document 4413_417, **revision 1.11**, dated October 2024. Nordic's revision history identifies v1.11 as the October 2024 revision. Use the versioned PDF for revision-specific design work; Nordic's HTML rendition follows the latest version.
+- **Silicon errata:** nRF52840 Revision 3 Errata, **v1.4**, dated 2026-05-11. The applicable errata depends on eventual silicon revision. The physical silicon revision is unknown; Revision 3 errata is a relevant production-revision reference, not proof that any future device is Revision 3.
+- Sources:
+  - https://docs.nordicsemi.com/r/bundle/ps_nrf52840/
+  - https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/rev_history.html
+  - https://docs.nordicsemi.com/r/bundle/comp_matrix_nrf52840/page/comp/nrf52840/nrf52840_doc_ref_design_files_overview.html
+  - https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev3/page/err/nrf52840/rev3/latest/err_840_changelog.html
+
+### 3.2 Datasheet-level capabilities
+
+The specification identifies a 64 MHz Arm Cortex-M4F, 1 MiB flash, 256 KiB RAM, 48 GPIOs, and these relevant peripherals:
+- SAADC: 12-bit, up to 200 ksps, eight configurable input channels;
+- five 32-bit TIMER instances, three RTC instances, PPI, GPIOTE and GPIO;
+- SPIM/SPIS, TWIM/TWIS, UARTE/UART with EasyDMA;
+- PWM, QSPI, USB full-speed device, PDM and I2S;
+- watchdog, temperature sensor, comparators/LPCOMP, RNG and radio;
+- CryptoCell 310 and AES/CCM-related hardware support.
+
+These are silicon-level capabilities only. Exact peripheral instance counts, pin multiplexing, EasyDMA constraints, simultaneous resource conflicts, electrical limits, analog accuracy, package pin availability and board-level routing must be checked against the exact package/revision and later hardware design. No sensor-to-peripheral mapping is implied.
+
+### 3.3 Embassy compatibility
+
+- Published crate documentation examined: **embassy-nrf 0.11.0**.
+- Its chip-selection feature list explicitly includes **nrf52840**. The HAL provides blocking and async APIs for nRF peripherals, optional RTC1 time-driver integration, and notes that peripheral support differs by chip.
+- Sources:
+  - https://docs.rs/embassy-nrf/0.11.0/embassy_nrf/
+  - https://docs.rs/crate/embassy-nrf/0.11.0/
+  - https://docs.embassy.dev/embassy-nrf/0.11.0/nrf52840/
+- This establishes chip-family/HAL support, not successful compilation of this repository's future firmware or correctness of any particular async/DMA arrangement. Each peripheral used by firmware must be checked in the exact chip-specific API and validated by tests.
+- EasyDMA buffers must reside in RAM. Embassy's documentation warns that immutable data may be placed in flash and therefore be unsuitable for EasyDMA.
+
+### 3.4 Rust target and toolchain
+
+- Cortex-M4F maps to Rust target **thumbv7em-none-eabihf** (Armv7E-M hard-float). Rust's platform documentation lists Cortex-M4F support for this target and identifies it as Tier 2 with bare-metal core/alloc support:
+  - https://doc.rust-lang.org/rustc/platform-support/thumbv7em-none-eabihf.html
+  - https://doc.rust-lang.org/rustc/platform-support.html
+- Repository toolchain currently pins **Rust 1.83.0** in rust-toolchain.toml; workspace rust-version is 1.83.
+- **UNVERIFIED:** compatibility of the exact Embassy 0.11.0 dependency graph with the repository's Rust 1.83.0 pin. The existence of a Rust target does not prove that the selected Embassy crate and transitive dependencies build under that compiler. No firmware crate currently exists in the inspected workspace and no target build was run. Before implementation admission, pin a compatible Embassy release and demonstrate a locked build for the exact target in CI; if the pin must change, record and review that toolchain change separately.
+- A soft-float target (thumbv7em-none-eabi) is technically available, but this ADR does not choose ABI or target flags.
+
+### 3.5 Renode model availability and limits
+
+- Renode documents the Nordic nRF52840 Development Kit as a supported board. Its current CPU platform description platforms/cpus/nrf52840.repl models Cortex-M4, flash/RAM, UART, RTCs, watchdog, PPI, clock, I2C, SPI, GPIO/GPIOTE, timers, I2S, PDM, radio, RNG, ECB and EGU.
+- Sources:
+  - https://renode.readthedocs.io/en/latest/introduction/supported-boards.html
+  - https://github.com/renode/renode/blob/master/platforms/cpus/nrf52840.repl
+  - https://github.com/renode/renode/releases (Renode 1.17.1 was listed as latest on access date)
+- This is useful for CPU/interrupt, timer/RTC, GPIO, UART, I2C/SPI, watchdog, and selected radio/audio/software-peripheral integration tests.
+- **Model gaps:** the inspected platform description does not instantiate nRF52840 SAADC, PWM, QSPI, USB device controller, NFC, TEMP, COMP/LPCOMP, or full power-management/current-consumption behavior. The model's existence does not establish that every silicon peripheral is emulated. ADC acquisition and analog sensor behavior cannot be treated as simulated merely because the chip has SAADC in silicon.
+- Renode's model is not an electrical, analog, RF-environment, battery, regulator, sensor, or current-consumption model. It cannot verify sensor accuracy, analog front-end noise, real DMA timing under all conditions, radio coexistence/antenna behavior, actual power draw, battery life, thermal behavior, or physical board routing. Unmodeled peripherals require mocks/stubs or separate test backends, and those tests must be labelled accordingly.
+- A Renode model issue concerning active-low nRF52840 DK button GPIO configuration was resolved by configuring the input as inverted. This illustrates that board wiring/polarity belongs to the board-specific model and must not be inferred from the SoC:
+  - https://github.com/renode/renode/issues/261
+
+### 3.6 Power evidence and caveats
+
+Nordic's Product Specification provides component-level reference points including approximately 0.4 µA at 3 V in System OFF with no RAM retention, approximately 1.5 µA at 3 V in System ON with no RAM retention and RTC wake, and radio figures around 4.8 mA TX at 0 dBm and 4.6 mA RX under stated datasheet test conditions. These are **datasheet operating points**, not a device-level power estimate, application average, battery-life prediction, or approved budget. They depend on configuration and exclude or depend on regulator, clocks, peripheral activity, external components, sensor power, board leakage, radio duty cycle, antenna, and firmware behavior.
+
+The latest Revision 3 errata adds issues directly relevant to low-power evaluation:
+- No. 275: static 300 µA current after COMP has been enabled;
+- No. 276: static 400 µA current after SAADC is disabled in scan mode;
+- No. 277: static current 300 µA higher than expected with PIN_CNF:SENSE enabled.
+Source: https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev3/page/err/nrf52840/rev3/latest/err_840_changelog.html
+
+These errata demonstrate why headline sleep-current figures cannot be translated into a product power claim without exact silicon revision, register sequence, enabled peripherals, and measurement. Applicable errata details and workarounds must be reviewed against eventual silicon revision and firmware configuration. No sampling frequency, sensor duty cycle, radio interval, regulator choice, battery capacity, current budget, or battery-life assumption is approved here.
+
+## 4. Alternatives
+
+### 4.1 Nordic nRF52833
+
+- Single-core 64 MHz Cortex-M4F, 512 KiB flash, 128 KiB RAM; relevant peripheral family includes SAADC, TIMER/RTC, PPI, GPIO/GPIOTE, SPI/TWI/UART with EasyDMA, PWM, USB, PDM/I2S and radio features.
+- Embassy has an explicit nrf52833 chip-selection feature.
+- Rust target family is the same thumbv7em-none-eabihf Cortex-M4F target.
+- Nordic documentation identifies Product Specification v1.7 (June 2024) and Revision 2 Errata v1.4 (2026-05-11) in its current revision history/compatibility matrix. The eventual silicon revision must be established before choosing corresponding errata.
+- Sources:
+  - https://docs.nordicsemi.com/r/bundle/ps_nrf52833/
+  - https://docs.nordicsemi.com/r/bundle/ps_nrf52833/page/rev_history.html
+  - https://docs.nordicsemi.com/r/bundle/comp_matrix_nrf52833/page/comp/nrf52833/nrf52833_doc_ref_design_files_overview.html
+  - https://docs.rs/embassy-nrf/0.11.0/embassy_nrf/
+- Trade-off: smaller memory and fewer GPIO resources than nRF52840; no nRF52833 Renode CPU/board model was identified in the supported-board list or inspected nRF52840 platform source. Treat Renode support as **UNVERIFIED / no matching model identified**, not impossible to add.
+- Assessment: credible lower-resource alternative, but less convenient for the current Renode-first verification plan.
+
+### 4.2 Nordic nRF5340
+
+- Dual-core SoC: application Cortex-M33 up to 128 MHz with FPU/DSP and 1 MiB flash/512 KiB RAM; network Cortex-M33 at 64 MHz with 256 KiB flash/64 KiB RAM. Nordic documents Bluetooth LE and 802.15.4-related capabilities, USB, QSPI, SPI, I2C, UART, timers, RTC, SAADC, PWM and watchdog functionality across the device/core architecture.
+- Embassy exposes explicit nRF5340 application Secure/Non-Secure and network-core features (nrf5340-app-s, nrf5340-app-ns, nrf5340-net).
+- Application core requires a Cortex-M33/Armv8-M target rather than the nRF52840 Cortex-M4F target; exact secure/non-secure target and memory/linker layout must be selected and built.
+- Sources:
+  - https://docs.nordicsemi.com/r/bundle/ps_nrf5340/
+  - https://docs.nordicsemi.com/r/bundle/comp_matrix_nrf5340/page/comp/nrf5340/nrf5340_doc_ref_design_files_overview.html
+  - https://www.nordicsemi.com/Products/nRF5340
+  - https://docs.rs/embassy-nrf/0.11.0/embassy_nrf/
+- Trade-off: more compute and memory, but dual-core ownership, inter-core communication, power domains, network/application firmware partitioning, security mode, and a more complex debug/build setup. No nRF5340 Renode platform/model was identified in inspected official Renode references; treat as **UNVERIFIED / no matching model identified**.
+- Assessment: viable where application/network separation or memory headroom is a demonstrated requirement; that requirement has not yet been established.
+
+### 4.3 Alternative screen — STM32WB55
+
+ST's STM32WB family is a potential multiprotocol wireless alternative, and Embassy maintains an STM32 HAL with chip-specific generated capabilities. However, the evidence collected here does not establish the exact STM32WB55 part's Embassy feature/API coverage, exact datasheet/errata revision, or a supported Renode model. No model was identified in the inspected Renode supported-board list. It is therefore **not ranked as a verified alternative** and requires a separate exact-part research pass before being shortlisted.
+
+Sources:
+- https://www.st.com/en/microcontrollers-microprocessors/stm32wb-series/documentation.html
+- https://docs.rs/embassy-stm32/latest/embassy_stm32/
+- https://renode.readthedocs.io/en/latest/introduction/supported-boards.html
+
+## 5. Comparative assessment (qualitative only)
+
+| Criterion | nRF52840 | nRF52833 | nRF5340 | STM32WB55 |
+|---|---|---|---|---|
+| CPU | Cortex-M4F, 64 MHz | Cortex-M4F, 64 MHz | Dual Cortex-M33 | Part/configuration-specific |
+| Memory | 1 MiB / 256 KiB | 512 KiB / 128 KiB | App 1 MiB / 512 KiB; net 256 KiB / 64 KiB | Exact part required |
+| Embassy evidence | Explicit nrf52840 feature | Explicit nrf52833 feature | Explicit app-S/app-NS/net features | Family HAL exists; exact part unverified |
+| Rust target | thumbv7em-none-eabihf | thumbv7em-none-eabihf | Armv8-M target; exact mode TBD | Exact core/part target TBD |
+| Renode | nRF52840 CPU and DK model documented | No matching model identified | No matching model identified | No matching model identified |
+| Model peripheral coverage | Partial; ADC/PWM/QSPI/USB etc. absent from inspected model | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| Main benefit | Strongest current Renode/Embassy fit | Smaller single-core option | More compute/memory and dual-core radio partition | Different vendor/ecosystem option |
+| Main risk | Renode gaps; errata power traps; 1-core capacity | Less memory and no identified Renode model | Dual-core complexity; no identified Renode model | Exact support and model evidence incomplete |
+
+Qualitative fit is not a weighted score and does not approve any criterion as a requirement. No candidate has been measured on a physical board.
+
+## 6. Evidence gaps and required follow-up
+
+1. **Exact silicon/package:** establish exact order code, package and silicon revision only after owner selects a candidate; then use matching product specification and errata. No board is selected.
+2. **Embassy build proof:** create a minimal, isolated firmware build only after M2 entry is open; pin Embassy and all dependencies; verify Rust 1.83.0 or propose a separately reviewed toolchain update; compile the exact target and test each required peripheral API.
+3. **Peripheral/resource map:** after owner decision, map required sensor buses, ADC channels, DMA, timers, PPI/interrupts, GPIO, outputs and radio resources against package pins and simultaneous-use constraints. No pinout or sensor sampling choice is made here.
+4. **Renode verification:** pin a Renode release and platform description; enumerate supported registers/interrupts for every peripheral used; add tests only for modeled behavior. Explicitly classify absent ADC/analog/power functions as mock-only or HIL-required.
+5. **Power characterization:** only after explicit hardware/protocol authorization, create a separately approved measurement plan using exact silicon revision, regulator, board, sensors, radio configuration and firmware build. Record instrument, calibration, supply, temperature, firmware SHA, peripheral states, measurement windows and uncertainty. This ADR approves no experiment or numerical power threshold.
+6. **Board-level review:** later assess antenna, regulator, battery charger/protection, sensor power rails, connectors, debug access, mechanical/thermal integration and layout. SoC capability does not prove board availability or suitability.
+7. **Errata/workarounds:** review the complete applicable errata, not just revision-history headlines, and tie each workaround to a test and exact silicon revision.
+
+## 7. Risks and residual uncertainties
+
+- Datasheet feature presence is not proof of package pin availability or simultaneous peripheral use.
+- Embassy support is not proof of application scheduling, DMA safety, timing, or low-power behavior.
+- Renode peripheral models are incomplete and cannot be used as evidence for ADC analog behavior, electrical performance, RF quality, power consumption, or battery life.
+- Rust target availability does not establish Embassy 0.11.0 compatibility with repository Rust 1.83.0.
+- Datasheet current values are condition-specific; nRF52840 Revision 3 errata contains additional static-current failure modes.
+- Actual silicon revision and package are unknown; errata applicability remains conditional.
+- No physical board has been inspected, purchased, or tested.
+- M1 exit is blocked and M2-ENTRY is not complete; M2 firmware work must not start.
+- No approved sampling, power, latency, memory, battery-life, or performance assumptions exist.
+
+## 8. Recommendation for owner consideration (not a decision)
+
+If the owner wants the lowest-friction candidate for an initial software/firmware research path, **nRF52840 is the strongest candidate on the evidence presently collected**, principally because it combines explicit Embassy support with an existing Renode nRF52840 DK/CPU model and more memory than nRF52833. This recommendation is conditional and non-operative. The Renode model's missing SAADC and other peripheral models mean it cannot provide complete firmware-system verification; physical HIL will still be required for analog and power behavior.
+
+nRF5340 should remain in consideration if a demonstrated application/network separation or resource requirement justifies dual-core complexity. nRF52833 remains a reasonable smaller alternative if the eventual memory/resource budget fits and a simulation strategy is accepted. No board is recommended or named.
+
+## 9. Owner decision record — intentionally pending
+
+- MCU silicon selection: **PENDING — explicit owner approval required**
+- Physical board/module selection: **NOT IN SCOPE — no selection**
+- Procurement/assembly/installation: **NOT AUTHORIZED**
+- Sensor pin mapping and sampling: **NOT APPROVED**
+- Power/current/duty-cycle/battery assumptions: **NOT APPROVED**
+- Firmware implementation admission: **BLOCKED by M1 exit / M2-ENTRY**
+- Approval evidence: **NONE**
+
+A future approval must explicitly name the exact MCU part/revision and scope, and must be recorded against the relevant task and exact PR head. A yes to a candidate comparison must not be interpreted as approval of a physical board, procurement, sampling, or power assumptions.
+
+## 10. Source register
+
+All sources below were accessed on **2026-11-28**. Version/revision values are stated only where the source exposes them. Dynamic documentation pages may change; versioned PDFs/crate docs and repository commits should be pinned before implementation.
+
+| Source | Revision/version used | Evidence purpose |
+|---|---|---|
+| Nordic nRF52840 Product Specification | 4413_417 v1.11 (Oct 2024) | Silicon features, peripherals, electrical/current tables |
+| Nordic nRF52840 Revision 3 Errata | v1.4 (2026-05-11) | Current-related errata and production silicon caveats |
+| Nordic nRF52840 documentation matrix | Live matrix accessed 2026-11-28 | Maps SoC revisions to product spec and errata |
+| Embassy embassy-nrf | 0.11.0 | nRF52840/nRF52833/nRF5340 chip features and HAL support |
+| Renode | 1.17.1 release page; nrf52840.repl on repository master at access time | Supported DK and peripheral model inventory |
+| Renode supported boards documentation | latest accessed 2026-11-28 | Supported nRF52840 DK entry and model list |
+| Rust Reference / rustc platform support | thumbv7em-none-eabihf target documentation accessed 2026-11-28 | Cortex-M4F target availability |
+| Nordic nRF52833 Product Specification | v1.7 per Nordic revision history (June 2024) | Alternative memory/peripheral baseline |
+| Nordic nRF52833 Revision 2 Errata | v1.4 (2026-05-11) | Alternative silicon-revision errata |
+| Nordic nRF5340 Product Specification | Latest Nordic HTML rendition accessed 2026-11-28; exact PDF revision not frozen in this research pass | Dual-core and memory/peripheral alternative |
+| ST STM32WB series documentation | Live documentation page accessed 2026-11-28 | Alternative screen only; exact part/revision not evaluated |
+| Embassy embassy-stm32 | 0.6.0 | Family HAL existence only; exact STM32WB55 chip support not verified |
+| Repository rust-toolchain.toml and Cargo.toml | main at d030bd40db94c45d9128edeab1cd768eabb05187 | Existing Rust 1.83.0 / rust-version 1.83 baseline |
+
+## 11. Repository evidence snapshot
+
+- Repository default branch observed at d030bd40db94c45d9128edeab1cd768eabb05187 (commit dated 2026-11-27).
+- rust-toolchain.toml: Rust 1.83.0, minimal profile, rustfmt and clippy.
+- Workspace: Rust edition 2021, rust-version = 1.83, currently contains helmet-core, helmet-hal, helmet-proto, and helmet-py; no firmware crate was found at the inspected paths.
+- docs/STATUS.md last updated 2026-11-26 reports M1 software baseline complete but M1 exit gate blocked; M2 not started.
+- Issue #67 is open, labelled human-gate, blocked-human, and research; its body explicitly says not to merge/mark complete until owner approval and evidence are recorded.
