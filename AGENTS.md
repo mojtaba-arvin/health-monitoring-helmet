@@ -37,6 +37,15 @@ M1–M5 require their actual dependency closure, evidence-backed ADRs for materi
 - Update `docs/STATUS.md`, `docs/spec/COVERAGE-MATRIX.md`, and acceptance records when reality changes.
 
 ## Git and integration
+
+### GitHub Free / private-repository enforcement boundary
+
+The owner has made a standing decision: this repository remains **private**, and no paid GitHub plan will be purchased to obtain branch-protection features. GitHub returned HTTP 403 for the private-repository branch-protection endpoint with the explicit plan message that GitHub Pro or public visibility is required. Treat this as an accepted, non-actionable platform limitation—not an open engineering blocker.
+
+Agents MUST NOT make the repository public, change its visibility, recommend a paid upgrade as routine remediation, repeatedly probe branch-protection or ruleset endpoints, attempt to configure those features, or create follow-up work to obtain them under the current plan and visibility constraints. Do not spend further task time on this topic unless the owner explicitly changes the private/no-paid-plan decision.
+
+Keep the existing compensating controls: short-lived task branches, the authorized exact-head CI/T0/dependency/ADR merge workflow, and the post-push main-guard. Describe these accurately: they are repository workflow controls, **not GitHub-enforced branch protection**. main-guard is detective and runs after a push; it cannot prevent a direct push by an actor with write access. The residual direct-push risk is accepted under the current account constraints. Do not claim that CI or tools/merge.sh makes the GitHub branch-protection limitation disappear.
+
 - Work on short-lived `agent/<issue>-<slug>` branches; never push directly to main, rewrite history, or force-push.
 - Link changes to an Issue; keep PRs focused; use Conventional Commits with a component scope and `Issue: #N` trailer.
 - Open draft PRs. Merge only through `tools/merge.sh` / the authorized merge workflow after exact-head CI, T0 evidence, native dependency closure, required ADRs, and mergeability pass. No owner-approval attestation is part of merge admission.
