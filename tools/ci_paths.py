@@ -15,6 +15,8 @@ def is_documentation_only(paths: list[str]) -> bool:
         return False
     for raw_path in paths:
         path = PurePosixPath(raw_path)
+        if raw_path.startswith(("firmware/", "hil/", "sim/", "contracts/", "proto/", "crates/", "tests/", "tools/")):
+            return False
         if raw_path.startswith("docs/"):
             continue
         if raw_path.startswith("evidence/protocols/"):
