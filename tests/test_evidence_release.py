@@ -224,6 +224,11 @@ class EvidenceReleaseTests(unittest.TestCase):
         self._write_v2_manifest(redistribution_allowed=False)
         with self.assertRaisesRegex(release.ReleaseError, "redistribution permission"):
             self._validate()
+        self._write_v2_manifest(redistribution_allowed=True)
+        self.manifest["experiment"]["dataset"]["name"] = "human-participant-recordings"
+        self._write_manifest_and_index(self.manifest)
+        with self.assertRaisesRegex(release.ReleaseError, "restricted or non-redistributable dataset"):
+            self._validate()
 
     def test_release_requires_m5_entry_runtime_gate(self):
         with self.assertRaisesRegex(release.ReleaseError, "M5-ENTRY"):
@@ -250,6 +255,7 @@ class EvidenceReleaseTests(unittest.TestCase):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/evidence.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
         self.assertNotIn("pull_request:", workflow)
+        self.assertNotIn("push:", workflow)
         self.assertNotIn("schedule:", workflow)
         self.assertNotIn("upload-artifact", workflow)
         self.assertIn("contents: read", workflow)
