@@ -12,7 +12,7 @@ Canonical source: docs/spec/ENGINEERING.md
 - Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled.
 - Sensor candidates MAX86141 and ICM-42686-P remain design-stage candidates; no physical board, placement, sampling, calibration, procurement, or hardware verification is claimed.
 - M1 algorithm scope is limited to quality-gated non-diagnostic HR trends, raw SpO2 acquisition/quality only, and generic motion/impact candidates. No confirmed-fall classification or medical claims.
-- PR #138 is open (non-draft); PRs #141, #146, #149–#152 are open drafts at the last inspected repository snapshot. Re-check live GitHub before relying on this list.
+- PRs #138 and #153 are open (non-draft); PRs #141, #146, #149–#152 are open drafts at the last inspected repository snapshot. Re-check live GitHub before relying on this list.
 
 ## Operating policy
 
