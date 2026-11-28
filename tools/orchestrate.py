@@ -113,8 +113,6 @@ def ready_tasks(plan: dict[str, Any], issues: list[dict[str, Any]],
             continue
         labels = label_names(issue)
         prepare_only = False
-        if task.get("tier") in {"T2", "T3"} and task["paths"] and "ci-allow" not in labels:
-            continue
         if "status:in-progress" in labels or issue_has_open_pr(issue["number"], prs):
             continue
         dependencies_closed = True
