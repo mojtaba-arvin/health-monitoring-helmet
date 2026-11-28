@@ -16,7 +16,7 @@ EXPECTED_LABELS = [
     "area:tools", "area:evidence", "area:security", "tier:T0", "tier:T1",
     "tier:T2", "tier:T3", "tier:T4", "evidence",
     "ci-slot-1", "ci-slot-2",
-    "t0-passed", "guard-violation", "ci-allow", "run-sim",
+    "t0-passed", "guard-violation", "run-sim",
 ]
 EXPECTED_MILESTONES = ["M0", "M1", "M2", "M3", "M4", "M5"]
 EXPECTED_SETTINGS = {
