@@ -47,6 +47,16 @@ The owner authorized M0–M5 planning and implementation on 2026-11-24 (recorded
 
 Simulation is implementation verification only; it does not establish physiological accuracy. No medical, regulatory, or functional-safety certification is claimed. Do not commit health data, raw datasets, credentials, private research plans, budgets, prompts, or agent conversations.
 
+
+
+## GitHub Free / private-repository enforcement boundary
+
+The owner has made a standing decision: this repository remains **private**, and no paid GitHub plan will be purchased to obtain branch-protection features. GitHub returned HTTP 403 for the private-repository branch-protection endpoint with the explicit plan message that GitHub Pro or public visibility is required. Treat this as an accepted, non-actionable platform limitation—not an open engineering blocker.
+
+Agents MUST NOT make the repository public, change its visibility, recommend a paid upgrade as routine remediation, repeatedly probe branch-protection or ruleset endpoints, attempt to configure those features, or create follow-up work to obtain them under the current plan and visibility constraints. Do not spend further task time on this topic unless the owner explicitly changes the private/no-paid-plan decision.
+
+Keep the existing compensating controls: short-lived task branches, the authorized exact-head CI/T0/dependency/ADR merge workflow, and the post-push main-guard. Describe these accurately: they are repository workflow controls, **not GitHub-enforced branch protection**. main-guard is detective and runs after a push; it cannot prevent a direct push by an actor with write access. The residual direct-push risk is accepted under the current account constraints. Do not claim that CI or tools/merge.sh makes the GitHub branch-protection limitation disappear.
+
 ## Development checks (for authorized M0 and later work)
 
 - `just check`: format, Clippy, Rust/Python smoke tests, traceability and size policy.
