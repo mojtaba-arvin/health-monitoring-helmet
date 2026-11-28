@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "helmet-hil-conformance"
+version = "0.1.0"
+edition = "2021"
+license = "UNLICENSED"
+rust-version = "1.83"
+
+[dependencies]
+helmet-core = { path = "../crates/helmet-core" }
+helmet-hal = { path = "../crates/helmet-hal" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
