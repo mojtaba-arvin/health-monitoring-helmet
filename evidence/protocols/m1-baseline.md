@@ -1,58 +1,68 @@
-# M1 baseline: exploratory implementation verification
+# M1 baseline: deterministic software implementation verification
 
 - Protocol ID: m1-baseline
-- Version: 1
-- Status: DRAFT — NOT SIGNED, NOT TIMESTAMPED, NOT REGISTERED
-- Prepared: 2026-11-25
+- Version: 2
+- Status: REGISTERED SOFTWARE VERIFICATION SPECIFICATION
+- Prepared: 2026-11-28
 - Intended validation level: implementation
-- Related task: M1-PROTOCOL (#63)
+- Related tasks: M1-PROTOCOL (#63), M1-EVAL (#64)
 
 ## Purpose
 
-Define a bounded, reproducible software-verification baseline for the M1 implementation. This document is a draft decision record only. It is not a preregistered experiment and does not authorize execution.
+Define the bounded, reproducible software-verification baseline for the merged M1 implementation. This is an implementation-verification protocol, not a scientific preregistration or human-participant study protocol.
+
+A cryptographic signature, external timestamp, participant approval, and owner attestation are not prerequisites for this software-only run. The dedicated workflow requires the exact protocol SHA-256, exact source commit SHA, and the registered command. This does not authorize any future human-data, physical-hardware, confirmatory, or scientific study.
 
 ## Scope
 
-When separately authorized and properly registered, the baseline may verify:
-- deterministic core timestamp, sequence, and input-validity contracts;
-- alert-state transition, latching, acknowledgement, and fault-precedence invariants;
-- typed HAL sample transport, missing/fault handling, and bounded-queue overflow behavior;
-- deterministic simulator replay and injected software faults after the simulator task is implemented.
+The registered command is exactly `just check`. It verifies:
+- deterministic core timestamp, sequence, input-validity, and alert-state contracts;
+- typed HAL sample transport, missing/fault handling, and bounded-queue behavior;
+- Python/Rust implementation parity and repository contract checks;
+- deterministic simulator replay with fixed synthetic seeds 17, 18, and 23;
+- isolated synthetic optical-missing, IMU-stale, and IMU-transport-fault injection;
+- repository formatting, static checks, evidence integrity, traceability, and documentation checks.
 
-Only synthetic fixtures and deterministic software inputs are in scope. No raw sensor recordings or dataset binaries are required.
+Only repository-contained synthetic fixtures and deterministic software inputs are in scope. No raw sensor recordings, external datasets, or dataset binaries are required or downloaded.
 
 ## Exclusions
 
 This baseline MUST NOT be used to claim:
-- physiological accuracy, HR or SpO2 performance, or sensor calibration;
-- confirmed fall detection, occupational safety, emergency response, or medical suitability;
+- physiological validity, clinical validity, HR/SpO2 accuracy, or sensor calibration;
+- worker safety, medical performance, confirmed fall detection, or emergency response;
 - physical sensor, board, battery, radio, or hardware-in-loop performance;
-- participant outcomes, clinical validation, or generalization to workers;
-- latency, WCET, power, memory, or reliability targets not separately measured and approved.
+- participant outcomes, scientific validation, or generalization to workers;
+- event sensitivity, false alarms per wearer-day, detector latency, WCET, power, memory, or reliability targets.
 
-No participant activity, human data collection, procurement, physical test, external publication, or dataset download is part of this draft.
+Metric calculations over pre-populated synthetic fixture records are unit/contract evidence only. They are not detector outputs and MUST NOT be reported as performance estimates.
 
-## Method outline
+No participant activity, human data collection, procurement, physical test, external publication, or dataset download is part of this run.
 
-- Use the exact source commit and toolchain recorded by the eventual evidence manifest.
-- Run deterministic unit and property tests with fixed synthetic inputs.
-- Preserve invalid, stale, saturated, missing, and transport/device fault states; never coerce them into healthy observations.
-- Report pass/fail counts and software revision only. Do not invent performance estimates or confidence intervals.
+## Method
+
+- Execute only the registered `just check` command through the manual M1 evaluation workflow.
+- Check out the exact dispatched main SHA and fail if the checked-out SHA differs.
+- Use the Rust 1.83.0 toolchain, Python >=3.11, and the pinned Rust container image recorded in the schema-v2 manifest.
+- Record exact test inventory, pass/fail/skipped totals, test command exit status, deterministic replay/fault-injection outcomes, tool versions, Cargo.lock SHA-256, protocol/configuration hashes, runner metadata, and GitHub Actions run identity.
+- Preserve failed, cancelled, skipped, and incomplete runs in the evidence index.
 - Treat simulator output as implementation verification, not sensor or physiological validation.
-
-The actual command set and test inventory will be finalized only after the relevant M1 implementation tasks are merged. This draft does not claim those future tests have run.
 
 ## Registration and execution gate
 
-The experiment runner requires all of the following before any experiment can run:
-1. This protocol file exists at the versioned protocol path.
-2. A versioned tag named `protocol/m1-baseline-v1` exists and has a valid cryptographic signature.
-3. A matching OpenTimestamps proof exists and verifies.
-4. The experiment is separately registered and invoked through the dedicated evidence workflow.
-5. The activity is limited to deterministic software implementation verification. No human data or hardware is used; applicable data-rights, ethics, and privacy obligations remain prerequisites if the scope changes.
+The experiment registry entry `m1-baseline` MUST contain exactly:
+```json
+{
+  "command": ["just", "check"],
+  "validation_level": "implementation-verification"
+}
+```
 
-Current state: no tag was created, no signature was produced, no OpenTimestamps submission was made, no experiment was registered, and no experiment was executed. The missing signature and timestamp proof intentionally keep the runner fail-closed.
+The manual workflow validates the protocol and registry before execution. It does not invoke the generic signed-tag/OpenTimestamps experiment runner. The resulting schema-v2 manifest records the protocol SHA-256, exact source SHA, lockfile/configuration hashes, toolchain, pinned runner image, run metadata, and sanitized report artifacts.
+
+## Evidence retention
+
+Only the schema-v2 manifest, sanitized test inventory, and derived evaluation report may be uploaded as a short-retention GitHub Actions artifact. The workflow's separate least-privilege publication job validates the manifest and append-only index, then opens an evidence PR from the evaluated source SHA. It never writes evidence directly to main. Raw logs, build outputs, datasets, recordings, human data, credentials, and private information are never uploaded.
 
 ## Change control
 
-Any change to scope, inputs, methods, endpoints, or claims requires a new version and renewed evidence review. This document alone is not evidence of ethics approval, preregistration, or execution.
+Changes to scope, command, inputs, or methods require a versioned protocol update and matching evidence configuration. This protocol and its software test results do not establish ethics approval, regulatory compliance, physiological validity, or scientific validity.
