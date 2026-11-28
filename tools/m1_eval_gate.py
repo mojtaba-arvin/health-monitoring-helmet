@@ -62,15 +62,16 @@ def validate_registry(path: Path, experiment_id: str) -> list[str]:
     return command
 
 
-def preflight(experiment_id: str, scope: str, source_sha: str) -> None:
+def preflight(experiment_id: str, scope: str, source_sha: str) -> str:
     if experiment_id != PROTOCOL_ID:
         raise GateError(f"only {PROTOCOL_ID} is in scope")
     if scope != SCOPE:
         raise GateError("requested scope does not exactly match the documented implementation-verification scope")
     if not SHA.fullmatch(source_sha):
         raise GateError("source SHA must be a full 40-character commit SHA")
-    validate_protocol(PROTOCOL)
+    protocol_sha256 = validate_protocol(PROTOCOL)
     validate_registry(REGISTRY, experiment_id)
+    return protocol_sha256
 
 
 def main() -> int:
@@ -80,11 +81,11 @@ def main() -> int:
     parser.add_argument("--source-sha", required=True)
     args = parser.parse_args()
     try:
-        preflight(args.experiment_id, args.scope, args.source_sha)
+        protocol_sha256 = preflight(args.experiment_id, args.scope, args.source_sha)
     except (OSError, GateError) as exc:
         print(f"m1-eval-gate: BLOCKED: {exc}", file=sys.stderr)
         return 2
-    print("m1-eval-gate: preflight passed; no experiment is executed by this preflight")
+    print(f"m1-eval-gate: preflight passed; source_sha={args.source_sha}; protocol_sha256={protocol_sha256}; no experiment executed")
     return 0
 
 
