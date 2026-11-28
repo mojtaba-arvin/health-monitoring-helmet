@@ -42,7 +42,7 @@ No participant activity, human data collection, procurement, physical test, exte
 
 - Execute only the registered `just check` command through the manual M1 evaluation workflow.
 - Check out the exact dispatched main SHA and fail if the checked-out SHA differs.
-- Use the Rust 1.83.0 toolchain, Python >=3.11, and the pinned Rust container image recorded in the schema-v2 manifest.
+- Use Python 3.11.18 from the pinned Python container image and Rust 1.83.0 installed from the checksum-verified rustup 1.27.1 bootstrap. Record both tool versions and the exact container image digest in the schema-v2 manifest.
 - Record exact test inventory, pass/fail/skipped totals, test command exit status, deterministic replay/fault-injection outcomes, tool versions, Cargo.lock SHA-256, protocol/configuration hashes, runner metadata, and GitHub Actions run identity.
 - Preserve failed, cancelled, skipped, and incomplete runs in the evidence index.
 - Treat simulator output as implementation verification, not sensor or physiological validation.
