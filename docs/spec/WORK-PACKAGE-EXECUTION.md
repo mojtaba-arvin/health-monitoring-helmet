@@ -11,6 +11,10 @@ This contract makes worker execution sustained, evidence-driven, and queue-aware
 - Dispatch at most three actual isolated worker processes concurrently, only when the host has a configured `HELMET_AGENT_COMMAND` runner and the tasks have disjoint paths and distinct parallel groups. If the runner is absent, report that no worker runtime is configured; never simulate a worker.
 - The supervisor retains cross-task integration, queue scheduling, exact-head T0, CI reconciliation, and any authorized merge operation.
 
+## Runner environment contract
+
+The supervisor passes the policy to the configured `HELMET_AGENT_COMMAND` process through `HELMET_WORK_PACKAGE_POLICY`, `HELMET_WORK_PACKAGE_BUDGET_MINUTES`, `HELMET_WORK_PACKAGE_TARGET_ITEMS`, `HELMET_WORK_PACKAGE_CONTINUE_INDEPENDENT`, `HELMET_WORK_PACKAGE_REQUIRE_EVIDENCE`, `HELMET_WORK_PACKAGE_CHECKPOINT_POLICY`, and `HELMET_WORK_PACKAGE_STOP_CONDITIONS`. Human-gated tasks additionally receive `HELMET_HUMAN_GATE=1`, `HELMET_PREPARE_ONLY=1`, and `HELMET_PROPOSAL_ONLY=1`; these flags are never cleared by the sustained-work policy.
+
 ## Sustained execution budget
 
 - Plan for approximately 30 minutes of productive work per worker session when the host permits. This is a work budget, not a sleep, wait, timeout, or wall-clock guarantee.
@@ -21,14 +25,16 @@ This contract makes worker execution sustained, evidence-driven, and queue-aware
 
 ## Progress and evidence
 
-Workers should maintain a compact execution ledger during the session:
+Workers MUST maintain a compact execution ledger during the session and emit a structured `progress_checkpoint` in the final report:
 1. Objective and linked Issue.
 2. Acceptance items completed, in progress, and remaining.
 3. Concrete code/docs/tests changed and why.
 4. Commands actually run and their real exit status; distinguish NOT RUN, FAILED, SKIPPED, and PASSED.
 5. Current branch and full commit SHA; draft PR number and exact head SHA when created.
-6. Each blocker with its type, authoritative evidence, affected acceptance item, owner/dependency, and next safe action.
-7. Checkpoint/resume instruction if the host ends the session.
+6. Each blocker as a structured record with non-empty `gate`, `evidence`, `acceptance_item`, and `next_action` fields.
+7. A non-empty checkpoint summary, explicit stop reason (`acceptance_exhausted`, `blocked`, or `host_checkpoint`), and a resume/next action.
+
+Record a checkpoint after each meaningful work item, before declaring a task blocked, and before yielding to a host checkpoint. The supervisor rejects a missing or malformed checkpoint, a blocked stop without evidence-backed blockers, a blocked stop that fails to account for every remaining acceptance item, or an acceptance-exhausted stop that still lists remaining work. A host checkpoint must preserve the branch/worktree and identify the exact next action. These records are progress evidence, not proof of test execution or integration readiness.
 
 The final worker report must distinguish implementation progress from integration readiness. A draft PR, worker assertion, local test, supervisor T0, hosted CI, milestone acceptance, human approval, hardware verification, and scientific validation are different evidence. Never collapse them into a single "done" claim.
 
@@ -51,4 +57,4 @@ The final worker report must distinguish implementation progress from integratio
 
 ## Stop conditions
 
-A worker may report BLOCKED only when it names the exact gate/dependency and shows why no remaining authorized work in its assigned task can proceed. A failed sub-step is not a task-level blocker when other acceptance work remains. A missing runtime is a supervisor dispatch limitation, not evidence that the underlying engineering task is blocked. A worker may report COMPLETE only when its assigned acceptance work is actually complete and evidence is attached; repository integration and milestone completion remain separate decisions.
+A worker may report BLOCKED only when every remaining acceptance item is blocked by a named gate/dependency and the checkpoint records authoritative evidence, affected item, and next action for each blocker. A failed sub-step is not a task-level blocker when other acceptance work remains. A missing runtime is a supervisor dispatch limitation, not evidence that the underlying engineering task is blocked. A worker may report acceptance-exhausted only when no authorized acceptance item remains; the supervisor validates the checkpoint structure and separately validates the PR, exact head, T0, CI, and governance gates. A host checkpoint is not a task failure or completion: preserve work and report an exact resume action.
