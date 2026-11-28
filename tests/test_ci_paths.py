@@ -21,6 +21,7 @@ class CiPathClassificationTests(unittest.TestCase):
 
     def test_workflow_and_build_changes_require_full_ci(self):
         self.assertFalse(is_documentation_only([".github/workflows/ci-pr.yml"]))
+        self.assertFalse(is_documentation_only([".github/README.md"]))
         self.assertFalse(is_documentation_only(["Cargo.toml"]))
 
     def test_firmware_contract_and_simulation_changes_require_full_ci(self):
