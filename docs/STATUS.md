@@ -13,6 +13,7 @@ Canonical source: docs/spec/ENGINEERING.md
 - Sensor candidates MAX86141 and ICM-42686-P remain design-stage candidates; no physical board, placement, sampling, calibration, procurement, or hardware verification is claimed.
 - M1 algorithm scope is limited to quality-gated non-diagnostic HR trends, raw SpO2 acquisition/quality only, and generic motion/impact candidates. No confirmed-fall classification or medical claims.
 - PR #154 merged successfully; PR #153 was superseded and closed; PRs #141, #146, #149–#152 are open drafts at the last inspected repository snapshot. Re-check live GitHub before relying on this list.
+- CI execution optimization merged in PRs #159 and #160. Baseline T1 job duration was 33s (run #46115967968); the optimized exact-head T1 job completed in 21s on `b81516d6a87327d8479cb19e9dc84f668ccda0e6` (run #46122535524, attempt 2), with 235 Python tests passing. The path-classification job took 10s; the separate documentation workflow passed in 11s. The stable Cargo cache is approximately 12 MB and restores in 1s; Rust toolchain caching was removed after measuring its 383 MB restore cost. PR #161 exercises the docs-only admission path.
 
 ## Operating policy
 
