@@ -48,7 +48,7 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          git fetch origin main --tags
+          git show-ref --verify --quiet refs/remotes/origin/main
           python3 tools/evidence validate --require-manifest
           ENTRY_STATE="$(gh issue view 82 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
           ETHICS_STATE="$(gh issue view 83 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
@@ -87,7 +87,7 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          git fetch origin main --tags
+          git show-ref --verify --quiet refs/remotes/origin/main
           python3 tools/evidence validate --require-manifest
           ENTRY_STATE="$(gh issue view 82 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
           ETHICS_STATE="$(gh issue view 83 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
@@ -108,7 +108,7 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
           set -euo pipefail
-          git fetch origin main --tags
+          git show-ref --verify --quiet refs/remotes/origin/main
           if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
             echo "Release tag already exists; refusing to overwrite" >&2
             exit 1
