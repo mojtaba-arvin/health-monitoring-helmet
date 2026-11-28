@@ -70,6 +70,7 @@ class MilestoneGateTests(unittest.TestCase):
         sources = [
             ROOT / "docs" / "spec" / "ENGINEERING.md",
             ROOT / "docs" / "spec" / "AGENT-READINESS.md",
+            ROOT / "docs" / "spec" / "HUMAN-GATES.md",
             ROOT / "README.md",
         ]
         combined = "\n".join(path.read_text(encoding="utf-8").lower() for path in sources)
