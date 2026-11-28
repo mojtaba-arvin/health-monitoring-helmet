@@ -140,15 +140,15 @@ class WorkerRuntimeTests(unittest.TestCase):
         del report["implementer_id"]
         self.assertIsNotNone(validate_worker_report(report, "agent/10-m0-core"))
 
-    def test_t2_t3_require_explicit_ci_admission_not_billing_usage(self):
+    def test_t2_t3_are_automatically_admitted_by_ci_mode_without_owner_labels(self):
         with patch.object(worker_runtime, "ci_mode", return_value="lean"):
-            self.assertEqual(tier_admission_allowed("owner/repo", "T2"), (False, "T2 requires an explicit ci-allow label"))
-            self.assertTrue(tier_admission_allowed("owner/repo", "T2", ci_allow=True)[0])
-            self.assertFalse(tier_admission_allowed("owner/repo", "T3", ci_allow=True)[0])
+            self.assertTrue(tier_admission_allowed("owner/repo", "T2")[0])
+            self.assertFalse(tier_admission_allowed("owner/repo", "T3")[0])
         with patch.object(worker_runtime, "ci_mode", return_value="normal"):
-            self.assertTrue(tier_admission_allowed("owner/repo", "T3", ci_allow=True)[0])
+            self.assertTrue(tier_admission_allowed("owner/repo", "T2")[0])
+            self.assertTrue(tier_admission_allowed("owner/repo", "T3")[0])
         with patch.object(worker_runtime, "ci_mode", return_value="unverified"):
-            self.assertFalse(tier_admission_allowed("owner/repo", "T2", ci_allow=True)[0])
+            self.assertFalse(tier_admission_allowed("owner/repo", "T2")[0])
 
     def test_t1_local_worker_runs_when_ci_mode_is_unverified(self):
         task = {"id": "M0-PLAN", "issue": 10, "tier": "T1", "paths": ["tools/"],
@@ -265,11 +265,11 @@ class WorkerRuntimeTests(unittest.TestCase):
         run.assert_called_once()
 
 
-    def test_evidence_required_and_ci_allow_labels_propagate(self):
+    def test_only_evidence_required_label_propagates(self):
         issue = {"labels":[{"name":"evidence-required"},{"name":"ci-allow"},{"name":"task"}]}
         self.assertEqual(task_pr_labels(issue), ["evidence-required"])
         issue["labels"].extend([{"name": "human-gate"}, {"name": "blocked-human"}])
-        self.assertEqual(task_pr_labels(issue), ["evidence-required", "ci-allow"])
+        self.assertEqual(task_pr_labels(issue), ["evidence-required"])
 
     def test_t4_is_reserved_for_the_dedicated_evidence_workflow(self):
         self.assertFalse(worker_runtime.task_preparation_allowed({"tier": "T4", "human_gate": True}))
