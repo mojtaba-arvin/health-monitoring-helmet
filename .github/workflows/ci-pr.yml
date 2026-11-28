@@ -14,29 +14,64 @@ permissions:
   contents: read
 
 jobs:
+  classify:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      docs_only: ${{ steps.paths.outputs.docs_only }}
+    steps:
+      - name: Checkout exact PR head for path classification
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Classify changed paths
+        id: paths
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 tools/ci_paths.py --base "$BASE_SHA" --head "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+
   t1:
-    if: github.event.pull_request.draft == false && ((vars.CI_MODE == 'normal' && (contains(github.event.pull_request.labels.*.name, 'ci-slot-1') || contains(github.event.pull_request.labels.*.name, 'ci-slot-2'))) || (vars.CI_MODE == 'lean' && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')) || (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow') && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')))
+    needs: classify
+    if: >-
+      always() &&
+      github.event.pull_request.draft == false &&
+      (
+        needs.classify.result != 'success' ||
+        (
+          needs.classify.outputs.docs_only == 'true' &&
+          (vars.CI_MODE == 'normal' || vars.CI_MODE == 'lean' ||
+            (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow')))
+        ) ||
+        (
+          needs.classify.outputs.docs_only != 'true' &&
+          ((vars.CI_MODE == 'normal' && (contains(github.event.pull_request.labels.*.name, 'ci-slot-1') || contains(github.event.pull_request.labels.*.name, 'ci-slot-2'))) ||
+            (vars.CI_MODE == 'lean' && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')) ||
+            (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow') && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')))
+        )
+      )
     concurrency:
-      group: ci-t1-${{ contains(github.event.pull_request.labels.*.name, 'ci-slot-1') && '1' || '2' }}
+      group: ci-t1-${{ needs.classify.outputs.docs_only == 'true' && format('docs-{0}', github.event.pull_request.number) || (contains(github.event.pull_request.labels.*.name, 'ci-slot-1') && '1' || '2') }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - name: Fail closed if path classification failed
+        if: needs.classify.result != 'success'
+        run: |
+          echo "Unable to classify PR paths; refusing to skip implementation validation." >&2
+          exit 1
+
       - name: Checkout exact PR head
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
-      - name: Classify changed paths
-        id: classify
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 tools/ci_paths.py --base "$BASE_SHA" --head "$HEAD_SHA" >> "$GITHUB_OUTPUT"
-
       - name: Cache Rust toolchain and build dependencies
-        if: steps.classify.outputs.docs_only != 'true'
+        if: needs.classify.outputs.docs_only != 'true'
         uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9 # v4.2.1
         with:
           path: |
@@ -50,13 +85,13 @@ jobs:
             ${{ runner.os }}-rust-1.83.0-${{ hashFiles('Cargo.lock') }}-
 
       - name: Install Rust
-        if: steps.classify.outputs.docs_only != 'true'
+        if: needs.classify.outputs.docs_only != 'true'
         run: |
           rustup toolchain install 1.83.0 --profile minimal --component rustfmt --component clippy
           rustup default 1.83.0
 
       - name: 'Supervisor T0: just check'
-        if: steps.classify.outputs.docs_only != 'true'
+        if: needs.classify.outputs.docs_only != 'true'
         env:
           EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -65,7 +100,7 @@ jobs:
           bash tools/ci_check.sh
 
       - name: Documentation-only required-check result
-        if: steps.classify.outputs.docs_only == 'true'
+        if: needs.classify.outputs.docs_only == 'true'
         env:
           EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
