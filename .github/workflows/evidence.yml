@@ -50,9 +50,9 @@ jobs:
           set -euo pipefail
           git show-ref --verify --quiet refs/remotes/origin/main
           python3 tools/evidence validate --require-manifest
-          ENTRY_STATE="$(gh issue view 82 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
-          ETHICS_STATE="$(gh issue view 83 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
-          PREREG_STATE="$(gh issue view 84 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
+          ENTRY_STATE="$(gh issue view 82 --repo "$GITHUB_REPOSITORY" --json state --jq .state | tr '[:upper:]' '[:lower:]')"
+          ETHICS_STATE="$(gh issue view 83 --repo "$GITHUB_REPOSITORY" --json state --jq .state | tr '[:upper:]' '[:lower:]')"
+          PREREG_STATE="$(gh issue view 84 --repo "$GITHUB_REPOSITORY" --json state --jq .state | tr '[:upper:]' '[:lower:]')"
           python3 tools/evidence_release.py \
             --manifest "$MANIFEST_PATH" \
             --source-sha "$SOURCE_SHA" \
@@ -89,9 +89,9 @@ jobs:
           set -euo pipefail
           git show-ref --verify --quiet refs/remotes/origin/main
           python3 tools/evidence validate --require-manifest
-          ENTRY_STATE="$(gh issue view 82 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
-          ETHICS_STATE="$(gh issue view 83 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
-          PREREG_STATE="$(gh issue view 84 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
+          ENTRY_STATE="$(gh issue view 82 --repo "$GITHUB_REPOSITORY" --json state --jq .state | tr '[:upper:]' '[:lower:]')"
+          ETHICS_STATE="$(gh issue view 83 --repo "$GITHUB_REPOSITORY" --json state --jq .state | tr '[:upper:]' '[:lower:]')"
+          PREREG_STATE="$(gh issue view 84 --repo "$GITHUB_REPOSITORY" --json state --jq .state | tr '[:upper:]' '[:lower:]')"
           python3 tools/evidence_release.py \
             --manifest "$MANIFEST_PATH" \
             --source-sha "$SOURCE_SHA" \
