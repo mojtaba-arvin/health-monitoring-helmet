@@ -49,7 +49,13 @@ jobs:
           while IFS= read -r file; do
             [[ -n "$file" ]] || continue
             case "$file" in
-              docs/*|*.md|evidence/protocols/*) NEED_DOCS=1 ;;
+              docs/*|evidence/protocols/*) NEED_DOCS=1 ;;
+              *.md)
+                case "$file" in
+                  firmware/*|hil/*|sim/*|contracts/*|proto/*|crates/*|tests/*|tools/*|.github/*) NEED_CODE=1 ;;
+                  *) NEED_DOCS=1 ;;
+                esac
+                ;;
               *) NEED_CODE=1 ;;
             esac
           done <<< "$FILES"

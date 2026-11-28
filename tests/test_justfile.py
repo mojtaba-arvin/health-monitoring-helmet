@@ -46,5 +46,24 @@ class JustfileTests(unittest.TestCase):
         self.assertNotIn("tools/budget.py", self.text)
 
 
+    def test_check_uses_the_shared_canonical_ci_script(self):
+        self.assertIn("check:\n    bash tools/ci_check.sh", self.text)
+        script = (ROOT / "tools" / "ci_check.sh").read_text(encoding="utf-8")
+        for command in (
+            "tools/size_guard.py",
+            "cargo fmt --all -- --check",
+            "cargo clippy --workspace --all-targets --locked -- -D warnings",
+            "cargo test --workspace --locked",
+            "python3 -m compileall -q tools tests",
+            "python3 -m unittest discover -s tests -v",
+            "python3 tools/evidence validate",
+            "python3 tools/results_from_manifests.py --check",
+            "python3 tools/trace.py",
+            "python3 tools/docs_check.py",
+        ):
+            with self.subTest(command=command):
+                self.assertIn(command, script)
+
+
 if __name__ == "__main__":
     unittest.main()
