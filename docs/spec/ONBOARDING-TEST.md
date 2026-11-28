@@ -1,5 +1,7 @@
 # First-arrival onboarding test
 
+> **Historical execution record:** Answers A–H and the execution record below describe the repository as inspected on 2026-11-25. They are immutable historical observations, not the current governance policy. For current decision authority, follow [ADR 0017](../adr/0017-evidence-based-agent-decisions.md), AGENTS.md, and live GitHub state.
+
 ## Purpose
 
 **This protocol is a one-time M0 onboarding validation, not a code-review process. No independent peer evaluator is required for PRs or ongoing engineering work.**
