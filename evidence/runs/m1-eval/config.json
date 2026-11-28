@@ -1,0 +1,18 @@
+{
+  "experiment_id": "m1-baseline",
+  "protocol_id": "m1-baseline",
+  "registered_command": ["just", "check"],
+  "validation_level": "implementation",
+  "scope": "Deterministic software implementation verification only. Repository-contained synthetic fixtures; no external datasets, human data, physical hardware, or experiments.",
+  "simulator_seeds": [17, 18, 23],
+  "prohibited_claims": [
+    "physiological validity",
+    "clinical validity",
+    "worker safety",
+    "medical performance",
+    "scientific validation",
+    "event sensitivity",
+    "false alarms per wearer-day",
+    "detector latency"
+  ]
+}
