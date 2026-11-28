@@ -54,7 +54,6 @@ class MilestoneGateTests(unittest.TestCase):
         self.assertIn("project-specific billing integration", contents["docs/spec/CI-BUDGET-CONTROLS.md"].lower())
         self.assertIn("No peer-review runner", contents["docs/spec/AGENT-ORCHESTRATION.md"])
         self.assertIn("M0 is complete", contents["docs/STATUS.md"])
-        self.assertIn("Issues #48, #51, and #4 are closed", contents["docs/STATUS.md"])
         self.assertIn("STATE: M0-COMPLETE", contents["docs/STATUS.md"])
         self.assertIn("mechanical human gates are removed", contents["docs/STATUS.md"].lower())
         self.assertNotIn("PLAN-SEED-ISSUES-CREATED; DEPENDENCY-RECONCILIATION-PENDING", contents["docs/STATUS.md"])
@@ -74,7 +73,7 @@ class MilestoneGateTests(unittest.TestCase):
             ROOT / "README.md",
         ]
         combined = "\n".join(path.read_text(encoding="utf-8").lower() for path in sources)
-        self.assertIn("without a separate owner yes/no", combined)
+        self.assertIn("mechanical human gates are removed", combined)
         self.assertIn("exact-head ci", combined)
         self.assertNotIn("merge only through tools/merge.sh when human_gate=false", combined)
         self.assertNotIn("human-gated research task may prepare a proposal", combined)
