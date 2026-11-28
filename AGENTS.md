@@ -91,7 +91,12 @@ M1–M5 require their declared dependency gates, acceptance evidence, and every 
 
 ## Sequential path ownership
 
-A later task may reuse files owned by an earlier task only when the plan has a transitive dependency path from the later task to the earlier owner. Parallel or unrelated tasks must have disjoint owned paths. Never remove dependencies merely to silence a path-overlap validation error.
+- A later task may reuse files owned by an earlier task only when the plan has a transitive dependency path from the later task to the earlier owner. Parallel or unrelated tasks must have disjoint owned paths. Never remove dependencies merely to silence a path-overlap validation error.
+
+## GitHub Issue title convention
+
+Every Issue title must use `<type>(<scope>): <short, clear description>`. Use one lowercase Conventional Commit type: `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `perf`, or `revert`. Scope must be concise lowercase kebab-case and identify the affected domain/component. Keep priority, milestone, feature identifiers, phase, agent identity, dates, and run metadata in labels, milestones, or the Issue body—not the title. Do not use bracketed prefixes, standalone priority codes, `Recover:`, or agent/supervisor identity prefixes. Use `chore(roadmap): ...` for milestone bookkeeping and `chore(supervisor): ...` for run ledgers. Preserve all Issue metadata and relationships when renaming; change only the title. This repository keeps the complete title convention here so contributors do not depend on external/private policy repositories.
+
 
 
 ## Sustained worker execution
