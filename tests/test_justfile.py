@@ -42,7 +42,9 @@ class JustfileTests(unittest.TestCase):
 
     def test_just_exp_refuses_without_signed_protocol_and_evidence_workflow(self):
         self.assertIn('tools/experiment.py "{{id}}" --verify-only', self.text)
-        self.assertIn("approved protocol, ethics/data rights, and evidence workflow gates", self.text)
+        self.assertIn("Confirmatory scientific T4 experiments", self.text)
+        self.assertIn("signed preregistration", self.text)
+        self.assertIn("M1 software verification uses its separate hash-identified workflow", self.text)
         self.assertNotIn("tools/budget.py", self.text)
 
 
