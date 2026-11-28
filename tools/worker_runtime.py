@@ -179,7 +179,9 @@ def validate_worker_report(report: dict[str, Any], branch: str, expected_impleme
                 not isinstance(entry, str) or not entry.strip() for entry in item[field]
             ):
                 return f"each work checkpoint {field} must be a list of non-empty strings"
-    if checkpoint["stop_reason"] not in {"acceptance_exhausted", "blocked", "host_checkpoint"}:
+    if not isinstance(checkpoint["stop_reason"], str) or checkpoint["stop_reason"] not in {
+        "acceptance_exhausted", "blocked", "host_checkpoint"
+    }:
         return "progress checkpoint has an unsupported stop_reason"
     if checkpoint["stop_reason"] == "blocked":
         if not checkpoint["blockers"]:
