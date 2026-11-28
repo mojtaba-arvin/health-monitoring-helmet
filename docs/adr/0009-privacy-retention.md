@@ -1,14 +1,14 @@
 # ADR 0009: Privacy, data handling, and retention decision record
 
-- Status: PROPOSED — NOT APPROVED
+- Status: Accepted (engineering policy; external legal/privacy/ethics authorizations are separate prerequisites)
 - Prepared: 2026-11-28
-- Decision authority: Repository owner; applicable external legal/privacy/ethics authorities remain independent
+- Decision authority: Delegated engineering decision under ADR 0017 and AGENTS.md; applicable external legal/privacy/ethics authorities remain independent
 - Scope: Data classification, minimization, storage boundaries, retention, access, audit, telemetry/logging, deletion and recovery for the proposed helmet/device/gateway/evidence system
 - Issue: #73
 - Baseline inspected: `main` at `888b26ab55b647e3f11239bb35b8254c1155beea` (2026-11-28)
-- Approval: NOT RECORDED. This document is research and a proposed engineering policy, not an approval, lawful-basis determination, consent record, ethics decision, or authorization to collect/process human data.
+- Decision basis: Accepted as the project's engineering policy under ADR 0017. This is not a legal determination, lawful-basis finding, consent record, ethics decision, data-owner authorization, or permission to collect/process human data.
 
-> **HUMAN DECISION REQUIRED.** This ADR intentionally remains proposed. No privacy/retention policy is approved by its preparation, tests, or merge. Do not treat recommendations below as an operative retention schedule or permission to collect, transmit, retain, or publish human data. The owner must explicitly decide the policy, and qualified external review/permissions must be obtained where applicable, before dependent gateway/dashboard behavior or human-data processing is admitted.
+> **DECISION ADOPTED — EXTERNAL PREREQUISITES PRESERVED.** This ADR records the engineering policy selected under ADR 0017; no separate owner yes/no or delegated attestation is required for engineering execution. It does not create consent, lawful basis, ethics approval, data-owner permission, or regulatory authorization. Do not collect/process human data or perform participant-facing activity until applicable external prerequisites are evidenced.
 
 ## 1. Context and verified system boundary
 
@@ -27,7 +27,7 @@ This is an intended architecture, not an implemented data plane:
 
 ## 2. Data classification and minimization
 
-The following is a proposed engineering classification. It is not a legal classification or a determination that any data is or is not personal data under a particular jurisdiction.
+The following is the project's adopted engineering classification; it is not a legal classification or a determination that any data is or is not personal data under a particular jurisdiction. It is not a legal classification or a determination that any data is or is not personal data under a particular jurisdiction.
 
 | Class | Examples in this system | Proposed handling |
 |---|---|---|
@@ -37,7 +37,7 @@ The following is a proposed engineering classification. It is not a legal classi
 | C3 — Health/sensor-derived | HR/SpO2 values or estimates, PPG/IMU samples, motion/impact candidates, alert history, quality flags, session timelines | Treat as highly sensitive health-related data by default; local processing first; no GitHub, CI, Release, or general-purpose logs |
 | C4 — Direct identity and secrets | Names, employee/person identifiers, contact details, identity-to-device mapping, credentials, device keys, tokens | Do not place in telemetry or evidence; separate protected identity/key stores; never commit secrets |
 
-### Minimization proposal
+### Selected minimization policy
 
 1. Keep physiological signal processing and local alerting on the device where feasible. Local alerting MUST remain independent of gateway/network availability.
 2. Transmit only fields needed for the explicitly approved operational purpose. Prefer event/quality/fault summaries over continuous raw waveform transfer; no raw PPG/IMU export is justified by the current implementation record.
@@ -49,7 +49,7 @@ The following is a proposed engineering classification. It is not a legal classi
 
 ## 3. Local versus remote storage
 
-### Proposed boundary
+### Selected storage boundary
 
 - **Device:** transient bounded sample/alert buffers needed for real-time operation. Persistent raw sensor recording is NOT specified or verified. Do not add it by implication.
 - **Gateway:** intended local-first SQLite database, with localhost binding by default. It is not implemented. Remote access is a separate security boundary requiring authentication, authorization, rate limiting, input validation, and reviewed TLS.
@@ -65,20 +65,20 @@ SQLite WAL is a proposed implementation choice, not a privacy control or encrypt
 
 ### Decision status
 
-No approved retention duration exists for device buffers, gateway sessions, raw samples, derived values, alert events, telemetry queues, application logs, security audit logs, Actions artifacts/logs, Release assets, exports, or backups. **Do not invent a numeric duration.** The actual repository Actions retention setting is also UNVERIFIED.
+No numeric retention duration is set for device buffers, gateway sessions, raw samples, derived values, alert events, telemetry queues, application logs, security audit logs, Actions artifacts/logs, Release assets, exports, or backups. **Do not invent a numeric duration.** The actual repository Actions retention setting is also UNVERIFIED.
 
-### Proposed retention model for owner decision
+### Retention model and unresolved parameters
 
 Before any data-bearing implementation is enabled, create a retention schedule with a row for each data class and storage copy, naming: purpose, data owner/controller, system/location, record fields, start event, retention trigger/duration, legal/contractual hold, deletion method, backup expiry, evidence of completion, and responsible role.
 
 - Collect and retain the minimum necessary for a documented purpose.
-- Make transient buffers bounded and overwrite/expire them according to an explicitly approved policy.
-- Retain session-level C3 records only if necessity, lawful authority, access, duration, and deletion are approved and technically enforceable.
-- Retain C1/C2 operational diagnostics only for a documented operational/security purpose and approved duration.
+- Make transient buffers bounded and overwrite/expire them according to a documented, tested retention policy consistent with applicable external obligations.
+- Retain session-level C3 records only if necessity, lawful authority, access, duration, and deletion requirements are established by the responsible data controller and technically enforceable.
+- Retain C1/C2 operational diagnostics only for a documented operational/security purpose and a duration supported by operational need and applicable external requirements.
 - Retain C4 identity mappings and cryptographic keys in separate stores with independent access and lifecycle policies; key destruction must not be used as a substitute for a complete deletion design.
 - Keep immutable evidence provenance (source SHA, manifest digest, run ID, classification, checksums) separate from the health payload. Even hashes and pseudonyms may be linkable; do not assume they are non-personal.
 - Failed, cancelled, skipped and incomplete software/evaluation runs are retained in the evidence index by current policy. That rule applies to sanitized provenance records; it does not authorize retaining human data or overriding a valid deletion obligation.
-- Deletion must cover active records, indexes/search projections, caches, exports, temporary files, replicas, backups, WAL/journal files and downstream copies. Where immediate backup rewrite is not feasible, any deferred-expiry design, isolation against restore, and deletion replay must be explicitly approved and tested.
+- Deletion must cover active records, indexes/search projections, caches, exports, temporary files, replicas, backups, WAL/journal files and downstream copies. Where immediate backup rewrite is not feasible, any deferred-expiry design, isolation against restore, and deletion replay must be documented and tested, with external legal requirements accounted for.
 - A legal hold or statutory retention exception must be documented by the responsible authority; the software must not invent one.
 
 ### Deletion is not a single SQL statement
@@ -86,7 +86,7 @@ Before any data-bearing implementation is enabled, create a retention schedule w
 A future implementation must define and test at least:
 1. Request intake, requester verification and scope resolution without placing identity in routine logs.
 2. Authorization and conflict/hold assessment by the responsible controller/legal authority.
-3. Primary-row deletion or irreversible de-identification as explicitly approved; cascade to derived rows and indexes.
+3. Primary-row deletion or irreversible de-identification under the documented deletion policy; cascade to derived rows and indexes.
 4. Removal from caches, materialized views, search indexes, exports, temporary files, queue buffers and dashboard/browser state where applicable.
 5. WAL/journal/checkpoint and snapshot handling. A deleted row may remain in WAL pages, free pages, filesystem snapshots or backup media; SQL-level absence is not proof of sanitization.
 6. Backup/replica deletion or documented expiry and replay of deletion tombstones before a backup can be restored to service.
@@ -96,7 +96,7 @@ A future implementation must define and test at least:
 
 ## 5. Access control and authorization
 
-Proposed controls, pending approval and implementation:
+Selected engineering controls; implementation and verification remain future work:
 
 - Bind the gateway to loopback by default. Remote exposure is disabled unless explicitly configured and security-tested.
 - Require authenticated identities for remote clients and administrative operations; use authorization checks on every read, replay, export, delete, configuration and audit operation.
@@ -118,7 +118,7 @@ Prefer structured, bounded, allow-listed fields: event type, timestamp, componen
 
 Never place in application, gateway, dashboard, CI, workflow or debug logs:
 - raw PPG/IMU samples or full physiological time series;
-- HR/SpO2 values, inferred health states, alert narratives or session histories unless separately justified and approved for a specific protected audit purpose;
+- HR/SpO2 values, inferred health states, alert narratives or session histories unless separately justified, documented, and authorized by the responsible data controller for a specific protected audit purpose;
 - names, employee/person IDs, contact details, identity mapping, precise location, or other direct/indirect identifiers;
 - access tokens, passwords, session cookies, API keys, private keys, device secrets, database connection strings, or authorization headers;
 - full telemetry frames, protocol payload dumps, or unredacted exception/request objects.
@@ -166,11 +166,11 @@ NIST SP 800-88 Rev. 2 (September 2025) describes a media-sanitization program an
 
 GDPR is cited below as an official primary legal text because the project may involve EU/EEA deployment or personnel. This ADR does **not** conclude that GDPR applies, identify a controller, select a lawful basis, establish an Article 9 condition, conclude that consent is required/sufficient, or provide legal advice. Similar analysis is required for every actual deployment jurisdiction. NIST publications are guidance/control catalogs, not laws and not proof of compliance.
 
-## 9. Proposed implementation admission criteria
+## 9. Implementation admission criteria
 
-Do not admit Issues #74/#75 implementation on the strength of this proposed ADR alone. Before data-bearing gateway/dashboard behavior is admitted, all of the following must be true:
+This ADR is an accepted engineering decision record, but is not by itself evidence that gateway/dashboard implementation is ready. Issues #74/#75 remain subject to their actual milestone/protocol dependencies and the executable controls below. No separate owner yes/no is required. Before data-bearing gateway/dashboard behavior is admitted, all of the following must be true:
 
-1. Owner explicitly records a decision on this ADR (accepted, rejected, or amended) and the approved scope/version is unambiguous.
+1. This ADR remains the accepted engineering baseline; any material change is recorded as a versioned, evidence-backed amendment.
 2. M3 entry and protocol dependencies are satisfied; the protocol's identity, integrity/confidentiality, replay and version semantics are approved and tested.
 3. Data inventory and flow diagram identify every field, purpose, source, destination, recipient, copy and classification.
 4. Data controller/processor roles, jurisdiction, lawful basis/conditions, worker transparency, ethics/consent and data-owner rights are resolved by the appropriate authorities where applicable.
@@ -183,13 +183,12 @@ Do not admit Issues #74/#75 implementation on the strength of this proposed ADR 
 
 ## 10. Decision record and open questions
 
-**Recommendation for owner consideration:** adopt the conservative data boundaries and implementation admission criteria in this ADR; keep C3/C4 out of GitHub and ordinary logs; keep local processing/local alerting as the default; keep gateway localhost-only until remote access is separately approved; do not set a retention duration until legal, operational and data-owner requirements are known; and require end-to-end deletion and restore-without-resurrection tests before storing real health data.
+**Decision adopted:** keep C3/C4 out of GitHub and ordinary logs; use local processing/local alerting as the default; keep gateway localhost-only until remote access is explicitly configured and security-tested; do not invent retention durations; and require end-to-end deletion and restore-without-resurrection tests before storing real health data.
 
 **Not decided:** retention durations; lawful basis/Article 9 condition; controller/processor roles; jurisdiction; DPIA; participant consent/ethics; worker-monitoring rules; identity mapping/key design; remote storage provider/region; cryptographic algorithms; backup schedule/RPO/RTO; legal holds; deletion SLA; whether any derived data may be published.
 
-**Approval field:** NOT RECORDED  
-**Owner decision:** PENDING  
-**External legal/privacy/ethics/data-owner approvals:** UNVERIFIED / NOT RECORDED
+**Engineering decision:** ACCEPTED under ADR 0017; no separate owner attestation required.  
+**External legal/privacy/ethics/data-owner authorizations:** UNVERIFIED / NOT RECORDED
 
 ## 11. Sources and evidence register
 
@@ -226,4 +225,4 @@ All sources below are official primary sources or official project/vendor docume
 - Retention configuration: UNVERIFIED.
 - Deletion, backup reconciliation and sanitization: NOT_IMPLEMENTED / UNVERIFIED.
 - Legal basis, consent, ethics, DPIA, controller/processor roles and jurisdiction: NOT RECORDED / UNVERIFIED.
-- This ADR: proposed research record only; approval is pending.
+- This ADR: accepted engineering policy; implementation, deployment-specific legal/privacy analysis, and external authorizations remain pending or UNVERIFIED.
