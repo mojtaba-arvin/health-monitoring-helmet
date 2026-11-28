@@ -20,8 +20,10 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("pull_request:", workflow)
         self.assertNotIn("paths:", workflow)
         self.assertIn("Classify changed paths", workflow)
-        self.assertIn("steps.classify.outputs.docs_only != 'true'", workflow)
+        self.assertIn("needs.classify.outputs.docs_only != 'true'", workflow)
         self.assertIn("Documentation-only required-check result", workflow)
+        self.assertIn("needs.classify.outputs.docs_only", workflow)
+        self.assertIn("Fail closed if path classification failed", workflow)
 
     def test_cache_is_lockfile_and_toolchain_keyed(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
