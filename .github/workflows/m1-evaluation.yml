@@ -90,7 +90,6 @@ jobs:
             --started-at "$STARTED_AT" \
             --completed-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --exit-code "$CHECK_EXIT_CODE"
-          echo "evidence_ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload sanitized manifest, report, and test inventory only
         if: always() && steps.evidence.outputs.evidence_ready == 'true'
@@ -106,7 +105,7 @@ jobs:
           compression-level: 9
 
       - name: Preserve registered-command failure
-        if: always() && steps.verify.outputs.exit_code != '0'
+        if: always() && (steps.verify.outputs.exit_code != '0' || steps.evidence.outputs.inventory_complete != 'true')
         run: exit 1
 
   publish-evidence:
