@@ -1288,7 +1288,8 @@
         "tests/test_evidence_release.py"
       ],
       "depends_on": [
-        "M5-ENTRY"
+        "M0-EVIDENCE",
+        "M1-PHASE-INDEPENDENT-INFRA"
       ],
       "acceptance": [
         "test_release_asset_allowlist_and_metadata",
@@ -1301,7 +1302,9 @@
       "issue": null,
       "status": "planned",
       "parallel_group": "C",
-      "description": "Implement a manually triggered, least-privilege workflow that publishes only allow-listed sanitized derived evidence to GitHub Releases. Require source SHA, protocol/version where applicable, manifest, evidence classification, and SHA-256 checksums. Reject raw human data, identifiers, recordings, restricted datasets, credentials, tokens, and private keys. Release assets are not immutable backups."
+      "description": "Implement a manually triggered, least-privilege workflow that publishes only allow-listed sanitized derived evidence to GitHub Releases. Infrastructure implementation and CI verification may proceed before M5-ENTRY, but every publication attempt must fail closed until M5-ENTRY is accepted. Physiological/confirmatory evidence additionally requires completed M5-ETHICS and M5-PREREG prerequisites, signed/timestamped protocol provenance, and valid ethics/data-rights metadata. Require source SHA, protocol/version where applicable, manifest, evidence classification, and SHA-256 checksums. Reject raw human data, identifiers, recordings, restricted datasets, credentials, tokens, and private keys. Release assets are not immutable backups.",
+      "phase_independent": true,
+      "runtime_gate": "M5-ENTRY"
     },
     {
       "id": "M5-EXPERIMENT",
@@ -1378,6 +1381,40 @@
       "issue": null,
       "status": "planned",
       "parallel_group": "I"
+    },
+    {
+      "id": "M1-PHASE-INDEPENDENT-INFRA",
+      "title": "Enable phase-independent evidence infrastructure with runtime gates",
+      "milestone": "M1",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "tools/task_graph.py",
+        "tests/test_task_graph.py",
+        "tools/seed-plan.py",
+        "tests/test_seed_plan.py",
+        "docs/adr/0018-phase-independent-evidence-infrastructure.md"
+      ],
+      "depends_on": [
+        "M1-ENTRY",
+        "M0-PLAN",
+        "M0-EVIDENCE"
+      ],
+      "acceptance": [
+        "test_phase_independent_infrastructure_can_be_prepared_before_entry_gate",
+        "test_phase_independent_infrastructure_requires_exact_runtime_gate",
+        "test_phase_independent_infrastructure_is_limited_to_safe_t1",
+        "test_m5_release_infrastructure_is_preparable_but_publication_remains_gated",
+        "test_phase_independent_task_body_discloses_runtime_gate"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 174,
+      "status": "planned",
+      "parallel_group": "I",
+      "description": "Permit narrowly scoped T1 infrastructure to be implemented before a later milestone entry only when the exact runtime gate is declared and enforced. M5-RELEASE-WORKFLOW may be built early but must refuse publication until M5-ENTRY is accepted; physiological/confirmatory publication additionally requires M5-ETHICS and M5-PREREG."
     }
   ]
 }
