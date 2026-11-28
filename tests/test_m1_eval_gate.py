@@ -46,7 +46,6 @@ class M1EvaluationGateTests(unittest.TestCase):
         self.assertFalse(gate.has_exact_approval([owner_comment], source_sha="c" * 40, protocol_sha256="b" * 64))
         reject = dict(owner_comment, body=body.replace("decision: approve", "decision: reject"))
         self.assertFalse(gate.has_exact_approval([owner_comment, reject], source_sha="a" * 40, protocol_sha256="b" * 64))
-        # Equal-second timestamps must fail closed when an explicit rejection exists.
         same_second_reject = dict(reject, created_at=now)
         self.assertFalse(gate.has_exact_approval([owner_comment, same_second_reject], source_sha="a" * 40, protocol_sha256="b" * 64))
 
@@ -71,9 +70,21 @@ class M1EvaluationGateTests(unittest.TestCase):
         self.assertIn("contents: read", workflow)
         self.assertIn("issues: read", workflow)
         self.assertNotIn("contents: write", workflow)
+        self.assertIn("persist-credentials: false", workflow)
+        self.assertNotIn("persist-credentials: true", workflow)
         self.assertNotIn("upload-artifact", workflow)
         self.assertNotIn("download-artifact", workflow)
         self.assertIn("github.ref == 'refs/heads/main'", workflow)
+
+    def test_m1_eval_workflow_passes_dispatch_inputs_without_shell_interpolation(self):
+        workflow = (gate.ROOT / ".github/workflows/m1-evaluation.yml").read_text(encoding="utf-8")
+        run_section = workflow.split("      - name: Verify fail-closed M1 prerequisites", 1)[1]
+        run_section = run_section.split("      - name:", 1)[0]
+        self.assertIn("EXPERIMENT_ID: ${{ inputs.experiment_id }}", run_section)
+        self.assertIn("REQUESTED_SCOPE: ${{ inputs.scope }}", run_section)
+        self.assertIn('--experiment-id "$EXPERIMENT_ID"', run_section)
+        self.assertIn('--scope "$REQUESTED_SCOPE"', run_section)
+        self.assertNotIn('" ${{ inputs.', run_section)
 
     def test_m1_eval_workflow_never_uploads_raw_or_sensitive_artifacts(self):
         workflow = (gate.ROOT / ".github/workflows/m1-evaluation.yml").read_text(encoding="utf-8")
