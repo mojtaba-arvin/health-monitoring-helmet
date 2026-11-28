@@ -20,7 +20,7 @@ A checked box means the evidence exists and is traceable to the stated verificat
 
 - [x] Agent contract, status, ownership, engineering contract, ADR inventory, evidence-based decisions, and new-agent onboarding are present and internally consistent.
 - [x] Multi-agent orchestration roles, dependency DAG, non-overlapping path ownership, and execution evidence contract are documented; task graph validator tests passed in PR #15 T1 run #44 on exact head `6cd8714ff8b19c5d124210d13c8694e8b422b4db`.
-- [ ] Specification coverage matrix maps every major system obligation to source, implementation, tests, CI, hardware dependency, and human decision.
+- [ ] Specification coverage matrix maps every major system obligation to source, implementation, tests, CI, hardware dependency, and applicable external prerequisites.
 - [ ] Rust workspace and Python package smoke tests run reproducibly.
 - [x] Python dependency lockfile policy is documented in ADR 0003: no Python dependencies exist yet; any future dependency requires a generated lockfile, pinned uv version, and locked CI validation.
 - [ ] CI runs on Ubuntu 24.04 with least-privilege permissions and pinned third-party actions.
