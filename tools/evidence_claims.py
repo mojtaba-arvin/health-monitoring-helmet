@@ -117,7 +117,7 @@ def validate_claims(root: Path, *, verify_main_history: bool = True) -> tuple[in
         if not isinstance(claim, dict):
             raise ClaimsError(f"{prefix} must be an object")
         required = {"id", "statement", "manifest_sha256", "code_sha", "label", "evidence_level"}
-        optional = {"human_approval_id", "ethics_approval_id", "reference_instrument"}
+        optional = {"decision_adr", "ethics_approval_id", "reference_instrument"}
         if not required.issubset(claim) or set(claim) - required - optional:
             raise ClaimsError(f"{prefix} has an invalid schema")
         claim_id = claim["id"]
@@ -152,7 +152,7 @@ def validate_claims(root: Path, *, verify_main_history: bool = True) -> tuple[in
         if claim["label"] == "physiological-validation" and claim["evidence_level"] != "physiological":
             raise ClaimsError("physiological-validation requires physiological evidence")
         if claim["label"] == "physiological-validation":
-            for field in ("human_approval_id", "ethics_approval_id", "reference_instrument"):
+            for field in ("decision_adr", "ethics_approval_id", "reference_instrument"):
                 if not isinstance(claim.get(field), str) or not claim[field].strip():
                     raise ClaimsError(f"{prefix}.{field} is required for physiological-validation")
                 if claim[field] != experiment[field]:
