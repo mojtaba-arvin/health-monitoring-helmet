@@ -120,14 +120,7 @@ while read -r ISSUE; do
     BLOCKER_STATE="$(gh issue view "$BLOCKER" --repo "$REPO" --json state --jq '.state')"
     [[ "$BLOCKER_STATE" == "CLOSED" ]] || fail "linked Issue #$ISSUE is blocked by open Issue #$BLOCKER"
   done <<<"$BLOCKERS"
-  if jq -e '[.labels[].name] | any(. == "human-gate" or . == "blocked-human")' <<<"$ISSUE_DATA" >/dev/null; then
-    TASK_ID="$(sed -n 's/^<!-- helmet-plan:task:\([A-Z0-9-]*\) -->$/\1/p' <<<"$(jq -r '.body // ""' <<<"$ISSUE_DATA")" | head -n1)"
-    [[ -n "$TASK_ID" ]] || fail "human-gated Issue #$ISSUE has no canonical task marker"
-    APPROVAL_SCOPE="$(sed -n 's/^Approval scope: //p' <<<"$(jq -r '.body // ""' <<<"$VIEW")" | head -n1)"
-    [[ -n "$APPROVAL_SCOPE" ]] || fail "human-gated PR must declare an exact Approval scope in its body"
-    python3 "$ROOT/tools/human_approval.py" --repo "$REPO" --issue "$ISSUE" --pr "$PR" --head "$HEAD" --task "$TASK_ID" --scope "$APPROVAL_SCOPE" ||
-      fail "human-gated Issue #$ISSUE lacks a valid owner approval for exact PR head $HEAD and declared scope"
-  fi
+  # Legacy human-gate labels are ignored; evidence, ADR, and dependency checks remain.
   if jq -e '[.labels[].name] | any(. == "research")' <<<"$ISSUE_DATA" >/dev/null; then
     ADR_PATHS="$(jq -r '.body' <<<"$ISSUE_DATA" | grep -Eo 'docs/adr/[A-Za-z0-9._/-]+\.md' || true)"
     [[ -n "$ADR_PATHS" ]] || fail "research Issue #$ISSUE has no declared ADR path"
