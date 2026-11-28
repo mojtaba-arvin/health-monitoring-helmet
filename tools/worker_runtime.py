@@ -414,7 +414,6 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             reported_files = set(result.get("files_changed", []))
             owned = all(path_is_owned(file, task["paths"]) for file in actual_files)
             preparation_safe = preparation_paths_allowed(task, actual_files)
-                                      or bool(re.search(r"(?m)^Approval scope: .+\S.*$", live_pr.get("body") or "")))
             if (not live_pr.get("isDraft") or live_pr.get("headRefName") != result.get("branch")
                     or live_pr.get("headRefOid") != head_sha or not linked
                     or not actual_files or set(actual_files) != reported_files or not owned or not preparation_safe
@@ -565,7 +564,7 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 continue
             ci = slot_report(repo, prs)
             if ci["ci_mode"] == "unverified" or (ci["free_slots"] == 0 and ci["active_runs"] == 0):
-                raise OrchestratorError("non-human PRs are queued but CI admission is closed; CI_MODE and free T1 slots must be available")
+                raise OrchestratorError("PRs are queued but CI admission is closed; CI_MODE and free T1 slots must be available")
             import time
             time.sleep(30)
             continue
@@ -573,8 +572,8 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             append_sweep_status(repo, 0)
             return history
         blockers = admission_blockers(plan, issues)
-        nonhuman_running = [task for task in running if not task.get("human_gate")]
-        if blockers and not nonhuman_running:
+        active_running = list(running)
+        if blockers and not active_running:
             indexed = marker_index(issues)
             details = []
             for task_id in blockers:
@@ -591,7 +590,7 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 gh(["issue", "comment", str(epic["number"]), "--repo", repo, "--body",
                     state_line + "\nCI-admission tasks: " + ", ".join(details)])
             print(state_line)
-            print("Human-gated tasks: " + ", ".join(details))
+            print("CI-admission tasks: " + ", ".join(details))
             return history
         raise OrchestratorError("no ready task or pending PR; unresolved non-human blockers remain")
 
