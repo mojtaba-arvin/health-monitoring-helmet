@@ -47,7 +47,6 @@ LABELS = (
     Label("ci-slot-2", "0e8a16", "Global T1 CI slot 2 reservation"),
     Label("t0-passed", "0e8a16", "T0 passed in isolated worker sandbox"),
     Label("guard-violation", "b60205", "Repository policy violation detected"),
-    Label("ci-allow", "fbca04", "Explicit owner exception for frozen CI"),
     Label("run-sim", "5319e7", "Request opt-in simulation CI"),
 )
 
