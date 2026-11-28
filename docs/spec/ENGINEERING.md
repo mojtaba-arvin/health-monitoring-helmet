@@ -325,7 +325,7 @@ CI tiers describe intended policy; they are not all implemented merely because t
 | T1 | Ready-for-review PR, Ubuntu 24.04 | fmt, clippy, ruff, mypy strict, tests, traceability, golden vectors, dependency/license policy, secrets scan, size guard | Up to two bounded jobs in normal, one in lean, zero in frozen; success must match exact PR head SHA and a reserved slot |
 | T2 | Automatic when CI_MODE permits | Simulation, short fuzzing, E2E and focused integration | Global slot admission and bounded timeout |
 | T3 | Scheduled when CI_MODE=normal | Full regression, longer fuzz/mutation and dependency audit | Bounded schedule, commands and evidence prerequisites verified |
-| T4 | Dedicated evidence workflow | Reproducible experiment/evidence pipeline, repeated runs and manifest validation | External ethics/data rights and scientific protocol prerequisites; immutable evidence outputs |
+| T4 | Dedicated evidence workflow | Reproducible experiment/evidence pipeline, repeated runs and manifest validation | Confirmatory/physiological work requires applicable external prerequisites; bounded software implementation verification follows the explicit §15 exception |
 
 Rules:
 - Draft PRs do not run T1; a PR may be marked ready only after T0 passes and a global slot is reserved.
@@ -365,6 +365,10 @@ Repository size and data rules:
 
 ## 15. Scientific evidence and publication integrity
 
+### Bounded software implementation-verification exception
+
+M1-EVAL (#64) is not a paper-number, confirmatory, physiological, or human-participant evaluation. It is limited to the exact registered command `just check` over repository-contained synthetic software fixtures. It does not download datasets, collect human data, access physical hardware, or conduct experiments. Its required provenance is the exact source SHA, protocol/configuration/lockfile hashes, toolchain and pinned runner image, run identity, schema-v2 manifest, exact test inventory, and claims-gate validation. A cryptographic protocol signature and external timestamp are not prerequisites for this bounded implementation-verification path. No scientific, physiological, clinical, worker-safety, medical, detector-performance, event-sensitivity, false-alarm-rate, or latency claim may be derived from it. This exception does not relax any confirmatory/physiological requirements below.
+
 Every reported paper number or external quantitative claim must trace to:
 - unique run ID and exact code SHA;
 - clean, versioned configuration and calibration;
@@ -378,7 +382,7 @@ Every reported paper number or external quantitative claim must trace to:
 
 Large outputs and publication bundles require an explicitly approved destination. Git contains only protocols, small sanitized manifests, claims and indexes. Failed runs remain indexed. Claims without valid manifest hashes are rejected. Sanitized derived bundles are retained as GitHub Release assets under ADR 0016; Release assets are not immutable backups.
 
-Before confirmatory evaluation, preregister hypotheses, endpoints, metrics, thresholds, data split, exclusions, statistical plan and sample-size rationale. T4 should repeat each experiment twice and report instability. Randomized components should use at least 30 seeds where applicable; use bootstrap confidence intervals with method specified.
+Before confirmatory evaluation, preregister hypotheses, endpoints, metrics, thresholds, data split, exclusions, statistical plan and sample-size rationale. Confirmatory T4 experiments should repeat each experiment twice and report instability. Randomized components should use at least 30 seeds where applicable; use bootstrap confidence intervals with method specified.
 
 Metric families:
 - HR: MAE, RMSE, correlation, Bland–Altman analysis.
@@ -542,7 +546,7 @@ The original one-job proposal is superseded by ADR 0014: up to two global T1 slo
 - A run manifest must identify run/experiment/protocol IDs; clean code SHA; configuration hash; seeds; Cargo/Python lockfile hashes; tool versions; dataset name/version/hash/licence; runner image and CPU/environment; start/runtime metadata; metric summaries and confidence intervals; success/failure status; and output names, sizes and SHA-256 hashes.
 - Failed runs remain indexed to prevent selective reporting. The index changes only in reviewed result-freeze PRs. Every paper claim/table/figure points to a valid manifest and output hash; an unmanifested claim is excluded.
 - Confirmatory protocols are committed before data collection/evaluation with hypotheses, endpoints, metrics, thresholds, split, exclusions, statistical tests and sample-size rationale. A signed immutable protocol tag and timestamped hash preserve the pre-registration history. Exploratory and confirmatory results remain separately labelled.
-- Repeat T4 runs and report instability rather than selectively rerunning until a preferred result appears. Fixed seeds, deterministic configuration, versioned tools, subject-wise splits and stated confidence-interval methods are mandatory for reproducibility.
+- Repeat confirmatory T4 runs and report instability rather than selectively rerunning until a preferred result appears. Fixed seeds, deterministic configuration, versioned tools, subject-wise splits and stated confidence-interval methods are mandatory for reproducibility.
 - Human-subject raw data MUST remain in an ethics-approved storage location outside Git, Releases and CI. Only permitted hashes, non-identifying metadata and approved derived outputs may enter the evidence process.
 
 ### 21.9 Explicitly excluded private material
