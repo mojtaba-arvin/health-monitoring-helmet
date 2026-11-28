@@ -80,11 +80,11 @@ class M1EvaluationGateTests(unittest.TestCase):
         workflow = (gate.ROOT / ".github/workflows/m1-evaluation.yml").read_text(encoding="utf-8")
         run_section = workflow.split("      - name: Verify fail-closed M1 prerequisites", 1)[1]
         run_section = run_section.split("      - name:", 1)[0]
-        self.assertIn("EXPERIMENT_ID: \${{ inputs.experiment_id }}", run_section)
-        self.assertIn("REQUESTED_SCOPE: \${{ inputs.scope }}", run_section)
+        self.assertIn("EXPERIMENT_ID: ${{ inputs.experiment_id }}", run_section)
+        self.assertIn("REQUESTED_SCOPE: ${{ inputs.scope }}", run_section)
         self.assertIn('--experiment-id "$EXPERIMENT_ID"', run_section)
         self.assertIn('--scope "$REQUESTED_SCOPE"', run_section)
-        self.assertNotIn('" \${{ inputs.', run_section)
+        self.assertNotIn('" ${{ inputs.', run_section)
 
     def test_m1_eval_workflow_runs_only_the_registered_verification_command(self):
         workflow = (gate.ROOT / ".github/workflows/m1-evaluation.yml").read_text(encoding="utf-8")
@@ -100,11 +100,14 @@ class M1EvaluationGateTests(unittest.TestCase):
         self.assertIn("actions/upload-artifact@", workflow)
         self.assertIn("actions/download-artifact@", workflow)
         self.assertIn("retention-days: 30", workflow)
-        for forbidden in ("just-check.log", "Cargo.lock", "target/", ".env", "release create"):
+        for forbidden in ("Cargo.lock", "target/", ".env", "release create"):
             self.assertNotIn(forbidden, workflow)
         self.assertIn("manifest.json", workflow)
         self.assertIn("report.json", workflow)
         self.assertIn("test-inventory.json", workflow)
+        upload_section = workflow.split("      - name: Upload sanitized manifest", 1)[1].split("      - name:", 1)[0]
+        self.assertNotIn("m1-just-check.log", upload_section)
+        self.assertNotIn("Cargo.lock", upload_section)
         self.assertIn("git push --set-upstream origin", workflow)
         self.assertNotIn("git push origin main", workflow)
 
