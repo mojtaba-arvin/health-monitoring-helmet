@@ -19,14 +19,14 @@ The private working brief is intentionally not mirrored verbatim. The repository
 
 ## 2. Current phase boundary and authorized scope
 
-The current phase and next work must be determined from live GitHub state and the task DAG. Mechanical human gates are removed; the owner has authorized evidence-based agent decisions. Verify dependencies, CI admission, and actual external prerequisites before selecting work. Budget enforcement, private backup/restore, pre-product safety review, and acceptance reconciliation are not M0 exit gates. Blind Onboarding is complete and must not be rerun as a self-review. Human gates block merge/operationalization, not agent-owned research or preparation.
+The current phase and next work must be determined from live GitHub state and the task DAG. Mechanical owner-attestation gates are removed; the owner has authorized evidence-based agent decisions. Verify dependencies, CI admission, and actual external prerequisites before selecting work. Budget enforcement, private backup/restore, pre-product safety review, and acceptance reconciliation are not M0 exit gates. Blind Onboarding is complete and must not be rerun as a self-review. Legacy human-gate labels do not block admission or merge; external prerequisites and scientific evidence remain mandatory.
 
 ## 3. First-arrival procedure
 
 Before selecting work, the agent MUST:
 - Confirm repository, default branch, current commit, working branch, open PRs, open Issues, and recent relevant workflow runs from live GitHub state.
 - Read the canonical specification and listed companion documents; inspect actual implementation and tests.
-- Classify work and identify requirements, hazards, ownership, acceptance criteria, dependencies, ADRs, and human gates.
+- Classify work and identify requirements, hazards, ownership, acceptance criteria, dependencies, ADRs, and external prerequisites.
 - Select an existing Issue or create a narrowly scoped Issue before implementation. Never invent an Issue number.
 - Create `agent/<issue>-<slug>` from the latest `main`; never write directly to `main`.
 - Produce a short task plan with files, validation, risks, and stop conditions in the Issue/PR description.
