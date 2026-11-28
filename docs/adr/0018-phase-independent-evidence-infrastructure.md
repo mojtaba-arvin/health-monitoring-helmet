@@ -19,7 +19,7 @@ Introduce an explicit `phase_independent` plan property for narrowly scoped infr
 - Must have `research=false`, `evidence_required=false`, and `human_gate=false`.
 - Must declare `runtime_gate` as the exact entry task for its milestone.
 - May be implemented and CI-verified before that milestone entry is complete.
-- Must not execute or publish the gated activity until the named runtime gate is accepted.
+- Must not execute or publish the gated activity until the named runtime gate is accepted. The runtime gate is evaluated on every manual release dispatch; mergeability of the infrastructure PR is not evidence that the gate is open.
 
 M5-RELEASE-WORKFLOW is phase-independent and names M5-ENTRY as its runtime publication gate. It depends on the completed plan and evidence-manifest foundations plus the plan-policy task in Issue #174.
 
