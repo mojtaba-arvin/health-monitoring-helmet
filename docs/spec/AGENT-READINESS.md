@@ -99,20 +99,28 @@ M0 foundation closeout remains the immediate bootstrap gate. The owner authorize
 
 M1–M5 require their explicit milestone entry dependencies, acceptance evidence, and all applicable human approvals. No sensor, algorithm, alert threshold, protocol, hardware, privacy, ethics, data-rights, or scientific decision is approved merely by appearing in the plan.
 
-## Objective-level execution and typed readiness
+## Objective-level outcomes and readiness
 
-Workers and the controller MUST maintain a criterion/objective ledger for each task. A dependency, permission, human decision, path conflict, or failed check affects only the objective that actually consumes it.
+Workers and the controller MUST maintain a criterion-level ledger. Each independently testable objective has exactly one current execution disposition; evidence and readiness are recorded separately. A dependency, permission, human decision, path conflict, or failed check affects only the objective that consumes it.
 
-- Use `PASS` only with evidence, `FAIL` only after an actual unsuccessful attempt, `WAITING_DEPENDENCY` for a named missing prerequisite/evidence key, `BLOCKED` for a hard human/safety/policy/permission/external gate, and `NOT-RUN` when no attempt occurred.
-- A `WAITING_DEPENDENCY` or `BLOCKED` objective must name its exact plan dependency, evidence key, gate, affected paths, and resumable next action. Do not relabel a missing named prerequisite as a hard blocker.
-- A blocked objective does not make the entire worker/task/session blocked. Continue every other objective whose dependencies, paths, interfaces, and permitted work are independently established. A session with runnable objectives remains in progress.
-- Path ownership, `shared_write: false`, protected paths, and shared-interface changes are boundaries on writes to the conflicting slice, not automatic command-wide stops. Do not edit the shared slice without its assigned owner/coordination. Continue module-private work only when it is independently authorized by the canonical plan and does not depend on an unresolved interface.
-- Do not bypass any canonical dependency, milestone ENTRY/GATE, sequential subtask, or approval. For human-gated work, preparation-only research/design/tests are permitted only within the target contract's explicit scope. Normative decisions, operationalization, procurement, participant activity, signing/timestamping, T4 execution, and publication remain gated.
-- Publish `cmd_<id>_implementation_ready` when the worker's owned implementation is complete or reconciled against current main with criterion-level tests/evidence. Identify any remaining shared-integration slice.
-- Publish `cmd_<id>_integration_ready` only after all required shared migrations/contracts/wiring are merged on current main and compatibility evidence is recorded, or evidence proves no shared integration is required.
-- Legacy `cmd_<id>_acceptance_ready` is an alias for integration readiness only. It is not implementation-only readiness, independent QA, feature acceptance, or milestone completion.
-- Independent QA, when a project explicitly defines it, is a separate downstream verification result. It is not a prerequisite to implementation readiness or integration readiness unless a task-specific authoritative requirement explicitly says otherwise. No peer-review role is introduced by this rule.
-- Keep task Issues open while required objectives remain incomplete. A partial checkpoint is useful progress, not a failed run. Never close an Issue or claim acceptance from a marker alone.
+| Objective disposition | Meaning and required handling |
+|---|---|
+| `PASS` | The objective's stated acceptance criteria were met and supported by inspectable evidence tied to the relevant revision/environment. |
+| `FAIL` | An actual attempt was made and an acceptance criterion failed. Record the command/action, observed result, evidence, and bounded repair or retry. A planned or unattempted check is not FAIL. |
+| `WAITING_DEPENDENCY` | A specifically named prerequisite or evidence item is absent or not yet satisfied. Record its plan/Issue/evidence key, affected objective and paths, and the event that will make it runnable. This is a dependency wait, not a hard policy block. |
+| `BLOCKED` | A hard human, safety, policy, authorization, permission, unavailable-resource, or unresolved-contract gate prohibits the objective. Name the governing gate/authority, affected action and paths, and the permitted preparation or escalation/next action. |
+| `NOT-RUN` | No attempt has occurred. State why it was not run; do not imply success or failure. |
 
-For this project, these semantics do not waive M0–M5 milestone gates, ADR approvals, privacy/retention, data rights, ethics/consent, hardware availability, T4 prerequisites, or scientific-claim controls. Numeric physiological/fall thresholds remain UNSET and disabled.
+Dispositions describe individual objectives, not the aggregate command/session. Re-evaluate them when evidence, dependencies, permissions, ownership, or decisions change. A retry creates a new attempt record; it does not erase the previous failure. `WAITING_DEPENDENCY` and `BLOCKED` are not interchangeable: use the former for a named prerequisite that can become satisfied, and the latter only where a hard gate forbids proceeding. A missing test result is `NOT-RUN` or `WAITING_DEPENDENCY`, never `PASS`.
+
+- A blocked or waiting objective does not make the entire worker/task/session blocked. Continue every other objective whose dependencies, paths, interfaces, and permitted work are independently established. If any objective is runnable, the worker continues that authorized work; report the blocked slice explicitly.
+- Path ownership, `shared_write: false`, protected paths, and shared-interface changes restrict writes to the conflicting slice only. Do not edit that slice without its assigned owner/coordination. Continue module-private work only when the canonical plan independently authorizes it and it does not depend on the unresolved interface. Exclusive ownership is never waived by objective independence.
+- Do not bypass canonical dependencies, milestone ENTRY/GATE, sequential subtasks, or approvals. For human-gated work, preparation-only research/design/tests are permitted only within the target contract's explicit scope. Normative decisions, operationalization, procurement, participant activity, signing/timestamping, T4 execution, and publication remain gated.
+- `cmd_<id>_implementation_ready` means all implementation objectives owned by that command are `PASS` with criterion-level evidence on the proposed head (or are explicitly not applicable with rationale), and the implementation is reconciled with current `main`. Report unresolved shared-integration objectives separately; they do not erase implementation readiness.
+- `cmd_<id>_integration_ready` means every required shared migration, contract, interface, and wiring change is merged on current `main`, and compatibility evidence is recorded against that integrated state; it may be published earlier only when evidence establishes that no shared integration is required.
+- The legacy `cmd_<id>_acceptance_ready` marker aliases `integration_ready` only. It must never be used to mean implementation readiness, independent QA, feature acceptance, or milestone completion.
+- Independent QA, where explicitly defined by the project, is a separate downstream result. It is not an implicit prerequisite to implementation or integration readiness unless an authoritative task-specific requirement says so. This does not create a peer-review role.
+- A task/Issue remains open while required objectives or downstream acceptance gates remain incomplete. A partial checkpoint is progress, not a failed run; markers alone never close an Issue or establish acceptance.
+
+These semantics do not waive any M0–M5 milestone entry/exit gate, ADR approval, safety/human gate, privacy/retention, data-rights, ethics/consent, hardware, T4, or scientific-claim control. Numeric physiological/fall thresholds remain UNSET and disabled.
 
