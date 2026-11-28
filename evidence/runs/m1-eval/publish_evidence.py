@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate and index one sanitized M1 run before its evidence PR is opened."""
+"""Validate and append one sanitized M1 run before its evidence PR is opened."""
 from __future__ import annotations
 
 import argparse
@@ -37,35 +37,26 @@ def main() -> int:
 
     manifest_path = destination / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    source_sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, capture_output=True, check=True
+    ).stdout.strip()
     if manifest["run"]["run_id"] != run_id:
         raise SystemExit("artifact run ID does not match workflow run")
-    if manifest["run"]["commit_sha"] != subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, capture_output=True, check=True
-    ).stdout.strip():
+    if manifest["run"]["commit_sha"] != source_sha:
         raise SystemExit("evidence source SHA does not match the checked-out main revision")
 
-    index_path = ROOT / "evidence/index.jsonl"
-    record = {
-        "manifest_sha256": digest(manifest_path),
-        "manifest_path": manifest_path.relative_to(ROOT).as_posix(),
-        "code_sha": manifest["run"]["commit_sha"],
-        "status": manifest["run"]["conclusion"],
-        "run_id": run_id,
-    }
-    existing = index_path.read_text(encoding="utf-8").splitlines() if index_path.exists() else []
-    if any(json.loads(line).get("run_id") == run_id for line in existing if line.strip()):
-        raise SystemExit(f"run {run_id} is already indexed; refusing duplicate publication")
-    index_path.write_text("\n".join(existing + [json.dumps(record, sort_keys=True)]) + "\n", encoding="utf-8")
-
-    code, output = run(["python3", "tools/evidence", "validate", "--require-manifest"])
     report_path = destination / "report.json"
     report = json.loads(report_path.read_text(encoding="utf-8"))
+    code, output = run(["python3", "tools/evidence", "validate", "--require-manifest"])
     report["claims_gate"] = {
         "status": "passed" if code == 0 else "failed",
         "command": "python3 tools/evidence validate --require-manifest",
         "output": output,
-        "claim_count": 0,
-        "note": "The index/manifest integrity gate passed; no physiological or detector-performance claim is made.",
+        "indexed_claims": 0,
+        "note": (
+            "Manifest/index integrity validation only. No detector-performance, "
+            "physiological, clinical, safety, medical, or scientific claim is made."
+        ),
     }
     report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
@@ -74,38 +65,54 @@ def main() -> int:
         ("report.json", "test-report"),
         ("test-inventory.json", "test-report"),
     ):
-        path = destination / name
+        artifact_path = destination / name
         manifest["artifacts"].append({
-            "path": path.relative_to(ROOT).as_posix(),
+            "path": artifact_path.relative_to(ROOT).as_posix(),
             "classification": classification,
-            "sha256": digest(path),
-            "bytes": path.stat().st_size,
+            "sha256": digest(artifact_path),
+            "bytes": artifact_path.stat().st_size,
         })
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
-    record["manifest_sha256"] = digest(manifest_path)
-    index_path.write_text("\n".join(
-        json.dumps(record, sort_keys=True) if json.loads(line).get("run_id") == run_id else line
-        for line in existing + [json.dumps(record, sort_keys=True)]
-    ) + "\n", encoding="utf-8")
-
+    # Validate the final manifest and report before appending the immutable index record.
     final_code, final_output = run(["python3", "tools/evidence", "validate", "--require-manifest"])
     report["claims_gate"]["status"] = "passed" if final_code == 0 else "failed"
     report["claims_gate"]["output"] = final_output
     report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    # Recompute the report artifact hash after recording the final claims-gate result.
     manifest["artifacts"][0]["sha256"] = digest(report_path)
     manifest["artifacts"][0]["bytes"] = report_path.stat().st_size
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    record["manifest_sha256"] = digest(manifest_path)
-    index_path.write_text("\n".join(
-        json.dumps(record, sort_keys=True) if json.loads(line).get("run_id") == run_id else line
-        for line in existing + [json.dumps(record, sort_keys=True)]
-    ) + "\n", encoding="utf-8")
 
+    # Revalidate once more after the final artifact digest is embedded.
     final_code, final_output = run(["python3", "tools/evidence", "validate", "--require-manifest"])
-    print(final_output)
-    return final_code
+    if final_code != 0:
+        report["claims_gate"]["status"] = "failed"
+        report["claims_gate"]["output"] = final_output
+        report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        manifest["artifacts"][0]["sha256"] = digest(report_path)
+        manifest["artifacts"][0]["bytes"] = report_path.stat().st_size
+        manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        final_code, final_output = run(["python3", "tools/evidence", "validate", "--require-manifest"])
+
+    index_path = ROOT / "evidence/index.jsonl"
+    existing = index_path.read_text(encoding="utf-8").splitlines() if index_path.exists() else []
+    if any(json.loads(line).get("run_id") == run_id for line in existing if line.strip()):
+        raise SystemExit(f"run {run_id} is already indexed; refusing duplicate publication")
+    record = {
+        "manifest_sha256": digest(manifest_path),
+        "manifest_path": manifest_path.relative_to(ROOT).as_posix(),
+        "code_sha": manifest["run"]["commit_sha"],
+        "status": manifest["run"]["conclusion"],
+        "run_id": run_id,
+    }
+    with index_path.open("a", encoding="utf-8") as index_file:
+        index_file.write(json.dumps(record, sort_keys=True) + "\n")
+
+    indexed_code, indexed_output = run(["python3", "tools/evidence", "validate", "--require-manifest"])
+    print(indexed_output)
+    if final_code != 0:
+        print(f"pre-index claims gate failed: {final_output}", file=sys.stderr)
+    return indexed_code if final_code == 0 else final_code
 
 
 if __name__ == "__main__":
