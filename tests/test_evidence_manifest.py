@@ -134,6 +134,25 @@ class EvidenceManifestTests(unittest.TestCase):
         experiment.pop("protocol_timestamp_sha256")
         validate_manifest(data)
 
+    def test_v2_implementation_verification_allows_no_dataset_seeds_metrics_or_signed_runner(self):
+        data = manifest_v2()
+        experiment = data["experiment"]
+        experiment["validation_level"] = "implementation"
+        experiment.pop("protocol_tag")
+        experiment.pop("protocol_timestamp_path")
+        experiment.pop("protocol_timestamp_sha256")
+        experiment.pop("dataset")
+        experiment.pop("seeds")
+        experiment.pop("metrics")
+        experiment["runner"]["image"] = "ubuntu-24.04/GitHub/2026.11"
+        validate_manifest(data)
+
+    def test_v2_simulation_still_requires_dataset_provenance(self):
+        data = manifest_v2()
+        data["experiment"].pop("dataset")
+        with self.assertRaisesRegex(ManifestError, "dataset"):
+            validate_manifest(data)
+
     def test_v2_protocol_timestamp_path_and_digest_must_be_paired(self):
         data = manifest_v2()
         data["experiment"].pop("protocol_timestamp_sha256")
