@@ -96,24 +96,31 @@ def _validate_experiment(experiment: object, root: Path | None = None) -> dict[s
     if not isinstance(experiment, dict):
         raise ManifestError("experiment must be an object")
     required = {
-        "id", "protocol_id", "protocol_tag", "protocol_path", "protocol_sha256", "protocol_timestamp_path", "protocol_timestamp_sha256", "config_path", "config_sha256",
+        "id", "protocol_id", "protocol_path", "protocol_sha256", "config_path", "config_sha256",
         "seeds", "lockfiles", "tools", "dataset", "runner", "duration_seconds", "metrics",
         "validation_level",
     }
-    optional = {"decision_adr", "ethics_approval_id", "reference_instrument"}
+    optional = {"protocol_tag", "protocol_timestamp_path", "protocol_timestamp_sha256", "decision_adr", "ethics_approval_id", "reference_instrument"}
     if not required.issubset(experiment) or set(experiment) - required - optional:
         raise ManifestError("experiment has unknown or missing fields")
     for key in ("id", "protocol_id"):
         value = _nonempty(experiment.get(key), f"experiment.{key}")
         if not EXPERIMENT_ID.fullmatch(value):
             raise ManifestError(f"experiment.{key} is not a valid stable identifier")
-    tag = _nonempty(experiment.get("protocol_tag"), "experiment.protocol_tag")
-    if tag != f"protocol/{experiment['protocol_id']}-v1":
-        raise ManifestError("experiment.protocol_tag does not match protocol_id")
+    tag = experiment.get("protocol_tag")
+    if tag is not None:
+        tag = _nonempty(tag, "experiment.protocol_tag")
+        if tag != f"protocol/{experiment['protocol_id']}-v1":
+            raise ManifestError("experiment.protocol_tag does not match protocol_id")
     _verified_file(root, experiment.get("protocol_path"), experiment.get("protocol_sha256"),
                    "experiment.protocol", prefix="evidence/protocols/")
-    _verified_file(root, experiment.get("protocol_timestamp_path"), experiment.get("protocol_timestamp_sha256"),
-                   "experiment.protocol_timestamp", prefix="evidence/protocols/")
+    timestamp_path = experiment.get("protocol_timestamp_path")
+    timestamp_sha = experiment.get("protocol_timestamp_sha256")
+    if (timestamp_path is None) != (timestamp_sha is None):
+        raise ManifestError("protocol timestamp path and digest must be supplied together")
+    if timestamp_path is not None:
+        _verified_file(root, timestamp_path, timestamp_sha,
+                       "experiment.protocol_timestamp", prefix="evidence/protocols/")
     _verified_file(root, experiment.get("config_path"), experiment.get("config_sha256"),
                    "experiment.config")
 
@@ -192,8 +199,11 @@ def _validate_experiment(experiment: object, root: Path | None = None) -> dict[s
     if not isinstance(level, str) or level not in VALIDATION_LEVELS:
         raise ManifestError("experiment.validation_level is not recognized")
     if level == "physiological":
-        for key in ("decision_adr", "ethics_approval_id", "reference_instrument"):
+        for key in ("protocol_tag", "protocol_timestamp_path", "protocol_timestamp_sha256", "decision_adr", "ethics_approval_id", "reference_instrument"):
             _nonempty(experiment.get(key), f"experiment.{key}")
+        decision_adr = _nonempty(experiment["decision_adr"], "experiment.decision_adr")
+        if not decision_adr.startswith("docs/adr/") or not decision_adr.endswith(".md"):
+            raise ManifestError("experiment.decision_adr must reference a docs/adr Markdown file")
     elif any(key in experiment for key in ("decision_adr", "ethics_approval_id", "reference_instrument")):
         raise ManifestError("decision/ethics provenance metadata is only valid for physiological evidence")
     return experiment
