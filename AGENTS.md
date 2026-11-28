@@ -20,7 +20,7 @@ M0 is complete. Do not reopen M0 or add unrelated M0 exit requirements. Preserve
 M1–M5 require their actual dependency closure, evidence-backed ADRs for material decisions, executable acceptance criteria, exact-head CI, and applicable external prerequisites. No owner-attestation or human-gate label is required.
 
 ## Scope and milestone sequencing
-- M0–M5 planning and implementation are authorized. Preserve milestone dependency closure and acceptance criteria; do not skip entry/exit gates.
+- M0–M5 planning and implementation are authorized by Issue #4 and ADR 0014; ADR 0017 supersedes its mechanical human-gate clauses. Preserve milestone dependency closure and acceptance criteria; do not skip entry/exit gates.
 - Work on any independently safe task whose actual dependencies are satisfied. Do not treat an obsolete human-gate label or status as a reason to stop.
 - Continue independent work when another objective is waiting on hardware, data rights, external ethics approval, unavailable credentials, or evidence.
 - Hardware is unavailable until a specific board, sensor revisions, and interfaces are physically identified. Keep hardware access behind HAL ports.
