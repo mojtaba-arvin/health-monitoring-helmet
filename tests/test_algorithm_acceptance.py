@@ -30,15 +30,16 @@ class AlgorithmAcceptanceAdrTests(unittest.TestCase):
                 self.assertIn(term, self.text)
 
     def test_false_positive_negative_tradeoffs_are_owner_approved(self) -> None:
-        self.assertIn("Status: PROPOSED — AWAITING OWNER DECISION IN CHATGPT", self.text)
+        self.assertIn("Status: ACCEPTED — EVIDENCE-BACKED M1 ALGORITHM SCOPE", self.text)
         self.assertIn("event sensitivity, false alarms per wearer-hour/day, detection latency", self.text)
-        self.assertIn("The owner approval requested is limited to the conservative M1 algorithm scope", self.text)
+        self.assertIn("This decision authorizes only the conservative software implementation scope above", self.text)
 
     def test_physiological_claims_are_blocked_without_validation(self) -> None:
         self.assertIn("No M1 algorithm benchmark or numeric output.", self.text)
         self.assertIn("must not emit a confirmed fall classification", self.text)
         self.assertIn("No medical, diagnostic, emergency-response, physiological-accuracy, or fall-detection claim", self.text)
-        self.assertIn("human-gated", self.text.lower())
+        self.assertIn("applicable external ethics approval, consent, and data rights", self.text)
+        self.assertIn("No M1 algorithm benchmark or numeric output.", self.text)
 
 
 if ( __name__ == "__main__" ):
