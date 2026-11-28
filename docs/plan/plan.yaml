@@ -525,7 +525,8 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "C",
-      "completed_by_pr": 121
+      "completed_by_pr": 121,
+      "description": "T1 deterministic software-contract work. Require exact-head T1 CI, supervisor T0, Rust contract/property tests, and ordinary schema-v1 CI provenance; do not require a schema-v2 T4 experiment manifest."
     },
     {
       "id": "M1-ALERT-THRESHOLDS",
