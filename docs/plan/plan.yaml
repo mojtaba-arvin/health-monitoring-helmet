@@ -817,10 +817,11 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "research": true,
+      "research": false,
       "issue": 64,
       "status": "planned",
-      "parallel_group": "I"
+      "parallel_group": "I",
+      "description": "Run only the registered deterministic software verification command `just check` on the exact main SHA through the dedicated manual workflow. Produce a schema-v2 manifest, exact test inventory and pass/fail totals, toolchain/lockfile provenance, deterministic replay/fault-injection results, evaluation report, and claims-gate validation. No cryptographic signature, external timestamp, owner attestation, datasets, human data, physical hardware, or scientific/physiological/clinical/safety/medical claims are in scope. Failed and incomplete runs remain indexed."
     },
     {
       "id": "M1-GATE",
