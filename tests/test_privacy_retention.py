@@ -36,7 +36,7 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
     def test_unverified_facts_and_external_questions_are_not_asserted(self):
         self.assertIn("UNVERIFIED", self.adr)
         self.assertIn("Applicability and legal interpretation: UNVERIFIED", self.adr)
-        self.assertIn("no retention duration exists", self.adr.lower())
+        self.assertIn("no approved retention duration exists", self.adr.lower())
         self.assertIn("jurisdiction", self.adr.lower())
         self.assertIn("controller", self.adr.lower())
 
