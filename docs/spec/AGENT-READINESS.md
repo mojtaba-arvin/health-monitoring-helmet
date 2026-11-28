@@ -46,7 +46,7 @@ If any prerequisite cannot be inspected, state it as UNVERIFIED or BLOCKED. Do n
 | TESTED | Named test ran and passed; identify command, commit, and result. |
 | CI_VERIFIED | Required workflow completed successfully on the exact PR head SHA. |
 | HARDWARE_VERIFIED | Physical hardware and identified revision were tested; attach safe evidence manifest. |
-| SCIENTIFICALLY_VALIDATED | Approved protocol, ethics/data permission, reference instrument, reproducible analysis, and explicit owner acceptance support the claim; external scientific/ethics approvals remain applicable where required. |
+| SCIENTIFICALLY_VALIDATED | A preregistered protocol, applicable ethics/data permissions, reference instrument, reproducible analysis, uncertainty analysis, and documented ADR support the claim; external ethics/data permissions remain applicable where required. |
 | BLOCKED | Work cannot proceed without a named dependency or decision. |
 | UNVERIFIED | Evidence is absent, inaccessible, stale, or insufficient. |
 
