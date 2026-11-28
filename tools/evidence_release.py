@@ -196,7 +196,7 @@ def validate_release(
     if any(word in manifest_rel.as_posix().lower() for word in FORBIDDEN_PATH_WORDS):
         raise ReleaseError("manifest path appears to contain raw or identifying data")
     manifest_payload = _file_bytes(root, manifest_rel, "manifest")
-    _scan_sanitized_text(manifest_payload, "manifest")
+    _scan_sanitized_text(manifest_payload, manifest_rel.as_posix())
     try:
         manifest = json.loads(manifest_payload.decode("utf-8"))
         validate_manifest(manifest, root=root)
@@ -248,7 +248,7 @@ def validate_release(
         if any(word in lowered_path for word in FORBIDDEN_PATH_WORDS):
             raise ReleaseError(f"artifact path appears to contain raw or identifying data: {relative}")
         payload = _file_bytes(root, relative, f"artifact {relative}")
-        content = _scan_sanitized_text(payload, f"artifact {relative}")
+        content = _scan_sanitized_text(payload, relative.as_posix())
         if relative.suffix.lower() == ".json" and artifact.get("classification") == "test-report":
             _validate_report(payload, f"artifact {relative}")
         if len(payload) != artifact.get("bytes") or hashlib.sha256(payload).hexdigest() != artifact.get("sha256"):
