@@ -49,13 +49,15 @@ def main() -> int:
     report = json.loads(report_path.read_text(encoding="utf-8"))
     code, output = run(["python3", "tools/evidence", "validate", "--require-manifest"])
     report["claims_gate"] = {
-        "status": "passed" if code == 0 else "failed",
+        "status": "pre-index-manifest-validation-passed" if code == 0 else "failed",
         "command": "python3 tools/evidence validate --require-manifest",
         "output": output,
         "indexed_claims": 0,
         "note": (
-            "Manifest/index integrity validation only. No detector-performance, "
-            "physiological, clinical, safety, medical, or scientific claim is made."
+            "This is the pre-index manifest and existing-index check. The publisher then appends "
+            "the immutable record once and runs the final indexed claims gate; the evidence PR "
+            "also receives the evidence-required check when a CI slot is available. No "
+            "detector-performance, physiological, clinical, safety, medical, or scientific claim is made."
         ),
     }
     report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -76,7 +78,7 @@ def main() -> int:
 
     # Validate the final manifest and report before appending the immutable index record.
     final_code, final_output = run(["python3", "tools/evidence", "validate", "--require-manifest"])
-    report["claims_gate"]["status"] = "passed" if final_code == 0 else "failed"
+    report["claims_gate"]["status"] = "pre-index-manifest-validation-passed" if final_code == 0 else "failed"
     report["claims_gate"]["output"] = final_output
     report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     manifest["artifacts"][0]["sha256"] = digest(report_path)
