@@ -4,7 +4,7 @@
 - Date: 2026-11-28
 - Decision authority: repository owner instruction in the 2026-11-28 governance change
 - Scope: engineering decisions, research decisions, task admission, worker execution, PR integration, and evidence provenance
-- Supersedes: the owner-attestation and human-gate clauses of ADR 0004 and ADR 0014, and equivalent clauses in prior operating documents. Historical ADRs remain immutable records of the policy in force when they were written.
+- Supersedes: the owner-attestation and human-gate clauses of ADR 0004 and ADR 0014, the per-task `ci-allow` exception in ADR 0014, and equivalent clauses in prior operating documents. Historical ADRs remain immutable records of the policy in force when they were written.
 
 ## Context
 
@@ -25,6 +25,7 @@ The project still requires scientific discipline, safety boundaries, provenance,
    - exact-head CI and truthful status/coverage updates.
 3. **No simulated review.** Agents may critically review their own reasoning and test evidence. They must not invent an independent reviewer, human reviewer, approval, CI run, or experimental result.
 4. **Preserve milestone DAG.** M0–M5 entry/exit dependencies, native GitHub blockedBy relationships, path ownership, T0/T1/T2/T3/T4 CI admission, required ADRs, exact-head CI, supervisor T0 evidence, mergeability, and merge serialization remain enforced. Only owner-attestation conditions are removed.
+4a. **Automatic CI admission.** T2/T3 tasks are automatically admitted when `CI_MODE` permits and global slots are available (T2: normal/lean; T3: normal). No per-task `ci-allow` label or owner yes/no is required. Frozen/unverified modes admit no new hosted work; global slot limits and concurrency remain.
 5. **T4 separation.** Generic workers do not execute T4. T4 uses the dedicated evidence workflow, registered safe commands, exact source SHA, protocol/config/lockfile provenance, immutable manifests, and evidence-level claim restrictions. Software implementation verification does not require owner attestation, protocol signature, or external timestamp. Confirmatory research may retain preregistration and timestamping as scientific provenance, not as owner approval.
 6. **Evidence levels remain distinct.** DOCUMENTED is not IMPLEMENTED; IMPLEMENTED is not TESTED; TESTED is not CI_VERIFIED; simulation/software verification is not HARDWARE_VERIFIED or SCIENTIFICALLY_VALIDATED. No clinical, diagnostic, physiological-accuracy, confirmed-fall, or safety claim may exceed the evidence.
 7. **External prerequisites remain mandatory.** Applicable ethics-board/IRB approval, participant consent, lawful basis, data-owner permission, privacy/legal requirements, licensing, regulatory/certification obligations, qualified physical operators, safe HIL procedures, and procurement/payment authorization remain prerequisites for the actions they govern. Agents may research and prepare these prerequisites without owner-attestation gating but must not claim they exist without evidence.
@@ -32,7 +33,7 @@ The project still requires scientific discipline, safety boundaries, provenance,
 
 ## Consequences
 
-- Plan tasks set `human_gate: false`; seeders no longer add human-gate labels; orchestrators and workers do not stop for legacy labels; merge no longer validates delegated owner comments.
+- Plan tasks set `human_gate: false`; seeders no longer add human-gate or per-task CI exception labels; orchestrators and workers do not stop for legacy labels; merge no longer validates delegated owner comments.
 - Existing historical approval comments, labels, ADRs, and run records are not rewritten. Active Issues are reconciled to remove obsolete labels and descriptions.
 - Physiological evidence records a decision ADR, external ethics approval identifier, and reference instrument provenance; it does not require an owner approval identifier.
 - Scientific, safety, and external prerequisites remain visible as explicit blockers with evidence and responsible scope.
