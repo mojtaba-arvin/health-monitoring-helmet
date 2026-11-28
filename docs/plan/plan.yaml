@@ -437,9 +437,10 @@
       "human_gate": false,
       "research": false,
       "issue": 155,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "C",
-      "description": "Remove mechanical owner yes/no, delegated-attestation, human-gate-label, and blocked-human blockers from planning, orchestration, worker admission, and merge. Preserve exact-head CI, supervisor T0, dependency closure, ADRs, tests, and all external ethics, consent, data-rights, legal, procurement, physical-safety, and scientific-evidence prerequisites."
+      "description": "Remove mechanical owner yes/no, delegated-attestation, human-gate-label, and blocked-human blockers from planning, orchestration, worker admission, and merge. Preserve exact-head CI, supervisor T0, dependency closure, ADRs, tests, and all external ethics, consent, data-rights, legal, procurement, physical-safety, and scientific-evidence prerequisites.",
+      "completed_by_pr": 154
     },
     {
       "id": "M1-DATASETS",
@@ -775,11 +776,11 @@
       ],
       "acceptance": [
         "test_m1_eval_registry_is_empty_and_schema_valid",
-        "test_m1_eval_preflight_rejects_missing_signed_protocol",
-        "test_m1_eval_preflight_rejects_missing_or_invalid_ots_proof",
-        "test_m1_eval_preflight_requires_exact_owner_attestation",
+        "test_m1_eval_protocol_requires_explicit_software_scope_and_digest",
+        "test_m1_eval_preflight_does_not_consult_owner_attestations",
         "test_m1_eval_preflight_rejects_unregistered_or_unsafe_command",
         "test_m1_eval_workflow_is_manual_and_least_privilege",
+        "test_m1_eval_workflow_passes_dispatch_inputs_without_shell_interpolation",
         "test_m1_eval_workflow_never_uploads_raw_or_sensitive_artifacts",
         "test_m1_eval_report_scope_excludes_unsubstantiated_performance_metrics",
         "test_m1_eval_guard_is_in_plan_and_t4_depends_on_it"
@@ -788,13 +789,14 @@
       "human_gate": false,
       "research": false,
       "issue": 135,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "J",
-      "description": "Prepare a dedicated manual T4 preflight workflow and empty experiment registry. This is T1 preparation only; no experiment is run or evidence created."
+      "description": "Prepare a dedicated manual T4 preflight workflow and empty experiment registry. This is T1 preparation only; no experiment is run or evidence created.",
+      "completed_by_pr": 154
     },
     {
       "id": "M1-EVAL",
-      "title": "Run the gated implementation-verification evaluation",
+      "title": "Run the evidence-governed implementation-verification evaluation",
       "milestone": "M1",
       "area": "eval",
       "tier": "T4",
@@ -817,7 +819,7 @@
       "human_gate": false,
       "research": true,
       "issue": 64,
-      "status": "blocked",
+      "status": "planned",
       "parallel_group": "I"
     },
     {
