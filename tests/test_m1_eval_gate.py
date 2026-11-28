@@ -112,6 +112,7 @@ class M1EvaluationGateTests(unittest.TestCase):
         upload_section = workflow.split("      - name: Upload sanitized manifest", 1)[1].split("      - name:", 1)[0]
         self.assertNotIn("m1-just-check.log", upload_section)
         self.assertNotIn("Cargo.lock", upload_section)
+        self.assertIn("--label evidence-required", workflow)
         self.assertIn("git push --set-upstream origin", workflow)
         self.assertNotIn("git push origin main", workflow)
 
