@@ -161,6 +161,16 @@ class TaskGraphTests(unittest.TestCase):
         with self.assertRaisesRegex(GraphError, "exact milestone entry"):
             validate_plan(plan)
 
+    def test_phase_independent_infrastructure_cannot_depend_on_runtime_gate(self):
+        plan = valid_plan()
+        plan["epics"].append({"id": "M1"})
+        plan["tasks"].append(task("M1-ENTRY", milestone="M1", depends_on=["M0-CLOSEOUT"]))
+        plan["tasks"].append(task(
+            "M1-RELEASE-INFRA", milestone="M1", paths=[".github/workflows/evidence.yml"],
+            depends_on=["M1-ENTRY"], phase_independent=True, runtime_gate="M1-ENTRY",
+        ))
+        with self.assertRaisesRegex(GraphError, "must not depend on its runtime gate"):
+            validate_plan(plan)
     def test_phase_independent_infrastructure_is_limited_to_safe_t1(self):
         for extra in ({"tier": "T2"}, {"research": True}, {"evidence_required": True}, {"human_gate": True}):
             with self.subTest(extra=extra):
