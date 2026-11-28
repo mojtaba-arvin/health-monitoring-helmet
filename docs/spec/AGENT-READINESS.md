@@ -21,6 +21,14 @@ The private working brief is intentionally not mirrored verbatim. The repository
 
 The current phase and next work must be determined from live GitHub state and the task DAG. Mechanical owner-attestation gates are removed; the owner has authorized evidence-based agent decisions. Verify dependencies, CI admission, and actual external prerequisites before selecting work. Budget enforcement, private backup/restore, pre-product safety review, and acceptance reconciliation are not M0 exit gates. Blind Onboarding is complete and must not be rerun as a self-review. Legacy human-gate labels do not block admission or merge; external prerequisites and scientific evidence remain mandatory.
 
+### GitHub Free / private-repository enforcement boundary
+
+The owner has made a standing decision: this repository remains **private**, and no paid GitHub plan will be purchased to obtain branch-protection features. GitHub returned HTTP 403 for the private-repository branch-protection endpoint with the explicit plan message that GitHub Pro or public visibility is required. Treat this as an accepted, non-actionable platform limitation—not an open engineering blocker.
+
+Agents MUST NOT make the repository public, change its visibility, recommend a paid upgrade as routine remediation, repeatedly probe branch-protection or ruleset endpoints, attempt to configure those features, or create follow-up work to obtain them under the current plan and visibility constraints. Do not spend further task time on this topic unless the owner explicitly changes the private/no-paid-plan decision.
+
+Keep the existing compensating controls: short-lived task branches, the authorized exact-head CI/T0/dependency/ADR merge workflow, and the post-push main-guard. Describe these accurately: they are repository workflow controls, **not GitHub-enforced branch protection**. main-guard is detective and runs after a push; it cannot prevent a direct push by an actor with write access. The residual direct-push risk is accepted under the current account constraints. Do not claim that CI or tools/merge.sh makes the GitHub branch-protection limitation disappear.
+
 ## 3. First-arrival procedure
 
 Before selecting work, the agent MUST:
