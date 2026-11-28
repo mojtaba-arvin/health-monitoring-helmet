@@ -79,6 +79,20 @@ def validate_plan(document: object) -> list[str]:
             not isinstance(path, str) or not path for path in task["paths"]
         ):
             raise GraphError(f"{task_id}: paths must be a list of non-empty strings")
+        if task.get("phase_independent", False):
+            if (task["tier"] != "T1" or task["research"] or task["evidence_required"]
+                    or task["human_gate"] or not task["paths"]):
+                raise GraphError(f"{task_id}: phase-independent tasks must be pathful T1 infrastructure without research, evidence, or human gates")
+            if task.get("runtime_gate") != f"{task['milestone']}-ENTRY":
+                raise GraphError(f"{task_id}: phase-independent task must name its exact milestone entry as runtime_gate")
+        elif task.get("runtime_gate") is not None:
+            raise GraphError(f"{task_id}: runtime_gate is only valid for phase-independent infrastructure")
+        if "phase_independent" in task and type(task["phase_independent"]) is not bool:
+            raise GraphError(f"{task_id}: phase_independent must be boolean")
+        if "runtime_gate" in task and (
+            not isinstance(task["runtime_gate"], str) or not task["runtime_gate"].strip()
+        ):
+            raise GraphError(f"{task_id}: runtime_gate must be a non-empty task ID")
         if "status" in task and (not isinstance(task["status"], str) or task["status"] not in STATUSES):
             raise GraphError(f"{task_id}: invalid status")
         if "issue" in task and task["issue"] is not None:
@@ -172,6 +186,10 @@ def validate_plan(document: object) -> list[str]:
             continue
         for task_id, task in by_id.items():
             if task["milestone"] == milestone and task_id != entry_id:
+                if task.get("phase_independent", False):
+                    if task.get("runtime_gate") != entry_id:
+                        raise GraphError(f"{task_id}: runtime_gate must be {entry_id}")
+                    continue
                 if not depends_transitively(task_id, entry_id):
                     raise GraphError(f"{task_id}: must depend transitively on milestone entry gate {entry_id}")
 
