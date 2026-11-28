@@ -42,7 +42,7 @@ REQUIRED = {
     ),
     "docs/spec/ACCEPTANCE.md": ("## Documentation and specification completeness", "## M0", "## M5"),
     "docs/spec/COVERAGE-MATRIX.md": ("## Canonical specification section coverage", "## Coverage rules"),
-    "docs/spec/HUMAN-GATES.md": ("## Approval record format",),
+    "docs/spec/HUMAN-GATES.md": ("## Decision method", "## External prerequisites that remain real"),
     "docs/adr/0003-python-lockfile-policy.md": (
         "# ADR 0003: Python dependency lockfile policy during M0",
         "dependencies = []",
