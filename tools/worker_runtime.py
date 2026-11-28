@@ -19,8 +19,7 @@ from tools.orchestrate import (
 
 def task_pr_labels(issue: dict[str, Any]) -> list[str]:
     labels = label_names(issue)
-    return [name for name in ("evidence-required", "ci-allow")
-            if name in labels]
+    return [name for name in ("evidence-required",) if name in labels]
 
 
 def gate_worker_environment(task: dict[str, Any]) -> dict[str, str]:
@@ -40,22 +39,20 @@ def worker_command() -> list[str]:
     return shlex.split(configured)
 
 
-def tier_admission_allowed(repo: str, tier: str, *, ci_allow: bool = False) -> tuple[bool, str]:
-    """Apply manual CI admission policy without measuring or enforcing billing budgets."""
+def tier_admission_allowed(repo: str, tier: str) -> tuple[bool, str]:
+    """Apply automatic CI_MODE and slot admission without per-task owner labels."""
     if tier in {"T0", "T1"}:
         return True, "local T0/T1 admission is not billing-budget gated"
     if tier == "T4":
         return False, "T4 requires the dedicated evidence workflow, registered command, and external research prerequisites"
     if tier not in {"T2", "T3"}:
         return False, f"unsupported CI tier: {tier}"
-    if not ci_allow:
-        return False, f"{tier} requires an explicit ci-allow label"
     mode = ci_mode(repo)
     if mode not in {"normal", "lean"}:
         return False, f"CI_MODE={mode} does not admit {tier}"
     if tier == "T3" and mode != "normal":
         return False, "T3 requires CI_MODE=normal"
-    return True, f"{tier} manually admitted under CI_MODE={mode}"
+    return True, f"{tier} automatically admitted under CI_MODE={mode}"
 
 
 def path_is_owned(path: str, prefixes: list[str]) -> bool:
@@ -362,7 +359,6 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
     worker_tasks = []
     for task in ready:
         issue = next((item for item in issues if item.get("number") == task["issue"]), {})
-        ci_allow = "ci-allow" in label_names(issue)
         if not task["paths"]:
             # Pathless milestone gates run local acceptance checks; they do not consume hosted CI.
             gate_script = ROOT / "tools" / "gates.py"
@@ -379,23 +375,23 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             continue
         # Higher tiers require explicit owner-controlled admission, not billing usage.
         if task["tier"] in {"T2", "T3"}:
-            allowed, reason = tier_admission_allowed(repo, task["tier"], ci_allow=ci_allow)
+            allowed, reason = tier_admission_allowed(repo, task["tier"])
             if not allowed:
                 results.append({"task": task["id"], "success": False, "blocked": "ci-admission", "reason": reason})
                 continue
-        worker_tasks.append((task, ci_allow))
+        worker_tasks.append(task)
     command_template = worker_command() if worker_tasks else []
     selected = []
     groups = set()
-    for task, ci_allow in worker_tasks:
+    for task in worker_tasks:
         if task["parallel_group"] in groups:
             continue
         if len(selected) >= max_parallel:
             break
-        selected.append((task, ci_allow))
+        selected.append(task)
         groups.add(task["parallel_group"])
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_parallel) as pool:
-        futures = [pool.submit(run_worker, repo, task, command_template) for task, _ in selected]
+        futures = [pool.submit(run_worker, repo, task, command_template) for task in selected]
         for future in concurrent.futures.as_completed(futures):
             result = future.result()
             results.append(result)
@@ -407,9 +403,8 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                                "--json", "isDraft,headRefName,headRefOid,closingIssuesReferences,labels,body"])
             linked = any(ref.get("number") == int(result["issue"])
                          for ref in live_pr.get("closingIssuesReferences", []))
-            task = next(item for item, _ in selected if item["id"] == result["task"])
+            task = next(item for item in selected if item["id"] == result["task"])
             issue_item = next((item for item in issues if item.get("number") == int(result["issue"])), {})
-            ci_allow = "ci-allow" in label_names(issue_item)
             actual_files = gh(["pr", "diff", str(pr_number), "--repo", repo, "--name-only"]).splitlines()
             reported_files = set(result.get("files_changed", []))
             owned = all(path_is_owned(file, task["paths"]) for file in actual_files)
@@ -466,7 +461,7 @@ def all_tasks_closed(plan: dict[str, Any], issues: list[dict[str, Any]]) -> bool
     )
 
 
-def admission_blockers(plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[str]:
+def admission_blockers(repo: str, plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[str]:
     indexed = marker_index(issues)
     by_number = {issue["number"]: issue for issue in issues}
     blockers = []
@@ -475,8 +470,10 @@ def admission_blockers(plan: dict[str, Any], issues: list[dict[str, Any]]) -> li
         if not issue or issue.get("state", "").lower() != "open":
             continue
         labels = label_names(issue)
-        manual_tier_gate = task["tier"] in {"T2", "T3"} and task["paths"] and "ci-allow" not in labels
-        if not manual_tier_gate:
+        mode = ci_mode(repo)
+        mode_blocks = task["tier"] == "T2" and mode not in {"normal", "lean"}
+        mode_blocks = mode_blocks or (task["tier"] == "T3" and mode != "normal")
+        if not mode_blocks:
             continue
         if any(indexed.get(dep, {}).get("state", "").lower() != "closed" for dep in task["depends_on"]):
             continue
@@ -513,7 +510,6 @@ def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
         if not linked_numbers:
             continue
         task = tasks_by_issue[linked_numbers[0]]
-        ci_allow = "ci-allow" in label_names(pr)
         actual_files = gh(["pr", "diff", str(pr["number"]), "--repo", repo, "--name-only"]).splitlines()
         if not requires_t1(actual_files):
             # Documentation-only changes rely on T0 and never consume hosted T1 slots.
@@ -571,7 +567,7 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
         if all_tasks_closed(plan, issues):
             append_sweep_status(repo, 0)
             return history
-        blockers = admission_blockers(plan, issues)
+        blockers = admission_blockers(repo, plan, issues)
         active_running = list(running)
         if blockers and not active_running:
             indexed = marker_index(issues)
