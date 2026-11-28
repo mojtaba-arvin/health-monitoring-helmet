@@ -7,8 +7,11 @@ class CiPathClassificationTests(unittest.TestCase):
     def test_docs_tree_is_documentation_only(self):
         self.assertTrue(is_documentation_only(["docs/STATUS.md", "docs/spec/guide.md"]))
 
-    def test_markdown_anywhere_is_documentation_only(self):
-        self.assertTrue(is_documentation_only(["README.md", "crates/helmet-core/README.md"]))
+    def test_root_markdown_is_documentation_only(self):
+        self.assertTrue(is_documentation_only(["README.md"]))
+
+    def test_markdown_in_implementation_tree_requires_full_ci(self):
+        self.assertFalse(is_documentation_only(["crates/helmet-core/README.md"]))
 
     def test_protocol_evidence_is_documentation_only(self):
         self.assertTrue(is_documentation_only(["evidence/protocols/m1-baseline.md"]))
