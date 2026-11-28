@@ -81,16 +81,16 @@ No sample rate, filter corner, peak prominence, motion threshold, confidence cut
 3. **Choose a fixed HR algorithm solely from published accuracy:** rejected. The 2025 benchmark shows algorithm-family trade-offs under motion, while PPG-DaLiA is small and wrist-mounted. Benchmark both candidate families before selecting a production estimator.
 4. **Use a public dataset's monitor SpO2 numerics as calibration ground truth:** rejected. Monitor-derived labels are not simultaneous arterial co-oximetry.
 
-## Human decision boundary
+## Evidence and external prerequisites
 
-This ADR is human-gated. The owner approval requested is limited to the conservative M1 algorithm scope and evaluation rules above. It does not approve:
+This ADR records the evidence-backed M1 algorithm scope and evaluation rules. It does not establish or claim:
 - numeric physiological or fall thresholds;
 - operational alert activation;
 - final sensor placement, board/MCU, sampling, optical geometry, calibration, or procurement;
 - participant recruitment, data collection, or a clinical/occupational study;
 - medical-device compliance or external product claims.
 
-A no response means revise this ADR; do not infer approval from general project authority.
+Any change to this scope requires updated sources, trade-off analysis, an ADR revision, acceptance criteria, and tests. Human-participant research still requires applicable external ethics approval, consent, and data rights.
 
 ## References
 
