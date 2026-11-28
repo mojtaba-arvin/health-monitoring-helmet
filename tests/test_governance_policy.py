@@ -69,7 +69,7 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
                 self.assertIn(prerequisite, policy)
         self.assertIn("ethics-board", agents)
         self.assertIn("privacy/legal", agents)
-        self.assertIn("must not collect human data", agents)
+        self.assertIn("do not collect human data", agents)
 
     def test_merge_remains_evidence_and_dependency_gated_not_owner_gated(self):
         readiness = self.docs["docs/spec/AGENT-READINESS.md"]
