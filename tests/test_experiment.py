@@ -41,7 +41,7 @@ class ExperimentGateTests(unittest.TestCase):
         root = Path("/tmp/helmet-protocol-test")
         successful = SimpleNamespace(returncode=0, stdout="", stderr="")
         with patch("tools.experiment.ROOT", root):
-            with patch.object(Path, "is_file", side_effect=lambda path: path.name in {"m1-baseline.md", "m1-baseline.ots"}):
+            with patch.object(Path, "is_file", new=lambda path: path.name in {"m1-baseline.md", "m1-baseline.ots"}):
                 with patch("tools.experiment.run", side_effect=[successful, successful, successful]) as run:
                     self.assertEqual(verify_protocol("m1-baseline"), "protocol/m1-baseline-v1")
                     self.assertEqual(
