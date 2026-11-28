@@ -1,9 +1,11 @@
 # Orchestration contract
 
-- The orchestrator reads docs/plan/plan.yaml, reconciles native GitHub Issues and dependencies, and admits only tasks whose dependencies are closed.
-- The agent owns research, implementation, tests, documentation, CI observation, and merge preparation.
-- No independent peer-review or second-reviewer process is used.
-- Human gates are reserved for sensitive decisions. Approval is requested in ChatGPT and recorded as a delegated exact-task/exact-PR/exact-SHA attestation.
-- The canonical merge path is tools/merge.sh. It enforces exact-head CI, supervisor T0, dependency closure, and the owner attestation only for explicitly human-gated tasks.
-- The peer-review runner and its configuration have been removed; do not recreate them.
+- Read `docs/plan/plan.yaml`, reconcile native GitHub Issues and dependencies, and admit tasks whose actual dependencies are closed.
+- The agent owns research, decisions, implementation, tests, documentation, CI observation, and merge preparation.
+- Mechanical human-gate / blocked-human labels and owner attestations are not admission or merge requirements.
+- For material decisions, require primary-source research, alternatives, documented rationale/ADR, explicit uncertainty, acceptance criteria, tests, and exact-head CI.
+- External ethics, consent, data rights, privacy/legal, procurement/payment, and physical-safety prerequisites remain in force where applicable. These are not replaced by owner-attestation comments.
+- Continue independent safe work while unrelated external prerequisites remain outstanding.
+- The canonical merge path is `tools/merge.sh`; it enforces exact-head CI, supervisor T0, dependency closure, required ADRs, and mergeability.
+- No independent peer-review runner is used; do not recreate one or simulate human review.
 - Local commands are NOT RUN unless an available local runner actually executes them. Hosted CI is the verification authority in this connector workflow.
