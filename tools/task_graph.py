@@ -189,6 +189,8 @@ def validate_plan(document: object) -> list[str]:
                 if task.get("phase_independent", False):
                     if task.get("runtime_gate") != entry_id:
                         raise GraphError(f"{task_id}: runtime_gate must be {entry_id}")
+                    if depends_transitively(task_id, entry_id):
+                        raise GraphError(f"{task_id}: phase-independent infrastructure must not depend on its runtime gate")
                     continue
                 if not depends_transitively(task_id, entry_id):
                     raise GraphError(f"{task_id}: must depend transitively on milestone entry gate {entry_id}")
