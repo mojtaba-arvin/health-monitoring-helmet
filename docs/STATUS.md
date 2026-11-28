@@ -19,7 +19,7 @@ Canonical source: docs/spec/ENGINEERING.md
 - Mechanical human gates are removed effective 2026-11-28. No owner yes/no, delegated attestation, `human-gate` label, or `blocked-human` label is required for engineering, research, design, simulation, documentation, or software integration decisions.
 - Decisions require primary-source research, alternatives and trade-offs, ADRs where material, explicit assumptions/uncertainty, executable acceptance criteria, tests, substantive review, exact-head CI, and truthful status.
 - External ethics-board review, participant consent, data-owner permission, lawful basis, privacy/legal obligations, procurement/payment authorization, and physical safety controls remain independent prerequisites where applicable. This policy does not grant those approvals.
-- No independent peer-review role is used. Do not invent reviewer identities or claim reviews that did not occur.
+- Review policy: no independent-review role or peer-review runner is required. Substantive consistency/safety review, tests, and exact-head CI remain mandatory; do not invent reviewer identities or claim reviews that did not occur.
 - `tools/merge.sh` remains the canonical merge path. Exact-head CI, supervisor T0 evidence, native dependency closure, required ADRs, and mergeability remain mandatory.
 - Simulation is implementation verification only. It is not hardware, physiological, clinical, or scientific validation.
 - Raw human data and restricted datasets must never enter Git, CI artifacts, or Releases.
