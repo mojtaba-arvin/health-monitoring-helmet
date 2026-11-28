@@ -370,7 +370,7 @@
     },
     {
       "id": "M1-APPROVAL",
-      "title": "Implement agent-owned preparation and exact-head delegated approval",
+      "title": "Remove mechanical owner-attestation gates and preserve evidence-based governance",
       "milestone": "M1",
       "area": "tools",
       "tier": "T1",
@@ -384,26 +384,24 @@
         "tests/test_worker_runtime.py",
         "docs/plan/ORCHESTRATION.md",
         "AGENTS.md",
-        "tools/human_approval.py",
-        "tests/test_human_approval.py",
         "docs/spec/HUMAN-GATES.md",
         "docs/spec/AGENT-ORCHESTRATION.md",
         "docs/STATUS.md",
         "docs/plan/plan.yaml",
         "tests/test_gates.py",
-        "tests/test_orchestrate.py"
+        "tests/test_orchestrate.py",
+        "docs/spec/ENGINEERING.md",
+        "docs/spec/AGENT-READINESS.md",
+        "tests/test_m1_eval_gate.py"
       ],
       "depends_on": [
         "M1-ENTRY"
       ],
       "acceptance": [
-        "test_human_approval_requires_owner_and_exact_head",
-        "test_human_approval_rejects_wrong_task_issue_pr_scope_and_sha",
-        "test_human_approval_rejects_missing_or_malformed_attestation",
-        "test_seed_plan_preserves_human_gate_and_audit_comments",
-        "test_merge_requires_exact_head_owner_approval_for_human_gated_issue",
-        "test_worker_prepares_all_human_gated_tasks_without_operationalizing_them",
-        "test_worker_sweep_does_not_skip_approved_human_gated_prs"
+        "test_mechanical_human_gates_are_not_required",
+        "test_gate_allows_pathless_task_without_owner_gate",
+        "test_research_requires_sources_and_uncertainty_not_owner_approval",
+        "test_m1_eval_preflight_does_not_consult_owner_attestations"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -411,7 +409,7 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "C",
-      "description": "Implement a fail-closed approval protocol: agents perform research, evidence gathering, option analysis, decision-packet preparation, implementation preparation, and verification. Human gates require only an explicit owner yes/no after the complete packet is presented in ChatGPT. An affirmative response is recorded as an auditable delegated attestation bound to task ID, Issue, exact PR head SHA, decision scope, source channel, recording agent, and timestamp. Never claim the GitHub comment was typed by the owner or infer approval from silence. Reseeding preserves comments; changed heads invalidate approval."
+      "description": "Remove mechanical owner yes/no, delegated-attestation, human-gate-label, and blocked-human blockers from planning, orchestration, worker admission, and merge. Preserve exact-head CI, supervisor T0, dependency closure, ADRs, tests, and all external ethics, consent, data-rights, legal, procurement, physical-safety, and scientific-evidence prerequisites."
     },
     {
       "id": "M1-DATASETS",
