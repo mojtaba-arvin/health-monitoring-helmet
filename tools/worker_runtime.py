@@ -151,7 +151,7 @@ def validate_worker_report(report: dict[str, Any], branch: str, expected_impleme
     if not isinstance(checkpoint, dict):
         return "worker report progress_checkpoint must be an object"
     checkpoint_fields = {"summary", "completed", "in_progress", "remaining",
-                         "blockers", "stop_reason", "next_action"}
+                         "blockers", "checkpoints", "stop_reason", "next_action"}
     missing_checkpoint = sorted(checkpoint_fields - set(checkpoint))
     if missing_checkpoint:
         return "progress checkpoint missing fields: " + ", ".join(missing_checkpoint)
@@ -169,6 +169,16 @@ def validate_worker_report(report: dict[str, Any], branch: str, expected_impleme
             for key in ("gate", "evidence", "acceptance_item", "next_action")
         ):
             return "each progress blocker must name gate, evidence, acceptance_item, and next_action"
+    if not isinstance(checkpoint["checkpoints"], list) or not checkpoint["checkpoints"]:
+        return "progress checkpoint must include at least one meaningful checkpoint"
+    for item in checkpoint["checkpoints"]:
+        if not isinstance(item, dict) or not isinstance(item.get("summary"), str) or not item["summary"].strip():
+            return "each work checkpoint must include a non-empty summary"
+        for field in ("completed", "in_progress", "remaining"):
+            if not isinstance(item.get(field), list) or any(
+                not isinstance(entry, str) or not entry.strip() for entry in item[field]
+            ):
+                return f"each work checkpoint {field} must be a list of non-empty strings"
     if checkpoint["stop_reason"] not in {"acceptance_exhausted", "blocked", "host_checkpoint"}:
         return "progress checkpoint has an unsupported stop_reason"
     if checkpoint["stop_reason"] == "blocked":
