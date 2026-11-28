@@ -229,7 +229,7 @@ def validate_release(
     if dataset is not None:
         if dataset.get("redistribution_allowed") is not True:
             raise ReleaseError("dataset redistribution permission is not explicitly true")
-        restricted_terms = ("restricted", "proprietary", "non-redistributable", "confidential", "private-data")
+        restricted_terms = ("restricted", "proprietary", "non-redistributable", "confidential", "private-data", "human", "patient", "participant", "subject", "employee", "worker")
         descriptor = " ".join(str(dataset.get(key, "")) for key in ("name", "version", "license")).lower()
         if any(term in descriptor for term in restricted_terms):
             raise ReleaseError("restricted or non-redistributable dataset cannot be released")
