@@ -130,7 +130,7 @@ def build(args: argparse.Namespace) -> None:
     started = datetime.fromisoformat(args.started_at.replace("Z", "+00:00"))
     completed = datetime.fromisoformat(args.completed_at.replace("Z", "+00:00"))
     duration = max(0.0, (completed - started).total_seconds())
-    outcome = "success" if args.exit_code == 0 else "failure"
+    outcome = "failure" if args.exit_code != 0 else "success" if inventory_complete else "incomplete"
     run_id = int(args.run_id)
     relative_dir = f"evidence/runs/m1-eval/{run_id}"
     out = args.output_dir
@@ -264,6 +264,15 @@ def build(args: argparse.Namespace) -> None:
     }
     manifest_path = out / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    output_values = {
+        "evidence_ready": "true",
+        "inventory_complete": "true" if inventory_complete else "false",
+    }
+    output_path = os.environ.get("GITHUB_OUTPUT")
+    if output_path:
+        with open(output_path, "a", encoding="utf-8") as output_file:
+            for key, value in output_values.items():
+                output_file.write(f"{key}={value}\\n")
     print(json.dumps({
         "evidence_ready": True,
         "run_id": run_id,
