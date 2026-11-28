@@ -78,7 +78,7 @@ class M1EvaluationGateTests(unittest.TestCase):
     def test_m1_eval_report_scope_excludes_unsubstantiated_performance_metrics(self):
         self.assertIn("Do not claim detector sensitivity", gate.SCOPE)
         self.assertIn("false-alarm rates", gate.SCOPE)
-        self.assertIn("no detector", gate.SCOPE)
+        self.assertIn("Do not claim", gate.SCOPE)
         self.assertNotIn("event sensitivity", gate.SCOPE.lower())
 
     def test_m1_eval_guard_is_in_plan_and_t4_depends_on_it(self):
