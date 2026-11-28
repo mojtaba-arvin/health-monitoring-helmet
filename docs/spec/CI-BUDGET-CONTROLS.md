@@ -22,8 +22,8 @@ The owner previously verified `CI_MODE=lean`. Re-check live value before schedul
 - Draft PRs do not run T1.
 - Normal admits `ci-slot-1` and `ci-slot-2`; lean admits `ci-slot-1` only; frozen admits no new hosted work.
 - `.orchestrator/ci_slots.json` declares the two persistent slot labels. The orchestrator reserves labels before marking a PR ready and reconciles stale reservations if CI_MODE tightens.
-- Job concurrency groups serialize each slot globally. Branch concurrency is keyed by `github.ref` and cancels stale revisions on the same PR branch.
-- Docs-only PRs use `ci-docs`, do not consume a T1 slot, and still respect CI_MODE.
+- Job concurrency groups serialize each T1 slot globally. `ci-pr` serializes events by PR number, lets active exact-head checks finish, and replaces only stale pending work; it does not cancel active checks.
+- Docs-only PRs receive a lightweight exact-head `ci-pr / t1` result without reserving a T1 slot. The separate `ci-docs` workflow runs documentation integrity and requirements/hazard traceability; both paths respect CI_MODE.
 - T1 runs format, clippy, Rust tests, Python tests, evidence/claims checks, traceability, docs integrity, and size guard as applicable.
 
 ## Higher tiers and evidence
