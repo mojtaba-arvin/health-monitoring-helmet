@@ -475,8 +475,8 @@
     },
     {
       "id": "M1-ALGORITHM-DECISIONS",
-      "title": "Research and approve physiological algorithm acceptance",
-      "description": "Dedicated research and evidence-governed decision task for HR, SpO2, and motion/fall algorithm choices, reference methods, units, signal-quality handling, and false-positive/false-negative trade-offs. Produce ADR 0015 with official sources and explicit UNVERIFIED items; do not implement physiological claims or algorithms until evidence-backed decision and substantive technical review.",
+      "title": "Research and document physiological algorithm acceptance boundaries",
+      "description": "Use authoritative sources and comparative evidence to document the conservative M1 HR/SpO2/motion scope, participant-wise evaluation, uncertainty, and explicit limits. No owner yes/no is required; numeric thresholds, physiological claims, and participant research remain gated by validation evidence and external prerequisites.",
       "milestone": "M1",
       "area": "core",
       "tier": "T0",
@@ -489,7 +489,7 @@
       "acceptance": [
         "algorithm_sources_and_reference_methods_are_cited",
         "units_and_signal_quality_contracts_are_explicit",
-        "false_positive_negative_tradeoffs_are_owner_approved",
+        "test_false_positive_negative_tradeoffs_are_evidence_governed",
         "physiological_claims_are_blocked_without_validation"
       ],
       "evidence_required": false,
