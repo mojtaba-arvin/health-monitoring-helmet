@@ -38,8 +38,7 @@ M1–M5 require their actual dependency closure, evidence-backed ADRs for materi
 
 ## Git and integration
 
-
-## GitHub Free / private-repository enforcement boundary
+### GitHub Free / private-repository enforcement boundary
 
 The owner has made a standing decision: this repository remains **private**, and no paid GitHub plan will be purchased to obtain branch-protection features. GitHub returned HTTP 403 for the private-repository branch-protection endpoint with the explicit plan message that GitHub Pro or public visibility is required. Treat this as an accepted, non-actionable platform limitation—not an open engineering blocker.
 
