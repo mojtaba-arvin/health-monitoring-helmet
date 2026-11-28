@@ -28,16 +28,16 @@ FORBIDDEN_PATH_WORDS = (
 )
 SECRET_PATTERNS = (
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),
-    re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\\b"),
-    re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\\b"),
-    re.compile(r"\bAKIA[0-9A-Z]{16}\\b"),
-    re.compile(r"(?i)\\b(?:authorization\s*:\s*bearer|api[_-]?key|access[_-]?token|client[_-]?secret|password)\\b\s*[:=]\s*['\"]?[A-Za-z0-9/+=._-]{12,}"),
-    re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\\b"),
+    re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"(?i)\b(?:authorization\s*:\s*bearer|api[_-]?key|access[_-]?token|client[_-]?secret|password)\b\s*[:=]\s*['\"]?[A-Za-z0-9/+=._-]{12,}"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"),
 )
 IDENTIFIER_PATTERNS = (
     re.compile(r"(?i)[\"']?(?:participant|subject|patient|worker|employee|user|device)[_-](?:id|identifier|serial|name|email|phone|address)[\"']?\s*[:=]"),
     re.compile(r"(?i)[\"']?(?:national_id|passport_number|date_of_birth|dob|email|phone_number|home_address|gps_coordinates|latitude|longitude)[\"']?\s*[:=]"),
-    re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\\b", re.IGNORECASE),
+    re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE),
 )
 
 
