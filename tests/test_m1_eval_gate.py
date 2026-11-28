@@ -75,6 +75,7 @@ class M1EvaluationGateTests(unittest.TestCase):
         self.assertNotIn("upload-artifact", workflow)
         self.assertNotIn("download-artifact", workflow)
         self.assertIn("github.ref == 'refs/heads/main'", workflow)
+        self.assertIn("timeout-minutes: 5", workflow)
 
     def test_m1_eval_workflow_passes_dispatch_inputs_without_shell_interpolation(self):
         workflow = (gate.ROOT / ".github/workflows/m1-evaluation.yml").read_text(encoding="utf-8")
