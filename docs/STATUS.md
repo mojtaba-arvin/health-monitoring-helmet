@@ -8,11 +8,11 @@ Canonical source: docs/spec/ENGINEERING.md
 - Repository is private; default branch is `main`.
 - M0 is complete. Owner live readback confirmed. M1 dataset registry implementation merged in PR #105; its decision/provenance reconciliation merged in PR #106 (M1-DATASETS-APPROVED-AND-MERGED). M1 software foundations are merged: core contracts, typed HAL/simulator, alert FSM, protocol baseline, Python bridge, simulator, and synthetic implementation metrics.
 - The M1 protocol baseline is a draft and unsigned. It is not a scientific preregistration and does not authorize physiological or hardware claims.
-- The M1-EVAL-GUARD (#135) prepares a dedicated, least-privilege, fail-closed software implementation-verification workflow. The registry starts empty; no T4 run or evidence publication is claimed.
+- M1-EVAL-GUARD (#135) and the governance-policy task (#155) were completed in PR #154. The dedicated, least-privilege, fail-closed software implementation-verification workflow is ready; the registry remains empty and no T4 run or evidence publication is claimed.
 - Physiological and fall thresholds remain disabled and UNSET. Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET.
 - Sensor candidates MAX86141 and ICM-42686-P remain design-stage candidates; no physical board, placement, sampling, calibration, procurement, or hardware verification is claimed.
 - M1 algorithm scope is limited to quality-gated non-diagnostic HR trends, raw SpO2 acquisition/quality only, and generic motion/impact candidates. No confirmed-fall classification or medical claims.
-- PRs #138 and #154 are open (non-draft); PR #153 is superseded and closed; PRs #141, #146, #149–#152 are open drafts at the last inspected repository snapshot. Re-check live GitHub before relying on this list.
+- PR #154 merged successfully; PR #153 was superseded and closed; PRs #141, #146, #149–#152 are open drafts at the last inspected repository snapshot. Re-check live GitHub before relying on this list.
 
 ## Operating policy
 
@@ -29,7 +29,7 @@ Canonical source: docs/spec/ENGINEERING.md
 | Milestone | State | Remaining boundary |
 |---|---|---|
 | M0 | COMPLETE | Foundation and onboarding closed |
-| M1 | SOFTWARE BASELINE COMPLETE; EXIT GATE NOT YET EVIDENCED | M1 evaluation workflow/preflight, reproducible software-only evidence, and M1-GATE acceptance remain |
+| M1 | SOFTWARE BASELINE COMPLETE; EXIT GATE NOT YET EVIDENCED | M1 deterministic software-only evaluation (#64), reproducible evidence, and M1-GATE acceptance remain |
 | M2 | NOT STARTED | Sequentially depends on M1 exit; MCU and protocol decisions can be researched and recorded without owner attestation |
 | M3 | NOT STARTED | Sequentially depends on M2 exit; privacy engineering may proceed from authoritative requirements, while legal/data processing obligations remain |
 | M4 | NOT STARTED | Sequentially depends on M3 exit; physical board/sensor identification and HIL evidence remain unavailable |
@@ -44,11 +44,11 @@ Canonical source: docs/spec/ENGINEERING.md
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-SOFTWARE-BASELINE-MERGED; M1-EVALUATION-GUARD-PREPARATION-ONLY; M1-EVAL-NOT-RUN; M1-GATE-NOT-ACCEPTED; MECHANICAL-HUMAN-GATES-REMOVED; EXTERNAL-ETHICS-AND-DATA-PREREQUISITES-PRESERVED; NUMERIC-THRESHOLDS-UNSET; PHYSICAL-AND-SCIENTIFIC-VALIDATION-UNVERIFIED
+STATE: M0-COMPLETE; M1-SOFTWARE-BASELINE-MERGED; M1-EVALUATION-GUARD-VERIFIED; M1-EVAL-READY-NOT-RUN; M1-GATE-NOT-ACCEPTED; MECHANICAL-HUMAN-GATES-REMOVED; EXTERNAL-ETHICS-AND-DATA-PREREQUISITES-PRESERVED; NUMERIC-THRESHOLDS-UNSET; PHYSICAL-AND-SCIENTIFIC-VALIDATION-UNVERIFIED
 
 ## Unverified / blocked
 
-- M1 software-only evaluation has not been run or accepted; its dedicated workflow and registry preparation must be verified on an exact commit before use.
+- M1 software-only evaluation (#64) has not been run or accepted. Its dedicated workflow/preflight and registry guard are verified; the deterministic evaluation itself remains to be executed on an exact source SHA.
 - M1 exit acceptance and all downstream milestone entry dependencies remain to be reconciled from live Issues and evidence.
 - Physiological accuracy, real sensor performance, hardware/HIL, participant experiments, medical-device compliance, and scientific claims remain unverified.
 - Numeric HR, SpO2, fall, and sensor-fault thresholds remain unset. The approved algorithm scope must not be expanded without documented evidence and a reviewed ADR.
