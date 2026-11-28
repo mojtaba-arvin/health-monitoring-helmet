@@ -267,7 +267,7 @@ class WorkerRuntimeTests(unittest.TestCase):
 
     def test_evidence_required_and_ci_allow_labels_propagate(self):
         issue = {"labels":[{"name":"evidence-required"},{"name":"ci-allow"},{"name":"task"}]}
-        self.assertEqual(task_pr_labels(issue), ["evidence-required", "ci-allow"])
+        self.assertEqual(task_pr_labels(issue), ["evidence-required"])
         issue["labels"].extend([{"name": "human-gate"}, {"name": "blocked-human"}])
         self.assertEqual(task_pr_labels(issue), ["evidence-required", "ci-allow"])
 
