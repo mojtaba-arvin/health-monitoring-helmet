@@ -17,5 +17,5 @@ This file defines the execution protocol. Canonical requirements remain in ENGIN
 - Preserve task DAG ordering, exclusive path ownership, bounded concurrency, and exact task scope.
 - Run the relevant tests before requesting hosted CI. Record NOT RUN / UNVERIFIED honestly when execution is unavailable.
 - The canonical merge path is `tools/merge.sh`; require exact-head CI, supervisor T0 evidence, dependency closure, ADRs, and mergeability.
-- No delegated owner attestation, approval scope, or peer-review action is required.
+- No peer-review runner is used. No delegated owner attestation or approval scope is required.
 - Report objective status separately from shared integration readiness; continue safe independent objectives.
