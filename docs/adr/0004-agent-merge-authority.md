@@ -1,3 +1,5 @@
+> **Historical decision:** This ADR records the original merge-authority policy. Its conditional owner-attestation and human-gate merge clauses are superseded by [ADR 0017](0017-evidence-based-agent-decisions.md); current merge admission is based on exact-head CI, T0, dependency closure, ADRs, and mergeability.
+
 # ADR 0004: Owner-authorized agent merge authority
 
 - Status: Accepted by explicit owner instruction
