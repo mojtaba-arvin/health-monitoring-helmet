@@ -235,13 +235,6 @@ def build(args: argparse.Namespace) -> None:
                 {"name": name, "version": version}
                 for name, version in report["toolchain"].items()
             ],
-            "dataset": {
-                "name": "none; repository-contained deterministic synthetic fixtures only",
-                "version": "source-bound",
-                "sha256": hashlib.sha256(b"").hexdigest(),
-                "license": "not-applicable; no external dataset used",
-                "redistribution_allowed": None,
-            },
             "runner": {
                 "image": IMAGE,
                 "os": platform.platform(),
