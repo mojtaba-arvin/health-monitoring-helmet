@@ -52,6 +52,60 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M1-ALGORITHM-DECISIONS", tasks["M1-GATE"]["depends_on"])
 
 
+    def test_m1_core_does_not_require_experiment_manifest(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        plan = json.loads((repo_root / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        core = tasks["M1-CORE"]
+
+        self.assertEqual(plan["schema_version"], 1)
+        self.assertEqual(core["tier"], "T1")
+        self.assertFalse(core["evidence_required"])
+        self.assertFalse(core["human_gate"])
+        self.assertEqual(core["depends_on"], ["M1-ENTRY", "M1-SENSOR"])
+        self.assertIn("schema-v2 T4 experiment manifest", core["description"])
+
+        # Keep the existing ordinary CI provenance; it is not a T4 experiment manifest.
+        manifest = json.loads(
+            (repo_root / "evidence" / "runs" / "m1-core-contracts" / "manifest.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertEqual(manifest["schema_version"], 1)
+        self.assertEqual(manifest["run"]["workflow"], "ci-pr")
+        self.assertEqual(manifest["run"]["conclusion"], "success")
+
+        # M1-SIM keeps its existing T1 acceptance contract; M1-EVAL and all T4 work
+        # retain their evidence-manifest requirements.
+        self.assertEqual(tasks["M1-SIM"]["tier"], "T1")
+        self.assertEqual(
+            tasks["M1-SIM"]["acceptance"],
+            ["test_seeded_simulation_replay", "test_sensor_fault_injection"],
+        )
+        self.assertEqual(tasks["M1-EVAL"]["tier"], "T4")
+        self.assertTrue(tasks["M1-EVAL"]["evidence_required"])
+        self.assertTrue(tasks["M5-EXPERIMENT"]["evidence_required"])
+        for task in plan["tasks"]:
+            if task["tier"] == "T4":
+                self.assertTrue(task["evidence_required"], task["id"])
+
+        self.assertIn("M1-CORE", tasks["M1-GATE"]["depends_on"])
+        self.assertIn("M1-GATE", tasks["M2-ENTRY"]["depends_on"])
+        validate_plan(plan)
+
+    def test_t4_experiment_cannot_disable_manifest_requirement(self):
+        plan = valid_plan()
+        plan["epics"].append({"id": "M1"})
+        plan["tasks"].extend([
+            task("M1-ENTRY", milestone="M1", depends_on=["M0-CLOSEOUT"]),
+            task("M1-PROTOCOL", milestone="M1", paths=["evidence/protocols/test.md"],
+                 depends_on=["M1-ENTRY"]),
+            task("M1-EXPERIMENT", milestone="M1", paths=["eval/experiment.py"],
+                 depends_on=["M1-PROTOCOL"], tier="T4", evidence_required=False),
+        ])
+        with self.assertRaisesRegex(GraphError, "experiment tasks must require an evidence manifest"):
+            validate_plan(plan)
+
     def test_m1_eval_guard_is_in_plan_and_t4_depends_on_it(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
