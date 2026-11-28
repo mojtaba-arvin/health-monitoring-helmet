@@ -1,4 +1,4 @@
-# Evaluation package — software implementation metrics only
+# Scientific evaluation package — software implementation metrics only
 
 This package currently contains a synthetic-only implementation-verification metrics module under `eval/baseline/`.
 
@@ -16,5 +16,6 @@ This package currently contains a synthetic-only implementation-verification met
 ## Current evidence
 
 - Synthetic metric calculations and confidence-interval tests are implemented in M1-METRICS.
-- Dataset adapters, raw-data loaders, confirmatory analysis, and scientific paper claims are outside this task.
+- Dataset adapters, raw-data loaders, detector event pipeline, confirmatory analysis, and scientific paper claims are not implemented.
+- No preregistered protocol is required for this bounded software-only implementation verification. Any future human-participant or confirmatory study remains separately gated and requires its own applicable approvals and protocol.
 - Physiological/clinical claims, worker-safety claims, hardware validation, and confirmatory human-participant research remain separately gated and require their own evidence and applicable external prerequisites.
