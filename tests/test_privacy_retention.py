@@ -25,10 +25,12 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
             with self.subTest(heading=heading):
                 self.assertIn(heading, self.adr)
 
-    def test_decision_is_explicitly_proposed_not_approved(self):
-        self.assertIn("- Status: PROPOSED — NOT APPROVED", self.adr)
-        self.assertIn("Approval field:** NOT RECORDED", self.adr)
-        self.assertIn("Owner decision:** PENDING", self.adr)
+    def test_decision_is_accepted_without_mechanical_owner_gate(self):
+        self.assertIn("- Status: Accepted (engineering policy; external legal/privacy/ethics authorizations are separate prerequisites)", self.adr)
+        self.assertIn("under ADR 0017", self.adr)
+        self.assertIn("no separate owner yes/no", self.adr.lower())
+        self.assertNotIn("HUMAN DECISION REQUIRED", self.adr)
+        self.assertNotIn("Owner decision:** PENDING", self.adr)
         self.assertIn("consent record", self.adr.lower())
         self.assertIn("lawful basis", self.adr.lower())
         self.assertIn("ethics", self.adr.lower())
@@ -36,7 +38,7 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
     def test_unverified_facts_and_external_questions_are_not_asserted(self):
         self.assertIn("UNVERIFIED", self.adr)
         self.assertIn("applicability and legal interpretation: unverified", self.adr.lower())
-        self.assertIn("no approved retention duration exists", self.adr.lower())
+        self.assertIn("no numeric retention duration is set", self.adr.lower())
         self.assertIn("jurisdiction", self.adr.lower())
         self.assertIn("controller", self.adr.lower())
 
@@ -73,7 +75,7 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
                 self.assertIn(marker, self.adr)
 
     def test_downstream_gateway_and_dashboard_are_not_authorized(self):
-        self.assertIn("Do not admit Issues #74/#75 implementation", self.adr)
+        self.assertIn("Issues #74/#75 remain subject to their actual milestone/protocol dependencies", self.adr)
         self.assertIn("NOT_IMPLEMENTED / UNVERIFIED", self.adr)
         self.assertIn("M3-ENTRY", self.adr)
 
