@@ -67,7 +67,7 @@ class MergeScriptTests(unittest.TestCase):
 
     def test_base_update_invalidates_t0_evidence(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn("rerun local T0",text)
+        self.assertIn("rerun exact-head CI after base update",text)
 
     def test_native_blockers_must_be_closed_before_merge(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
