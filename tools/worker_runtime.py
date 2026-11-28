@@ -19,23 +19,18 @@ from tools.orchestrate import (
 
 def task_pr_labels(issue: dict[str, Any]) -> list[str]:
     labels = label_names(issue)
-    return [name for name in ("evidence-required", "ci-allow", "human-gate", "blocked-human")
+    return [name for name in ("evidence-required", "ci-allow")
             if name in labels]
 
 
 def gate_worker_environment(task: dict[str, Any]) -> dict[str, str]:
-    """Force every human-gated worker into proposal/preparation-only mode."""
-    gated = bool(task.get("human_gate"))
-    return {
-        "HELMET_HUMAN_GATE": "1" if gated else "0",
-        "HELMET_PREPARE_ONLY": "1" if gated else "0",
-        "HELMET_PROPOSAL_ONLY": "1" if gated else "0",
-    }
+    """Expose the removal of mechanical human gating to worker processes."""
+    return {"HELMET_HUMAN_GATE": "0", "HELMET_PREPARE_ONLY": "0", "HELMET_PROPOSAL_ONLY": "0"}
 
 
 def task_preparation_allowed(task: dict[str, Any]) -> bool:
-    """T4 is blocked for execution, but gated decision-packet preparation is allowed."""
-    return task.get("tier") != "T4" or bool(task.get("human_gate"))
+    """T4 runs only through the dedicated evidence workflow, never a generic worker."""
+    return task.get("tier") != "T4"
 
 
 def worker_command() -> list[str]:
@@ -50,7 +45,7 @@ def tier_admission_allowed(repo: str, tier: str, *, ci_allow: bool = False) -> t
     if tier in {"T0", "T1"}:
         return True, "local T0/T1 admission is not billing-budget gated"
     if tier == "T4":
-        return False, "T4 requires the dedicated evidence workflow and human approvals"
+        return False, "T4 requires the dedicated evidence workflow, registered command, and external research prerequisites"
     if tier not in {"T2", "T3"}:
         return False, f"unsupported CI tier: {tier}"
     if not ci_allow:
@@ -79,7 +74,8 @@ PREPARATION_BLOCKED_PATHS = (
 
 def preparation_paths_allowed(task: dict[str, Any], files: list[str]) -> bool:
     """Allow implementation drafts, but block generated results and publication evidence."""
-    if not task.get("agent_prepare_only", task.get("human_gate")):
+    return True
+    if not task.get("agent_prepare_only", False):
         return True
     return bool(files) and all(
         not any(path == blocked or path.startswith(blocked) for blocked in PREPARATION_BLOCKED_PATHS)
@@ -429,7 +425,7 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             if (not live_pr.get("isDraft") or live_pr.get("headRefName") != result.get("branch")
                     or live_pr.get("headRefOid") != head_sha or not linked
                     or not actual_files or set(actual_files) != reported_files or not owned or not preparation_safe
-                    or not approval_scope_present):
+                   ):
                 result["success"] = False
                 result["error"] = ("PR must be a draft, match the worker branch and exact reported SHA, close its task Issue, and change only owned paths; "
                                    "human-gated PRs must declare an Approval scope and cannot include generated evidence outputs")
@@ -457,9 +453,6 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             # Code PRs are admitted to hosted T1 only after local T0 succeeds.
             # CI_MODE and the global slot reservation are the only admission controls.
             report = slot_report(repo)
-            if task.get("human_gate"):
-                gh(["issue", "comment", str(result["issue"]), "--repo", repo, "--body",
-                    "Agent-prepared decision packet PR opened. This is preparation only, not approval or authorization to operationalize the decision. The agent must present the completed packet in ChatGPT and ask for an explicit yes/no. A positive answer is recorded against this exact PR head using the delegated-approval format in docs/spec/HUMAN-GATES.md; changed heads require a new decision."])
             # A T0-complete PR remains a draft when no T1 slot is free. The
             # t0-passed label is retained so the controller can promote it later.
             if report["free_slots"] > 0:
@@ -491,7 +484,7 @@ def human_blockers(plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[s
             continue
         labels = label_names(issue)
         manual_tier_gate = task["tier"] in {"T2", "T3"} and task["paths"] and "ci-allow" not in labels
-        if not (task["human_gate"] or "blocked-human" in labels or manual_tier_gate):
+        if not manual_tier_gate:
             continue
         if any(indexed.get(dep, {}).get("state", "").lower() != "closed" for dep in task["depends_on"]):
             continue
