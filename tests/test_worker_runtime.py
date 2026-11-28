@@ -222,6 +222,10 @@ class WorkerRuntimeTests(unittest.TestCase):
         self.assertIn("gate, evidence", validate_worker_report(report, "agent/10-m0-core"))
         report["progress_checkpoint"]["blockers"] = []
         report["progress_checkpoint"]["stop_reason"] = "blocked"
+        report["progress_checkpoint"]["in_progress"] = ["unfinished item"]
+        self.assertIn("cannot leave authorized work in progress",
+                      validate_worker_report(report, "agent/10-m0-core"))
+        report["progress_checkpoint"]["in_progress"] = []
         self.assertIn("at least one evidence-backed blocker", validate_worker_report(report, "agent/10-m0-core"))
         report["progress_checkpoint"]["blockers"] = [{"gate": "human decision", "evidence": "HG-02",
                                                        "acceptance_item": "other item", "next_action": "ask owner"}]
@@ -229,7 +233,12 @@ class WorkerRuntimeTests(unittest.TestCase):
                       validate_worker_report(report, "agent/10-m0-core"))
         report["progress_checkpoint"]["stop_reason"] = "acceptance_exhausted"
         report["progress_checkpoint"]["remaining"] = ["approval"]
-        self.assertIn("cannot leave acceptance items remaining", validate_worker_report(report, "agent/10-m0-core"))
+        self.assertIn("cannot leave acceptance items remaining or in progress",
+                      validate_worker_report(report, "agent/10-m0-core"))
+        report["progress_checkpoint"]["remaining"] = []
+        report["progress_checkpoint"]["in_progress"] = ["unfinished item"]
+        self.assertIn("cannot leave acceptance items remaining or in progress",
+                      validate_worker_report(report, "agent/10-m0-core"))
 
     def test_worker_report_requires_positive_pr_number(self):
         report = {
