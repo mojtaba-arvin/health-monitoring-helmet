@@ -129,6 +129,12 @@ class WorkerRuntimeTests(unittest.TestCase):
         report = {
             "branch": "agent/10-m0-core", "head_sha": "a" * 40, "pr_number": 123,
             "t0_passed": True, "t0_command": "just check", "t0_exit_code": 0,
+            "progress_checkpoint": {
+                "summary": "Acceptance checks completed; no authorized items remain.",
+                "completed": ["acceptance checks"], "in_progress": [], "remaining": [],
+                "blockers": [], "stop_reason": "acceptance_exhausted",
+                "next_action": "Supervisor verifies the exact PR head and T0 evidence."
+            },
             "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
             "deviation": None, "implementer_id": "worker-1",
         }
@@ -140,10 +146,44 @@ class WorkerRuntimeTests(unittest.TestCase):
         del report["t0_exit_code"]
         self.assertIsNone(validate_worker_report(report, "agent/10-m0-core"))
 
+    def test_worker_report_requires_evidence_backed_progress_checkpoint(self):
+        report = {
+            "branch": "agent/10-m0-core", "head_sha": "a" * 40, "pr_number": 123,
+            "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
+            "deviation": None, "implementer_id": "worker-1",
+            "progress_checkpoint": {
+                "summary": "One acceptance item remains blocked by an owner decision.",
+                "completed": ["source review"], "in_progress": [], "remaining": ["approve sensor selection"],
+                "blockers": [{"gate": "human decision", "evidence": "HG-02 remains pending",
+                              "acceptance_item": "approve sensor selection",
+                              "next_action": "request owner yes/no"}],
+                "stop_reason": "blocked", "next_action": "continue after owner decision"
+            }
+        }
+        self.assertIsNone(validate_worker_report(report, "agent/10-m0-core"))
+        report["progress_checkpoint"]["blockers"][0]["evidence"] = ""
+        self.assertIn("gate, evidence", validate_worker_report(report, "agent/10-m0-core"))
+        report["progress_checkpoint"]["blockers"] = []
+        report["progress_checkpoint"]["stop_reason"] = "blocked"
+        self.assertIn("at least one evidence-backed blocker", validate_worker_report(report, "agent/10-m0-core"))
+        report["progress_checkpoint"]["blockers"] = [{"gate": "human decision", "evidence": "HG-02",
+                                                       "acceptance_item": "other item", "next_action": "ask owner"}]
+        self.assertIn("account for every remaining acceptance item",
+                      validate_worker_report(report, "agent/10-m0-core"))
+        report["progress_checkpoint"]["stop_reason"] = "acceptance_exhausted"
+        report["progress_checkpoint"]["remaining"] = ["approval"]
+        self.assertIn("cannot leave acceptance items remaining", validate_worker_report(report, "agent/10-m0-core"))
+
     def test_worker_report_requires_positive_pr_number(self):
         report = {
             "branch": "agent/10-m0-core", "head_sha": "a" * 40, "pr_number": 123,
             "t0_passed": True, "t0_command": "just check", "t0_exit_code": 0,
+            "progress_checkpoint": {
+                "summary": "Acceptance checks completed; no authorized items remain.",
+                "completed": ["acceptance checks"], "in_progress": [], "remaining": [],
+                "blockers": [], "stop_reason": "acceptance_exhausted",
+                "next_action": "Supervisor verifies the exact PR head and T0 evidence."
+            },
             "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
             "deviation": None, "implementer_id": "worker-1",
         }
@@ -157,6 +197,12 @@ class WorkerRuntimeTests(unittest.TestCase):
         report = {
             "branch": "agent/10-m0-core", "head_sha": "a" * 40, "pr_number": 123,
             "t0_passed": True, "t0_command": "just check", "t0_exit_code": 0,
+            "progress_checkpoint": {
+                "summary": "Acceptance checks completed; no authorized items remain.",
+                "completed": ["acceptance checks"], "in_progress": [], "remaining": [],
+                "blockers": [], "stop_reason": "acceptance_exhausted",
+                "next_action": "Supervisor verifies the exact PR head and T0 evidence."
+            },
             "acceptance_tests_written_first": True, "files_changed": ["src/lib.rs"],
             "deviation": None, "implementer_id": "worker-1",
         }
@@ -183,7 +229,13 @@ class WorkerRuntimeTests(unittest.TestCase):
         report = {"task": "M0-PLAN", "issue": 10, "success": True, "pr_number": 11,
                   "branch": "agent/10-m0-plan", "t0_passed": False,
                   "t0_command": "forged success", "t0_exit_code": 91,
-                  "acceptance_tests_written_first": True, "deviation": None,
+                  "progress_checkpoint": {
+                "summary": "Acceptance checks completed; no authorized items remain.",
+                "completed": ["acceptance checks"], "in_progress": [], "remaining": [],
+                "blockers": [], "stop_reason": "acceptance_exhausted",
+                "next_action": "Supervisor verifies the exact PR head and T0 evidence."
+            },
+            "acceptance_tests_written_first": True, "deviation": None,
                   "implementer_id": "worker-1", "head_sha": sha, "files_changed": ["tools/orchestrate.py"]}
         live_pr = {"isDraft": True, "headRefName": "agent/10-m0-plan", "headRefOid": sha,
                    "closingIssuesReferences": [{"number": 10}], "labels": []}
@@ -213,7 +265,13 @@ class WorkerRuntimeTests(unittest.TestCase):
         report = {"task": "M0-PLAN", "issue": 10, "success": True, "pr_number": 11,
                   "branch": "agent/10-m0-plan", "t0_passed": True,
                   "t0_command": "just check", "t0_exit_code": 0,
-                  "acceptance_tests_written_first": True, "deviation": None,
+                  "progress_checkpoint": {
+                "summary": "Acceptance checks completed; no authorized items remain.",
+                "completed": ["acceptance checks"], "in_progress": [], "remaining": [],
+                "blockers": [], "stop_reason": "acceptance_exhausted",
+                "next_action": "Supervisor verifies the exact PR head and T0 evidence."
+            },
+            "acceptance_tests_written_first": True, "deviation": None,
                   "implementer_id": "worker-1", "head_sha": sha, "files_changed": ["docs/spec/ENGINEERING.md"]}
         live_pr = {"isDraft": True, "headRefName": "agent/10-m0-plan", "headRefOid": sha,
                    "closingIssuesReferences": [{"number": 10}], "labels": []}
@@ -241,7 +299,13 @@ class WorkerRuntimeTests(unittest.TestCase):
     def test_t0_comment_uses_supervisor_evidence_not_worker_claims(self):
         report = {
             "head_sha": "b" * 40, "t0_passed": False, "t0_command": "forged",
-            "t0_exit_code": 77, "acceptance_tests_written_first": True,
+            "t0_exit_code": 77, "progress_checkpoint": {
+                "summary": "Acceptance checks completed; no authorized items remain.",
+                "completed": ["acceptance checks"], "in_progress": [], "remaining": [],
+                "blockers": [], "stop_reason": "acceptance_exhausted",
+                "next_action": "Supervisor verifies the exact PR head and T0 evidence."
+            },
+            "acceptance_tests_written_first": True,
             "files_changed": ["src/lib.rs"], "deviation": None, "implementer_id": "worker-1",
         }
         evidence = {
@@ -312,10 +376,17 @@ class WorkerRuntimeTests(unittest.TestCase):
         self.assertTrue(worker_runtime.preparation_paths_allowed({"human_gate": False}, ["evidence/runs/manifest.json"]))
 
     def test_human_gated_worker_environment_is_preparation_only(self):
-        self.assertEqual(worker_runtime.gate_worker_environment({"human_gate": True}), {
-            "HELMET_HUMAN_GATE": "1", "HELMET_PREPARE_ONLY": "1", "HELMET_PROPOSAL_ONLY": "1"})
-        self.assertEqual(worker_runtime.gate_worker_environment({"human_gate": False}), {
-            "HELMET_HUMAN_GATE": "0", "HELMET_PREPARE_ONLY": "0", "HELMET_PROPOSAL_ONLY": "0"})
+        gated = worker_runtime.gate_worker_environment({"human_gate": True})
+        self.assertEqual(gated["HELMET_HUMAN_GATE"], "1")
+        self.assertEqual(gated["HELMET_PREPARE_ONLY"], "1")
+        self.assertEqual(gated["HELMET_PROPOSAL_ONLY"], "1")
+        self.assertEqual(gated["HELMET_WORK_PACKAGE_CHECKPOINT_POLICY"],
+                         "after-meaningful-item;before-blocked-stop;before-host-checkpoint")
+        self.assertIn("all-remaining-items-blocked-with-evidence", gated["HELMET_WORK_PACKAGE_STOP_CONDITIONS"])
+        normal = worker_runtime.gate_worker_environment({"human_gate": False})
+        self.assertEqual(normal["HELMET_HUMAN_GATE"], "0")
+        self.assertEqual(normal["HELMET_PREPARE_ONLY"], "0")
+        self.assertEqual(normal["HELMET_PROPOSAL_ONLY"], "0")
 
     def test_worker_command_requires_configured_runtime(self):
         with patch.dict(os.environ, {"HELMET_AGENT_COMMAND": ""}):
