@@ -40,7 +40,7 @@ The following is the project's adopted engineering classification; it is not a l
 ### Selected minimization policy
 
 1. Keep physiological signal processing and local alerting on the device where feasible. Local alerting MUST remain independent of gateway/network availability.
-2. Transmit only fields needed for the explicitly approved operational purpose. Prefer event/quality/fault summaries over continuous raw waveform transfer; no raw PPG/IMU export is justified by the current implementation record.
+2. Transmit only fields needed for a documented operational purpose whose applicable legal basis and authority are established by the responsible data controller. Prefer event/quality/fault summaries over continuous raw waveform transfer; no raw PPG/IMU export is justified by the current implementation record.
 3. Do not collect names, employee numbers, contact details, GPS/location, audio, video, or identity mapping unless a separately documented necessity and authorization exists. These fields are not specified as current telemetry fields.
 4. Use per-device/per-session pseudonyms with rotation/derivation policy to be specified; keep any re-identification mapping separately controlled. A stable pseudonym can still enable tracking.
 5. Keep device monotonic time and gateway receive time distinct as the specification requires. Evaluate whether exact timestamps are needed; coarsen or omit from exported evidence when precise timing is not necessary.
@@ -171,10 +171,10 @@ GDPR is cited below as an official primary legal text because the project may in
 This ADR is an accepted engineering decision record, but is not by itself evidence that gateway/dashboard implementation is ready. Issues #74/#75 remain subject to their actual milestone/protocol dependencies and the executable controls below. No separate owner yes/no is required. Before data-bearing gateway/dashboard behavior is admitted, all of the following must be true:
 
 1. This ADR remains the accepted engineering baseline; any material change is recorded as a versioned, evidence-backed amendment.
-2. M3 entry and protocol dependencies are satisfied; the protocol's identity, integrity/confidentiality, replay and version semantics are approved and tested.
+2. M3 entry and protocol dependencies are satisfied; the protocol's identity, integrity/confidentiality, replay and version semantics are selected in the protocol ADR and tested.
 3. Data inventory and flow diagram identify every field, purpose, source, destination, recipient, copy and classification.
 4. Data controller/processor roles, jurisdiction, lawful basis/conditions, worker transparency, ethics/consent and data-owner rights are resolved by the appropriate authorities where applicable.
-5. A per-class/per-copy retention schedule, deletion workflow, backup expiry and recovery/tombstone behavior are approved and testable.
+5. A per-class/per-copy retention schedule, deletion workflow, backup expiry and recovery/tombstone behavior are documented and testable; applicable legal/contractual requirements are validated by the responsible authority.
 6. Access roles, device identity, credential/key lifecycle, remote TLS, encryption-at-rest and audit policy are specified and tested.
 7. Redaction tests cover application logs, exceptions, traces, CI output, telemetry diagnostics and exports.
 8. Synthetic-data tests prove minimization, authorization boundaries, retention expiry, deletion cascade, WAL/snapshot handling, restore-without-resurrection, and evidence provenance.
