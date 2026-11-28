@@ -156,6 +156,11 @@ class EvidenceReleaseTests(unittest.TestCase):
                     release_tag="evidence-42", repository=self.repository, m5_entry_state="closed",
                 )
 
+    def test_release_rejects_invalid_release_tags_and_manifest_paths(self):
+        with self.assertRaisesRegex(release.ReleaseError, "release tag must match"):
+            self._validate(release_tag="evidence-bad;tag")
+        with self.assertRaisesRegex(release.ReleaseError, "canonical and repository-relative"):
+            self._validate(manifest_path="../evidence/runs/run-1/manifest.json")
     def test_release_manifest_is_indexed_and_all_checksums_match(self):
         validated = self._validate()
         self.assertEqual(validated["manifest_sha256"], hashlib.sha256((self.root / self.manifest_path).read_bytes()).hexdigest())
