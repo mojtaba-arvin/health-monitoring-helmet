@@ -1,14 +1,13 @@
 # ADR 0015: M1 physiological algorithm acceptance boundaries
 
-- Status: PROPOSED — AWAITING OWNER DECISION IN CHATGPT
+- Status: ACCEPTED — EVIDENCE-BACKED M1 ALGORITHM SCOPE
 - Date: 2026-11-25
-- Decision owner: repository owner
-- Prepared by: delegated engineering agent
+- Decision method: evidence-backed research and documented trade-offs under ADR 0017
 - Depends on: ADR 0005 (dataset rights), ADR 0006 (raw sensor candidates/contract), ADR 0012 (non-numeric alert semantics)
 
-## Decision requested
+## Decision
 
-Approve the conservative M1 algorithm scope and evaluation boundary below:
+Adopt the conservative M1 algorithm scope and evaluation boundary below:
 
 1. **Heart rate:** implement a non-diagnostic HR trend estimator only when the PPG signal-quality gate is satisfied. Benchmark a deterministic adaptive beat/periodicity baseline against a compact learned PPG+IMU alternative using participant-wise splits. Do not assume the simpler model is accurate enough under motion; the 2025 comparative benchmark favours deep-learning methods in dynamic conditions, but it does not validate this helmet placement.
 2. **SpO2:** defer numeric SpO2 calculation, display, and alerts. M1 may acquire raw optical channels and report sensor/data quality only. No ratio-of-ratios calibration, numeric output, threshold, or accuracy claim until final optical geometry and a suitable reference validation protocol are approved and executed.
@@ -16,7 +15,7 @@ Approve the conservative M1 algorithm scope and evaluation boundary below:
 4. **Evaluation:** use participant-wise (not overlapping-window random) splits; report per-subject error and coverage for HR, event sensitivity/false alarms/latency for motion events, and no SpO2 performance metric until arterial co-oximetry reference data exist.
 5. **Claims and alerts:** No medical, diagnostic, emergency-response, physiological-accuracy, or fall-detection claim; numeric HR/SpO2/fall/sensor-fault thresholds remain UNSET and disabled.
 
-The owner should answer **yes** to approve this exact conservative M1 scope, or **no** to request a revised scope. No implementation of physiological or fall classification may be admitted before this decision is recorded.
+This decision authorizes only the conservative software implementation scope above. It does not validate physiological accuracy, authorize numeric thresholds, or authorize participant studies. Any scope expansion requires updated sources, an ADR revision, acceptance criteria, tests, and exact-head CI. Human-participant research remains subject to applicable external ethics approval, consent, and data rights.
 
 ## Context and evidence boundaries
 
