@@ -108,6 +108,17 @@ class SeedPlanTests(unittest.TestCase):
         self.assertIn("M1-ENTRY", body)
 
 
+    def test_phase_independent_task_body_discloses_runtime_gate(self):
+        task = {"id":"M5-RELEASE-WORKFLOW","title":"Release workflow","description":"Safe infrastructure",
+                "acceptance":["release_tests"],"paths":[".github/workflows/evidence.yml"],
+                "milestone":"M5","area":"evidence","tier":"T1","parallel_group":"C",
+                "evidence_required":False,"human_gate":False,"research":False,
+                "depends_on":["M1-PHASE-INDEPENDENT-INFRA"],
+                "phase_independent":True,"runtime_gate":"M5-ENTRY"}
+        body = body_for(task, "task")
+        self.assertIn("Phase-independent infrastructure", body)
+        self.assertIn("runtime gate for publication is M5-ENTRY", body)
+        self.assertIn("M1-PHASE-INDEPENDENT-INFRA", body)
     def test_evidence_required_tasks_receive_manifest_gate_label(self):
         task = {"id":"M5-EXPERIMENT","title":"Experiment","area":"eval","tier":"T4",
                 "parallel_group":"C","research":False,"human_gate":False,
