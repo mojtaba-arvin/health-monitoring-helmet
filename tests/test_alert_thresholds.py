@@ -28,13 +28,13 @@ class AlertThresholdProposalTests(unittest.TestCase):
     def test_numeric_thresholds_remain_disabled_until_validation_evidence_exists(self):
         text = ADR.read_text(encoding="utf-8")
         self.assertIn("PROPOSED — EVIDENCE-GOVERNED NON-NUMERIC SEMANTICS", text)
-        self.assertIn("numeric thresholds remain UNSET until validated evidence exists", text.lower())
+        self.assertIn("numeric thresholds remain unset until validated evidence exists", text.lower())
         self.assertNotIn("AWAITING HUMAN APPROVAL", text)
         self.assertNotIn("owner approval", text.lower())
 
     def test_proposal_marks_numeric_thresholds_unset_and_disabled(self):
         text = ADR.read_text(encoding="utf-8")
-        self.assertIn("Status: PROPOSED — AGENT-OWNED NON-NUMERIC SEMANTICS", text)
+        self.assertIn("Status: PROPOSED — EVIDENCE-GOVERNED NON-NUMERIC SEMANTICS", text)
         self.assertIn("numeric thresholds remain UNSET until validated evidence exists", text.lower())
         for label in ("High/low heart rate", "Low SpO2", "Fall-event confidence", "Sensor stale/disconnect"):
             self.assertIn(label, text)
