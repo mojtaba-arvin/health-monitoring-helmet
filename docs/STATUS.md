@@ -6,7 +6,7 @@ Canonical source: docs/spec/ENGINEERING.md
 ## Verified baseline
 
 - Repository is private; default branch is `main`.
-- M0 is complete. Owner live readback confirmed. M1 dataset decision was merged in PR #105 (M1-DATASETS-APPROVED-AND-MERGED). M1 software foundations are merged: core contracts, typed HAL/simulator, alert FSM, protocol baseline, Python bridge, simulator, and synthetic implementation metrics.
+- M0 is complete. Owner live readback confirmed. M1 dataset decision was merged in PR #106 (M1-DATASETS-APPROVED-AND-MERGED). M1 software foundations are merged: core contracts, typed HAL/simulator, alert FSM, protocol baseline, Python bridge, simulator, and synthetic implementation metrics.
 - The M1 protocol baseline is a draft and unsigned. It is not a scientific preregistration and does not authorize physiological or hardware claims.
 - The M1-EVAL-GUARD (#135) prepares a dedicated, least-privilege, fail-closed software implementation-verification workflow. The registry starts empty; no T4 run or evidence publication is claimed.
 - Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled.
