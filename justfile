@@ -22,7 +22,7 @@ gate task:
 
 exp id:
     python3 tools/experiment.py "{{id}}" --verify-only
-    @echo "T4 remains disabled until approved protocol, ethics/data rights, and evidence workflow gates are satisfied." >&2
+    @echo "Confirmatory scientific T4 experiments remain disabled until signed preregistration, applicable ethics/consent/data-rights approvals, and the dedicated evidence workflow are in place. M1 software verification uses its separate hash-identified workflow." >&2
     exit 2
 
 fig:
