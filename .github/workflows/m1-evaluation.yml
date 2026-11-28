@@ -1,10 +1,10 @@
-name: M1 evaluation gate preflight
+name: M1 deterministic implementation verification
 
 on:
   workflow_dispatch:
     inputs:
       experiment_id:
-        description: Registered experiment identifier
+        description: Registered implementation-verification experiment
         required: true
         type: string
         default: m1-baseline
@@ -12,34 +12,165 @@ on:
         description: Exact M1 software implementation-verification scope
         required: true
         type: string
+        default: "Deterministic software implementation verification only; synthetic repository fixtures; no external datasets, human data, physical hardware, or experiments."
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
-  group: m1-evaluation-preflight
+  group: m1-evaluation-\${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  preflight:
+  verify:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    container:
+      # Official Docker Library Rust 1.83.0 Bookworm image, linux/amd64 manifest digest.
+      image: rust:1.83.0-bookworm@sha256:abf205baef81d968704753c839f7ea895b2317977e3e7528d207d52927f6ad90
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      evidence_ready: \${{ steps.evidence.outputs.evidence_ready }}
+      check_exit_code: \${{ steps.verify.outputs.exit_code }}
     steps:
-      - name: Checkout exact main revision
+      - name: Checkout exact dispatched main SHA
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ${{ github.sha }}
+          ref: \${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Install pinned verification tools
+        run: |
+          rustup component add rustfmt clippy
+          cargo install just --version 1.40.0 --locked
+          python3 --version
+          rustc --version
+          cargo --version
+          just --version
+
       - name: Verify fail-closed M1 prerequisites
         env:
-          EXPERIMENT_ID: ${{ inputs.experiment_id }}
-          REQUESTED_SCOPE: ${{ inputs.scope }}
+          EXPERIMENT_ID: \${{ inputs.experiment_id }}
+          REQUESTED_SCOPE: \${{ inputs.scope }}
         run: |
           python3 tools/m1_eval_gate.py \
             --experiment-id "$EXPERIMENT_ID" \
             --scope "$REQUESTED_SCOPE" \
             --source-sha "$GITHUB_SHA"
-      - name: Explicitly confirm no experiment was executed
-        run: echo "Preflight only. No experiment command or evidence output was produced."
+
+      - name: Record verification start
+        run: echo "M1_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+
+      - name: Run the one registered deterministic verification command
+        id: verify
+        continue-on-error: true
+        run: |
+          set +e
+          just check 2>&1 | tee "$RUNNER_TEMP/m1-just-check.log"
+          result=\${PIPESTATUS[0]}
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+          exit "$result"
+
+      - name: Build exact-head schema-v2 evidence
+        id: evidence
+        if: always() && steps.verify.outputs.exit_code != ''
+        env:
+          SOURCE_SHA: \${{ github.sha }}
+          RUN_ID: \${{ github.run_id }}
+          STARTED_AT: \${{ env.M1_STARTED_AT }}
+          CHECK_EXIT_CODE: \${{ steps.verify.outputs.exit_code }}
+        run: |
+          python3 evidence/runs/m1-eval/build_evidence.py \
+            --log "$RUNNER_TEMP/m1-just-check.log" \
+            --output-dir "$RUNNER_TEMP/m1-eval-evidence" \
+            --run-id "$RUN_ID" \
+            --source-sha "$SOURCE_SHA" \
+            --started-at "$STARTED_AT" \
+            --completed-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --exit-code "$CHECK_EXIT_CODE"
+          echo "evidence_ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload sanitized manifest, report, and test inventory only
+        if: always() && steps.evidence.outputs.evidence_ready == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: m1-evaluation-evidence-\${{ github.run_id }}
+          path: |
+            \${{ runner.temp }}/m1-eval-evidence/manifest.json
+            \${{ runner.temp }}/m1-eval-evidence/report.json
+            \${{ runner.temp }}/m1-eval-evidence/test-inventory.json
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 9
+
+      - name: Preserve registered-command failure
+        if: always() && steps.verify.outputs.exit_code != '0'
+        run: exit 1
+
+  publish-evidence:
+    if: always() && needs.verify.outputs.evidence_ready == 'true'
+    needs: [verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout the exact evaluated source SHA
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: \${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Download this run's sanitized evidence only
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: m1-evaluation-evidence-\${{ github.run_id }}
+          path: \${{ runner.temp }}/m1-eval-evidence
+
+      - name: Validate, index, and bind evidence to exact source SHA
+        id: evidence
+        continue-on-error: true
+        env:
+          RUN_ID: \${{ github.run_id }}
+          ARTIFACT_DIR: \${{ runner.temp }}/m1-eval-evidence
+        run: |
+          python3 evidence/runs/m1-eval/publish_evidence.py \
+            --artifact-dir "$ARTIFACT_DIR" \
+            --run-id "$RUN_ID"
+
+      - name: Open evidence PR without writing to main
+        if: always()
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ github.run_id }}
+          SOURCE_SHA: \${{ github.sha }}
+          REPOSITORY: \${{ github.repository }}
+        run: |
+          test -f "evidence/runs/m1-eval/$RUN_ID/manifest.json"
+          branch="evidence/m1-eval-$RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add "evidence/runs/m1-eval/$RUN_ID" evidence/index.jsonl
+          git commit -m "test(evidence): record M1 implementation verification" \
+            -m "Issue: #64"
+          git push --set-upstream origin "$branch"
+          gh pr create \
+            --repo "$REPOSITORY" \
+            --base main \
+            --head "$branch" \
+            --title "test(evidence): record M1 implementation verification run $RUN_ID" \
+            --body "Automated evidence publication for Issue #64.
+
+Evaluated source SHA: $SOURCE_SHA
+GitHub Actions run: $RUN_ID
+The manifest, sanitized test inventory, report, and append-only evidence index are bound to this exact source SHA. The run is software implementation verification only. No human data, external datasets, physical hardware, or detector/physiological/clinical/safety/scientific claims are included.
+
+This PR is generated from the evaluated SHA and does not write to main."
+
+      - name: Fail publication job if the evidence/claims gate failed
+        if: always() && steps.evidence.outcome == 'failure'
+        run: exit 1
