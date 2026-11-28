@@ -349,7 +349,7 @@ Rules:
 - Open a draft PR early; keep changes small and reviewable.
 - Use Conventional Commits with component scope and Issue trailer.
 - Expected integration is serialized squash merge with linear history through tools/merge.sh, subject to repository settings. The orchestrator is authorized to merge tasks with all scientific and integration gates after all gates pass; mechanical owner-attestation-gate attestations are not merge requirements.
-- The orchestrator may merge its own PRs only through tools/merge.sh after exact-head CI, T0 evidence, native dependency closure, required ADRs, and all applicable gates pass. Tasks marked human_gate=true require an exact-scope delegated owner attestation from ChatGPT; no peer review is required.
+- The orchestrator may merge its own PRs only through tools/merge.sh after exact-head CI, T0 evidence, native dependency closure, required ADRs, and all applicable gates pass. No owner-attestation or peer-review workflow is required; exact-head CI, T0 evidence, native dependencies, ADRs, and external prerequisites remain mandatory.
 - Required CI must pass on the exact proposed head SHA. A skipped or unrelated successful run is not evidence.
 - Main-guard is detective, not preventive. Private Free-plan branch protection may be unavailable; verify actual enforcement rather than assume it.
 - Merge automation must use tools/merge.sh and check exact-head CI, native dependencies, research ADRs, and repository integrity; no owner-attestation-gate or independent-review requirement applies.
@@ -431,7 +431,7 @@ A new agent MUST:
 4. Identify requirement IDs, hazard IDs, owners, acceptance criteria, dependencies, ADRs and evidence and external prerequisites for the requested task.
 5. Classify the work as documentation, implementation, protocol, safety, security, scientific evidence or hardware-dependent.
 6. Respect the issue graph and milestone entry/exit gates. M0–M5 are authorized, but only tasks whose dependencies are closed may start; scientific evidence and external prerequisites remain mandatory. A owner-attestation gate means human decision only. The agent owns research, evidence gathering, option analysis, implementation preparation, tests, and merge preparation. It may prepare implementation in an isolated PR, but must not merge or perform gated external actions until an documented decision is recorded as an exact-head, exact-scope delegated attestation.
-7. Work from a linked Issue on a short-lived branch; open a reviewable PR; never push directly to main. Merge only through tools/merge.sh after all required gates pass; PRs require exact-head CI and evidence; no delegated owner attestation is required.
+7. Work from a linked Issue on a short-lived branch; open a reviewable PR; never push directly to main. Merge only through tools/merge.sh after all required gates pass; PRs require exact-head CI and evidence; no owner-attestation requirement is required.
 8. Record exact commands, exit codes, SHA and workflow evidence. Missing evidence is UNVERIFIED, not passed.
 9. Update status, acceptance and coverage in the same PR when project truth changes.
 10. Stop only the affected scope when a missing hardware, permission, data right, ethics approval, credential, required evidence destination or unresolved conflict blocks it; continue independent safe documentation work.
