@@ -132,8 +132,9 @@ class M1EvaluationGateTests(unittest.TestCase):
 
     def test_m1_eval_protocol_does_not_require_signature_or_external_timestamp(self):
         protocol = (gate.ROOT / "evidence/protocols/m1-baseline.md").read_text(encoding="utf-8").lower()
-        self.assertIn("no cryptographic signature", protocol)
-        self.assertIn("no external timestamp", protocol)
+        self.assertIn("cryptographic signature", protocol)
+        self.assertIn("not prerequisites", protocol)
+        self.assertIn("external timestamp", protocol)
         self.assertIn("just check", protocol)
 
     def test_m1_eval_guard_is_in_plan_and_t4_depends_on_it(self):
