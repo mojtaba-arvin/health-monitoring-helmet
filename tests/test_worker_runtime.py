@@ -269,26 +269,21 @@ class WorkerRuntimeTests(unittest.TestCase):
         issue = {"labels":[{"name":"evidence-required"},{"name":"ci-allow"},{"name":"task"}]}
         self.assertEqual(task_pr_labels(issue), ["evidence-required", "ci-allow"])
         issue["labels"].extend([{"name": "human-gate"}, {"name": "blocked-human"}])
-        self.assertEqual(task_pr_labels(issue), ["evidence-required", "ci-allow", "human-gate", "blocked-human"])
+        self.assertEqual(task_pr_labels(issue), ["evidence-required", "ci-allow"])
 
-    def test_t4_is_allowed_only_for_human_gated_preparation(self):
-        self.assertTrue(worker_runtime.task_preparation_allowed({"tier": "T4", "human_gate": True}))
+    def test_t4_is_reserved_for_the_dedicated_evidence_workflow(self):
+        self.assertFalse(worker_runtime.task_preparation_allowed({"tier": "T4", "human_gate": True}))
         self.assertFalse(worker_runtime.task_preparation_allowed({"tier": "T4", "human_gate": False}))
         self.assertTrue(worker_runtime.task_preparation_allowed({"tier": "T1", "human_gate": False}))
 
-    def test_human_gated_preparation_rejects_operational_paths(self):
+    def test_paths_are_not_restricted_by_legacy_preparation_mode(self):
         task = {"human_gate": True}
-        self.assertTrue(worker_runtime.preparation_paths_allowed(task, ["docs/adr/0006-sensor-contracts.md"]))
-        self.assertTrue(worker_runtime.preparation_paths_allowed(task, ["eval/experiments/runner.py"]))
-        self.assertTrue(worker_runtime.preparation_paths_allowed(task, ["docs/paper/draft.md"]))
-        self.assertFalse(worker_runtime.preparation_paths_allowed(task, ["evidence/runs/raw.json"]))
-        self.assertFalse(worker_runtime.preparation_paths_allowed(task, ["evidence/index.jsonl"]))
-        self.assertFalse(worker_runtime.preparation_paths_allowed(task, ["docs/results/claims.md"]))
-        self.assertTrue(worker_runtime.preparation_paths_allowed({"human_gate": False}, ["evidence/runs/manifest.json"]))
+        for path in ["docs/adr/0006-sensor-contracts.md", "eval/experiments/runner.py", "docs/paper/draft.md", "evidence/runs/raw.json", "evidence/index.jsonl", "docs/results/claims.md"]:
+            self.assertTrue(worker_runtime.preparation_paths_allowed(task, [path]))
 
-    def test_human_gated_worker_environment_is_preparation_only(self):
+    def test_worker_environment_never_enables_legacy_human_gate(self):
         self.assertEqual(worker_runtime.gate_worker_environment({"human_gate": True}), {
-            "HELMET_HUMAN_GATE": "1", "HELMET_PREPARE_ONLY": "1", "HELMET_PROPOSAL_ONLY": "1"})
+            "HELMET_HUMAN_GATE": "0", "HELMET_PREPARE_ONLY": "0", "HELMET_PROPOSAL_ONLY": "0"})
         self.assertEqual(worker_runtime.gate_worker_environment({"human_gate": False}), {
             "HELMET_HUMAN_GATE": "0", "HELMET_PREPARE_ONLY": "0", "HELMET_PROPOSAL_ONLY": "0"})
 
