@@ -326,7 +326,7 @@
             "physiological"
           ]
         },
-        "human_approval_id": {
+        "decision_adr": {
           "type": "string",
           "minLength": 1
         },
@@ -368,7 +368,7 @@
           },
           "then": {
             "required": [
-              "human_approval_id",
+              "decision_adr",
               "ethics_approval_id",
               "reference_instrument"
             ]
@@ -393,7 +393,7 @@
               "anyOf": [
                 {
                   "required": [
-                    "human_approval_id"
+                    "decision_adr"
                   ]
                 },
                 {
