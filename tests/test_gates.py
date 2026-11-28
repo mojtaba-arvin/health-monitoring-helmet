@@ -7,13 +7,12 @@ from tools.gates import GateError, index_task_issues, open_blockers, validate_ga
 
 
 class MilestoneGateTests(unittest.TestCase):
-    def test_gate_requires_pathless_non_human_task(self):
+    def test_gate_allows_pathless_task_without_owner_gate(self):
         plan = {"tasks": [{"id": "M1-ENTRY", "paths": [], "human_gate": False,
                            "acceptance": ["test_m1_entry_gate_check"]}]}
         self.assertEqual(validate_gate_task(plan, "M1-ENTRY")["id"], "M1-ENTRY")
         plan["tasks"][0]["human_gate"] = True
-        with self.assertRaisesRegex(GateError, "human-gated"):
-            validate_gate_task(plan, "M1-ENTRY")
+        self.assertEqual(validate_gate_task(plan, "M1-ENTRY")["id"], "M1-ENTRY")
 
     def test_gate_rejects_tasks_with_owned_paths(self):
         plan = {"tasks": [{"id": "M1-ENTRY", "paths": ["crates/"], "human_gate": False,
@@ -57,7 +56,7 @@ class MilestoneGateTests(unittest.TestCase):
         self.assertIn("M0 is complete", contents["docs/STATUS.md"])
         self.assertIn("Issues #48, #51, and #4 are closed", contents["docs/STATUS.md"])
         self.assertIn("STATE: M0-COMPLETE", contents["docs/STATUS.md"])
-        self.assertIn("human gate means human decision only", contents["docs/STATUS.md"].lower())
+        self.assertIn("mechanical human gates are removed", contents["docs/STATUS.md"].lower())
         self.assertNotIn("PLAN-SEED-ISSUES-CREATED; DEPENDENCY-RECONCILIATION-PENDING", contents["docs/STATUS.md"])
         self.assertNotIn("STATE: IMPLEMENTATION-IN-PR", contents["docs/STATUS.md"])
 
@@ -68,15 +67,15 @@ class MilestoneGateTests(unittest.TestCase):
         self.assertIn("tests/test_gates.py", task["paths"])
         self.assertIn("docs/STATUS.md", task["paths"])
 
-    def test_human_gates_are_agent_prepared_and_approval_only(self):
+    def test_mechanical_human_gates_are_not_required(self):
         sources = [
             ROOT / "docs" / "spec" / "ENGINEERING.md",
             ROOT / "docs" / "spec" / "AGENT-READINESS.md",
             ROOT / "README.md",
         ]
         combined = "\n".join(path.read_text(encoding="utf-8").lower() for path in sources)
-        self.assertIn("human gate means human decision only", combined)
-        self.assertIn("exact pr head", combined)
+        self.assertIn("without a separate owner yes/no", combined)
+        self.assertIn("exact-head ci", combined)
         self.assertNotIn("merge only through tools/merge.sh when human_gate=false", combined)
         self.assertNotIn("human-gated research task may prepare a proposal", combined)
 
