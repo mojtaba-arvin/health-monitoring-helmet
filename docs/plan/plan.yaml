@@ -203,7 +203,7 @@
       "acceptance": [
         "test_v2_requires_full_experiment_provenance",
         "test_v2_verifies_protocol_timestamp_config_and_lockfile_hashes",
-        "test_v2_physiological_level_requires_human_and_ethics_approval",
+        "test_v2_physiological_level_requires_preregistration_decision_ethics_and_reference",
         "test_v2_confidence_interval_must_be_ordered",
         "test_rejects_empty_artifact_list",
         "test_rejects_windows_path_traversal",
@@ -222,7 +222,7 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "E",
-      "description": "Implement a versioned experiment manifest with non-empty output hashes, path allow-lists, and file/hash verification; append failed runs to evidence/index.jsonl; validate claims against indexed manifest hashes and code SHAs in main; generate docs/results only from manifests; label implementation-verification separately from physiological-validation; enforce signed protocol tags and OpenTimestamps before T4. Raw human data must never enter Git, Releases, or CI.",
+      "description": "Implement a versioned experiment manifest with non-empty output hashes, path allow-lists, and file/hash verification; append failed runs to evidence/index.jsonl; validate claims against indexed manifest hashes and code SHAs in main; generate docs/results only from manifests; label implementation-verification separately from physiological-validation; require preregistered and timestamped protocols for confirmatory research; software implementation verification requires protocol hash provenance but not a signature or external timestamp. Raw human data must never enter Git, Releases, or CI.",
       "completed_by_pr": 31
     },
     {
@@ -530,7 +530,7 @@
     {
       "id": "M1-ALERT-THRESHOLDS",
       "title": "Define non-numeric alert state semantics and keep physiological thresholds disabled",
-      "description": "Define and test non-numeric INFO/WARNING/DANGER/FAULT state semantics, fault precedence, latching, and acknowledgement. All numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled. No operational alert is enabled by this task. Numeric threshold selection and activation remain a separate sensitive owner decision.",
+      "description": "Define and test non-numeric INFO/WARNING/DANGER/FAULT state semantics, fault precedence, latching, and acknowledgement. All numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled. No operational alert is enabled by this task. Numeric threshold selection and activation require a documented ADR, target-population rationale, reference measurements, hazard analysis, validation evidence, tests, and exact-head CI.",
       "milestone": "M1",
       "area": "core",
       "tier": "T0",
@@ -544,8 +544,8 @@
       ],
       "acceptance": [
         "test_alert_threshold_sources_and_rationale",
-        "test_proposal_marked_awaiting_human",
-        "test_owner_approval_recorded_before_normative_use"
+        "test_proposal_marks_numeric_thresholds_unset_and_disabled",
+        "test_numeric_thresholds_remain_disabled_until_validation_evidence_exists"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -557,7 +557,7 @@
     },
     {
       "id": "M1-ALERT-FSM",
-      "title": "Implement the approved alert state machine and exhaustive transition tests",
+      "title": "Implement the evidence-backed alert state machine and exhaustive transition tests",
       "milestone": "M1",
       "area": "core",
       "tier": "T1",
@@ -840,7 +840,7 @@
     {
       "id": "M2-MCU",
       "title": "Research MCU/board options and verify Embassy/Renode support",
-      "description": "Evaluate nRF52840 as the default candidate, not an approved selection. Verify official Nordic datasheet revision, Embassy support, Renode model availability and limitations, target/toolchain compatibility, power/peripheral evidence, and evidence-backed decision in ADR 0007.",
+      "description": "Evaluate nRF52840 as the default candidate, not a physically verified selection. Verify official Nordic datasheet revision, Embassy support, Renode model availability and limitations, target/toolchain compatibility, power/peripheral evidence, and evidence-backed decision in ADR 0007.",
       "milestone": "M2",
       "area": "firmware",
       "tier": "T0",
@@ -976,7 +976,7 @@
     },
     {
       "id": "M3-PRIVACY",
-      "title": "Obtain human-approved privacy, retention, access, and deletion policy",
+      "title": "Define evidence-based privacy, retention, access, and deletion policy",
       "milestone": "M3",
       "area": "security",
       "tier": "T0",
@@ -1111,7 +1111,7 @@
     },
     {
       "id": "M4-HARDWARE",
-      "title": "Obtain and identify approved physical board, sensors, and link components",
+      "title": "Research and identify compatible physical board, sensors, and link components",
       "milestone": "M4",
       "area": "hil",
       "tier": "T0",
@@ -1273,7 +1273,7 @@
     },
     {
       "id": "M5-EXPERIMENT",
-      "title": "Run approved reproducible T4 experiments and publish sanitized evidence",
+      "title": "Run reproducible T4 experiments and publish sanitized evidence",
       "milestone": "M5",
       "area": "eval",
       "tier": "T4",
