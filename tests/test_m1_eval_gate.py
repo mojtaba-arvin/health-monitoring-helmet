@@ -51,6 +51,7 @@ class M1EvaluationGateTests(unittest.TestCase):
         self.assertNotIn("schedule:", workflow)
         self.assertIn("contents: read", workflow)
         self.assertNotIn("issues: read", workflow)
+        self.assertNotIn("issues: read", workflow)
         self.assertNotIn("owner-approved", workflow.lower())
         self.assertNotIn("contents: write", workflow)
         self.assertIn("persist-credentials: false", workflow)
