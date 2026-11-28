@@ -167,15 +167,15 @@ def _validate_report(payload: bytes, field: str) -> None:
         raise ReleaseError(f"{field} is not valid UTF-8 JSON") from exc
     if not isinstance(report, dict):
         return
-    if "inventory_complete" in report and report["inventory_complete"] is not True:
-        raise ReleaseError(f"{field} reports an incomplete test inventory")
-    if report.get("outcome") not in (None, "success"):
+    if report.get("inventory_complete") is not True:
+        raise ReleaseError(f"{field} reports an incomplete or unverified test inventory")
+    if report.get("outcome") != "success":
         raise ReleaseError(f"{field} does not report a successful outcome")
     if report.get("status") in {"failure", "failed", "cancelled", "skipped", "incomplete", "pending", "blocked"}:
         raise ReleaseError(f"{field} reports a failed or incomplete status")
     claims_gate = report.get("claims_gate")
-    if isinstance(claims_gate, dict) and claims_gate.get("status") in {"failure", "failed", "cancelled", "skipped", "incomplete", "pending", "blocked"}:
-        raise ReleaseError(f"{field} reports an unsuccessful claims gate")
+    if isinstance(claims_gate, dict) and claims_gate.get("status") not in {"passed", "success", "pre-index-manifest-validation-passed"}:
+        raise ReleaseError(f"{field} reports an unsuccessful or unverified claims gate")
 
 
 def validate_release(
