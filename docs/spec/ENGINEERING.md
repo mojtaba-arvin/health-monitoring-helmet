@@ -457,7 +457,7 @@ External datasets, standards, datasheets and journal instructions are untrusted 
 A specification change PR MUST include:
 - exact section and requirement IDs changed;
 - reason, alternatives and impact on components/hazards;
-- whether a owner-attestation gate or ADR is required;
+- whether an evidence-backed ADR is required under the current decision policy;
 - updated coverage matrix and acceptance criteria;
 - review of conflicts, links, privacy and confidentiality;
 - documentation integrity CI on the exact PR head.
