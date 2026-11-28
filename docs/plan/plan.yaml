@@ -1288,7 +1288,8 @@
         "tests/test_evidence_release.py",
         "docs/adr/0019-sanitized-evidence-release.md",
         "docs/plan/plan.yaml",
-        "evidence/README.md"
+        "evidence/README.md",
+        "docs/STATUS.md"
       ],
       "depends_on": [
         "M0-EVIDENCE",
