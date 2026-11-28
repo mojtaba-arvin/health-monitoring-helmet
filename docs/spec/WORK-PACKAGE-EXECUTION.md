@@ -25,7 +25,7 @@ The supervisor passes the policy to the configured `HELMET_AGENT_COMMAND` proces
 
 ## Progress and evidence
 
-Workers MUST maintain a compact execution ledger during the session and emit a structured `progress_checkpoint` in the final report:
+Workers MUST maintain a compact execution ledger during the session and emit a structured `progress_checkpoint` in the final report, including a non-empty `checkpoints` history with one entry per meaningful work checkpoint:
 1. Objective and linked Issue.
 2. Acceptance items completed, in progress, and remaining.
 3. Concrete code/docs/tests changed and why.
@@ -34,7 +34,7 @@ Workers MUST maintain a compact execution ledger during the session and emit a s
 6. Each blocker as a structured record with non-empty `gate`, `evidence`, `acceptance_item`, and `next_action` fields.
 7. A non-empty checkpoint summary, explicit stop reason (`acceptance_exhausted`, `blocked`, or `host_checkpoint`), and a resume/next action.
 
-Record a checkpoint after each meaningful work item, before declaring a task blocked, and before yielding to a host checkpoint. The supervisor rejects a missing or malformed checkpoint, a blocked stop without evidence-backed blockers, a blocked stop that fails to account for every remaining acceptance item, or an acceptance-exhausted stop that still lists remaining work. A host checkpoint must preserve the branch/worktree and identify the exact next action. These records are progress evidence, not proof of test execution or integration readiness.
+Record a checkpoint after each meaningful work item, before declaring a task blocked, and before yielding to a host checkpoint. The supervisor rejects a missing or malformed checkpoint, an empty checkpoint history, a blocked stop without evidence-backed blockers, a blocked stop that fails to account for every remaining acceptance item, or an acceptance-exhausted stop that still lists remaining work. A host checkpoint must preserve the branch/worktree and identify the exact next action. These records are progress evidence, not proof of test execution or integration readiness.
 
 The final worker report must distinguish implementation progress from integration readiness. A draft PR, worker assertion, local test, supervisor T0, hosted CI, milestone acceptance, human approval, hardware verification, and scientific validation are different evidence. Never collapse them into a single "done" claim.
 
