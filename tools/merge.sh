@@ -117,7 +117,7 @@ MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
 [[ "$MERGEABLE" == "true" ]] || fail "GitHub REST has not confirmed mergeability after branch update"
 NEW_HEAD="$(jq -r '.headRefOid' <<<"$UPDATED")"
 if [[ "$NEW_HEAD" != "$HEAD" ]]; then
-  fail "base update changed the PR head; rerun local T0 and refresh SHA-bound evidence before merging"
+  fail "base update changed the PR head; rerun exact-head CI after base update before merging"
 fi
 FINAL_HEAD="$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq '.headRefOid')"
 [[ "$FINAL_HEAD" == "$HEAD" ]] || fail "PR head changed during final verification"
