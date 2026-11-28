@@ -6,13 +6,13 @@ Canonical source: docs/spec/ENGINEERING.md
 ## Verified baseline
 
 - Repository is private; default branch is `main`.
-- M0 is complete. Owner live readback confirmed. M1 dataset decision is approved and merged (M1-DATASETS-APPROVED-AND-MERGED). M1 software foundations are merged: core contracts, typed HAL/simulator, alert FSM, protocol baseline, Python bridge, simulator, and synthetic implementation metrics.
+- M0 is complete. Owner live readback confirmed. M1 dataset decision was merged in PR #105 (M1-DATASETS-APPROVED-AND-MERGED). M1 software foundations are merged: core contracts, typed HAL/simulator, alert FSM, protocol baseline, Python bridge, simulator, and synthetic implementation metrics.
 - The M1 protocol baseline is a draft and unsigned. It is not a scientific preregistration and does not authorize physiological or hardware claims.
 - The M1-EVAL-GUARD (#135) prepares a dedicated, least-privilege, fail-closed software implementation-verification workflow. The registry starts empty; no T4 run or evidence publication is claimed.
 - Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled.
 - Sensor candidates MAX86141 and ICM-42686-P remain design-stage candidates; no physical board, placement, sampling, calibration, procurement, or hardware verification is claimed.
 - M1 algorithm scope is limited to quality-gated non-diagnostic HR trends, raw SpO2 acquisition/quality only, and generic motion/impact candidates. No confirmed-fall classification or medical claims.
-- PRs #138 and #153 are open (non-draft); PRs #141, #146, #149–#152 are open drafts at the last inspected repository snapshot. Re-check live GitHub before relying on this list.
+- PRs #138 and #154 are open (non-draft); PR #153 is superseded and closed; PRs #141, #146, #149–#152 are open drafts at the last inspected repository snapshot. Re-check live GitHub before relying on this list.
 
 ## Operating policy
 
