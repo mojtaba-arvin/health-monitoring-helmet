@@ -169,6 +169,7 @@ jobs:
             --base main \
             --head "$branch" \
             --title "test(evidence): record M1 implementation verification run $RUN_ID" \
+            --label evidence-required \
             --body "Automated evidence publication for Issue #64.
 
 Evaluated source SHA: $SOURCE_SHA
