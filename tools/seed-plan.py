@@ -84,6 +84,8 @@ def body_for(item: dict[str, Any], kind: str) -> str:
                   f"Evidence manifest required: {str(item['evidence_required']).lower()}",
                   f"Owner attestation: not required | Research: {str(item['research']).lower()}",
                   f"Dependencies: {', '.join(item['depends_on']) if item['depends_on'] else 'None'}"]
+        if item.get("phase_independent"):
+            lines += ["", f"Phase-independent infrastructure: implementation may proceed before milestone entry; runtime gate for publication is {item['runtime_gate']}."]
         if item["research"]:
             lines += ["", "## Research contract",
                       "- Use official sources only; include exact revision/version, URL, and access date.",
