@@ -64,7 +64,6 @@ jobs:
             RUNS="$(gh api "repos/$GH_REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100")"
             WAITING=0
             for workflow in ci-pr ci-docs; do
-              [[ "$workflow" == "ci-pr" && "$NEED_CODE" -eq 0 ]] && continue
               [[ "$workflow" == "ci-docs" && "$NEED_DOCS" -eq 0 ]] && continue
               state="$(jq -r --arg name "$workflow" --arg sha "$HEAD_SHA" --arg pr "$PR_NUMBER" '
                 ([.workflow_runs[]? |

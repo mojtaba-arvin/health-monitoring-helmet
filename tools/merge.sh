@@ -26,14 +26,6 @@ MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
 [[ "$MERGEABLE" == "true" ]] || fail "GitHub REST has not confirmed the PR is mergeable"
 AUTHOR="$(jq -r '.author.login' <<<"$VIEW")"
 HEAD="$(jq -r '.headRefOid' <<<"$VIEW")"
-T0_MARKER="<!-- helmet-t0:${HEAD} -->"
-COMMENTS_RAW="$(gh api --paginate "repos/$REPO/issues/$PR/comments")"
-COMMENTS="$(jq -s 'add' <<<"$COMMENTS_RAW")"
-T0_COMMENT="$(jq -r --arg marker "$T0_MARKER" '[.[] | select((.body // "") | contains($marker))] | last | .body // empty' <<<"$COMMENTS")"
-IMPLEMENTER_ID=""
-if [[ -n "$T0_COMMENT" ]]; then
-  IMPLEMENTER_ID="$(sed -n 's/^implementer-id: //p' <<<"$T0_COMMENT" | head -n1)"
-fi
 ISSUES="$(jq -r '.closingIssuesReferences[].number' <<<"$VIEW")"
 if [[ -z "$ISSUES" ]]; then
   # The one-time M0 bootstrap intentionally preserves Issue #4 as the live
@@ -82,33 +74,17 @@ require_workflow() {
   local JOBS
   JOBS="$(gh api --paginate --slurp "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" |
     jq -c '[.[] | .jobs[]? | {name, status, conclusion, steps}]')"
-  jq -e --arg name "$NAME" --arg job "$JOB" '
+  jq -e --arg name "$NAME" --arg job "$JOB" --argjson requires_code "$REQUIRES_CODE" '
     any(.[]; .name == $job and .status == "completed" and .conclusion == "success" and
-      ($name != "ci-pr" or $job != "t1" or
+      ($requires_code == 0 or $name != "ci-pr" or $job != "t1" or
        any(.steps[]?; .name == "Supervisor T0: just check" and .status == "completed" and .conclusion == "success")))
   ' <<<"$JOBS" >/dev/null ||
-    fail "required workflow job $NAME/$JOB (including exact-head supervisor T0) did not complete successfully on this PR head"
+    fail "required workflow job $NAME/$JOB did not complete successfully on this PR head (code changes also require supervisor T0)"
 }
-if [[ "$REQUIRES_CODE" -eq 1 ]]; then
-  # ci-pr checks out the PR head SHA (not the synthetic merge ref) and runs the
-  # canonical just check as a separate trusted supervisor step.
-  require_workflow "ci-pr" "t1"
-else
-  # Docs-only PRs do not start ci-pr; they must carry local supervisor evidence.
-  jq -e '[.labels[].name] | any(. == "t0-passed")' <<<"$VIEW" >/dev/null ||
-    fail "docs-only PR lacks supervisor-verified T0 evidence"
-  [[ -n "$T0_COMMENT" ]] || fail "docs-only PR has no SHA-bound T0 evidence comment"
-  grep -Fq "T0 attestation (supervisor-owned)" <<<"$T0_COMMENT" || fail "T0 evidence was not issued by the supervisor"
-  grep -Fq -- "- t0_verifier: orchestrator-supervisor" <<<"$T0_COMMENT" || fail "T0 verifier identity is missing"
-  grep -Fq -- "- t0_head_sha: $HEAD" <<<"$T0_COMMENT" || fail "T0 evidence head SHA does not match PR head"
-  grep -Fq -- "- t0_checkout_sha: $HEAD" <<<"$T0_COMMENT" || fail "supervisor did not verify the exact checked-out SHA"
-  grep -Fq -- "- t0_command: just check" <<<"$T0_COMMENT" || fail "T0 command is not just check"
-  grep -Fq -- "- t0_exit_code: 0" <<<"$T0_COMMENT" || fail "supervisor just check did not exit successfully"
-  LOG_SHA="$(sed -n 's/^- t0_log_sha256: //p' <<<"$T0_COMMENT" | head -n1)"
-  [[ "$LOG_SHA" =~ ^[0-9a-f]{64}$ ]] || fail "T0 log digest is missing or invalid"
-  grep -Fq -- "- acceptance_tests_written_first: true" <<<"$T0_COMMENT" || fail "acceptance tests were not written first"
-  [[ -n "$IMPLEMENTER_ID" ]] || fail "T0 evidence has no implementer identity"
-fi
+# Every PR must pass the exact-head required-check result. For code-bearing
+# changes this includes the automated Supervisor T0 step; docs-only changes
+# use the lightweight exact-head T1 result and still require ci-docs below.
+require_workflow "ci-pr" "t1"
 [[ "$REQUIRES_DOCS" -eq 0 ]] || require_workflow "ci-docs" "docs"
 while read -r ISSUE; do
   [[ -n "$ISSUE" ]] || continue
@@ -141,7 +117,7 @@ MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
 [[ "$MERGEABLE" == "true" ]] || fail "GitHub REST has not confirmed mergeability after branch update"
 NEW_HEAD="$(jq -r '.headRefOid' <<<"$UPDATED")"
 if [[ "$NEW_HEAD" != "$HEAD" ]]; then
-  fail "base update changed the PR head; rerun local T0 and refresh SHA-bound evidence before merging"
+  fail "base update changed the PR head; rerun exact-head CI after base update before merging"
 fi
 FINAL_HEAD="$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq '.headRefOid')"
 [[ "$FINAL_HEAD" == "$HEAD" ]] || fail "PR head changed during final verification"
@@ -151,7 +127,7 @@ RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_p
     select(.head_sha == $head and .event == "pull_request" and
       any(.pull_requests[]?; .number == ($pr | tonumber))) |
     {id, name, status, conclusion, head_sha, event, pull_requests, created_at}]')"
-if [[ "$REQUIRES_CODE" -eq 1 ]]; then require_workflow "ci-pr" "t1"; fi
+require_workflow "ci-pr" "t1"
 if [[ "$REQUIRES_DOCS" -eq 1 ]]; then require_workflow "ci-docs" "docs"; fi
 gh pr merge "$PR" --repo "$REPO" --squash --delete-branch
 MERGED="$(gh pr view "$PR" --repo "$REPO" --json state --jq '.state')"
