@@ -17,6 +17,15 @@ Canonical source: docs/spec/ENGINEERING.md
 
 ## Operating policy
 
+### GitHub Free / private-repository enforcement boundary
+
+The owner has made a standing decision: this repository remains **private**, and no paid GitHub plan will be purchased to obtain branch-protection features. GitHub returned HTTP 403 for the private-repository branch-protection endpoint with the explicit plan message that GitHub Pro or public visibility is required. Treat this as an accepted, non-actionable platform limitation—not an open engineering blocker.
+
+Agents MUST NOT make the repository public, change its visibility, recommend a paid upgrade as routine remediation, repeatedly probe branch-protection or ruleset endpoints, attempt to configure those features, or create follow-up work to obtain them under the current plan and visibility constraints. Do not spend further task time on this topic unless the owner explicitly changes the private/no-paid-plan decision.
+
+Keep the existing compensating controls: short-lived task branches, the authorized exact-head CI/T0/dependency/ADR merge workflow, and the post-push main-guard. Describe these accurately: they are repository workflow controls, **not GitHub-enforced branch protection**. main-guard is detective and runs after a push; it cannot prevent a direct push by an actor with write access. The residual direct-push risk is accepted under the current account constraints. Do not claim that CI or tools/merge.sh makes the GitHub branch-protection limitation disappear.
+
+
 - Mechanical human gates are removed effective 2026-11-28. No owner yes/no, delegated attestation, `human-gate` label, or `blocked-human` label is required for engineering, research, design, simulation, documentation, or software integration decisions.
 - Decisions require primary-source research, alternatives and trade-offs, ADRs where material, explicit assumptions/uncertainty, executable acceptance criteria, tests, substantive review, exact-head CI, and truthful status.
 - External ethics-board review, participant consent, data-owner permission, lawful basis, privacy/legal obligations, procurement/payment authorization, and physical safety controls remain independent prerequisites where applicable. This policy does not grant those approvals.
@@ -45,7 +54,7 @@ Canonical source: docs/spec/ENGINEERING.md
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-SOFTWARE-BASELINE-MERGED; M1-EVALUATION-GUARD-VERIFIED; M1-EVAL-READY-NOT-RUN; M1-GATE-NOT-ACCEPTED; MECHANICAL-HUMAN-GATES-REMOVED; EXTERNAL-ETHICS-AND-DATA-PREREQUISITES-PRESERVED; NUMERIC-THRESHOLDS-UNSET; PHYSICAL-AND-SCIENTIFIC-VALIDATION-UNVERIFIED
+STATE: PRIVATE-REPOSITORY-GITHUB-FREE-LIMITATION-ACCEPTED; NO-PAID-PLAN; BRANCH-PROTECTION-RULESETS-NOT-ACTIONABLE; M0-COMPLETE; M1-SOFTWARE-BASELINE-MERGED; M1-EVALUATION-GUARD-VERIFIED; M1-EVAL-READY-NOT-RUN; M1-GATE-NOT-ACCEPTED; MECHANICAL-HUMAN-GATES-REMOVED; EXTERNAL-ETHICS-AND-DATA-PREREQUISITES-PRESERVED; NUMERIC-THRESHOLDS-UNSET; PHYSICAL-AND-SCIENTIFIC-VALIDATION-UNVERIFIED
 
 ## Unverified / blocked
 
