@@ -73,7 +73,7 @@ class MilestoneGateTests(unittest.TestCase):
             ROOT / "README.md",
         ]
         combined = "\n".join(path.read_text(encoding="utf-8").lower() for path in sources)
-        self.assertIn("mechanical human gates are removed", combined)
+        self.assertIn("without a separate owner yes/no", combined)
         self.assertIn("exact-head ci", combined)
         self.assertNotIn("merge only through tools/merge.sh when human_gate=false", combined)
         self.assertNotIn("human-gated research task may prepare a proposal", combined)
