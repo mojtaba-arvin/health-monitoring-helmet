@@ -7,8 +7,8 @@ Canonical source: docs/spec/ENGINEERING.md
 
 - Repository is private; default branch is `main`.
 - M0 is complete. Owner live readback confirmed. M1 dataset registry implementation merged in PR #105; its decision/provenance reconciliation merged in PR #106 (M1-DATASETS-APPROVED-AND-MERGED). M1 software foundations are merged: core contracts, typed HAL/simulator, alert FSM, protocol baseline, Python bridge, simulator, and synthetic implementation metrics.
-- The M1 protocol baseline is a draft and unsigned. It is not a scientific preregistration and does not authorize physiological or hardware claims.
-- M1-EVAL-GUARD (#135) and the governance-policy task (#155) were completed in PR #154. The dedicated, least-privilege, fail-closed software implementation-verification workflow is ready; the registry remains empty and no T4 run or evidence publication is claimed.
+- The M1 protocol baseline is now v2: a registered software-verification specification for the bounded `just check` run. No signature, external timestamp, or owner attestation is required for implementation verification. It is not a scientific preregistration and does not authorize physiological or hardware claims.
+- M1-EVAL-GUARD (#135) and the governance-policy task (#155) were completed in PR #154. PR #168 registers only `just check` for deterministic software implementation verification and prepares the manual workflow to capture exact-SHA schema-v2 evidence, test inventory, report, and an append-only evidence PR. The workflow preparation is under PR review; no M1 evaluation run or successful evidence publication is claimed yet.
 - Physiological and fall thresholds remain disabled and UNSET. Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET.
 - Sensor candidates MAX86141 and ICM-42686-P remain design-stage candidates; no physical board, placement, sampling, calibration, procurement, or hardware verification is claimed.
 - M1 algorithm scope is limited to quality-gated non-diagnostic HR trends, raw SpO2 acquisition/quality only, and generic motion/impact candidates. No confirmed-fall classification or medical claims.
@@ -54,7 +54,7 @@ Keep the existing compensating controls: short-lived task branches, the authoriz
 
 ## Current truth
 
-STATE: PRIVATE-REPOSITORY-GITHUB-FREE-LIMITATION-ACCEPTED; NO-PAID-PLAN; BRANCH-PROTECTION-RULESETS-NOT-ACTIONABLE; M0-COMPLETE; M1-SOFTWARE-BASELINE-MERGED; M1-EVALUATION-GUARD-VERIFIED; M1-EVAL-READY-NOT-RUN; M1-GATE-NOT-ACCEPTED; MECHANICAL-HUMAN-GATES-REMOVED; EXTERNAL-ETHICS-AND-DATA-PREREQUISITES-PRESERVED; NUMERIC-THRESHOLDS-UNSET; PHYSICAL-AND-SCIENTIFIC-VALIDATION-UNVERIFIED
+STATE: M0-COMPLETE; PRIVATE-REPOSITORY-GITHUB-FREE-LIMITATION-ACCEPTED; NO-PAID-PLAN; BRANCH-PROTECTION-RULESETS-NOT-ACTIONABLE; M1-SOFTWARE-BASELINE-MERGED; M1-EVALUATION-GUARD-VERIFIED; M1-EVAL-READY-NOT-RUN; M1-GATE-NOT-ACCEPTED; MECHANICAL-HUMAN-GATES-REMOVED; EXTERNAL-ETHICS-AND-DATA-PREREQUISITES-PRESERVED; NUMERIC-THRESHOLDS-UNSET; PHYSICAL-AND-SCIENTIFIC-VALIDATION-UNVERIFIED
 
 ## Unverified / blocked
 

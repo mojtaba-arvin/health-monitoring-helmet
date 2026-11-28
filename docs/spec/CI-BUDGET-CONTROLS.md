@@ -29,7 +29,8 @@ The owner previously verified `CI_MODE=lean`. Re-check live value before schedul
 ## Higher tiers and evidence
 
 - T2/T3 are automatically admitted when `CI_MODE=normal` or `lean`; T3 requires `normal`. No per-task owner label or yes/no is required. Pathless milestone gates do not consume a T1 slot. This is an admission policy, not billing-budget enforcement.
-- T4 remains disabled until its signed protocol, OpenTimestamps proof, dataset/data rights, ethics approvals, versioned manifest, and dedicated evidence workflow are satisfied.
+- T4 confirmatory/physiological experiments remain disabled until their signed protocol, OpenTimestamps proof, dataset/data rights, ethics approvals, versioned manifest, and dedicated evidence workflow are satisfied.
+- M1-EVAL (#64) is a bounded implementation-verification path within the dedicated T4 evidence workflow: its only registered command is `just check`, it uses repository-contained synthetic fixtures only, and it does not collect human data, download datasets, access hardware, or conduct experiments. It requires exact source/protocol/configuration/lockfile provenance and a schema-v2 manifest, but no cryptographic protocol signature or external timestamp. This exception does not relax the prerequisites for any confirmatory or physiological work.
 - Temporary Actions artifacts are transfer-only and must not contain raw human data, health recordings, secrets, or large logs.
 - Approved sanitized derived evidence may be attached to GitHub Releases with source SHA, protocol/version where applicable, manifest, evidence classification, and SHA-256 checksums. Release assets do not expire under the Actions artifact retention policy, but they are not immutable backups and may be deleted by a write-authorized actor.
 - No private backup repository, encrypted backup automation, or restore drill is an M0 exit gate.

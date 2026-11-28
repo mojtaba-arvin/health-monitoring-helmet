@@ -177,8 +177,7 @@
       "properties": {
         "image": {
           "type": "string",
-          "minLength": 1,
-          "pattern": "@sha256:[0-9a-f]{64}$"
+          "minLength": 1
         },
         "os": {
           "type": "string",
@@ -246,13 +245,10 @@
         "protocol_sha256",
         "config_path",
         "config_sha256",
-        "seeds",
         "lockfiles",
         "tools",
-        "dataset",
         "runner",
         "duration_seconds",
-        "metrics",
         "validation_level"
       ],
       "properties": {
@@ -352,6 +348,28 @@
         }
       },
       "allOf": [
+        {
+          "if": {
+            "properties": {
+              "validation_level": {
+                "enum": ["simulation", "physiological"]
+              }
+            },
+            "required": ["validation_level"]
+          },
+          "then": {
+            "required": ["seeds", "dataset", "metrics"],
+            "properties": {
+              "runner": {
+                "properties": {
+                  "image": {
+                    "pattern": "@sha256:[0-9a-f]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        },
         {
           "if": {
             "properties": {

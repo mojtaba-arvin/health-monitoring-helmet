@@ -1,10 +1,10 @@
-name: M1 evaluation gate preflight
+name: M1 deterministic implementation verification
 
 on:
   workflow_dispatch:
     inputs:
       experiment_id:
-        description: Registered experiment identifier
+        description: Registered implementation-verification experiment
         required: true
         type: string
         default: m1-baseline
@@ -12,26 +12,51 @@ on:
         description: Exact M1 software implementation-verification scope
         required: true
         type: string
+        default: "M1-EVAL: deterministic software implementation verification only; report exact test inventory, pass/fail totals, source SHA, toolchain/lockfile provenance, and deterministic replay/fault-injection outcomes. Do not claim detector sensitivity, false-alarm rates, latency, physiological accuracy, hardware performance, participant safety, medical validity, or scientific validation."
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
-  group: m1-evaluation-preflight
+  group: m1-evaluation-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  preflight:
+  verify:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    container:
+      # Official Docker Library Python 3.11.18 Bookworm image, linux/amd64 manifest digest; Rust is bootstrapped below from a checksum-pinned rustup installer.
+      image: python:3.11.18-bookworm@sha256:5f6832e5000620ac0f6262ae9f99c58315ed38f0c10d6898d6a69f3da72e2f02
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      evidence_ready: ${{ steps.evidence.outputs.evidence_ready }}
+      check_exit_code: ${{ steps.verify.outputs.exit_code }}
     steps:
-      - name: Checkout exact main revision
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Checkout exact dispatched main SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Install pinned verification tools
+        run: |
+          curl --fail --silent --show-error --location \
+            https://static.rust-lang.org/rustup/archive/1.27.1/x86_64-unknown-linux-gnu/rustup-init \
+            --output /tmp/rustup-init
+          echo "6aeece6993e902708983b209d04c0d1dbb14ebb405ddb87def578d41f920f56d  /tmp/rustup-init" | sha256sum --check
+          chmod +x /tmp/rustup-init
+          /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain 1.83.0 --component rustfmt --component clippy
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.cargo/bin:$PATH"
+          cargo install just --version 1.40.0 --locked
+          python3 --version
+          rustc --version
+          cargo --version
+          just --version
+
       - name: Verify fail-closed M1 prerequisites
         env:
           EXPERIMENT_ID: ${{ inputs.experiment_id }}
@@ -41,5 +66,118 @@ jobs:
             --experiment-id "$EXPERIMENT_ID" \
             --scope "$REQUESTED_SCOPE" \
             --source-sha "$GITHUB_SHA"
-      - name: Explicitly confirm no experiment was executed
-        run: echo "Preflight only. No experiment command or evidence output was produced."
+
+      - name: Record verification start
+        run: echo "M1_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+
+      - name: Run the one registered deterministic verification command
+        id: verify
+        continue-on-error: true
+        run: |
+          set +e
+          just check 2>&1 | tee "$RUNNER_TEMP/m1-just-check.log"
+          result=${PIPESTATUS[0]}
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+          exit "$result"
+
+      - name: Build exact-head schema-v2 evidence
+        id: evidence
+        if: always() && steps.verify.outputs.exit_code != ''
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          STARTED_AT: ${{ env.M1_STARTED_AT }}
+          CHECK_EXIT_CODE: ${{ steps.verify.outputs.exit_code }}
+        run: |
+          python3 evidence/runs/m1-eval/build_evidence.py \
+            --log "$RUNNER_TEMP/m1-just-check.log" \
+            --output-dir "$RUNNER_TEMP/m1-eval-evidence" \
+            --run-id "$RUN_ID" \
+            --source-sha "$SOURCE_SHA" \
+            --started-at "$STARTED_AT" \
+            --completed-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --exit-code "$CHECK_EXIT_CODE"
+
+      - name: Upload sanitized manifest, report, and test inventory only
+        if: always() && steps.evidence.outputs.evidence_ready == 'true'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: m1-evaluation-evidence-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/m1-eval-evidence/manifest.json
+            ${{ runner.temp }}/m1-eval-evidence/report.json
+            ${{ runner.temp }}/m1-eval-evidence/test-inventory.json
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 9
+
+      - name: Preserve registered-command failure
+        if: always() && (steps.verify.outputs.exit_code != '0' || steps.evidence.outputs.inventory_complete != 'true')
+        run: exit 1
+
+  publish-evidence:
+    if: always() && needs.verify.outputs.evidence_ready == 'true'
+    needs: [verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout the exact evaluated source SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Download this run's sanitized evidence only
+        uses: actions/download-artifact@0d2ec9d4cbcefe257d822f108de2a1f15f8da9f6 # v7.0.0
+        with:
+          name: m1-evaluation-evidence-${{ github.run_id }}
+          path: ${{ runner.temp }}/m1-eval-evidence
+
+      - name: Validate, index, and bind evidence to exact source SHA
+        id: evidence
+        continue-on-error: true
+        env:
+          RUN_ID: ${{ github.run_id }}
+          ARTIFACT_DIR: ${{ runner.temp }}/m1-eval-evidence
+        run: |
+          python3 evidence/runs/m1-eval/publish_evidence.py \
+            --artifact-dir "$ARTIFACT_DIR" \
+            --run-id "$RUN_ID"
+
+      - name: Open evidence PR without writing to main
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          SOURCE_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          test -f "evidence/runs/m1-eval/$RUN_ID/manifest.json"
+          branch="evidence/m1-eval-$RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add "evidence/runs/m1-eval/$RUN_ID" evidence/index.jsonl
+          git commit -m "test(evidence): record M1 implementation verification" \
+            -m "Issue: #64"
+          git push --set-upstream origin "$branch"
+          gh pr create \
+            --repo "$REPOSITORY" \
+            --base main \
+            --head "$branch" \
+            --title "test(evidence): record M1 implementation verification run $RUN_ID" \
+            --label evidence-required \
+            --body "Automated evidence publication for Issue #64.
+
+Evaluated source SHA: $SOURCE_SHA
+GitHub Actions run: $RUN_ID
+The manifest, sanitized test inventory, report, and append-only evidence index are bound to this exact source SHA. The run is software implementation verification only. No human data, external datasets, physical hardware, or detector/physiological/clinical/safety/scientific claims are included.
+
+This PR is generated from the evaluated SHA and does not write to main."
+
+      - name: Fail publication job if the evidence/claims gate failed
+        if: always() && steps.evidence.outcome == 'failure'
+        run: exit 1

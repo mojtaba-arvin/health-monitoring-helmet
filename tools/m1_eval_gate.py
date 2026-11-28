@@ -46,15 +46,21 @@ def validate_registry(path: Path, experiment_id: str) -> list[str]:
         raise GateError("experiment registry is missing") from exc
     except json.JSONDecodeError as exc:
         raise GateError("experiment registry is invalid JSON") from exc
-    if not isinstance(data, dict) or data.get("schema_version") != 1:
-        raise GateError("experiment registry schema_version must be 1")
+    if not isinstance(data, dict) or type(data.get("schema_version")) is not int or data.get("schema_version") != 1:
+        raise GateError("experiment registry schema_version must be integer 1")
+    if set(data) != {"schema_version", "experiments"}:
+        raise GateError("experiment registry contains unknown or missing top-level fields")
     experiments = data.get("experiments")
     if not isinstance(experiments, dict):
         raise GateError("experiment registry experiments must be an object")
     experiment = experiments.get(experiment_id)
     if not isinstance(experiment, dict):
         raise GateError(f"experiment is not registered: {experiment_id}")
+    if set(experiment) != {"command", "validation_level"}:
+        raise GateError("registered M1 experiment contains unknown or missing fields")
     command = experiment.get("command")
+    if not isinstance(command, list) or any(not isinstance(item, str) for item in command):
+        raise GateError("registered M1 command must be a string argv list")
     if command != ["just", "check"]:
         raise GateError("M1 implementation verification command must be exactly ['just', 'check']")
     if experiment.get("validation_level") != "implementation-verification":
@@ -85,7 +91,7 @@ def main() -> int:
     except (OSError, GateError) as exc:
         print(f"m1-eval-gate: BLOCKED: {exc}", file=sys.stderr)
         return 2
-    print(f"m1-eval-gate: preflight passed; source_sha={args.source_sha}; protocol_sha256={protocol_sha256}; no experiment executed")
+    print(f"m1-eval-gate: preflight passed; source_sha={args.source_sha}; protocol_sha256={protocol_sha256}; registered command is eligible for exact-SHA execution")
     return 0
 
 

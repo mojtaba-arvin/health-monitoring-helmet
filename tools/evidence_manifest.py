@@ -97,10 +97,9 @@ def _validate_experiment(experiment: object, root: Path | None = None) -> dict[s
         raise ManifestError("experiment must be an object")
     required = {
         "id", "protocol_id", "protocol_path", "protocol_sha256", "config_path", "config_sha256",
-        "seeds", "lockfiles", "tools", "dataset", "runner", "duration_seconds", "metrics",
-        "validation_level",
+        "lockfiles", "tools", "runner", "duration_seconds", "validation_level",
     }
-    optional = {"protocol_tag", "protocol_timestamp_path", "protocol_timestamp_sha256", "decision_adr", "ethics_approval_id", "reference_instrument"}
+    optional = {"seeds", "dataset", "metrics", "protocol_tag", "protocol_timestamp_path", "protocol_timestamp_sha256", "decision_adr", "ethics_approval_id", "reference_instrument"}
     if not required.issubset(experiment) or set(experiment) - required - optional:
         raise ManifestError("experiment has unknown or missing fields")
     for key in ("id", "protocol_id"):
@@ -124,12 +123,20 @@ def _validate_experiment(experiment: object, root: Path | None = None) -> dict[s
     _verified_file(root, experiment.get("config_path"), experiment.get("config_sha256"),
                    "experiment.config")
 
+    level = experiment.get("validation_level")
+    if not isinstance(level, str) or level not in VALIDATION_LEVELS:
+        raise ManifestError("experiment.validation_level is not recognized")
+    implementation_only = level == "implementation"
+
     seeds = experiment.get("seeds")
-    if not isinstance(seeds, list) or not seeds:
+    if seeds is None and not implementation_only:
         raise ManifestError("experiment.seeds must be a non-empty list")
-    for seed in seeds:
-        if isinstance(seed, bool) or not isinstance(seed, (int, str)) or (isinstance(seed, str) and not seed.strip()):
-            raise ManifestError("experiment.seeds contains an invalid seed")
+    if seeds is not None:
+        if not isinstance(seeds, list) or (not seeds and not implementation_only):
+            raise ManifestError("experiment.seeds must be a non-empty list")
+        for seed in seeds:
+            if isinstance(seed, bool) or not isinstance(seed, (int, str)) or (isinstance(seed, str) and not seed.strip()):
+                raise ManifestError("experiment.seeds contains an invalid seed")
 
     lockfiles = experiment.get("lockfiles")
     if not isinstance(lockfiles, list) or not lockfiles:
@@ -152,14 +159,17 @@ def _validate_experiment(experiment: object, root: Path | None = None) -> dict[s
         _nonempty(item["version"], f"experiment.tools[{index}].version")
 
     dataset = experiment.get("dataset")
-    dataset_fields = {"name", "version", "sha256", "license", "redistribution_allowed"}
-    if not isinstance(dataset, dict) or set(dataset) != dataset_fields:
-        raise ManifestError("experiment.dataset has an invalid schema")
-    for key in ("name", "version", "license"):
-        _nonempty(dataset[key], f"experiment.dataset.{key}")
-    _sha(dataset["sha256"], "experiment.dataset.sha256")
-    if dataset["redistribution_allowed"] is not None and type(dataset["redistribution_allowed"]) is not bool:
-        raise ManifestError("experiment.dataset.redistribution_allowed must be boolean or null")
+    if dataset is None and not implementation_only:
+        raise ManifestError("experiment.dataset is required for scientific/simulation evidence")
+    if dataset is not None:
+        dataset_fields = {"name", "version", "sha256", "license", "redistribution_allowed"}
+        if not isinstance(dataset, dict) or set(dataset) != dataset_fields:
+            raise ManifestError("experiment.dataset has an invalid schema")
+        for key in ("name", "version", "license"):
+            _nonempty(dataset[key], f"experiment.dataset.{key}")
+        _sha(dataset["sha256"], "experiment.dataset.sha256")
+        if dataset["redistribution_allowed"] is not None and type(dataset["redistribution_allowed"]) is not bool:
+            raise ManifestError("experiment.dataset.redistribution_allowed must be boolean or null")
 
     runner = experiment.get("runner")
     runner_fields = {"image", "os", "architecture", "cpu", "memory_mb"}
@@ -167,8 +177,8 @@ def _validate_experiment(experiment: object, root: Path | None = None) -> dict[s
         raise ManifestError("experiment.runner has an invalid schema")
     for key in ("image", "os", "architecture", "cpu"):
         _nonempty(runner[key], f"experiment.runner.{key}")
-    if not re.search(r"@sha256:[0-9a-f]{64}$", runner["image"]):
-        raise ManifestError("experiment.runner.image must be pinned by SHA-256 digest")
+    if not implementation_only and not re.search(r"@sha256:[0-9a-f]{64}$", runner["image"]):
+        raise ManifestError("scientific/simulation runner.image must be pinned by SHA-256 digest")
     if type(runner["memory_mb"]) is not int or runner["memory_mb"] < 1:
         raise ManifestError("experiment.runner.memory_mb must be a positive integer")
 
@@ -177,9 +187,11 @@ def _validate_experiment(experiment: object, root: Path | None = None) -> dict[s
         raise ManifestError("experiment.duration_seconds cannot be negative")
 
     metrics = experiment.get("metrics")
-    if not isinstance(metrics, list) or not metrics:
+    if metrics is None and not implementation_only:
         raise ManifestError("experiment.metrics must be a non-empty list")
-    for index, metric in enumerate(metrics):
+    if metrics is not None and (not isinstance(metrics, list) or (not metrics and not implementation_only)):
+        raise ManifestError("experiment.metrics must be a non-empty list")
+    for index, metric in enumerate(metrics or []):
         prefix = f"experiment.metrics[{index}]"
         if not isinstance(metric, dict) or set(metric) - {"name", "value", "unit", "confidence_interval"}:
             raise ManifestError(f"{prefix} has an invalid schema")
@@ -195,9 +207,6 @@ def _validate_experiment(experiment: object, root: Path | None = None) -> dict[s
             if lower > upper:
                 raise ManifestError(f"{prefix}.confidence_interval lower exceeds upper")
 
-    level = experiment.get("validation_level")
-    if not isinstance(level, str) or level not in VALIDATION_LEVELS:
-        raise ManifestError("experiment.validation_level is not recognized")
     if level == "physiological":
         for key in ("protocol_tag", "protocol_timestamp_path", "protocol_timestamp_sha256", "decision_adr", "ethics_approval_id", "reference_instrument"):
             _nonempty(experiment.get(key), f"experiment.{key}")
