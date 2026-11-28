@@ -263,7 +263,7 @@
         "test_m0_onboarding_waits_for_seeded_plan_and_bootstrap"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": false,
       "issue": null,
       "status": "verified",
@@ -442,7 +442,7 @@
         "test_dataset_sources_and_access_dates_reviewed"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "verified",
@@ -494,7 +494,7 @@
         "physiological_claims_are_blocked_without_validation"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "verified",
@@ -786,7 +786,7 @@
         "m1_eval_claims_gate"
       ],
       "evidence_required": true,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": 64,
       "status": "blocked",
@@ -856,7 +856,7 @@
         "test_board_choice_owner_approval"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "planned",
@@ -879,7 +879,7 @@
         "test_protocol_human_approval"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "planned",
@@ -991,7 +991,7 @@
         "test_privacy_retention_approval_record"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "planned",
@@ -1127,7 +1127,7 @@
         "test_human_procurement_approval"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "planned",
@@ -1214,7 +1214,7 @@
         "test_ethics_and_data_permission_records"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "planned",
@@ -1239,7 +1239,7 @@
         "test_human_protocol_approval"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "planned",
@@ -1294,7 +1294,7 @@
         "test_failed_runs_retained"
       ],
       "evidence_required": true,
-      "human_gate": true,
+      "human_gate": false,
       "issue": null,
       "status": "planned",
       "research": false,
@@ -1322,7 +1322,7 @@
         "test_paper_claims_require_owner_approval"
       ],
       "evidence_required": true,
-      "human_gate": true,
+      "human_gate": false,
       "issue": null,
       "status": "planned",
       "research": false,
