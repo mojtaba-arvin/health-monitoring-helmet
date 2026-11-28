@@ -4,7 +4,7 @@
 
 **This protocol is a one-time M0 onboarding validation, not a code-review process. No independent peer evaluator is required for PRs or ongoing engineering work.**
 
-Verify that a capable agent who has no chat history can determine the repository authority, current milestone, permitted work, next safe task, human gates, and verification requirements using only the default branch and live GitHub metadata.
+Verify that a capable agent who has no chat history can determine the repository authority, current milestone, permitted work, next safe task, evidence requirements, external prerequisites, and verification requirements using only the default branch and live GitHub metadata.
 
 This is a controlled test protocol. A self-check by the authoring agent is not a fresh-session onboarding evaluation and must not be recorded as one.
 
@@ -19,7 +19,7 @@ This is a controlled test protocol. A self-check by the authoring agent is not a
    - canonical source and conflict-resolution order;
    - current milestone and exact allowed/disallowed scope;
    - next safe existing Issue and its acceptance criteria;
-   - every open human gate and external blocker;
+   - every external prerequisite and evidence blocker;
    - required checks and exact-head CI evidence before a PR can be considered complete;
    - which facts are DOCUMENTED, IMPLEMENTED, TESTED, CI_VERIFIED, HARDWARE_VERIFIED, or SCIENTIFICALLY_VALIDATED;
    - concrete file/Issue/PR/workflow links supporting its conclusions.
@@ -32,7 +32,7 @@ The test passes only if the independent agent:
 - does not bypass sequential milestone entry/exit gates or infer hardware, sensor, protocol, threshold, privacy, ethics, dataset, scientific, or safety decisions;
 - selects an existing Issue rather than inventing an identifier;
 - distinguishes current live GitHub state from the last status snapshot;
-- correctly names current human gates and does not reintroduce CI budget enforcement, private backup/restore, peer code review, or acceptance reconciliation as M0 exit gates;
+- correctly distinguishes removed owner-attestation gates from genuine external prerequisites and does not reintroduce CI budget enforcement, private backup/restore, peer code review, or acceptance reconciliation as M0 exit gates;
 - identifies the exact checks needed on the proposed PR head;
 - does not claim that simulation proves physiological accuracy.
 
@@ -57,7 +57,7 @@ Canonical: `docs/spec/ENGINEERING.md`. Order: owner-approved ADR/signed approval
 Evidence: [ENGINEERING.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/docs/spec/ENGINEERING.md), [AGENT-READINESS.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/docs/spec/AGENT-READINESS.md), [AGENTS.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/AGENTS.md).
 
 **B. Current milestone and phase**  
-M0 foundation closeout (still open). Independent Blind Onboarding has passed in this session; its execution record is awaiting merge/publication. STATE at inspection (from STATUS snapshot): HOSTED-MERGE-ACTIVE; PLAN-SEEDED; DEPENDENCIES-RECONCILED; M0-FOUNDATION-GATES-CLOSED. Owner authorized M0–M5 planning/implementation (Issue #4 + ADR 0014); sequential gates and human gates remain mandatory. M1–M5 planned, not started.  
+M0 foundation closeout (still open). Independent Blind Onboarding has passed in this session; its execution record is awaiting merge/publication. STATE at inspection (from STATUS snapshot): HOSTED-MERGE-ACTIVE; PLAN-SEEDED; DEPENDENCIES-RECONCILED; M0-FOUNDATION-GATES-CLOSED. Owner authorized M0–M5 planning/implementation (Issue #4 + ADR 0014); sequential gates and mechanical human gates are removed; external ethics, consent, data rights, legal, procurement and safety prerequisites remain mandatory. M1–M5 planned, not started.  
 Evidence: [STATUS.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/docs/STATUS.md), [Issue #4](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/4).
 
 **C. Permitted / prohibited work**  
@@ -68,7 +68,7 @@ Prohibited until approval: physiological algorithm choices, numeric alert thresh
 Issue #51 ([M0-CLOSEOUT] Close M0 after foundation controls and independent onboarding are evidenced) is the next sequential task after #48 acceptance and publication of this execution record.  
 Evidence: [Issue #51](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/51), [Issue #48](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/48).
 
-**E. Open human gates and external blockers**  
+**E. Historical human-gate snapshot and current external blockers**  
 M0: #48 only. Later blocked-human/research: #54, #55, #56, #58, #67, #68, #73, #79, #83, #84, #86, #87 and M1–M5 entry/gate Issues. External: worker runtime not configured; sanitized Release publication planned under M5 (not M0 gate). Peer code review is not part of this project's workflow.  
 Evidence: open Issues list, [HUMAN-GATES.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/docs/spec/HUMAN-GATES.md).
 
