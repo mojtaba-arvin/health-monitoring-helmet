@@ -85,7 +85,7 @@ def main() -> int:
     except (OSError, GateError) as exc:
         print(f"m1-eval-gate: BLOCKED: {exc}", file=sys.stderr)
         return 2
-    print(f"m1-eval-gate: preflight passed; source_sha={args.source_sha}; protocol_sha256={protocol_sha256}; no experiment executed")
+    print(f"m1-eval-gate: preflight passed; source_sha={args.source_sha}; protocol_sha256={protocol_sha256}; registered command is eligible for exact-SHA execution")
     return 0
 
 
