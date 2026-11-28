@@ -39,7 +39,7 @@ jobs:
           ref: ${{ inputs.source_sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Validate evidence and all runtime gates
+      - name: Validate M5-ENTRY, M5-ETHICS, M5-PREREG and evidence gates
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ inputs.source_sha }}
