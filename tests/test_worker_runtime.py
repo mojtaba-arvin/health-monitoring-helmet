@@ -25,6 +25,53 @@ class WorkerRuntimeTests(unittest.TestCase):
         self.assertEqual(gated["HELMET_PROPOSAL_ONLY"], "1")
         self.assertEqual(gated["HELMET_WORK_PACKAGE_POLICY"], normal["HELMET_WORK_PACKAGE_POLICY"])
 
+    def test_run_worker_propagates_policy_and_human_gate_environment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            observed = {}
+
+            def invoke_runner(command, *, cwd, env, text, capture_output, check):
+                observed.update(env)
+                report = {
+                    "branch": env["HELMET_BRANCH"], "head_sha": "a" * 40, "pr_number": 123,
+                    "acceptance_tests_written_first": True, "files_changed": ["docs/decision.md"],
+                    "deviation": None, "implementer_id": env["HELMET_IMPLEMENTER_ID"],
+                    "progress_checkpoint": {
+                        "summary": "Prepared decision packet and checkpointed remaining gate.",
+                        "completed": ["source review"], "in_progress": [], "remaining": ["owner decision"],
+                        "blockers": [{"gate": "human decision", "evidence": "HG-02 pending",
+                                      "acceptance_item": "owner decision", "next_action": "request yes/no"}],
+                        "checkpoints": [{"summary": "Completed source review.",
+                            "completed": ["source review"], "in_progress": [],
+                            "remaining": ["owner decision"]}],
+                        "stop_reason": "blocked", "next_action": "resume after owner decision"
+                    }
+                }
+                Path(env["HELMET_REPORT_FILE"]).write_text(
+                    __import__("json").dumps(report), encoding="utf-8"
+                )
+                return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+            task = {"id": "M0-CORE", "issue": 10, "human_gate": True}
+            with patch.object(worker_runtime, "ROOT", root), \
+                 patch.object(worker_runtime, "cleanup_worktree"), \
+                 patch.object(worker_runtime, "command"), \
+                 patch.object(worker_runtime, "create_or_resume_worktree"), \
+                 patch("tools.worker_runtime.subprocess.run", side_effect=invoke_runner), \
+                 patch.object(worker_runtime, "validate_worker_report", return_value=None):
+                result = worker_runtime.run_worker("owner/repo", task, ["agent-runner"])
+
+            self.assertTrue(result["success"])
+            self.assertEqual(observed["HELMET_WORK_PACKAGE_BUDGET_MINUTES"], "30")
+            self.assertEqual(observed["HELMET_WORK_PACKAGE_TARGET_ITEMS"], "5-10")
+            self.assertEqual(observed["HELMET_WORK_PACKAGE_POLICY"],
+                             "docs/spec/WORK-PACKAGE-EXECUTION.md")
+            self.assertEqual(observed["HELMET_WORK_PACKAGE_CHECKPOINT_POLICY"],
+                             "after-meaningful-item;before-blocked-stop;before-host-checkpoint")
+            self.assertEqual(observed["HELMET_HUMAN_GATE"], "1")
+            self.assertEqual(observed["HELMET_PREPARE_ONLY"], "1")
+            self.assertEqual(observed["HELMET_PROPOSAL_ONLY"], "1")
+
     def test_native_worker_parallelism_is_bounded(self):
         self.assertEqual(MAX_NATIVE_WORKERS, 3)
         for value in (1, 2, 3):
