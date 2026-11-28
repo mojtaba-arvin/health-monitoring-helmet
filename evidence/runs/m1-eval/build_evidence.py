@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-IMAGE = "rust:1.83.0-bookworm@sha256:abf205baef81d968704753c839f7ea895b2317977e3e7528d207d52927f6ad90"
+IMAGE = "python:3.11.18-bookworm@sha256:5f6832e5000620ac0f6262ae9f99c58315ed38f0c10d6898d6a69f3da72e2f02"
 SCOPE = (
     "Deterministic software implementation verification only; synthetic repository fixtures; "
     "no external datasets, human data, physical hardware, or experiments."
