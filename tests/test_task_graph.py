@@ -140,6 +140,52 @@ class TaskGraphTests(unittest.TestCase):
         with self.assertRaisesRegex(GraphError, "overlaps without dependency ordering"):
             validate_plan(plan)
 
+    def test_phase_independent_infrastructure_can_be_prepared_before_entry_gate(self):
+        plan = valid_plan()
+        plan["epics"].append({"id": "M1"})
+        plan["tasks"].append(task("M1-ENTRY", milestone="M1", depends_on=["M0-CLOSEOUT"]))
+        plan["tasks"].append(task(
+            "M1-RELEASE-INFRA", milestone="M1", paths=[".github/workflows/evidence.yml"],
+            depends_on=["M0-PLAN"], phase_independent=True, runtime_gate="M1-ENTRY",
+        ))
+        validate_plan(plan)
+
+    def test_phase_independent_infrastructure_requires_exact_runtime_gate(self):
+        plan = valid_plan()
+        plan["epics"].append({"id": "M1"})
+        plan["tasks"].append(task("M1-ENTRY", milestone="M1", depends_on=["M0-CLOSEOUT"]))
+        plan["tasks"].append(task(
+            "M1-RELEASE-INFRA", milestone="M1", paths=[".github/workflows/evidence.yml"],
+            phase_independent=True, runtime_gate="M1-GATE",
+        ))
+        with self.assertRaisesRegex(GraphError, "exact milestone entry"):
+            validate_plan(plan)
+
+    def test_phase_independent_infrastructure_is_limited_to_safe_t1(self):
+        for extra in ({"tier": "T2"}, {"research": True}, {"evidence_required": True}, {"human_gate": True}):
+            with self.subTest(extra=extra):
+                plan = valid_plan()
+                plan["epics"].append({"id": "M1"})
+                plan["tasks"].append(task("M1-ENTRY", milestone="M1", depends_on=["M0-CLOSEOUT"]))
+                plan["tasks"].append(task(
+                    "M1-RELEASE-INFRA", milestone="M1", paths=[".github/workflows/evidence.yml"],
+                    phase_independent=True, runtime_gate="M1-ENTRY", **extra,
+                ))
+                with self.assertRaisesRegex(GraphError, "phase-independent tasks must be pathful T1"):
+                    validate_plan(plan)
+
+    def test_m5_release_infrastructure_is_preparable_but_publication_remains_gated(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        release = tasks["M5-RELEASE-WORKFLOW"]
+        self.assertTrue(release["phase_independent"])
+        self.assertEqual(release["runtime_gate"], "M5-ENTRY")
+        self.assertNotIn("M5-ENTRY", release["depends_on"])
+        self.assertIn("M5-RELEASE-WORKFLOW", tasks["M5-EXPERIMENT"]["depends_on"])
+        self.assertIn("M5-PREREG", tasks["M5-EXPERIMENT"]["depends_on"])
+        self.assertIn("M5-ENTRY", tasks["M5-ETHICS"]["depends_on"])
+        self.assertIn("M5-ETHICS", tasks["M5-PREREG"]["depends_on"])
     def test_future_milestone_tasks_must_depend_on_entry_gate(self):
         plan = valid_plan()
         plan["epics"].append({"id": "M1"})
