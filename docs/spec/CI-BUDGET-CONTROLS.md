@@ -12,7 +12,7 @@ The project will not build or operate a project-specific billing integration, Ac
 
 - `normal`: at most two T1 slots.
 - `lean`: at most one T1 slot.
-- `frozen`: no new T1 slots unless the PR has `ci-allow`; then one slot only.
+- `frozen`: no new T1/T2/T3 hosted slots; no per-PR exception label exists.
 - missing or invalid: no new T1/T2/T3/T4 admission (fail closed).
 
 The owner previously verified `CI_MODE=lean`. Re-check live value before scheduling expensive or parallel CI. Never infer minutes, costs, entitlements, or remaining allowance from this variable.
@@ -20,7 +20,7 @@ The owner previously verified `CI_MODE=lean`. Re-check live value before schedul
 ## T1 admission
 
 - Draft PRs do not run T1.
-- Normal admits `ci-slot-1` and `ci-slot-2`; lean admits `ci-slot-1` only; frozen admits `ci-slot-1` only with `ci-allow`.
+- Normal admits `ci-slot-1` and `ci-slot-2`; lean admits `ci-slot-1` only; frozen admits no new hosted work.
 - `.orchestrator/ci_slots.json` declares the two persistent slot labels. The orchestrator reserves labels before marking a PR ready and reconciles stale reservations if CI_MODE tightens.
 - Job concurrency groups serialize each slot globally. Branch concurrency is keyed by `github.ref` and cancels stale revisions on the same PR branch.
 - Docs-only PRs use `ci-docs`, do not consume a T1 slot, and still respect CI_MODE.
@@ -28,7 +28,7 @@ The owner previously verified `CI_MODE=lean`. Re-check live value before schedul
 
 ## Higher tiers and evidence
 
-- T2/T3 require the owner-applied `ci-allow` label and `CI_MODE=normal` or `lean`; T3 requires `normal`. Pathless milestone gates do not consume a T1 slot. This is an admission policy, not billing-budget enforcement.
+- T2/T3 are automatically admitted when `CI_MODE=normal` or `lean`; T3 requires `normal`. No per-task owner label or yes/no is required. Pathless milestone gates do not consume a T1 slot. This is an admission policy, not billing-budget enforcement.
 - T4 remains disabled until its signed protocol, OpenTimestamps proof, dataset/data rights, ethics approvals, versioned manifest, and dedicated evidence workflow are satisfied.
 - Temporary Actions artifacts are transfer-only and must not contain raw human data, health recordings, secrets, or large logs.
 - Approved sanitized derived evidence may be attached to GitHub Releases with source SHA, protocol/version where applicable, manifest, evidence classification, and SHA-256 checksums. Release assets do not expire under the Actions artifact retention policy, but they are not immutable backups and may be deleted by a write-authorized actor.
