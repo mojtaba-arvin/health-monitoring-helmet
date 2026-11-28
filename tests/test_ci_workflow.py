@@ -43,6 +43,7 @@ class CiWorkflowTests(unittest.TestCase):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         self.assertNotIn("  push:", workflow)
         self.assertIn("cancel-in-progress: false", workflow)
+        self.assertIn("group: ci-${{ github.event.pull_request.number }}", workflow)
         self.assertIn("github.event.pull_request.head.sha", workflow)
 
     def test_docs_workflow_remains_a_separate_required_validation_path(self):
