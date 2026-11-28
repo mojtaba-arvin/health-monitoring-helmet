@@ -79,8 +79,46 @@ def _scan_sanitized_text(payload: bytes, field: str) -> str:
     for pattern in IDENTIFIER_PATTERNS:
         if pattern.search(content):
             raise ReleaseError(f"{field} contains a personal identifier or contact field")
+    _scan_json_structure(content, field)
     return content
 
+
+RAW_JSON_KEYS = {
+    "raw_data", "raw_samples", "samples", "sample_data", "recording", "recordings",
+    "waveform", "waveforms", "signal", "sensor_data", "time_series", "ecg", "ppg",
+    "accelerometer_samples", "gyroscope_samples", "heart_rate_samples", "spo2_samples",
+}
+PERSONAL_JSON_KEYS = {
+    "participant_id", "subject_id", "patient_id", "worker_id", "employee_id", "user_id",
+    "device_serial", "national_id", "passport_number", "date_of_birth", "dob",
+    "email", "phone", "phone_number", "home_address", "gps_coordinates", "latitude", "longitude",
+}
+
+
+def _scan_json_structure(content: str, field: str) -> None:
+    if not field.lower().endswith(".json"):
+        return
+    try:
+        document = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ReleaseError(f"{field} is not valid JSON") from exc
+
+    def visit(value: object) -> None:
+        if isinstance(value, dict):
+            for key, child in value.items():
+                normalized = str(key).lower().replace("-", "_")
+                if normalized in RAW_JSON_KEYS or normalized in PERSONAL_JSON_KEYS:
+                    raise ReleaseError(f"{field} contains a raw-data or personal-identifier field: {normalized}")
+                if normalized.endswith(("_samples", "_recording", "_waveform")):
+                    raise ReleaseError(f"{field} contains a raw-data field: {normalized}")
+                visit(child)
+        elif isinstance(value, list):
+            if len(value) > 128 and all(isinstance(item, (int, float)) and not isinstance(item, bool) for item in value):
+                raise ReleaseError(f"{field} contains a large raw numeric array")
+            for child in value:
+                visit(child)
+
+    visit(document)
 
 def _verify_source_on_main(root: Path, source_sha: str) -> None:
     result = subprocess.run(
@@ -153,8 +191,10 @@ def validate_release(
     if m5_entry_state != "closed":
         raise ReleaseError("M5-ENTRY (#82) is not accepted; publication remains blocked")
     manifest_rel = _relative_path(manifest_path, "manifest_path", prefixes=("evidence/runs/",))
-    if manifest_rel.suffix.lower() != ".json":
-        raise ReleaseError("manifest_path must reference a JSON manifest")
+    if manifest_rel.suffix.lower() != ".json" or manifest_rel.name != "manifest.json":
+        raise ReleaseError("manifest_path must reference a canonical manifest.json")
+    if any(word in manifest_rel.as_posix().lower() for word in FORBIDDEN_PATH_WORDS):
+        raise ReleaseError("manifest path appears to contain raw or identifying data")
     manifest_payload = _file_bytes(root, manifest_rel, "manifest")
     _scan_sanitized_text(manifest_payload, "manifest")
     try:
