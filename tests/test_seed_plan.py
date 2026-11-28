@@ -171,7 +171,7 @@ class SeedPlanTests(unittest.TestCase):
         self.assertFalse(experiment["human_gate"])
         self.assertNotIn(".github/workflows/evidence.yml", experiment["paths"])
 
-    def test_core_algorithms_wait_for_sensor_and_algorithm_approval(self):
+    def test_core_algorithms_depend_on_researched_sensor_and_algorithm_decisions(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         tasks = {task["id"]: task for task in plan["tasks"]}
