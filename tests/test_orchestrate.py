@@ -29,14 +29,11 @@ class OrchestratorTests(unittest.TestCase):
         ready, _ = ready_tasks(plan, issues, [])
         self.assertEqual([task["id"] for task in ready], ["M0-TASK"])
 
-    def test_t2_tasks_require_ci_allow_before_becoming_ready(self):
+    def test_t2_tasks_become_ready_without_per_task_ci_approval_label(self):
         plan = {"tasks": [{"id": "M1-SIM", "depends_on": [], "paths": ["sim/"],
                            "tier": "T2", "human_gate": False, "research": False, "area": "sim"}]}
         issue = {"number": 2, "body": "<!-- helmet-plan:task:M1-SIM -->", "state": "open",
                  "labels": [{"name": "task"}], "blockedBy": []}
-        ready, _ = ready_tasks(plan, [issue], [])
-        self.assertEqual(ready, [])
-        issue["labels"].append({"name": "ci-allow"})
         ready, _ = ready_tasks(plan, [issue], [])
         self.assertEqual([task["id"] for task in ready], ["M1-SIM"])
 
