@@ -165,6 +165,10 @@ class EvidenceReleaseTests(unittest.TestCase):
         index.write_text(json.dumps(record) + "\n", encoding="utf-8")
         with self.assertRaisesRegex(release.ReleaseError, "index entry does not match"):
             self._validate()
+        self._write_manifest_and_index(self.manifest)
+        self._write_artifact(b"{\"outcome\":\"success\",\"inventory_complete\":true}")
+        with self.assertRaisesRegex(release.ReleaseError, "manifest validation failed"):
+            self._validate()
 
     def test_release_asset_allowlist_and_metadata(self):
         validated = self._validate()
@@ -189,7 +193,14 @@ class EvidenceReleaseTests(unittest.TestCase):
         self._write_artifact(json.dumps(self.report).encode("utf-8"))
         self.manifest = self._base_manifest()
         self._write_manifest_and_index(self.manifest)
-        with self.assertRaisesRegex(release.ReleaseError, "incomplete test inventory"):
+        with self.assertRaisesRegex(release.ReleaseError, "incomplete or unverified test inventory"):
+            self._validate()
+        self.report["inventory_complete"] = True
+        self.report["claims_gate"]["status"] = "failed"
+        self._write_artifact(json.dumps(self.report).encode("utf-8"))
+        self.manifest = self._base_manifest()
+        self._write_manifest_and_index(self.manifest)
+        with self.assertRaisesRegex(release.ReleaseError, "unsuccessful or unverified claims gate"):
             self._validate()
 
     def test_release_rejects_secrets_private_keys_and_personal_identifiers(self):
