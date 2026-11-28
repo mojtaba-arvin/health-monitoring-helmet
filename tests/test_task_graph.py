@@ -75,8 +75,9 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(manifest["run"]["workflow"], "ci-pr")
         self.assertEqual(manifest["run"]["conclusion"], "success")
 
-        # M1-SIM keeps its existing T1 acceptance contract; M1-EVAL and all T4 work
-        # retain their evidence-manifest requirements.
+        # M1-SIM remains a T1 software simulator with its existing no-manifest policy;
+        # its T1 exact-head CI and acceptance tests remain mandatory. M1-EVAL and all
+        # T4 work retain their evidence-manifest requirements.
         self.assertEqual(tasks["M1-SIM"]["tier"], "T1")
         self.assertFalse(tasks["M1-SIM"]["evidence_required"])
         self.assertFalse(tasks["M1-SIM"]["human_gate"])
