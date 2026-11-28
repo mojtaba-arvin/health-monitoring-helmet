@@ -17,12 +17,12 @@ Read this document together with:
 - [AGENT-READINESS.md](AGENT-READINESS.md) for agent onboarding, evidence vocabulary, task protocol, and stop conditions.
 - [COVERAGE-MATRIX.md](COVERAGE-MATRIX.md) for requirement-to-artifact and evidence traceability.
 - [ACCEPTANCE.md](ACCEPTANCE.md) for milestone exit criteria.
-- [owner-attestation-gateS.md](owner-attestation-gateS.md) for evidence discipline and external authorization boundaries.
+- [HUMAN-GATES.md](HUMAN-GATES.md) for evidence discipline and external authorization boundaries.
 - [requirements.yaml](../requirements/requirements.yaml), [hazards.yaml](../safety/hazards.yaml), [OWNERS.md](../OWNERS.md), and accepted ADRs for detailed registers and ownership.
 
-**Authority order:** evidence-backed decision recorded in an ADR or signed approval record; this canonical specification; the engineering contract; agent operating rules; milestone acceptance; implementation details. A lower-level artifact MUST NOT silently change a higher-level requirement. A conflict between approved sources is a blocker until reconciled by the owner. ADRs may record approved deviations; they do not silently erase the baseline.
+**Authority order:** evidence-backed decision recorded in an ADR; this canonical specification; the engineering contract; agent operating rules; milestone acceptance; implementation details. A lower-level artifact MUST NOT silently change a higher-level requirement. A conflict between sources is a blocker until reconciled through research and a documented ADR. Applicable external authorities remain responsible for legal, ethics, regulatory, data-rights, and procurement approvals.
 
-On 2026-11-24, the owner explicitly authorized M0–M5 planning and implementation and delegated merge authority for tasks whose dependencies and approval gates pass to the orchestrator. This authorization is recorded in Issue #4 and ADR 0014. It activates the roadmap but does not approve any decision listed in §17 or waive milestone entry/exit gates, ethics, privacy, hardware, scientific approval, or explicit owner decisions required for genuinely sensitive changes. ADR 0014 records the one-time bootstrap consolidation required to install the plan/seeder/merge controls; subsequent implementation PRs MUST be task-scoped.
+On 2026-11-24, the owner explicitly authorized M0–M5 planning and implementation and delegated merge authority for tasks whose dependencies and evidence-based acceptance checks pass to the orchestrator. This authorization is recorded in Issue #4 and ADR 0014. It activates the roadmap but does not claim that external ethics, privacy/legal, data-rights, hardware, procurement, regulatory, or scientific prerequisites have been satisfied, and does not waive milestone entry/exit or evidence requirements. ADR 0014 records the one-time bootstrap consolidation required to install the plan/seeder/merge controls; subsequent implementation PRs MUST be task-scoped.
 
 Changes to this specification require a reviewable PR, a linked Issue, a coverage-matrix update, and documentation validation. Material decisions require authoritative research, an ADR, documented uncertainty, tests, and substantive review; external legal/ethics approvals remain applicable where required. Preserve requirement IDs and decision history. Never rewrite uncertainty into certainty.
 
@@ -322,22 +322,22 @@ CI tiers describe intended policy; they are not all implemented merely because t
 | Tier | Trigger / intent | Expected scope | Cost and evidence rule |
 |---|---|---|---|
 | T0 | Local, before push | Format, clippy, focused tests, traceability, size checks | Must be runnable locally; report exact commands |
-| T1 | Ready-for-review PR, Ubuntu 24.04 | fmt, clippy, ruff, mypy strict, tests, traceability, golden vectors, dependency/license policy, secrets scan, size guard | Up to two bounded jobs in normal, one in lean, zero in frozen unless ci-allow; success must match exact PR head SHA and a reserved slot |
-| T2 | Labelled/manual | Simulation, short fuzzing, E2E and focused integration | Explicit opt-in and bounded timeout |
-| T3 | Weekly/manual | Full regression, longer fuzz/mutation and dependency audit | Scheduled/manual only after commands and evidence prerequisites are verified |
-| T4 | Tagged/manual evidence run | Reproducible experiment/evidence pipeline, repeated runs and manifest validation | Human-authorized, immutable evidence outputs |
+| T1 | Ready-for-review PR, Ubuntu 24.04 | fmt, clippy, ruff, mypy strict, tests, traceability, golden vectors, dependency/license policy, secrets scan, size guard | Up to two bounded jobs in normal, one in lean, zero in frozen; success must match exact PR head SHA and a reserved slot |
+| T2 | Automatic when CI_MODE permits | Simulation, short fuzzing, E2E and focused integration | Global slot admission and bounded timeout |
+| T3 | Scheduled when CI_MODE=normal | Full regression, longer fuzz/mutation and dependency audit | Bounded schedule, commands and evidence prerequisites verified |
+| T4 | Dedicated evidence workflow | Reproducible experiment/evidence pipeline, repeated runs and manifest validation | External ethics/data rights and scientific protocol prerequisites; immutable evidence outputs |
 
 Rules:
 - Draft PRs do not run T1; a PR may be marked ready only after T0 passes and a global slot is reserved.
 - Docs-only changes use a lightweight docs workflow, do not reserve a T1 slot, and still run documentation integrity checks.
-- T1 admission is normal: ci-slot-1 and ci-slot-2; lean: ci-slot-1 only; frozen: no new T1 except ci-allow on ci-slot-1; unverified: no new T1. Slot labels are global reservations. Branch concurrency cancels stale revisions on the same PR branch.
+- T1 admission is normal: ci-slot-1 and ci-slot-2; lean: ci-slot-1 only; frozen: no new hosted work; unverified: no new T1. Slot labels are global reservations. Branch concurrency cancels stale revisions on the same PR branch.
 - The ci-pr workflow triggers only on ready_for_review, synchronize, and reopened, and explicitly excludes draft PRs. Its branch concurrency group is keyed by github.ref with cancel-in-progress=true. Its paths filter excludes docs/**, Markdown files, and evidence/protocols/** while explicitly including proto/, contracts/, crates/, and firmware/.
 - CI workflows read CI_MODE as an admission-policy variable and fail closed when it is missing or invalid. CI_MODE is not a billing measurement. The owner explicitly rejected project-specific billing integration, monthly spend caps, and automated budget enforcement; no budget-guard workflow or `just budget` command is part of this project.
 - Temporary Actions artifacts use retention-days: 1. Raw data and large logs MUST NOT be uploaded; evidence is retained only through the separately approved evidence destination.
 - Use Ubuntu 24.04 and pinned toolchains/actions; least-privilege permissions.
 - CI must not assume billing API access, plan quotas, or Codespaces availability. Do not build project-specific billing enforcement; use GitHub-native controls and the owner-managed CI_MODE admission setting.
 - T1 target checks include formatting, clippy, Python lint/type checks, tests, traceability, golden vectors, dependency/license policy, secrets scan, and size guard. The currently visible workflow is a subset; do not claim absent checks.
-- T2/T3/T4 must not be enabled until their commands, permissions, runtime, quotas and cost controls are real.
+- T2/T3 are automatically admitted when CI_MODE and global slots permit; T4 remains in its dedicated evidence workflow and requires applicable external prerequisites.
 - SBOM, tool hashes and dependency provenance are reproducibility evidence.
 - No numeric minute allocation is binding until measured against actual account usage.
 
@@ -420,7 +420,7 @@ The following decisions remain owner-controlled and MUST NOT be guessed:
 - target journal and publication requirements;
 - residual risk acceptance and evidence-backed decision.
 
-See [owner-attestation-gateS.md](owner-attestation-gateS.md) for gate IDs, required evidence, approvers and approval-record format. Pending is a valid state. An agent may prepare alternatives and evidence but cannot approve a gate.
+See [HUMAN-GATES.md](HUMAN-GATES.md) for decision method, scientific evidence discipline, and external authorization prerequisites. A pending external prerequisite remains a blocker for the action it governs; it does not block unrelated research or software work.
 
 ## 18. Agent execution contract and first-arrival checklist
 
@@ -470,8 +470,8 @@ This section preserves implementation-relevant details from the supplied working
 ### 21.1 Repository and operating constraints
 
 - The repository is intended to remain private. GitHub is the durable project memory available to a stateless cloud agent; each new session MUST reconstruct context from this repository and live GitHub state, not chat history.
-- Historical planning notes mentioned a fixed 2,000-minute Actions allowance and project-specific budget automation. The owner rejected that implementation on 2026-11-24. Do not treat historical allowance assumptions as current facts, and do not add a billing integration, monthly cap, or budget gate. GitHub-native Actions controls and the manually managed CI_MODE admission policy are the selected approach.
-- The original tier allocations (T1 500 min/month, T2 400, T3 160, T4 300, 640 reserve) remain unapproved planning figures and MUST NOT be treated as quotas. The owner-authorized CI_MODE thresholds are normal at or below 60%, lean above 60% through 85%, and frozen above 85%, with daily updates; they govern admission only after actual usage, owner cap, endpoint access, permissions and workflow policy are verified. Frozen permits only a ci-allow T1 exception; unverified fails closed.
+- Historical planning notes mentioned a fixed 2,000-minute Actions allowance and project-specific budget automation. The owner rejected that implementation on 2026-11-24. Do not treat historical allowance assumptions as current facts, and do not add a billing integration, monthly cap, or budget gate. GitHub-native Actions controls and CI_MODE admission are the selected approach; no per-task owner label is required.
+- The original tier allocations (T1 500 min/month, T2 400, T3 160, T4 300, 640 reserve) remain unapproved planning figures and MUST NOT be treated as quotas. The owner-authorized CI_MODE thresholds are normal at or below 60%, lean above 60% through 85%, and frozen above 85%, with daily updates; they govern admission only after actual usage, owner cap, endpoint access, permissions and workflow policy are verified. Frozen and unverified admit no new hosted work.
 
 - Codespaces capacity was proposed as a separate source of long-running compute. Availability, entitlement and whether the agent sandbox can launch it are UNVERIFIED; never make a workflow depend on it without a real test.
 
@@ -499,16 +499,16 @@ The intended technology profile is:
 
 The required test families are defined in §12. Candidate tools from the working plan include cargo-nextest, pytest, proptest, Hypothesis, insta, cargo-fuzz, cargo-mutants, mutmut, cargo-llvm-cov, cargo-geiger, cargo-deny, pip-audit, mypy and ruff. A tool name in this list does not mean it is installed, pinned, licensed, run or required by the current T1 workflow; each must be evaluated and adopted through a reproducible change.
 
-- T1 is intended as up to two bounded Ubuntu 24.04 jobs in normal mode, one in lean, and none in frozen except ci-allow; each job remains bounded. The proposed checks include rustfmt, selected Clippy lints, Rust tests, Python tests, ruff, mypy strict, branch-coverage non-regression on core/proto, golden vectors, traceability, dependency/source/licence policy, secret scanning and size guard. The actual workflow's executed steps are the only checks that may be reported as CI-verified.
-- T2 is opt-in/manual and may include Renode, short fuzzing and focused end-to-end tests. The original short-fuzz proposal was 60–90 seconds per target; this is a tuning candidate, not a measured guarantee.
-- T3 is weekly/manual and may include longer fuzzing, mutation testing and full regression. The proposed >80% mutation score applies only to safety modules after implementation and external approval of the threshold.
-- T4 is tagged/manual and reserved for reproducible evidence runs, repeated execution and manifest validation. It MUST NOT run confirmatory human-data experiments without approved preregistration, ethics/data permissions and human authorization.
+- T1 is intended as up to two bounded Ubuntu 24.04 jobs in normal mode, one in lean, and none in frozen; each job remains bounded. The proposed checks include rustfmt, selected Clippy lints, Rust tests, Python tests, ruff, mypy strict, branch-coverage non-regression on core/proto, golden vectors, traceability, dependency/source/licence policy, secret scanning and size guard. The actual workflow's executed steps are the only checks that may be reported as CI-verified.
+- T2 is automatically admitted when CI_MODE is normal or lean and may include Renode, short fuzzing and focused end-to-end tests. The original short-fuzz proposal was 60–90 seconds per target; this is a tuning candidate, not a measured guarantee.
+- T3 is scheduled only in normal CI_MODE and may include longer fuzzing, mutation testing and full regression. The proposed >80% mutation score applies only to safety modules after implementation and external approval of the threshold.
+- T4 is reserved for reproducible evidence runs, repeated execution and manifest validation. It MUST NOT run confirmatory human-data experiments without preregistration, applicable ethics approval, consent/data permissions, lawful basis, and required reference methods. No owner-attestation step is required.
 - Flaky tests MUST NOT be automatically retried to manufacture a pass. Create a linked issue promptly, record the seed and environment, and quarantine only with an owner and root-cause follow-up.
 - No T2–T4 workflow, schedule or matrix is enabled merely because it appears in this specification. First prove its commands, permissions, duration, quota impact and failure behaviour.
 
 ### 21.5 CI cost-control tactics and limits
 
-The original one-job proposal is superseded by ADR 0014: up to two global T1 slots in normal mode, one in lean, and none in frozen except ci-allow. Other cost-control tactics remain: Ubuntu-only runners; draft PRs until local T0 passes; branch-level concurrency cancellation; cache reads for PRs and cache writes only from trusted main workflows; pinned/prebuilt tools; short-lived Actions artifacts; no Docker builds or multi-toolchain T1 matrix; weekly maximum schedule; and grouped, low-frequency dependency updates. These remain subject to current GitHub behaviour and actual measurement.
+The original one-job proposal is superseded by ADR 0014: up to two global T1 slots in normal mode, one in lean, and none in frozen. Other cost-control tactics remain: Ubuntu-only runners; draft PRs until local T0 passes; branch-level concurrency cancellation; cache reads for PRs and cache writes only from trusted main workflows; pinned/prebuilt tools; short-lived Actions artifacts; no Docker builds or multi-toolchain T1 matrix; weekly maximum schedule; and grouped, low-frequency dependency updates. These remain subject to current GitHub behaviour and actual measurement.
 
 - Documentation-only changes MUST still run documentation integrity validation; path filters or `[skip ci]` MUST NOT silently bypass specification/link checks.
 - Cache keys MUST include toolchain/lockfile identity. Cache size and eviction are observed, not assumed.
