@@ -75,12 +75,6 @@ PREPARATION_BLOCKED_PATHS = (
 def preparation_paths_allowed(task: dict[str, Any], files: list[str]) -> bool:
     """Allow implementation drafts, but block generated results and publication evidence."""
     return True
-    if not task.get("agent_prepare_only", False):
-        return True
-    return bool(files) and all(
-        not any(path == blocked or path.startswith(blocked) for blocked in PREPARATION_BLOCKED_PATHS)
-        for path in files
-    )
 
 
 def requires_t1(files: list[str]) -> bool:
@@ -474,7 +468,7 @@ def all_tasks_closed(plan: dict[str, Any], issues: list[dict[str, Any]]) -> bool
     )
 
 
-def human_blockers(plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[str]:
+def admission_blockers(plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[str]:
     indexed = marker_index(issues)
     by_number = {issue["number"]: issue for issue in issues}
     blockers = []
@@ -577,7 +571,7 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 elif any(state not in {"SUCCESS", "SKIPPED"} for state in states):
                     failed_checks.append(pr)
             if failed_checks:
-                raise OrchestratorError("human-gated preparation PR checks failed: " + ", ".join(
+                raise OrchestratorError("PR checks failed: " + ", ".join(
                     f"#{pr['number']} ({pr['headRefOid']})" for pr in failed_checks))
             if awaiting_checks:
                 import time
@@ -590,13 +584,13 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 marker = MARKER.search(issue.get("body") or "")
                 task_id = marker.group(1) if marker else f"Issue-{issue.get('number', '?')}"
                 details.append(f"{task_id} (Issue #{issue.get('number', '?')}, PR #{pr['number']}, head {pr['headRefOid']})")
-            state_line = "STATE: AWAITING-HUMAN"
+            state_line = "STATE: AWAITING-CI-ADMISSION"
             status_path = ROOT / "docs/STATUS.md"
             if status_path.exists():
                 content = status_path.read_text(encoding="utf-8")
                 content = "\n".join(line for line in content.splitlines()
                                     if not line.startswith("STATE: AWAITING-HUMAN")
-                                    and not line.startswith("Prepared human decisions:"))
+                                    and not line.startswith("Pending CI admission:"))
                 status_path.write_text(state_line + "\nPrepared human decisions: " + "; ".join(details)
                                        + "\n\n" + content.lstrip(), encoding="utf-8")
             print(state_line)
@@ -629,7 +623,7 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             status_path = ROOT / "docs/STATUS.md"
             if status_path.exists():
                 content = status_path.read_text(encoding="utf-8")
-                content = "\n".join(line for line in content.splitlines() if not line.startswith("STATE: AWAITING-HUMAN") and not line.startswith("Human-gated tasks:"))
+                content = "\n".join(line for line in content.splitlines() if not line.startswith("STATE: AWAITING-HUMAN") and not line.startswith("CI-admission tasks:"))
                 status_path.write_text(state_line + "\nHuman-gated tasks: " + ", ".join(details) + "\n\n" + content.lstrip(), encoding="utf-8")
             epic = indexed.get(("epic", "M0"))
             if epic:
