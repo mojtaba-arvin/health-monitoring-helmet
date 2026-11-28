@@ -83,6 +83,7 @@ No sample rate, filter corner, peak prominence, motion threshold, confidence cut
 ## Evidence and external prerequisites
 
 This ADR records the evidence-backed M1 algorithm scope and evaluation rules. It does not establish or claim:
+- No M1 algorithm benchmark or numeric output is approved or claimed by this ADR.
 - numeric physiological or fall thresholds;
 - operational alert activation;
 - final sensor placement, board/MCU, sampling, optical geometry, calibration, or procurement;
