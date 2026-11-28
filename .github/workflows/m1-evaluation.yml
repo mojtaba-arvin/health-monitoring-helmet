@@ -9,13 +9,12 @@ on:
         type: string
         default: m1-baseline
       scope:
-        description: Exact owner-approved scope
+        description: Exact M1 software implementation-verification scope
         required: true
         type: string
 
 permissions:
   contents: read
-  issues: read
 
 concurrency:
   group: m1-evaluation-preflight
@@ -35,7 +34,6 @@ jobs:
           persist-credentials: false
       - name: Verify fail-closed M1 prerequisites
         env:
-          GH_TOKEN: ${{ github.token }}
           EXPERIMENT_ID: ${{ inputs.experiment_id }}
           REQUESTED_SCOPE: ${{ inputs.scope }}
         run: |
