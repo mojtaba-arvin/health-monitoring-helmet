@@ -51,7 +51,7 @@ class ExperimentGateTests(unittest.TestCase):
                     self.assertEqual(run.call_args_list[2].args[0][:2], ["ots", "verify"])
 
         with patch("tools.experiment.ROOT", root):
-            with patch.object(Path, "is_file", side_effect=lambda path: path.name in {"m1-baseline.md", "m1-baseline.ots"}):
+            with patch.object(Path, "is_file", new=lambda path: path.name in {"m1-baseline.md", "m1-baseline.ots"}):
                 with patch("tools.experiment.run", side_effect=[
                     successful,
                     SimpleNamespace(returncode=1, stdout="", stderr="bad signature"),
