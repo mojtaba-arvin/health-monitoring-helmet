@@ -45,7 +45,7 @@ class MilestoneGateTests(unittest.TestCase):
         paths = ["AGENTS.md", "README.md", "docs/STATUS.md",
                  "docs/spec/ENGINEERING.md", "docs/spec/ACCEPTANCE.md",
                  "docs/spec/COVERAGE-MATRIX.md", "docs/spec/AGENT-ORCHESTRATION.md",
-                 "docs/spec/CI-BUDGET-CONTROLS.md", "docs/spec/AGENT-READINESS.md",
+                 "docs/spec/CI-BUDGET-CONTROLS.md", "docs/spec/AGENT-READINESS.md", "docs/spec/HUMAN-GATES.md",
                  "docs/plan/ORCHESTRATION.md"]
         contents = {path: (ROOT / path).read_text(encoding="utf-8") for path in paths}
         self.assertIn("M0–M5", contents["docs/spec/ENGINEERING.md"])
