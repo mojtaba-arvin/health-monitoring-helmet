@@ -1,0 +1,126 @@
+name: Sanitized evidence Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full 40-character source commit SHA already present in main
+        required: true
+        type: string
+      manifest_path:
+        description: Indexed evidence manifest path under evidence/runs/
+        required: true
+        type: string
+      release_tag:
+        description: Unique lowercase tag such as evidence-45616560422
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+
+concurrency:
+  group: sanitized-evidence-release-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - name: Checkout requested source revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate evidence and all runtime gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git fetch origin main --tags
+          python3 tools/evidence validate --require-manifest
+          ENTRY_STATE="$(gh issue view 82 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
+          ETHICS_STATE="$(gh issue view 83 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
+          PREREG_STATE="$(gh issue view 84 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
+          python3 tools/evidence_release.py \
+            --manifest "$MANIFEST_PATH" \
+            --source-sha "$SOURCE_SHA" \
+            --release-tag "$RELEASE_TAG" \
+            --repository "$REPOSITORY" \
+            --m5-entry-state "$ENTRY_STATE" \
+            --m5-ethics-state "$ETHICS_STATE" \
+            --m5-prereg-state "$PREREG_STATE" \
+            --output-dir "$RUNNER_TEMP/evidence-release-preflight"
+
+  publish:
+    needs: validate
+    if: needs.validate.result == 'success' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: read
+    steps:
+      - name: Checkout requested source revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Revalidate and prepare exact Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git fetch origin main --tags
+          python3 tools/evidence validate --require-manifest
+          ENTRY_STATE="$(gh issue view 82 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
+          ETHICS_STATE="$(gh issue view 83 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
+          PREREG_STATE="$(gh issue view 84 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
+          python3 tools/evidence_release.py \
+            --manifest "$MANIFEST_PATH" \
+            --source-sha "$SOURCE_SHA" \
+            --release-tag "$RELEASE_TAG" \
+            --repository "$REPOSITORY" \
+            --m5-entry-state "$ENTRY_STATE" \
+            --m5-ethics-state "$ETHICS_STATE" \
+            --m5-prereg-state "$PREREG_STATE" \
+            --output-dir "$RUNNER_TEMP/evidence-release"
+      - name: Publish only validated allow-listed assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          git fetch origin main --tags
+          if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+            echo "Release tag already exists; refusing to overwrite" >&2
+            exit 1
+          fi
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "GitHub Release already exists; refusing to overwrite" >&2
+            exit 1
+          fi
+          mapfile -t ASSETS < "$RUNNER_TEMP/evidence-release/assets.txt"
+          test "${#ASSETS[@]}" -ge 3
+          gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$SOURCE_SHA" \
+            --title "Sanitized evidence $RELEASE_TAG" \
+            --notes-file "$RUNNER_TEMP/evidence-release/release-notes.md"
