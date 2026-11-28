@@ -9,6 +9,16 @@ Read this file, [project status](docs/STATUS.md), and the [canonical Software En
 - A decision is not valid merely because an agent made it: cite authoritative sources, distinguish facts from assumptions, record uncertainty, compare alternatives, test consequences, and expose residual risks. Material decisions require an ADR and executable acceptance criteria.
 - Do not claim legal, regulatory, ethics-board, participant-consent, data-owner, procurement-payment, or other third-party authorization. Those are external prerequisites where applicable, not owner-attestation gates.
 
+## Current phase and permitted scope
+
+The current state is M0 complete and M1 software foundations merged; use live GitHub Issues and the plan DAG for the next executable task. Do not infer completion of M1 exit, hardware, or scientific validation from the M0 status.
+
+### M0 foundation closeout
+M0 is complete. Do not reopen M0 or add unrelated M0 exit requirements. Preserve exact-head CI, T0 evidence, plan integrity, and documentation checks for current changes.
+
+### M1–M5 require
+M1–M5 require their actual dependency closure, evidence-backed ADRs for material decisions, executable acceptance criteria, exact-head CI, and applicable external prerequisites. No owner-attestation or human-gate label is required.
+
 ## Scope and milestone sequencing
 - M0–M5 planning and implementation are authorized. Preserve milestone dependency closure and acceptance criteria; do not skip entry/exit gates.
 - Work on any independently safe task whose actual dependencies are satisfied. Do not treat an obsolete human-gate label or status as a reason to stop.
