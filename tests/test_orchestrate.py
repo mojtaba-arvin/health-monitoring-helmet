@@ -29,18 +29,15 @@ class OrchestratorTests(unittest.TestCase):
         ready, _ = ready_tasks(plan, issues, [])
         self.assertEqual([task["id"] for task in ready], ["M0-TASK"])
 
-    def test_t2_tasks_require_ci_allow_before_becoming_ready(self):
+    def test_t2_tasks_become_ready_without_per_task_ci_approval_label(self):
         plan = {"tasks": [{"id": "M1-SIM", "depends_on": [], "paths": ["sim/"],
                            "tier": "T2", "human_gate": False, "research": False, "area": "sim"}]}
         issue = {"number": 2, "body": "<!-- helmet-plan:task:M1-SIM -->", "state": "open",
                  "labels": [{"name": "task"}], "blockedBy": []}
         ready, _ = ready_tasks(plan, [issue], [])
-        self.assertEqual(ready, [])
-        issue["labels"].append({"name": "ci-allow"})
-        ready, _ = ready_tasks(plan, [issue], [])
         self.assertEqual([task["id"] for task in ready], ["M1-SIM"])
 
-    def test_human_gated_research_tasks_can_prepare_proposals(self):
+    def test_legacy_blocked_human_labels_do_not_block_researched_tasks(self):
         plan = {"tasks": [{"id": "M1-ALERT-THRESHOLDS", "depends_on": [], "paths": ["docs/adr/0012-alert-thresholds-proposal.md"],
                            "human_gate": True, "research": True, "area": "core"}]}
         issues = [{"number": 2, "body": "<!-- helmet-plan:task:M1-ALERT-THRESHOLDS -->",
@@ -49,7 +46,7 @@ class OrchestratorTests(unittest.TestCase):
         ready, _ = ready_tasks(plan, issues, [])
         self.assertEqual([task["id"] for task in ready], ["M1-ALERT-THRESHOLDS"])
 
-    def test_human_gated_non_research_tasks_are_prepared_only(self):
+    def test_legacy_human_gate_labels_do_not_force_preparation_only(self):
         plan = {"tasks": [{"id": "M5-PAPER", "depends_on": [], "paths": ["docs/paper/"],
                            "human_gate": True, "research": False, "area": "evidence"}]}
         issues = [{"number": 2, "body": "<!-- helmet-plan:task:M5-PAPER -->",
@@ -57,7 +54,7 @@ class OrchestratorTests(unittest.TestCase):
                    "blockedBy": []}]
         ready, _ = ready_tasks(plan, issues, [])
         self.assertEqual([task["id"] for task in ready], ["M5-PAPER"])
-        self.assertTrue(ready[0]["agent_prepare_only"])
+        self.assertFalse(ready[0]["agent_prepare_only"])
 
     def test_equal_paths_conflict(self):
         self.assertTrue(paths_overlap(["proto/"], ["proto/"]))

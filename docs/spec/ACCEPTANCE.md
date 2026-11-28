@@ -10,15 +10,15 @@ A checked box means the evidence exists and is traceable to the stated verificat
 - [ ] All 12 components have purpose, boundary, repository path, dependencies, and hardware status documented.
 - [ ] Requirements, hazards, sensor contracts, protocol, recording, alert FSM, privacy/security, test strategy, CI tiers, Git policy, scientific evidence, roadmap, and agent workflow are represented.
 - [ ] Every unknown/proposed parameter is explicitly pending; no inferred hardware, sensor, threshold, protocol, regulatory or scientific decision is presented as approved.
-- [ ] README, AGENTS.md, STATUS.md, AGENT-READINESS.md, ENGINEERING-CONTRACT.md, ACCEPTANCE.md, HUMAN-GATES.md and COVERAGE-MATRIX.md agree on the canonical source and phase boundary.
-- [x] Owner authorization for M0–M5 planning/implementation is recorded in Issue #4 and ADR 0014; milestone entry/exit gates and all human gates remain mandatory.
+- [ ] README, AGENTS.md, STATUS.md, AGENT-READINESS.md, ENGINEERING-CONTRACT.md, ACCEPTANCE.md, evidence-based decisionS.md and COVERAGE-MATRIX.md agree on the canonical source and phase boundary.
+- [x] Owner authorization for M0–M5 planning/implementation is recorded in Issue #4 and ADR 0014; milestone entry/exit gates and all evidence-based decisions remain mandatory.
 - [ ] Documentation integrity validation checks canonical file presence, component placeholder documents, mandatory sections, and local links.
 - [ ] The independent first-arrival test in ONBOARDING-TEST.md passes on a clean session without using chat history. A self-review or CI run is not an independent test.
 - [ ] The owner approves only genuinely sensitive scope boundaries in ChatGPT before a phase transition; routine specification maintenance is agent-owned.
 
 ## M0 — Foundation
 
-- [x] Agent contract, status, ownership, engineering contract, ADR inventory, human gates, and new-agent onboarding are present and internally consistent.
+- [x] Agent contract, status, ownership, engineering contract, ADR inventory, evidence-based decisions, and new-agent onboarding are present and internally consistent.
 - [x] Multi-agent orchestration roles, dependency DAG, non-overlapping path ownership, and execution evidence contract are documented; task graph validator tests passed in PR #15 T1 run #44 on exact head `6cd8714ff8b19c5d124210d13c8694e8b422b4db`.
 - [ ] Specification coverage matrix maps every major system obligation to source, implementation, tests, CI, hardware dependency, and human decision.
 - [ ] Rust workspace and Python package smoke tests run reproducibly.
@@ -31,7 +31,7 @@ A checked box means the evidence exists and is traceable to the stated verificat
 - [x] Idempotent repository bootstrap script, labels, milestones, issue templates, and repository merge settings are implemented and unit-tested; PR #13 T1 run #41 passed on exact source head `4f76cf55ca206241e0a46c13dc6806fe0d67a6f9`.
 - [x] Owner live readback confirmed labels, M0–M5 milestones, private visibility, squash-only/manual merge, auto-merge off, delete-branch-on-merge, wiki off, and projects off; see Issue #4.
 - [x] The post-push main guard rejects unassociated commits, non-linear history, non-Conventional-Commit subjects, and PRs without an Issue reference; T1 unit tests and live post-merge runs #7, #8, and #9 passed. It detects after the push and does not replace branch protection.
-- [x] CI budget enforcement, billing integration, and private backup/restore are explicitly excluded from M0 exit criteria. No peer code review is used; sensitive decisions are handled through explicit owner approval in ChatGPT. These boundaries are recorded in Issue #4 and the governance ADRs. `CI_MODE` is admission policy only, not a billing measurement.
+- [x] CI budget enforcement, billing integration, and private backup/restore are explicitly excluded from M0 exit criteria. No peer code review is used; sensitive decisions are handled through explicit evidence-based decision in ChatGPT. These boundaries are recorded in Issue #4 and the governance ADRs. `CI_MODE` is admission policy only, not a billing measurement.
 - [ ] Independent Blind Onboarding must pass in a genuinely separate clean agent session; self-review is not accepted.
 - [ ] All M0 acceptance rows have evidence; no blocked row is marked complete.
 
@@ -39,7 +39,7 @@ A checked box means the evidence exists and is traceable to the stated verificat
 
 - [ ] Deterministic core interfaces, units, timestamp semantics, invalid-input semantics, and resource bounds are documented and verified by automated contract tests.
 - [ ] Candidate sensor contracts are traceable to identified datasheets; simulator generators and HAL adapters conform to the same raw-data contracts. Final physical configuration remains a separate sensitive owner decision.
-- [ ] HR/SpO2 and motion/fall algorithm choices require explicit owner approval; implementations are evaluated against documented reference methods. No physiological accuracy claim is allowed without appropriate real-data validation.
+- [ ] HR/SpO2 and motion/fall algorithm choices require explicit evidence-based decision; implementations are evaluated against documented reference methods. No physiological accuracy claim is allowed without appropriate real-data validation.
 - [ ] Safety transitions, fault cases, queue overflow, watchdog and stale-state behaviours have acceptance tests.
 - [ ] Differential tests use an independent reference and fixed seeds.
 - [ ] Simulation is labelled implementation verification, not accuracy validation.
@@ -47,7 +47,7 @@ A checked box means the evidence exists and is traceable to the stated verificat
 
 ## M2 — Protocol and firmware
 
-- [ ] Protocol schema and byte-level parameters are specified in an ADR with versioned golden vectors, fuzzing, and deterministic replay tests. Cryptographic/authentication/key-lifecycle choices require explicit owner approval.
+- [ ] Protocol schema and byte-level parameters are specified in an ADR with versioned golden vectors, fuzzing, and deterministic replay tests. Cryptographic/authentication/key-lifecycle choices require explicit evidence-based decision.
 - [ ] Rust and Python codecs agree byte-for-byte on versioned, documented golden vectors.
 - [ ] Fuzzing, malformed-frame, replay, loss, duplication, corruption and fault-injection results are reproducible.
 - [ ] Cryptographic design uses audited libraries and an approved key lifecycle; no bespoke primitives.
@@ -58,8 +58,8 @@ A checked box means the evidence exists and is traceable to the stated verificat
 
 - [ ] Local-first storage, crash recovery, replay, authentication, authorization, privacy, retention, fault/stale states and rate limits are tested.
 - [ ] End-to-end replay produces deterministic alert events.
-- [ ] Remote access uses hardened TLS/authentication configuration verified by automated security tests; security-sensitive identity/key-lifecycle choices require owner approval. Logs exclude raw/identifying health data.
-- [ ] Privacy, retention, access, and deletion decisions receive explicit owner approval in ChatGPT; applicable external legal/ethics approvals remain required.
+- [ ] Remote access uses hardened TLS/authentication configuration verified by automated security tests; security-sensitive identity/key-lifecycle choices require evidence-based decision. Logs exclude raw/identifying health data.
+- [ ] Privacy, retention, access, and deletion decisions receive explicit evidence-based decision in ChatGPT; applicable external legal/ethics approvals remain required.
 
 ## M4 — Hardware-ready
 
@@ -75,5 +75,5 @@ A checked box means the evidence exists and is traceable to the stated verificat
 - [ ] Ethics approval, consent, data rights, dataset licences and publication permissions are recorded.
 - [ ] Confirmatory evaluation uses approved real data and identified reference instruments.
 - [ ] Every paper claim links to reproducible manifests, immutable outputs, software/data versions and analysis code.
-- [ ] A reproducible independent rerun and explicit owner approval in ChatGPT are required before claims are submitted; external publication-venue review is outside the repository's engineering workflow.
+- [ ] A reproducible independent rerun and explicit evidence-based decision in ChatGPT are required before claims are submitted; external publication-venue review is outside the repository's engineering workflow.
 - [ ] Simulation and public-dataset results are not presented as real-world physiological validation.

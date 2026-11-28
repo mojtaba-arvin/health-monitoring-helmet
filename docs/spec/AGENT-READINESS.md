@@ -19,22 +19,14 @@ The private working brief is intentionally not mirrored verbatim. The repository
 
 ## 2. Current phase boundary and authorized scope
 
-The current phase is **M1 decision preparation**. M0 is complete (PR #99 and independent Blind Onboarding evidence merged); M1-ENTRY (#52) and M1-APPROVAL (#53) are closed. The owner authorized M0–M5 planning and implementation on 2026-11-24; this does not waive sequential milestone entry/exit gates or explicit human decisions.
-
-An agent MAY work on M0 repository infrastructure: documentation and onboarding consistency, traceability/docs validators, build/test tooling, reproducible lockfile policy, CI workflows using GitHub-native controls, repository bootstrap, size-guard negative tests, and sanitized evidence publication to GitHub Releases. Do not build project-specific billing integration or CI budget enforcement. Release assets are the agreed retention mechanism, not immutable backups.
-
-M1–M5 work may be researched and prepared by the agent on isolated branches once dependencies close. A human gate means owner decision only: the agent must prepare the complete decision packet, implementation proposal, tests, and evidence, then ask one explicit yes/no. No gated proposal may be merged, and no external procurement, data collection, experiment execution, protocol signing/timestamping, or publication may occur, until the applicable exact-head/scope approval and independent controls pass. M0's old product-functionality freeze is superseded by the current M1–M5 task graph.
-
-The owner explicitly authorized M0–M5 planning and implementation on 2026-11-24; the authorization is recorded in Issue #4 and ADR 0014. Every milestone entry/exit dependency and every applicable human gate in HUMAN-GATES.md remains mandatory. This authorization does not approve hardware, sensor, safety, privacy, scientific, regulatory, or publication decisions.
-
-Dataset rights (#54), sensor candidates (#55), alert-threshold semantics (#58), and algorithm scope (#56) are complete and merged/approved within their documented boundaries. The next agent-owned M1 task is the T1 fail-closed evaluation preflight (#135), which depends on M1-PROTOCOL and M1-METRICS. M1-EVAL (#64) remains T4 and human-gated; no execution, protocol signing, timestamp submission, or publication is authorized. M2 work remains blocked by M1-GATE. Verify live GitHub state and the task DAG before selecting work. Budget enforcement, private backup/restore, pre-product safety review, and acceptance reconciliation are not M0 exit gates. Blind Onboarding is complete and must not be rerun as a self-review. Human gates block merge/operationalization, not agent-owned research or preparation.
+The current phase and next work must be determined from live GitHub state and the task DAG. Mechanical owner-attestation gates are removed; the owner has authorized evidence-based agent decisions. Verify dependencies, CI admission, and actual external prerequisites before selecting work. Budget enforcement, private backup/restore, pre-product safety review, and acceptance reconciliation are not M0 exit gates. Blind Onboarding is complete and must not be rerun as a self-review. Legacy human-gate labels do not block admission or merge; external prerequisites and scientific evidence remain mandatory.
 
 ## 3. First-arrival procedure
 
 Before selecting work, the agent MUST:
 - Confirm repository, default branch, current commit, working branch, open PRs, open Issues, and recent relevant workflow runs from live GitHub state.
 - Read the canonical specification and listed companion documents; inspect actual implementation and tests.
-- Classify work and identify requirements, hazards, ownership, acceptance criteria, dependencies, ADRs, and human gates.
+- Classify work and identify requirements, hazards, ownership, acceptance criteria, dependencies, ADRs, and external prerequisites.
 - Select an existing Issue or create a narrowly scoped Issue before implementation. Never invent an Issue number.
 - Create `agent/<issue>-<slug>` from the latest `main`; never write directly to `main`.
 - Produce a short task plan with files, validation, risks, and stop conditions in the Issue/PR description.
@@ -54,7 +46,7 @@ If any prerequisite cannot be inspected, state it as UNVERIFIED or BLOCKED. Do n
 | TESTED | Named test ran and passed; identify command, commit, and result. |
 | CI_VERIFIED | Required workflow completed successfully on the exact PR head SHA. |
 | HARDWARE_VERIFIED | Physical hardware and identified revision were tested; attach safe evidence manifest. |
-| SCIENTIFICALLY_VALIDATED | Approved protocol, ethics/data permission, reference instrument, reproducible analysis, and explicit owner acceptance support the claim; external scientific/ethics approvals remain applicable where required. |
+| SCIENTIFICALLY_VALIDATED | A preregistered protocol, applicable ethics/data permissions, reference instrument, reproducible analysis, uncertainty analysis, and documented ADR support the claim; external ethics/data permissions remain applicable where required. |
 | BLOCKED | Work cannot proceed without a named dependency or decision. |
 | UNVERIFIED | Evidence is absent, inaccessible, stale, or insufficient. |
 
@@ -65,13 +57,13 @@ Never collapse these states into “done”, “complete”, “supported”, �
 For every task:
 1. State requirement IDs and hazard IDs affected (or why none apply).
 2. State the owning path and sensitive decision boundary defined in `docs/OWNERS.md`.
-3. Check whether an ADR is required. Protocol, sensor selection, core dependency, safety behaviour, privacy, retention, cryptography, scientific methodology and external claims require an ADR/human approval before becoming normative.
-4. Follow the explicit M0–M5 authorization recorded in Issue #4 and ADR 0014, but do not bypass sequential milestone entry/exit gates or any human gate.
+3. Check whether an ADR is required. Protocol, sensor selection, core dependencies, safety behavior, privacy, retention, cryptography, scientific methodology, and external claims require authoritative research, an ADR, explicit assumptions, and executable verification before becoming normative; external legal/ethics approvals remain prerequisites where applicable.
+4. Follow the M0–M5 authorization recorded in Issue #4 and ADR 0014, but do not bypass sequential milestone entry/exit gates, external prerequisites, or scientific evidence requirements.
 5. Make the smallest coherent change; preserve requirement IDs and decision history.
 6. Validate links, required sections, consistency, privacy and confidentiality.
 7. Update `docs/STATUS.md`, acceptance checklist and coverage matrix in the same change whenever reality changes. Record the status audit date and SHA; state explicitly that live GitHub is authoritative after the snapshot.
 8. Open a reviewable PR and link Issue, requirements, hazards, ADRs, evidence and human decisions.
-9. The owner authorized agent merges through `tools/merge.sh` after all gates pass. Tasks marked human-gated require an exact-scope owner approval in ChatGPT; no peer review is required. This does not waive CI, safety, data-rights, privacy, ethics, or scientific validation requirements.
+9. The owner authorized agent merges through `tools/merge.sh` after all gates pass. No owner-attestation or peer-review workflow is required. This does not waive CI, safety, data-rights, privacy, ethics, or scientific validation requirements.
 
 ## 6. Mandatory safety and privacy invariants
 
@@ -86,7 +78,7 @@ For every task:
 
 ## 7. Definition of Done
 
-A task is complete only when acceptance criteria are explicit and satisfied; requirements/hazards are traceable; relevant checks pass on the proposed SHA; required CI passes on the exact PR head; no human gate is silently assumed; docs/status/coverage match reality; required ChatGPT owner approval is obtained for sensitive decisions; and the PR is open and reviewable (or merged only with explicit owner authorization). If a check cannot run, record UNVERIFIED and why.
+A task is complete only when acceptance criteria are explicit and satisfied; requirements/hazards are traceable; relevant checks pass on the proposed SHA; required CI passes on the exact PR head; no external prerequisite is silently assumed; docs/status/coverage match reality; material decisions have documented rationale and verification; and the PR is open and reviewable (or merged only with explicit owner authorization). If a check cannot run, record UNVERIFIED and why.
 
 ## 8. Stop and escalate conditions
 

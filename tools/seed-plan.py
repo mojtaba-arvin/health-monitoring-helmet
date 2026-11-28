@@ -11,8 +11,6 @@ ROOT = Path(__file__).resolve().parents[1]
 MARKER = re.compile(r"<!-- helmet-plan:(epic|task):([A-Z0-9-]+) -->")
 LABELS = {"epic": ("5319e7", "Milestone epic"), "task": ("1d76db", "Engineering task"),
           "research": ("fbca04", "Research with cited sources"),
-          "human-gate": ("b60205", "Requires owner approval"),
-          "blocked-human": ("b60205", "Blocked pending owner decision"),
           "evidence-required": ("0e8a16", "Experiment PR requires validated evidence manifest")}
 
 class SeedError(RuntimeError):
@@ -84,15 +82,13 @@ def body_for(item: dict[str, Any], kind: str) -> str:
         lines += ["", f"Milestone: {item['milestone']}",
                   f"Area: {item['area']} | Tier: {item['tier']} | Parallel group: {item['parallel_group']}",
                   f"Evidence manifest required: {str(item['evidence_required']).lower()}",
-                  f"Human gate: {str(item['human_gate']).lower()} | Research: {str(item['research']).lower()}",
+                  f"Owner attestation: not required | Research: {str(item['research']).lower()}",
                   f"Dependencies: {', '.join(item['depends_on']) if item['depends_on'] else 'None'}"]
         if item["research"]:
             lines += ["", "## Research contract",
                       "- Use official sources only; include exact revision/version, URL, and access date.",
                       "- Mark unverifiable facts UNVERIFIED; do not create implementation dependencies on them.",
                       "- Deliver an ADR or registry entry before dependent implementation is admitted."]
-        if item["human_gate"]:
-            lines += ["", "HUMAN DECISION GATE: The agent owns research, evidence gathering, option analysis, decision-packet preparation, implementation preparation, and verification. This task may be prepared by an agent, but no normative decision, external action, data collection, procurement, or publication may proceed until the owner explicitly approves the exact proposal. Ask one clear yes/no question in ChatGPT only after the packet is complete. Silence is not approval."]
     return "\n".join(lines) + "\n"
 
 def preserve_epic_body(current_body: str, marker: str) -> str:
@@ -242,8 +238,6 @@ def labels_for(item: dict[str, Any], kind: str) -> list[str]:
     labels = ["task", f"area:{item['area']}", f"tier:{item['tier']}", f"parallel-group:{item['parallel_group']}"]
     if item["research"]:
         labels.append("research")
-    if item["human_gate"]:
-        labels += ["human-gate", "blocked-human"]
     if item["evidence_required"]:
         labels.append("evidence-required")
     return labels

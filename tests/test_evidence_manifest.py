@@ -120,10 +120,24 @@ class EvidenceManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ManifestError, "does not match"):
             validate_manifest(data)
 
-    def test_v2_physiological_level_requires_human_and_ethics_approval(self):
+    def test_v2_physiological_level_requires_decision_record_ethics_and_reference(self):
         data = manifest_v2()
         data["experiment"]["validation_level"] = "physiological"
-        with self.assertRaisesRegex(ManifestError, "human_approval_id"):
+        with self.assertRaisesRegex(ManifestError, "decision_adr"):
+            validate_manifest(data)
+
+    def test_v2_implementation_verification_does_not_require_signed_or_timestamped_protocol(self):
+        data = manifest_v2()
+        experiment = data["experiment"]
+        experiment.pop("protocol_tag")
+        experiment.pop("protocol_timestamp_path")
+        experiment.pop("protocol_timestamp_sha256")
+        validate_manifest(data)
+
+    def test_v2_protocol_timestamp_path_and_digest_must_be_paired(self):
+        data = manifest_v2()
+        data["experiment"].pop("protocol_timestamp_sha256")
+        with self.assertRaisesRegex(ManifestError, "supplied together"):
             validate_manifest(data)
 
     def test_v2_confidence_interval_must_be_ordered(self):

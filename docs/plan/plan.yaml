@@ -86,7 +86,7 @@
         "test_dependency_addition_is_idempotent",
         "test_task_body_contains_acceptance_paths_and_dependencies",
         "test_future_milestone_tasks_must_depend_on_entry_gate",
-        "test_research_and_human_gate_are_explicit",
+        "test_research_requires_sources_and_uncertainty_not_owner_approval",
         "test_milestone_entry_chain_is_sequential",
         "test_t4_experiment_requires_protocol_ancestor",
         "test_worker_report_requires_assigned_implementer_identity",
@@ -121,7 +121,7 @@
         "test_script_serializes_merges",
         "test_t0_evidence_is_sha_bound",
         "test_base_update_invalidates_t0_evidence",
-        "test_human_gate_blocks_merge",
+        "test_merge_ignores_legacy_human_gate_labels",
         "test_research_issue_requires_adr_in_diff",
         "test_safety_paths_do_not_require_peer_review"
       ],
@@ -203,7 +203,7 @@
       "acceptance": [
         "test_v2_requires_full_experiment_provenance",
         "test_v2_verifies_protocol_timestamp_config_and_lockfile_hashes",
-        "test_v2_physiological_level_requires_human_and_ethics_approval",
+        "test_v2_physiological_level_requires_preregistration_decision_ethics_and_reference",
         "test_v2_confidence_interval_must_be_ordered",
         "test_rejects_empty_artifact_list",
         "test_rejects_windows_path_traversal",
@@ -222,7 +222,7 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "E",
-      "description": "Implement a versioned experiment manifest with non-empty output hashes, path allow-lists, and file/hash verification; append failed runs to evidence/index.jsonl; validate claims against indexed manifest hashes and code SHAs in main; generate docs/results only from manifests; label implementation-verification separately from physiological-validation; enforce signed protocol tags and OpenTimestamps before T4. Raw human data must never enter Git, Releases, or CI.",
+      "description": "Implement a versioned experiment manifest with non-empty output hashes, path allow-lists, and file/hash verification; append failed runs to evidence/index.jsonl; validate claims against indexed manifest hashes and code SHAs in main; generate docs/results only from manifests; label implementation-verification separately from physiological-validation; require preregistered and timestamped protocols for confirmatory research; software implementation verification requires protocol hash provenance but not a signature or external timestamp. Raw human data must never enter Git, Releases, or CI.",
       "completed_by_pr": 31
     },
     {
@@ -263,12 +263,12 @@
         "test_m0_onboarding_waits_for_seeded_plan_and_bootstrap"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": false,
       "issue": null,
       "status": "verified",
       "parallel_group": "H",
-      "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit owner approval in ChatGPT.",
+      "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit evidence-backed decision in ChatGPT.",
       "completed_by_pr": 99
     },
     {
@@ -370,48 +370,76 @@
     },
     {
       "id": "M1-APPROVAL",
-      "title": "Implement agent-owned preparation and exact-head delegated approval",
+      "title": "Remove mechanical owner-attestation gates and preserve evidence-based governance",
       "milestone": "M1",
       "area": "tools",
       "tier": "T1",
       "paths": [
-        "tools/seed-plan.py",
-        "tools/merge.sh",
-        "tools/worker_runtime.py",
-        "tools/orchestrate.py",
-        "tests/test_seed_plan.py",
-        "tests/test_merge.py",
-        "tests/test_worker_runtime.py",
-        "docs/plan/ORCHESTRATION.md",
+        ".github/workflows/m1-evaluation.yml",
         "AGENTS.md",
-        "tools/human_approval.py",
-        "tests/test_human_approval.py",
-        "docs/spec/HUMAN-GATES.md",
-        "docs/spec/AGENT-ORCHESTRATION.md",
+        "README.md",
+        "docs/OWNERS.md",
         "docs/STATUS.md",
+        "docs/adr/0004-agent-merge-authority.md",
+        "docs/adr/0012-alert-thresholds-proposal.md",
+        "docs/adr/0013-github-billing-usage.md",
+        "docs/adr/0014-owner-scope-and-ci-admission.md",
+        "docs/adr/0015-algorithm-acceptance.md",
+        "docs/adr/0017-evidence-based-agent-decisions.md",
+        "docs/plan/ORCHESTRATION.md",
         "docs/plan/plan.yaml",
+        "docs/spec/ACCEPTANCE.md",
+        "docs/spec/AGENT-ORCHESTRATION.md",
+        "docs/spec/AGENT-READINESS.md",
+        "docs/spec/CI-BUDGET-CONTROLS.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "docs/spec/ENGINEERING-CONTRACT.md",
+        "docs/spec/ENGINEERING.md",
+        "docs/spec/HUMAN-GATES.md",
+        "docs/spec/ONBOARDING-TEST.md",
+        "evidence/manifest.schema.json",
+        "evidence/protocols/m1-baseline.md",
+        "tests/test_alert_thresholds.py",
+        "tests/test_algorithm_acceptance.py",
+        "tests/test_bootstrap_repo.py",
+        "tests/test_evidence_claims.py",
+        "tests/test_evidence_manifest.py",
         "tests/test_gates.py",
-        "tests/test_orchestrate.py"
+        "tests/test_human_approval.py",
+        "tests/test_m1_eval_gate.py",
+        "tests/test_merge.py",
+        "tests/test_orchestrate.py",
+        "tests/test_seed_plan.py",
+        "tests/test_task_graph.py",
+        "tests/test_worker_runtime.py",
+        "tools/bootstrap_repo.py",
+        "tools/docs_check.py",
+        "tools/evidence_claims.py",
+        "tools/evidence_manifest.py",
+        "tools/gates.py",
+        "tools/human_approval.py",
+        "tools/m1_eval_gate.py",
+        "tools/merge.sh",
+        "tools/orchestrate.py",
+        "tools/seed-plan.py",
+        "tools/worker_runtime.py"
       ],
       "depends_on": [
         "M1-ENTRY"
       ],
       "acceptance": [
-        "test_human_approval_requires_owner_and_exact_head",
-        "test_human_approval_rejects_wrong_task_issue_pr_scope_and_sha",
-        "test_human_approval_rejects_missing_or_malformed_attestation",
-        "test_seed_plan_preserves_human_gate_and_audit_comments",
-        "test_merge_requires_exact_head_owner_approval_for_human_gated_issue",
-        "test_worker_prepares_all_human_gated_tasks_without_operationalizing_them",
-        "test_worker_sweep_does_not_skip_approved_human_gated_prs"
+        "test_mechanical_human_gates_are_not_required",
+        "test_gate_allows_pathless_task_without_owner_gate",
+        "test_research_requires_sources_and_uncertainty_not_owner_approval",
+        "test_m1_eval_preflight_does_not_consult_owner_attestations"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
-      "status": "verified",
+      "issue": 155,
+      "status": "planned",
       "parallel_group": "C",
-      "description": "Implement a fail-closed approval protocol: agents perform research, evidence gathering, option analysis, decision-packet preparation, implementation preparation, and verification. Human gates require only an explicit owner yes/no after the complete packet is presented in ChatGPT. An affirmative response is recorded as an auditable delegated attestation bound to task ID, Issue, exact PR head SHA, decision scope, source channel, recording agent, and timestamp. Never claim the GitHub comment was typed by the owner or infer approval from silence. Reseeding preserves comments; changed heads invalidate approval."
+      "description": "Remove mechanical owner yes/no, delegated-attestation, human-gate-label, and blocked-human blockers from planning, orchestration, worker admission, and merge. Preserve exact-head CI, supervisor T0, dependency closure, ADRs, tests, and all external ethics, consent, data-rights, legal, procurement, physical-safety, and scientific-evidence prerequisites."
     },
     {
       "id": "M1-DATASETS",
@@ -442,7 +470,7 @@
         "test_dataset_sources_and_access_dates_reviewed"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "verified",
@@ -476,8 +504,8 @@
     },
     {
       "id": "M1-ALGORITHM-DECISIONS",
-      "title": "Research and approve physiological algorithm acceptance",
-      "description": "Dedicated research and human-gate task for HR, SpO2, and motion/fall algorithm choices, reference methods, units, signal-quality handling, and false-positive/false-negative trade-offs. Produce ADR 0015 with official sources and explicit UNVERIFIED items; do not implement physiological claims or algorithms until owner approval and independent technical review.",
+      "title": "Research and document physiological algorithm acceptance boundaries",
+      "description": "Use authoritative sources and comparative evidence to document the conservative M1 HR/SpO2/motion scope, participant-wise evaluation, uncertainty, and explicit limits. No owner yes/no is required; numeric thresholds, physiological claims, and participant research remain gated by validation evidence and external prerequisites.",
       "milestone": "M1",
       "area": "core",
       "tier": "T0",
@@ -490,11 +518,11 @@
       "acceptance": [
         "algorithm_sources_and_reference_methods_are_cited",
         "units_and_signal_quality_contracts_are_explicit",
-        "false_positive_negative_tradeoffs_are_owner_approved",
+        "test_false_positive_negative_tradeoffs_are_evidence_governed",
         "physiological_claims_are_blocked_without_validation"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "verified",
@@ -531,7 +559,7 @@
     {
       "id": "M1-ALERT-THRESHOLDS",
       "title": "Define non-numeric alert state semantics and keep physiological thresholds disabled",
-      "description": "Define and test non-numeric INFO/WARNING/DANGER/FAULT state semantics, fault precedence, latching, and acknowledgement. All numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled. No operational alert is enabled by this task. Numeric threshold selection and activation remain a separate sensitive owner decision.",
+      "description": "Define and test non-numeric INFO/WARNING/DANGER/FAULT state semantics, fault precedence, latching, and acknowledgement. All numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled. No operational alert is enabled by this task. Numeric threshold selection and activation require a documented ADR, target-population rationale, reference measurements, hazard analysis, validation evidence, tests, and exact-head CI.",
       "milestone": "M1",
       "area": "core",
       "tier": "T0",
@@ -545,8 +573,8 @@
       ],
       "acceptance": [
         "test_alert_threshold_sources_and_rationale",
-        "test_proposal_marked_awaiting_human",
-        "test_owner_approval_recorded_before_normative_use"
+        "test_proposal_marks_numeric_thresholds_unset_and_disabled",
+        "test_numeric_thresholds_remain_disabled_until_validation_evidence_exists"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -558,7 +586,7 @@
     },
     {
       "id": "M1-ALERT-FSM",
-      "title": "Implement the approved alert state machine and exhaustive transition tests",
+      "title": "Implement the evidence-backed alert state machine and exhaustive transition tests",
       "milestone": "M1",
       "area": "core",
       "tier": "T1",
@@ -786,7 +814,7 @@
         "m1_eval_claims_gate"
       ],
       "evidence_required": true,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": 64,
       "status": "blocked",
@@ -841,7 +869,7 @@
     {
       "id": "M2-MCU",
       "title": "Research MCU/board options and verify Embassy/Renode support",
-      "description": "Evaluate nRF52840 as the default candidate, not an approved selection. Verify official Nordic datasheet revision, Embassy support, Renode model availability and limitations, target/toolchain compatibility, power/peripheral evidence, and owner approval in ADR 0007.",
+      "description": "Evaluate nRF52840 as the default candidate, not a physically verified selection. Verify official Nordic datasheet revision, Embassy support, Renode model availability and limitations, target/toolchain compatibility, power/peripheral evidence, and evidence-backed decision in ADR 0007.",
       "milestone": "M2",
       "area": "firmware",
       "tier": "T0",
@@ -853,10 +881,10 @@
       ],
       "acceptance": [
         "test_mcu_sources_verified",
-        "test_board_choice_owner_approval"
+        "test_board_choice_evidence_review"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "planned",
@@ -876,10 +904,10 @@
       ],
       "acceptance": [
         "test_protocol_decision_review",
-        "test_protocol_human_approval"
+        "test_protocol_decision_review"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "planned",
@@ -977,7 +1005,7 @@
     },
     {
       "id": "M3-PRIVACY",
-      "title": "Obtain human-approved privacy, retention, access, and deletion policy",
+      "title": "Define evidence-based privacy, retention, access, and deletion policy",
       "milestone": "M3",
       "area": "security",
       "tier": "T0",
@@ -988,10 +1016,10 @@
         "M3-ENTRY"
       ],
       "acceptance": [
-        "test_privacy_retention_approval_record"
+        "test_privacy_retention_decision_record"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "planned",
@@ -1112,7 +1140,7 @@
     },
     {
       "id": "M4-HARDWARE",
-      "title": "Obtain and identify approved physical board, sensors, and link components",
+      "title": "Research and identify compatible physical board, sensors, and link components",
       "milestone": "M4",
       "area": "hil",
       "tier": "T0",
@@ -1124,10 +1152,10 @@
       ],
       "acceptance": [
         "test_board_and_sensor_revisions_recorded",
-        "test_human_procurement_approval"
+        "test_procurement_authorization_boundary"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "planned",
@@ -1214,7 +1242,7 @@
         "test_ethics_and_data_permission_records"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "planned",
@@ -1236,10 +1264,10 @@
       "acceptance": [
         "test_signed_protocol_tag",
         "test_opentimestamps_proof",
-        "test_human_protocol_approval"
+        "test_preregistration_integrity"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
       "issue": null,
       "status": "planned",
@@ -1274,7 +1302,7 @@
     },
     {
       "id": "M5-EXPERIMENT",
-      "title": "Run approved reproducible T4 experiments and publish sanitized evidence",
+      "title": "Run reproducible T4 experiments and publish sanitized evidence",
       "milestone": "M5",
       "area": "eval",
       "tier": "T4",
@@ -1294,7 +1322,7 @@
         "test_failed_runs_retained"
       ],
       "evidence_required": true,
-      "human_gate": true,
+      "human_gate": false,
       "issue": null,
       "status": "planned",
       "research": false,
@@ -1319,10 +1347,10 @@
       "acceptance": [
         "test_claims_resolve_to_indexed_manifests",
         "test_results_generated_from_manifests",
-        "test_paper_claims_require_owner_approval"
+        "test_paper_claims_require_evidence_review"
       ],
       "evidence_required": true,
-      "human_gate": true,
+      "human_gate": false,
       "issue": null,
       "status": "planned",
       "research": false,

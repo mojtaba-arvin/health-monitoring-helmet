@@ -8,7 +8,7 @@ Private software project for a modular helmet-based occupational health-monitori
 2. Read the canonical [Software Engineering Specification](docs/spec/ENGINEERING.md) before interpreting the project scope.
 3. Follow the [agent readiness contract](docs/spec/AGENT-READINESS.md), [multi-agent orchestration contract](docs/spec/AGENT-ORCHESTRATION.md), and [first-arrival test protocol](docs/spec/ONBOARDING-TEST.md).
 4. Read the [engineering implementation contract](docs/spec/ENGINEERING-CONTRACT.md), [milestone acceptance criteria](docs/spec/ACCEPTANCE.md), and [specification coverage matrix](docs/spec/COVERAGE-MATRIX.md).
-5. Review [human decision gates](docs/spec/HUMAN-GATES.md), [path ownership](docs/OWNERS.md), [requirements](docs/requirements/requirements.yaml), [hazards](docs/safety/hazards.yaml), and relevant ADRs.
+5. Review [decision and external-authorization policy](docs/spec/HUMAN-GATES.md), [path ownership](docs/OWNERS.md), [requirements](docs/requirements/requirements.yaml), [hazards](docs/safety/hazards.yaml), and relevant ADRs.
 6. Verify live GitHub state: default branch, HEAD SHA, open PRs/Issues, and latest relevant Actions runs. STATUS is a dated snapshot, not a live source.
 7. Work from an Issue on an `agent/<issue>-<slug>` branch. Never push directly to `main`.
 
@@ -30,7 +30,7 @@ Private software project for a modular helmet-based occupational health-monitori
 | `gateway/` | Package placeholder; see [gateway status](gateway/README.md) |
 | `dashboard/` | Documentation placeholder; no dashboard implementation |
 | `hil/` | Bring-up placeholder; hardware and HIL are blocked |
-| `tools/`, `.github/` | M0/M1 tooling includes task-DAG validation, global T1 admission, manifest validation, and agent-owned preparation for human-gated tasks; T2–T4 remain milestone-gated and external execution remains separately approved |
+| `tools/`, `.github/` | M0/M1 tooling includes task-DAG validation, global T1 admission, manifest validation, and agent-owned research, decisions, implementation, and verification; T2–T4 remain milestone-gated and external execution remains separately approved |
 | `docs/`, `evidence/` | Specification, orchestration/CI contracts, traceability, and validated small run manifests; sanitized derived bundles are designated for GitHub Releases |
 
 ## M0 foundation closeout (completed)
@@ -39,11 +39,11 @@ M0 is complete. PR #99 merged the independent Blind Onboarding evidence; Issues 
 
 ## Current phase and implementation boundary
 
-The current phase is **M1 decision preparation and core/simulator readiness**. M0 is complete; M1-ENTRY (#52) and M1-APPROVAL (#53) are closed. Dataset rights (#54 / PR #104), sensor contracts (#55 / PR #105), and alert-state semantics (#58 / PR #106) are prepared as separate proposals. Algorithm acceptance (#56) follows the sensor decision. Sensor candidate selection and non-numeric alert-state semantics are agent-owned engineering decisions; physiological algorithm choices and numeric thresholds remain human-gated. No peer-review workflow is used. A human gate means human decision only; explicit yes/no approval in ChatGPT is reserved for genuinely sensitive decisions.
+The current phase and next work are determined from live GitHub state and the task DAG. Mechanical human-gate / blocked-human requirements are removed: agents may make research and engineering decisions with primary-source evidence, ADRs, tests, substantive review, and exact-head CI. External ethics, consent, data rights, legal/privacy, procurement/payment, and physical-safety prerequisites remain applicable; simulation is not hardware or physiological validation.
 
 Product priority is to finish M1 as a deterministic, testable core and simulator before starting sequential M2–M5 work. The next implementation chain is approved sensor contract → deterministic Rust core → typed HAL → seeded simulator/fault injection → Python parity → baseline evaluation and alert FSM. No hardware purchase, participant data collection, or physiological accuracy claim is authorized by proposal preparation. No project-specific billing integration or private backup/restore provisioning is required.
 
-The owner authorized M0–M5 planning and implementation on 2026-11-24 (recorded in Issue #4 and ADR 0014). Milestone entry/exit gates and all human decisions remain mandatory. A human gate means owner decision only: the agent performs research, option analysis, implementation preparation, tests, and evidence gathering. A gated PR may merge only after an explicit yes is recorded against its exact head and declared scope. HR/SpO2 algorithms, fall detection, alert thresholds, sensor/MCU selection, protocol parameters, dataset rights, privacy/retention, ethics, hardware, and final paper claims remain decision-gated until their proposals are approved.
+The owner authorized M0–M5 planning and implementation on 2026-11-24 (recorded in Issue #4 and ADR 0014). Milestone entry/exit gates and evidence requirements remain mandatory; mechanical owner-attestation gates are removed. Agents make decisions through research, trade-off analysis, ADRs, tests, and review. External ethics/consent/data rights, legal obligations, procurement/payment authorization, and physical safety remain separate prerequisites. No physiological or hardware claim may exceed the evidence.
 
 Simulation is implementation verification only; it does not establish physiological accuracy. No medical, regulatory, or functional-safety certification is claimed. Do not commit health data, raw datasets, credentials, private research plans, budgets, prompts, or agent conversations.
 

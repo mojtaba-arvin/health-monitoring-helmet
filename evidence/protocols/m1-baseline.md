@@ -49,10 +49,10 @@ The experiment runner requires all of the following before any experiment can ru
 2. A versioned tag named `protocol/m1-baseline-v1` exists and has a valid cryptographic signature.
 3. A matching OpenTimestamps proof exists and verifies.
 4. The experiment is separately registered and invoked through the dedicated evidence workflow.
-5. All applicable data-rights, ethics, privacy, and owner-approval gates are satisfied for the proposed activity.
+5. The activity is limited to deterministic software implementation verification. No human data or hardware is used; applicable data-rights, ethics, and privacy obligations remain prerequisites if the scope changes.
 
 Current state: no tag was created, no signature was produced, no OpenTimestamps submission was made, no experiment was registered, and no experiment was executed. The missing signature and timestamp proof intentionally keep the runner fail-closed.
 
 ## Change control
 
-Any change to scope, inputs, methods, endpoints, or claims requires a new version and review of applicable human gates. This document alone is not evidence of approval, registration, or execution.
+Any change to scope, inputs, methods, endpoints, or claims requires a new version and renewed evidence review. This document alone is not evidence of ethics approval, preregistration, or execution.

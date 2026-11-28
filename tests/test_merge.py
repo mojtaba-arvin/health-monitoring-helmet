@@ -6,7 +6,6 @@ class MergeScriptTests(unittest.TestCase):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
         self.assertIn("set -euo pipefail",text)
         self.assertIn("--squash --delete-branch",text)
-        self.assertIn("blocked-human",text)
         self.assertIn("t0-passed",text)
         self.assertIn("Supervisor T0: just check", text)
         self.assertIn("exact-head supervisor T0", text)
@@ -35,8 +34,6 @@ class MergeScriptTests(unittest.TestCase):
         self.assertNotIn("agent-independent-review", text)
         self.assertNotIn("reviewer_id", text)
         self.assertNotIn("SAFETY=0", text)
-        self.assertIn("human-gate", text)
-        self.assertIn("human_approval.py", text)
 
     def test_bootstrap_pr_preserves_m0_ledger_with_explicit_marker(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
@@ -83,13 +80,10 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn("BLOCKER_STATE", text)
         self.assertIn("blocked by open Issue", text)
 
-    def test_human_gate_blocks_merge(self):
+    def test_merge_ignores_legacy_human_gate_labels(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn("human-gate",text)
-        self.assertIn("blocked-human",text)
-        self.assertIn("human_approval.py", text)
-        self.assertIn("--head", text)
-        self.assertIn("exact PR head", text)
+        self.assertIn("Legacy human-gate labels are ignored", text)
+        self.assertNotIn("human_approval.py", text)
 
     def test_research_issue_requires_adr_in_diff(self):
         text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")

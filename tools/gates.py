@@ -39,8 +39,6 @@ def validate_gate_task(plan: dict, task_id: str) -> dict:
         raise GateError(f"unknown gate task: {task_id}")
     if task["paths"]:
         raise GateError(f"{task_id} owns repository paths and cannot be auto-closed as a gate")
-    if task["human_gate"]:
-        raise GateError(f"{task_id} is human-gated and cannot be auto-closed")
     if not task["acceptance"]:
         raise GateError(f"{task_id} has no acceptance checks")
     return task

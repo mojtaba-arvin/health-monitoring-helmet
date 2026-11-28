@@ -1,3 +1,5 @@
+> **Historical decision:** This ADR records the operating policy in force when accepted. Its owner-attestation, human-gate, blocked-human, and per-task `ci-allow` exception clauses are superseded by [ADR 0017](0017-evidence-based-agent-decisions.md). Historical records are retained for auditability; ADR 0017 is normative for current execution.
+
 # ADR 0014: Owner-authorized execution scope and T1 CI admission
 
 - Status: Accepted by explicit owner instruction on 2026-11-24

@@ -242,11 +242,8 @@
       "required": [
         "id",
         "protocol_id",
-        "protocol_tag",
         "protocol_path",
         "protocol_sha256",
-        "protocol_timestamp_path",
-        "protocol_timestamp_sha256",
         "config_path",
         "config_sha256",
         "seeds",
@@ -326,7 +323,7 @@
             "physiological"
           ]
         },
-        "human_approval_id": {
+        "decision_adr": {
           "type": "string",
           "minLength": 1
         },
@@ -368,7 +365,10 @@
           },
           "then": {
             "required": [
-              "human_approval_id",
+              "protocol_tag",
+              "protocol_timestamp_path",
+              "protocol_timestamp_sha256",
+              "decision_adr",
               "ethics_approval_id",
               "reference_instrument"
             ]
@@ -393,7 +393,7 @@
               "anyOf": [
                 {
                   "required": [
-                    "human_approval_id"
+                    "decision_adr"
                   ]
                 },
                 {

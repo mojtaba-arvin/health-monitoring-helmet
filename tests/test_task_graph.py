@@ -119,7 +119,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(tasks["M1-EVAL-GUARD"]["issue"], 135)
         self.assertEqual(tasks["M1-EVAL"]["issue"], 64)
         self.assertEqual(tasks["M1-EVAL"]["tier"], "T4")
-        self.assertTrue(tasks["M1-EVAL"]["human_gate"])
+        self.assertFalse(tasks["M1-EVAL"]["human_gate"])
         validate_plan(plan)
 
     def test_m1_gate_requires_algorithm_decision(self):

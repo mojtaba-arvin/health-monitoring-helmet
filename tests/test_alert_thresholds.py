@@ -25,19 +25,17 @@ class AlertThresholdProposalTests(unittest.TestCase):
         self.assertIn("keep all numeric hr, spo2, and fall thresholds disabled and unset", text.lower())
         self.assertIn("only one older participant performed", text)
 
-    def test_owner_approval_recorded_before_normative_use(self):
-        helper = (ROOT / "tools" / "human_approval.py").read_text(encoding="utf-8")
-        merge = (ROOT / "tools" / "merge.sh").read_text(encoding="utf-8")
-        self.assertIn("approval_matches", helper)
-        self.assertIn("head_sha", helper)
-        self.assertIn("scope", helper)
-        self.assertIn("APPROVAL_SCOPE", merge)
-        self.assertIn("PROPOSED — AGENT-OWNED NON-NUMERIC SEMANTICS", ADR.read_text(encoding="utf-8"))
-
-    def test_proposal_marked_awaiting_human(self):
+    def test_numeric_thresholds_remain_disabled_until_validation_evidence_exists(self):
         text = ADR.read_text(encoding="utf-8")
-        self.assertIn("Status: PROPOSED — AGENT-OWNED NON-NUMERIC SEMANTICS", text)
-        self.assertIn("Numeric thresholds and operational alert activation: AWAITING HUMAN APPROVAL", text)
+        self.assertIn("PROPOSED — EVIDENCE-GOVERNED NON-NUMERIC SEMANTICS", text)
+        self.assertIn("numeric thresholds remain unset until validated evidence exists", text.lower())
+        self.assertNotIn("AWAITING HUMAN APPROVAL", text)
+        self.assertNotIn("owner approval", text.lower())
+
+    def test_proposal_marks_numeric_thresholds_unset_and_disabled(self):
+        text = ADR.read_text(encoding="utf-8")
+        self.assertIn("Status: PROPOSED — EVIDENCE-GOVERNED NON-NUMERIC SEMANTICS", text)
+        self.assertIn("numeric thresholds remain unset until validated evidence exists", text.lower())
         for label in ("High/low heart rate", "Low SpO2", "Fall-event confidence", "Sensor stale/disconnect"):
             self.assertIn(label, text)
         self.assertGreaterEqual(text.count("UNSET"), 12)
