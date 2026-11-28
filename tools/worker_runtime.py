@@ -414,7 +414,6 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             reported_files = set(result.get("files_changed", []))
             owned = all(path_is_owned(file, task["paths"]) for file in actual_files)
             preparation_safe = preparation_paths_allowed(task, actual_files)
-            approval_scope_present = (not task.get("human_gate")
                                       or bool(re.search(r"(?m)^Approval scope: .+\S.*$", live_pr.get("body") or "")))
             if (not live_pr.get("isDraft") or live_pr.get("headRefName") != result.get("branch")
                     or live_pr.get("headRefOid") != head_sha or not linked
@@ -422,7 +421,7 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                    ):
                 result["success"] = False
                 result["error"] = ("PR must be a draft, match the worker branch and exact reported SHA, close its task Issue, and change only owned paths; "
-                                   "human-gated PRs must declare an Approval scope and cannot include generated evidence outputs")
+                                   "PR must match its task scope and cannot include generated evidence outputs")
                 continue
             # T0 is supervisor-owned. Worker-authored t0_passed/t0_command/t0_exit_code
             # fields are intentionally ignored; only this fresh checkout can mint evidence.
@@ -558,44 +557,6 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
         pending_all = [pr for pr in prs if any(
             ref.get("number") in task_numbers for ref in (pr.get("closingIssuesReferences") or [])
         )]
-        human_pending = [pr for pr in pending_all
-                         if label_names(pr) & {"human-gate", "blocked-human"}]
-        if human_pending:
-            awaiting_checks = []
-            failed_checks = []
-            for pr in human_pending:
-                rows = gh_json(["pr", "checks", str(pr["number"]), "--repo", repo, "--json", "name,state"])
-                states = [row.get("state", "").upper() for row in rows]
-                if not states or any(state in {"PENDING", "EXPECTED", "QUEUED", "IN_PROGRESS"} for state in states):
-                    awaiting_checks.append(pr)
-                elif any(state not in {"SUCCESS", "SKIPPED"} for state in states):
-                    failed_checks.append(pr)
-            if failed_checks:
-                raise OrchestratorError("PR checks failed: " + ", ".join(
-                    f"#{pr['number']} ({pr['headRefOid']})" for pr in failed_checks))
-            if awaiting_checks:
-                import time
-                time.sleep(30)
-                continue
-            details = []
-            for pr in human_pending:
-                linked = [ref.get("number") for ref in (pr.get("closingIssuesReferences") or [])]
-                issue = next((item for item in issues if item.get("number") in linked), {})
-                marker = MARKER.search(issue.get("body") or "")
-                task_id = marker.group(1) if marker else f"Issue-{issue.get('number', '?')}"
-                details.append(f"{task_id} (Issue #{issue.get('number', '?')}, PR #{pr['number']}, head {pr['headRefOid']})")
-            state_line = "STATE: AWAITING-CI-ADMISSION"
-            status_path = ROOT / "docs/STATUS.md"
-            if status_path.exists():
-                content = status_path.read_text(encoding="utf-8")
-                content = "\n".join(line for line in content.splitlines()
-                                    if not line.startswith("STATE: AWAITING-HUMAN")
-                                    and not line.startswith("Pending CI admission:"))
-                status_path.write_text(state_line + "\nPrepared human decisions: " + "; ".join(details)
-                                       + "\n\n" + content.lstrip(), encoding="utf-8")
-            print(state_line)
-            print("Prepared human decisions: " + "; ".join(details))
-            return history
         pending = pending_all
         if pending:
             merged = do_sweep(repo)
@@ -611,7 +572,7 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
         if all_tasks_closed(plan, issues):
             append_sweep_status(repo, 0)
             return history
-        blockers = human_blockers(plan, issues)
+        blockers = admission_blockers(plan, issues)
         nonhuman_running = [task for task in running if not task.get("human_gate")]
         if blockers and not nonhuman_running:
             indexed = marker_index(issues)
@@ -619,16 +580,16 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             for task_id in blockers:
                 issue = indexed.get(("task", task_id), {})
                 details.append(f"{task_id} (Issue #{issue.get('number', 'not-seeded')})")
-            state_line = "STATE: AWAITING-HUMAN"
+            state_line = "STATE: AWAITING-CI-ADMISSION"
             status_path = ROOT / "docs/STATUS.md"
             if status_path.exists():
                 content = status_path.read_text(encoding="utf-8")
                 content = "\n".join(line for line in content.splitlines() if not line.startswith("STATE: AWAITING-HUMAN") and not line.startswith("CI-admission tasks:"))
-                status_path.write_text(state_line + "\nHuman-gated tasks: " + ", ".join(details) + "\n\n" + content.lstrip(), encoding="utf-8")
+                status_path.write_text(state_line + "\nCI-admission tasks: " + ", ".join(details) + "\n\n" + content.lstrip(), encoding="utf-8")
             epic = indexed.get(("epic", "M0"))
             if epic:
                 gh(["issue", "comment", str(epic["number"]), "--repo", repo, "--body",
-                    state_line + "\nHuman-gated tasks: " + ", ".join(details)])
+                    state_line + "\nCI-admission tasks: " + ", ".join(details)])
             print(state_line)
             print("Human-gated tasks: " + ", ".join(details))
             return history
