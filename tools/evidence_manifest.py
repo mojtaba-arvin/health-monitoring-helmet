@@ -100,7 +100,7 @@ def _validate_experiment(experiment: object, root: Path | None = None) -> dict[s
         "seeds", "lockfiles", "tools", "dataset", "runner", "duration_seconds", "metrics",
         "validation_level",
     }
-    optional = {"human_approval_id", "ethics_approval_id", "reference_instrument"}
+    optional = {"decision_adr", "ethics_approval_id", "reference_instrument"}
     if not required.issubset(experiment) or set(experiment) - required - optional:
         raise ManifestError("experiment has unknown or missing fields")
     for key in ("id", "protocol_id"):
@@ -192,10 +192,10 @@ def _validate_experiment(experiment: object, root: Path | None = None) -> dict[s
     if not isinstance(level, str) or level not in VALIDATION_LEVELS:
         raise ManifestError("experiment.validation_level is not recognized")
     if level == "physiological":
-        for key in ("human_approval_id", "ethics_approval_id", "reference_instrument"):
+        for key in ("decision_adr", "ethics_approval_id", "reference_instrument"):
             _nonempty(experiment.get(key), f"experiment.{key}")
-    elif any(key in experiment for key in ("human_approval_id", "ethics_approval_id", "reference_instrument")):
-        raise ManifestError("human/ethics approval metadata is only valid for physiological evidence")
+    elif any(key in experiment for key in ("decision_adr", "ethics_approval_id", "reference_instrument")):
+        raise ManifestError("decision/ethics provenance metadata is only valid for physiological evidence")
     return experiment
 
 
