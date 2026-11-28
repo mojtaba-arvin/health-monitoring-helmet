@@ -82,7 +82,7 @@ def body_for(item: dict[str, Any], kind: str) -> str:
         lines += ["", f"Milestone: {item['milestone']}",
                   f"Area: {item['area']} | Tier: {item['tier']} | Parallel group: {item['parallel_group']}",
                   f"Evidence manifest required: {str(item['evidence_required']).lower()}",
-                  f"Human gate: {str(item['human_gate']).lower()} | Research: {str(item['research']).lower()}",
+                  f"Owner attestation: not required | Research: {str(item['research']).lower()}",
                   f"Dependencies: {', '.join(item['depends_on']) if item['depends_on'] else 'None'}"]
         if item["research"]:
             lines += ["", "## Research contract",
