@@ -272,7 +272,7 @@ def build(args: argparse.Namespace) -> None:
     if output_path:
         with open(output_path, "a", encoding="utf-8") as output_file:
             for key, value in output_values.items():
-                output_file.write(f"{key}={value}\\n")
+                output_file.write(f"{key}={value}\n")
     print(json.dumps({
         "evidence_ready": True,
         "run_id": run_id,
