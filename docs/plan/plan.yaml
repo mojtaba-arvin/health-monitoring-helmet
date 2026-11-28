@@ -86,7 +86,7 @@
         "test_dependency_addition_is_idempotent",
         "test_task_body_contains_acceptance_paths_and_dependencies",
         "test_future_milestone_tasks_must_depend_on_entry_gate",
-        "test_research_and_human_gate_are_explicit",
+        "test_research_requires_sources_and_uncertainty_not_owner_approval",
         "test_milestone_entry_chain_is_sequential",
         "test_t4_experiment_requires_protocol_ancestor",
         "test_worker_report_requires_assigned_implementer_identity",
@@ -121,7 +121,7 @@
         "test_script_serializes_merges",
         "test_t0_evidence_is_sha_bound",
         "test_base_update_invalidates_t0_evidence",
-        "test_human_gate_blocks_merge",
+        "test_merge_ignores_legacy_human_gate_labels",
         "test_research_issue_requires_adr_in_diff",
         "test_safety_paths_do_not_require_peer_review"
       ],
