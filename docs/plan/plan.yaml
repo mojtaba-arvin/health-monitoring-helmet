@@ -1406,7 +1406,8 @@
         "test_phase_independent_infrastructure_requires_exact_runtime_gate",
         "test_phase_independent_infrastructure_is_limited_to_safe_t1",
         "test_m5_release_infrastructure_is_preparable_but_publication_remains_gated",
-        "test_phase_independent_task_body_discloses_runtime_gate"
+        "test_phase_independent_task_body_discloses_runtime_gate",
+        "test_phase_independent_infrastructure_cannot_depend_on_runtime_gate"
       ],
       "evidence_required": false,
       "human_gate": false,
