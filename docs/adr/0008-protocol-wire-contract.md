@@ -273,7 +273,7 @@ Accessed **2026-11-28**. These references are research inputs, not adopted proto
 
 1. IETF, **RFC 8949**, *Concise Binary Object Representation (CBOR)*, December 2020, especially §4.2.1 (core deterministic encoding). https://www.rfc-editor.org/rfc/rfc8949.html
 2. IETF, **RFC 8610**, *Concise Data Definition Language (CDDL)*, June 2019; updated by RFC 9682. https://www.rfc-editor.org/rfc/rfc8610.html
-3. IETF, **RFC 9682**, *Updates to the Concise Data Definition Language (CDDL) Grammar*, September 2024. https://www.rfc-editor.org/rfc/rfc9682.html
+3. IETF, **RFC 9682**, *Updates to the Concise Data Definition Language (CDDL) Grammar*, November 2024. https://www.rfc-editor.org/rfc/rfc9682.html
 4. IETF, **RFC 1662**, *PPP in HDLC-like Framing*, July 1994, STD 51; §§3–5 and appendices (illustrative framing/FCS family only). https://www.rfc-editor.org/rfc/rfc1662.html
 5. IETF, **RFC 4303**, *IP Encapsulating Security Payload (ESP)*, December 2005; §3.4.3 and Appendix A (sequence-based anti-replay reference only). https://www.rfc-editor.org/rfc/rfc4303.html
 6. NIST, **SP 800-38D**, *Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC*, November 2007, final publication. NIST announced revision planning in March 2024; this citation pins the final edition consulted, not a claim it is the latest future revision. https://csrc.nist.gov/pubs/sp/800/38/d/final
@@ -284,7 +284,9 @@ Accessed **2026-11-28**. These references are research inputs, not adopted proto
 - **Current disposition:** AWAITING-HUMAN
 - **Owner decision:** NOT RECEIVED
 - **Approval scope:** None
-- **Exact PR head:** To be recorded after proposal PR creation
+- **Proposal PR:** #151
+- **Proposal head at creation:** 7fd2aa104c7f69bb895329fb0268266bbdc751b5 (superseded if the PR changes)
+- **Approval-bound head:** NOT APPROVED; a new explicit owner decision is required for the final exact head
 - **Implementation authorization:** NOT GRANTED
 - **Issue #69:** BLOCKED pending this decision
 
