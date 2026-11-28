@@ -17,7 +17,7 @@ Consequences:
 - Do not request billing API credentials, billing secrets, account scopes, monthly caps, or variable-write permission.
 - `CI_MODE` is an admission-policy setting only; it is not a usage measurement or proof of budget remaining.
 - No budget enforcement task or billing approval is an M0 exit criterion.
-- T2/T3/T4 require their own technical and human gates, not a project-specific billing check.
+- T2/T3 are admitted automatically by CI_MODE and bounded global slots; T4 remains in its dedicated evidence workflow. No per-task human approval label or project-specific billing check is used.
 - Historical research is retained for traceability only and must not be used to reopen the rejected implementation.
 
 ## References
