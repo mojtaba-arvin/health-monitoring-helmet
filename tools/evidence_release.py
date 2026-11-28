@@ -28,16 +28,16 @@ FORBIDDEN_PATH_WORDS = (
 )
 SECRET_PATTERNS = (
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),
-    re.compile(r"\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\\b"),
-    re.compile(r"\\bgithub_pat_[A-Za-z0-9_]{20,}\\b"),
-    re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"),
-    re.compile(r"(?i)\\b(?:authorization\\s*:\\s*bearer|api[_-]?key|access[_-]?token|client[_-]?secret|password)\\b\\s*[:=]\\s*['\"]?[A-Za-z0-9/+=._-]{12,}"),
-    re.compile(r"\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b"),
+    re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\\b"),
+    re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\\b"),
+    re.compile(r"(?i)\\b(?:authorization\s*:\s*bearer|api[_-]?key|access[_-]?token|client[_-]?secret|password)\\b\s*[:=]\s*['\"]?[A-Za-z0-9/+=._-]{12,}"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\\b"),
 )
 IDENTIFIER_PATTERNS = (
-    re.compile(r"(?i)[\"']?(?:participant|subject|patient|worker|employee|user|device)[_-](?:id|identifier|serial|name|email|phone|address)[\"']?\\s*[:=]"),
-    re.compile(r"(?i)[\"']?(?:national_id|passport_number|date_of_birth|dob|email|phone_number|home_address|gps_coordinates|latitude|longitude)[\"']?\\s*[:=]"),
-    re.compile(r"\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b", re.IGNORECASE),
+    re.compile(r"(?i)[\"']?(?:participant|subject|patient|worker|employee|user|device)[_-](?:id|identifier|serial|name|email|phone|address)[\"']?\s*[:=]"),
+    re.compile(r"(?i)[\"']?(?:national_id|passport_number|date_of_birth|dob|email|phone_number|home_address|gps_coordinates|latitude|longitude)[\"']?\s*[:=]"),
+    re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\\b", re.IGNORECASE),
 )
 
 
@@ -49,7 +49,7 @@ def _relative_path(value: object, field: str, *, prefixes: tuple[str, ...]) -> P
     if not isinstance(value, str) or not value or any(ord(char) < 32 for char in value):
         raise ReleaseError(f"{field} must be a non-empty path without control characters")
     path = PurePosixPath(value)
-    if ("\\\\" in value or path.is_absolute() or path.as_posix() != value
+    if ("\\" in value or path.is_absolute() or path.as_posix() != value
             or any(part in {"", ".", ".."} for part in path.parts)):
         raise ReleaseError(f"{field} must be canonical and repository-relative")
     if not any(value.startswith(prefix) for prefix in prefixes):
@@ -263,7 +263,7 @@ def prepare_release(validated: dict[str, Any], *, root: Path, output_dir: Path) 
     if experiment:
         protocol_path = experiment.get("protocol_path")
         protocol_content = (root / protocol_path).read_text(encoding="utf-8") if protocol_path else ""
-        version_match = re.search(r"(?im)^\\s*(?:-\\s*)?Version:\\s*([^\\s#]+)", protocol_content)
+        version_match = re.search(r"(?im)^\s*(?:-\s*)?Version:\s*([^\s#]+)", protocol_content)
         protocol = {
             "id": experiment.get("protocol_id"),
             "version": version_match.group(1) if version_match else None,
@@ -288,9 +288,9 @@ def prepare_release(validated: dict[str, Any], *, root: Path, output_dir: Path) 
         "notice": "GitHub Release assets are distribution copies, not immutable backups.",
     }
     metadata_path = output_dir / "release-metadata.json"
-    metadata_path.write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    metadata_path.write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     checksums_path = output_dir / "SHA256SUMS.txt"
-    checksums_path.write_text("\\n".join(checksums) + "\\n", encoding="utf-8")
+    checksums_path.write_text("\n".join(checksums) + "\n", encoding="utf-8")
     notes_lines = [
         "Sanitized evidence distribution for the exact source revision below.",
         "",
@@ -307,10 +307,10 @@ def prepare_release(validated: dict[str, Any], *, root: Path, output_dir: Path) 
         "GitHub Release assets are distribution copies, not immutable backups. The indexed repository evidence remains canonical.",
     ]
     notes_path = output_dir / "release-notes.md"
-    notes_path.write_text("\\n".join(notes_lines) + "\\n", encoding="utf-8")
+    notes_path.write_text("\n".join(notes_lines) + "\n", encoding="utf-8")
     assets_path = output_dir / "assets.txt"
     asset_paths = [manifest_copy, *artifact_copies, metadata_path, checksums_path]
-    assets_path.write_text("\\n".join(str(path) for path in asset_paths) + "\\n", encoding="utf-8")
+    assets_path.write_text("\n".join(str(path) for path in asset_paths) + "\n", encoding="utf-8")
     return {"assets": assets_path, "notes": notes_path, "metadata": metadata_path, "checksums": checksums_path}
 
 
