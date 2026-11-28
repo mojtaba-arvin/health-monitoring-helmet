@@ -32,14 +32,16 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
       - name: Verify fail-closed M1 prerequisites
         env:
           GH_TOKEN: ${{ github.token }}
+          EXPERIMENT_ID: ${{ inputs.experiment_id }}
+          REQUESTED_SCOPE: ${{ inputs.scope }}
         run: |
           python3 tools/m1_eval_gate.py \
-            --experiment-id "${{ inputs.experiment_id }}" \
-            --scope "${{ inputs.scope }}" \
-            --source-sha "${GITHUB_SHA}"
+            --experiment-id "$EXPERIMENT_ID" \
+            --scope "$REQUESTED_SCOPE" \
+            --source-sha "$GITHUB_SHA"
       - name: Explicitly confirm no experiment was executed
         run: echo "Preflight only. No experiment command or evidence output was produced."
