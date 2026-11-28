@@ -31,6 +31,8 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("hashFiles('Cargo.lock')", workflow)
         self.assertIn("rust-1.83.0", workflow)
         self.assertIn("target", workflow)
+        cache_key = next(line for line in workflow.splitlines() if line.strip().startswith("key:"))
+        self.assertNotIn("head.sha", cache_key)
 
     def test_no_apt_or_redundant_post_check_steps(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
