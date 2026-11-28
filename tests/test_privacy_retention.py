@@ -12,7 +12,7 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.adr = ADR.read_text(encoding="utf-8")
 
-    def test_privacy_retention_decision_record_has_all_required_domains(self):
+    def test_privacy_retention_decision_record(self):
         for heading in (
             "## 2. Data classification and minimization",
             "## 3. Local versus remote storage",
