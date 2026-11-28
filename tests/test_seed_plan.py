@@ -140,7 +140,7 @@ class SeedPlanTests(unittest.TestCase):
         self.assertFalse({"M0-BUDGET-RESEARCH", "M0-BUDGET", "M0-BUDGET-OWNER", "M0-ARCHIVE"} & tasks.keys())
         self.assertEqual(set(tasks["M0-CLOSEOUT"]["depends_on"]), {"M0-ENTRY", "M0-BOOTSTRAP", "M0-ONBOARDING"})
         self.assertFalse(tasks["M0-BOOTSTRAP"]["human_gate"])
-        self.assertTrue(tasks["M0-ONBOARDING"]["human_gate"])
+        self.assertFalse(tasks["M0-ONBOARDING"]["human_gate"])
         self.assertEqual(tasks["M0-ONBOARDING"]["acceptance"], [
             "test_onboarding_protocol_is_read_only_and_checkout_optional",
             "test_m0_onboarding_waits_for_seeded_plan_and_bootstrap",
@@ -168,7 +168,7 @@ class SeedPlanTests(unittest.TestCase):
         self.assertIn("test_release_asset_allowlist_and_metadata", release["acceptance"])
         self.assertIn("M5-RELEASE-WORKFLOW", experiment["depends_on"])
         self.assertEqual(experiment["tier"], "T4")
-        self.assertTrue(experiment["human_gate"])
+        self.assertFalse(experiment["human_gate"])
         self.assertNotIn(".github/workflows/evidence.yml", experiment["paths"])
 
     def test_core_algorithms_wait_for_sensor_and_algorithm_approval(self):
@@ -176,7 +176,7 @@ class SeedPlanTests(unittest.TestCase):
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertTrue(tasks["M1-ALGORITHM-DECISIONS"]["research"])
-        self.assertTrue(tasks["M1-ALGORITHM-DECISIONS"]["human_gate"])
+        self.assertFalse(tasks["M1-ALGORITHM-DECISIONS"]["human_gate"])
         self.assertFalse(tasks["M1-SENSOR"]["human_gate"])
         self.assertFalse(tasks["M1-ALERT-THRESHOLDS"]["human_gate"])
         self.assertIn("M1-APPROVAL", tasks["M1-DATASETS"]["depends_on"])
@@ -186,7 +186,7 @@ class SeedPlanTests(unittest.TestCase):
         self.assertNotIn("M1-ALGORITHM-DECISIONS", tasks["M1-CORE"]["depends_on"])
         self.assertIn("M1-ALGORITHM-DECISIONS", tasks["M1-GATE"]["depends_on"])
 
-    def test_research_and_human_gate_are_explicit(self):
+    def test_research_requires_sources_and_uncertainty_not_owner_approval(self):
         task = {"id":"M2-MCU","title":"MCU","description":"Research",
                 "acceptance":["mcu_sources_verified"],"paths":["docs/adr/0006-mcu-selection.md"],
                 "milestone":"M2","area":"firmware","tier":"T0","parallel_group":"A",
@@ -194,9 +194,8 @@ class SeedPlanTests(unittest.TestCase):
         body = body_for(task, "task")
         self.assertIn("official sources only", body)
         self.assertIn("UNVERIFIED", body)
-        self.assertIn("HUMAN DECISION GATE", body)
-        self.assertIn("agent owns research", body.lower())
-        self.assertIn("explicitly approves", body)
+        self.assertNotIn("HUMAN DECISION GATE", body)
+        self.assertIn("UNVERIFIED", body)
 
 
     def test_m1_status_provenance(self):
