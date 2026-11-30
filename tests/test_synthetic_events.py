@@ -14,6 +14,7 @@ from eval.synthetic_events import (
 )
 
 _REPO_SHA = "1" * 40
+_DETECTOR_SHA = "2" * 40
 
 
 class SyntheticEventPipelineTests(unittest.TestCase):
@@ -33,7 +34,7 @@ class SyntheticEventPipelineTests(unittest.TestCase):
     def test_ground_truth_is_independent_of_detector_output(self):
         scenario = generate_scenario(DEFAULT_SCENARIOS[0], 7)
         expected = scenario.ground_truth
-        detector = SyntheticThresholdDetector()
+        detector = SyntheticThresholdDetector(_DETECTOR_SHA)
         detector.detect(scenario.frames)
         self.assertEqual(scenario.ground_truth, expected)
 
@@ -88,7 +89,7 @@ class SyntheticEventPipelineTests(unittest.TestCase):
 
         self.assertEqual(first, second)
         self.assertEqual(first["repository_sha"], _REPO_SHA)
-        self.assertEqual(first["detector"]["source_sha"], "0" * 40)
+        self.assertEqual(first["detector"]["source_sha"], _DETECTOR_SHA)
         self.assertTrue(first["claims_eligible_for_synthetic_software_tests"])
         self.assertFalse(first["physiological_claims_allowed"])
         self.assertEqual(len(first["manifest_sha256"]), 64)
