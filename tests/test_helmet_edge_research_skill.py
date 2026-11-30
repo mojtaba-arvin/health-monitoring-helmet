@@ -9,7 +9,7 @@ SKILL = ROOT / "skills" / "helmet-edge-systems-research" / "SKILL.md"
 
 
 class HelmetEdgeResearchSkillTests(unittest.TestCase):
-    def test_skill_has_required_sections(self) -> None:
+    def test_helmet_edge_research_skill_has_required_sections(self) -> None:
         content = SKILL.read_text(encoding="utf-8")
         headings = {
             line[3:].strip()
@@ -28,7 +28,7 @@ class HelmetEdgeResearchSkillTests(unittest.TestCase):
         }
         self.assertTrue(required.issubset(headings), f"missing sections: {sorted(required - headings)}")
 
-    def test_skill_mandatory_reading_links_resolve(self) -> None:
+    def test_helmet_edge_research_skill_links_resolve(self) -> None:
         content = SKILL.read_text(encoding="utf-8")
         targets = re.findall(r"\[[^\]]+\]\(([^)]+)\)", content)
         local_targets = [
