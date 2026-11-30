@@ -138,6 +138,7 @@ class SyntheticEventPipelineTests(unittest.TestCase):
         )
         self.assertTrue(first["claims_eligible_for_synthetic_software_tests"])
         self.assertFalse(first["physiological_claims_allowed"])
+        self.assertEqual(first["schema"], "synthetic-event-evaluation-v2")
         self.assertEqual(len(first["manifest_sha256"]), 64)
 
 
