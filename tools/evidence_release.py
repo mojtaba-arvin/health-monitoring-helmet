@@ -174,7 +174,9 @@ def _validate_report(payload: bytes, field: str) -> None:
     if report.get("status") in {"failure", "failed", "cancelled", "skipped", "incomplete", "pending", "blocked"}:
         raise ReleaseError(f"{field} reports a failed or incomplete status")
     claims_gate = report.get("claims_gate")
-    if isinstance(claims_gate, dict) and claims_gate.get("status") not in {"passed", "success", "pre-index-manifest-validation-passed"}:
+    if not isinstance(claims_gate, dict):
+        raise ReleaseError(f"{field} is missing a verifiable claims gate")
+    if claims_gate.get("status") not in {"passed", "success", "pre-index-manifest-validation-passed"}:
         raise ReleaseError(f"{field} reports an unsuccessful or unverified claims gate")
 
 
