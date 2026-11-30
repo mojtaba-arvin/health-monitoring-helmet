@@ -144,6 +144,23 @@ class SyntheticEventPipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source_sha"):
             DetectorMetadata("bad-detector", "1.0", "not-a-sha", "test-only")
 
+    def test_manifest_rejects_internally_inconsistent_reports(self):
+        report = evaluate(
+            DEFAULT_SCENARIOS,
+            SyntheticThresholdDetector(_DETECTOR_SHA),
+            seed=11,
+            repository_sha=_REPO_SHA,
+        )
+
+        with self.assertRaisesRegex(ValueError, "matched events cannot exceed"):
+            build_manifest(dataclasses.replace(report, matched_events=2))
+
+        with self.assertRaisesRegex(ValueError, "sensitivity is inconsistent"):
+            build_manifest(dataclasses.replace(report, sensitivity=0.5))
+
+        with self.assertRaisesRegex(ValueError, "claim scope"):
+            build_manifest(dataclasses.replace(report, scope="clinical-validation"))
+
     def test_scenario_rejects_invalid_ground_truth_intervals(self):
         with self.assertRaisesRegex(ValueError, "outside"):
             ScenarioDefinition(
