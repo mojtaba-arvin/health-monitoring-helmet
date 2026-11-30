@@ -48,7 +48,7 @@ class ScenarioDefinition:
     version: str = _SCENARIO_VERSION
 
     def __post_init__(self) -> None:
-        if not self.scenario_id or not self.scenario_id.strip():
+        if not isinstance(self.scenario_id, str) or not self.scenario_id.strip():
             raise ValueError("scenario_id must be non-empty")
         if self.label not in _LABELS:
             raise ValueError("label must be positive, negative, or ambiguous")
@@ -75,7 +75,11 @@ class ScenarioDefinition:
         seen: set[str] = set()
         previous_end = -1
         for interval in self.event_intervals:
-            if not interval.event_id.strip() or interval.event_id in seen:
+            if (
+                not isinstance(interval.event_id, str)
+                or not interval.event_id.strip()
+                or interval.event_id in seen
+            ):
                 raise ValueError("event IDs must be non-empty and unique per scenario")
             if (
                 type(interval.start_sequence) is not int
@@ -147,7 +151,10 @@ class DetectorMetadata:
     configuration: tuple[tuple[str, str], ...] = ()
 
     def __post_init__(self) -> None:
-        if not self.detector_id.strip() or not self.version.strip():
+        if (
+            not isinstance(self.detector_id, str) or not self.detector_id.strip()
+            or not isinstance(self.version, str) or not self.version.strip()
+        ):
             raise ValueError("detector ID and version must be non-empty")
         if not _COMMIT.fullmatch(self.source_sha):
             raise ValueError("detector source_sha must be a full lowercase commit SHA")
@@ -580,6 +587,13 @@ def _validate_scenario_replay(report: EvaluationReport) -> None:
         if type(result.seed) is not int or result.seed != expected_seed:
             raise ValueError("scenario replay seed does not match the registered sequence")
         generated = generate_scenario(definition, result.seed)
+        if (
+            not isinstance(result.frames, tuple)
+            or not isinstance(result.ground_truth, tuple)
+            or not isinstance(result.predictions, tuple)
+            or not isinstance(result.matched_pairs, tuple)
+        ):
+            raise ValueError("scenario replay records must use immutable tuples")
         if result.frames != generated.frames or result.ground_truth != generated.ground_truth:
             raise ValueError("scenario replay mismatch: generated frames or ground truth changed")
 
