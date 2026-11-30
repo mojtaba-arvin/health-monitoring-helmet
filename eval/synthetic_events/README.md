@@ -19,11 +19,11 @@ The timestamp step is a synthetic fixture coordinate only. It is not a sensor sa
 ## Eligibility and metric denominators
 
 - Positive event denominator: ground-truth events in positive scenarios whose sensor status is valid.
-- Negative exposure denominator: all frames in eligible positive and negative scenarios, converted to synthetic microseconds as frame_count × timestamp_step_us.
+- Negative exposure denominator: frames in eligible negative scenarios only, converted to synthetic microseconds as frame_count × timestamp_step_us. The false-candidate rate numerator counts predictions in those negative scenarios only.
 - Ambiguous scenarios are excluded as ambiguous-label.
 - Missing, stale, and faulted scenarios are excluded in full; their events do not enter the positive denominator.
 - Event matching is maximum-cardinality one-to-one matching by absolute onset difference within a predeclared tolerance.
-- False candidates are all unmatched predictions across eligible scenarios.
+- False candidates are all unmatched predictions across eligible scenarios. The negative-scenario false-candidate count is reported separately and is the numerator for the negative-exposure rate.
 - False-candidate rate is reported per synthetic minute. It must not be relabelled as false alarms per wearer-day or any real-world exposure rate.
 - Detection latency is signed prediction-onset minus ground-truth onset for matched events.
 - Uncertainty is not estimated: these deterministic fixtures are not a population sample. No inferential or scientific interval is implied.
