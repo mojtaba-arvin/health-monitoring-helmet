@@ -1418,6 +1418,33 @@
       "parallel_group": "I",
       "description": "Permit narrowly scoped T1 infrastructure to be implemented before a later milestone entry only when the exact runtime gate is declared and enforced. M5-RELEASE-WORKFLOW may be built early but must refuse publication until M5-ENTRY is accepted; physiological/confirmatory publication additionally requires M5-ETHICS and M5-PREREG.",
       "completed_by_pr": 175
+    },
+    {
+      "id": "M3-OFFLINE-DELIVERY",
+      "title": "Research offline-first telemetry delivery and recovery guarantees",
+      "milestone": "M3",
+      "area": "gateway",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0021-offline-delivery-and-recovery.md"
+      ],
+      "depends_on": [
+        "M3-ENTRY",
+        "M2-PROTO-DECISION",
+        "M3-PRIVACY"
+      ],
+      "acceptance": [
+        "test_offline_delivery_failure_matrix",
+        "test_offline_delivery_durable_ack_boundary",
+        "test_offline_delivery_privacy_and_limits"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 188,
+      "status": "planned",
+      "parallel_group": "B",
+      "description": "Define bounded store-and-forward, durable acknowledgement, idempotent ingestion, deduplication, replay, time semantics, overflow/loss visibility, and failure injection. Research may proceed independently; implementation remains gated by M3-ENTRY and protocol/privacy dependencies."
     }
   ]
 }
