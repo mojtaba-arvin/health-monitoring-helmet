@@ -12,7 +12,7 @@ class HelmetEdgeResearchSkillTests(unittest.TestCase):
     def test_skill_has_required_sections(self) -> None:
         content = SKILL.read_text(encoding="utf-8")
         headings = {
-            line.removeprefix("#").strip()
+            line[3:].strip()
             for line in content.splitlines()
             if line.startswith("## ")
         }
@@ -45,5 +45,5 @@ class HelmetEdgeResearchSkillTests(unittest.TestCase):
         self.assertEqual(missing, [], f"broken local skill links: {missing}")
 
 
-if ( __name__ == "__main__" ):
+if __name__ == "__main__":
     unittest.main()
