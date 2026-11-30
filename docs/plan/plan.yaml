@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "mojtaba-arvin/health-monitoring-helmet",
   "source_of_truth": "docs/spec/ENGINEERING.md",
-  "generated_at": "2026-11-24",
+  "generated_at": "2026-11-30",
   "epics": [
     {
       "id": "M0",
@@ -868,6 +868,35 @@
       "issue": null,
       "status": "blocked",
       "parallel_group": "I"
+    },
+    {
+      "id": "M2-SENSOR-DEGRADATION",
+      "title": "Research sensor degradation and trustworthy measurement-state semantics",
+      "milestone": "M2",
+      "area": "core",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0020-sensor-degradation-semantics.md"
+      ],
+      "depends_on": [
+        "M2-ENTRY",
+        "M1-SENSOR",
+        "M1-CORE",
+        "M1-HAL",
+        "M1-SIM",
+        "M1-ALGORITHM-DECISIONS"
+      ],
+      "acceptance": [
+        "test_sensor_degradation_failure_mode_catalogue",
+        "test_sensor_degradation_state_transition_contract",
+        "test_sensor_degradation_time_and_recovery_semantics"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 187,
+      "status": "planned",
+      "parallel_group": "A"
     },
     {
       "id": "M2-MCU",
