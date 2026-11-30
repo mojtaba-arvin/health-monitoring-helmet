@@ -1177,7 +1177,8 @@
       "depends_on": [
         "M0-PLAN",
         "M4-ENTRY",
-        "M4-HARDWARE"
+        "M4-HARDWARE",
+        "M1-PHASE-INDEPENDENT-INFRA"
       ],
       "acceptance": [
         "test_power_state_inventory_covers_normal_peak_startup_degraded_and_fault_modes",
