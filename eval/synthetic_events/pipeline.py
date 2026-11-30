@@ -23,7 +23,7 @@ _COMMIT = re.compile(r"^[0-9a-f]{40}$")
 _LABELS = {"positive", "negative", "ambiguous"}
 _STATUSES = {"valid", "missing", "stale", "fault"}
 _SCENARIO_VERSION = "1.0.0"
-_MANIFEST_SCHEMA = "synthetic-event-evaluation-v1"
+_MANIFEST_SCHEMA = "synthetic-event-evaluation-v2"
 
 
 @dataclass(frozen=True)
