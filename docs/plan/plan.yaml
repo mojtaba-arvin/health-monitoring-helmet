@@ -1428,7 +1428,8 @@
       "tier": "T1",
       "paths": [
         "skills/helmet-edge-systems-research/SKILL.md",
-        "docs/plan/plan.yaml"
+        "docs/plan/plan.yaml",
+        "AGENTS.md"
       ],
       "depends_on": [
         "M1-PHASE-INDEPENDENT-INFRA"
