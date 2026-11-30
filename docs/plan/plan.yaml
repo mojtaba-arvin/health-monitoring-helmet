@@ -1470,7 +1470,7 @@
       "research": true,
       "issue": 187,
       "status": "planned",
-      "parallel_group": "C"
+      "parallel_group": "A"
     },
     {
       "id": "M3-OFFLINE-DELIVERY",
@@ -1496,7 +1496,7 @@
       "research": true,
       "issue": 188,
       "status": "planned",
-      "parallel_group": "D"
+      "parallel_group": "B"
     },
     {
       "id": "M4-POWER-LIFECYCLE",
