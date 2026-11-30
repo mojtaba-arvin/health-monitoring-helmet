@@ -907,7 +907,7 @@
       ],
       "acceptance": [
         "test_protocol_decision_review",
-        "test_protocol_decision_review"
+        "test_protocol_sources_and_parameters_revision_pinned"
       ],
       "evidence_required": false,
       "human_gate": false,
