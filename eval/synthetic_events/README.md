@@ -35,3 +35,11 @@ A complete manifest binds the exact evaluated repository SHA, detector ID/versio
 A completed manifest is eligible only for synthetic software-test statements about this harness. Physiological, clinical, worker-safety, confirmed-fall, real-world sensitivity, false alarms per wearer-day, hardware, and scientific claims are always prohibited by this package.
 
 No human data, real sensor data, external datasets, or physical hardware are used.
+
+## Provenance and manifest-verifier limitations
+
+The current package validates that repository and detector source identifiers have full lowercase 40-hex SHA syntax. It does **not** query Git, prove that either object exists, prove that the detector SHA contains the declared detector implementation, or prove that the repository SHA is the checkout that executed the run. These values are caller-declared provenance until an external trusted runner verifies the checkout and detector source.
+
+Likewise, the manifest SHA-256 detects changes to the serialized manifest bytes; it is not a signature, an attestation, or proof that the metrics were actually produced by the declared detector. The current report validator checks internal aggregate arithmetic and metadata shape, but it does not independently replay the scenario registry and per-event predictions to recompute the metrics. Do not treat a caller-created or caller-modified `EvaluationReport` as independently verified evidence.
+
+Until the provenance and replay-verification work is implemented, describe manifests as **self-consistent synthetic test records with declared source identifiers**, not independently attested evaluation evidence. A trusted runner must verify exact source checkouts, preserve generator/configuration/runtime provenance, retain per-scenario predictions and matching decisions, recompute metrics from those records, and bind the resulting report to the exact run before any stronger provenance claim is made.
