@@ -278,17 +278,16 @@ def generate_scenario(definition: ScenarioDefinition, seed: int) -> ScenarioOutp
 class SyntheticThresholdDetector:
     """Deliberately simple test-only adapter; not a production helmet detector."""
 
-    metadata = DetectorMetadata(
-        detector_id="synthetic-motion-threshold",
-        version="1.0.0",
-        source_sha="0000000000000000000000000000000000000000",
-        classification="test-only",
-    )
-
-    def __init__(self, threshold: int = 5_000) -> None:
+    def __init__(self, source_sha: str, threshold: int = 5_000) -> None:
         if type(threshold) is not int or threshold <= 0:
             raise ValueError("threshold must be a positive integer")
         self.threshold = threshold
+        self.metadata = DetectorMetadata(
+            detector_id="synthetic-motion-threshold",
+            version="1.0.0",
+            source_sha=source_sha,
+            classification="test-only",
+        )
 
     def detect(self, frames: tuple[Frame, ...]) -> tuple[Prediction, ...]:
         predictions: list[Prediction] = []
@@ -462,6 +461,8 @@ def build_manifest(report: EvaluationReport) -> dict[str, object]:
         raise ValueError("incomplete runs cannot produce claims-eligible manifests")
     if not _COMMIT.fullmatch(report.repository_sha):
         raise ValueError("manifest requires an exact evaluated repository SHA")
+    if not _COMMIT.fullmatch(report.detector_source_sha):
+        raise ValueError("manifest requires an exact detector source SHA")
     if not _SHA256.fullmatch(report.scenario_registry_sha256):
         raise ValueError("manifest requires a scenario registry SHA-256")
     if report.eligible_scenarios <= 0 or report.synthetic_exposure_us <= 0:
