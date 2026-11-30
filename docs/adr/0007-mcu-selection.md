@@ -1,9 +1,9 @@
 # ADR 0007 — MCU candidate evaluation (decision pending)
 
 - **Status:** PROPOSED — NOT APPROVED; explicit owner decision required
-- **Date:** 2026-11-28
+- **Date:** 2026-11-30
 - **Issue:** https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/67
-- **Evidence access date:** 2026-11-28
+- **Evidence access date:** 2026-11-30
 
 ## 1. Decision statement
 
@@ -37,6 +37,25 @@ The live project status snapshot says M1 software is complete but its exit gate 
   - https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/rev_history.html
   - https://docs.nordicsemi.com/r/bundle/comp_matrix_nrf52840/page/comp/nrf52840/nrf52840_doc_ref_design_files_overview.html
   - https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev3/page/err/nrf52840/rev3/latest/err_840_changelog.html
+
+
+### 3.1.1 Source refresh — 2026-11-30
+
+A fresh read of Nordic's official nRF52840 documentation matrix and revision history on 2026-11-30 found:
+
+- The Product Specification remains **v1.11 (October 2024)**; the current revision-history page does not identify a newer Product Specification revision. Do not confuse updates to the documentation/compatibility matrix with a new silicon Product Specification.
+- Nordic's nRF52840 documentation/compatibility matrix revision history was updated **2026-11-11**. Its 2026-10-09 entry records updated SoC revisions/variants and the availability of Revision 1 Errata v2.0, Revision 2 Errata v1.8, and Revision 3 Errata v1.4. The eventual part's actual silicon revision remains unknown, so the corresponding errata must be selected only after the exact part/marking is known.
+- Revision 3 Errata v1.4's anomaly list also includes **No. 279**: the Bluetooth Coded PHY CI field RFU value is not handled automatically. The radio configuration and compatibility review must account for this if that PHY mode is ever selected; no radio mode is selected by this ADR.
+- The current docs.rs build of **embassy-nrf 0.11.0** continues to list the nrf52840 chip-selection feature and an SAADC driver module. This is HAL API evidence, not proof of Renode SAADC emulation, repository firmware compilation, analog correctness, or physical support.
+- Renode's supported-board documentation, last updated **2026-11-27**, still lists the Nordic nRF52840 Development Kit. The enumerated model peripherals remain the basis for the model-gap analysis below; board presence does not imply full silicon peripheral emulation.
+
+Sources (official primary sources; accessed 2026-11-30):
+- Nordic nRF52840 Product Specification revision history: https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/rev_history.html
+- Nordic nRF52840 documentation/compatibility matrix revision history: https://docs.nordicsemi.com/r/bundle/comp_matrix_nrf52840/page/comp/nrf52840/revision_history.html
+- Nordic nRF52840 Revision 3 Errata, new and inherited anomalies: https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev3/page/err/nrf52840/rev3/latest/err_840_new.html
+- Embassy nRF HAL 0.11.0 documentation: https://docs.rs/embassy-nrf/0.11.0/embassy_nrf/
+- Rust target support: https://doc.rust-lang.org/rustc/platform-support/thumbv7em-none-eabihf.html
+- Renode supported boards: https://renode.readthedocs.io/en/latest/introduction/supported-boards.html
 
 ### 3.2 Datasheet-level capabilities
 
@@ -91,6 +110,7 @@ The latest Revision 3 errata adds issues directly relevant to low-power evaluati
 - No. 275: static 300 µA current after COMP has been enabled;
 - No. 276: static 400 µA current after SAADC is disabled in scan mode;
 - No. 277: static current 300 µA higher than expected with PIN_CNF:SENSE enabled.
+- No. 279: Bluetooth Coded PHY CI field RFU value is not handled automatically (relevant only if that radio mode is selected).
 Source: https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev3/page/err/nrf52840/rev3/latest/err_840_changelog.html
 
 These errata demonstrate why headline sleep-current figures cannot be translated into a product power claim without exact silicon revision, register sequence, enabled peripherals, and measurement. Applicable errata details and workarounds must be reviewed against eventual silicon revision and firmware configuration. No sampling frequency, sensor duty cycle, radio interval, regulator choice, battery capacity, current budget, or battery-life assumption is approved here.
