@@ -1420,7 +1420,7 @@
       "completed_by_pr": 175
     },
     {
-      "id": "M1-SYNTHETIC-EVAL",
+      "id": "M1-SYNTHETIC-PIPELINE",
       "title": "Build independent synthetic event and detection ground-truth pipeline",
       "description": "Create versioned, seeded software-only scenarios and independently generated ground truth; adapt an explicitly registered detector to per-event predictions; define event-level metric denominators, exclusions, uncertainty, and reproducibility provenance. Any synthetic detector used to exercise the harness must be explicitly identified as test-only and cannot represent a production, physiological, or confirmed-fall detector.",
       "milestone": "M1",
