@@ -146,6 +146,12 @@ class EvidenceReleaseTests(unittest.TestCase):
         with patch.object(release.subprocess, "run", return_value=SimpleNamespace(returncode=0)):
             return release.validate_release(**args)
 
+    def test_release_rejects_non_object_test_report_json(self):
+        for payload in (b"[]", b"null", b"42", b"\\"report\\""):
+            with self.subTest(payload=payload):
+                with self.assertRaisesRegex(release.ReleaseError, "must be a JSON object"):
+                    release._validate_report(payload, "report.json")
+
     def test_release_source_sha_matches_manifest_and_main_history(self):
         with self.assertRaisesRegex(release.ReleaseError, "does not match manifest"):
             self._validate(source_sha="b" * 40)
