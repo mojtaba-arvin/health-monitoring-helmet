@@ -49,6 +49,39 @@ class SyntheticEventPipelineTests(unittest.TestCase):
             "test-only",
         )
 
+    def test_matching_is_one_to_one_and_maximizes_matched_events(self):
+        class MultiPredictionDetector:
+            metadata = DetectorMetadata(
+                "two-candidate-fixture",
+                "1.0.0",
+                _DETECTOR_SHA,
+                "test-only",
+            )
+
+            def detect(self, frames):
+                return (Prediction(20_000, 20_000), Prediction(24_000, 24_000))
+
+        definition = ScenarioDefinition(
+            "two-events",
+            "positive",
+            64,
+            1_000,
+            (
+                EventInterval("first", 20, 21),
+                EventInterval("second", 24, 25),
+            ),
+        )
+        report = evaluate(
+            (definition,),
+            MultiPredictionDetector(),
+            seed=9,
+            repository_sha=_REPO_SHA,
+            matching_tolerance_us=5_000,
+        )
+        self.assertEqual(report.eligible_positive_events, 2)
+        self.assertEqual(report.matched_events, 2)
+        self.assertEqual(report.false_candidates, 0)
+
     def test_synthetic_metrics_predeclare_denominators_and_exclusions(self):
         report = evaluate(
             DEFAULT_SCENARIOS,
