@@ -1429,7 +1429,8 @@
       "paths": [
         "skills/helmet-edge-systems-research/SKILL.md",
         "docs/plan/plan.yaml",
-        "AGENTS.md"
+        "AGENTS.md",
+        "tests/test_helmet_edge_research_skill.py"
       ],
       "depends_on": [
         "M1-PHASE-INDEPENDENT-INFRA"
