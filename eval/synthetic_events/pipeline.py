@@ -11,7 +11,7 @@ import json
 import re
 from dataclasses import asdict, dataclass
 from statistics import median
-from typing import Protocol, Sequence
+from typing import Any, Protocol, Sequence
 
 _MASK64 = 0xFFFFFFFFFFFFFFFF
 _NONZERO_SEED = 0x9E3779B97F4A7C15
@@ -294,7 +294,10 @@ class SyntheticThresholdDetector:
         start: int | None = None
         last: int | None = None
         for frame in frames:
-            active = frame.status == "valid" and sum(abs(value) for value in frame.axes) >= self.threshold
+            active = (
+                frame.status == "valid"
+                and sum(abs(value) for value in frame.axes) >= self.threshold
+            )
             if active:
                 if start is None:
                     start = frame.timestamp_us
@@ -455,7 +458,7 @@ def evaluate(
     )
 
 
-def build_manifest(report: EvaluationReport) -> dict[str, object]:
+def build_manifest(report: EvaluationReport) -> dict[str, Any]:
     """Create a hash-bound manifest only for a complete, provenance-valid run."""
     if report.status != "complete":
         raise ValueError("incomplete runs cannot produce claims-eligible manifests")
@@ -469,7 +472,7 @@ def build_manifest(report: EvaluationReport) -> dict[str, object]:
         raise ValueError("manifest requires eligible scenarios and exposure")
     if report.physiological_claims_allowed:
         raise ValueError("synthetic event evaluation cannot authorize physiological claims")
-    payload: dict[str, object] = {
+    payload: dict[str, Any] = {
         "schema": report.schema,
         "run_status": report.status,
         "claim_scope": report.scope,
