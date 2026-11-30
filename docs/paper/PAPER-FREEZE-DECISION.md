@@ -2,7 +2,7 @@
 
 - Task: M5-PAPER
 - Issue: #87
-- Repository baseline: `main` at `d030bd40db94c45d9128edeab1cd768eabb05187`
+- Repository baseline: `main` at `ac1bdd7670fc24ff72f4c29e743f932f88c05332` (2026-11-30 snapshot)
 - Packet state: **PREPARATION ONLY — NOT FROZEN — NOT APPROVED FOR PUBLICATION**
 - Scientific validation state: **BLOCKED / NOT ESTABLISHED**
 - External publication or DOI action: **NOT AUTHORIZED**
@@ -13,7 +13,7 @@ This packet records the current evidence boundary and the decisions/evidence sti
 
 **Decision: DO NOT FREEZE OR PUBLISH.**
 
-The current repository contains no indexed schema-v2 experiment manifest, no populated experiment registry, no evidence claim registry, no paper/result/figure artifacts, and no DOI archive record. The sole indexed run is M1 core-contract CI provenance (schema v1). It establishes only software implementation verification for the exact tested source SHA; it is not an experiment and cannot support scientific or physiological claims.
+The current repository contains no indexed schema-v2 experiment manifest, no scientific experiment registered in the experiment registry, no evidence claim registry, no paper/result/figure artifacts, and no DOI archive record. The sole indexed run is M1 core-contract CI provenance (schema v1). It establishes only software implementation verification for the exact tested source SHA; it is not an experiment and cannot support scientific or physiological claims.
 
 No numerical scientific result can currently be admitted. Do not copy values from unit-test fixtures, synthetic examples, simulator output, CI summaries, or test reports into a paper, figure, abstract, or DOI metadata.
 
@@ -35,8 +35,8 @@ Issues #83–#87 are currently open. In particular, #83 and #84 require explicit
 
 ### Task contract discrepancies to resolve
 
-- `docs/plan/plan.yaml` declares `docs/proposals/M5-PAPER.md` as a task path, while Issue #87 declares `docs/paper/`, `docs/results/`, and `evidence/claims.yaml`. The issue's explicit path ownership was respected for this packet; reconcile the plan/issue path contract before further implementation.
-- Issue #87 names acceptance test `test_paper_claims_require_human_review`; the plan names `test_paper_claims_require_owner_approval`. Select one canonical test identifier through a plan/issue update before marking acceptance.
+- `docs/plan/plan.yaml` additionally declares `docs/proposals/M5-PAPER.md`, while Issue #87 declares `docs/paper/`, `docs/results/`, and `evidence/claims.yaml`. The current PR writes only under `docs/paper/`, which is within the Issue #87 path ownership; the extra plan path should be reconciled before any future work writes `docs/proposals/M5-PAPER.md`.
+- The current Issue #87 and plan both name `test_paper_claims_require_evidence_review`; the earlier reported `human_review` / `owner_approval` mismatch is not present in the current snapshots. No acceptance-test rename is needed based on current records.
 
 ## 3. Indexed evidence inventory
 
@@ -61,7 +61,7 @@ The report documents formatting, clippy, Rust tests, Python tests, evidence vali
 
 ### Registry and paper artifacts
 
-- `eval/experiments/registry.json`: schema v1, empty `experiments` mapping.
+- `eval/experiments/registry.json`: schema v1; contains only `m1-baseline` (`just check`, validation level `implementation-verification`). It contains no scientific experiment.
 - `evidence/claims.yaml`: absent.
 - `docs/results/`: no generated result tables.
 - `docs/paper/`: no manuscript, figures, captions, or paper bibliography.
