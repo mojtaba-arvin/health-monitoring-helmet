@@ -1,14 +1,14 @@
 # ADR 0008: Telemetry protocol wire contract (proposal)
 
 - **Status:** PROPOSED — NOT APPROVED; non-operative decision packet
-- **Date:** 2026-11-28
+- **Date:** 2026-11-30
 - **Issue:** [#68](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/68)
-- **Decision owner:** repository owner
+- **Decision method:** evidence-backed engineering decision under ADR 0017; no separate owner yes/no ceremony for engineering research
 - **Scope:** framing, versioning, integrity/CRC, authentication, replay protection, compatibility and failure semantics
 - **Depends on:** M2-ENTRY; M1 exit remains blocked in the current status snapshot
-- **Downstream:** [Issue #69](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/69) MUST remain blocked until this ADR is explicitly approved and approval is recorded against the exact PR head.
+- **Downstream:** [Issue #69](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/69) MUST remain blocked until this ADR records complete, evidence-backed normative parameters and acceptance vectors on the exact implementation base; M2-ENTRY remains a separate milestone prerequisite.
 
-> **Human gate.** This is a research-backed proposal only. It does not finalize normative wire bytes, field widths, byte order, CRC parameters, cryptographic algorithms/parameters, tag size, key derivation, device identity, provisioning, rotation, revocation or recovery lifecycle. No implementation, interoperability claim, protocol registration/tag, device provisioning or deployment is authorized by this draft. Explicit owner approval in ChatGPT is required.
+> **Research and implementation boundary.** This is a research-backed proposal, not yet a normative wire contract. The unresolved values below are evidence gaps, not a requirement for a mechanical owner yes/no or human-gate label. Under ADR 0017, the responsible engineering work may select and document parameters when the necessary channel, MCU, threat-model, cryptographic-library and lifecycle evidence exists. No codec implementation, interoperability claim, protocol registration/tag, device provisioning or deployment is authorized by this incomplete draft. M2-ENTRY remains a real implementation prerequisite; procurement, physical testing, and external data/security obligations retain their separate authorization requirements.
 
 ## 1. Context and evidence boundary
 
@@ -40,9 +40,9 @@ Security goals to decide separately:
 3. **Replay resistance:** reject duplicate or stale authenticated sequence values, including after gateway restart.
 4. **Confidentiality:** decide whether payloads or metadata require encryption. A CRC is not authentication; a MAC is not confidentiality.
 5. **Availability:** bound parsing, buffering and authentication work. Do not promise delivery over an unavailable or lossy channel.
-6. **Privacy:** identifiers must not directly identify a worker. Pseudonymization is not anonymity; identity mapping and retention remain separately human-gated.
+6. **Privacy:** identifiers must not directly identify a worker. Pseudonymization is not anonymity; identity mapping and retention remain subject to the separate privacy/legal/data-controller prerequisites that govern those activities.
 
-The project baseline requires audited cryptographic libraries and reviewed key provisioning/rotation/revocation/identity/replay controls; it prohibits bespoke cryptography. The human gate table classifies cryptographic design, device identity/key lifecycle, authentication policy and security-sensitive external exposure as owner decisions.
+The project baseline requires audited cryptographic libraries and reviewed key provisioning/rotation/revocation/identity/replay controls; it prohibits bespoke cryptography. ADR 0017 assigns evidence-backed engineering decisions to the responsible implementer; external device provisioning, deployment exposure and human-data processing remain subject to their own prerequisites.
 
 ## 3. Candidate framing models — not selected
 
@@ -81,7 +81,7 @@ Proposed payload contract requirements:
 
 ## 5. Versioning and compatibility proposal
 
-The current draft has a major-version field only. The engineering specification requires major/minor compatibility rules and unknown-version behavior. Candidate policy for owner decision:
+The current draft has a major-version field only. The engineering specification requires major/minor compatibility rules and unknown-version behavior. Candidate policy for evidence-backed engineering decision:
 
 - **Major version:** incompatible wire or security semantics. Receiver rejects unsupported major versions before payload interpretation.
 - **Minor version:** additive changes only, preserving existing required-field meaning and framing/security semantics. Receiver may ignore unknown optional extensions only if explicitly marked non-critical; unknown critical extensions are rejected.
@@ -90,13 +90,13 @@ The current draft has a major-version field only. The engineering specification 
 - Payload schema, security profile and optional FEC profile versions must be unambiguous. Shared or separate version namespaces remain unresolved.
 - Compatibility matrix enumerates sender/receiver combinations, accepted versions, extension behavior and expected rejection before release.
 
-Exact field encoding, version-number widths, initial supported version, negotiation mechanism, deprecation window and compatibility commitment remain OWNER DECISIONS.
+Exact field encoding, version-number widths, initial supported version, negotiation mechanism, deprecation window and compatibility commitment remain unresolved engineering inputs until the evidence is sufficient to select them.
 
 ## 6. CRC / accidental-error detection
 
 A CRC/FCS detects many accidental transmission errors; it does not authenticate a sender and does not prevent deliberate modification or replay. It is not a security primitive.
 
-Before any CRC is selected, owner approval must specify the complete tuple:
+Before any CRC is selected, the ADR must specify and justify the complete tuple:
 
 - width;
 - generator polynomial (full representation and omitted-leading-term convention);
@@ -175,7 +175,7 @@ The current schema proposes a monotonically increasing sequence number. That alo
 
 A candidate receiver model is a per-security-association sliding replay window with highest authenticated sequence value and bitmap of recently accepted values. RFC 4303 §3.4.3 and Appendix A describe sequence-based anti-replay and a window for IPsec ESP. This is a conceptual reference only; its SA model and parameters are not adopted.
 
-Required semantics for owner approval:
+Required semantics to resolve in the engineering decision:
 
 - Sequence numbers are scoped to an authenticated sender/security association, not trusted as a global device counter.
 - Sequence/counter is covered by authentication.
@@ -206,7 +206,7 @@ The engineering specification lists optional IR FEC and version negotiation, but
 
 ## 12. Conformance and acceptance test plan
 
-After owner approval supplies exact values, Issue #69 must implement parameterized tests and replace placeholders with approved vectors:
+After this ADR records exact values with independent vectors, Issue #69 must implement parameterized tests and replace placeholders with the recorded vectors:
 
 | Area | Testable cases | Expected result |
 |---|---|---|
@@ -226,7 +226,7 @@ Acceptance evidence must include exact approved ADR/PR head; complete protocol p
 
 Tests must not embed production secrets or reusable fleet keys. Synthetic test keys must be marked test-only and impossible to load in production configuration.
 
-## 13. Options and trade-offs for owner decision
+## 13. Options and trade-offs for the engineering decision
 
 | Decision | Options to evaluate | Material trade-off |
 |---|---|---|
@@ -241,9 +241,9 @@ Tests must not embed production secrets or reusable fleet keys. Synthetic test k
 
 A recommendation cannot be made responsibly until actual transport boundaries, maximum payload needs, MCU/crypto acceleration and key-storage capabilities, gateway persistence model, offline/reorder behavior and operational provisioning authority are evidenced.
 
-## 14. Explicit unresolved owner decisions
+## 14. Unresolved protocol design inputs
 
-All items remain **PENDING — NOT APPROVED**:
+The following items remain **UNRESOLVED — EVIDENCE REQUIRED**:
 
 - [ ] threat model and whether confidentiality is required;
 - [ ] physical/link framing constraints and selected framing family;
@@ -259,17 +259,17 @@ All items remain **PENDING — NOT APPROVED**:
 - [ ] FEC and channel profile;
 - [ ] compatibility/deprecation support window and release policy.
 
-Owner approval must explicitly name selected scope and rejected alternatives. A blanket “approve protocol” is insufficient if any parameter above remains ambiguous.
+The engineering decision record must explicitly name selected scope, parameter values, evidence, uncertainty, and rejected alternatives. A generic approval statement is insufficient if any normative parameter remains ambiguous.
 
 ## 15. Consequences and downstream gate
 
 Resolving this ADR allows Rust/Python implementations to share one byte contract and makes gateway rejection/replay semantics testable. Costs include header/tag/FCS overhead, parser and persistent replay-state complexity, key provisioning/rotation/recovery operations, possible resynchronization latency, and constrained-device crypto/storage demands. These cannot be quantified until hardware and channel facts are known.
 
-**Issue #69 remains blocked** until all normative protocol/security choices needed by its codec scope have explicit owner approval, this ADR is updated to an approved status with exact selected parameters, and approval is recorded against the exact PR head. No implementation may infer defaults from CDDL placeholders or RFC examples.
+**Issue #69 remains blocked** until all normative protocol/security choices needed by its codec scope are resolved in an evidence-backed ADR revision with exact selected parameters, independent vectors and executable acceptance criteria, and M2-ENTRY is satisfied. No implementation may infer defaults from CDDL placeholders or RFC examples.
 
 ## 16. Official references (revision-pinned)
 
-Accessed **2026-11-28**. These references are research inputs, not adopted protocol profiles.
+Accessed **2026-11-30**. These references are research inputs, not adopted protocol profiles.
 
 1. IETF, **RFC 8949**, *Concise Binary Object Representation (CBOR)*, December 2020, especially §4.2.1 (core deterministic encoding). https://www.rfc-editor.org/rfc/rfc8949.html
 2. IETF, **RFC 8610**, *Concise Data Definition Language (CDDL)*, June 2019; updated by RFC 9682. https://www.rfc-editor.org/rfc/rfc8610.html
@@ -279,15 +279,13 @@ Accessed **2026-11-28**. These references are research inputs, not adopted proto
 6. NIST, **SP 800-38D**, *Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC*, November 2007, final publication. NIST announced revision planning in March 2024; this citation pins the final edition consulted, not a claim it is the latest future revision. https://csrc.nist.gov/pubs/sp/800/38/d/final
 7. NIST, **SP 800-57 Part 1 Rev. 5**, *Recommendation for Key Management: Part 1 – General*, May 2020. https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final
 
-## 17. Approval record
+## 17. Decision and implementation readiness record
 
-- **Current disposition:** AWAITING-HUMAN
-- **Owner decision:** NOT RECEIVED
-- **Approval scope:** None
+- **Current disposition:** RESEARCH-INCOMPLETE — NORMATIVE PARAMETERS UNRESOLVED
+- **Mechanical owner yes/no gate:** NOT REQUIRED under ADR 0017
 - **Proposal PR:** #151
-- **Proposal head at creation:** 7fd2aa104c7f69bb895329fb0268266bbdc751b5 (superseded if the PR changes)
-- **Approval-bound head:** NOT APPROVED; a new explicit owner decision is required for the final exact head
-- **Implementation authorization:** NOT GRANTED
-- **Issue #69:** BLOCKED pending this decision
+- **Implementation authorization:** NOT GRANTED; exact parameters, vectors and tests are incomplete
+- **Milestone prerequisite:** M2-ENTRY remains unsatisfied in the current project state
+- **Issue #69:** BLOCKED pending the evidence-backed protocol decision and M2 entry
 
-Approval scope: approve or reject the proposed decision framework and individually resolve the protocol/security decisions listed in §14; no normative bytes or cryptographic/device identity parameters are approved by this proposal alone.
+This is not a request for a generic owner approval. Continue source research and resolve each parameter from actual link, MCU, gateway persistence, threat-model and library evidence. Record any remaining external prerequisite precisely; do not convert an engineering evidence gap into an owner-response blocker.
