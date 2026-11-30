@@ -172,11 +172,13 @@ class EvaluationReport:
     eligible_positive_events: int
     matched_events: int
     false_candidates: int
+    negative_scenario_false_candidates: int
     eligible_scenarios: int
     excluded_scenarios: tuple[tuple[str, str], ...]
     synthetic_exposure_us: int
+    eligible_negative_exposure_us: int
     sensitivity: float | None
-    false_candidates_per_synthetic_minute: float
+    false_candidates_per_synthetic_minute: float | None
     median_detection_latency_us: float | None
     p95_detection_latency_us: float | None
     uncertainty_method: str
@@ -383,7 +385,9 @@ def evaluate(
     positive_events = 0
     matched_events = 0
     false_candidates = 0
+    negative_false_candidates = 0
     exposure_us = 0
+    negative_exposure_us = 0
     latencies: list[int] = []
     excluded: list[tuple[str, str]] = []
 
@@ -397,7 +401,10 @@ def evaluate(
             continue
 
         eligible_scenarios += 1
-        exposure_us += len(scenario.frames) * scenario.timestamp_step_us
+        scenario_exposure_us = len(scenario.frames) * scenario.timestamp_step_us
+        exposure_us += scenario_exposure_us
+        if scenario.label == "negative":
+            negative_exposure_us += scenario_exposure_us
         raw_predictions = tuple(detector.detect(scenario.frames))
         if any(not isinstance(item, Prediction) for item in raw_predictions):
             raise ValueError("detector returned a non-Prediction value")
@@ -411,7 +418,10 @@ def evaluate(
         pairs = _match_events(expected, raw_predictions, matching_tolerance_us)
         positive_events += len(expected)
         matched_events += len(pairs)
-        false_candidates += len(raw_predictions) - len(pairs)
+        scenario_false_candidates = len(raw_predictions) - len(pairs)
+        false_candidates += scenario_false_candidates
+        if scenario.label == "negative":
+            negative_false_candidates += len(raw_predictions)
         for event_index, prediction_index in pairs:
             latencies.append(
                 raw_predictions[prediction_index].start_us - expected[event_index].start_us
@@ -420,7 +430,11 @@ def evaluate(
     if exposure_us <= 0:
         raise ValueError("evaluation has no eligible synthetic exposure")
     sensitivity = matched_events / positive_events if positive_events else None
-    false_rate = false_candidates * 60_000_000 / exposure_us
+    false_rate = (
+        negative_false_candidates * 60_000_000 / negative_exposure_us
+        if negative_exposure_us
+        else None
+    )
     ordered_latencies = sorted(latencies)
     p95_latency = None
     median_latency = None
@@ -446,9 +460,11 @@ def evaluate(
         eligible_positive_events=positive_events,
         matched_events=matched_events,
         false_candidates=false_candidates,
+        negative_scenario_false_candidates=negative_false_candidates,
         eligible_scenarios=eligible_scenarios,
         excluded_scenarios=tuple(sorted(excluded)),
         synthetic_exposure_us=exposure_us,
+        eligible_negative_exposure_us=negative_exposure_us,
         sensitivity=sensitivity,
         false_candidates_per_synthetic_minute=false_rate,
         median_detection_latency_us=median_latency,
@@ -494,6 +510,7 @@ def build_manifest(report: EvaluationReport) -> dict[str, Any]:
             "matching": "maximum-cardinality one-to-one onset matching",
             "matching_tolerance_us": report.matching_tolerance_us,
             "negative_exposure_unit": "synthetic_microseconds",
+            "negative_scenario_false_candidates": report.negative_scenario_false_candidates,
             "uncertainty_method": report.uncertainty_method,
         },
         "results": asdict(report),
