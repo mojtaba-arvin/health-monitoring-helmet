@@ -113,6 +113,10 @@ The latest Revision 3 errata adds issues directly relevant to low-power evaluati
 - No. 279: Bluetooth Coded PHY CI field RFU value is not handled automatically (relevant only if that radio mode is selected).
 Source: https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev3/page/err/nrf52840/rev3/latest/err_840_changelog.html
 
+**Embassy driver/workaround cross-check (2026-11-30):** The Embassy nRF HAL changelog records that release **0.8.0 (2025-09-30)** added an SAADC reset-on-drop change specifically for nRF52 anomaly 241 (static current after SAADC is disabled). The inspected 0.11.0 line therefore post-dates that driver change. This is useful evidence that the HAL has addressed one known SAADC lifecycle/power issue, but it does **not** establish that the driver handles Revision 3 anomaly 276 (static 400 µA after SAADC is disabled in scan mode), nor does it remove the need to inspect the exact 0.11.0 source and applicable silicon errata before using scan mode. No power behavior is inferred for this repository or a future board.
+
+Source (official published crate changelog, accessed 2026-11-30): https://docs.rs/crate/embassy-nrf/0.11.0/source/CHANGELOG.md
+
 These errata demonstrate why headline sleep-current figures cannot be translated into a product power claim without exact silicon revision, register sequence, enabled peripherals, and measurement. Applicable errata details and workarounds must be reviewed against eventual silicon revision and firmware configuration. No sampling frequency, sensor duty cycle, radio interval, regulator choice, battery capacity, current budget, or battery-life assumption is approved here.
 
 ## 4. Alternatives
