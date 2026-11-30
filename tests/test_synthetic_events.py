@@ -40,19 +40,19 @@ class SyntheticEventPipelineTests(unittest.TestCase):
 
     def test_test_only_detector_adapter_records_predictions(self):
         scenario = generate_scenario(DEFAULT_SCENARIOS[0], 7)
-        predictions = SyntheticThresholdDetector().detect(scenario.frames)
+        predictions = SyntheticThresholdDetector(_DETECTOR_SHA).detect(scenario.frames)
 
         self.assertEqual(len(predictions), 1)
         self.assertEqual(predictions[0], Prediction(20_000, 23_000))
         self.assertEqual(
-            SyntheticThresholdDetector.metadata.classification,
+            SyntheticThresholdDetector(_DETECTOR_SHA).metadata.classification,
             "test-only",
         )
 
     def test_synthetic_metrics_predeclare_denominators_and_exclusions(self):
         report = evaluate(
             DEFAULT_SCENARIOS,
-            SyntheticThresholdDetector(),
+            SyntheticThresholdDetector(_DETECTOR_SHA),
             seed=11,
             repository_sha=_REPO_SHA,
         )
@@ -80,7 +80,7 @@ class SyntheticEventPipelineTests(unittest.TestCase):
     def test_manifest_binds_exact_provenance_and_is_deterministic(self):
         report = evaluate(
             DEFAULT_SCENARIOS,
-            SyntheticThresholdDetector(),
+            SyntheticThresholdDetector(_DETECTOR_SHA),
             seed=11,
             repository_sha=_REPO_SHA,
         )
@@ -97,24 +97,15 @@ class SyntheticEventPipelineTests(unittest.TestCase):
     def test_incomplete_or_unregistered_runs_cannot_support_claims(self):
         report = evaluate(
             DEFAULT_SCENARIOS,
-            SyntheticThresholdDetector(),
+            SyntheticThresholdDetector(_DETECTOR_SHA),
             seed=11,
             repository_sha=_REPO_SHA,
         )
         with self.assertRaisesRegex(ValueError, "incomplete runs"):
             build_manifest(dataclasses.replace(report, status="incomplete"))
 
-        bad_detector = SyntheticThresholdDetector()
-        bad_detector.metadata = DetectorMetadata(
-            "bad-detector", "1.0", "not-a-sha", "test-only"
-        )
         with self.assertRaisesRegex(ValueError, "source_sha"):
-            evaluate(
-                DEFAULT_SCENARIOS,
-                bad_detector,
-                seed=11,
-                repository_sha=_REPO_SHA,
-            )
+            DetectorMetadata("bad-detector", "1.0", "not-a-sha", "test-only")
 
     def test_scenario_rejects_invalid_ground_truth_intervals(self):
         with self.assertRaisesRegex(ValueError, "outside"):
