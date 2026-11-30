@@ -1429,6 +1429,7 @@
         "docs/adr/0021-offline-delivery-and-recovery.md"
       ],
       "depends_on": [
+        "M0-PLAN",
         "M3-ENTRY",
         "M2-PROTO-DECISION",
         "M3-PRIVACY"
