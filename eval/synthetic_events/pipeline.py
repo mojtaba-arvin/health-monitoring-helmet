@@ -548,12 +548,164 @@ def evaluate(
     )
 
 
+def _validate_scenario_replay(report: EvaluationReport) -> None:
+    """Regenerate fixtures and recompute all aggregates from retained event records."""
+    if not isinstance(report.scenario_results, tuple) or not report.scenario_results:
+        raise ValueError("manifest requires immutable per-scenario replay records")
+
+    definitions: list[ScenarioDefinition] = []
+    scenario_ids: set[str] = set()
+    excluded: list[tuple[str, str]] = []
+    eligible_scenarios = 0
+    positive_events = 0
+    matched_events = 0
+    false_candidates = 0
+    negative_false_candidates = 0
+    exposure_us = 0
+    negative_exposure_us = 0
+    latencies: list[int] = []
+
+    for index, result in enumerate(report.scenario_results):
+        if not isinstance(result, ScenarioEvaluation):
+            raise ValueError("scenario replay record has an invalid type")
+        definition = result.definition
+        if not isinstance(definition, ScenarioDefinition):
+            raise ValueError("scenario replay record has an invalid definition")
+        if definition.scenario_id in scenario_ids:
+            raise ValueError("scenario replay contains duplicate scenario IDs")
+        scenario_ids.add(definition.scenario_id)
+        definitions.append(definition)
+
+        expected_seed = (report.seed + index) & _MASK64
+        if type(result.seed) is not int or result.seed != expected_seed:
+            raise ValueError("scenario replay seed does not match the registered sequence")
+        generated = generate_scenario(definition, result.seed)
+        if result.frames != generated.frames or result.ground_truth != generated.ground_truth:
+            raise ValueError("scenario replay mismatch: generated frames or ground truth changed")
+
+        expected_exclusion = None
+        if generated.label == "ambiguous":
+            expected_exclusion = "ambiguous-label"
+        elif generated.frame_status != "valid":
+            expected_exclusion = f"sensor-{generated.frame_status}"
+
+        if expected_exclusion is not None:
+            if result.excluded_reason != expected_exclusion:
+                raise ValueError("scenario replay exclusion reason is inconsistent")
+            if result.predictions or result.matched_pairs:
+                raise ValueError("excluded scenarios cannot contain detector predictions or matches")
+            excluded.append((generated.scenario_id, expected_exclusion))
+            continue
+
+        if result.excluded_reason is not None:
+            raise ValueError("eligible scenario cannot declare an exclusion reason")
+        if any(not isinstance(item, Prediction) for item in result.predictions):
+            raise ValueError("scenario replay contains an invalid detector prediction")
+        if any(
+            item.end_us > generated.frames[-1].timestamp_us
+            for item in result.predictions
+        ):
+            raise ValueError("scenario replay prediction exceeds scenario time bounds")
+        expected_pairs = _match_events(
+            generated.ground_truth, result.predictions, report.matching_tolerance_us
+        )
+        if result.matched_pairs != expected_pairs:
+            raise ValueError("scenario replay matching decisions are inconsistent")
+
+        eligible_scenarios += 1
+        scenario_exposure_us = len(generated.frames) * generated.timestamp_step_us
+        exposure_us += scenario_exposure_us
+        positive_events += len(generated.ground_truth)
+        matched_events += len(expected_pairs)
+        false_candidates += len(result.predictions) - len(expected_pairs)
+        if generated.label == "negative":
+            negative_exposure_us += scenario_exposure_us
+            negative_false_candidates += len(result.predictions)
+        for event_index, prediction_index in expected_pairs:
+            latencies.append(
+                result.predictions[prediction_index].start_us
+                - generated.ground_truth[event_index].start_us
+            )
+
+    if _registry_digest(definitions) != report.scenario_registry_sha256:
+        raise ValueError("scenario replay registry digest is inconsistent")
+    if tuple(sorted(excluded)) != report.excluded_scenarios:
+        raise ValueError("scenario replay exclusions are inconsistent")
+    expected_counts = (
+        eligible_scenarios,
+        positive_events,
+        matched_events,
+        false_candidates,
+        negative_false_candidates,
+        exposure_us,
+        negative_exposure_us,
+    )
+    reported_counts = (
+        report.eligible_scenarios,
+        report.eligible_positive_events,
+        report.matched_events,
+        report.false_candidates,
+        report.negative_scenario_false_candidates,
+        report.synthetic_exposure_us,
+        report.eligible_negative_exposure_us,
+    )
+    if expected_counts != reported_counts:
+        raise ValueError("scenario replay aggregates do not match the report")
+
+    expected_sensitivity = matched_events / positive_events if positive_events else None
+    expected_false_rate = (
+        negative_false_candidates * 60_000_000 / negative_exposure_us
+        if negative_exposure_us else None
+    )
+    ordered_latencies = sorted(latencies)
+    expected_median = float(median(ordered_latencies)) if ordered_latencies else None
+    expected_p95 = (
+        float(ordered_latencies[round(0.95 * (len(ordered_latencies) - 1))])
+        if ordered_latencies else None
+    )
+    for field, actual, expected in (
+        ("sensitivity", report.sensitivity, expected_sensitivity),
+        ("false-candidate rate", report.false_candidates_per_synthetic_minute, expected_false_rate),
+        ("median latency", report.median_detection_latency_us, expected_median),
+        ("p95 latency", report.p95_detection_latency_us, expected_p95),
+    ):
+        if actual is None or expected is None:
+            if actual is not expected:
+                raise ValueError(f"scenario replay {field} does not match the report")
+        elif (
+            isinstance(actual, bool) or not isinstance(actual, (int, float))
+            or not math.isfinite(actual)
+            or not math.isclose(actual, expected, rel_tol=0, abs_tol=1e-12)
+        ):
+            raise ValueError(f"scenario replay {field} does not match the report")
+
+
 def _validate_report(report: EvaluationReport) -> None:
     """Reject forged or internally inconsistent report objects before hashing."""
     if not isinstance(report, EvaluationReport):
         raise ValueError("manifest requires an EvaluationReport")
     if report.schema != _MANIFEST_SCHEMA or report.scope != "synthetic-software-test-only":
         raise ValueError("manifest schema or claim scope is not recognized")
+    if not all(
+        isinstance(value, str) and value.strip()
+        for value in (
+            report.python_implementation, report.python_version, report.runtime_platform
+        )
+    ):
+        raise ValueError("manifest requires Python and runtime toolchain provenance")
+    if not isinstance(report.detector_configuration, tuple):
+        raise ValueError("manifest detector configuration must be immutable")
+    config_keys: set[str] = set()
+    for item in report.detector_configuration:
+        if (
+            not isinstance(item, tuple) or len(item) != 2
+            or not all(isinstance(part, str) and part.strip() for part in item)
+            or item[0] in config_keys
+        ):
+            raise ValueError("manifest detector configuration is invalid")
+        config_keys.add(item[0])
+    if tuple(sorted(report.detector_configuration)) != report.detector_configuration:
+        raise ValueError("manifest detector configuration must be sorted canonically")
     if report.status != "complete":
         raise ValueError("incomplete runs cannot produce claims-eligible manifests")
     if (
@@ -678,6 +830,7 @@ def _validate_report(report: EvaluationReport) -> None:
         raise ValueError("manifest uncertainty method is not recognized")
     if report.physiological_claims_allowed is not False:
         raise ValueError("synthetic event evaluation cannot authorize physiological claims")
+    _validate_scenario_replay(report)
 
 
 def build_manifest(report: EvaluationReport) -> dict[str, Any]:
