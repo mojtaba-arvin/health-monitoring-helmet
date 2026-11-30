@@ -1431,7 +1431,7 @@
         "docs/plan/plan.yaml"
       ],
       "depends_on": [
-        "M1-ENTRY"
+        "M1-PHASE-INDEPENDENT-INFRA"
       ],
       "acceptance": [
         "test_helmet_edge_research_skill_has_required_sections",
