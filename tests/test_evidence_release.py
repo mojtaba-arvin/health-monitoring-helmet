@@ -152,6 +152,16 @@ class EvidenceReleaseTests(unittest.TestCase):
                 with self.assertRaisesRegex(release.ReleaseError, "must be a JSON object"):
                     release._validate_report(payload, "report.json")
 
+    def test_release_rejects_missing_or_malformed_claims_gate(self):
+        for report in (
+            {"outcome": "success", "inventory_complete": True},
+            {"outcome": "success", "inventory_complete": True, "claims_gate": "passed"},
+        ):
+            with self.subTest(report=report):
+                payload = json.dumps(report).encode("utf-8")
+                with self.assertRaisesRegex(release.ReleaseError, "missing a verifiable claims gate"):
+                    release._validate_report(payload, "report.json")
+
     def test_release_source_sha_matches_manifest_and_main_history(self):
         with self.assertRaisesRegex(release.ReleaseError, "does not match manifest"):
             self._validate(source_sha="b" * 40)
