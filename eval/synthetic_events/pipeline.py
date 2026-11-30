@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from dataclasses import asdict, dataclass
 from statistics import median
@@ -476,8 +477,12 @@ def evaluate(
     )
 
 
-def build_manifest(report: EvaluationReport) -> dict[str, Any]:
-    """Create a hash-bound manifest only for a complete, provenance-valid run."""
+def _validate_report(report: EvaluationReport) -> None:
+    """Reject forged or internally inconsistent report objects before hashing."""
+    if not isinstance(report, EvaluationReport):
+        raise ValueError("manifest requires an EvaluationReport")
+    if report.schema != _MANIFEST_SCHEMA or report.scope != "synthetic-software-test-only":
+        raise ValueError("manifest schema or claim scope is not recognized")
     if report.status != "complete":
         raise ValueError("incomplete runs cannot produce claims-eligible manifests")
     if not _COMMIT.fullmatch(report.repository_sha):
@@ -486,10 +491,108 @@ def build_manifest(report: EvaluationReport) -> dict[str, Any]:
         raise ValueError("manifest requires an exact detector source SHA")
     if not _SHA256.fullmatch(report.scenario_registry_sha256):
         raise ValueError("manifest requires a scenario registry SHA-256")
+    if report.scenario_registry_version != _SCENARIO_VERSION:
+        raise ValueError("manifest scenario registry version is not recognized")
+    if (
+        not isinstance(report.detector_id, str) or not report.detector_id.strip()
+        or not isinstance(report.detector_version, str) or not report.detector_version.strip()
+        or report.detector_classification not in {"test-only", "research-only"}
+    ):
+        raise ValueError("manifest detector metadata is invalid")
+    if type(report.seed) is not int or not 0 <= report.seed <= _MASK64:
+        raise ValueError("manifest seed must be an unsigned 64-bit integer")
+    if type(report.matching_tolerance_us) is not int or report.matching_tolerance_us < 0:
+        raise ValueError("manifest matching tolerance must be a non-negative integer")
+
+    counts = (
+        "eligible_positive_events", "matched_events", "false_candidates",
+        "negative_scenario_false_candidates", "eligible_scenarios",
+        "synthetic_exposure_us", "eligible_negative_exposure_us",
+    )
+    for field in counts:
+        value = getattr(report, field)
+        if type(value) is not int or value < 0:
+            raise ValueError(f"manifest {field} must be a non-negative integer")
     if report.eligible_scenarios <= 0 or report.synthetic_exposure_us <= 0:
         raise ValueError("manifest requires eligible scenarios and exposure")
-    if report.physiological_claims_allowed:
+    if report.matched_events > report.eligible_positive_events:
+        raise ValueError("matched events cannot exceed eligible positive events")
+    if report.negative_scenario_false_candidates > report.false_candidates:
+        raise ValueError("negative false candidates cannot exceed all false candidates")
+    if report.eligible_negative_exposure_us > report.synthetic_exposure_us:
+        raise ValueError("negative exposure cannot exceed total eligible exposure")
+
+    if not isinstance(report.excluded_scenarios, tuple):
+        raise ValueError("manifest exclusions must be an immutable tuple")
+    excluded_ids: set[str] = set()
+    for item in report.excluded_scenarios:
+        if (
+            not isinstance(item, tuple) or len(item) != 2
+            or not all(isinstance(part, str) and part.strip() for part in item)
+            or item[0] in excluded_ids
+        ):
+            raise ValueError("manifest exclusions contain an invalid or duplicate entry")
+        excluded_ids.add(item[0])
+
+    expected_sensitivity = (
+        report.matched_events / report.eligible_positive_events
+        if report.eligible_positive_events else None
+    )
+    if expected_sensitivity is None:
+        if report.sensitivity is not None or report.matched_events:
+            raise ValueError("sensitivity must be absent when no positive events are eligible")
+    elif (
+        isinstance(report.sensitivity, bool)
+        or not isinstance(report.sensitivity, (int, float))
+        or not math.isfinite(report.sensitivity)
+        or not math.isclose(report.sensitivity, expected_sensitivity, rel_tol=0, abs_tol=1e-12)
+    ):
+        raise ValueError("sensitivity is inconsistent with the event counts")
+
+    expected_false_rate = (
+        report.negative_scenario_false_candidates * 60_000_000
+        / report.eligible_negative_exposure_us
+        if report.eligible_negative_exposure_us else None
+    )
+    if expected_false_rate is None:
+        if report.false_candidates_per_synthetic_minute is not None:
+            raise ValueError("false-candidate rate must be absent without negative exposure")
+        if report.negative_scenario_false_candidates:
+            raise ValueError("negative false candidates require negative exposure")
+    elif (
+        isinstance(report.false_candidates_per_synthetic_minute, bool)
+        or not isinstance(report.false_candidates_per_synthetic_minute, (int, float))
+        or not math.isfinite(report.false_candidates_per_synthetic_minute)
+        or not math.isclose(
+            report.false_candidates_per_synthetic_minute,
+            expected_false_rate,
+            rel_tol=0,
+            abs_tol=1e-12,
+        )
+    ):
+        raise ValueError("false-candidate rate is inconsistent with its denominator")
+
+    latency_values = (report.median_detection_latency_us, report.p95_detection_latency_us)
+    if report.matched_events == 0:
+        if any(value is not None for value in latency_values):
+            raise ValueError("latency must be absent when no events were matched")
+    elif any(
+        isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+        for value in latency_values
+    ):
+        raise ValueError("latency summaries must be finite when events were matched")
+    elif report.median_detection_latency_us > report.p95_detection_latency_us:
+        raise ValueError("median latency cannot exceed p95 latency")
+
+    if report.uncertainty_method != "not-estimated; deterministic fixtures are not a population sample":
+        raise ValueError("manifest uncertainty method is not recognized")
+    if report.physiological_claims_allowed is not False:
         raise ValueError("synthetic event evaluation cannot authorize physiological claims")
+
+
+def build_manifest(report: EvaluationReport) -> dict[str, Any]:
+    """Create a hash-bound manifest only for a complete, provenance-valid run."""
+    _validate_report(report)
     payload: dict[str, Any] = {
         "schema": report.schema,
         "run_status": report.status,
