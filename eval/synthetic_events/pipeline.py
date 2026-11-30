@@ -433,14 +433,29 @@ def evaluate(
     negative_exposure_us = 0
     latencies: list[int] = []
     excluded: list[tuple[str, str]] = []
+    scenario_results: list[ScenarioEvaluation] = []
 
     for index, definition in enumerate(definitions):
-        scenario = generate_scenario(definition, (seed + index) & _MASK64)
+        scenario_seed = (seed + index) & _MASK64
+        scenario = generate_scenario(definition, scenario_seed)
+        excluded_reason = None
         if scenario.label == "ambiguous":
-            excluded.append((scenario.scenario_id, "ambiguous-label"))
-            continue
-        if scenario.frame_status != "valid":
-            excluded.append((scenario.scenario_id, f"sensor-{scenario.frame_status}"))
+            excluded_reason = "ambiguous-label"
+        elif scenario.frame_status != "valid":
+            excluded_reason = f"sensor-{scenario.frame_status}"
+        if excluded_reason is not None:
+            excluded.append((scenario.scenario_id, excluded_reason))
+            scenario_results.append(
+                ScenarioEvaluation(
+                    definition=definition,
+                    seed=scenario_seed,
+                    frames=scenario.frames,
+                    ground_truth=scenario.ground_truth,
+                    predictions=(),
+                    matched_pairs=(),
+                    excluded_reason=excluded_reason,
+                )
+            )
             continue
 
         eligible_scenarios += 1
@@ -459,6 +474,17 @@ def evaluate(
 
         expected = scenario.ground_truth
         pairs = _match_events(expected, raw_predictions, matching_tolerance_us)
+        scenario_results.append(
+            ScenarioEvaluation(
+                definition=definition,
+                seed=scenario_seed,
+                frames=scenario.frames,
+                ground_truth=expected,
+                predictions=raw_predictions,
+                matched_pairs=pairs,
+                excluded_reason=None,
+            )
+        )
         positive_events += len(expected)
         matched_events += len(pairs)
         scenario_false_candidates = len(raw_predictions) - len(pairs)
@@ -496,8 +522,13 @@ def evaluate(
         detector_version=metadata.version,
         detector_source_sha=metadata.source_sha,
         detector_classification=metadata.classification,
+        detector_configuration=metadata.configuration,
         scenario_registry_version=_SCENARIO_VERSION,
         scenario_registry_sha256=_registry_digest(definitions),
+        python_implementation=platform.python_implementation(),
+        python_version=platform.python_version(),
+        runtime_platform=platform.platform(),
+        scenario_results=tuple(scenario_results),
         seed=seed,
         matching_tolerance_us=matching_tolerance_us,
         eligible_positive_events=positive_events,
