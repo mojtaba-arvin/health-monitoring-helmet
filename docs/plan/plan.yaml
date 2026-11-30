@@ -1160,9 +1160,37 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 79,
       "status": "planned",
       "parallel_group": "A"
+    },
+    {
+      "id": "M4-IRDA-SIR-CONTROLLER",
+      "title": "Assess IrDA SIR controller and signal compatibility",
+      "milestone": "M4",
+      "area": "proto",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0011-irda-sir-controller.md"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-HARDWARE",
+        "M2-PROTO-DECISION"
+      ],
+      "acceptance": [
+        "test_irda_sir_sources_and_timing_reviewed",
+        "test_nrf52840_sir_adapter_architecture_review",
+        "test_irda_logic_level_and_power_domain_review",
+        "test_irda_failure_semantics_and_bounds_review"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 185,
+      "status": "planned",
+      "parallel_group": "B",
+      "description": "Research whether the candidate IrDA SIR transceiver can be driven by the selected MCU, including pulse timing, timer/GPIOTE/PPI feasibility, voltage translation, power sequencing, bounded buffering, error and resynchronization behavior. This is conditional on M4 hardware candidate selection and M2 protocol decisions; no physical link or implementation claim is implied."
     },
     {
       "id": "M4-HIL",
