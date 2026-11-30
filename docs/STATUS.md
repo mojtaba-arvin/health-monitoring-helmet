@@ -70,6 +70,7 @@ STATE: M0-COMPLETE; M1-SYNTHETIC-EVAL-PLANNED; PRIVATE-REPOSITORY-GITHUB-FREE-LI
 
 ## Unverified / blocked
 
+- Fresh exact-head GitHub Actions runs for PR #177 and #179 on 2026-11-30 failed before runner assignment (`runner_id=0`, no runner name, no steps); GitHub Status reports Actions operational and no incident on Nov 30. The account/repository-level cause is unverified and tracked in Issue #181. No exact-head CI success or merge is claimed for these PRs.
 - M1 software-only evaluation (#64) has not been run or accepted. Its registry, protocol boundary, runner, manifest/report builder, and evidence-PR publisher are merged in PR #168. The manual main-branch workflow and subsequent evidence PR remain.
 - Issue #180's independent synthetic event/ground-truth harness is planned but not implemented; no detector event metrics are available.
 - M1 exit acceptance and all downstream milestone entry dependencies remain to be reconciled from live Issues and evidence.
