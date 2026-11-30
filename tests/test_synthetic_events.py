@@ -70,6 +70,9 @@ class SyntheticEventPipelineTests(unittest.TestCase):
             },
         )
         self.assertEqual(report.synthetic_exposure_us, 128_000)
+        self.assertEqual(report.eligible_negative_exposure_us, 64_000)
+        self.assertEqual(report.negative_scenario_false_candidates, 0)
+        self.assertEqual(report.false_candidates_per_synthetic_minute, 0.0)
         self.assertEqual(report.sensitivity, 1.0)
         self.assertFalse(report.physiological_claims_allowed)
         self.assertEqual(
