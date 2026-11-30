@@ -134,6 +134,13 @@ The owner must first decide the security service required:
 
 Candidate families for evaluation include a standardized MAC construction and an authenticated-encryption construction supported by an audited library. NIST SP 800-38D specifies GCM/GMAC as authenticated encryption/authentication-only modes for an underlying approved block cipher; it is a reference for one family, not a selection. Final choice must consider implementation support, nonce requirements, key storage, performance on selected MCU, tag truncation, failure behavior and independent cryptographic review. No custom primitive or ad hoc composition is permitted.
 
+Candidate AEAD evidence now includes **ChaCha20-Poly1305** (IETF RFC 8439, June 2018) alongside AES-GCM/GMAC:
+
+- RFC 8439 fixes a 256-bit key, 96-bit nonce and 128-bit Poly1305 tag for AEAD_CHACHA20_POLY1305. The nonce MUST be unique for every invocation under the same key; random nonce generation is not an acceptable substitute for a designed uniqueness mechanism. Tag truncation MUST NOT be used.
+- RFC 8439 describes constant-time implementation requirements and explicitly warns that nonce reuse repeats the keystream and one-time Poly1305 key. A reboot-safe counter/session-epoch design is therefore a prerequisite, not a later optimization.
+- RFC 9053 registers the COSE ChaCha20/Poly1305 algorithm identifier 24 with a 256-bit key and 128-bit tag. This is useful only if the project later selects a COSE envelope; it does not select CBOR or a protocol profile.
+- These sources make ChaCha20-Poly1305 a concrete candidate for constrained software-only implementations. They do not prove constant-time behavior, performance, memory use, or suitability of any Rust crate on the selected MCU. The library, target build, nonce construction, key lifecycle and side-channel review remain unresolved.
+
 Authentication input must bind all security-relevant metadata, including at minimum protocol/security profile, sender identity or authenticated key context, sequence/counter, message type and payload. Exact associated-data/transcript definition, serialization, domain separation, tag placement and tag length remain unresolved.
 
 Receiver behavior proposal:
@@ -278,6 +285,8 @@ Accessed **2026-11-30**. These references are research inputs, not adopted proto
 5. IETF, **RFC 4303**, *IP Encapsulating Security Payload (ESP)*, December 2005; §3.4.3 and Appendix A (sequence-based anti-replay reference only). https://www.rfc-editor.org/rfc/rfc4303.html
 6. NIST, **SP 800-38D**, *Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC*, November 2007, final publication. NIST announced revision planning in March 2024; this citation pins the final edition consulted, not a claim it is the latest future revision. https://csrc.nist.gov/pubs/sp/800/38/d/final
 7. NIST, **SP 800-57 Part 1 Rev. 5**, *Recommendation for Key Management: Part 1 – General*, May 2020. https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final
+8. IETF, **RFC 8439**, *ChaCha20 and Poly1305 for IETF Protocols*, June 2018; §§2.3, 2.5, 2.8 and security considerations (256-bit key, 96-bit unique nonce, full 128-bit tag, AEAD construction). https://www.rfc-editor.org/rfc/rfc8439.html
+9. IETF, **RFC 9053**, *CBOR Object Signing and Encryption (COSE): Initial Algorithms*, August 2022; §4.3 and Table 7 (COSE ChaCha20/Poly1305 identifier 24, 256-bit key, 128-bit tag). https://www.rfc-editor.org/rfc/rfc9053.html
 
 ## 17. Decision and implementation readiness record
 
