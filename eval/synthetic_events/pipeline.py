@@ -61,6 +61,12 @@ class ScenarioDefinition:
             raise ValueError("frame_status is not supported")
         if not self.version or not self.version.strip():
             raise ValueError("scenario version must be non-empty")
+        if self.version != _SCENARIO_VERSION:
+            raise ValueError(f"scenario version must be {_SCENARIO_VERSION}")
+        if not isinstance(self.event_intervals, tuple):
+            raise ValueError("event_intervals must be an immutable tuple")
+        if any(not isinstance(item, EventInterval) for item in self.event_intervals):
+            raise ValueError("event_intervals must contain only EventInterval values")
         if self.label == "positive" and not self.event_intervals:
             raise ValueError("positive scenarios require at least one event interval")
         if self.label == "negative" and self.event_intervals:
