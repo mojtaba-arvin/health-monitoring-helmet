@@ -168,6 +168,34 @@ class SyntheticEventPipelineTests(unittest.TestCase):
                 (EventInterval("out-of-range", 2, 4),),
             )
 
+    def test_scenario_registry_requires_immutable_versioned_definitions(self):
+        interval = EventInterval("event-1", 1, 2)
+        mutable_intervals = [interval]
+        with self.assertRaisesRegex(ValueError, "immutable tuple"):
+            ScenarioDefinition(
+                "mutable", "positive", 8, 1, mutable_intervals
+            )
+        mutable_intervals.append(EventInterval("event-2", 4, 5))
+
+        with self.assertRaisesRegex(ValueError, "scenario version must be 1.0.0"):
+            ScenarioDefinition(
+                "unsupported-version",
+                "positive",
+                8,
+                1,
+                (interval,),
+                version="2.0.0",
+            )
+
+        with self.assertRaisesRegex(ValueError, "only EventInterval"):
+            ScenarioDefinition(
+                "invalid-interval-type",
+                "positive",
+                8,
+                1,
+                ("not-an-event-interval",),
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
