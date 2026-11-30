@@ -2,7 +2,7 @@
 
 - Status: PLANNED — DESIGN BOUNDARY ONLY
 - Issue: #180
-- Plan task: `M1-SYNTHETIC-EVAL`
+- Plan task: `M1-SYNTHETIC-PIPELINE`
 - Milestone: M1
 - Scope: deterministic software-only synthetic evaluation infrastructure
 
