@@ -848,11 +848,20 @@ def build_manifest(report: EvaluationReport) -> dict[str, Any]:
             "version": report.detector_version,
             "source_sha": report.detector_source_sha,
             "classification": report.detector_classification,
+            "configuration": report.detector_configuration,
         },
         "scenario_registry": {
             "version": report.scenario_registry_version,
             "sha256": report.scenario_registry_sha256,
         },
+        "toolchain": {
+            "python_implementation": report.python_implementation,
+            "python_version": report.python_version,
+            "runtime_platform": report.runtime_platform,
+        },
+        "scenario_results": [asdict(item) for item in report.scenario_results],
+        "source_identifiers_attested": False,
+        "provenance_status": "declared-identifiers-and-replayed-fixtures-not-source-attested",
         "seed": report.seed,
         "metric_policy": {
             "matching": "maximum-cardinality one-to-one onset matching",
