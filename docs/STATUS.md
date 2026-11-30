@@ -48,6 +48,8 @@ Keep the existing compensating controls: short-lived task branches, the authoriz
 
 ## Verification limits
 
+- Per owner direction on 2026-11-30, hosted Actions retries are paused; continue independent T0 research and safe software preparation without claiming CI verification. CI-dependent merges and all higher evidence claims remain unverified until an authorized runner is available.
+
 - Hosted CI is the verification authority for PR changes; every result must match the exact PR head SHA.
 - The connected GitHub workflow can inspect hosted CI and create PR-based changes, but cannot claim local execution unless a local runner actually executes it.
 - Hardware/HIL, human-participant experiments, external legal/ethics approvals, and scientific validation must not be reported as run unless actually performed by the required resources.
