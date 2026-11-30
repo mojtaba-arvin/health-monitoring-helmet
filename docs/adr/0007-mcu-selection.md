@@ -1,6 +1,6 @@
 # ADR 0007 — MCU candidate evaluation (decision pending)
 
-- **Status:** PROPOSED — NOT APPROVED; explicit owner decision required
+- **Status:** PROPOSED — evidence-backed research recommendation; no separate owner yes/no required
 - **Date:** 2026-11-30
 - **Issue:** https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/67
 - **Evidence access date:** 2026-11-30
@@ -20,9 +20,9 @@ This ADR is research only. It MUST NOT be interpreted as:
 
 ## 2. System constraints and milestone boundary
 
-The canonical engineering specification requires Embassy firmware, timer/DMA-capable acquisition, monotonic timestamps, bounded queues, watchdog/power supervision, and local outputs, while keeping hardware-specific code behind typed HAL contracts. Exact MCU, peripherals, task priorities, sample rates, and watchdog periods remain human decisions. Numeric power/performance targets remain unapproved. Hardware and physical drivers are unavailable until explicitly authorized and verified.
+The canonical engineering specification requires Embassy firmware, timer/DMA-capable acquisition, monotonic timestamps, bounded queues, watchdog/power supervision, and local outputs, while keeping hardware-specific code behind typed HAL contracts. The research recommendation and engineering trade-offs are agent-owned decisions under ADR 0017; no separate owner yes/no or mechanical human gate is required for this T0 research deliverable. Exact physical BOM, package/revision, pin mapping, sensor placement, sampling, procurement, and physical test scope remain outside this ADR and require the applicable owner/purchasing/safety decisions before those external actions. Numeric power/performance targets remain unset.
 
-The live project status snapshot says M1 software is complete but its exit gate remains blocked; M2 is not started. Issue #67 depends on M2-ENTRY. This research packet does not satisfy or bypass that milestone dependency. Firmware implementation and physical integration remain inadmissible until the relevant entry gate and human decisions are satisfied.
+The live project status snapshot says M1 software is complete but its exit gate remains blocked; M2 is not started. Issue #67 depends on M2-ENTRY. This research packet does not satisfy or bypass that milestone dependency. Firmware implementation remains inadmissible until M2-ENTRY; physical integration remains inadmissible until the exact hardware, safety, and purchasing prerequisites are satisfied.
 
 ## 3. Candidate A — Nordic nRF52840 (leading candidate, not selected)
 
@@ -190,36 +190,37 @@ Qualitative fit is not a weighted score and does not approve any criterion as a 
 - M1 exit is blocked and M2-ENTRY is not complete; M2 firmware work must not start.
 - No approved sampling, power, latency, memory, battery-life, or performance assumptions exist.
 
-## 8. Recommendation for owner consideration (not a decision)
+## 8. Evidence-backed engineering recommendation (research scope only)
 
-If the owner wants the lowest-friction candidate for an initial software/firmware research path, **nRF52840 is the strongest candidate on the evidence presently collected**, principally because it combines explicit Embassy support with an existing Renode nRF52840 DK/CPU model and more memory than nRF52833. This recommendation is conditional and non-operative. The Renode model's missing SAADC and other peripheral models mean it cannot provide complete firmware-system verification; physical HIL will still be required for analog and power behavior.
+For the currently documented software/firmware research constraints, **nRF52840 is the strongest candidate for the initial candidate baseline**, principally because it combines explicit Embassy support with an existing Renode nRF52840 DK/CPU model and more memory than nRF52833. This is a technical research recommendation only; it does not select a physical board, package, order code, or silicon revision. The Renode model's missing SAADC and other peripheral models mean it cannot provide complete firmware-system verification; physical HIL will still be required for analog and power behavior.
 
 nRF5340 should remain in consideration if a demonstrated application/network separation or resource requirement justifies dual-core complexity. nRF52833 remains a reasonable smaller alternative if the eventual memory/resource budget fits and a simulation strategy is accepted. No board is recommended or named.
 
-## 9. Owner decision record — intentionally pending
+## 9. Scope and external-action boundary
 
-- MCU silicon selection: **PENDING — explicit owner approval required**
+- MCU family research recommendation: **nRF52840 — documented candidate baseline; not a purchased or fitted part**
+- Exact MCU order code/package/silicon revision: **UNRESOLVED until a physical BOM is assembled**
 - Physical board/module selection: **NOT IN SCOPE — no selection**
 - Procurement/assembly/installation: **NOT AUTHORIZED**
 - Sensor pin mapping and sampling: **NOT APPROVED**
 - Power/current/duty-cycle/battery assumptions: **NOT APPROVED**
 - Firmware implementation admission: **BLOCKED by M1 exit / M2-ENTRY**
-- Approval evidence: **NONE**
+- Research decision basis: official revision-pinned sources, Embassy feature evidence, Rust target support, Renode model coverage, errata, and explicit uncertainty.
 
-A future approval must explicitly name the exact MCU part/revision and scope, and must be recorded against the relevant task and exact PR head. A yes to a candidate comparison must not be interpreted as approval of a physical board, procurement, sampling, or power assumptions.
+This ADR does not authorize procurement, assembly, installation, sensor placement, sampling, power-budget assumptions, or physical testing. Those actions require their own exact scope, qualified safety controls, and applicable purchasing/owner authorization. M2 firmware implementation remains blocked by M1 exit/M2-ENTRY.
 
 ## 10. Source register
 
-All sources below were accessed on **2026-11-28**. Version/revision values are stated only where the source exposes them. Dynamic documentation pages may change; versioned PDFs/crate docs and repository commits should be pinned before implementation.
+All sources below were accessed on **2026-11-30**. The source refresh in §3.1.1 records the 2026-11-11 Nordic documentation-matrix update and Errata anomaly 279. Version/revision values are stated only where the source exposes them. Dynamic documentation pages may change; versioned PDFs/crate docs and repository commits should be pinned before implementation.
 
 | Source | Revision/version used | Evidence purpose |
 |---|---|---|
 | Nordic nRF52840 Product Specification | 4413_417 v1.11 (Oct 2024) | Silicon features, peripherals, electrical/current tables |
 | Nordic nRF52840 Revision 3 Errata | v1.4 (2026-05-11) | Current-related errata and production silicon caveats |
-| Nordic nRF52840 documentation matrix | Live matrix accessed 2026-11-28 | Maps SoC revisions to product spec and errata |
+| Nordic nRF52840 documentation matrix | Live matrix accessed 2026-11-30; revision history updated 2026-11-11 | Maps SoC revisions to product spec and errata; not itself a Product Specification revision |
 | Embassy embassy-nrf | 0.11.0 | nRF52840/nRF52833/nRF5340 chip features and HAL support |
 | Renode | 1.17.1 release page; nrf52840.repl on repository master at access time | Supported DK and peripheral model inventory |
-| Renode supported boards documentation | latest accessed 2026-11-28 | Supported nRF52840 DK entry and model list |
+| Renode supported boards documentation | latest accessed 2026-11-30; page last updated 2026-11-27 | Supported nRF52840 DK entry and model list |
 | Rust Reference / rustc platform support | thumbv7em-none-eabihf target documentation accessed 2026-11-28 | Cortex-M4F target availability |
 | Nordic nRF52833 Product Specification | v1.7 per Nordic revision history (June 2024) | Alternative memory/peripheral baseline |
 | Nordic nRF52833 Revision 2 Errata | v1.4 (2026-05-11) | Alternative silicon-revision errata |
@@ -234,4 +235,4 @@ All sources below were accessed on **2026-11-28**. Version/revision values are s
 - rust-toolchain.toml: Rust 1.83.0, minimal profile, rustfmt and clippy.
 - Workspace: Rust edition 2021, rust-version = 1.83, currently contains helmet-core, helmet-hal, helmet-proto, and helmet-py; no firmware crate was found at the inspected paths.
 - docs/STATUS.md last updated 2026-11-26 reports M1 software baseline complete but M1 exit gate blocked; M2 not started.
-- Issue #67 is open, labelled human-gate, blocked-human, and research; its body explicitly says not to merge/mark complete until owner approval and evidence are recorded.
+- Issue #67 is a T0 research task. ADR 0017 removes mechanical owner yes/no and human-gate labels for engineering research; the M2-ENTRY dependency remains a separate milestone prerequisite and is not waived by this research packet.
