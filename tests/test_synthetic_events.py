@@ -14,7 +14,7 @@ from eval.synthetic_events import (
 )
 
 _REPO_SHA = "1" * 40
-_DETECTOR_SHA = "2" * 40
+_DETECTOR_SHA = "16a0f410e9d2a67fed8fb7e5ff5bd7e234d7ffae"
 
 
 class SyntheticEventPipelineTests(unittest.TestCase):
