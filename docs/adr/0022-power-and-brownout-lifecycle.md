@@ -27,11 +27,12 @@ The Nordic nRF52840 Product Specification, Power supply chapter (online specific
 
 This is useful but not sufficient as the only power-fail mechanism. The inactive POF states mean firmware cannot assume an early warning is continuously available through every low-power state. The POF event cannot be treated as permission to finish a flash write: the NVMC write inhibit is a hard boundary. The design must tolerate interrupted persistence without relying on a last-second write.
 
-Nordic nRF52840 Revision 1 Errata anomaly 197 applies to specified Revision 1 build codes (CKAA-Cx0, QIAA-Cx0) when REG0 DCDC is used in high-voltage mode. The documented symptom is VDD falling below specification on low-power transitions and potentially resetting the device. Its workarounds trade regulator efficiency/external-circuit supply capability against higher idle current. This is revision-specific, not a statement that all nRF52840 silicon has the anomaly. Exact silicon revision and applicable errata must be pinned for any selected board.
+Two additional Revision 1 errata are directly relevant. Anomaly 197 applies to specified Revision 1 build codes (CKAA-Cx0, QIAA-Cx0) when REG0 DCDC is used in high-voltage mode: VDD can fall below specification on low-power transitions and potentially reset the device. Its workarounds trade regulator efficiency/external-circuit supply capability against higher idle current. Anomaly 242 states that an NVMC write or erase while POFWARN is asserted can hang the CPU (and with low probability can hang if POFWARN asserts during an ongoing operation); the documented workaround says not to attempt NVMC write/erase while EVENTS_POFWARN is asserted. Firmware must therefore gate flash operations against the power-fail state and the exact silicon errata; it must not try a final save after POFWARN. These anomalies apply to the stated Revision 1 build codes, not automatically to every nRF52840 revision. Exact silicon revision and applicable errata must be pinned for any selected board.
 
 Sources:
 - Nordic nRF52840 Product Specification, POWER — Power supply: https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/power.html
 - Nordic nRF52840 Revision 1 Errata, anomaly 197: https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev1/page/err/nrf52840/rev1/latest/anomaly_840_197.html
+- Nordic nRF52840 Revision 1 Errata, anomaly 242: https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev1/page/err/nrf52840/rev1/latest/anomaly_840_242.html
 
 ### 2.2 Candidate optical AFE: Analog Devices MAX86141
 
@@ -245,7 +246,7 @@ No numeric battery runtime, low-battery percentage, warning voltage, regulator t
 ## 13. References (accessed 2026-11-30)
 
 1. Nordic Semiconductor, nRF52840 Product Specification, POWER — Power supply and linked regulator/current-consumption chapters. Online revision metadata was not pinned in the retrieved page; record the exact downloaded revision when a board is selected. https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/power.html
-2. Nordic Semiconductor, nRF52840 Revision 1 Errata, anomaly 197, POWER: DCDC of REG0 not functional, applicable to the stated Revision 1 build codes. https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev1/page/err/nrf52840/rev1/latest/anomaly_840_197.html
+2. Nordic Semiconductor, nRF52840 Revision 1 Errata, anomaly 197, POWER: DCDC of REG0 not functional, and anomaly 242, NVMC operations during POFWARN cause the CPU to hang; both apply to the stated Revision 1 build codes. https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev1/page/err/nrf52840/rev1/latest/anomaly_840_197.html and https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev1/page/err/nrf52840/rev1/latest/anomaly_840_242.html
 3. Analog Devices, MAX86140/MAX86141 Data Sheet, Rev. 5, 2023-08-24. https://www.analog.com/en/products/max86141.html
 4. TDK InvenSense, ICM-42686-P Datasheet, DS-000348 Rev. 1.4, 2024-11-19. https://invensense.tdk.com/wp-content/uploads/documentation/ds-000348__icm-42686-p-datasheet.pdf
 5. Texas Instruments, bq25120A Low Iq Highly Integrated Battery Charge Management Solution for Wearables and IoT, SLUSD08A Rev. A, May 2017, revised January 2018. https://www.ti.com/lit/ds/symlink/bq25120a.pdf
