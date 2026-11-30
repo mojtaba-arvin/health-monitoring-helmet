@@ -166,7 +166,7 @@ def _validate_report(payload: bytes, field: str) -> None:
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ReleaseError(f"{field} is not valid UTF-8 JSON") from exc
     if not isinstance(report, dict):
-        return
+        raise ReleaseError(f"{field} must be a JSON object")
     if report.get("inventory_complete") is not True:
         raise ReleaseError(f"{field} reports an incomplete or unverified test inventory")
     if report.get("outcome") != "success":
