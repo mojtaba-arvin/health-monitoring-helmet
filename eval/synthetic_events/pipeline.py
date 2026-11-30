@@ -485,17 +485,18 @@ def _validate_report(report: EvaluationReport) -> None:
         raise ValueError("manifest schema or claim scope is not recognized")
     if report.status != "complete":
         raise ValueError("incomplete runs cannot produce claims-eligible manifests")
-    if not _COMMIT.fullmatch(report.repository_sha):
+    if not isinstance(report.repository_sha, str) or not _COMMIT.fullmatch(report.repository_sha):
         raise ValueError("manifest requires an exact evaluated repository SHA")
-    if not _COMMIT.fullmatch(report.detector_source_sha):
+    if not isinstance(report.detector_source_sha, str) or not _COMMIT.fullmatch(report.detector_source_sha):
         raise ValueError("manifest requires an exact detector source SHA")
-    if not _SHA256.fullmatch(report.scenario_registry_sha256):
+    if not isinstance(report.scenario_registry_sha256, str) or not _SHA256.fullmatch(report.scenario_registry_sha256):
         raise ValueError("manifest requires a scenario registry SHA-256")
     if report.scenario_registry_version != _SCENARIO_VERSION:
         raise ValueError("manifest scenario registry version is not recognized")
     if (
         not isinstance(report.detector_id, str) or not report.detector_id.strip()
         or not isinstance(report.detector_version, str) or not report.detector_version.strip()
+        or not isinstance(report.detector_classification, str)
         or report.detector_classification not in {"test-only", "research-only"}
     ):
         raise ValueError("manifest detector metadata is invalid")
