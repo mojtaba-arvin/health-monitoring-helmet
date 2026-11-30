@@ -147,7 +147,7 @@ class EvidenceReleaseTests(unittest.TestCase):
             return release.validate_release(**args)
 
     def test_release_rejects_non_object_test_report_json(self):
-        for payload in (b"[]", b"null", b"42", b"\\"report\\""):
+        for payload in (b"[]", b"null", b"42", b'"report"'):
             with self.subTest(payload=payload):
                 with self.assertRaisesRegex(release.ReleaseError, "must be a JSON object"):
                     release._validate_report(payload, "report.json")
