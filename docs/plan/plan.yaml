@@ -879,6 +879,7 @@
         "docs/adr/0020-sensor-degradation-semantics.md"
       ],
       "depends_on": [
+        "M0-PLAN",
         "M2-ENTRY",
         "M1-SENSOR",
         "M1-CORE",
