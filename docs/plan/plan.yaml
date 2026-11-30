@@ -1193,6 +1193,41 @@
       "description": "Research whether the candidate IrDA SIR transceiver can be driven by the selected MCU, including pulse timing, timer/GPIOTE/PPI feasibility, voltage translation, power sequencing, bounded buffering, error and resynchronization behavior. This is conditional on M4 hardware candidate selection and M2 protocol decisions; no physical link or implementation claim is implied."
     },
     {
+      "id": "M4-IRDA-SIR-ADAPTER",
+      "title": "Implement bounded IrDA SIR adapter on selected hardware",
+      "milestone": "M4",
+      "area": "proto",
+      "tier": "T2",
+      "paths": [
+        "firmware/irda_sir/"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-HARDWARE",
+        "M2-PROTO-DECISION",
+        "M2-FIRMWARE",
+        "M4-HIL",
+        "M4-IRDA-SIR-CONTROLLER"
+      ],
+      "acceptance": [
+        "test_selected_controller_tx_sir_pulse_position_width_and_bit_cell",
+        "test_rx_edge_capture_and_decode_full_transceiver_pulse_jitter_envelope",
+        "test_interrupt_wcet_capture_register_and_ring_buffer_overrun_bounds",
+        "test_timeout_malformed_pulse_frame_loss_echo_suppression_and_resynchronization",
+        "test_reset_shutdown_brownout_partial_power_and_logic_translation",
+        "test_higher_layer_framing_integrity_authentication_and_retry_align_with_m2_protocol",
+        "test_hardware_conformance_evidence_binds_exact_components_firmware_and_instrumentation",
+        "test_no_range_ber_latency_safety_or_deployment_claim_without_separate_evidence"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": 196,
+      "status": "planned",
+      "parallel_group": "B",
+      "description": "Implement the bounded SIR adapter selected by ADR 0011 only after the exact hardware, M2 protocol and HIL dependencies are resolved. Direct UARTE-to-TFBS pulse misuse is prohibited. Provide deterministic TX/RX, bounded buffers and errors, echo suppression, reset/partial-power handling, and schema-valid hardware conformance evidence."
+    },
+    {
       "id": "M4-HIL",
       "title": "Implement bring-up checklist and driver conformance harness",
       "milestone": "M4",
