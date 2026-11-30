@@ -127,9 +127,45 @@ class SyntheticEventPipelineTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(first["repository_sha"], _REPO_SHA)
         self.assertEqual(first["detector"]["source_sha"], _DETECTOR_SHA)
+        self.assertEqual(first["detector"]["configuration"], (("threshold", "5000"),))
+        self.assertTrue(first["toolchain"]["python_implementation"])
+        self.assertTrue(first["toolchain"]["python_version"])
+        self.assertEqual(len(first["scenario_results"]), len(DEFAULT_SCENARIOS))
+        self.assertFalse(first["source_identifiers_attested"])
+        self.assertEqual(
+            first["provenance_status"],
+            "declared-identifiers-and-replayed-fixtures-not-source-attested",
+        )
         self.assertTrue(first["claims_eligible_for_synthetic_software_tests"])
         self.assertFalse(first["physiological_claims_allowed"])
         self.assertEqual(len(first["manifest_sha256"]), 64)
+
+
+    def test_manifest_replays_scenarios_and_rejects_tampered_records(self):
+        report = evaluate(
+            DEFAULT_SCENARIOS,
+            SyntheticThresholdDetector(_DETECTOR_SHA),
+            seed=11,
+            repository_sha=_REPO_SHA,
+        )
+        self.assertEqual(len(report.scenario_results), len(DEFAULT_SCENARIOS))
+
+        first = report.scenario_results[0]
+        tampered_frames = dataclasses.replace(first, frames=first.frames[:-1])
+        tampered_report = dataclasses.replace(
+            report,
+            scenario_results=(tampered_frames, *report.scenario_results[1:]),
+        )
+        with self.assertRaisesRegex(ValueError, "scenario replay mismatch"):
+            build_manifest(tampered_report)
+
+        tampered_predictions = dataclasses.replace(first, predictions=())
+        tampered_report = dataclasses.replace(
+            report,
+            scenario_results=(tampered_predictions, *report.scenario_results[1:]),
+        )
+        with self.assertRaisesRegex(ValueError, "matching decisions are inconsistent"):
+            build_manifest(tampered_report)
 
     def test_incomplete_synthetic_runs_cannot_support_claims(self):
         report = evaluate(
