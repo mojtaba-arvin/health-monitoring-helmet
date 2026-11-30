@@ -5,6 +5,7 @@ from eval.synthetic_events import (
     DEFAULT_SCENARIOS,
     DetectorMetadata,
     EventInterval,
+    Frame,
     Prediction,
     ScenarioDefinition,
     SyntheticThresholdDetector,
@@ -58,7 +59,7 @@ class SyntheticEventPipelineTests(unittest.TestCase):
                 "test-only",
             )
 
-            def detect(self, frames):
+            def detect(self, frames: tuple[Frame, ...]) -> tuple[Prediction, ...]:
                 return (Prediction(20_000, 20_000), Prediction(24_000, 24_000))
 
         definition = ScenarioDefinition(
