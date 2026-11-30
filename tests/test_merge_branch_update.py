@@ -57,6 +57,14 @@ class UpdatePullRequestBranchTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls, "update\n")
 
+    def test_diverged_branch_requests_safe_update(self) -> None:
+        # A non-zero base-ahead count also covers a branch with unique commits
+        # on both sides: request GitHub's non-rewriting update operation.
+        result, calls = self.run_helper(base_ahead="2")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, "update\\n")
+        self.assertIn("requested safe update", result.stdout)
+
     def test_invalid_compare_result_fails_closed(self) -> None:
         result, calls = self.run_helper(base_ahead="unknown")
         self.assertNotEqual(result.returncode, 0)
