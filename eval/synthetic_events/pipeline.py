@@ -54,6 +54,8 @@ class ScenarioDefinition:
             raise ValueError("frame_count must be between 2 and 100000")
         if type(self.timestamp_step_us) is not int or self.timestamp_step_us <= 0:
             raise ValueError("timestamp_step_us must be a positive integer")
+        if (self.frame_count - 1) * self.timestamp_step_us > _MASK64:
+            raise ValueError("scenario timestamps exceed the unsigned 64-bit range")
         if self.frame_status not in _STATUSES:
             raise ValueError("frame_status is not supported")
         if not self.version or not self.version.strip():
@@ -65,7 +67,7 @@ class ScenarioDefinition:
         seen: set[str] = set()
         previous_end = -1
         for interval in self.event_intervals:
-            if not interval.event_id or interval.event_id in seen:
+            if not interval.event_id.strip() or interval.event_id in seen:
                 raise ValueError("event IDs must be non-empty and unique per scenario")
             if (
                 type(interval.start_sequence) is not int
