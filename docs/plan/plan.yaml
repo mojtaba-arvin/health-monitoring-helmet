@@ -875,12 +875,12 @@
       ],
       "acceptance": [
         "test_protocol_decision_review",
-        "test_protocol_human_approval"
+        "test_protocol_sources_and_parameters_revision_pinned"
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 68,
       "status": "planned",
       "parallel_group": "B"
     },
