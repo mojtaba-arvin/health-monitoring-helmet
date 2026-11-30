@@ -1438,7 +1438,8 @@
         "M1-CORE",
         "M1-ALGORITHM-DECISIONS",
         "M1-METRICS",
-        "M1-EVAL-GUARD"
+        "M1-EVAL-GUARD",
+        "M1-PHASE-INDEPENDENT-INFRA"
       ],
       "acceptance": [
         "test_synthetic_event_scenarios_versioned",
