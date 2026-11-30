@@ -19,7 +19,7 @@ _DETECTOR_SHA = "bdbe5799833ead9916b5e4ed57576577a14580b6"
 
 
 class SyntheticEventPipelineTests(unittest.TestCase):
-    def test_synthetic_event_scenarios_are_versioned_and_seeded(self):
+    def test_synthetic_event_scenarios_versioned(self):
         positive = DEFAULT_SCENARIOS[0]
         first = generate_scenario(positive, 42)
         replay = generate_scenario(positive, 42)
@@ -32,14 +32,14 @@ class SyntheticEventPipelineTests(unittest.TestCase):
         self.assertFalse(hasattr(first.frames[0], "label"))
         self.assertFalse(hasattr(first.frames[0], "ground_truth"))
 
-    def test_ground_truth_is_independent_of_detector_output(self):
+    def test_synthetic_ground_truth_independent_of_detector(self):
         scenario = generate_scenario(DEFAULT_SCENARIOS[0], 7)
         expected = scenario.ground_truth
         detector = SyntheticThresholdDetector(_DETECTOR_SHA)
         detector.detect(scenario.frames)
         self.assertEqual(scenario.ground_truth, expected)
 
-    def test_test_only_detector_adapter_records_predictions(self):
+    def test_synthetic_detector_adapter_records_predictions(self):
         scenario = generate_scenario(DEFAULT_SCENARIOS[0], 7)
         predictions = SyntheticThresholdDetector(_DETECTOR_SHA).detect(scenario.frames)
 
@@ -114,7 +114,7 @@ class SyntheticEventPipelineTests(unittest.TestCase):
             "not-estimated; deterministic fixtures are not a population sample",
         )
 
-    def test_manifest_binds_exact_provenance_and_is_deterministic(self):
+    def test_synthetic_manifest_binds_exact_provenance(self):
         report = evaluate(
             DEFAULT_SCENARIOS,
             SyntheticThresholdDetector(_DETECTOR_SHA),
@@ -131,7 +131,7 @@ class SyntheticEventPipelineTests(unittest.TestCase):
         self.assertFalse(first["physiological_claims_allowed"])
         self.assertEqual(len(first["manifest_sha256"]), 64)
 
-    def test_incomplete_or_unregistered_runs_cannot_support_claims(self):
+    def test_incomplete_synthetic_runs_cannot_support_claims(self):
         report = evaluate(
             DEFAULT_SCENARIOS,
             SyntheticThresholdDetector(_DETECTOR_SHA),
