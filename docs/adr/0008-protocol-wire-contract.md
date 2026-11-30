@@ -67,7 +67,7 @@ These are proposed acceptance properties, not finalized byte assignments:
 
 ## 4. Payload encoding and canonicalization
 
-CBOR is a candidate because the current CDDL draft models a map and the target includes constrained devices. It is NOT selected. RFC 8949 §4.2.1 defines core deterministic encoding requirements: preferred shortest encodings, no indefinite-length items and deterministic map-key ordering. If CBOR is selected, the owner must decide which deterministic profile applies and whether receivers reject non-deterministic encodings.
+**Decision — payload encoding:** Select CBOR using the **Core Deterministic Encoding Requirements** in IETF RFC 8949 §4.2.1. This is a protocol-level choice that can be made independently of the still-uncharacterized physical link: CBOR is designed for compact messages and small implementations, and the repository already has a CDDL-shaped payload draft. Do not use the legacy length-first map-key ordering profile. Encoders MUST emit preferred serialization, definite-length items only, and core-deterministic map-key ordering. Decoders MUST reject non-deterministic encodings, duplicate map keys, indefinite-length items, malformed items, and trailing bytes after the single top-level payload item. Application-specific field IDs, types, units, numeric ranges, maximum nesting/size, and unknown-extension policy remain to be fixed in the protocol schema; selecting CBOR does not approve the current placeholder CDDL as normative. RFC 8949 §4.2.1 is the normative basis; independent Rust/Python golden vectors and rejection tests belong to #69.
 
 RFC 8610 defines CDDL as notation for CBOR/JSON data structures; RFC 9682 updates its grammar. CDDL validation alone does not define framing, authentication, replay, size limits or error behavior. RFC 8610 §4.2 cautions against making system security depend solely on CDDL matching.
 
@@ -126,7 +126,7 @@ No polynomial, width, init, xor, reflection, residue, placement or byte order is
 
 ## 7. Authentication and confidentiality
 
-The owner must first decide the security service required:
+The security service must be selected by the engineering decision record after a threat-model and deployment-context review:
 
 - authenticity + integrity only;
 - authenticated encryption (authenticity + integrity + confidentiality);
@@ -155,11 +155,11 @@ Receiver behavior proposal:
 
 Not selected: algorithm, primitive, mode, key size, nonce size/format, tag size, truncation, KDF, domain-separation label, associated-data encoding, library/crate, hardware key storage, confidentiality policy.
 
-## 8. Device identity and key lifecycle — unresolved human decision
+## 8. Device identity and key lifecycle — unresolved engineering design
 
 The current CDDL describes a pseudonymous identifier, but its origin, uniqueness, stability, privacy properties and trust binding are unspecified. A numeric identifier is not proof of identity.
 
-Owner must approve an end-to-end lifecycle before authenticated codecs/devices can be authorized:
+Before authenticated codecs or devices can be authorized, the engineering decision record must define an end-to-end lifecycle:
 
 1. identity namespace and whether IDs are stable, rotating or session-scoped;
 2. enrollment authority and proof of possession;
@@ -246,7 +246,7 @@ Tests must not embed production secrets or reusable fleet keys. Synthetic test k
 | Compatibility | major/minor additive profile; explicit capability negotiation | static simplicity vs negotiation/downgrade surface |
 | Identity/key lifecycle | per-device credentials, session-derived keys, other reviewed design | provisioning complexity, blast radius, privacy and recovery |
 
-A recommendation cannot be made responsibly until actual transport boundaries, maximum payload needs, MCU/crypto acceleration and key-storage capabilities, gateway persistence model, offline/reorder behavior and operational provisioning authority are evidenced.
+The full framing, integrity and security profile cannot be responsibly finalized until actual transport boundaries, maximum payload needs, MCU/crypto acceleration and key-storage capabilities, gateway persistence model, offline/reorder behavior and operational provisioning authority are evidenced. These gaps do not invalidate the independent CBOR payload-encoding decision above.
 
 ## 14. Unresolved protocol design inputs
 
@@ -254,7 +254,7 @@ The following items remain **UNRESOLVED — EVIDENCE REQUIRED**:
 
 - [ ] threat model and whether confidentiality is required;
 - [ ] physical/link framing constraints and selected framing family;
-- [ ] payload encoding and canonicalization/rejection policy;
+- [x] payload encoding and canonicalization/rejection policy: CBOR with RFC 8949 Core Deterministic Encoding Requirements; reject indefinite-length/non-deterministic items, duplicate map keys and trailing bytes. Field schema and bounded-resource limits remain open;
 - [ ] major/minor representation, extension criticality and negotiation/downgrade policy;
 - [ ] maximum encoded frame and decoded payload bounds;
 - [ ] CRC presence, algorithm, complete parameter tuple, coverage and wire placement;
@@ -290,8 +290,8 @@ Accessed **2026-11-30**. These references are research inputs, not adopted proto
 
 ## 17. Decision and implementation readiness record
 
-- **Current disposition:** RESEARCH-INCOMPLETE — NORMATIVE PARAMETERS UNRESOLVED
-- **Mechanical owner yes/no gate:** NOT REQUIRED under ADR 0017
+- **Current disposition:** PARTIALLY DECIDED — CBOR core deterministic payload encoding selected; framing, size bounds, CRC, security profile, identity/key lifecycle, replay persistence and channel profile remain unresolved
+- **Decision authority:** engineering decisions are evidence-backed under ADR 0017; no separate owner yes/no or delegated attestation is required
 - **Proposal PR:** #151
 - **Implementation authorization:** NOT GRANTED; exact parameters, vectors and tests are incomplete
 - **Milestone prerequisite:** M2-ENTRY remains unsatisfied in the current project state
