@@ -6,7 +6,7 @@ Use this skill when investigating architecture, hardware-adjacent behavior, sens
 
 ## Mandatory reading
 
-Read AGENTS.md, docs/STATUS.md, docs/spec/ENGINEERING.md, docs/spec/ENGINEERING-CONTRACT.md, docs/spec/AGENT-READINESS.md, docs/spec/ACCEPTANCE.md, docs/spec/COVERAGE-MATRIX.md, docs/safety/hazards.yaml (or the current hazard-register path), docs/plan/plan.yaml, and all directly relevant ADRs and Issues. Verify live GitHub state; dated status files are not live state.
+Read [AGENTS.md](../../AGENTS.md), [docs/STATUS.md](../../docs/STATUS.md), [docs/spec/ENGINEERING.md](../../docs/spec/ENGINEERING.md), [docs/spec/ENGINEERING-CONTRACT.md](../../docs/spec/ENGINEERING-CONTRACT.md), [docs/spec/AGENT-READINESS.md](../../docs/spec/AGENT-READINESS.md), [docs/spec/ACCEPTANCE.md](../../docs/spec/ACCEPTANCE.md), [docs/spec/COVERAGE-MATRIX.md](../../docs/spec/COVERAGE-MATRIX.md), [docs/safety/hazards.yaml](../../docs/safety/hazards.yaml) (or the current hazard-register path), [docs/plan/plan.yaml](../../docs/plan/plan.yaml), and all directly relevant ADRs and Issues. Verify live GitHub state; dated status files are not live state.
 
 ## Research workflow
 
