@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import platform
 import re
 from dataclasses import asdict, dataclass
 from statistics import median
@@ -137,12 +138,13 @@ class Prediction:
 
 @dataclass(frozen=True)
 class DetectorMetadata:
-    """Explicit adapter registration and provenance."""
+    """Explicit adapter registration, declared source identity, and configuration."""
 
     detector_id: str
     version: str
     source_sha: str
     classification: str
+    configuration: tuple[tuple[str, str], ...] = ()
 
     def __post_init__(self) -> None:
         if not self.detector_id.strip() or not self.version.strip():
@@ -151,6 +153,19 @@ class DetectorMetadata:
             raise ValueError("detector source_sha must be a full lowercase commit SHA")
         if self.classification not in {"test-only", "research-only"}:
             raise ValueError("detector classification must be test-only or research-only")
+        if not isinstance(self.configuration, tuple):
+            raise ValueError("detector configuration must be an immutable tuple")
+        keys: set[str] = set()
+        for item in self.configuration:
+            if (
+                not isinstance(item, tuple) or len(item) != 2
+                or not all(isinstance(part, str) and part.strip() for part in item)
+                or item[0] in keys
+            ):
+                raise ValueError("detector configuration contains an invalid or duplicate key")
+            keys.add(item[0])
+        if tuple(sorted(self.configuration)) != self.configuration:
+            raise ValueError("detector configuration must be sorted canonically")
 
 
 class DetectorAdapter(Protocol):
@@ -163,8 +178,21 @@ class DetectorAdapter(Protocol):
 
 
 @dataclass(frozen=True)
+class ScenarioEvaluation:
+    """Replayable record for one scenario, including detector output and matching."""
+
+    definition: ScenarioDefinition
+    seed: int
+    frames: tuple[Frame, ...]
+    ground_truth: tuple[GroundTruthEvent, ...]
+    predictions: tuple[Prediction, ...]
+    matched_pairs: tuple[tuple[int, int], ...]
+    excluded_reason: str | None
+
+
+@dataclass(frozen=True)
 class EvaluationReport:
-    """Synthetic software-test metrics with explicit denominators and exclusions."""
+    """Synthetic software-test metrics with replayable scenario records."""
 
     schema: str
     status: str
@@ -174,8 +202,13 @@ class EvaluationReport:
     detector_version: str
     detector_source_sha: str
     detector_classification: str
+    detector_configuration: tuple[tuple[str, str], ...]
     scenario_registry_version: str
     scenario_registry_sha256: str
+    python_implementation: str
+    python_version: str
+    runtime_platform: str
+    scenario_results: tuple[ScenarioEvaluation, ...]
     seed: int
     matching_tolerance_us: int
     eligible_positive_events: int
@@ -298,6 +331,7 @@ class SyntheticThresholdDetector:
             version="1.0.0",
             source_sha=source_sha,
             classification="test-only",
+            configuration=(("threshold", str(threshold)),),
         )
 
     def detect(self, frames: tuple[Frame, ...]) -> tuple[Prediction, ...]:
