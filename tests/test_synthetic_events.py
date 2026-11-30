@@ -1,0 +1,127 @@
+import dataclasses
+import unittest
+
+from eval.synthetic_events import (
+    DEFAULT_SCENARIOS,
+    DetectorMetadata,
+    EventInterval,
+    Prediction,
+    ScenarioDefinition,
+    SyntheticThresholdDetector,
+    build_manifest,
+    evaluate,
+    generate_scenario,
+)
+
+_REPO_SHA = "1" * 40
+
+
+class SyntheticEventPipelineTests(unittest.TestCase):
+    def test_synthetic_event_scenarios_are_versioned_and_seeded(self):
+        positive = DEFAULT_SCENARIOS[0]
+        first = generate_scenario(positive, 42)
+        replay = generate_scenario(positive, 42)
+        changed = generate_scenario(positive, 43)
+
+        self.assertEqual(first, replay)
+        self.assertNotEqual(first.frames, changed.frames)
+        self.assertEqual(positive.version, "1.0.0")
+        self.assertEqual(first.ground_truth[0].event_id, "event-1")
+        self.assertFalse(hasattr(first.frames[0], "label"))
+        self.assertFalse(hasattr(first.frames[0], "ground_truth"))
+
+    def test_ground_truth_is_independent_of_detector_output(self):
+        scenario = generate_scenario(DEFAULT_SCENARIOS[0], 7)
+        expected = scenario.ground_truth
+        detector = SyntheticThresholdDetector()
+        detector.detect(scenario.frames)
+        self.assertEqual(scenario.ground_truth, expected)
+
+    def test_test_only_detector_adapter_records_predictions(self):
+        scenario = generate_scenario(DEFAULT_SCENARIOS[0], 7)
+        predictions = SyntheticThresholdDetector().detect(scenario.frames)
+
+        self.assertEqual(len(predictions), 1)
+        self.assertEqual(predictions[0], Prediction(20_000, 23_000))
+        self.assertEqual(
+            SyntheticThresholdDetector.metadata.classification,
+            "test-only",
+        )
+
+    def test_synthetic_metrics_predeclare_denominators_and_exclusions(self):
+        report = evaluate(
+            DEFAULT_SCENARIOS,
+            SyntheticThresholdDetector(),
+            seed=11,
+            repository_sha=_REPO_SHA,
+        )
+
+        self.assertEqual(report.eligible_positive_events, 1)
+        self.assertEqual(report.matched_events, 1)
+        self.assertEqual(report.eligible_scenarios, 2)
+        self.assertEqual(
+            dict(report.excluded_scenarios),
+            {
+                "ambiguous-overlap": "ambiguous-label",
+                "explicit-fault": "sensor-fault",
+                "missing-sensor": "sensor-missing",
+                "stale-sensor": "sensor-stale",
+            },
+        )
+        self.assertEqual(report.synthetic_exposure_us, 128_000)
+        self.assertEqual(report.sensitivity, 1.0)
+        self.assertFalse(report.physiological_claims_allowed)
+        self.assertEqual(
+            report.uncertainty_method,
+            "not-estimated; deterministic fixtures are not a population sample",
+        )
+
+    def test_manifest_binds_exact_provenance_and_is_deterministic(self):
+        report = evaluate(
+            DEFAULT_SCENARIOS,
+            SyntheticThresholdDetector(),
+            seed=11,
+            repository_sha=_REPO_SHA,
+        )
+        first = build_manifest(report)
+        second = build_manifest(report)
+
+        self.assertEqual(first, second)
+        self.assertEqual(first["repository_sha"], _REPO_SHA)
+        self.assertEqual(first["detector"]["source_sha"], "0" * 40)
+        self.assertTrue(first["claims_eligible_for_synthetic_software_tests"])
+        self.assertFalse(first["physiological_claims_allowed"])
+        self.assertEqual(len(first["manifest_sha256"]), 64)
+
+    def test_incomplete_or_unregistered_runs_cannot_support_claims(self):
+        report = evaluate(
+            DEFAULT_SCENARIOS,
+            SyntheticThresholdDetector(),
+            seed=11,
+            repository_sha=_REPO_SHA,
+        )
+        with self.assertRaisesRegex(ValueError, "incomplete runs"):
+            build_manifest(dataclasses.replace(report, status="incomplete"))
+
+        bad_detector = SyntheticThresholdDetector()
+        bad_detector.metadata = DetectorMetadata(
+            "bad-detector", "1.0", "not-a-sha", "test-only"
+        )
+        with self.assertRaisesRegex(ValueError, "source_sha"):
+            evaluate(
+                DEFAULT_SCENARIOS,
+                bad_detector,
+                seed=11,
+                repository_sha=_REPO_SHA,
+            )
+
+    def test_scenario_rejects_invalid_ground_truth_intervals(self):
+        with self.assertRaisesRegex(ValueError, "outside"):
+            ScenarioDefinition(
+                "invalid", "positive", 4, 1,
+                (EventInterval("out-of-range", 2, 4),),
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
