@@ -68,13 +68,14 @@ No reset, force-push, or history rewrite was performed. The incident and follow-
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-SYNTHETIC-PIPELINE-PR-DRAFTED-UNVERIFIED; PRIVATE-REPOSITORY-GITHUB-FREE-LIMITATION-ACCEPTED; NO-PAID-PLAN; BRANCH-PROTECTION-RULESETS-NOT-ACTIONABLE; M1-SOFTWARE-BASELINE-MERGED; M1-EVALUATION-GUARD-VERIFIED; M1-EVAL-READY-NOT-RUN; M1-GATE-NOT-ACCEPTED; MECHANICAL-HUMAN-GATES-REMOVED; EXTERNAL-ETHICS-AND-DATA-PREREQUISITES-PRESERVED; NUMERIC-THRESHOLDS-UNSET; PHYSICAL-AND-SCIENTIFIC-VALIDATION-UNVERIFIED
+STATE: M0-COMPLETE; M1-SYNTHETIC-PIPELINE-IMPLEMENTED-CI-VERIFIED; M1-EDGE-RESEARCH-SKILL-IMPLEMENTED-CI-VERIFIED; M1-PLAN-RECONCILIATION-IN-PROGRESS; PRIVATE-REPOSITORY-GITHUB-FREE-LIMITATION-ACCEPTED; NO-PAID-PLAN; BRANCH-PROTECTION-RULESETS-NOT-ACTIONABLE; M1-SOFTWARE-BASELINE-MERGED; M1-EVALUATION-GUARD-VERIFIED; M1-EVAL-READY-NOT-RUN; M1-GATE-NOT-ACCEPTED; MECHANICAL-HUMAN-GATES-REMOVED; EXTERNAL-ETHICS-AND-DATA-PREREQUISITES-PRESERVED; NUMERIC-THRESHOLDS-UNSET; PHYSICAL-AND-SCIENTIFIC-VALIDATION-UNVERIFIED
 
 ## Unverified / blocked
 
 - Fresh exact-head GitHub Actions runs for PR #177 and #179 on 2026-11-30 failed before runner assignment (`runner_id=0`, no runner name, no steps); GitHub Status reports Actions operational and no incident on Nov 30. The account/repository-level cause is unverified and tracked in Issue #181. No exact-head CI success or merge is claimed for these PRs.
 - M1 software-only evaluation (#64) has not been run or accepted. Its registry, protocol boundary, runner, manifest/report builder, and evidence-PR publisher are merged in PR #168. The manual main-branch workflow and subsequent evidence PR remain.
-- Issue #180's independent synthetic event/ground-truth harness is implemented in Draft PR #183; tests are authored but NOT RUN, and no detector event metrics or evaluation report are available.
+- Issue #180's independent synthetic event/ground-truth harness is implemented and merged in PR #218. Exact-head T1/Supervisor T0 and docs CI passed; no detector event metrics or evaluation report are available.
+- M1-EDGE-RESEARCH-SKILL (#202) is implemented and merged in PR #190. Exact-head T1/Supervisor T0 and docs CI passed; this is research tooling only and does not establish hardware or device readiness.
 - M1 exit acceptance and all downstream milestone entry dependencies remain to be reconciled from live Issues and evidence.
 - Physiological accuracy, real sensor performance, hardware/HIL, participant experiments, medical-device compliance, and scientific claims remain unverified.
 - Numeric HR, SpO2, fall, and sensor-fault thresholds remain unset. The approved algorithm scope must not be expanded without documented evidence and a reviewed ADR.
