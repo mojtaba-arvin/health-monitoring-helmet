@@ -288,6 +288,15 @@ class EvidenceReleaseTests(unittest.TestCase):
         readme = (Path(__file__).resolve().parents[1] / "evidence/README.md").read_text(encoding="utf-8")
         self.assertIn("not immutable backups", readme)
 
+    def test_release_task_declares_shared_plan_and_status_path_dependencies(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        release_task = tasks["M5-RELEASE-WORKFLOW"]
+        self.assertIn("M1-SYNTHETIC-PIPELINE", release_task["depends_on"])
+        self.assertIn("docs/plan/plan.yaml", release_task["paths"])
+        self.assertIn("docs/STATUS.md", release_task["paths"])
+
     def test_release_workflow_is_manual_and_least_privilege(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/evidence.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
