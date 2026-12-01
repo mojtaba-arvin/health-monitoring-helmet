@@ -20,10 +20,16 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("pull_request:", workflow)
         self.assertNotIn("paths:", workflow)
         self.assertIn("Classify changed paths", workflow)
-        self.assertIn("needs.classify.outputs.docs_only != 'true'", workflow)
+        self.assertIn("needs.classify.outputs.suite", workflow)
+        self.assertIn("T1_SUITE: ${{ needs.classify.outputs.suite }}", workflow)
+        self.assertIn('bash tools/ci_check.sh "$T1_SUITE"', workflow)
         self.assertIn("Documentation-only required-check result", workflow)
         self.assertIn("needs.classify.outputs.docs_only", workflow)
         self.assertIn("Fail closed if path classification failed", workflow)
+
+    def test_t1_only_installs_rust_for_rust_or_full_suites(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full'", workflow)
 
     def test_cache_is_lockfile_and_toolchain_keyed(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
