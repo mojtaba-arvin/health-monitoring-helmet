@@ -20,6 +20,11 @@ def commit(name, email, login=None, account_type=None, message="chore: policy te
 
 
 class CommitIdentityPolicyTests(unittest.TestCase):
+    def test_validator_workflow_checks_out_current_base_branch(self):
+        workflow = (ROOT / ".github" / "workflows" / "commit-identity.yml").read_text()
+        self.assertIn("ref: ${{ github.event.pull_request.base.ref }}", workflow)
+        self.assertNotIn("github.event.pull_request.base.sha", workflow)
+
     def test_exact_maintainer_identity_is_allowed(self):
         pr = {"body": POLICY.MAINTAINER_MARKER, "labels": []}
         item = commit(POLICY.EXPECTED_NAME, POLICY.EXPECTED_EMAIL, "mojtaba-arvin", "User")
