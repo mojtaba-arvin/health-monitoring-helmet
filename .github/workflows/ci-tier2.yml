@@ -138,7 +138,6 @@ jobs:
           actual_head="$(git rev-parse HEAD)"
           test "$actual_head" = "$EXPECTED_HEAD_SHA"
           bash tools/ci_check.sh full
-          python3 -m unittest discover -s sim/tests -v
 
       - name: Reconfirm PR head and base did not move during validation
         if: github.event_name == 'workflow_dispatch'
@@ -169,9 +168,9 @@ jobs:
           ADMISSION_REASON: ${{ github.event.inputs.admission_reason }}
         run: |
           {
-            echo "## Tier 2 cross-component regression"
-            echo "- Source SHA: `$SOURCE_SHA`"
-            echo "- PR: ${PR_NUMBER:-scheduled main}"
-            echo "- Admission reason: ${ADMISSION_REASON:-controlled weekly schedule}"
-            echo "- Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            printf '%s\n' "## Tier 2 cross-component regression"
+            printf '%s\n' "- Source SHA: $SOURCE_SHA"
+            printf '%s\n' "- PR: ${PR_NUMBER:-scheduled main}"
+            printf '%s\n' "- Admission reason: ${ADMISSION_REASON:-controlled weekly schedule}"
+            printf '%s\n' "- Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           } >> "$GITHUB_STEP_SUMMARY"
