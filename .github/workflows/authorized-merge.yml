@@ -14,9 +14,10 @@ permissions:
   pull-requests: write
 
 concurrency:
-  # A newer PR event invalidates the previous head's waiting/merge-gate run.
+  # Serialize duplicate PR events. Never cancel a run after it has entered the
+  # trusted merge script; queued duplicates are handled idempotently.
   group: helmet-authorized-merge-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   merge:
@@ -42,6 +43,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
           FILES="$(gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files" | jq -r '.[].filename')"
@@ -61,15 +63,30 @@ jobs:
             esac
           done <<< "$FILES"
 
+          PR_VIEW="$(gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json state,mergedAt,mergeCommit,headRefOid)"
+          PR_STATE="$(jq -r '.state' <<<"$PR_VIEW")"
+          if [[ "$PR_STATE" == "MERGED" ]]; then
+            MERGED_HEAD="$(jq -r '.headRefOid' <<<"$PR_VIEW")"
+            MERGE_SHA="$(jq -r '.mergeCommit.oid // empty' <<<"$PR_VIEW")"
+            MERGED_AT="$(jq -r '.mergedAt // empty' <<<"$PR_VIEW")"
+            [[ "$MERGED_HEAD" == "$HEAD_SHA" ]] || { echo "Merged PR head does not match this event." >&2; exit 1; }
+            [[ -n "$MERGED_AT" && -n "$MERGE_SHA" ]] || { echo "Merged PR has no merge metadata." >&2; exit 1; }
+            BEHIND="$(gh api "repos/$GH_REPO/compare/$MERGE_SHA...main" --jq '.behind_by')"
+            [[ "$BEHIND" == "0" ]] || { echo "Merged PR commit is not an ancestor of main." >&2; exit 1; }
+            echo "PR #$PR_NUMBER is already merged at the exact event head."
+            exit 0
+          fi
+          [[ "$PR_STATE" == "OPEN" ]] || { echo "PR is closed without a verified merge." >&2; exit 1; }
+
           for attempt in $(seq 1 150); do
             RUNS="$(gh api "repos/$GH_REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100")"
             WAITING=0
             for workflow in ci-pr ci-docs; do
               [[ "$workflow" == "ci-docs" && "$NEED_DOCS" -eq 0 ]] && continue
-              state="$(jq -r --arg name "$workflow" --arg sha "$HEAD_SHA" --arg pr "$PR_NUMBER" '
+              state="$(jq -r --arg name "$workflow" --arg sha "$HEAD_SHA" --arg pr "$PR_NUMBER" --arg base "$BASE_SHA" '
                 ([.workflow_runs[]? |
                   select(.name == $name and .head_sha == $sha and .event == "pull_request" and
-                    any(.pull_requests[]?; .number == ($pr | tonumber)))] |
+                    any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base))] |
                   sort_by(.created_at) | last) as $run |
                 if $run == null then "missing"
                 elif $run.status != "completed" then "pending"
@@ -95,4 +112,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: tools/merge.sh "${{ github.event.pull_request.number }}"
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: tools/merge.sh "${{ github.event.pull_request.number }}" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA"

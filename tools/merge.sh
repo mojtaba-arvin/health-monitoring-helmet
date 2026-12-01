@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-PR="${1:?usage: tools/merge.sh PR_NUMBER}"
+PR="${1:?usage: tools/merge.sh PR_NUMBER EXPECTED_HEAD_SHA EXPECTED_BASE_SHA}"
+EXPECTED_HEAD="${2:?expected event head SHA is required}"
+EXPECTED_BASE="${3:?expected event base SHA is required}"
+[[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]] || { printf 'merge-gate: invalid expected head SHA\n' >&2; exit 1; }
+[[ "$EXPECTED_BASE" =~ ^[0-9a-f]{40}$ ]] || { printf 'merge-gate: invalid expected base SHA\n' >&2; exit 1; }
 REPO="${GITHUB_REPOSITORY:-mojtaba-arvin/health-monitoring-helmet}"
 ROOT="$(git rev-parse --show-toplevel)"
 # Use mkdir as a portable atomic lock across macOS and Linux.
@@ -25,13 +29,28 @@ extract_owned_paths() {
 command -v gh >/dev/null || fail "GitHub CLI is required"
 command -v jq >/dev/null || fail "jq is required"
 gh auth status >/dev/null 2>&1 || fail "GitHub CLI is not authenticated"
-VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,baseRefOid,author,labels,closingIssuesReferences,body)"
-[[ "$(jq -r '.state' <<<"$VIEW")" == "OPEN" ]] || fail "PR is not open"
+VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,baseRefOid,author,labels,closingIssuesReferences,body,mergedAt,mergeCommit)"
+STATE="$(jq -r '.state' <<<"$VIEW")"
+HEAD="$(jq -r '.headRefOid' <<<"$VIEW")"
+MERGED_AT="$(jq -r '.mergedAt // empty' <<<"$VIEW")"
+MERGE_SHA="$(jq -r '.mergeCommit.oid // empty' <<<"$VIEW")"
+if [[ "$STATE" == "MERGED" ]]; then
+  [[ "$HEAD" == "$EXPECTED_HEAD" ]] || fail "already-merged PR head does not match this event"
+  [[ -n "$MERGED_AT" && -n "$MERGE_SHA" ]] || fail "already-merged PR has no verified merge metadata"
+  BEHIND="$(gh api "repos/$REPO/compare/$MERGE_SHA...main" --jq '.behind_by')"
+  [[ "$BEHIND" == "0" ]] || fail "already-merged PR commit is not an ancestor of main"
+  printf 'merge-gate: PR #%s already merged at exact event head (%s); idempotent success\n' "$PR" "$MERGE_SHA"
+  exit 0
+fi
+[[ "$STATE" == "OPEN" ]] || fail "PR is closed without a verified merge"
 [[ "$(jq -r '.isDraft' <<<"$VIEW")" == "false" ]] || fail "draft PR cannot be merged"
 [[ "$(jq -r '.baseRefName' <<<"$VIEW")" == "main" ]] || fail "PR must target main"
 AUTHOR="$(jq -r '.author.login' <<<"$VIEW")"
-HEAD="$(jq -r '.headRefOid' <<<"$VIEW")"
 BASE_SHA="$(jq -r '.baseRefOid' <<<"$VIEW")"
+[[ "$HEAD" == "$EXPECTED_HEAD" ]] || fail "PR head no longer matches the event head; stale merge event"
+[[ "$BASE_SHA" == "$EXPECTED_BASE" ]] || fail "PR base no longer matches the event base; stale merge event"
+CURRENT_MAIN_SHA="$(gh api "repos/$REPO/commits/main" --jq '.sha')"
+[[ "$CURRENT_MAIN_SHA" == "$EXPECTED_BASE" ]] || fail "PR base is stale relative to current main; refresh from a maintainer-authored branch and rerun exact-head CI"
 ISSUES="$(jq -r '.closingIssuesReferences[].number' <<<"$VIEW")"
 if [[ -z "$ISSUES" ]]; then
   # The one-time M0 bootstrap intentionally preserves Issue #4 as the live
@@ -64,17 +83,17 @@ done <<<"$FILES"
 # A successful checks command is not enough: GitHub treats skipped workflows
 # as non-failing. Require completed SUCCESS runs for this exact PR and head.
 RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_page=100" |
-  jq -c --arg head "$HEAD" --arg pr "$PR" '[.[] | .workflow_runs[]? |
+  jq -c --arg head "$HEAD" --arg pr "$PR" --arg base "$BASE_SHA" '[.[] | .workflow_runs[]? |
     select(.head_sha == $head and .event == "pull_request" and
-      any(.pull_requests[]?; .number == ($pr | tonumber))) |
+      any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base)) |
     {id, name, status, conclusion, head_sha, event, pull_requests, created_at}]')"
 require_workflow() {
   local NAME="$1"
   local JOB="$2"
   local RUN_ID
-  RUN_ID="$(jq -r --arg name "$NAME" --arg head "$HEAD" --arg pr "$PR" \
+  RUN_ID="$(jq -r --arg name "$NAME" --arg head "$HEAD" --arg pr "$PR" --arg base "$BASE_SHA" \
     '([.[] | select(.name == $name and .head_sha == $head and .event == "pull_request" and
-      any(.pull_requests[]?; .number == ($pr | tonumber)))] | sort_by(.created_at) | last | .id) // empty' \
+      any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base))] | sort_by(.created_at) | last | .id) // empty' \
     <<<"$RUNS")"
   [[ -n "$RUN_ID" ]] || fail "required workflow $NAME has no run for this PR head"
   local JOBS
@@ -144,41 +163,35 @@ while read -r ISSUE; do
     done <<<"$ADR_PATHS"
   fi
 done <<<"$ISSUES"
-# The exact-head ci-pr/ci-docs jobs were validated above. Do not use `gh pr checks`
-# here: when invoked by the hosted merge workflow it would wait on itself.
-bash "$ROOT/tools/update_pr_branch_if_needed.sh" "$PR" "$REPO" "$HEAD" main ||
-  fail "unable to update a stale PR branch safely; verify GitHub branch-update capability"
-UPDATED="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName)"
-[[ "$(jq -r '.state' <<<"$UPDATED")" == "OPEN" ]] || fail "PR changed state during update"
-[[ "$(jq -r '.isDraft' <<<"$UPDATED")" == "false" ]] || fail "PR became draft during update"
-[[ "$(jq -r '.baseRefName' <<<"$UPDATED")" == "main" ]] || fail "PR base changed during update"
-# GitHub may briefly report false/null while recalculating mergeability after
-# a safe branch update. Poll for a bounded interval; never merge unless the API
-# explicitly confirms true. A genuine conflict remains fail-closed.
-MERGEABLE=""
-for attempt in $(seq 1 12); do
-  MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
-  [[ "$MERGEABLE" == "true" ]] && break
-  printf 'merge-gate: mergeability is %s after safe branch update (attempt %s/12); waiting 5 seconds\n' "$MERGEABLE" "$attempt" >&2
-  sleep 5
-done
-[[ "$MERGEABLE" == "true" ]] ||
-  fail "GitHub REST did not confirm mergeability after safe branch update (last value: $MERGEABLE)"
-NEW_HEAD="$(jq -r '.headRefOid' <<<"$UPDATED")"
-if [[ "$NEW_HEAD" != "$HEAD" ]]; then
-  fail "base update changed the PR head; rerun exact-head CI after base update before merging"
-fi
-FINAL_HEAD="$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq '.headRefOid')"
-[[ "$FINAL_HEAD" == "$HEAD" ]] || fail "PR head changed during final verification"
+# Never push a bot-authored branch update from the merge gate. A stale base
+# requires a maintainer-authored refresh and fresh exact-head checks.
+FINAL_VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,baseRefOid)"
+[[ "$(jq -r '.state' <<<"$FINAL_VIEW")" == "OPEN" ]] || fail "PR changed state during final verification"
+[[ "$(jq -r '.isDraft' <<<"$FINAL_VIEW")" == "false" ]] || fail "PR became draft during final verification"
+[[ "$(jq -r '.baseRefName' <<<"$FINAL_VIEW")" == "main" ]] || fail "PR base changed during final verification"
+[[ "$(jq -r '.headRefOid' <<<"$FINAL_VIEW")" == "$EXPECTED_HEAD" ]] || fail "PR head changed during final verification"
+[[ "$(jq -r '.baseRefOid' <<<"$FINAL_VIEW")" == "$EXPECTED_BASE" ]] || fail "PR base changed during final verification"
+CURRENT_MAIN_SHA="$(gh api "repos/$REPO/commits/main" --jq '.sha')"
+[[ "$CURRENT_MAIN_SHA" == "$EXPECTED_BASE" ]] || fail "main advanced during final verification; refresh and rerun exact-head CI"
+MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
+[[ "$MERGEABLE" == "true" ]] || fail "GitHub REST did not confirm mergeability"
 # Re-read the exact-head workflow evidence after branch-update and head checks.
 RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_page=100" |
-  jq -c --arg head "$HEAD" --arg pr "$PR" '[.[] | .workflow_runs[]? |
+  jq -c --arg head "$HEAD" --arg pr "$PR" --arg base "$BASE_SHA" '[.[] | .workflow_runs[]? |
     select(.head_sha == $head and .event == "pull_request" and
-      any(.pull_requests[]?; .number == ($pr | tonumber))) |
+      any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base)) |
     {id, name, status, conclusion, head_sha, event, pull_requests, created_at}]')"
 require_workflow "ci-pr" "t1"
 if [[ "$REQUIRES_DOCS" -eq 1 ]]; then require_workflow "ci-docs" "docs"; fi
 gh pr merge "$PR" --repo "$REPO" --squash --delete-branch
-MERGED="$(gh pr view "$PR" --repo "$REPO" --json state --jq '.state')"
+MERGED_VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,headRefOid,mergedAt,mergeCommit)"
+MERGED="$(jq -r '.state' <<<"$MERGED_VIEW")"
+MERGED_HEAD="$(jq -r '.headRefOid' <<<"$MERGED_VIEW")"
+MERGED_AT="$(jq -r '.mergedAt // empty' <<<"$MERGED_VIEW")"
+MERGE_SHA="$(jq -r '.mergeCommit.oid // empty' <<<"$MERGED_VIEW")"
 [[ "$MERGED" == "MERGED" ]] || fail "GitHub did not confirm merge"
-printf 'merge-gate: PR #%s merged after exact-head checks\n' "$PR"
+[[ "$MERGED_HEAD" == "$EXPECTED_HEAD" ]] || fail "merged PR head differs from the validated event head"
+[[ -n "$MERGED_AT" && -n "$MERGE_SHA" ]] || fail "GitHub did not return merge metadata"
+BEHIND="$(gh api "repos/$REPO/compare/$MERGE_SHA...main" --jq '.behind_by')"
+[[ "$BEHIND" == "0" ]] || fail "merged commit is not an ancestor of main"
+printf 'merge-gate: PR #%s merged after exact-head checks (%s)\n' "$PR" "$MERGE_SHA"
