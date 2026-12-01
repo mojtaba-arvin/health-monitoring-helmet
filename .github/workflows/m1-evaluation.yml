@@ -1,6 +1,6 @@
 name: M1 deterministic implementation verification
 
-on:
+'on':
   workflow_dispatch:
     inputs:
       experiment_id:
