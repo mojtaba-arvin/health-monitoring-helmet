@@ -1,0 +1,53 @@
+# Three-tier hosted CI
+
+This document defines the hosted execution contract. No local command, test, build, or validation is a prerequisite for this architecture.
+
+## Tier 1 — required PR admission
+
+- `ci-pr` remains the required exact-head PR validation entry point.
+- `tools/ci_paths.py` selects the smallest complete supported suite; unknown, mixed, firmware, protocol, simulator, workflow, and build/configuration paths fail closed to `full`.
+- `ci-docs` remains the canonical documentation integrity and traceability check. For mixed code/documentation PRs, the path classifier emits `docs_changed=true`; T1 retains evidence checks but delegates `docs_check.py` and `trace.py` to `ci-docs`, avoiding duplicate execution. Code-only T1 runs retain both checks; docs-only PRs use the lightweight T1 placeholder plus `ci-docs`.
+- T1 keeps the two labelled global slots in `.orchestrator/ci_slots.json`, PR-scoped stale-run cancellation, non-cancelling slot concurrency, exact PR/head/base/check reuse, and evidence-required reuse bypass.
+- No Tier 1 success is evidence of HIL, scientific, medical, physiological, or safety acceptance.
+
+## Tier 2 — budget-admitted cross-component regression
+
+- The only PR admission path is an explicit `workflow_dispatch` of `ci-tier2.yml` from `main`.
+- The PR must be open, non-draft, target `main`, carry `ci-tier2`, and match the supplied full head and base SHAs exactly.
+- The workflow checks the PR metadata again after the regression run. A changed head/base makes the result non-current.
+- One repository-wide non-cancelling concurrency group provides a single Tier 2 slot. A newer PR cannot cancel an already admitted Tier 2 run.
+- A weekly schedule exists but is inert unless repository variable `CI_TIER2_SCHEDULE_ENABLED=true`; scheduled execution also requires `CI_MODE=normal`.
+- Manual PR dispatch is admitted only when `CI_MODE` is `normal` or `lean`. Frozen/unset modes do not run it.
+- Tier 2 runs the complete canonical `tools/ci_check.sh full` sequence plus simulator regression tests. It is intentionally separate from T1: there are no overlapping PR, push, or workflow_run triggers.
+
+Example manual dispatch after adding the `ci-tier2` label:
+
+```bash
+gh workflow run ci-tier2.yml \
+  --repo mojtaba-arvin/health-monitoring-helmet \
+  --ref main \
+  -f pr_number=123 \
+  -f head_sha=<exact-pr-head-sha> \
+  -f base_sha=<exact-main-base-sha> \
+  -f admission_reason="cross-subsystem change requiring full regression"
+```
+
+The example is a template; substitute the actual PR number and current full SHAs. Do not dispatch with stale values.
+
+## Tier 3 — release/evidence/hardware acceptance provenance
+
+- `ci-tier3.yml` is workflow_dispatch-only and runs from `main`; it is not attached to PR, push, or workflow_run events.
+- It checks that the source SHA is reachable from `main`, the schema-v2 manifest exists at that source SHA, the manifest names this repository and exact source SHA, the originating run concluded successfully, and the requested review scope is compatible with the evidence level.
+- A GitHub Environment named `tier3-acceptance` must be configured with required reviewers before using this workflow. The environment approval is the human authorization gate; do not treat an unprotected environment as approval.
+- The authorization reference must identify the Issue or PR documenting the decision.
+- This workflow is a provenance/review gate only. It does not execute HIL, control hardware, or establish scientific, medical, physiological, or safety validity. Those claims require their own authorized physical/scientific process and evidence.
+
+## Trigger and result deduplication
+
+- T1 is PR-triggered; docs integrity is handled by the single `ci-docs` workflow.
+- T2 is manual PR admission or an explicitly enabled controlled schedule; it has no PR/push/workflow_run trigger.
+- T3 is manual only and isolated behind the `tier3-acceptance` environment.
+- No result is copied or synthesized between tiers. T1 exact-result reuse remains limited to the same PR, head SHA, base SHA, and check identity; evidence-required gates rerun.
+- For mixed PRs, documentation integrity/traceability has one canonical execution in `ci-docs`; the T1 implementation step skips only those two duplicated documentation commands while retaining evidence validation.
+- Tier 2 and Tier 3 have separate non-cancelling repository-wide concurrency groups. They cannot cancel T1 or another PR's slot.
+- Runner-allocation failures are infrastructure failures, not test results. Do not retry whole workflows blindly or reinterpret a zero-step failure as success.
