@@ -122,4 +122,9 @@ M4
         self.assertIn("docs/adr/0022-power-and-brownout-lifecycle.md", result.stdout)
         self.assertNotIn("docs/adr/0010-hardware-selection.md", result.stdout)
 
+
+    def test_research_issue_without_owned_adr_fails_closed(self):
+        text = (Path(__file__).resolve().parents[1] / "tools" / "merge.sh").read_text(encoding="utf-8")
+        self.assertIn('[[ -n "$ADR_PATHS" ]] || fail "research Issue #$ISSUE has no declared ADR path"', text)
+
 if __name__=="__main__": unittest.main()
