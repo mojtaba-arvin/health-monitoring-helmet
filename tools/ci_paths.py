@@ -9,15 +9,25 @@ import sys
 from pathlib import PurePosixPath
 
 
+def is_documentation_only(paths: list[str]) -> bool:
+    """Return true only for a non-empty change set limited to documentation paths."""
+    if not paths:
+        return False
+    for raw_path in paths:
+        path = PurePosixPath(raw_path)
+        if raw_path.startswith(("firmware/", "hil/", "sim/", "contracts/", "proto/", "crates/", "tests/", "tools/", ".github/")):
+            return False
+        if raw_path.startswith(("docs/", "evidence/protocols/")) or path.suffix.lower() == ".md":
+            continue
+        return False
+    return True
+
+
 def classify_paths(paths: list[str]) -> tuple[bool, str]:
     """Return (docs_only, suite); unknown or mixed implementation paths fail closed."""
     if not paths:
         return False, "full"
-    if all(
-        path.startswith(("docs/", "evidence/protocols/"))
-        or PurePosixPath(path).suffix.lower() == ".md"
-        for path in paths
-    ):
+    if is_documentation_only(paths):
         return True, "docs"
 
     families: set[str] = set()
@@ -34,11 +44,6 @@ def classify_paths(paths: list[str]) -> tuple[bool, str]:
     if families == {"python"}:
         return False, "python"
     return False, "full"
-
-
-def is_documentation_only(paths: list[str]) -> bool:
-    """Compatibility helper used by existing callers and regression tests."""
-    return classify_paths(paths)[0]
 
 
 def changed_paths(base: str, head: str) -> list[str]:
