@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "mojtaba-arvin/health-monitoring-helmet",
   "source_of_truth": "docs/spec/ENGINEERING.md",
-  "generated_at": "2026-11-30",
+  "generated_at": "2026-12-01",
   "epics": [
     {
       "id": "M0",
