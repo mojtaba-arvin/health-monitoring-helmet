@@ -280,6 +280,16 @@ class EvidenceReleaseTests(unittest.TestCase):
         self.assertEqual(metadata["protocol"]["timestamp_sha256"], self.manifest["experiment"]["protocol_timestamp_sha256"])
         self.assertIn("Protocol timestamp proof:", outputs["notes"].read_text(encoding="utf-8"))
 
+    def test_release_requires_timestamped_protocol_provenance(self):
+        manifest = self._write_v2_manifest(validation_level="simulation", protocol=True)
+        for key in ("protocol_tag", "protocol_timestamp_path", "protocol_timestamp_sha256"):
+            with self.subTest(field=key):
+                incomplete = json.loads(json.dumps(manifest))
+                del incomplete["experiment"][key]
+                self._write_manifest_and_index(incomplete)
+                with self.assertRaisesRegex(release.ReleaseError, f"requires experiment\\.{key}"):
+                    self._validate(m5_entry_state="closed", m5_ethics_state="closed", m5_prereg_state="closed")
+
     def test_release_assets_not_described_as_immutable_backup(self):
         validated = self._validate()
         outputs = release.prepare_release(validated, root=self.root, output_dir=self.root / "release-output")
