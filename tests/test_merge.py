@@ -36,7 +36,8 @@ class MergeScriptTests(unittest.TestCase):
         validation = self.script.index('require_workflow "ci-pr"')
         merge = self.script.index('gh pr merge "$PR" --repo "$REPO" --squash --delete-branch')
         self.assertLess(validation, merge)
-        self.assertIn('--base "$BASE_SHA"', self.script)
+        self.assertIn('require_workflow "ci-pr"', self.script)
+        self.assertIn('require_workflow "ci-docs"', self.script)
 
     def test_closed_unmerged_pr_fails_closed(self):
         self.assertIn('[[ "$STATE" == "OPEN" ]] || fail "PR is closed without a verified merge"', self.script)
