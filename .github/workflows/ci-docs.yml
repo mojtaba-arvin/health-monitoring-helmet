@@ -3,8 +3,12 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths: ['docs/**', '**/*.md', 'evidence/protocols/**']
+concurrency:
+  group: ci-docs-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 permissions:
   contents: read
+  checks: read
 jobs:
   docs:
     if: github.event.pull_request.draft == false && (vars.CI_MODE == 'normal' || vars.CI_MODE == 'lean' || (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow')))
@@ -13,8 +17,39 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
+      - name: Detect prior successful exact-head docs check
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100" > "$RUNNER_TEMP/check-runs.json"
+          python3 - "$RUNNER_TEMP/check-runs.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$EXPECTED_PR_NUMBER" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          path, head, base, pr_number = sys.argv[1:]
+          checks = json.load(open(path, encoding="utf-8")).get("check_runs", [])
+          reusable = any(
+              check.get("name") == "docs"
+              and check.get("head_sha") == head
+              and check.get("conclusion") == "success"
+              and any(pr.get("number") == int(pr_number) and pr.get("base", {}).get("sha") == base for pr in check.get("pull_requests", []))
+              for check in checks
+          )
+          print(f"reuse={'true' if reusable else 'false'}")
+          PY
+          if [[ "$(tail -n1 "$GITHUB_OUTPUT")" == "reuse=true" ]]; then
+            echo "Reusing successful documentation validation for the exact same head and base SHA."
+          else
+            echo "No reusable exact-head docs result; executing documentation validation."
+          fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: steps.reuse.outputs.reuse != 'true'
       - name: Documentation integrity
+        if: steps.reuse.outputs.reuse != 'true'
         run: python3 tools/docs_check.py
       - name: Requirements and hazard traceability
+        if: steps.reuse.outputs.reuse != 'true'
         run: python3 tools/trace.py

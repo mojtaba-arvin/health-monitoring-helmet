@@ -108,7 +108,8 @@ while read -r ISSUE; do
 done <<<"$ISSUES"
 # The exact-head ci-pr/ci-docs jobs were validated above. Do not use `gh pr checks`
 # here: when invoked by the hosted merge workflow it would wait on itself.
-gh pr update-branch "$PR" --repo "$REPO" >/dev/null
+bash "$ROOT/tools/update_pr_branch_if_needed.sh" "$PR" "$REPO" "$HEAD" main ||
+  fail "unable to update a stale PR branch safely; verify GitHub branch-update capability"
 UPDATED="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName)"
 [[ "$(jq -r '.state' <<<"$UPDATED")" == "OPEN" ]] || fail "PR changed state during update"
 [[ "$(jq -r '.isDraft' <<<"$UPDATED")" == "false" ]] || fail "PR became draft during update"
