@@ -321,5 +321,20 @@ class TaskGraphTests(unittest.TestCase):
             validate_plan(plan)
 
 
+
+    def test_completed_m1_research_tasks_record_merge_provenance(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        self.assertEqual(tasks["M1-EDGE-RESEARCH-SKILL"]["status"], "verified")
+        self.assertEqual(tasks["M1-EDGE-RESEARCH-SKILL"]["completed_by_pr"], 190)
+        self.assertEqual(tasks["M1-SYNTHETIC-PIPELINE"]["status"], "verified")
+        self.assertEqual(tasks["M1-SYNTHETIC-PIPELINE"]["completed_by_pr"], 218)
+        reconciliation = tasks["M1-PLAN-RECONCILIATION"]
+        self.assertEqual(reconciliation["issue"], 239)
+        self.assertEqual(reconciliation["depends_on"], ["M1-SYNTHETIC-PIPELINE", "M0-PLAN"])
+        self.assertEqual(reconciliation["status"], "verified")
+        self.assertEqual(reconciliation["completed_by_pr"], 241)
+
 if __name__ == "__main__":
     unittest.main()
