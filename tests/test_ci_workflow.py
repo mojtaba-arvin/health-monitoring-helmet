@@ -11,7 +11,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("github.event.pull_request.draft == false", workflow)
         self.assertIn("types: [opened, ready_for_review, synchronize, reopened]", workflow)
         self.assertIn("ref: ${{ github.event.pull_request.head.sha }}", workflow)
-        self.assertIn("T1 implementation validation (same command as local T0)", workflow)
+        self.assertIn("Supervisor T0: just check", workflow)
         self.assertIn("bash tools/ci_check.sh", workflow)
         self.assertIn("\n  t1:", workflow)
 
