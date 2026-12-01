@@ -96,6 +96,13 @@ class MainGuardTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("has no Issue reference", result.stderr)
 
+    def test_accepts_github_appended_pull_request_number_suffix(self) -> None:
+        """GitHub may append the PR number to a valid squash-merge title."""
+        self.git("commit", "--allow-empty", "--quiet", "-m", "ci(guard): validate merge title (#223)")
+        self.after = self.git("rev-parse", "HEAD")
+        result = self.run_guard(self.valid_pr())
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_rejects_non_conventional_commit_subject(self) -> None:
         self.git("commit", "--allow-empty", "--quiet", "-m", "Update things")
         self.after = self.git("rev-parse", "HEAD")
