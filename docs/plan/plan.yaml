@@ -1657,7 +1657,8 @@
       "human_gate": false,
       "research": false,
       "issue": 239,
-      "status": "in_progress",
+      "status": "verified",
+      "completed_by_pr": 241,
       "parallel_group": "I",
       "description": "Reconcile merged M1 research task status and completion provenance using exact-head CI evidence. Preserve the boundary that synthetic event infrastructure is software-only and supplies no detector-performance, physiological, clinical, safety, or hardware result."
     }
