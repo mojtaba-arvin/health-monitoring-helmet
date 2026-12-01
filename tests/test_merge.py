@@ -22,6 +22,15 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn("research",text)
         self.assertIn("declared ADR",text)
 
+    def test_safe_branch_update_precedes_bounded_mergeability_preflight(self):
+        text = (Path(__file__).resolve().parents[1] / "tools" / "merge.sh").read_text(encoding="utf-8")
+        update = text.index('bash "$ROOT/tools/update_pr_branch_if_needed.sh"')
+        poll = text.index('for attempt in $(seq 1 12)')
+        self.assertLess(update, poll)
+        self.assertIn('sleep 5', text)
+        self.assertIn('GitHub REST did not confirm mergeability after safe branch update', text)
+        self.assertNotIn('GitHub REST has not confirmed the PR is mergeable', text)
+
     def test_merge_script_has_valid_bash_syntax(self):
         script = Path(__file__).resolve().parents[1] / "tools" / "merge.sh"
         result = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True)

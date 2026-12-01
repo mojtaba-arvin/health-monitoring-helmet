@@ -22,8 +22,6 @@ VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefN
 [[ "$(jq -r '.state' <<<"$VIEW")" == "OPEN" ]] || fail "PR is not open"
 [[ "$(jq -r '.isDraft' <<<"$VIEW")" == "false" ]] || fail "draft PR cannot be merged"
 [[ "$(jq -r '.baseRefName' <<<"$VIEW")" == "main" ]] || fail "PR must target main"
-MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
-[[ "$MERGEABLE" == "true" ]] || fail "GitHub REST has not confirmed the PR is mergeable"
 AUTHOR="$(jq -r '.author.login' <<<"$VIEW")"
 HEAD="$(jq -r '.headRefOid' <<<"$VIEW")"
 BASE_SHA="$(jq -r '.baseRefOid' <<<"$VIEW")"
@@ -147,8 +145,18 @@ UPDATED="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseR
 [[ "$(jq -r '.state' <<<"$UPDATED")" == "OPEN" ]] || fail "PR changed state during update"
 [[ "$(jq -r '.isDraft' <<<"$UPDATED")" == "false" ]] || fail "PR became draft during update"
 [[ "$(jq -r '.baseRefName' <<<"$UPDATED")" == "main" ]] || fail "PR base changed during update"
-MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
-[[ "$MERGEABLE" == "true" ]] || fail "GitHub REST has not confirmed mergeability after branch update"
+# GitHub may briefly report false/null while recalculating mergeability after
+# a safe branch update. Poll for a bounded interval; never merge unless the API
+# explicitly confirms true. A genuine conflict remains fail-closed.
+MERGEABLE=""
+for attempt in $(seq 1 12); do
+  MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
+  [[ "$MERGEABLE" == "true" ]] && break
+  printf 'merge-gate: mergeability is %s after safe branch update (attempt %s/12); waiting 5 seconds\n' "$MERGEABLE" "$attempt" >&2
+  sleep 5
+done
+[[ "$MERGEABLE" == "true" ]] ||
+  fail "GitHub REST did not confirm mergeability after safe branch update (last value: $MERGEABLE)"
 NEW_HEAD="$(jq -r '.headRefOid' <<<"$UPDATED")"
 if [[ "$NEW_HEAD" != "$HEAD" ]]; then
   fail "base update changed the PR head; rerun exact-head CI after base update before merging"
