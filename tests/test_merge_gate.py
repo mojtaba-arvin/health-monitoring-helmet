@@ -9,6 +9,17 @@ class MergeGateScriptTests(unittest.TestCase):
     def setUp(self):
         self.script = MERGE_SCRIPT.read_text(encoding="utf-8")
 
+    def test_merge_script_passes_bash_syntax_check(self):
+        import subprocess
+
+        result = subprocess.run(
+            ["bash", "-n", str(MERGE_SCRIPT)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_merge_script_requires_exact_event_head_and_base(self):
         self.assertIn('EXPECTED_HEAD="${2:?expected event head SHA is required}"', self.script)
         self.assertIn('EXPECTED_BASE="${3:?expected event base SHA is required}"', self.script)
