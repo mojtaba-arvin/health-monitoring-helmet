@@ -119,7 +119,8 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}", workflow)
         self.assertIn("EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha }}", workflow)
         self.assertIn('tools/merge.sh "${{ github.event.pull_request.number }}" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA"', workflow)
-        self.assertIn('PR_STATE="$(jq -r \' .state\' <<<"$PR_VIEW")"', workflow.replace(" ", ""))
+        self.assertIn('if [[ "$PR_STATE" == "MERGED" ]]; then', workflow)
+        self.assertIn('compare/$MERGE_SHA...main', workflow)
 
     def test_merge_gate_requires_code_ci_for_protected_markdown_paths(self):
         workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
