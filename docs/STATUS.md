@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-11-30  
+Last updated: 2026-12-01  
 Canonical source: docs/spec/ENGINEERING.md
 
 ## Verified baseline
@@ -12,7 +12,7 @@ Canonical source: docs/spec/ENGINEERING.md
 - Physiological and fall thresholds remain disabled and UNSET. Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET.
 - Sensor candidates MAX86141 and ICM-42686-P remain design-stage candidates; no physical board, placement, sampling, calibration, procurement, or hardware verification is claimed.
 - M1 algorithm scope is limited to quality-gated non-diagnostic HR trends, raw SpO2 acquisition/quality only, and generic motion/impact candidates. No confirmed-fall classification or medical claims.
-- Issue #180 is registered as a separate M1 synthetic event/ground-truth pipeline. It is independent of #64 and is not a prerequisite for the M1 software-only evaluation or M1-GATE. Implementation is authored in Draft PR #183; tests are NOT RUN, no evaluation report exists, and no detector-performance claim is available.
+- Issue #180's independent M1 synthetic event/ground-truth pipeline is implemented and merged in PR #218. Exact-head T1 run #46584270204 and docs run #46584270009 passed. It remains separate from #64 and is not a prerequisite for the M1 software-only evaluation or M1-GATE. No M1 evaluation report or detector-performance result is claimed; repository/detector source SHAs are caller-declared and NOT source-attested.
 - PR #154 merged successfully; PR #153 was superseded and closed; PRs #141, #146, #149–#152 are open drafts at the last inspected repository snapshot. Re-check live GitHub before relying on this list.
 - CI execution optimization merged in PRs #159 and #160. Baseline T1 job duration was 33s (run #46115967968); the optimized exact-head T1 job completed in 21s on `b81516d6a87327d8479cb19e9dc84f668ccda0e6` (run #46122535524, attempt 2), with 235 Python tests passing. The path-classification job took 10s; the separate documentation workflow passed in 11s. The stable Cargo cache is approximately 12 MB and restores in 1s; Rust toolchain caching was removed after measuring its 383 MB restore cost. PR #161 exercises the docs-only admission path.
 
