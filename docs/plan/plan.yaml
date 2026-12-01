@@ -1569,28 +1569,75 @@
     },
     {
       "id": "M4-POWER-LIFECYCLE",
-      "title": "Research energy budget, brownout behavior and safe power lifecycle",
-      "description": "Define source-backed power-state model, parameterized energy budget, brownout/reset behavior, energy shedding, and future HIL measurements.",
+      "title": "Research power budget, brownout behavior, and safe energy lifecycle",
       "milestone": "M4",
       "area": "hil",
       "tier": "T0",
       "paths": [
-        "docs/adr/0022-power-and-brownout-lifecycle.md"
+        "docs/adr/0022-power-and-brownout-lifecycle.md",
+        "docs/plan/plan.yaml"
       ],
       "depends_on": [
+        "M1-EDGE-RESEARCH-SKILL",
+        "M0-PLAN",
         "M4-ENTRY",
-        "M4-HARDWARE"
+        "M4-HARDWARE",
+        "M1-PHASE-INDEPENDENT-INFRA"
       ],
       "acceptance": [
-        "test_power_lifecycle_decision_record",
-        "test_power_budget_unknowns_are_explicit"
+        "test_power_state_inventory_covers_normal_peak_startup_degraded_and_fault_modes",
+        "test_energy_model_separates_sourced_parameters_from_unknowns",
+        "test_brownout_reset_loop_partial_power_and_storage_integrity_behavior_specified",
+        "test_energy_shedding_preserves_core_fault_semantics_and_exposes_degraded_status",
+        "test_helmet_integration_thermal_and_mass_constraints_analyzed_without_certification_claims",
+        "test_adr_separates_datasheet_estimates_from_measurements_and_defines_reproducible_measurement_protocol",
+        "test_hil_power_cases_instrumentation_stop_conditions_and_acceptance_evidence_specified"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": true,
       "issue": 189,
       "status": "planned",
-      "parallel_group": "C"
+      "parallel_group": "C",
+      "description": "Produce an evidence-backed, candidate-conditional power and brownout architecture. Separate vendor specifications from board measurements; keep battery chemistry, thresholds, runtime, thermal limits, and hardware behavior UNVERIFIED until exact components and physical tests exist. Define safe energy shedding, interrupted-persistence recovery, helmet integration constraints, and a reproducible future measurement/HIL plan."
+    },
+    {
+      "id": "M4-POWER-HIL",
+      "title": "Verify power budget and brownout recovery on selected hardware",
+      "milestone": "M4",
+      "area": "hil",
+      "tier": "T2",
+      "paths": [
+        "hil/power/",
+        "docs/plan/plan.yaml"
+      ],
+      "depends_on": [
+        "M1-EDGE-RESEARCH-SKILL",
+        "M0-PLAN",
+        "M1-PHASE-INDEPENDENT-INFRA",
+        "M4-ENTRY",
+        "M4-HARDWARE",
+        "M4-HIL",
+        "M4-POWER-LIFECYCLE"
+      ],
+      "acceptance": [
+        "test_hardware_power_instrumentation_captures_synchronized_rail_profiles",
+        "test_normal_peak_startup_sleep_radio_and_concurrent_load_profiles_reproducible",
+        "test_pof_bor_threshold_ordering_warning_coverage_and_reset_causes",
+        "test_interrupted_storage_writes_recover_without_accepting_partial_records",
+        "test_usb_charge_power_path_battery_removal_and_reverse_current_matrix",
+        "test_low_voltage_transitions_do_not_create_uncontrolled_reset_loops",
+        "test_thermal_mechanical_integration_and_safe_stop_conditions_documented",
+        "test_power_hil_evidence_manifest_binds_hardware_firmware_instruments_and_results",
+        "test_haz07_nfr05_traceability_updated_and_failures_remain_open"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": 195,
+      "status": "planned",
+      "parallel_group": "B",
+      "description": "Implement and execute ADR 0022's hardware-dependent power and brownout verification plan only after M4 hardware selection and HIL prerequisites. Capture synchronized rail/current profiles, verify POF/BOR and interrupted-write recovery, test charging/USB/reverse-current behavior, and publish schema-valid sanitized evidence. No battery runtime or safety claim without complete evidence."
     }
   ]
 }
