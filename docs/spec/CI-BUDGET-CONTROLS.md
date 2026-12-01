@@ -22,8 +22,15 @@ The owner previously verified `CI_MODE=lean`. Re-check live value before schedul
 - Draft PRs do not run T1.
 - Normal admits `ci-slot-1` and `ci-slot-2`; lean admits `ci-slot-1` only; frozen admits no new hosted work.
 - `.orchestrator/ci_slots.json` declares the two persistent slot labels. The orchestrator reserves labels before marking a PR ready and reconciles stale reservations if CI_MODE tightens.
-- Job concurrency groups serialize each T1 slot globally. `ci-pr` serializes events by PR number, lets active exact-head checks finish, and replaces only stale pending work; it does not cancel active checks.
+- `ci-pr` and `ci-docs` each use a PR-scoped concurrency group with `cancel-in-progress: true`: a newer revision/event cancels obsolete work for that same PR. The T1 slot-level group remains `cancel-in-progress: false`, so one PR cannot cancel another PR's admitted validation.
 - Docs-only PRs receive a lightweight exact-head `ci-pr / t1` result without reserving a T1 slot. The separate `ci-docs` workflow runs documentation integrity and requirements/hazard traceability; both paths respect CI_MODE.
+
+## Validation levels
+
+- T0 / local: run the repository's focused checks (`just check`) before publishing a revision; local execution consumes no GitHub Actions minutes.
+- T1 / targeted PR CI: exact-head classification plus the required implementation or docs-only check, admitted through CI_MODE and the slot labels.
+- T2/T3 / extended CI: simulation, focused fuzzing, and broader regression only when the task and CI_MODE admit them; do not run them for documentation-only changes.
+- T4 / evidence: dedicated, provenance-bound workflows only; never use ordinary PR CI as a substitute for evidence acceptance.
 - T1 runs format, clippy, Rust tests, Python tests, evidence/claims checks, traceability, docs integrity, and size guard as applicable.
 
 ## Higher tiers and evidence

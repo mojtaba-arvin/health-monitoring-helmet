@@ -4,11 +4,11 @@ on:
   pull_request:
     types: [opened, ready_for_review, synchronize, reopened]
 
-# Serialize each PR's CI events. A newer pending event replaces stale pending work,
-# while an active exact-head check is allowed to finish without cancellation.
+# Keep one active validation per PR. A newer head supersedes and cancels stale work;
+# job-level T1 slot concurrency remains non-cancelling across different PRs.
 concurrency:
   group: ci-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
