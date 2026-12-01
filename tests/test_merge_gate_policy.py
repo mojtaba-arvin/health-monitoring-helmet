@@ -19,6 +19,14 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn('$requires_code == 0 or $name != "ci-pr" or $job != "t1"', merge_script)
         self.assertIn('Supervisor T0: just check', merge_script)
 
+    def test_exact_head_reuse_requires_prior_executed_supervisor_t0(self):
+        merge_script = (ROOT / "tools" / "merge.sh").read_text()
+        self.assertIn('Detect prior successful exact-head T1 check', merge_script)
+        self.assertIn('baseRefOid', merge_script)
+        self.assertIn('PRIOR_RUN_IDS', merge_script)
+        self.assertIn('PRIOR_T0_OK', merge_script)
+        self.assertIn('exact-head reuse has no prior same-PR/head/base T1 run with executed Supervisor T0 evidence', merge_script)
+
     def test_authorized_merge_waits_for_ci_pr_even_for_docs_only_changes(self):
         workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
         self.assertNotIn('[[ "$workflow" == "ci-pr" && "$NEED_CODE" -eq 0 ]] && continue', workflow)
