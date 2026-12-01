@@ -115,7 +115,6 @@ jobs:
           fetch-depth: 0
 
       - name: Cache Cargo dependencies and build target
-        if: github.event_name == 'workflow_dispatch'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
