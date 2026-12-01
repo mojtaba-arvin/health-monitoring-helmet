@@ -302,16 +302,21 @@ class EvidenceReleaseTests(unittest.TestCase):
         notes = outputs["notes"].read_text(encoding="utf-8").lower()
         self.assertIn("not immutable backups", notes)
         readme = (Path(__file__).resolve().parents[1] / "evidence/README.md").read_text(encoding="utf-8")
-        self.assertIn("not immutable backups", readme)
+        self.assertIn("Releases are not immutable storage.", readme)
 
-    def test_release_task_declares_shared_plan_and_status_path_dependencies(self):
+    def test_release_task_uses_declared_paths_and_keeps_publication_runtime_gated(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         tasks = {task["id"]: task for task in plan["tasks"]}
         release_task = tasks["M5-RELEASE-WORKFLOW"]
-        self.assertIn("M1-SYNTHETIC-PIPELINE", release_task["depends_on"])
-        self.assertIn("docs/plan/plan.yaml", release_task["paths"])
-        self.assertIn("docs/STATUS.md", release_task["paths"])
+        self.assertEqual(release_task["paths"], [
+            ".github/workflows/evidence.yml",
+            "tools/evidence_release.py",
+            "tests/test_evidence_release.py",
+        ])
+        self.assertIn("M1-PHASE-INDEPENDENT-INFRA", release_task["depends_on"])
+        self.assertNotIn("M5-ENTRY", release_task["depends_on"])
+        self.assertEqual(release_task["runtime_gate"], "M5-ENTRY")
 
     def test_release_workflow_is_manual_and_least_privilege(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/evidence.yml").read_text(encoding="utf-8")
