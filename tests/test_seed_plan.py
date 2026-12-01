@@ -250,12 +250,14 @@ class SeedPlanTests(unittest.TestCase):
     def test_workflow_run_guard_is_scoped_to_seed_job_and_success_only(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
         seed_job = workflow.split("jobs:\\n  seed:\\n", 1)[1]
-        seed_job = seed_job.split("\\n  ", 1)[0] if False else seed_job
         condition = seed_job.split("    runs-on:", 1)[0]
-        self.assertIn("github.event_name == 'workflow_run'", condition)
-        self.assertIn("github.event.workflow_run.conclusion == 'success'", condition)
-        self.assertNotIn("conclusion == 'failure'", condition)
-        self.assertNotIn("conclusion == 'cancelled'", condition)
+        normalized = " ".join(condition.split())
+        self.assertEqual(
+            normalized,
+            "if: >- github.ref == 'refs/heads/main' && (github.event_name == 'push' || "
+            "github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && "
+            "github.event.workflow_run.conclusion == 'success'))",
+        )
         self.assertIn("ref: main", seed_job)
         self.assertIn("persist-credentials: false", seed_job)
 
