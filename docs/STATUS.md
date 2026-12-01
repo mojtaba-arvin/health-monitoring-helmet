@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-11-28  
+Last updated: 2026-11-30  
 Canonical source: docs/spec/ENGINEERING.md
 
 ## Verified baseline
@@ -12,6 +12,7 @@ Canonical source: docs/spec/ENGINEERING.md
 - Physiological and fall thresholds remain disabled and UNSET. Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET.
 - Sensor candidates MAX86141 and ICM-42686-P remain design-stage candidates; no physical board, placement, sampling, calibration, procurement, or hardware verification is claimed.
 - M1 algorithm scope is limited to quality-gated non-diagnostic HR trends, raw SpO2 acquisition/quality only, and generic motion/impact candidates. No confirmed-fall classification or medical claims.
+- Issue #180 is registered as a separate M1 synthetic event/ground-truth pipeline. It is independent of #64 and is not a prerequisite for the M1 software-only evaluation or M1-GATE. Implementation is authored in Draft PR #183; tests are NOT RUN, no evaluation report exists, and no detector-performance claim is available.
 - PR #154 merged successfully; PR #153 was superseded and closed; PRs #141, #146, #149–#152 are open drafts at the last inspected repository snapshot. Re-check live GitHub before relying on this list.
 - CI execution optimization merged in PRs #159 and #160. Baseline T1 job duration was 33s (run #46115967968); the optimized exact-head T1 job completed in 21s on `b81516d6a87327d8479cb19e9dc84f668ccda0e6` (run #46122535524, attempt 2), with 235 Python tests passing. The path-classification job took 10s; the separate documentation workflow passed in 11s. The stable Cargo cache is approximately 12 MB and restores in 1s; Rust toolchain caching was removed after measuring its 383 MB restore cost. PR #161 exercises the docs-only admission path.
 
@@ -39,13 +40,15 @@ Keep the existing compensating controls: short-lived task branches, the authoriz
 | Milestone | State | Remaining boundary |
 |---|---|---|
 | M0 | COMPLETE | Foundation and onboarding closed |
-| M1 | SOFTWARE BASELINE COMPLETE; EXIT GATE NOT YET EVIDENCED | M1 deterministic software-only evaluation (#64), reproducible evidence, and M1-GATE acceptance remain |
+| M1 | SOFTWARE BASELINE COMPLETE; EXIT GATE NOT YET EVIDENCED | M1 deterministic software-only evaluation (#64), reproducible evidence, and M1-GATE acceptance remain. Synthetic event/ground-truth work (#180) is a separate parallel deliverable, not a blocker for #64 or M1-GATE |
 | M2 | NOT STARTED | Sequentially depends on M1 exit; MCU and protocol decisions can be researched and recorded without owner attestation |
 | M3 | NOT STARTED | Sequentially depends on M2 exit; privacy engineering may proceed from authoritative requirements, while legal/data processing obligations remain |
 | M4 | NOT STARTED | Sequentially depends on M3 exit; physical board/sensor identification and HIL evidence remain unavailable |
 | M5 | NOT STARTED | Sequentially depends on M4 exit; ethics/consent/data-rights prerequisites remain for human-participant research |
 
 ## Verification limits
+
+- Per owner direction on 2026-11-30, hosted Actions retries are paused; continue independent T0 research and safe software preparation without claiming CI verification. CI-dependent merges and all higher evidence claims remain unverified until an authorized runner is available.
 
 - Hosted CI is the verification authority for PR changes; every result must match the exact PR head SHA.
 - The connected GitHub workflow can inspect hosted CI and create PR-based changes, but cannot claim local execution unless a local runner actually executes it.
@@ -65,11 +68,13 @@ No reset, force-push, or history rewrite was performed. The incident and follow-
 
 ## Current truth
 
-STATE: M0-COMPLETE; PRIVATE-REPOSITORY-GITHUB-FREE-LIMITATION-ACCEPTED; NO-PAID-PLAN; BRANCH-PROTECTION-RULESETS-NOT-ACTIONABLE; M1-SOFTWARE-BASELINE-MERGED; M1-EVALUATION-GUARD-VERIFIED; M1-EVAL-READY-NOT-RUN; M1-GATE-NOT-ACCEPTED; MECHANICAL-HUMAN-GATES-REMOVED; EXTERNAL-ETHICS-AND-DATA-PREREQUISITES-PRESERVED; NUMERIC-THRESHOLDS-UNSET; PHYSICAL-AND-SCIENTIFIC-VALIDATION-UNVERIFIED
+STATE: M0-COMPLETE; M1-SYNTHETIC-PIPELINE-PR-DRAFTED-UNVERIFIED; PRIVATE-REPOSITORY-GITHUB-FREE-LIMITATION-ACCEPTED; NO-PAID-PLAN; BRANCH-PROTECTION-RULESETS-NOT-ACTIONABLE; M1-SOFTWARE-BASELINE-MERGED; M1-EVALUATION-GUARD-VERIFIED; M1-EVAL-READY-NOT-RUN; M1-GATE-NOT-ACCEPTED; MECHANICAL-HUMAN-GATES-REMOVED; EXTERNAL-ETHICS-AND-DATA-PREREQUISITES-PRESERVED; NUMERIC-THRESHOLDS-UNSET; PHYSICAL-AND-SCIENTIFIC-VALIDATION-UNVERIFIED
 
 ## Unverified / blocked
 
+- Fresh exact-head GitHub Actions runs for PR #177 and #179 on 2026-11-30 failed before runner assignment (`runner_id=0`, no runner name, no steps); GitHub Status reports Actions operational and no incident on Nov 30. The account/repository-level cause is unverified and tracked in Issue #181. No exact-head CI success or merge is claimed for these PRs.
 - M1 software-only evaluation (#64) has not been run or accepted. Its registry, protocol boundary, runner, manifest/report builder, and evidence-PR publisher are merged in PR #168. The manual main-branch workflow and subsequent evidence PR remain.
+- Issue #180's independent synthetic event/ground-truth harness is implemented in Draft PR #183; tests are authored but NOT RUN, and no detector event metrics or evaluation report are available.
 - M1 exit acceptance and all downstream milestone entry dependencies remain to be reconciled from live Issues and evidence.
 - Physiological accuracy, real sensor performance, hardware/HIL, participant experiments, medical-device compliance, and scientific claims remain unverified.
 - Numeric HR, SpO2, fall, and sensor-fault thresholds remain unset. The approved algorithm scope must not be expanded without documented evidence and a reviewed ADR.
