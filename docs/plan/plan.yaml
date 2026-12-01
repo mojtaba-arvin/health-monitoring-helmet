@@ -1401,6 +1401,7 @@
         "test_release_rejects_raw_data_and_nonredistributable_datasets",
         "test_release_requires_m5_entry_runtime_gate",
         "test_release_requires_ethics_and_prereg_for_scientific_evidence",
+        "test_release_requires_timestamped_protocol_provenance",
         "test_release_assets_not_described_as_immutable_backup",
         "test_release_rejects_invalid_release_tags_and_manifest_paths"
       ],
