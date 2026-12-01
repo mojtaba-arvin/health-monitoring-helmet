@@ -1,0 +1,111 @@
+name: ci-tier3
+
+on:
+  # Tier 3 never runs for ordinary PR, push, or workflow_run events.
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact source commit already present in main
+        required: true
+        type: string
+      manifest_path:
+        description: Exact evidence/runs/**/manifest.json path
+        required: true
+        type: string
+      authorization_reference:
+        description: GitHub issue or PR documenting the human/release authorization
+        required: true
+        type: string
+      acceptance_scope:
+        description: Review scope; this workflow validates provenance, not physical hardware
+        required: true
+        type: choice
+        options:
+          - release-evidence
+          - hardware-evidence-review
+          - physiological-evidence-review
+
+permissions:
+  contents: read
+
+# A single global Tier 3 slot; no cancellation of another admitted acceptance run.
+concurrency:
+  group: helmet-ci-tier3-global
+  cancel-in-progress: false
+
+jobs:
+  evidence:
+    if: github.ref == 'refs/heads/main' && (vars.CI_MODE == 'normal' || vars.CI_MODE == 'lean')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: tier3-acceptance
+    steps:
+      - name: Checkout exact source commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.inputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Verify source ancestry and evidence provenance
+        env:
+          SOURCE_SHA: ${{ github.event.inputs.source_sha }}
+          MANIFEST_PATH: ${{ github.event.inputs.manifest_path }}
+          AUTHORIZATION_REFERENCE: ${{ github.event.inputs.authorization_reference }}
+          ACCEPTANCE_SCOPE: ${{ github.event.inputs.acceptance_scope }}
+          EXPECTED_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "source_sha must be a full lowercase commit SHA." >&2; exit 1; }
+          [[ "$MANIFEST_PATH" == evidence/runs/*/manifest.json ]] || { echo "Manifest must be under evidence/runs/**/manifest.json." >&2; exit 1; }
+          [[ "$AUTHORIZATION_REFERENCE" =~ ^https://github\.com/mojtaba-arvin/health-monitoring-helmet/(issues|pull)/[1-9][0-9]*$ ]] || {
+            echo "Authorization reference must identify a repository Issue or PR." >&2
+            exit 1
+          }
+          git fetch origin main --no-tags
+          git merge-base --is-ancestor "$SOURCE_SHA" FETCH_HEAD || {
+            echo "Tier 3 source SHA is not reachable from main." >&2
+            exit 1
+          }
+          python3 tools/evidence validate --require-manifest
+          python3 - "$MANIFEST_PATH" "$SOURCE_SHA" "$EXPECTED_REPOSITORY" "$ACCEPTANCE_SCOPE" <<'PY'
+          import json, pathlib, sys
+          path, source_sha, repository, scope = sys.argv[1:]
+          manifest_path = pathlib.Path(path)
+          if not manifest_path.is_file():
+              raise SystemExit("The requested evidence manifest does not exist at the checked-out source SHA.")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          if manifest.get("schema_version") != 2:
+              raise SystemExit("Tier 3 requires a schema_version 2 evidence manifest.")
+          run = manifest.get("run", {})
+          if run.get("repository") != repository:
+              raise SystemExit("Evidence repository provenance does not match this repository.")
+          if run.get("commit_sha") != source_sha:
+              raise SystemExit("Evidence manifest commit_sha does not match the requested source SHA.")
+          if run.get("conclusion") != "success":
+              raise SystemExit("Tier 3 refuses evidence from a non-successful run.")
+          if type(run.get("run_id")) is not int or run["run_id"] < 1:
+              raise SystemExit("Evidence manifest has no valid originating Actions run ID.")
+          experiment = manifest.get("experiment", {})
+          if scope == "physiological-evidence-review" and experiment.get("validation_level") != "physiological":
+              raise SystemExit("Physiological review requires a physiological-level manifest.")
+          print(f"Validated {scope} provenance for {source_sha} from Actions run {run['run_id']}.")
+          PY
+
+      - name: Record Tier 3 boundary and provenance
+        env:
+          SOURCE_SHA: ${{ github.event.inputs.source_sha }}
+          MANIFEST_PATH: ${{ github.event.inputs.manifest_path }}
+          AUTHORIZATION_REFERENCE: ${{ github.event.inputs.authorization_reference }}
+          ACCEPTANCE_SCOPE: ${{ github.event.inputs.acceptance_scope }}
+        run: |
+          {
+            echo "## Tier 3 provenance review"
+            echo "- Scope: $ACCEPTANCE_SCOPE"
+            echo "- Source SHA: `$SOURCE_SHA`"
+            echo "- Manifest: `$MANIFEST_PATH`"
+            echo "- Authorization record: $AUTHORIZATION_REFERENCE"
+            echo "- Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo ""
+            echo "This workflow validates provenance and requires the configured tier3-acceptance environment approval."
+            echo "It does not execute HIL, operate physical hardware, or establish scientific, medical, physiological, or safety validity."
+          } >> "$GITHUB_STEP_SUMMARY"
