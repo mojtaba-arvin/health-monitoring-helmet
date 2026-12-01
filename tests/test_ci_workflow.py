@@ -11,7 +11,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("github.event.pull_request.draft == false", workflow)
         self.assertIn("types: [opened, ready_for_review, synchronize, reopened]", workflow)
         self.assertIn("ref: ${{ github.event.pull_request.head.sha }}", workflow)
-        self.assertIn("Supervisor T0: just check", workflow)
+        self.assertIn("T1 implementation validation (same command as local T0)", workflow)
         self.assertIn("bash tools/ci_check.sh", workflow)
         self.assertIn("\n  t1:", workflow)
 
@@ -51,6 +51,22 @@ class CiWorkflowTests(unittest.TestCase):
         # Global T1 slots serialize different PRs without cancelling their checks.
         self.assertIn("group: ci-t1-", workflow)
         self.assertIn("      cancel-in-progress: false", workflow)
+
+    def test_t1_reuses_only_successful_exact_head_and_base_results(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("Detect prior successful exact-head T1 check", workflow)
+        self.assertIn('check.get("head_sha") == head', workflow)
+        self.assertIn('pr.get("base", {}).get("sha") == base', workflow)
+        self.assertIn('check.get("conclusion") == "success"', workflow)
+        self.assertIn("REQUIRE_EVIDENCE", workflow)
+        self.assertIn("steps.reuse.outputs.reuse != 'true'", workflow)
+
+    def test_docs_reuses_only_successful_exact_head_and_base_results(self):
+        workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
+        self.assertIn("Detect prior successful exact-head docs check", workflow)
+        self.assertIn('check.get("head_sha") == head', workflow)
+        self.assertIn('pr.get("base", {}).get("sha") == base', workflow)
+        self.assertIn('check.get("conclusion") == "success"', workflow)
 
     def test_docs_workflow_cancels_stale_revisions_per_pr(self):
         workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
