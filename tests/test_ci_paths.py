@@ -1,6 +1,6 @@
 import unittest
 
-from tools.ci_paths import classify_paths, is_documentation_only
+from tools.ci_paths import classify_paths, has_documentation_changes, is_documentation_only
 
 
 class CiPathClassificationTests(unittest.TestCase):
@@ -17,6 +17,14 @@ class CiPathClassificationTests(unittest.TestCase):
 
     def test_protocol_evidence_is_documentation_only(self):
         self.assertTrue(is_documentation_only(["evidence/protocols/m1-baseline.md"]))
+
+    def test_docs_filter_matches_the_separate_ci_docs_workflow(self):
+        self.assertTrue(has_documentation_changes(["docs/STATUS.md"]))
+        self.assertTrue(has_documentation_changes(["evidence/protocols/m1-baseline.md"]))
+        self.assertTrue(has_documentation_changes(["crates/helmet-core/README.md"]))
+        self.assertTrue(has_documentation_changes(["README.md"]))
+        self.assertFalse(has_documentation_changes(["crates/helmet-core/src/lib.rs"]))
+        self.assertFalse(has_documentation_changes(["tools/trace.py"]))
 
     def test_mixed_code_and_docs_requires_full_ci(self):
         self.assertFalse(is_documentation_only(["docs/STATUS.md", "crates/helmet-core/src/lib.rs"]))
