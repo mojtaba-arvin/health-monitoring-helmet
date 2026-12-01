@@ -14,8 +14,9 @@ permissions:
   pull-requests: write
 
 concurrency:
+  # A newer PR event invalidates the previous head's waiting/merge-gate run.
   group: helmet-authorized-merge-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   merge:

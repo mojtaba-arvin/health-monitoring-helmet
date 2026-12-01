@@ -42,12 +42,37 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("Manifest-generated result tables", workflow)
         self.assertNotIn("Documentation integrity", workflow)
 
-    def test_workflow_does_not_add_push_trigger_or_cancel_active_checks(self):
+    def test_newer_pr_revision_cancels_stale_work_for_same_pr(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         self.assertNotIn("  push:", workflow)
-        self.assertIn("cancel-in-progress: false", workflow)
+        self.assertIn("cancel-in-progress: true", workflow)
         self.assertIn("group: ci-${{ github.event.pull_request.number }}", workflow)
         self.assertIn("github.event.pull_request.head.sha", workflow)
+        # Global T1 slots serialize different PRs without cancelling their checks.
+        self.assertIn("group: ci-t1-", workflow)
+        self.assertIn("      cancel-in-progress: false", workflow)
+
+    def test_t1_reuses_only_successful_exact_head_and_base_results(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("Detect prior successful exact-head T1 check", workflow)
+        self.assertIn('check.get("head_sha") == head', workflow)
+        self.assertIn('pr.get("number") == int(pr_number)', workflow)
+        self.assertIn('pr.get("base", {}).get("sha") == base', workflow)
+        self.assertIn('check.get("conclusion") == "success"', workflow)
+        self.assertIn("REQUIRE_EVIDENCE", workflow)
+        self.assertIn("steps.reuse.outputs.reuse != 'true'", workflow)
+
+    def test_docs_reuses_only_successful_exact_head_and_base_results(self):
+        workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
+        self.assertIn("Detect prior successful exact-head docs check", workflow)
+        self.assertIn('check.get("head_sha") == head', workflow)
+        self.assertIn('pr.get("base", {}).get("sha") == base', workflow)
+        self.assertIn('check.get("conclusion") == "success"', workflow)
+
+    def test_docs_workflow_cancels_stale_revisions_per_pr(self):
+        workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
+        self.assertIn("group: ci-docs-${{ github.event.pull_request.number }}", workflow)
+        self.assertIn("cancel-in-progress: true", workflow)
 
     def test_docs_workflow_remains_a_separate_required_validation_path(self):
         workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
@@ -79,6 +104,11 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("--task M0-BOOTSTRAP --close", workflow)
         self.assertIn("--task M0-ENTRY --close", workflow)
         self.assertNotIn("pull_request:", workflow)
+
+    def test_authorized_merge_gate_cancels_stale_pr_head_runs(self):
+        workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
+        self.assertIn("group: helmet-authorized-merge-${{ github.event.pull_request.number }}", workflow)
+        self.assertIn("cancel-in-progress: true", workflow)
 
     def test_merge_gate_requires_code_ci_for_protected_markdown_paths(self):
         workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
