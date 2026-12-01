@@ -127,7 +127,7 @@ jobs:
           rustup toolchain install 1.83.0 --profile minimal --component rustfmt --component clippy
           rustup default 1.83.0
 
-      - name: 'T1 implementation validation (same command as local T0)'
+      - name: 'Supervisor T0: just check'
         if: steps.reuse.outputs.reuse != 'true' && needs.classify.outputs.docs_only != 'true'
         env:
           EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
