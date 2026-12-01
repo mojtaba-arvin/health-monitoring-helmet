@@ -100,4 +100,26 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn('mkdir "$LOCK_DIR"', text)
         self.assertIn("trap cleanup_lock EXIT INT TERM", text)
         self.assertNotIn("flock", text)
+
+    def test_research_adr_paths_are_limited_to_paths_owned_section(self):
+        script = (Path(__file__).resolve().parents[1] / "tools" / "merge.sh").read_text(encoding="utf-8")
+        self.assertIn("extract_owned_paths", script)
+        body = """## Context
+
+See docs/adr/0010-hardware-selection.md for disjoint ownership.
+
+## Paths owned
+
+- docs/adr/0022-power-and-brownout-lifecycle.md
+- docs/plan/plan.yaml
+
+## Milestone
+M4
+"""
+        awk = r'tolower($0) ~ /^##[[:space:]]+paths owned[[:space:]]*$/ { owned=1; next } /^##[[:space:]]+/ { owned=0 } owned { print }'
+        result = subprocess.run(["awk", awk], input=body, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("docs/adr/0022-power-and-brownout-lifecycle.md", result.stdout)
+        self.assertNotIn("docs/adr/0010-hardware-selection.md", result.stdout)
+
 if __name__=="__main__": unittest.main()
