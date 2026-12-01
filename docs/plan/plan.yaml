@@ -1538,7 +1538,8 @@
       "human_gate": false,
       "research": false,
       "issue": 202,
-      "status": "planned",
+      "status": "verified",
+      "completed_by_pr": 190,
       "parallel_group": "J"
     },
     {
@@ -1628,8 +1629,38 @@
       "human_gate": false,
       "research": false,
       "issue": 180,
-      "status": "planned",
+      "status": "verified",
+      "completed_by_pr": 218,
       "parallel_group": "P"
+    },
+    {
+      "id": "M1-PLAN-RECONCILIATION",
+      "title": "Reconcile merged M1 research task completion provenance",
+      "milestone": "M1",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "tests/test_task_graph.py",
+        "tests/test_seed_plan.py",
+        "docs/STATUS.md"
+      ],
+      "depends_on": [
+        "M1-SYNTHETIC-PIPELINE",
+        "M0-PLAN"
+      ],
+      "acceptance": [
+        "test_completed_m1_research_tasks_record_merge_provenance",
+        "test_seed_plan_task_count_matches_canonical_plan",
+        "test_m1_plan_reconciliation_task_is_registered"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 239,
+      "status": "in_progress",
+      "parallel_group": "I",
+      "description": "Reconcile merged M1 research task status and completion provenance using exact-head CI evidence. Preserve the boundary that synthetic event infrastructure is software-only and supplies no detector-performance, physiological, clinical, safety, or hardware result."
     }
   ]
 }
