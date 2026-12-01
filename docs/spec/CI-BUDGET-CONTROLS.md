@@ -23,7 +23,7 @@ The owner previously verified `CI_MODE=lean`. Re-check live value before schedul
 - Normal admits `ci-slot-1` and `ci-slot-2`; lean admits `ci-slot-1` only; frozen admits no new hosted work.
 - `.orchestrator/ci_slots.json` declares the two persistent slot labels. The orchestrator reserves labels before marking a PR ready and reconciles stale reservations if CI_MODE tightens.
 - `ci-pr`, `ci-docs`, and `authorized-merge` each use a PR-scoped concurrency group with `cancel-in-progress: true`: a newer revision/event cancels obsolete validation or a stale merge-gate wait for that same PR. The T1 slot-level group remains `cancel-in-progress: false`, so one PR cannot cancel another PR's admitted validation.
-- Before expensive validation, T1 and docs check the GitHub Checks API for a successful result bound to the exact same head SHA and base SHA. If found, the required job exits successfully without repeating the test suite. `evidence-required` PRs bypass T1 reuse so their claims/evidence gate is always re-evaluated. This is safe result reuse, not a billing meter.
+- Before expensive validation, T1 and docs check the GitHub Checks API for a successful result bound to the same PR number, exact head SHA, and exact base SHA. If found, the required job exits successfully without repeating the test suite. `evidence-required` PRs bypass T1 reuse so their claims/evidence gate is always re-evaluated. Missing PR/base metadata fails closed to a fresh validation. This is safe result reuse, not a billing meter.
 - Docs-only PRs receive a lightweight exact-head `ci-pr / t1` result without reserving a T1 slot. The separate `ci-docs` workflow runs documentation integrity and requirements/hazard traceability; both paths respect CI_MODE.
 
 ## Validation levels
