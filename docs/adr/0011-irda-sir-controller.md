@@ -233,3 +233,17 @@ No optical range, sunlight immunity, bit-error rate, end-to-end latency, power/r
 4. Microchip Technology, MCP2122 product status and parametrics, accessed 2026-11-30. https://www.microchip.com/en-us/product/MCP2122
 5. Texas Instruments, TIR1000/TIR1000I Standalone IrDA Encoder and Decoder, SLLS228G, December 1995, revised August 2015. https://www.ti.com/lit/ds/symlink/tir1000.pdf
 6. Texas Instruments, TIR1000 product status and features, accessed 2026-11-30. https://www.ti.com/product/TIR1000
+
+
+## 11. Issue #185 acceptance traceability
+
+| Issue #185 acceptance | ADR evidence |
+|---|---|
+| Revision-pinned transceiver/MCU timing and electrical constraints | Sections 2.1–2.3 and 10 |
+| Direct UARTE feasibility decision | Section 3 (rejected) |
+| Bounded TX/RX architecture or justified alternative | Sections 4–6 |
+| Voltage translation and power sequencing | Sections 2.3 and 7 |
+| Error, timeout, malformed-pulse, loss, duplication and resynchronization semantics | Section 6 |
+| Executable software tests and hardware-only verification boundary | Section 8 |
+
+This closes the research/documentation decision only. Exact board and transceiver selection (#79), higher-layer protocol (#68), M4 entry, firmware implementation, and hardware conformance remain separate gates. The preferred TIMER/GPIOTE/PPI path is a prototype-evaluation recommendation, not an implemented or validated controller.
