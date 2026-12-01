@@ -1,8 +1,14 @@
+import importlib.util
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 PLAN_PATH = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+GATES_PATH = Path(__file__).resolve().parents[1] / "tools" / "gates.py"
+GATES_SPEC = importlib.util.spec_from_file_location("helmet_gates", GATES_PATH)
+GATES = importlib.util.module_from_spec(GATES_SPEC)
+GATES_SPEC.loader.exec_module(GATES)
 
 
 def tasks():
@@ -70,6 +76,29 @@ class MilestoneAcceptanceTests(unittest.TestCase):
 
     def test_m5_acceptance_reconciliation(self):
         self.assertIn("M5-PAPER", tasks()["M5-GATE"]["depends_on"])
+
+
+class IdempotentGateClosureTests(unittest.TestCase):
+    def test_already_closed_gate_is_left_unchanged(self):
+        issue = {"number": 12, "state": "closed"}
+        with patch.object(GATES, "gh") as gh:
+            self.assertFalse(GATES.close_issue_if_open(issue, "owner/repo"))
+        gh.assert_not_called()
+
+    def test_open_gate_is_closed(self):
+        issue = {"number": 12, "state": "open"}
+        with patch.object(GATES, "gh") as gh:
+            self.assertTrue(GATES.close_issue_if_open(issue, "owner/repo"))
+        gh.assert_called_once_with([
+            "issue", "close", "12", "--repo", "owner/repo", "--reason", "completed"
+        ])
+
+    def test_unknown_gate_state_fails_closed(self):
+        issue = {"number": 12, "state": "unknown"}
+        with patch.object(GATES, "gh") as gh:
+            with self.assertRaisesRegex(GATES.GateError, "unsupported state"):
+                GATES.close_issue_if_open(issue, "owner/repo")
+        gh.assert_not_called()
 
 
 if __name__ == "__main__":
