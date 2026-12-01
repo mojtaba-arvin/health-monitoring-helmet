@@ -38,7 +38,7 @@ class CommitIdentityPolicyTests(unittest.TestCase):
     def test_bot_coauthor_trailer_is_rejected(self):
         pr = {"body": "", "labels": []}
         item = commit("Human", "human@example.org", "human", "User",
-                      "chore: policy test\\n\\nCo-authored-by: Copilot <copilot[bot]@users.noreply.github.com>")
+                      "chore: policy test\n\nCo-authored-by: Copilot <copilot[bot]@users.noreply.github.com>")
         self.assertTrue(any("Co-authored-by trailer rejected" in error for error in POLICY.validate_payload(pr, [item])))
 
     def test_only_allowlisted_genuine_automation_can_use_exception_label(self):
