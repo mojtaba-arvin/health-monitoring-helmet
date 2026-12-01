@@ -119,6 +119,15 @@ class SeedPlanTests(unittest.TestCase):
         self.assertIn("Phase-independent infrastructure", body)
         self.assertIn("runtime gate for publication is M5-ENTRY", body)
         self.assertIn("M1-PHASE-INDEPENDENT-INFRA", body)
+
+    def test_release_runtime_gate_is_not_seeded_as_a_native_dependency(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        release = next(task for task in plan["tasks"] if task["id"] == "M5-RELEASE-WORKFLOW")
+        self.assertTrue(release["phase_independent"])
+        self.assertEqual(release["runtime_gate"], "M5-ENTRY")
+        self.assertIn("M1-PHASE-INDEPENDENT-INFRA", release["depends_on"])
+        self.assertNotIn(release["runtime_gate"], release["depends_on"])
     def test_evidence_required_tasks_receive_manifest_gate_label(self):
         task = {"id":"M5-EXPERIMENT","title":"Experiment","area":"eval","tier":"T4",
                 "parallel_group":"C","research":False,"human_gate":False,

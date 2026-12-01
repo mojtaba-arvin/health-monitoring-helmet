@@ -9,6 +9,7 @@ on:
       - tools/task_graph.py
       - tools/gates.py
       - tests/test_milestone_gates.py
+      - tests/test_seed_plan.py
       - .github/workflows/seed-plan.yml
   workflow_dispatch:
 
