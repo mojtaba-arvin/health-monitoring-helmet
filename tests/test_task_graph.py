@@ -387,6 +387,9 @@ class TaskGraphTests(unittest.TestCase):
             with self.subTest(task=task_id):
                 task = tasks[task_id]
                 self.assertEqual(task["status"], "verified")
+                self.assertTrue(task["research"])
+                self.assertFalse(task["evidence_required"])
+                self.assertFalse(task["human_gate"])
                 for field, value in fields.items():
                     self.assertEqual(task[field], value)
         validate_plan(plan)
