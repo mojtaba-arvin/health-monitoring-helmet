@@ -9,6 +9,7 @@ Canonical source: docs/spec/ENGINEERING.md
 - M0 is complete. Owner live readback confirmed. M1 dataset registry implementation merged in PR #105; its decision/provenance reconciliation merged in PR #106 (M1-DATASETS-APPROVED-AND-MERGED). M1 software foundations are merged: core contracts, typed HAL/simulator, alert FSM, protocol baseline, Python bridge, simulator, and synthetic implementation metrics.
 - The M1 protocol baseline is now v2: a registered software-verification specification for the bounded `just check` run. No signature, external timestamp, or owner attestation is required for implementation verification. It is not a scientific preregistration and does not authorize physiological or hardware claims.
 - M1-EVAL-GUARD (#135) and the governance-policy task (#155) were completed in PR #154. PR #168 is merged: it registers only `just check` for deterministic software implementation verification and provides the manual exact-SHA workflow, schema-v2 evidence builder, sanitized artifact transfer, and append-only evidence-PR publisher. No M1 evaluation run or successful evidence publication is claimed yet.
+- The sanitized evidence Release publisher is implemented as manual, main-only T1 infrastructure. It does not execute experiments or publish automatically; every dispatch requires M5-ENTRY, and simulation/physiological/confirmatory publication additionally requires M5-ETHICS and M5-PREREG. No Release has been published.
 - Physiological and fall thresholds remain disabled and UNSET. Numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET.
 - Sensor candidates MAX86141 and ICM-42686-P remain design-stage candidates; no physical board, placement, sampling, calibration, procurement, or hardware verification is claimed.
 - M1 algorithm scope is limited to quality-gated non-diagnostic HR trends, raw SpO2 acquisition/quality only, and generic motion/impact candidates. No confirmed-fall classification or medical claims.
@@ -44,7 +45,7 @@ Keep the existing compensating controls: short-lived task branches, the authoriz
 | M2 | NOT STARTED | Sequentially depends on M1 exit; MCU and protocol decisions can be researched and recorded without owner attestation |
 | M3 | NOT STARTED | Sequentially depends on M2 exit; privacy engineering may proceed from authoritative requirements, while legal/data processing obligations remain |
 | M4 | NOT STARTED | Sequentially depends on M3 exit; physical board/sensor identification and HIL evidence remain unavailable |
-| M5 | NOT STARTED | Sequentially depends on M4 exit; ethics/consent/data-rights prerequisites remain for human-participant research |
+| M5 | NOT STARTED — RELEASE INFRASTRUCTURE PREPARED | Publication remains gated by M5-ENTRY; scientific/confirmatory publication additionally requires M5-ETHICS, M5-PREREG and valid external prerequisites |
 
 ## Verification limits
 
@@ -68,13 +69,14 @@ No reset, force-push, or history rewrite was performed. The incident and follow-
 
 ## Current truth
 
-STATE: M0-COMPLETE; M1-SYNTHETIC-PIPELINE-PR-DRAFTED-UNVERIFIED; PRIVATE-REPOSITORY-GITHUB-FREE-LIMITATION-ACCEPTED; NO-PAID-PLAN; BRANCH-PROTECTION-RULESETS-NOT-ACTIONABLE; M1-SOFTWARE-BASELINE-MERGED; M1-EVALUATION-GUARD-VERIFIED; M1-EVAL-READY-NOT-RUN; M1-GATE-NOT-ACCEPTED; MECHANICAL-HUMAN-GATES-REMOVED; EXTERNAL-ETHICS-AND-DATA-PREREQUISITES-PRESERVED; NUMERIC-THRESHOLDS-UNSET; PHYSICAL-AND-SCIENTIFIC-VALIDATION-UNVERIFIED
+STATE: M0-COMPLETE; M1-SYNTHETIC-PIPELINE-PR-DRAFTED-UNVERIFIED; PRIVATE-REPOSITORY-GITHUB-FREE-LIMITATION-ACCEPTED; NO-PAID-PLAN; BRANCH-PROTECTION-RULESETS-NOT-ACTIONABLE; M1-SOFTWARE-BASELINE-MERGED; M1-EVALUATION-GUARD-VERIFIED; M1-EVAL-READY-NOT-RUN; M1-GATE-NOT-ACCEPTED; M5-RELEASE-INFRA-IMPLEMENTED-NOT-PUBLISHED; MECHANICAL-HUMAN-GATES-REMOVED; EXTERNAL-ETHICS-AND-DATA-PREREQUISITES-PRESERVED; NUMERIC-THRESHOLDS-UNSET; PHYSICAL-AND-SCIENTIFIC-VALIDATION-UNVERIFIED
 
 ## Unverified / blocked
 
 - Fresh exact-head GitHub Actions runs for PR #177 and #179 on 2026-11-30 failed before runner assignment (`runner_id=0`, no runner name, no steps); GitHub Status reports Actions operational and no incident on Nov 30. The account/repository-level cause is unverified and tracked in Issue #181. No exact-head CI success or merge is claimed for these PRs.
 - M1 software-only evaluation (#64) has not been run or accepted. Its registry, protocol boundary, runner, manifest/report builder, and evidence-PR publisher are merged in PR #168. The manual main-branch workflow and subsequent evidence PR remain.
 - Issue #180's independent synthetic event/ground-truth harness is implemented in Draft PR #183; tests are authored but NOT RUN, and no detector event metrics or evaluation report are available.
+- The sanitized evidence Release workflow is infrastructure only; no Release has been published. M5-ENTRY remains open, and scientific/confirmatory publication additionally requires M5-ETHICS and M5-PREREG.
 - M1 exit acceptance and all downstream milestone entry dependencies remain to be reconciled from live Issues and evidence.
 - Physiological accuracy, real sensor performance, hardware/HIL, participant experiments, medical-device compliance, and scientific claims remain unverified.
 - Numeric HR, SpO2, fall, and sensor-fault thresholds remain unset. The approved algorithm scope must not be expanded without documented evidence and a reviewed ADR.
