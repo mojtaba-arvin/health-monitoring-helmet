@@ -249,6 +249,8 @@ class SeedPlanTests(unittest.TestCase):
 
     def test_workflow_run_guard_is_scoped_to_seed_job_and_success_only(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
+        self.assertIn('workflows: ["Authorized merge gate"]', workflow)
+        self.assertIn("types: [completed]", workflow)
         seed_job = workflow.split("jobs:\n  seed:\n", 1)[1]
         condition = seed_job.split("    runs-on:", 1)[0]
         normalized = " ".join(condition.split())
