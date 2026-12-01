@@ -333,7 +333,8 @@ class TaskGraphTests(unittest.TestCase):
         reconciliation = tasks["M1-PLAN-RECONCILIATION"]
         self.assertEqual(reconciliation["issue"], 239)
         self.assertEqual(reconciliation["depends_on"], ["M1-SYNTHETIC-PIPELINE", "M0-PLAN"])
-        self.assertEqual(reconciliation["status"], "in_progress")
+        self.assertEqual(reconciliation["status"], "verified")
+        self.assertEqual(reconciliation["completed_by_pr"], 241)
 
 if __name__ == "__main__":
     unittest.main()
