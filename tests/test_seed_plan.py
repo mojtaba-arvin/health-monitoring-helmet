@@ -263,5 +263,20 @@ class SeedPlanTests(unittest.TestCase):
         self.assertIn("ref: main", seed_job)
         self.assertIn("persist-credentials: false", seed_job)
 
+
+    def test_closed_research_tasks_have_verified_pr_provenance(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        expected = {
+            "M3-OFFLINE-DELIVERY": 210,
+            "M4-IRDA-SIR-CONTROLLER": 212,
+            "M4-POWER-LIFECYCLE": 245,
+        }
+        for task_id, pr_number in expected.items():
+            with self.subTest(task=task_id):
+                self.assertEqual(tasks[task_id]["status"], "verified")
+                self.assertEqual(tasks[task_id]["completed_by_pr"], pr_number)
+
 if __name__ == "__main__":
     unittest.main()
