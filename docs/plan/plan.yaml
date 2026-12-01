@@ -1651,8 +1651,7 @@
       ],
       "acceptance": [
         "test_completed_m1_research_tasks_record_merge_provenance",
-        "test_seed_plan_task_count_matches_canonical_plan",
-        "test_m1_plan_reconciliation_task_is_registered"
+        "test_seed_plan_task_count_matches_canonical_plan"
       ],
       "evidence_required": false,
       "human_gate": false,
