@@ -68,8 +68,9 @@ jobs:
           if [[ "$PR_STATE" == "MERGED" ]]; then
             MERGED_HEAD="$(jq -r '.headRefOid' <<<"$PR_VIEW")"
             MERGE_SHA="$(jq -r '.mergeCommit.oid // empty' <<<"$PR_VIEW")"
+            MERGED_AT="$(jq -r '.mergedAt // empty' <<<"$PR_VIEW")"
             [[ "$MERGED_HEAD" == "$HEAD_SHA" ]] || { echo "Merged PR head does not match this event." >&2; exit 1; }
-            [[ -n "$MERGE_SHA" ]] || { echo "Merged PR has no merge commit." >&2; exit 1; }
+            [[ -n "$MERGED_AT" && -n "$MERGE_SHA" ]] || { echo "Merged PR has no merge metadata." >&2; exit 1; }
             BEHIND="$(gh api "repos/$GH_REPO/compare/$MERGE_SHA...main" --jq '.behind_by')"
             [[ "$BEHIND" == "0" ]] || { echo "Merged PR commit is not an ancestor of main." >&2; exit 1; }
             echo "PR #$PR_NUMBER is already merged at the exact event head."
