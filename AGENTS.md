@@ -82,3 +82,7 @@ A later task may reuse files owned by an earlier task only when the plan has a t
 
 ## GitHub Issue title convention
 Every Issue title must use `<type>(<scope>): <short, clear description>`. Use a lowercase Conventional Commit type and concise kebab-case scope. Keep priority, milestone, feature identifiers, dates, and run metadata in labels, milestones, or the Issue body.
+
+## Commit identity and attribution
+
+Read `COMMIT_IDENTITY.md` before creating, amending, or reviewing commits. Maintainer-directed AI-assisted work must use the verified maintainer author identity; preserve real human contributor identities; do not use AI/bot authors or bot co-author trailers. Follow the documented, narrowly approved genuine-automation exception. Do not rewrite historical commits. Repository-specific Git, workflow, review, and merge restrictions in this file remain authoritative.
