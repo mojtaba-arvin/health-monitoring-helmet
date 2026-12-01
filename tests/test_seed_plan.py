@@ -247,5 +247,21 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(len(plan["tasks"]), 58)
         self.assertIn("M1-PLAN-RECONCILIATION", {task["id"] for task in plan["tasks"]})
 
+    def test_workflow_run_guard_is_scoped_to_seed_job_and_success_only(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
+        self.assertIn('workflows: ["Authorized merge gate"]', workflow)
+        self.assertIn("types: [completed]", workflow)
+        seed_job = workflow.split("jobs:\n  seed:\n", 1)[1]
+        condition = seed_job.split("    runs-on:", 1)[0]
+        normalized = " ".join(condition.split())
+        self.assertEqual(
+            normalized,
+            "if: >- github.ref == 'refs/heads/main' && (github.event_name == 'push' || "
+            "github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && "
+            "github.event.workflow_run.conclusion == 'success'))",
+        )
+        self.assertIn("ref: main", seed_job)
+        self.assertIn("persist-credentials: false", seed_job)
+
 if __name__ == "__main__":
     unittest.main()
