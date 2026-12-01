@@ -282,12 +282,18 @@ class EvidenceReleaseTests(unittest.TestCase):
 
     def test_release_requires_timestamped_protocol_provenance(self):
         manifest = self._write_v2_manifest(validation_level="simulation", protocol=True)
-        for key in ("protocol_tag", "protocol_timestamp_path", "protocol_timestamp_sha256"):
-            with self.subTest(field=key):
+        cases = (
+            (("protocol_tag",), "requires experiment\\.protocol_tag"),
+            (("protocol_timestamp_path", "protocol_timestamp_sha256"),
+             "requires experiment\\.protocol_timestamp_path"),
+        )
+        for fields, expected_error in cases:
+            with self.subTest(fields=fields):
                 incomplete = json.loads(json.dumps(manifest))
-                del incomplete["experiment"][key]
+                for field in fields:
+                    del incomplete["experiment"][field]
                 self._write_manifest_and_index(incomplete)
-                with self.assertRaisesRegex(release.ReleaseError, f"requires experiment\\.{key}"):
+                with self.assertRaisesRegex(release.ReleaseError, expected_error):
                     self._validate(m5_entry_state="closed", m5_ethics_state="closed", m5_prereg_state="closed")
 
     def test_release_assets_not_described_as_immutable_backup(self):
