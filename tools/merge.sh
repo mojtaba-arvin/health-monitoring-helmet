@@ -18,7 +18,7 @@ fail() { printf 'merge-gate: %s\n' "$*" >&2; exit 1; }
 command -v gh >/dev/null || fail "GitHub CLI is required"
 command -v jq >/dev/null || fail "jq is required"
 gh auth status >/dev/null 2>&1 || fail "GitHub CLI is not authenticated"
-VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,author,labels,closingIssuesReferences,body)"
+VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,baseRefOid,author,labels,closingIssuesReferences,body)"
 [[ "$(jq -r '.state' <<<"$VIEW")" == "OPEN" ]] || fail "PR is not open"
 [[ "$(jq -r '.isDraft' <<<"$VIEW")" == "false" ]] || fail "draft PR cannot be merged"
 [[ "$(jq -r '.baseRefName' <<<"$VIEW")" == "main" ]] || fail "PR must target main"
@@ -26,6 +26,7 @@ MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
 [[ "$MERGEABLE" == "true" ]] || fail "GitHub REST has not confirmed the PR is mergeable"
 AUTHOR="$(jq -r '.author.login' <<<"$VIEW")"
 HEAD="$(jq -r '.headRefOid' <<<"$VIEW")"
+BASE_SHA="$(jq -r '.baseRefOid' <<<"$VIEW")"
 ISSUES="$(jq -r '.closingIssuesReferences[].number' <<<"$VIEW")"
 if [[ -z "$ISSUES" ]]; then
   # The one-time M0 bootstrap intentionally preserves Issue #4 as the live
@@ -77,9 +78,41 @@ require_workflow() {
   jq -e --arg name "$NAME" --arg job "$JOB" --argjson requires_code "$REQUIRES_CODE" '
     any(.[]; .name == $job and .status == "completed" and .conclusion == "success" and
       ($requires_code == 0 or $name != "ci-pr" or $job != "t1" or
-       any(.steps[]?; .name == "Supervisor T0: just check" and .status == "completed" and .conclusion == "success")))
+       any(.steps[]?; .name == "Supervisor T0: just check" and .status == "completed" and .conclusion == "success") or
+       any(.steps[]?; .name == "Detect prior successful exact-head T1 check" and .status == "completed" and .conclusion == "success")))
   ' <<<"$JOBS" >/dev/null ||
     fail "required workflow job $NAME/$JOB did not complete successfully on this PR head (code changes also require supervisor T0)"
+
+  # A reused T1 result is acceptable only when this run explicitly performed
+  # exact-head reuse and an earlier run for the same PR/head/base actually
+  # executed Supervisor T0. This prevents a reuse-only chain from becoming
+  # its own evidence.
+  if [[ "$REQUIRES_CODE" -eq 1 && "$NAME" == "ci-pr" && "$JOB" == "t1" ]]; then
+    if ! jq -e 'any(.[]; .name == "t1" and any(.steps[]?; .name == "Supervisor T0: just check" and .status == "completed" and .conclusion == "success"))' <<<"$JOBS" >/dev/null; then
+      jq -e 'any(.[]; .name == "t1" and any(.steps[]?; .name == "Detect prior successful exact-head T1 check" and .status == "completed" and .conclusion == "success"))' <<<"$JOBS" >/dev/null ||
+        fail "T1 did not execute Supervisor T0 and did not record an exact-head reuse"
+      local PRIOR_RUN_IDS
+      PRIOR_RUN_IDS="$(jq -r --arg head "$HEAD" --arg base "$BASE_SHA" --arg pr "$PR" --arg current "$RUN_ID" '
+        [.[] | select((.id | tostring) != $current and .name == "ci-pr" and .head_sha == $head and .event == "pull_request" and
+          any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base))] |
+        sort_by(.created_at) | reverse | .[].id
+      ' <<<"$RUNS")"
+      local PRIOR_T0_OK=0
+      while read -r PRIOR_RUN_ID; do
+        [[ -n "$PRIOR_RUN_ID" ]] || continue
+        local PRIOR_JOBS
+        PRIOR_JOBS="$(gh api --paginate --slurp "repos/$REPO/actions/runs/$PRIOR_RUN_ID/jobs?per_page=100" |
+          jq -c '[.[] | .jobs[]? | {name, status, conclusion, steps}]')"
+        if jq -e 'any(.[]; .name == "t1" and .status == "completed" and .conclusion == "success" and
+          any(.steps[]?; .name == "Supervisor T0: just check" and .status == "completed" and .conclusion == "success"))' <<<"$PRIOR_JOBS" >/dev/null; then
+          PRIOR_T0_OK=1
+          break
+        fi
+      done <<<"$PRIOR_RUN_IDS"
+      [[ "$PRIOR_T0_OK" -eq 1 ]] ||
+        fail "exact-head reuse has no prior same-PR/head/base T1 run with executed Supervisor T0 evidence"
+    fi
+  fi
 }
 # Every PR must pass the exact-head required-check result. For code-bearing
 # changes this includes the automated Supervisor T0 step; docs-only changes
