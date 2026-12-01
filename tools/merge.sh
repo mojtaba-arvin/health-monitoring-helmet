@@ -3,8 +3,8 @@ set -euo pipefail
 PR="${1:?usage: tools/merge.sh PR_NUMBER EXPECTED_HEAD_SHA EXPECTED_BASE_SHA}"
 EXPECTED_HEAD="${2:?expected event head SHA is required}"
 EXPECTED_BASE="${3:?expected event base SHA is required}"
-[[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]] || { printf 'merge-gate: invalid expected head SHA\\n' >&2; exit 1; }
-[[ "$EXPECTED_BASE" =~ ^[0-9a-f]{40}$ ]] || { printf 'merge-gate: invalid expected base SHA\\n' >&2; exit 1; }
+[[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]] || { printf 'merge-gate: invalid expected head SHA\n' >&2; exit 1; }
+[[ "$EXPECTED_BASE" =~ ^[0-9a-f]{40}$ ]] || { printf 'merge-gate: invalid expected base SHA\n' >&2; exit 1; }
 REPO="${GITHUB_REPOSITORY:-mojtaba-arvin/health-monitoring-helmet}"
 ROOT="$(git rev-parse --show-toplevel)"
 # Use mkdir as a portable atomic lock across macOS and Linux.
@@ -39,7 +39,7 @@ if [[ "$STATE" == "MERGED" ]]; then
   [[ -n "$MERGED_AT" && -n "$MERGE_SHA" ]] || fail "already-merged PR has no verified merge metadata"
   BEHIND="$(gh api "repos/$REPO/compare/$MERGE_SHA...main" --jq '.behind_by')"
   [[ "$BEHIND" == "0" ]] || fail "already-merged PR commit is not an ancestor of main"
-  printf 'merge-gate: PR #%s already merged at exact event head (%s); idempotent success\\n' "$PR" "$MERGE_SHA"
+  printf 'merge-gate: PR #%s already merged at exact event head (%s); idempotent success\n' "$PR" "$MERGE_SHA"
   exit 0
 fi
 [[ "$STATE" == "OPEN" ]] || fail "PR is closed without a verified merge"
@@ -177,9 +177,9 @@ MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
 [[ "$MERGEABLE" == "true" ]] || fail "GitHub REST did not confirm mergeability"
 # Re-read the exact-head workflow evidence after branch-update and head checks.
 RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_page=100" |
-  jq -c --arg head "$HEAD" --arg pr "$PR" '[.[] | .workflow_runs[]? |
+  jq -c --arg head "$HEAD" --arg pr "$PR" --arg base "$BASE_SHA" '[.[] | .workflow_runs[]? |
     select(.head_sha == $head and .event == "pull_request" and
-      any(.pull_requests[]?; .number == ($pr | tonumber))) |
+      any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base)) |
     {id, name, status, conclusion, head_sha, event, pull_requests, created_at}]')"
 require_workflow "ci-pr" "t1"
 if [[ "$REQUIRES_DOCS" -eq 1 ]]; then require_workflow "ci-docs" "docs"; fi
