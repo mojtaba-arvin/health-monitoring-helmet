@@ -27,7 +27,7 @@ class MergeGateScriptTests(unittest.TestCase):
         self.assertIn('[[ "$BASE_SHA" == "$EXPECTED_BASE" ]] || fail', self.script)
 
     def test_merge_script_rejects_stale_base_without_bot_branch_update(self):
-        self.assertIn('CURRENT_MAIN_SHA="$(gh api "repos/$REPO/commits/main" --jq '.sha')"', self.script)
+        self.assertIn('CURRENT_MAIN_SHA="$(gh api "repos/$REPO/commits/main" --jq \' .sha\')"', self.script)
         self.assertIn('[[ "$CURRENT_MAIN_SHA" == "$EXPECTED_BASE" ]] || fail', self.script)
         self.assertIn("refresh from a maintainer-authored branch", self.script)
         self.assertNotIn("update_pr_branch_if_needed.sh", self.script)
@@ -44,8 +44,8 @@ class MergeGateScriptTests(unittest.TestCase):
         self.assertIn('[[ "$STATE" == "OPEN" ]] || fail "PR is closed without a verified merge"', self.script)
 
     def test_final_merge_verification_rechecks_head_base_and_merge_ancestry(self):
-        self.assertIn('[[ "$(jq -r '.headRefOid' <<<"$FINAL_VIEW")" == "$EXPECTED_HEAD" ]] || fail', self.script)
-        self.assertIn('[[ "$(jq -r '.baseRefOid' <<<"$FINAL_VIEW")" == "$EXPECTED_BASE" ]] || fail', self.script)
+        self.assertIn('[[ "$(jq -r \'.headRefOid\' <<<"$FINAL_VIEW")" == "$EXPECTED_HEAD" ]] || fail', self.script)
+        self.assertIn('[[ "$(jq -r \'.baseRefOid\' <<<"$FINAL_VIEW")" == "$EXPECTED_BASE" ]] || fail', self.script)
         self.assertIn('[[ "$MERGED" == "MERGED" ]] || fail', self.script)
         self.assertIn('merged PR head differs from the validated event head', self.script)
 
