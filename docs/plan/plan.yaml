@@ -1591,6 +1591,45 @@
       "issue": 189,
       "status": "planned",
       "parallel_group": "C"
+    },
+    {
+      "id": "M1-SYNTHETIC-PIPELINE",
+      "title": "Build independent synthetic event and detection ground-truth pipeline",
+      "description": "Create versioned, seeded software-only scenarios and independently generated ground truth; adapt an explicitly registered detector to per-event predictions; define event-level metric denominators, exclusions, uncertainty, and reproducibility provenance. Any synthetic detector used to exercise the harness must be explicitly identified as test-only and cannot represent a production, physiological, or confirmed-fall detector.",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T1",
+      "paths": [
+        "eval/synthetic_events/",
+        "tests/test_synthetic_events.py",
+        "docs/proposals/M1-SYNTHETIC-EVAL.md",
+        "docs/plan/plan.yaml",
+        "docs/STATUS.md",
+        "docs/spec/COVERAGE-MATRIX.md"
+      ],
+      "depends_on": [
+        "M1-EDGE-RESEARCH-SKILL",
+        "M0-PLAN",
+        "M1-CORE",
+        "M1-ALGORITHM-DECISIONS",
+        "M1-METRICS",
+        "M1-EVAL-GUARD",
+        "M1-PHASE-INDEPENDENT-INFRA"
+      ],
+      "acceptance": [
+        "test_synthetic_event_scenarios_versioned",
+        "test_synthetic_ground_truth_independent_of_detector",
+        "test_synthetic_detector_adapter_records_predictions",
+        "test_synthetic_metrics_predeclare_denominators_and_exclusions",
+        "test_synthetic_manifest_binds_exact_provenance",
+        "test_incomplete_synthetic_runs_cannot_support_claims"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 180,
+      "status": "planned",
+      "parallel_group": "P"
     }
   ]
 }

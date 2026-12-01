@@ -60,6 +60,23 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(adapter["paths"], ["firmware/irda_sir/"])
 
 
+
+    def test_synthetic_event_pipeline_has_independent_ground_truth_and_path_owners(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        task = tasks["M1-SYNTHETIC-PIPELINE"]
+        self.assertEqual(task["issue"], 180)
+        self.assertIn("M1-CORE", task["depends_on"])
+        self.assertIn("M1-ALGORITHM-DECISIONS", task["depends_on"])
+        self.assertIn("M1-METRICS", task["depends_on"])
+        self.assertIn("M1-EVAL-GUARD", task["depends_on"])
+        self.assertIn("M1-EDGE-RESEARCH-SKILL", task["depends_on"])
+        self.assertIn("eval/synthetic_events/", task["paths"])
+        self.assertIn("tests/test_synthetic_events.py", task["paths"])
+        self.assertIn("docs/proposals/M1-SYNTHETIC-EVAL.md", task["paths"])
+
+
     def test_m1_core_foundation_is_algorithm_agnostic(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
