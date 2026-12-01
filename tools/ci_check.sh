@@ -3,6 +3,7 @@
 set -euo pipefail
 
 SUITE="${1:-full}"
+DOCS_CHECKED_SEPARATELY="${2:-false}"
 python3 tools/size_guard.py
 
 case "$SUITE" in
@@ -28,8 +29,12 @@ case "$SUITE" in
     ;;
 esac
 
-# Shared integrity/evidence checks remain mandatory for every implementation suite.
+# Evidence checks remain mandatory for every implementation suite. Documentation
+# integrity and traceability run in ci-docs when that workflow is triggered, avoiding
+# duplicate execution for mixed code/documentation PRs.
 python3 tools/evidence validate
 python3 tools/results_from_manifests.py --check
-python3 tools/trace.py
-python3 tools/docs_check.py
+if [[ "$DOCS_CHECKED_SEPARATELY" != "true" ]]; then
+  python3 tools/trace.py
+  python3 tools/docs_check.py
+fi
