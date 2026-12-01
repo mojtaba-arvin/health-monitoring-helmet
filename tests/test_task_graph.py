@@ -347,6 +347,8 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M0-PLAN", lifecycle["depends_on"])
         self.assertIn("M1-PHASE-INDEPENDENT-INFRA", lifecycle["depends_on"])
         self.assertIn("M1-EDGE-RESEARCH-SKILL", lifecycle["depends_on"])
+        self.assertIn("M1-SYNTHETIC-PIPELINE", lifecycle["depends_on"])
+        self.assertIn("M1-PLAN-RECONCILIATION", lifecycle["depends_on"])
         self.assertIn("M4-HARDWARE", lifecycle["depends_on"])
         self.assertIn("docs/plan/plan.yaml", lifecycle["paths"])
         self.assertEqual(hil["issue"], 195)
