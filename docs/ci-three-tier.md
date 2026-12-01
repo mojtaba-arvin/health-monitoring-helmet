@@ -6,7 +6,7 @@ This document defines the hosted execution contract. No local command, test, bui
 
 - `ci-pr` remains the required exact-head PR validation entry point.
 - `tools/ci_paths.py` selects the smallest complete supported suite; unknown, mixed, firmware, protocol, simulator, workflow, and build/configuration paths fail closed to `full`.
-- `ci-docs` remains the canonical documentation integrity and traceability check.
+- `ci-docs` remains the canonical documentation integrity and traceability check. For mixed code/documentation PRs, the path classifier emits `docs_changed=true`; T1 retains evidence checks but delegates `docs_check.py` and `trace.py` to `ci-docs`, avoiding duplicate execution. Code-only T1 runs retain both checks; docs-only PRs use the lightweight T1 placeholder plus `ci-docs`.
 - T1 keeps the two labelled global slots in `.orchestrator/ci_slots.json`, PR-scoped stale-run cancellation, non-cancelling slot concurrency, exact PR/head/base/check reuse, and evidence-required reuse bypass.
 - No Tier 1 success is evidence of HIL, scientific, medical, physiological, or safety acceptance.
 
@@ -48,5 +48,6 @@ The example is a template; substitute the actual PR number and current full SHAs
 - T2 is manual PR admission or an explicitly enabled controlled schedule; it has no PR/push/workflow_run trigger.
 - T3 is manual only and isolated behind the `tier3-acceptance` environment.
 - No result is copied or synthesized between tiers. T1 exact-result reuse remains limited to the same PR, head SHA, base SHA, and check identity; evidence-required gates rerun.
+- For mixed PRs, documentation integrity/traceability has one canonical execution in `ci-docs`; the T1 implementation step skips only those two duplicated documentation commands while retaining evidence validation.
 - Tier 2 and Tier 3 have separate non-cancelling repository-wide concurrency groups. They cannot cancel T1 or another PR's slot.
 - Runner-allocation failures are infrastructure failures, not test results. Do not retry whole workflows blindly or reinterpret a zero-step failure as success.
