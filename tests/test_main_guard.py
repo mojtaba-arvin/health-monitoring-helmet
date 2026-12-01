@@ -103,6 +103,12 @@ class MainGuardTests(unittest.TestCase):
         result = self.run_guard(self.valid_pr())
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_accepts_scope_less_conventional_commit_subject(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "ci: repair main guard policy")
+        self.after = self.git("rev-parse", "HEAD")
+        result = self.run_guard(self.valid_pr())
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_rejects_non_conventional_commit_subject(self) -> None:
         self.git("commit", "--allow-empty", "--quiet", "-m", "Update things")
         self.after = self.git("rev-parse", "HEAD")
