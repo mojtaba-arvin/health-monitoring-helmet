@@ -3,7 +3,7 @@
 This file defines the execution protocol. Canonical requirements remain in ENGINEERING.md, ENGINEERING-CONTRACT.md, HUMAN-GATES.md, and CI-BUDGET-CONTROLS.md.
 
 ## Admission
-- Admit tasks when plan dependencies and native GitHub blockedBy dependencies are closed, paths do not overlap active work, the parallel group is available, and CI tier admission permits execution.
+- Evaluate readiness per objective from its own plan dependencies, native GitHub `blockedBy` edges, evidence prerequisites, authorization, exact path/interface ownership, parallel-group availability, and CI tier admission. A blocked objective does not suppress independently ready objectives.
 - Do not use `human-gate` or `blocked-human` labels as task-admission conditions.
 - A blocked external prerequisite affects only the dependent operation; continue independent research, design, software, simulation, and documentation work.
 
@@ -19,3 +19,18 @@ This file defines the execution protocol. Canonical requirements remain in ENGIN
 - The canonical merge path is `tools/merge.sh`; require exact-head CI, supervisor T0 evidence, dependency closure, ADRs, and mergeability.
 - No peer-review runner is used. No delegated owner attestation or approval scope is required.
 - Report objective status separately from shared integration readiness; continue safe independent objectives.
+
+## Objective-level scheduling, ownership, and readiness
+
+The controller MUST compute readiness per objective from its own plan dependencies, native `blockedBy` edges, evidence prerequisites, authorization, exact path/interface ownership, and permitted action. Maintain a criterion-level ledger with one current disposition per objective as defined in `AGENT-READINESS.md`: `PASS`, `FAIL`, `WAITING_DEPENDENCY`, `BLOCKED`, or `NOT-RUN`. Record evidence and attempt identity; do not infer a disposition from the parent task or worker summary.
+
+- A dependency wait or hard gate applies only to objectives that consume it. Continue every independently authorized, dependency-satisfied objective with available paths/interfaces. A worker/session with runnable objectives remains active; report the blocked/waiting objectives and their exact resume conditions without stopping unrelated work.
+- A `WAITING_DEPENDENCY` record names the unsatisfied plan dependency/evidence key, affected objective, and event needed to resume. A `BLOCKED` record names the hard human/safety/policy/permission/resource gate, prohibited action, affected paths, and allowed preparation/escalation. Never use `BLOCKED` merely because an ordinary dependency is incomplete.
+- Path ownership remains exclusive. A collision, `shared_write: false`, protected path, or normative shared interface blocks writes only to the overlapping slice. Do not write that slice without its assigned owner/coordination; continue disjoint module-private objectives only when their dependencies and interfaces are independently satisfied. Independence does not authorize parallel edits to shared paths or bypass an ADR.
+- Preserve canonical DAG ordering, transitive milestone ENTRY/GATE dependencies, and sequential subtasks. A blocker on one branch of the DAG must not suppress a separate ready branch, but no dependent objective may start early and no gate may be skipped.
+- Preparation on human-gated objectives is limited to the explicit scope in `AGENTS.md` and the governing plan. Normative decisions, operationalization, procurement, participant activity, protocol signing/timestamping, T4 execution, and publication remain prohibited until their existing approvals and prerequisites pass.
+- `implementation_ready` is an implementation checkpoint, not a statement that shared integration, independent QA, feature acceptance, or milestone completion has passed. It requires the command's owned implementation objectives to pass with criterion-level evidence and reconciliation against current `main`; list any outstanding shared-integration slice.
+- `integration_ready` is published only after all required shared changes are merged on current `main` and compatibility evidence is recorded, or evidence demonstrates no shared integration is required. The legacy `acceptance_ready` marker means `integration_ready` only.
+- Independent QA (if explicitly defined) remains a separate downstream outcome and is not silently folded into either readiness marker. Feature acceptance and project/milestone completion retain their own criteria and gates. A partial checkpoint never closes an Issue or establishes acceptance.
+
+None of these scheduling rules changes M0–M5, safety, human, hardware, ethics, privacy, data-rights, T4, ADR, or scientific approval requirements. Numeric physiological/fall thresholds remain UNSET and disabled.
