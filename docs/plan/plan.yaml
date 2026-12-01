@@ -1418,6 +1418,112 @@
       "parallel_group": "I",
       "description": "Permit narrowly scoped T1 infrastructure to be implemented before a later milestone entry only when the exact runtime gate is declared and enforced. M5-RELEASE-WORKFLOW may be built early but must refuse publication until M5-ENTRY is accepted; physiological/confirmatory publication additionally requires M5-ETHICS and M5-PREREG.",
       "completed_by_pr": 175
+    },
+    {
+      "id": "M1-EDGE-RESEARCH-SKILL",
+      "title": "Create reusable helmet edge-systems research skill",
+      "description": "Codify repository-specific edge-systems research, failure analysis, evidence quality, privacy boundaries, and conversion of findings into implementation/test plans.",
+      "milestone": "M1",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "skills/helmet-edge-systems-research/SKILL.md",
+        "docs/plan/plan.yaml",
+        "AGENTS.md",
+        "tests/test_helmet_edge_research_skill.py"
+      ],
+      "depends_on": [
+        "M1-PHASE-INDEPENDENT-INFRA"
+      ],
+      "acceptance": [
+        "test_helmet_edge_research_skill_has_required_sections",
+        "test_helmet_edge_research_skill_links_resolve"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 202,
+      "status": "planned",
+      "parallel_group": "J"
+    },
+    {
+      "id": "M2-SENSOR-DEGRADATION",
+      "title": "Research sensor degradation and trustworthy measurement-state semantics",
+      "description": "Specify sensor failure modes, quality/freshness states, temporal semantics, recovery behavior, and simulator fault-injection consequences.",
+      "milestone": "M2",
+      "area": "core",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0020-sensor-degradation-semantics.md"
+      ],
+      "depends_on": [
+        "M2-ENTRY",
+        "M1-CORE",
+        "M1-HAL",
+        "M1-SIM",
+        "M1-ALGORITHM-DECISIONS"
+      ],
+      "acceptance": [
+        "test_sensor_degradation_decision_record",
+        "test_sensor_quality_state_contract"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 187,
+      "status": "planned",
+      "parallel_group": "A"
+    },
+    {
+      "id": "M3-OFFLINE-DELIVERY",
+      "title": "Research offline-first telemetry delivery and recovery guarantees",
+      "description": "Define bounded store-and-forward, durable acknowledgement, deduplication, event-time semantics, overflow, and partition recovery.",
+      "milestone": "M3",
+      "area": "gateway",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0021-offline-delivery-and-recovery.md"
+      ],
+      "depends_on": [
+        "M3-ENTRY",
+        "M2-PROTO-DECISION",
+        "M3-PRIVACY"
+      ],
+      "acceptance": [
+        "test_offline_delivery_decision_record",
+        "test_gateway_delivery_failure_matrix"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 188,
+      "status": "planned",
+      "parallel_group": "B"
+    },
+    {
+      "id": "M4-POWER-LIFECYCLE",
+      "title": "Research energy budget, brownout behavior and safe power lifecycle",
+      "description": "Define source-backed power-state model, parameterized energy budget, brownout/reset behavior, energy shedding, and future HIL measurements.",
+      "milestone": "M4",
+      "area": "hil",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0022-power-and-brownout-lifecycle.md"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-HARDWARE"
+      ],
+      "acceptance": [
+        "test_power_lifecycle_decision_record",
+        "test_power_budget_unknowns_are_explicit"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 189,
+      "status": "planned",
+      "parallel_group": "C"
     }
   ]
 }

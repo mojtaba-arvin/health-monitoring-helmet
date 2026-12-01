@@ -54,6 +54,10 @@ Keep the existing compensating controls: short-lived task branches, the authoriz
 - Pin third-party Actions to full commit SHAs and use least-privilege workflow permissions.
 - Reject tracked blobs over 200 KiB and raw datasets/recordings.
 
+## Specialized research skills
+
+When investigating edge sensing, sensor degradation, telemetry reliability, gateway partitions, embedded power behavior, or hardware-adjacent operational risks, apply the repository-local skill at skills/helmet-edge-systems-research/SKILL.md. The skill supplements this contract; it does not override AGENTS.md, the canonical specification, milestone gates, evidence requirements, or external authorization boundaries.
+
 ## Engineering
 - Keep `helmet-core` deterministic, timestamp-injected, bounded, `no_std`, and independent of hardware/I/O.
 - No unsafe in `helmet-core`; no panic/unwrap/expect in production sample paths.
