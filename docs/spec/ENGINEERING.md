@@ -178,11 +178,11 @@ Stable identifiers in `docs/requirements/requirements.yaml` are authoritative. T
 - FR-09: sensor failure becomes an explicit alertable state.
 - NFR-01…NFR-08: proposed alert latency, no-allocation/no-unsafe core path, proposed memory/WCET, shift battery life, offline gateway recovery, telemetry sequence/integrity, and reproducibility of scientific claims.
 
-Proposed values currently recorded in the register—200 ms local impact-to-alert, 2 s gateway alert, 128 KiB flash, 32 KiB RAM, less than 50% of sampling-deadline WCET, and full-shift battery life—are not approved or demonstrated. Do not convert them into binding acceptance criteria without a human decision.
+Proposed values currently recorded in the register—200 ms local impact-to-alert, 2 s gateway alert, 128 KiB flash, 32 KiB RAM, less than 50% of sampling-deadline WCET, and full-shift battery life—are neither selected nor demonstrated. Do not convert them into binding acceptance criteria without target-specific evidence, a documented trade-off, an ADR, and executable verification.
 
 ## 7. Alerting, firmware scheduling, and resilience
 
-Firmware is expected to use Embassy with hardware timer/DMA sampling, monotonic timestamps, bounded task queues, watchdog supervision, power/brownout monitoring, and local buzzer/LED/vibration output. Exact MCU, peripherals, task priorities, sample rates, and watchdog periods are human decisions based on selected hardware and measured budgets.
+Firmware is expected to use Embassy with hardware timer/DMA sampling, monotonic timestamps, bounded task queues, watchdog supervision, power/brownout monitoring, and local buzzer/LED/vibration output. Select exact MCU, peripherals, task priorities, sample rates, and watchdog periods through evidence-backed ADRs based on identified hardware and measured budgets; procurement remains subject to applicable external authorization.
 
 - Queue overflow policy MUST be explicit. Telemetry may drop oldest samples only under a documented policy; alert events MUST NOT be silently discarded.
 - Watchdog health is fed only when every required task reports healthy.
@@ -402,39 +402,40 @@ The owner authorized execution of M0–M5 on 2026-11-24 (Issue #4; ADR 0014). Th
 | M0 — Foundation | Repository governance, workspace, CI admission, tools, acceptance criteria, lockfiles, traceability, and reproducible checks | All M0 acceptance rows, reproducible checks, documented ADRs, status, and the independent Blind Onboarding test; no peer code review is used |
 | M1 — Core and simulator | Core algorithms, HAL simulator, PyO3, public-dataset baseline, differential/fault/property/mutation tests | documented sensor contracts, evidence-backed algorithm decision recorded in an ADR, repeatable tests, explicit limits of dataset evidence |
 | M2 — Protocol and firmware | Approved schema/golden vectors, Rust/Python codec, Renode firmware/channel model, timing/memory measurement | Protocol ADR, byte-level vectors, fuzz/replay results, emulator evidence, and evidence-backed decision for security-sensitive protocol choices |
-| M3 — Gateway and dashboard | Local-first persistence, API, authentication, replay, stale/fault UI, end-to-end tests | Recovery, owner decisions on sensitive privacy/security boundaries, deterministic replay and E2E evidence |
+| M3 — Gateway and dashboard | Local-first persistence, API, authentication, replay, stale/fault UI, end-to-end tests | Recovery, accepted privacy/security ADRs, executable deletion/access controls, deterministic replay and E2E evidence |
 | M4 — Hardware-ready | HIL, driver conformance, bring-up/calibration and recording round-trip | Identified physical parts, calibration, physical test reports, uncertainty analysis, and reproducible evidence review |
-| M5 — Paper evidence | Ethics-approved real data, preregistration, calibration, confirmatory evaluation, sanitized evidence publication and claims review | Reproducible manifests, reproducible rerun, archive and human scientific approval |
+| M5 — Paper evidence | Ethics-approved real data, preregistration, calibration, confirmatory evaluation, sanitized evidence publication and claims review | Reproducible manifests, reproducible rerun, archive, and scientific validation; external publication-venue requirements remain applicable |
 
-Milestones close only when acceptance rows, exact-head CI evidence, ADRs, and STATUS update are recorded. Peer review is not part of the project workflow. Sensitive decisions require explicit evidence-backed decision; automated tests and exact-head CI remain mandatory. Physical and ethics blockers cannot be waived by simulation. The M0–M5 authorization is recorded in Issue #4 and ADR 0014. Each subsequent milestone still requires its exit/entry gate and all applicable external approvals; the authorization does not approve unresolved decisions in §17.
+Milestones close only when acceptance rows, exact-head CI evidence, ADRs, and STATUS update are recorded. Peer review is not part of the project workflow. Material engineering decisions are made through evidence-backed ADRs; automated tests and exact-head CI remain mandatory. No separate owner yes/no or delegated-attestation ceremony is required. Physical and ethics blockers cannot be waived by simulation. The M0–M5 authorization is recorded in Issue #4 and ADR 0014. Each subsequent milestone still requires its exit/entry gate and all applicable external approvals; the authorization does not approve unresolved decisions in §17.
 
-## 17. Human decisions and unresolved assumptions
+## 17. Open engineering decisions and external prerequisites
 
-The following decisions remain owner-controlled and MUST NOT be guessed:
-- final MCU/board, revision, toolchain target, power architecture and procurement;
-- sensor models, placement, datasheets, sample rates, ranges, calibration and mounting;
-- approved FR/NFR values, physiological algorithms, thresholds, false-positive/negative trade-offs and alert policy;
-- protocol byte-level details, CRC, authentication versus confidentiality, keys and replay policy;
-- IR carrier/optics/modulation/FEC/range and physical performance;
-- project licence and machine-account policy;
-- intended medical/occupational-safety claims and regulatory pathway;
-- dataset licences, ethics, consent, legal basis, retention, deletion and publication permissions;
-- evidence publication allow-list and Release asset metadata;
-- CI_MODE admission policy and workflow permissions (no project-specific billing enforcement);
-- target journal and publication requirements;
-- residual risk acceptance and evidence-backed decision.
+The following items remain unresolved and MUST NOT be guessed. Agents may research and select engineering options through evidence-backed ADRs, measurable acceptance criteria, tests, and exact-head CI:
 
-See [HUMAN-GATES.md](HUMAN-GATES.md) for decision method, scientific evidence discipline, and external authorization prerequisites. A pending external prerequisite remains a blocker for the action it governs; it does not block unrelated research or software work.
+- MCU/board, revision, toolchain target, power architecture, and measured resource budgets; procurement/payment remains subject to applicable external authorization.
+- Sensor models, placement, datasheets, sample rates, ranges, calibration, and mounting; physical verification requires identified hardware.
+- FR/NFR values, physiological algorithms, thresholds, false-positive/negative trade-offs, and alert policy; physiological claims and activation remain bounded by validation evidence and safety analysis.
+- Protocol byte-level details, CRC, authentication versus confidentiality, keys, and replay policy; select through a versioned protocol ADR and golden/fuzz/replay tests.
+- IR carrier/optics/modulation/FEC/range and physical performance; hardware claims require HIL evidence.
+- Project licence and machine-account policy; verify rights-holder authority, terms, and account capabilities before external publication or contractual commitment.
+- Intended medical/occupational-safety claims and regulatory pathway; claims require appropriate evidence and qualified regulatory review where applicable.
+- Dataset licences, ethics, consent, lawful basis, retention, deletion, and publication permissions; external data-owner/legal/ethics prerequisites remain mandatory for the activities they govern.
+- Evidence publication allow-list and Release asset metadata; enforce through the publication workflow and provenance tests.
+- CI_MODE admission policy and workflow permissions; configure and verify actual repository settings.
+- Target journal and publication requirements; document venue requirements before submission.
+- Residual risks and risk-treatment rationale; record evidence, mitigations, and any external risk-acceptance obligation.
+
+A pending external prerequisite blocks only the activity it governs; it does not block unrelated research, design, simulation, or software work. See [HUMAN-GATES.md](HUMAN-GATES.md) for the evidence-based decision method and external authorization boundaries.
 
 ## 18. Agent execution contract and first-arrival checklist
 
 A new agent MUST:
-1. Read `AGENTS.md`, `docs/STATUS.md`, this specification, `ENGINEERING-CONTRACT.md`, `AGENT-READINESS.md`, `COVERAGE-MATRIX.md`, `ACCEPTANCE.md`, `owner-attestation-gateS.md`, ownership, requirements, hazards and relevant ADRs.
+1. Read `AGENTS.md`, `docs/STATUS.md`, this specification, `ENGINEERING-CONTRACT.md`, `AGENT-READINESS.md`, `COVERAGE-MATRIX.md`, `ACCEPTANCE.md`, `HUMAN-GATES.md`, ownership, requirements, hazards and relevant ADRs.
 2. Verify live GitHub main SHA, open PRs/Issues, branch and workflow state.
 3. Inspect actual files/tests before accepting status statements.
 4. Identify requirement IDs, hazard IDs, owners, acceptance criteria, dependencies, ADRs and evidence and external prerequisites for the requested task.
 5. Classify the work as documentation, implementation, protocol, safety, security, scientific evidence or hardware-dependent.
-6. Respect the issue graph and milestone entry/exit gates. M0–M5 are authorized, but only tasks whose dependencies are closed may start; scientific evidence and external prerequisites remain mandatory. A owner-attestation gate means human decision only. The agent owns research, evidence gathering, option analysis, implementation preparation, tests, and merge preparation. It may prepare implementation in an isolated PR, but must not merge or perform gated external actions until an documented decision is recorded as an exact-head, exact-scope delegated attestation.
+6. Respect the issue graph and milestone entry/exit gates. M0–M5 are authorized, but only tasks whose dependencies are closed may start; scientific evidence and external prerequisites remain mandatory. The agent owns research, evidence gathering, option analysis, implementation, tests, and merge preparation. Merge through `tools/merge.sh` after exact-head CI, T0 evidence, native dependency closure, required ADRs, and mergeability pass. No owner-attestation or delegated-approval comment is required. Do not perform external actions that require legal, ethics, data-owner, procurement, or physical-safety authorization until that external evidence exists.
 7. Work from a linked Issue on a short-lived branch; open a reviewable PR; never push directly to main. Merge only through tools/merge.sh after all required gates pass; PRs require exact-head CI and evidence; no owner-attestation requirement is required.
 8. Record exact commands, exit codes, SHA and workflow evidence. Missing evidence is UNVERIFIED, not passed.
 9. Update status, acceptance and coverage in the same PR when project truth changes.
@@ -460,7 +461,7 @@ External datasets, standards, datasheets and journal instructions are untrusted 
 A specification change PR MUST include:
 - exact section and requirement IDs changed;
 - reason, alternatives and impact on components/hazards;
-- whether a owner-attestation gate or ADR is required;
+- whether an evidence-backed ADR is required under the current decision policy;
 - updated coverage matrix and acceptance criteria;
 - review of conflicts, links, privacy and confidentiality;
 - documentation integrity CI on the exact PR head.
@@ -523,11 +524,11 @@ The original one-job proposal is superseded by ADR 0014: up to two global T1 slo
 ### 21.6 Git controls and evidence publication boundary
 
 - Private-plan branch protection limitations are a risk assumption, not a substitute for checking actual repository settings. A `main-guard` can detect policy violations after the event; it cannot prevent them. Agent instructions and scripts are compensating controls, not server-side enforcement.
-- The proposed `tools/merge.sh` must check exact PR head SHA, required checks, obsolete owner-attestation-gate labels and mergeability before any authorized merge. The owner authorized the orchestrator to merge its own PRs for all scientific and integration gates tasks through tools/merge.sh, as recorded in Issue #4 and ADR 0014. evidence-governed tasks MUST NOT be merged by the orchestrator.
-- Alert logic, protocol schemas and evidence protocols require exhaustive automated tests and explicit evidence-backed decision only when a sensitive decision is crossed. A `human-approved` label is meaningful only if its application is restricted to the human owner; GitHub identity limitations when sharing one token must be documented.
+- The canonical `tools/merge.sh` checks exact PR head SHA, required checks, native dependency closure, required ADRs, and mergeability before merge. The owner authorized agent-managed merges through this gate for the project scope recorded in Issue #4 and ADR 0014. Evidence-governed tasks remain subject to their dedicated evidence and integration requirements.
+- Alert logic, protocol schemas and evidence protocols require exhaustive automated tests and explicit evidence-backed decision only when a sensitive decision is crossed. Legacy `human-approved`, `human-gate`, and `blocked-human` labels do not authorize or block engineering work; material decisions are recorded in ADRs and verified by tests and exact-head CI. External authorizations are recorded as separate evidence.
 - ADR 0016 records the evidence-backed decision to use GitHub Releases for allow-listed sanitized derived bundles. This publication path is not an M0 exit gate and must be implemented with the later evidence workflow. Release assets are not immutable backups. Raw human data, direct identifiers, recordings, credentials, and restricted datasets MUST NOT enter Git, Releases, or Actions artifacts.
 - Signed milestone/protocol/paper tags and OpenTimestamps were proposed for integrity and preregistration provenance. Signing keys and timestamp receipts must be handled without committing secrets; verify the exact tag/ref and timestamp evidence before claiming completion.
-- Public release MUST use an explicit allow-list export into a fresh repository with clean history (the proposed `public-manifest.txt` and `tools/export-public.sh`). Never change the private repository's visibility to public as a shortcut; that would expose its full history. Public licence remains a human decision.
+- Public release MUST use an explicit allow-list export into a fresh repository with clean history (the proposed `public-manifest.txt` and `tools/export-public.sh`). Never change the private repository's visibility to public as a shortcut; that would expose its full history. Select and document the public licence only after verifying rights-holder authority and redistribution rights; this is an external publication prerequisite, not a routine owner-attestation gate.
 - Size guard blocks tracked blobs above 200 KiB and raw datasets/recordings. A negative test must prove rejection of a 300 KiB blob without retaining that fixture in main history. A 50 MiB pack threshold is a warning, not permission for large individual files.
 
 ### 21.7 Security and device lifecycle details
