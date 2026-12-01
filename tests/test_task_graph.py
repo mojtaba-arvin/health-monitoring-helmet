@@ -336,5 +336,25 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(reconciliation["status"], "verified")
         self.assertEqual(reconciliation["completed_by_pr"], 241)
 
+
+    def test_power_lifecycle_and_hil_tasks_preserve_plan_and_hardware_gates(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        lifecycle = tasks["M4-POWER-LIFECYCLE"]
+        hil = tasks["M4-POWER-HIL"]
+        self.assertEqual(lifecycle["issue"], 189)
+        self.assertIn("M0-PLAN", lifecycle["depends_on"])
+        self.assertIn("M1-PHASE-INDEPENDENT-INFRA", lifecycle["depends_on"])
+        self.assertIn("M1-EDGE-RESEARCH-SKILL", lifecycle["depends_on"])
+        self.assertIn("M4-HARDWARE", lifecycle["depends_on"])
+        self.assertIn("docs/plan/plan.yaml", lifecycle["paths"])
+        self.assertEqual(hil["issue"], 195)
+        self.assertIn("M4-POWER-LIFECYCLE", hil["depends_on"])
+        self.assertIn("M4-HIL", hil["depends_on"])
+        self.assertTrue(hil["evidence_required"])
+        self.assertEqual(hil["paths"], ["hil/power/", "docs/plan/plan.yaml"])
+
+
 if __name__ == "__main__":
     unittest.main()
