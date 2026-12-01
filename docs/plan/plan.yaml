@@ -896,8 +896,10 @@
       "human_gate": false,
       "research": true,
       "issue": 187,
-      "status": "planned",
-      "parallel_group": "A"
+      "status": "verified",
+      "parallel_group": "A",
+      "description": "Specify sensor failure modes, quality/freshness states, temporal semantics, recovery behavior, and simulator fault-injection consequences.",
+      "completed_by_pr": 191
     },
     {
       "id": "M2-MCU",
@@ -1475,34 +1477,6 @@
       "issue": 202,
       "status": "planned",
       "parallel_group": "J"
-    },
-    {
-      "id": "M2-SENSOR-DEGRADATION",
-      "title": "Research sensor degradation and trustworthy measurement-state semantics",
-      "description": "Specify sensor failure modes, quality/freshness states, temporal semantics, recovery behavior, and simulator fault-injection consequences.",
-      "milestone": "M2",
-      "area": "core",
-      "tier": "T0",
-      "paths": [
-        "docs/adr/0020-sensor-degradation-semantics.md"
-      ],
-      "depends_on": [
-        "M2-ENTRY",
-        "M1-CORE",
-        "M1-HAL",
-        "M1-SIM",
-        "M1-ALGORITHM-DECISIONS"
-      ],
-      "acceptance": [
-        "test_sensor_degradation_decision_record",
-        "test_sensor_quality_state_contract"
-      ],
-      "evidence_required": false,
-      "human_gate": false,
-      "research": true,
-      "issue": 187,
-      "status": "planned",
-      "parallel_group": "A"
     },
     {
       "id": "M3-OFFLINE-DELIVERY",
