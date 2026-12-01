@@ -27,6 +27,8 @@ on:
 
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
 
 # A single global Tier 3 slot; no cancellation of another admitted acceptance run.
 concurrency:
@@ -53,6 +55,7 @@ jobs:
           AUTHORIZATION_REFERENCE: ${{ github.event.inputs.authorization_reference }}
           ACCEPTANCE_SCOPE: ${{ github.event.inputs.acceptance_scope }}
           EXPECTED_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "source_sha must be a full lowercase commit SHA." >&2; exit 1; }
@@ -61,16 +64,34 @@ jobs:
             echo "Authorization reference must identify a repository Issue or PR." >&2
             exit 1
           }
+          actual_head="$(git rev-parse HEAD)"
+          test "$actual_head" = "$SOURCE_SHA"
           git fetch origin main --no-tags
           git merge-base --is-ancestor "$SOURCE_SHA" FETCH_HEAD || {
             echo "Tier 3 source SHA is not reachable from main." >&2
             exit 1
           }
+          case "$AUTHORIZATION_REFERENCE" in
+            https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/*)
+              authorization_number="${AUTHORIZATION_REFERENCE##*/}"
+              gh api "repos/$EXPECTED_REPOSITORY/issues/$authorization_number" > "$RUNNER_TEMP/tier3-authorization.json"
+              ;;
+            https://github.com/mojtaba-arvin/health-monitoring-helmet/pull/*)
+              authorization_number="${AUTHORIZATION_REFERENCE##*/}"
+              gh api "repos/$EXPECTED_REPOSITORY/pulls/$authorization_number" > "$RUNNER_TEMP/tier3-authorization.json"
+              ;;
+          esac
           python3 tools/evidence validate --require-manifest
           python3 - "$MANIFEST_PATH" "$SOURCE_SHA" "$EXPECTED_REPOSITORY" "$ACCEPTANCE_SCOPE" <<'PY'
           import json, pathlib, sys
+          from pathlib import PurePosixPath
           path, source_sha, repository, scope = sys.argv[1:]
-          manifest_path = pathlib.Path(path)
+          relative = PurePosixPath(path)
+          if (relative.is_absolute() or relative.as_posix() != path
+                  or any(part in {"", ".", ".."} for part in relative.parts)
+                  or not path.startswith("evidence/runs/") or not path.endswith("/manifest.json")):
+              raise SystemExit("Manifest path must be canonical and repository-relative under evidence/runs/.")
+          manifest_path = pathlib.Path(*relative.parts)
           if not manifest_path.is_file():
               raise SystemExit("The requested evidence manifest does not exist at the checked-out source SHA.")
           manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
