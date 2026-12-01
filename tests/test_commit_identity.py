@@ -1,0 +1,61 @@
+"""Regression tests for the repository commit-identity policy."""
+import importlib.util
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "check_commit_identity.py"
+SPEC = importlib.util.spec_from_file_location("check_commit_identity", SCRIPT)
+POLICY = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(POLICY)
+
+
+def commit(name, email, login=None, account_type=None, message="chore: policy test"):
+    return {
+        "sha": "a" * 40,
+        "commit": {"author": {"name": name, "email": email}, "message": message},
+        "author": {"login": login, "type": account_type} if login else None,
+    }
+
+
+class CommitIdentityPolicyTests(unittest.TestCase):
+    def test_exact_maintainer_identity_is_allowed(self):
+        pr = {"body": POLICY.MAINTAINER_MARKER, "labels": []}
+        item = commit(POLICY.EXPECTED_NAME, POLICY.EXPECTED_EMAIL, "mojtaba-arvin", "User")
+        self.assertEqual(POLICY.validate_payload(pr, [item]), [])
+
+    def test_external_human_contributor_identity_is_preserved(self):
+        pr = {"body": "", "labels": []}
+        item = commit("External Contributor", "dev@example.org", "contributor", "User")
+        self.assertEqual(POLICY.validate_payload(pr, [item]), [])
+
+    def test_known_bot_author_is_rejected_without_exception_label(self):
+        pr = {"body": "", "labels": []}
+        item = commit("github-actions[bot]", "bot@users.noreply.github.com", "github-actions[bot]", "Bot")
+        self.assertTrue(any("bot author rejected" in error for error in POLICY.validate_payload(pr, [item])))
+
+    def test_bot_coauthor_trailer_is_rejected(self):
+        pr = {"body": "", "labels": []}
+        item = commit("Human", "human@example.org", "human", "User",
+                      "chore: policy test\\n\\nCo-authored-by: Copilot <copilot[bot]@users.noreply.github.com>")
+        self.assertTrue(any("Co-authored-by trailer rejected" in error for error in POLICY.validate_payload(pr, [item])))
+
+    def test_only_allowlisted_genuine_automation_can_use_exception_label(self):
+        pr = {"body": "", "labels": [{"name": POLICY.AUTOMATION_LABEL}]}
+        item = commit("github-actions[bot]", "bot@users.noreply.github.com", "github-actions[bot]", "Bot")
+        self.assertEqual(POLICY.validate_payload(pr, [item]), [])
+
+    def test_maintainer_marker_requires_a_maintainer_commit(self):
+        pr = {"body": POLICY.MAINTAINER_MARKER, "labels": []}
+        item = commit("External Contributor", "dev@example.org", "contributor", "User")
+        self.assertTrue(any("requires at least one commit" in error for error in POLICY.validate_payload(pr, [item])))
+
+    def test_maintainer_login_must_use_exact_verified_email(self):
+        pr = {"body": "", "labels": []}
+        item = commit(POLICY.EXPECTED_NAME, "wrong@example.org", "mojtaba-arvin", "User")
+        self.assertTrue(any("must use" in error for error in POLICY.validate_payload(pr, [item])))
+
+
+if __name__ == "__main__":
+    unittest.main()
