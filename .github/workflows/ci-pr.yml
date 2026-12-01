@@ -74,12 +74,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
           EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_PR_NUMBER: ${{ github.event.pull_request.number }}
           REQUIRE_EVIDENCE: ${{ contains(github.event.pull_request.labels.*.name, 'evidence-required') }}
         run: |
           gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100" > "$RUNNER_TEMP/check-runs.json"
-          python3 - "$RUNNER_TEMP/check-runs.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$REQUIRE_EVIDENCE" >> "$GITHUB_OUTPUT" <<'PY'
+          python3 - "$RUNNER_TEMP/check-runs.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$EXPECTED_PR_NUMBER" "$REQUIRE_EVIDENCE" >> "$GITHUB_OUTPUT" <<'PY'
           import json, sys
-          path, head, base, require_evidence = sys.argv[1:]
+          path, head, base, pr_number, require_evidence = sys.argv[1:]
           with open(path, encoding="utf-8") as stream:
               checks = json.load(stream).get("check_runs", [])
           reusable = require_evidence.lower() != "true" and any(
@@ -87,7 +88,8 @@ jobs:
               and check.get("head_sha") == head
               and check.get("conclusion") == "success"
               and any(
-                  pr.get("base", {}).get("sha") == base
+                  pr.get("number") == int(pr_number)
+                  and pr.get("base", {}).get("sha") == base
                   for pr in check.get("pull_requests", [])
               )
               for check in checks
