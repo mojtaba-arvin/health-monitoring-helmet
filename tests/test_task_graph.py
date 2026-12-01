@@ -60,6 +60,18 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(adapter["paths"], ["firmware/irda_sir/"])
 
 
+
+    def test_m4_hardware_research_is_linked_and_candidate_only(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        hardware = tasks["M4-HARDWARE"]
+        self.assertEqual(hardware["issue"], 79)
+        self.assertEqual(hardware["paths"], ["docs/adr/0010-hardware-selection.md"])
+        self.assertTrue(hardware["research"])
+        self.assertFalse(hardware["evidence_required"])
+
+
     def test_m1_core_foundation_is_algorithm_agnostic(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
