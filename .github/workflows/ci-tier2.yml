@@ -114,6 +114,23 @@ jobs:
           ref: ${{ steps.source.outputs.sha }}
           fetch-depth: 0
 
+      - name: Cache Cargo dependencies and build target
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-tier2-rust-1.83.0-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-tier2-rust-1.83.0-
+
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install 1.83.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.83.0
+
       - name: Verify exact source and run full cross-component regression
         env:
           EXPECTED_HEAD_SHA: ${{ steps.source.outputs.sha }}
