@@ -274,6 +274,11 @@ class EvidenceReleaseTests(unittest.TestCase):
             self._validate(m5_ethics_state="closed", m5_prereg_state="open")
         validated = self._validate(m5_ethics_state="closed", m5_prereg_state="closed")
         self.assertEqual(validated["validation_level"], "simulation")
+        outputs = release.prepare_release(validated, root=self.root, output_dir=self.root / "release-output")
+        metadata = json.loads(outputs["metadata"].read_text(encoding="utf-8"))
+        self.assertEqual(metadata["protocol"]["timestamp_path"], "evidence/protocols/m5-protocol.ots")
+        self.assertEqual(metadata["protocol"]["timestamp_sha256"], self.manifest["experiment"]["protocol_timestamp_sha256"])
+        self.assertIn("Protocol timestamp proof:", outputs["notes"].read_text(encoding="utf-8"))
 
     def test_release_assets_not_described_as_immutable_backup(self):
         validated = self._validate()
