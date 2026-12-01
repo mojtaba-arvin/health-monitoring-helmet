@@ -28,14 +28,17 @@ def classify_paths(paths: list[str]) -> tuple[bool, str]:
         elif raw_path.startswith("tools/") and path.suffix == ".py":
             families.add("python")
         else:
-            # Tests, workflows, firmware, protocol, simulator, contracts, build
-            # metadata and unknown paths retain the complete cross-component suite.
             families.add("full")
     if families == {"rust"}:
         return False, "rust"
     if families == {"python"}:
         return False, "python"
     return False, "full"
+
+
+def is_documentation_only(paths: list[str]) -> bool:
+    """Compatibility helper used by existing callers and regression tests."""
+    return classify_paths(paths)[0]
 
 
 def changed_paths(base: str, head: str) -> list[str]:
