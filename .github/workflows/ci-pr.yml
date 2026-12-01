@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 3
     outputs:
       docs_only: ${{ steps.paths.outputs.docs_only }}
+      docs_changed: ${{ steps.paths.outputs.docs_changed }}
       suite: ${{ steps.paths.outputs.suite }}
     steps:
       - name: Checkout exact PR head for path classification
@@ -133,10 +134,11 @@ jobs:
         env:
           EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           T1_SUITE: ${{ needs.classify.outputs.suite }}
+          DOCS_CHECKED_SEPARATELY: ${{ needs.classify.outputs.docs_changed }}
         run: |
           actual_head="$(git rev-parse HEAD)"
           test "$actual_head" = "$EXPECTED_HEAD_SHA"
-          bash tools/ci_check.sh "$T1_SUITE"
+          bash tools/ci_check.sh "$T1_SUITE" "$DOCS_CHECKED_SEPARATELY"
 
       - name: Documentation-only required-check result
         if: steps.reuse.outputs.reuse != 'true' && needs.classify.outputs.docs_only == 'true'

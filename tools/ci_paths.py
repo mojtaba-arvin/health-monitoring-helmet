@@ -23,6 +23,15 @@ def is_documentation_only(paths: list[str]) -> bool:
     return True
 
 
+def has_documentation_changes(paths: list[str]) -> bool:
+    """Match the ci-docs path filter so T1 does not duplicate its checks."""
+    return any(
+        raw_path.startswith(("docs/", "evidence/protocols/"))
+        or PurePosixPath(raw_path).suffix.lower() == ".md"
+        for raw_path in paths
+    )
+
+
 def classify_paths(paths: list[str]) -> tuple[bool, str]:
     """Return (docs_only, suite); unknown or mixed implementation paths fail closed."""
     if not paths:
@@ -64,6 +73,7 @@ def main() -> int:
     docs_only, suite = classify_paths(paths)
     output = (
         f"docs_only={'true' if docs_only else 'false'}\n"
+        f"docs_changed={'true' if has_documentation_changes(paths) else 'false'}\n"
         f"suite={suite}\n"
         f"changed_count={len(paths)}\n"
     )
