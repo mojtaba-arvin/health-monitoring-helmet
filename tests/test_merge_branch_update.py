@@ -62,7 +62,7 @@ class UpdatePullRequestBranchTests(unittest.TestCase):
         # on both sides: request GitHub's non-rewriting update operation.
         result, calls = self.run_helper(base_ahead="2")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(calls, "update\\n")
+        self.assertEqual(calls, "update\n")
         self.assertIn("requested safe update", result.stdout)
 
     def test_invalid_compare_result_fails_closed(self) -> None:
