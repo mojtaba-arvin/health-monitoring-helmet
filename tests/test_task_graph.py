@@ -358,5 +358,39 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(hil["paths"], ["hil/power/", "docs/plan/plan.yaml"])
 
 
+    def test_closed_research_tasks_record_verified_merge_provenance(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        expected = {
+            "M3-OFFLINE-DELIVERY": {
+                "issue": 188,
+                "completed_by_pr": 210,
+                "depends_on": ["M3-ENTRY", "M2-PROTO-DECISION", "M3-PRIVACY"],
+            },
+            "M4-IRDA-SIR-CONTROLLER": {
+                "issue": 185,
+                "completed_by_pr": 212,
+                "depends_on": ["M4-ENTRY", "M4-HARDWARE", "M2-PROTO-DECISION"],
+            },
+            "M4-POWER-LIFECYCLE": {
+                "issue": 189,
+                "completed_by_pr": 245,
+                "depends_on": [
+                    "M1-EDGE-RESEARCH-SKILL", "M0-PLAN", "M4-ENTRY", "M4-HARDWARE",
+                    "M1-PHASE-INDEPENDENT-INFRA", "M1-SYNTHETIC-PIPELINE",
+                    "M1-PLAN-RECONCILIATION",
+                ],
+            },
+        }
+        for task_id, fields in expected.items():
+            with self.subTest(task=task_id):
+                task = tasks[task_id]
+                self.assertEqual(task["status"], "verified")
+                for field, value in fields.items():
+                    self.assertEqual(task[field], value)
+        validate_plan(plan)
+
+
 if __name__ == "__main__":
     unittest.main()
