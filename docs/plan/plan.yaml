@@ -1220,9 +1220,10 @@
       "human_gate": false,
       "research": true,
       "issue": 185,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "B",
-      "description": "Research whether the candidate IrDA SIR transceiver can be driven by the selected MCU, including pulse timing, timer/GPIOTE/PPI feasibility, voltage translation, power sequencing, bounded buffering, error and resynchronization behavior. This is conditional on M4 hardware candidate selection and M2 protocol decisions; no physical link or implementation claim is implied."
+      "description": "Research whether the candidate IrDA SIR transceiver can be driven by the selected MCU, including pulse timing, timer/GPIOTE/PPI feasibility, voltage translation, power sequencing, bounded buffering, error and resynchronization behavior. This is conditional on M4 hardware candidate selection and M2 protocol decisions; no physical link or implementation claim is implied.",
+      "completed_by_pr": 212
     },
     {
       "id": "M4-IRDA-SIR-ADAPTER",
@@ -1565,8 +1566,9 @@
       "human_gate": false,
       "research": true,
       "issue": 188,
-      "status": "planned",
-      "parallel_group": "B"
+      "status": "verified",
+      "parallel_group": "B",
+      "completed_by_pr": 210
     },
     {
       "id": "M4-POWER-LIFECYCLE",
@@ -1600,9 +1602,10 @@
       "human_gate": false,
       "research": true,
       "issue": 189,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "C",
-      "description": "Produce an evidence-backed, candidate-conditional power and brownout architecture. Separate vendor specifications from board measurements; keep battery chemistry, thresholds, runtime, thermal limits, and hardware behavior UNVERIFIED until exact components and physical tests exist. Define safe energy shedding, interrupted-persistence recovery, helmet integration constraints, and a reproducible future measurement/HIL plan."
+      "description": "Produce an evidence-backed, candidate-conditional power and brownout architecture. Separate vendor specifications from board measurements; keep battery chemistry, thresholds, runtime, thermal limits, and hardware behavior UNVERIFIED until exact components and physical tests exist. Define safe energy shedding, interrupted-persistence recovery, helmet integration constraints, and a reproducible future measurement/HIL plan.",
+      "completed_by_pr": 245
     },
     {
       "id": "M4-POWER-HIL",
