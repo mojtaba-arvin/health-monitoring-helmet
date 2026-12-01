@@ -312,6 +312,8 @@ def prepare_release(validated: dict[str, Any], *, root: Path, output_dir: Path) 
             "tag": experiment.get("protocol_tag"),
             "path": protocol_path,
             "sha256": experiment.get("protocol_sha256"),
+            "timestamp_path": experiment.get("protocol_timestamp_path"),
+            "timestamp_sha256": experiment.get("protocol_timestamp_sha256"),
         }
     metadata = {
         "schema_version": 1,
@@ -343,6 +345,8 @@ def prepare_release(validated: dict[str, Any], *, root: Path, output_dir: Path) 
     ]
     if protocol:
         notes_lines.append(f"- Protocol: {protocol['id']} version {protocol['version'] or 'UNSPECIFIED'} (SHA-256 {protocol['sha256']})")
+        if protocol.get("timestamp_path") and protocol.get("timestamp_sha256"):
+            notes_lines.append(f"- Protocol timestamp proof: {protocol['timestamp_path']} (SHA-256 {protocol['timestamp_sha256']})")
     notes_lines += [
         "",
         "Artifact classifications and SHA-256 checksums are recorded in release-metadata.json and SHA256SUMS.txt.",
