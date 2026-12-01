@@ -1481,7 +1481,7 @@
     {
       "id": "M3-OFFLINE-DELIVERY",
       "title": "Research offline-first telemetry delivery and recovery guarantees",
-      "description": "Define bounded store-and-forward, durable acknowledgement, deduplication, event-time semantics, overflow, and partition recovery.",
+      "description": "Define bounded store-and-forward, durable acknowledgement, idempotent ingestion, deduplication, replay, time semantics, overflow/loss visibility, and failure injection. Research may proceed independently; implementation remains gated by M3-ENTRY and protocol/privacy dependencies.",
       "milestone": "M3",
       "area": "gateway",
       "tier": "T0",
@@ -1489,13 +1489,15 @@
         "docs/adr/0021-offline-delivery-and-recovery.md"
       ],
       "depends_on": [
+        "M0-PLAN",
         "M3-ENTRY",
         "M2-PROTO-DECISION",
         "M3-PRIVACY"
       ],
       "acceptance": [
-        "test_offline_delivery_decision_record",
-        "test_gateway_delivery_failure_matrix"
+        "test_offline_delivery_failure_matrix",
+        "test_offline_delivery_durable_ack_boundary",
+        "test_offline_delivery_privacy_and_limits"
       ],
       "evidence_required": false,
       "human_gate": false,
