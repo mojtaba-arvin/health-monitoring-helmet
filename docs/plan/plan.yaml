@@ -1192,9 +1192,72 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 79,
       "status": "planned",
       "parallel_group": "A"
+    },
+    {
+      "id": "M4-IRDA-SIR-CONTROLLER",
+      "title": "Assess IrDA SIR controller and signal compatibility",
+      "milestone": "M4",
+      "area": "proto",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0011-irda-sir-controller.md"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-HARDWARE",
+        "M2-PROTO-DECISION"
+      ],
+      "acceptance": [
+        "test_irda_sir_sources_and_timing_reviewed",
+        "test_nrf52840_sir_adapter_architecture_review",
+        "test_irda_logic_level_and_power_domain_review",
+        "test_irda_failure_semantics_and_bounds_review"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 185,
+      "status": "planned",
+      "parallel_group": "B",
+      "description": "Research whether the candidate IrDA SIR transceiver can be driven by the selected MCU, including pulse timing, timer/GPIOTE/PPI feasibility, voltage translation, power sequencing, bounded buffering, error and resynchronization behavior. This is conditional on M4 hardware candidate selection and M2 protocol decisions; no physical link or implementation claim is implied."
+    },
+    {
+      "id": "M4-IRDA-SIR-ADAPTER",
+      "title": "Implement bounded IrDA SIR adapter on selected hardware",
+      "milestone": "M4",
+      "area": "proto",
+      "tier": "T2",
+      "paths": [
+        "firmware/irda_sir/"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-HARDWARE",
+        "M2-PROTO-DECISION",
+        "M2-FIRMWARE",
+        "M4-HIL",
+        "M4-IRDA-SIR-CONTROLLER"
+      ],
+      "acceptance": [
+        "test_selected_controller_tx_sir_pulse_position_width_and_bit_cell",
+        "test_rx_edge_capture_and_decode_full_transceiver_pulse_jitter_envelope",
+        "test_interrupt_wcet_capture_register_and_ring_buffer_overrun_bounds",
+        "test_timeout_malformed_pulse_frame_loss_echo_suppression_and_resynchronization",
+        "test_reset_shutdown_brownout_partial_power_and_logic_translation",
+        "test_higher_layer_framing_integrity_authentication_and_retry_align_with_m2_protocol",
+        "test_hardware_conformance_evidence_binds_exact_components_firmware_and_instrumentation",
+        "test_no_range_ber_latency_safety_or_deployment_claim_without_separate_evidence"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": 196,
+      "status": "planned",
+      "parallel_group": "B",
+      "description": "Implement the bounded SIR adapter selected by ADR 0011 only after the exact hardware, M2 protocol and HIL dependencies are resolved. Direct UARTE-to-TFBS pulse misuse is prohibited. Provide deterministic TX/RX, bounded buffers and errors, echo suppression, reset/partial-power handling, and schema-valid hardware conformance evidence."
     },
     {
       "id": "M4-HIL",
@@ -1481,7 +1544,7 @@
     {
       "id": "M3-OFFLINE-DELIVERY",
       "title": "Research offline-first telemetry delivery and recovery guarantees",
-      "description": "Define bounded store-and-forward, durable acknowledgement, idempotent ingestion, deduplication, replay, time semantics, overflow/loss visibility, and failure injection. Research may proceed independently; implementation remains gated by M3-ENTRY and protocol/privacy dependencies.",
+      "description": "Define bounded store-and-forward, durable acknowledgement, deduplication, event-time semantics, overflow, and partition recovery.",
       "milestone": "M3",
       "area": "gateway",
       "tier": "T0",
@@ -1489,15 +1552,13 @@
         "docs/adr/0021-offline-delivery-and-recovery.md"
       ],
       "depends_on": [
-        "M0-PLAN",
         "M3-ENTRY",
         "M2-PROTO-DECISION",
         "M3-PRIVACY"
       ],
       "acceptance": [
-        "test_offline_delivery_failure_matrix",
-        "test_offline_delivery_durable_ack_boundary",
-        "test_offline_delivery_privacy_and_limits"
+        "test_offline_delivery_decision_record",
+        "test_gateway_delivery_failure_matrix"
       ],
       "evidence_required": false,
       "human_gate": false,
