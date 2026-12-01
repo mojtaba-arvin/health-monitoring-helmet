@@ -97,6 +97,7 @@ class MainGuardTests(unittest.TestCase):
         self.assertIn("has no Issue reference", result.stderr)
 
     def test_accepts_github_appended_pull_request_number_suffix(self) -> None:
+        """GitHub may append the PR number to a valid squash-merge title."""
         self.git("commit", "--allow-empty", "--quiet", "-m", "ci(guard): validate merge title (#223)")
         self.after = self.git("rev-parse", "HEAD")
         result = self.run_guard(self.valid_pr())
