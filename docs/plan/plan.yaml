@@ -1293,7 +1293,8 @@
       ],
       "depends_on": [
         "M0-EVIDENCE",
-        "M1-PHASE-INDEPENDENT-INFRA"
+        "M1-PHASE-INDEPENDENT-INFRA",
+        "M1-SYNTHETIC-PIPELINE"
       ],
       "acceptance": [
         "test_release_workflow_is_manual_and_least_privilege",
