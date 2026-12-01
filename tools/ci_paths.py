@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Classify changed paths for safe documentation-only CI admission."""
+"""Classify changed paths into conservative, complete T1 validation suites."""
 from __future__ import annotations
 
 import argparse
@@ -9,22 +9,33 @@ import sys
 from pathlib import PurePosixPath
 
 
-def is_documentation_only(paths: list[str]) -> bool:
-    """Return true only for a non-empty change set limited to documentation paths."""
+def classify_paths(paths: list[str]) -> tuple[bool, str]:
+    """Return (docs_only, suite); unknown or mixed implementation paths fail closed."""
     if not paths:
-        return False
+        return False, "full"
+    if all(
+        path.startswith(("docs/", "evidence/protocols/"))
+        or PurePosixPath(path).suffix.lower() == ".md"
+        for path in paths
+    ):
+        return True, "docs"
+
+    families: set[str] = set()
     for raw_path in paths:
         path = PurePosixPath(raw_path)
-        if raw_path.startswith(("firmware/", "hil/", "sim/", "contracts/", "proto/", "crates/", "tests/", "tools/", ".github/")):
-            return False
-        if raw_path.startswith("docs/"):
-            continue
-        if raw_path.startswith("evidence/protocols/"):
-            continue
-        if path.suffix.lower() == ".md":
-            continue
-        return False
-    return True
+        if raw_path.startswith("crates/"):
+            families.add("rust")
+        elif raw_path.startswith("tools/") and path.suffix == ".py":
+            families.add("python")
+        else:
+            # Tests, workflows, firmware, protocol, simulator, contracts, build
+            # metadata and unknown paths retain the complete cross-component suite.
+            families.add("full")
+    if families == {"rust"}:
+        return False, "rust"
+    if families == {"python"}:
+        return False, "python"
+    return False, "full"
 
 
 def changed_paths(base: str, head: str) -> list[str]:
@@ -42,15 +53,19 @@ def main() -> int:
     parser.add_argument("--head", required=True)
     args = parser.parse_args()
     paths = changed_paths(args.base, args.head)
-    docs_only = is_documentation_only(paths)
-    output = f"docs_only={'true' if docs_only else 'false'}\nchanged_count={len(paths)}\n"
+    docs_only, suite = classify_paths(paths)
+    output = (
+        f"docs_only={'true' if docs_only else 'false'}\n"
+        f"suite={suite}\n"
+        f"changed_count={len(paths)}\n"
+    )
     output_path = os.environ.get("GITHUB_OUTPUT")
     if output_path:
         with open(output_path, "a", encoding="utf-8") as stream:
             stream.write(output)
     else:
         sys.stdout.write(output)
-    print(f"CI path classification: {len(paths)} changed paths; docs_only={str(docs_only).lower()}", file=sys.stderr)
+    print(f"CI path classification: {len(paths)} changed paths; suite={suite}", file=sys.stderr)
     return 0
 
 
