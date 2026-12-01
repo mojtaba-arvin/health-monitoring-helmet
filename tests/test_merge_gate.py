@@ -27,7 +27,7 @@ class MergeGateScriptTests(unittest.TestCase):
         self.assertIn('[[ "$BASE_SHA" == "$EXPECTED_BASE" ]] || fail', self.script)
 
     def test_merge_script_rejects_stale_base_without_bot_branch_update(self):
-        self.assertIn('CURRENT_MAIN_SHA="$(gh api "repos/$REPO/commits/main" --jq \' .sha\')"', self.script)
+        self.assertIn('CURRENT_MAIN_SHA="$(gh api "repos/$REPO/commits/main" --jq \'.sha\')"', self.script)
         self.assertIn('[[ "$CURRENT_MAIN_SHA" == "$EXPECTED_BASE" ]] || fail', self.script)
         self.assertIn("refresh from a maintainer-authored branch", self.script)
         self.assertNotIn("update_pr_branch_if_needed.sh", self.script)
