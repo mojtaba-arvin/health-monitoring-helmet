@@ -23,8 +23,8 @@ class CiTierPolicyTests(unittest.TestCase):
         self.assertIn("ci-tier2", workflow)
         self.assertIn("EXPECTED_HEAD_SHA", workflow)
         self.assertIn("EXPECTED_BASE_SHA", workflow)
-        self.assertNotIn("\\n  pull_request:", workflow)
-        self.assertNotIn("\\n  push:", workflow)
+        self.assertNotIn("\n  pull_request:", workflow)
+        self.assertNotIn("\n  push:", workflow)
         self.assertIn("cancel-in-progress: false", workflow)
 
     def test_tier3_is_manual_only_and_provenance_bound(self):
@@ -34,10 +34,10 @@ class CiTierPolicyTests(unittest.TestCase):
         self.assertIn("source_sha", workflow)
         self.assertIn("manifest_path", workflow)
         self.assertIn("authorization_reference", workflow)
-        self.assertIn("run.get(\"commit_sha\") != source_sha", workflow)
-        self.assertIn("run.get(\"conclusion\") != \"success\"", workflow)
-        self.assertNotIn("\\n  pull_request:", workflow)
-        self.assertNotIn("\\n  push:", workflow)
+        self.assertIn('run.get("commit_sha") != source_sha', workflow)
+        self.assertIn('run.get("conclusion") != "success"', workflow)
+        self.assertNotIn("\n  pull_request:", workflow)
+        self.assertNotIn("\n  push:", workflow)
         self.assertIn("cancel-in-progress: false", workflow)
 
 
