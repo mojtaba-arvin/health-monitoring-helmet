@@ -56,6 +56,7 @@ class CiWorkflowTests(unittest.TestCase):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         self.assertIn("Detect prior successful exact-head T1 check", workflow)
         self.assertIn('check.get("head_sha") == head', workflow)
+        self.assertIn('pr.get("number") == int(pr_number)', workflow)
         self.assertIn('pr.get("base", {}).get("sha") == base', workflow)
         self.assertIn('check.get("conclusion") == "success"', workflow)
         self.assertIn("REQUIRE_EVIDENCE", workflow)

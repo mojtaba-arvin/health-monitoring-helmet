@@ -7,7 +7,7 @@ on:
 # Keep one active validation per PR. A newer head supersedes and cancels stale work;
 # job-level T1 slot concurrency remains non-cancelling across different PRs.
 concurrency:
-  group: ci-\${{ github.event.pull_request.number }}
+  group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
@@ -20,18 +20,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     outputs:
-      docs_only: \${{ steps.paths.outputs.docs_only }}
+      docs_only: ${{ steps.paths.outputs.docs_only }}
     steps:
       - name: Checkout exact PR head for path classification
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: \${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - name: Classify changed paths
         id: paths
         env:
-          BASE_SHA: \${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: \${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 tools/ci_paths.py --base "$BASE_SHA" --head "$HEAD_SHA" >> "$GITHUB_OUTPUT"
 
   t1:
@@ -54,7 +54,7 @@ jobs:
         )
       )
     concurrency:
-      group: ci-t1-\${{ needs.classify.outputs.docs_only == 'true' && format('docs-{0}', github.event.pull_request.number) || (contains(github.event.pull_request.labels.*.name, 'ci-slot-1') && '1' || '2') }}
+      group: ci-t1-${{ needs.classify.outputs.docs_only == 'true' && format('docs-{0}', github.event.pull_request.number) || (contains(github.event.pull_request.labels.*.name, 'ci-slot-1') && '1' || '2') }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -70,16 +70,17 @@ jobs:
       - name: Detect prior successful exact-head T1 check
         id: reuse
         env:
-          GH_TOKEN: \${{ github.token }}
-          GH_REPO: \${{ github.repository }}
-          EXPECTED_HEAD_SHA: \${{ github.event.pull_request.head.sha }}
-          EXPECTED_BASE_SHA: \${{ github.event.pull_request.base.sha }}
-          REQUIRE_EVIDENCE: \${{ contains(github.event.pull_request.labels.*.name, 'evidence-required') }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_PR_NUMBER: ${{ github.event.pull_request.number }}
+          REQUIRE_EVIDENCE: ${{ contains(github.event.pull_request.labels.*.name, 'evidence-required') }}
         run: |
           gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100" > "$RUNNER_TEMP/check-runs.json"
-          python3 - "$RUNNER_TEMP/check-runs.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$REQUIRE_EVIDENCE" >> "$GITHUB_OUTPUT" <<'PY'
+          python3 - "$RUNNER_TEMP/check-runs.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$EXPECTED_PR_NUMBER" "$REQUIRE_EVIDENCE" >> "$GITHUB_OUTPUT" <<'PY'
           import json, sys
-          path, head, base, require_evidence = sys.argv[1:]
+          path, head, base, pr_number, require_evidence = sys.argv[1:]
           with open(path, encoding="utf-8") as stream:
               checks = json.load(stream).get("check_runs", [])
           reusable = require_evidence.lower() != "true" and any(
@@ -87,7 +88,8 @@ jobs:
               and check.get("head_sha") == head
               and check.get("conclusion") == "success"
               and any(
-                  pr.get("base", {}).get("sha") == base
+                  pr.get("number") == int(pr_number)
+                  and pr.get("base", {}).get("sha") == base
                   for pr in check.get("pull_requests", [])
               )
               for check in checks
@@ -104,7 +106,7 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: \${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
       - name: Cache Cargo dependencies and build target
@@ -115,9 +117,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: \${{ runner.os }}-cargo-rust-1.83.0-\${{ hashFiles('Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-rust-1.83.0-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            \${{ runner.os }}-cargo-rust-1.83.0-\${{ hashFiles('Cargo.lock') }}-
+            ${{ runner.os }}-cargo-rust-1.83.0-${{ hashFiles('Cargo.lock') }}-
 
       - name: Install Rust
         if: steps.reuse.outputs.reuse != 'true' && needs.classify.outputs.docs_only != 'true'
@@ -128,7 +130,7 @@ jobs:
       - name: 'T1 implementation validation (same command as local T0)'
         if: steps.reuse.outputs.reuse != 'true' && needs.classify.outputs.docs_only != 'true'
         env:
-          EXPECTED_HEAD_SHA: \${{ github.event.pull_request.head.sha }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           actual_head="$(git rev-parse HEAD)"
           test "$actual_head" = "$EXPECTED_HEAD_SHA"
@@ -137,7 +139,7 @@ jobs:
       - name: Documentation-only required-check result
         if: steps.reuse.outputs.reuse != 'true' && needs.classify.outputs.docs_only == 'true'
         env:
-          EXPECTED_HEAD_SHA: \${{ github.event.pull_request.head.sha }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           actual_head="$(git rev-parse HEAD)"
           test "$actual_head" = "$EXPECTED_HEAD_SHA"
@@ -147,8 +149,8 @@ jobs:
       - name: Evidence manifest and claims gate
         if: steps.reuse.outputs.reuse != 'true' && contains(github.event.pull_request.labels.*.name, 'evidence-required')
         env:
-          BASE_SHA: \${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: \${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           changed_files="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
           if ! grep -Eq '^evidence/runs/.+/manifest\.json$' <<< "$changed_files"; then
