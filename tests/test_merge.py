@@ -104,6 +104,7 @@ class MergeScriptTests(unittest.TestCase):
     def test_research_adr_paths_are_limited_to_paths_owned_section(self):
         script = (Path(__file__).resolve().parents[1] / "tools" / "merge.sh").read_text(encoding="utf-8")
         self.assertIn("extract_owned_paths", script)
+        self.assertIn("extract_owned_paths | grep -Eo", script)
         body = """## Context
 
 See docs/adr/0010-hardware-selection.md for disjoint ownership.
