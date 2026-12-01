@@ -1380,21 +1380,34 @@
       "paths": [
         ".github/workflows/evidence.yml",
         "tools/evidence_release.py",
-        "tests/test_evidence_release.py"
+        "tests/test_evidence_release.py",
+        "docs/adr/0019-sanitized-evidence-release.md",
+        "docs/plan/plan.yaml",
+        "evidence/README.md",
+        "docs/STATUS.md"
       ],
       "depends_on": [
         "M0-EVIDENCE",
-        "M1-PHASE-INDEPENDENT-INFRA"
+        "M1-PHASE-INDEPENDENT-INFRA",
+        "M1-SYNTHETIC-PIPELINE"
       ],
       "acceptance": [
+        "test_release_workflow_is_manual_and_least_privilege",
+        "test_release_source_sha_matches_manifest_and_main_history",
+        "test_release_manifest_is_indexed_and_all_checksums_match",
         "test_release_asset_allowlist_and_metadata",
+        "test_release_rejects_failed_or_incomplete_runs",
+        "test_release_rejects_secrets_private_keys_and_personal_identifiers",
+        "test_release_rejects_raw_data_and_nonredistributable_datasets",
+        "test_release_requires_m5_entry_runtime_gate",
+        "test_release_requires_ethics_and_prereg_for_scientific_evidence",
         "test_release_assets_not_described_as_immutable_backup",
-        "test_raw_or_identifying_data_rejected_from_release"
+        "test_release_rejects_invalid_release_tags_and_manifest_paths"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 85,
       "status": "planned",
       "parallel_group": "C",
       "description": "Implement a manually triggered, least-privilege workflow that publishes only allow-listed sanitized derived evidence to GitHub Releases. Infrastructure implementation and CI verification may proceed before M5-ENTRY, but every publication attempt must fail closed until M5-ENTRY is accepted. Physiological/confirmatory evidence additionally requires completed M5-ETHICS and M5-PREREG prerequisites, signed/timestamped protocol provenance, and valid ethics/data-rights metadata. Require source SHA, protocol/version where applicable, manifest, evidence classification, and SHA-256 checksums. Reject raw human data, identifiers, recordings, restricted datasets, credentials, tokens, and private keys. Release assets are not immutable backups.",
