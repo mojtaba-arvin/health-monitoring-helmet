@@ -88,6 +88,11 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("--task M0-ENTRY --close", workflow)
         self.assertNotIn("pull_request:", workflow)
 
+    def test_authorized_merge_gate_cancels_stale_pr_head_runs(self):
+        workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
+        self.assertIn("group: helmet-authorized-merge-${{ github.event.pull_request.number }}", workflow)
+        self.assertIn("cancel-in-progress: true", workflow)
+
     def test_merge_gate_requires_code_ci_for_protected_markdown_paths(self):
         workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
         self.assertIn("firmware/*|hil/*|sim/*|contracts/*|proto/*|crates/*|tests/*|tools/*|.github/*", workflow)

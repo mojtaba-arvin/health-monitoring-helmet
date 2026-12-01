@@ -22,7 +22,7 @@ The owner previously verified `CI_MODE=lean`. Re-check live value before schedul
 - Draft PRs do not run T1.
 - Normal admits `ci-slot-1` and `ci-slot-2`; lean admits `ci-slot-1` only; frozen admits no new hosted work.
 - `.orchestrator/ci_slots.json` declares the two persistent slot labels. The orchestrator reserves labels before marking a PR ready and reconciles stale reservations if CI_MODE tightens.
-- `ci-pr` and `ci-docs` each use a PR-scoped concurrency group with `cancel-in-progress: true`: a newer revision/event cancels obsolete work for that same PR. The T1 slot-level group remains `cancel-in-progress: false`, so one PR cannot cancel another PR's admitted validation.
+- `ci-pr`, `ci-docs`, and `authorized-merge` each use a PR-scoped concurrency group with `cancel-in-progress: true`: a newer revision/event cancels obsolete validation or a stale merge-gate wait for that same PR. The T1 slot-level group remains `cancel-in-progress: false`, so one PR cannot cancel another PR's admitted validation.
 - Docs-only PRs receive a lightweight exact-head `ci-pr / t1` result without reserving a T1 slot. The separate `ci-docs` workflow runs documentation integrity and requirements/hazard traceability; both paths respect CI_MODE.
 
 ## Validation levels
