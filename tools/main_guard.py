@@ -97,7 +97,10 @@ def validate_push(
                 continue
 
             subject = command(["git", "show", "-s", "--format=%s", commit_sha], cwd=root)
-            if not CONVENTIONAL_COMMIT.fullmatch(subject):
+            # GitHub's merge API may append " (#123)" to the supplied
+            # conventional title. Validate the title, not this generated suffix.
+            normalized_subject = re.sub(r" \\(#\\d+\\)$", "", subject)
+            if not CONVENTIONAL_COMMIT.fullmatch(normalized_subject):
                 fail(errors, f"{commit_sha}: non-conventional commit subject: {subject!r}")
                 continue
 
