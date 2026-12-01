@@ -3,6 +3,12 @@ name: main-guard
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      before_sha:
+        description: Exact previous main commit SHA to validate the range from
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -10,6 +16,7 @@ permissions:
 
 jobs:
   detect:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -20,9 +27,9 @@ jobs:
       - name: Detect main-branch policy violations
         env:
           CI_MODE: ${{ vars.CI_MODE }}
-          BEFORE_SHA: ${{ github.event.before }}
+          BEFORE_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.before_sha || github.event.before }}
           AFTER_SHA: ${{ github.sha }}
-          EVENT_CREATED: ${{ github.event.created }}
+          EVENT_CREATED: ${{ github.event.created || false }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/main_guard.py
