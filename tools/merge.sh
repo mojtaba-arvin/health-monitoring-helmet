@@ -15,6 +15,13 @@ fi
 cleanup_lock() { rmdir "$LOCK_DIR" 2>/dev/null || true; }
 trap cleanup_lock EXIT INT TERM
 fail() { printf 'merge-gate: %s\n' "$*" >&2; exit 1; }
+extract_owned_paths() {
+  awk '
+    tolower($0) ~ /^##[[:space:]]+paths owned[[:space:]]*$/ { owned=1; next }
+    /^##[[:space:]]+/ { owned=0 }
+    owned { print }
+  '
+}
 command -v gh >/dev/null || fail "GitHub CLI is required"
 command -v jq >/dev/null || fail "jq is required"
 gh auth status >/dev/null 2>&1 || fail "GitHub CLI is not authenticated"
@@ -129,7 +136,7 @@ while read -r ISSUE; do
   done <<<"$BLOCKERS"
   # Legacy human-gate labels are ignored; evidence, ADR, and dependency checks remain.
   if jq -e '[.labels[].name] | any(. == "research")' <<<"$ISSUE_DATA" >/dev/null; then
-    ADR_PATHS="$(jq -r '.body' <<<"$ISSUE_DATA" | grep -Eo 'docs/adr/[A-Za-z0-9._/-]+\.md' || true)"
+    ADR_PATHS="$(jq -r '.body' <<<"$ISSUE_DATA" | extract_owned_paths | grep -Eo 'docs/adr/[A-Za-z0-9._/-]+\.md' || true)"
     [[ -n "$ADR_PATHS" ]] || fail "research Issue #$ISSUE has no declared ADR path"
     while read -r ADR_PATH; do
       [[ -n "$ADR_PATH" ]] || continue
