@@ -10,7 +10,7 @@ class MergeScriptTests(unittest.TestCase):
         self.script = SCRIPT.read_text(encoding="utf-8")
 
     def test_lock_serializes_concurrent_runs_and_cleans_up(self):
-        self.assertIn('LOCK_DIR="${ROOT}/.git/authorized-merge.lock"', self.script)
+        self.assertIn('LOCK_DIR="${ROOT}/.orchestrator/merge.lock.d"', self.script)
         self.assertIn('mkdir "$LOCK_DIR"', self.script)
         self.assertIn("trap cleanup_lock EXIT INT TERM", self.script)
 
