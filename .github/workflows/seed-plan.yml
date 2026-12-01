@@ -12,6 +12,9 @@ on:
       - tests/test_seed_plan.py
       - .github/workflows/seed-plan.yml
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Authorized merge gate"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -24,7 +27,10 @@ concurrency:
 
 jobs:
   seed:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     env:
       # Python scripts executed by path need the repository root for tools.* imports.

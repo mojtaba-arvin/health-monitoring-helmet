@@ -120,6 +120,13 @@ class SeedPlanTests(unittest.TestCase):
         self.assertIn("runtime gate for publication is M5-ENTRY", body)
         self.assertIn("M1-PHASE-INDEPENDENT-INFRA", body)
 
+    def test_seed_plan_runs_after_successful_authorized_merge_gate(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
+        self.assertIn('workflows: ["Authorized merge gate"]', workflow)
+        self.assertIn("types: [completed]", workflow)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", workflow)
+        self.assertIn("ref: main", workflow)
+
     def test_release_runtime_gate_is_not_seeded_as_a_native_dependency(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
