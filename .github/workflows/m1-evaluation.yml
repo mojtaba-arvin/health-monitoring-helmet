@@ -180,13 +180,16 @@ jobs:
             --head "$branch" \
             --title "test(evidence): record M1 implementation verification run $RUN_ID" \
             --label evidence-required \
-            --body "Automated evidence publication for Issue #64.
+            --body "$(cat <<EOF
+Automated evidence publication for Issue #64.
 
 Evaluated source SHA: $SOURCE_SHA
 GitHub Actions run: $RUN_ID
 The manifest, sanitized test inventory, report, and append-only evidence index are bound to this exact source SHA. The run is software implementation verification only. No human data, external datasets, physical hardware, or detector/physiological/clinical/safety/scientific claims are included.
 
-This PR is generated from the evaluated SHA and does not write to main."
+This PR is generated from the evaluated SHA and does not write to main.
+EOF
+)"
 
       - name: Fail publication job if the evidence/claims gate failed
         if: always() && steps.evidence.outcome == 'failure'
