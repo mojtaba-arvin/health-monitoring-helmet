@@ -42,6 +42,24 @@ class TaskGraphTests(unittest.TestCase):
         validate_plan(plan)
 
 
+
+    def test_irda_controller_and_adapter_tasks_preserve_native_gates(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        controller = tasks["M4-IRDA-SIR-CONTROLLER"]
+        adapter = tasks["M4-IRDA-SIR-ADAPTER"]
+        self.assertEqual(controller["issue"], 185)
+        self.assertIn("M4-HARDWARE", controller["depends_on"])
+        self.assertIn("M2-PROTO-DECISION", controller["depends_on"])
+        self.assertEqual(controller["paths"], ["docs/adr/0011-irda-sir-controller.md"])
+        self.assertEqual(adapter["issue"], 196)
+        self.assertIn("M4-IRDA-SIR-CONTROLLER", adapter["depends_on"])
+        self.assertIn("M4-HIL", adapter["depends_on"])
+        self.assertTrue(adapter["evidence_required"])
+        self.assertEqual(adapter["paths"], ["firmware/irda_sir/"])
+
+
     def test_m1_core_foundation_is_algorithm_agnostic(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
