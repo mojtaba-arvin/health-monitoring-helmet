@@ -27,6 +27,14 @@ class CiTierPolicyTests(unittest.TestCase):
         self.assertNotIn("\n  push:", workflow)
         self.assertIn("cancel-in-progress: false", workflow)
 
+    def test_t1_delegates_overlapping_documentation_checks_to_ci_docs(self):
+        workflow = (ROOT / ".github/workflows/ci-pr.yml").read_text(encoding="utf-8")
+        check_script = (ROOT / "tools/ci_check.sh").read_text(encoding="utf-8")
+        self.assertIn("docs_changed: ${{ steps.paths.outputs.docs_changed }}", workflow)
+        self.assertIn('DOCS_CHECKED_SEPARATELY: ${{ needs.classify.outputs.docs_changed }}', workflow)
+        self.assertIn('bash tools/ci_check.sh "$T1_SUITE" "$DOCS_CHECKED_SEPARATELY"', workflow)
+        self.assertIn('if [[ "$DOCS_CHECKED_SEPARATELY" != "true" ]]', check_script)
+
     def test_tier3_is_manual_only_and_provenance_bound(self):
         workflow = (ROOT / ".github/workflows/ci-tier3.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
