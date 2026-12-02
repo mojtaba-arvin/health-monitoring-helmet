@@ -1635,7 +1635,8 @@
       "area": "hil",
       "tier": "T2",
       "paths": [
-        "hil/power/"
+        "hil/power/",
+        "docs/plan/plan.yaml"
       ],
       "depends_on": [
         "M1-EDGE-RESEARCH-SKILL",
@@ -1644,7 +1645,8 @@
         "M4-ENTRY",
         "M4-HARDWARE",
         "M4-HIL",
-        "M4-POWER-LIFECYCLE"
+        "M4-POWER-LIFECYCLE",
+        "M1-PLAN-ISSUE-RECONCILIATION"
       ],
       "acceptance": [
         "test_hardware_power_instrumentation_captures_synchronized_rail_profiles",
