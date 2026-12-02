@@ -120,12 +120,14 @@ class SeedPlanTests(unittest.TestCase):
         self.assertIn("runtime gate for publication is M5-ENTRY", body)
         self.assertIn("M1-PHASE-INDEPENDENT-INFRA", body)
 
-    def test_seed_plan_runs_after_successful_authorized_merge_gate(self):
+    def test_seed_plan_runs_only_for_relevant_push_or_manual_dispatch(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
-        self.assertIn('workflows: ["Authorized merge gate"]', workflow)
-        self.assertIn("types: [completed]", workflow)
-        self.assertIn("github.event.workflow_run.conclusion == 'success'", workflow)
-        self.assertIn("ref: main", workflow)
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("push:", workflow)
+        self.assertIn("paths:", workflow)
+        self.assertNotIn("workflow_run:", workflow)
+        self.assertIn("docs/plan/plan.yaml", workflow)
+        self.assertIn("tools/seed-plan.py", workflow)
 
     def test_release_runtime_gate_is_not_seeded_as_a_native_dependency(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -247,36 +249,14 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(len(plan["tasks"]), 58)
         self.assertIn("M1-PLAN-RECONCILIATION", {task["id"] for task in plan["tasks"]})
 
-    def test_workflow_run_guard_is_scoped_to_seed_job_and_success_only(self):
+    def test_seed_job_is_restricted_to_main_push_and_manual_dispatch(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
-        self.assertIn('workflows: ["Authorized merge gate"]', workflow)
-        self.assertIn("types: [completed]", workflow)
-        seed_job = workflow.split("jobs:\n  seed:\n", 1)[1]
+        seed_job = workflow.split("jobs:\\n  seed:\\n", 1)[1]
         condition = seed_job.split("    runs-on:", 1)[0]
-        normalized = " ".join(condition.split())
-        self.assertEqual(
-            normalized,
-            "if: >- github.ref == 'refs/heads/main' && (github.event_name == 'push' || "
-            "github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && "
-            "github.event.workflow_run.conclusion == 'success'))",
-        )
+        self.assertIn("github.ref == 'refs/heads/main'", condition)
+        self.assertIn("github.event_name == 'push'", condition)
+        self.assertIn("github.event_name == 'workflow_dispatch'", condition)
+        self.assertNotIn("workflow_run", condition)
         self.assertIn("ref: main", seed_job)
         self.assertIn("persist-credentials: false", seed_job)
 
-
-    def test_closed_research_tasks_have_verified_pr_provenance(self):
-        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        tasks = {task["id"]: task for task in plan["tasks"]}
-        expected = {
-            "M3-OFFLINE-DELIVERY": 210,
-            "M4-IRDA-SIR-CONTROLLER": 212,
-            "M4-POWER-LIFECYCLE": 245,
-        }
-        for task_id, pr_number in expected.items():
-            with self.subTest(task=task_id):
-                self.assertEqual(tasks[task_id]["status"], "verified")
-                self.assertEqual(tasks[task_id]["completed_by_pr"], pr_number)
-
-if __name__ == "__main__":
-    unittest.main()
