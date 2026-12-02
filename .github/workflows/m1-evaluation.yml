@@ -77,12 +77,20 @@ jobs:
             --scope "$REQUESTED_SCOPE" \
             --source-sha "$GITHUB_SHA"
 
+      - name: Validate Git metadata inside the job container
+        shell: bash
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git -C "$GITHUB_WORKSPACE" rev-parse --show-toplevel
+          git -C "$GITHUB_WORKSPACE" ls-files -s -z >/dev/null
+
       - name: Record verification start
         run: echo "M1_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
       - name: Run the one registered deterministic verification command
         id: verify
         continue-on-error: true
+        shell: bash
         run: |
           set +e
           just check 2>&1 | tee "$RUNNER_TEMP/m1-just-check.log"
