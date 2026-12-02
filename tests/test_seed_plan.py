@@ -243,6 +243,22 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(tasks["M1-GATE"]["status"], "blocked")
 
 
+    def test_task_issue_body_preserves_checked_acceptance_and_manual_sections(self):
+        marker = "<!-- helmet-plan:task:M1-EVAL -->"
+        current = (
+            marker + "\n## Goal\nOld goal\n## Acceptance criteria\n"
+            "- [x] test_one\n## Manual notes\nKeep this operator note."
+        )
+        managed = (
+            marker + "\n## Goal\nNew goal\n## Acceptance criteria\n"
+            "- [ ] test_one\n- [ ] test_two\n## Paths owned\n- tools/example.py"
+        )
+        refreshed = SEED_PLAN.preserve_task_body(current, managed, marker)
+        self.assertIn("- [x] test_one", refreshed)
+        self.assertIn("- [ ] test_two", refreshed)
+        self.assertIn("## Manual notes", refreshed)
+        self.assertIn("Keep this operator note.", refreshed)
+
     def test_task_issue_body_preserves_original_context_on_first_marker_adoption(self):
         task = {"id": "M1-WORKER-EXECUTION", "title": "Worker execution", "issue": 140}
         original = "Original work-package requirements and path ownership must remain visible."
