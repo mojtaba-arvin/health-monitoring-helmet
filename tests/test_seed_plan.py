@@ -270,9 +270,9 @@ class SeedPlanTests(unittest.TestCase):
             SEED_PLAN.upsert_issue("owner/repo", task, "task", "M1", {}, False)
         command = gh.call_args.args[0]
         body = command[command.index("--body") + 1]
-        self.assertIn("managed task body", body)
-        self.assertIn("Preserved original issue context", body)
+        self.assertIn("<!-- helmet-plan:task:M1-WORKER-EXECUTION -->", body)
         self.assertIn(original, body)
+        self.assertNotIn("managed task body", body)
 
     def test_task_issue_mapping_reuses_configured_existing_issue(self):
         task = {"id": "M1-EVAL", "title": "M1 evaluation", "issue": 64}
