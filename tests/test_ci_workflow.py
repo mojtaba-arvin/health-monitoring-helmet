@@ -135,6 +135,8 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("headRefOid,baseRefOid", workflow)
         self.assertIn('CURRENT_HEAD_SHA="$(jq -r \' .headRefOid\' <<<"$CURRENT_PR_VIEW")'.replace(" \'","'"), workflow)
         self.assertIn("CURRENT_BASE_SHA", workflow)
+        self.assertIn("if [[ \"$CURRENT_HEAD_SHA\" != \"$HEAD_SHA\" || \"$CURRENT_BASE_SHA\" != \"$BASE_SHA\" ]]; then", workflow)
+        self.assertIn("exit 0", workflow.split("SUPERSEDED: PR head/base moved from this event", 1)[0].split("for attempt in", 1)[1])
         self.assertIn("SUPERSEDED: PR head/base moved from this event", workflow)
         self.assertIn("SUPERSEDED: PR merged at a newer head", workflow)
         self.assertLess(workflow.index("SUPERSEDED: PR head/base moved from this event"), workflow.index('run: tools/merge.sh'))
