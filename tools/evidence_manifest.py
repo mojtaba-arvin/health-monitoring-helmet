@@ -220,8 +220,11 @@ def _validate_experiment(
         _nonempty(runner[key], f"experiment.runner.{key}")
     if not implementation_only and not re.search(r"@sha256:[0-9a-f]{64}$", runner["image"]):
         raise ManifestError("scientific/simulation runner.image must be pinned by SHA-256 digest")
-    if type(runner["memory_mb"]) is not int or runner["memory_mb"] < 1:
-        raise ManifestError("experiment.runner.memory_mb must be a positive integer")
+    memory_mb = runner["memory_mb"]
+    if memory_mb is None and not implementation_only:
+        raise ManifestError("scientific/simulation runner.memory_mb must be measured")
+    if memory_mb is not None and (type(memory_mb) is not int or memory_mb < 1):
+        raise ManifestError("experiment.runner.memory_mb must be a positive integer or null for implementation evidence")
 
     duration = _finite_number(experiment["duration_seconds"], "experiment.duration_seconds")
     if duration < 0:
