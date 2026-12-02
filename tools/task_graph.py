@@ -98,6 +98,12 @@ def validate_plan(document: object) -> list[str]:
         if "issue" in task and task["issue"] is not None:
             if type(task["issue"]) is not int or task["issue"] < 1:
                 raise GraphError(f"{task_id}: issue must be a positive integer or null")
+            if "issue_reason" in task:
+                raise GraphError(f"{task_id}: issue_reason is only valid when no task Issue is assigned")
+        else:
+            reason = task.get("issue_reason")
+            if not isinstance(reason, str) or not reason.strip():
+                raise GraphError(f"{task_id}: a task without an Issue requires a non-empty issue_reason")
         if "completed_by_pr" in task and (type(task["completed_by_pr"]) is not int or task["completed_by_pr"] < 1):
             raise GraphError(f"{task_id}: completed_by_pr must be a positive integer")
         if "close_after_seed" in task and type(task["close_after_seed"]) is not bool:
@@ -114,6 +120,17 @@ def validate_plan(document: object) -> list[str]:
             normalized = candidate.as_posix()
             path_owners.append((normalized, task_id))
         by_id[task_id] = task
+
+    issue_owners: dict[int, str] = {}
+    for task_id, task in by_id.items():
+        issue_number = task.get("issue")
+        if issue_number is not None:
+            previous_owner = issue_owners.get(issue_number)
+            if previous_owner is not None:
+                raise GraphError(
+                    f"GitHub Issue #{issue_number} is mapped to both {previous_owner} and {task_id}"
+                )
+            issue_owners[issue_number] = task_id
 
     for task_id, task in by_id.items():
         for dependency in task["depends_on"]:
