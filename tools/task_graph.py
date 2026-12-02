@@ -19,7 +19,7 @@ class GraphError(ValueError):
 
 
 def validate_plan(document: object, *, require_issue_mapping: bool = False) -> list[str]:
-    """Validate plan structure; optionally enforce canonical GitHub Issue mapping.""
+    """Validate plan structure; optionally enforce canonical GitHub Issue mapping."""
     if not isinstance(document, dict) or document.get("schema_version") != 1:
         raise GraphError("plan schema_version must be 1")
     epics, tasks = document.get("epics"), document.get("tasks")
