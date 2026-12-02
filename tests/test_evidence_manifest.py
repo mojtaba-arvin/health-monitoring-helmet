@@ -1,4 +1,5 @@
 import hashlib
+import json
 import subprocess
 import tempfile
 import unittest
@@ -145,6 +146,23 @@ class EvidenceManifestTests(unittest.TestCase):
             # The working tree may legitimately evolve after the experiment commit.
             (root / "Cargo.lock").write_bytes(b"newer-working-tree-lockfile")
             validate_manifest(data, root=root)
+
+    def test_m2_proto_manifest_is_indexed(self):
+        root = Path(__file__).resolve().parents[1]
+        relative = "evidence/runs/m2-proto-codec/46973802445/manifest.json"
+        manifest_path = root / relative
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        validate_manifest(data, root=root)
+
+        index = [
+            json.loads(line)
+            for line in (root / "evidence/index.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
+        record = next(item for item in index if item["manifest_path"] == relative)
+        self.assertEqual(record["manifest_sha256"], hashlib.sha256(manifest_path.read_bytes()).hexdigest())
+        self.assertEqual(record["code_sha"], data["run"]["commit_sha"])
+        self.assertEqual(record["run_id"], data["run"]["run_id"])
+        self.assertEqual(record["status"], data["run"]["conclusion"])
 
     def test_v2_requires_full_experiment_provenance(self):
         validate_manifest(manifest_v2())

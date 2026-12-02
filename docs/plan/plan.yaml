@@ -969,16 +969,27 @@
         "proto/",
         "Cargo.lock",
         "crates/helmet-py/",
-        "tests/test_protocol_codec.py"
+        "tests/test_protocol_codec.py",
+        "tools/evidence_manifest.py",
+        "tests/test_evidence_manifest.py",
+        "evidence/protocols/m2-proto-codec.md",
+        "eval/experiments/m2-proto-implementation.json",
+        "evidence/runs/m2-proto-codec/",
+        "evidence/index.jsonl",
+        "docs/plan/plan.yaml"
       ],
       "depends_on": [
         "M2-PROTO-DECISION",
-        "M1-PY"
+        "M1-PY",
+        "M1-PLAN-RECONCILIATION"
       ],
       "acceptance": [
         "test_codec_golden_vectors",
         "test_malformed_frames",
-        "test_rust_python_codec_parity"
+        "test_rust_python_codec_parity",
+        "test_v2_verifies_experiment_inputs_at_run_commit",
+        "test_v2_implementation_verification_allows_no_dataset_seeds_metrics_or_signed_runner",
+        "test_m2_proto_manifest_is_indexed"
       ],
       "evidence_required": true,
       "human_gate": false,
