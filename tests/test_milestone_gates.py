@@ -56,7 +56,7 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         self.assertIn("workflow_run:", workflow)
         self.assertNotIn("workflow_dispatch:", workflow)
         self.assertIn("issues: write", workflow)
-        self.assertEqual(workflow.count("GH_TOKEN: ${{ github.token }}"), 2)
+        self.assertEqual(workflow.count("GH_TOKEN: ${{ github.token }}"), 3)
         self.assertIn("Authorized merge gate", workflow)
         self.assertIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m1-eval-')", workflow)
         self.assertIn("if [[ \"$state\" == \"OPEN\" ]]; then", workflow)
