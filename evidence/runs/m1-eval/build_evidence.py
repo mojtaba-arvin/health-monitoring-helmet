@@ -46,7 +46,7 @@ def python_outcome(value: str) -> str | None:
     if value.startswith("..."):
         value = value[3:].strip()
     else:
-        suffix = re.search(r"\\.\\.\\.\\s+(ok|FAIL|ERROR|skipped(?:\\s+.*)?)$", value)
+        suffix = re.search(r"\.\.\.\s+(ok|FAIL|ERROR|skipped(?:\s+.*)?)$", value)
         if suffix:
             value = suffix.group(1)
     if value == "ok":
