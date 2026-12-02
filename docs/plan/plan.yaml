@@ -1635,8 +1635,7 @@
       "area": "hil",
       "tier": "T2",
       "paths": [
-        "hil/power/",
-        "docs/plan/plan.yaml"
+        "hil/power/"
       ],
       "depends_on": [
         "M1-EDGE-RESEARCH-SKILL",
@@ -1779,7 +1778,12 @@
         "M1-ENTRY",
         "M1-APPROVAL",
         "M1-PROTOCOL",
-        "M1-EVAL-GUARD"
+        "M1-EVAL-GUARD",
+        "M1-PHASE-INDEPENDENT-INFRA",
+        "M1-EDGE-RESEARCH-SKILL",
+        "M1-SYNTHETIC-PIPELINE",
+        "M1-PLAN-RECONCILIATION",
+        "M4-POWER-LIFECYCLE"
       ],
       "acceptance": [
         "test_repository_plan_has_unique_issue_mapping_or_explicit_disposition",
@@ -1812,7 +1816,8 @@
       ],
       "depends_on": [
         "M1-GATE",
-        "M1-PLAN-ISSUE-RECONCILIATION"
+        "M1-PLAN-ISSUE-RECONCILIATION",
+        "M1-EDGE-RESEARCH-SKILL"
       ],
       "acceptance": [
         "test_worker_receives_sustained_work_policy_and_human_gate_flags",
