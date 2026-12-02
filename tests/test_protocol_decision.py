@@ -39,7 +39,8 @@ class ProtocolDecisionRecordTests(unittest.TestCase):
             "M2-ENTRY is accepted",
             "key_epoch MUST increase monotonically per device",
             "sequence MUST increase monotonically within an epoch",
-            "RustCrypto chacha20poly1305 = 0.10.1",
+            "Rust AEAD implementation: RustCrypto",
+            "chacha20poly1305 = 0.10.1",
             "NCC Group security audit",
             "constant-time multiplication",
             "target-specific timing suitability remains UNVERIFIED",
@@ -129,6 +130,7 @@ class ProtocolDecisionRecordTests(unittest.TestCase):
             },
         )
         self.assertIn("M1-PHASE-INDEPENDENT-INFRA", task["depends_on"])
+        self.assertIn("M1-EDGE-RESEARCH-SKILL", task["depends_on"])
         self.assertEqual(
             task["acceptance"],
             [
