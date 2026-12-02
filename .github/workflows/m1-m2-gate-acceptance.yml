@@ -29,6 +29,15 @@ jobs:
           ref: main
           persist-credentials: false
 
+      - name: Close M1-EVAL after accepted evidence PR merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          state="$(gh issue view 64 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
+          if [[ "$state" == "OPEN" ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/64" -X PATCH -f state=closed -f state_reason=completed
+          fi
+
       - name: Verify and close M1-GATE using canonical gate tool
         env:
           GH_TOKEN: ${{ github.token }}
