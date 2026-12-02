@@ -296,7 +296,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         plan = json.loads(args.plan.read_text(encoding="utf-8"))
-        validate_plan(plan)
+        validate_plan(plan, require_issue_mapping=True)
         gh(["auth", "status"])
         version = gh(["--version"])
         match = re.search(r"gh version (\d+)\.(\d+)", version)
