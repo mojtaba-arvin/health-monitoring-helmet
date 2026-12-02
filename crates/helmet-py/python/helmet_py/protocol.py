@@ -31,6 +31,7 @@ def _run(line: str) -> str:
         text=True,
         capture_output=True,
         check=False,
+        timeout=30,
     )
     if result.returncode != 0:
         raise RuntimeError(f"Rust protocol bridge failed ({result.returncode})")
