@@ -7,7 +7,7 @@ use helmet_core::{
     validate_observation, InputStatus, SampleCursor, SequenceNumber, TimestampMicros,
 };
 use helmet_proto::{
-    decode_frame, encode_frame, CodecError, FrameHeader, MAX_FRAME_LEN, MAX_PAYLOAD_LEN,
+    decode_frame, encode_frame, FrameHeader, MAX_FRAME_LEN, MAX_PAYLOAD_LEN,
 };
 
 fn input_status(code: u8) -> Option<InputStatus> {
@@ -239,6 +239,5 @@ mod tests {
         assert!(protocol_line("encode 00 1 1 1 1 00").is_none());
         assert!(protocol_line("decode 0000 00").is_none());
         assert!(protocol_line("encode 0000 1 1 1 1 00 extra").is_none());
-        let _ = CodecError::InvalidPayload;
     }
 }
