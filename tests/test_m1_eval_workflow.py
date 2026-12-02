@@ -15,24 +15,20 @@ class M1EvaluationWorkflowTests(unittest.TestCase):
         self.assertIn("import yaml", workflow)
         self.assertLess(workflow.index("python3 -m pip install --no-deps PyYAML==6.0.2"), workflow.index("Run the one registered deterministic verification command"))
 
-    def test_temporary_dispatch_fallback_is_path_and_commit_marker_scoped(self):
+    def test_one_shot_evaluation_runs_after_the_authorized_merge_gate(self):
         workflow = (ROOT / ".github" / "workflows" / "m1-evaluation-dispatch.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("Keep the temporary trigger branch-only", workflow)
-        self.assertNotIn("paths:", workflow)
-        self.assertIn("branches:\n      - main", workflow)
+        self.assertIn("workflow_run:", workflow)
+        self.assertIn("Authorized merge gate", workflow)
+        self.assertIn("types:\\n      - completed", workflow)
         self.assertIn("evaluate-manual:", workflow)
-        self.assertIn("experiment_id: ${{ github.event.inputs.experiment_id }}", workflow)
-        self.assertIn("scope: ${{ github.event.inputs.scope }}", workflow)
-        self.assertIn("evaluate-one-shot:", workflow)
-        self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'", workflow)
-        self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main'", workflow)
-        self.assertIn("contains(github.event.head_commit.message, '[run-m1-eval]')", workflow)
+        self.assertIn("github.event.inputs.experiment_id", workflow)
+        self.assertIn("github.event.inputs.scope", workflow)
+        self.assertIn("evaluate-after-authorized-merge:", workflow)
+        self.assertIn("github.event.workflow_run.name == 'Authorized merge gate'", workflow)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", workflow)
+        self.assertIn("github.event.workflow_run.head_branch == 'fix/issue-278-trigger-m1-after-authorized-merge'", workflow)
         self.assertIn("experiment_id: m1-baseline", workflow)
-        self.assertIn("scope: \"M1-EVAL:", workflow)
-        one_shot = workflow.split("evaluate-one-shot:", 1)[1]
-        self.assertNotIn("inputs.experiment_id", one_shot)
-        self.assertNotIn("inputs.scope", one_shot)
 
     def test_evidence_directory_is_uploaded_as_a_single_artifact_root(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
