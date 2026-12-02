@@ -1772,7 +1772,9 @@
         "tools/task_graph.py",
         "README.md",
         "AGENTS.md",
-        "docs/STATUS.md"
+        "docs/STATUS.md",
+        "tools/seed-plan.py",
+        "tools/orchestrate.py"
       ],
       "depends_on": [
         "M1-ENTRY",
