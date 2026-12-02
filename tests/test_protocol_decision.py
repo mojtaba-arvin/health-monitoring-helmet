@@ -33,6 +33,8 @@ class ProtocolDecisionRecordTests(unittest.TestCase):
             "64-sequence sliding window",
             "Issue #69 may implement",
             "M2-ENTRY is accepted",
+            "key_epoch MUST increase monotonically per device",
+            "sequence MUST increase monotonically within an epoch",
         )
         for phrase in required:
             with self.subTest(phrase=phrase):
@@ -47,6 +49,37 @@ class ProtocolDecisionRecordTests(unittest.TestCase):
         ):
             with self.subTest(obsolete=obsolete):
                 self.assertNotIn(obsolete, self.content)
+
+    def test_protocol_frame_layout_is_byte_exact(self) -> None:
+        required_layout = (
+            "| 0 | 1 | major_version |",
+            "| 1 | 1 | minor_version |",
+            "| 2 | 1 | security_profile |",
+            "| 3 | 1 | flags |",
+            "| 4 | 8 | device_id |",
+            "| 12 | 4 | key_epoch |",
+            "| 16 | 8 | sequence |",
+            "| 24 | 8 | monotonic_timestamp_us |",
+            "| 32 | 2 | payload_length |",
+            "| 34 | 2 | reserved |",
+            "header is exactly 36 bytes",
+            "maximum is therefore exactly 512 bytes",
+        )
+        for phrase in required_layout:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.content)
+
+    def test_nonce_and_replay_rules_are_normative(self) -> None:
+        required = (
+            "key_epoch MUST increase monotonically per device",
+            "sequence MUST increase monotonically within an epoch",
+            "64-sequence sliding window",
+            "persist replay-window changes atomically with the accepted telemetry record",
+            "Missing, corrupt or rolled-back replay state fails closed",
+        )
+        for phrase in required:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.content)
 
     def test_protocol_sources_and_parameters_revision_pinned(self) -> None:
         self.assertIn("accessed 2026-12-02", self.content)
