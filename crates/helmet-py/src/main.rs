@@ -101,13 +101,85 @@ fn evaluate_line(line: &str) -> i32 {
     }
 }
 
+fn parse_hex(input: &str) -> Option<Vec<u8>> {
+    if input.len() % 2 != 0 { return None; }
+    let mut output = Vec::with_capacity(input.len() / 2);
+    for pair in input.as_bytes().chunks_exact(2) {
+        let hi = (pair[0] as char).to_digit(16)?;
+        let lo = (pair[1] as char).to_digit(16)?;
+        output.push(((hi << 4) | lo) as u8);
+    }
+    Some(output)
+}
+
+fn to_hex(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        output.push(HEX[(byte >> 4) as usize] as char);
+        output.push(HEX[(byte & 0x0f) as usize] as char);
+    }
+    output
+}
+
+fn protocol_line(line: &str) -> Option<String> {
+    let mut fields = line.split_ascii_whitespace();
+    match fields.next()? {
+        "encode" => {
+            let key = parse_hex(fields.next()?)?;
+            let device_id = fields.next()?.parse::<u64>().ok()?;
+            let key_epoch = fields.next()?.parse::<u32>().ok()?;
+            let sequence = fields.next()?.parse::<u64>().ok()?;
+            let timestamp = fields.next()?.parse::<u64>().ok()?;
+            let payload = parse_hex(fields.next()?)?;
+            if fields.next().is_some() || key.len() != 32 || payload.len() > helmet_proto::MAX_PAYLOAD_LEN {
+                return Some("err:invalid-input".into());
+            }
+            let key: [u8; 32] = key.try_into().ok()?;
+            let header = helmet_proto::FrameHeader {
+                device_id, key_epoch, sequence, monotonic_timestamp_us: timestamp,
+            };
+            let mut output = [0u8; helmet_proto::MAX_FRAME_LEN];
+            match helmet_proto::encode_frame(&key, header, &payload, &mut output) {
+                Ok(length) => Some(format!("ok:{}", to_hex(&output[..length]))),
+                Err(_) => Some("err:encode-rejected".into()),
+            }
+        }
+        "decode" => {
+            let key = parse_hex(fields.next()?)?;
+            let frame = parse_hex(fields.next()?)?;
+            if fields.next().is_some() || key.len() != 32 || frame.len() > helmet_proto::MAX_FRAME_LEN {
+                return Some("err:invalid-input".into());
+            }
+            let key: [u8; 32] = key.try_into().ok()?;
+            let mut plaintext = [0u8; helmet_proto::MAX_PAYLOAD_LEN];
+            match helmet_proto::decode_frame(&key, &frame, &mut plaintext) {
+                Ok(decoded) => Some(format!(
+                    "ok:{}:{}:{}:{}:{}:{}",
+                    decoded.header.device_id,
+                    decoded.header.key_epoch,
+                    decoded.header.sequence,
+                    decoded.header.monotonic_timestamp_us,
+                    decoded.message_type,
+                    to_hex(decoded.payload)
+                )),
+                Err(_) => Some("err:decode-rejected".into()),
+            }
+        }
+        _ => None,
+    }
+}
+
 fn main() {
     let stdin = io::stdin();
     for line in stdin.lock().lines() {
         match line {
             Ok(line) => {
-                let result = evaluate_line(&line);
-                println!("{result}");
+                if let Some(result) = protocol_line(&line) {
+                    println!("{result}");
+                } else {
+                    println!("{}", evaluate_line(&line));
+                }
             }
             Err(_) => {
                 println!("-1");
