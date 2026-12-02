@@ -21,7 +21,7 @@ SCOPE = (
     "no external datasets, human data, physical hardware, or experiments."
 )
 TEST_LINE = re.compile(r"^\s*test\s+(.+?)\s+\.\.\.\s+(ok|FAILED|ignored|skipped)\s*$")
-PYTHON_LINE = re.compile(r"^(test_[^\s]+)\s+\(([^)]+)\)\s+\.\.\.\s+(ok|FAIL|ERROR|skipped.*)$")
+PYTHON_START = re.compile(r"^\s*(test_[^\s]+)\s+\(([^)]+)\)\s+\.\.\.\s*(.*)$")
 CARGO_SUMMARY = re.compile(
     r"test result: (?:ok|FAILED)\.\s+(\d+) passed;\s+(\d+) failed;\s+(\d+) ignored;"
 )
@@ -41,11 +41,32 @@ def command_version(argv: list[str]) -> str:
     return value[0]
 
 
+def python_outcome(value: str) -> str | None:
+    value = value.strip()
+    if value == "ok":
+        return "passed"
+    if value in {"FAIL", "ERROR"}:
+        return "failed"
+    if value.startswith("skipped"):
+        return "skipped"
+    return None
+
+
 def parse_inventory(log_text: str) -> list[dict[str, str]]:
+    """Parse Rust and unittest results without losing tests that emit output.
+
+    unittest writes a test's progress marker before executing it. When a
+    successful test writes to stdout/stderr, its final status can appear on a
+    later line. Keep one pending Python test until an unambiguous terminal status
+    arrives; if another test starts first or the log ends, omit the pending entry
+    so the suite-count comparison fails closed.
+    """
     inventory: list[dict[str, str]] = []
+    pending_python: str | None = None
     for line in log_text.splitlines():
         match = TEST_LINE.match(line)
         if match:
+            pending_python = None
             name, outcome = match.groups()
             inventory.append({
                 "suite": "rust",
@@ -53,11 +74,25 @@ def parse_inventory(log_text: str) -> list[dict[str, str]]:
                 "status": {"ok": "passed", "FAILED": "failed", "ignored": "skipped", "skipped": "skipped"}[outcome],
             })
             continue
-        match = PYTHON_LINE.match(line)
+
+        match = PYTHON_START.match(line)
         if match:
-            name, qualified, outcome = match.groups()
-            status = "passed" if outcome == "ok" else "failed" if outcome in {"FAIL", "ERROR"} else "skipped"
-            inventory.append({"suite": "python", "name": qualified or name, "status": status})
+            pending_python = None
+            name, qualified, tail = match.groups()
+            status = python_outcome(tail)
+            if status is not None:
+                inventory.append({"suite": "python", "name": qualified or name, "status": status})
+            else:
+                pending_python = qualified or name
+            continue
+
+        if pending_python is not None:
+            status = python_outcome(line)
+            if status is not None:
+                inventory.append({"suite": "python", "name": pending_python, "status": status})
+                pending_python = None
+
+    # An unresolved pending test is intentionally not counted as passed.
     return inventory
 
 
