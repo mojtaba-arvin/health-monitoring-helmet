@@ -101,7 +101,8 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "A",
-      "close_after_seed": true
+      "close_after_seed": true,
+      "issue_reason": "Internal plan-seeder bootstrap task; closed after verified prerequisites, without a separate task Issue."
     },
     {
       "id": "M0-MERGE",
@@ -131,7 +132,8 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "B",
-      "completed_by_pr": 31
+      "completed_by_pr": 31,
+      "issue_reason": "Completed by merged PR #31; no separate task Issue is maintained."
     },
     {
       "id": "M0-CI",
@@ -177,7 +179,8 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "D",
-      "completed_by_pr": 31
+      "completed_by_pr": 31,
+      "issue_reason": "Completed by merged PR #31; no separate task Issue is maintained."
     },
     {
       "id": "M0-EVIDENCE",
@@ -223,7 +226,8 @@
       "status": "verified",
       "parallel_group": "E",
       "description": "Implement a versioned experiment manifest with non-empty output hashes, path allow-lists, and file/hash verification; append failed runs to evidence/index.jsonl; validate claims against indexed manifest hashes and code SHAs in main; generate docs/results only from manifests; label implementation-verification separately from physiological-validation; require preregistered and timestamped protocols for confirmatory research; software implementation verification requires protocol hash provenance but not a signature or external timestamp. Raw human data must never enter Git, Releases, or CI.",
-      "completed_by_pr": 31
+      "completed_by_pr": 31,
+      "issue_reason": "Completed by merged PR #31; no separate task Issue is maintained."
     },
     {
       "id": "M0-BOOTSTRAP",
@@ -243,7 +247,8 @@
       "status": "verified",
       "parallel_group": "G",
       "description": "Repository bootstrap settings (labels, milestones, squash-only/manual merge, auto-merge off, delete-branch-on-merge) were live-read and confirmed by the owner. Preserve the readback evidence in Issue #4; do not repeat account mutations unless drift is detected.",
-      "completed_by_pr": 13
+      "completed_by_pr": 13,
+      "issue_reason": "Completed by merged PR #13; no separate task Issue is maintained."
     },
     {
       "id": "M0-ONBOARDING",
@@ -269,7 +274,8 @@
       "status": "verified",
       "parallel_group": "H",
       "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit evidence-backed decision in ChatGPT.",
-      "completed_by_pr": 99
+      "completed_by_pr": 99,
+      "issue_reason": "Completed by merged PR #99; no separate task Issue is maintained."
     },
     {
       "id": "M0-RECIPES",
@@ -303,7 +309,8 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "L",
-      "completed_by_pr": 31
+      "completed_by_pr": 31,
+      "issue_reason": "Completed by merged PR #31; no separate task Issue is maintained."
     },
     {
       "id": "M0-ENTRY",
@@ -323,7 +330,8 @@
       "research": false,
       "issue": null,
       "status": "verified",
-      "parallel_group": "I"
+      "parallel_group": "I",
+      "issue_reason": "Internal pathless milestone/coordination gate represented by its milestone epic and the canonical task DAG; no separate work Issue is maintained."
     },
     {
       "id": "M0-CLOSEOUT",
@@ -346,7 +354,8 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "I",
-      "description": "Close M0 after the repository foundation is reproducible, bootstrap settings are verified, and the one-time independent Blind Onboarding test has passed. CI budget enforcement, private backup/restore, peer code review, and acceptance reconciliation are not M0 exit gates."
+      "description": "Close M0 after the repository foundation is reproducible, bootstrap settings are verified, and the one-time independent Blind Onboarding test has passed. CI budget enforcement, private backup/restore, peer code review, and acceptance reconciliation are not M0 exit gates.",
+      "issue_reason": "Internal pathless milestone/coordination gate represented by its milestone epic and the canonical task DAG; no separate work Issue is maintained."
     },
     {
       "id": "M1-ENTRY",
@@ -364,7 +373,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 52,
       "status": "verified",
       "parallel_group": "I"
     },
@@ -476,7 +485,8 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "A",
-      "completed_by_pr": 104
+      "completed_by_pr": 104,
+      "issue_reason": "Completed by merged PR #104; no separate task Issue is maintained."
     },
     {
       "id": "M1-SENSOR",
@@ -501,7 +511,8 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "B",
-      "completed_by_pr": 105
+      "completed_by_pr": 105,
+      "issue_reason": "Completed by merged PR #105; no separate task Issue is maintained."
     },
     {
       "id": "M1-ALGORITHM-DECISIONS",
@@ -528,7 +539,8 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "O",
-      "completed_by_pr": 118
+      "completed_by_pr": 118,
+      "issue_reason": "Completed by merged PR #118; no separate task Issue is maintained."
     },
     {
       "id": "M1-CORE",
@@ -555,7 +567,8 @@
       "status": "verified",
       "parallel_group": "C",
       "completed_by_pr": 121,
-      "description": "T1 deterministic software-contract work. Require exact-head T1 CI, supervisor T0, Rust contract/property tests, and ordinary schema-v1 CI provenance; do not require a schema-v2 T4 experiment manifest."
+      "description": "T1 deterministic software-contract work. Require exact-head T1 CI, supervisor T0, Rust contract/property tests, and ordinary schema-v1 CI provenance; do not require a schema-v2 T4 experiment manifest.",
+      "issue_reason": "Completed by merged PR #121; no separate task Issue is maintained."
     },
     {
       "id": "M1-ALERT-THRESHOLDS",
@@ -583,7 +596,8 @@
       "parallel_group": "J",
       "issue": null,
       "status": "verified",
-      "completed_by_pr": 106
+      "completed_by_pr": 106,
+      "issue_reason": "Completed by merged PR #106; no separate task Issue is maintained."
     },
     {
       "id": "M1-ALERT-FSM",
@@ -610,7 +624,8 @@
       "parallel_group": "K",
       "issue": null,
       "status": "verified",
-      "completed_by_pr": 125
+      "completed_by_pr": 125,
+      "issue_reason": "Completed by merged PR #125; no separate task Issue is maintained."
     },
     {
       "id": "M1-HAL",
@@ -636,7 +651,8 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "D",
-      "completed_by_pr": 124
+      "completed_by_pr": 124,
+      "issue_reason": "Completed by merged PR #124; no separate task Issue is maintained."
     },
     {
       "id": "M1-SIM",
@@ -661,7 +677,8 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "E",
-      "completed_by_pr": 128
+      "completed_by_pr": 128,
+      "issue_reason": "Completed by merged PR #128; no separate task Issue is maintained."
     },
     {
       "id": "M1-PY",
@@ -687,7 +704,8 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "F",
-      "completed_by_pr": 127
+      "completed_by_pr": 127,
+      "issue_reason": "Completed by merged PR #127; no separate task Issue is maintained."
     },
     {
       "id": "M1-PROTOCOL",
@@ -718,7 +736,8 @@
       "issue": null,
       "status": "verified",
       "parallel_group": "G",
-      "completed_by_pr": 126
+      "completed_by_pr": 126,
+      "issue_reason": "Completed by merged PR #126; no separate task Issue is maintained."
     },
     {
       "id": "M1-METRICS",
@@ -808,7 +827,8 @@
         "M1-SIM",
         "M1-PY",
         "M1-METRICS",
-        "M1-EVAL-GUARD"
+        "M1-EVAL-GUARD",
+        "M1-EVAL-RUNTIME-FIX"
       ],
       "acceptance": [
         "m1_eval_evidence_manifest",
@@ -865,7 +885,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 66,
       "status": "blocked",
       "parallel_group": "I"
     },
@@ -921,7 +941,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 67,
       "status": "planned",
       "parallel_group": "A"
     },
@@ -944,7 +964,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 68,
       "status": "planned",
       "parallel_group": "B"
     },
@@ -968,7 +988,7 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "issue": null,
+      "issue": 69,
       "status": "planned",
       "research": false,
       "parallel_group": "C"
@@ -993,7 +1013,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 70,
       "status": "planned",
       "parallel_group": "D"
     },
@@ -1014,7 +1034,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 71,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1034,7 +1054,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 72,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1056,7 +1076,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 73,
       "status": "planned",
       "parallel_group": "A"
     },
@@ -1081,7 +1101,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 74,
       "status": "planned",
       "parallel_group": "B"
     },
@@ -1104,7 +1124,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 75,
       "status": "planned",
       "parallel_group": "C"
     },
@@ -1127,7 +1147,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 76,
       "status": "planned",
       "parallel_group": "D"
     },
@@ -1149,7 +1169,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 77,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1169,7 +1189,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 78,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1281,7 +1301,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 80,
       "status": "planned",
       "parallel_group": "B"
     },
@@ -1301,7 +1321,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 81,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1321,7 +1341,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 82,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1343,7 +1363,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 83,
       "status": "planned",
       "parallel_group": "A"
     },
@@ -1368,7 +1388,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 84,
       "status": "planned",
       "parallel_group": "B"
     },
@@ -1395,12 +1415,13 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
-      "status": "planned",
+      "issue": 85,
+      "status": "verified",
       "parallel_group": "C",
       "description": "Implement a manually triggered, least-privilege workflow that publishes only allow-listed sanitized derived evidence to GitHub Releases. Infrastructure implementation and CI verification may proceed before M5-ENTRY, but every publication attempt must fail closed until M5-ENTRY is accepted. Physiological/confirmatory evidence additionally requires completed M5-ETHICS and M5-PREREG prerequisites, signed/timestamped protocol provenance, and valid ethics/data-rights metadata. Require source SHA, protocol/version where applicable, manifest, evidence classification, and SHA-256 checksums. Reject raw human data, identifiers, recordings, restricted datasets, credentials, tokens, and private keys. Release assets are not immutable backups.",
       "phase_independent": true,
-      "runtime_gate": "M5-ENTRY"
+      "runtime_gate": "M5-ENTRY",
+      "completed_by_pr": 262
     },
     {
       "id": "M5-EXPERIMENT",
@@ -1425,7 +1446,7 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "issue": null,
+      "issue": 86,
       "status": "planned",
       "research": false,
       "parallel_group": "D",
@@ -1453,7 +1474,7 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "issue": null,
+      "issue": 87,
       "status": "planned",
       "research": false,
       "parallel_group": "D"
@@ -1474,7 +1495,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 88,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1713,6 +1734,98 @@
       "completed_by_pr": 241,
       "parallel_group": "I",
       "description": "Reconcile merged M1 research task status and completion provenance using exact-head CI evidence. Preserve the boundary that synthetic event infrastructure is software-only and supplies no detector-performance, physiological, clinical, safety, or hardware result."
+    },
+    {
+      "id": "M1-EVAL-RUNTIME-FIX",
+      "title": "Repair the M1 verification runner's container Git metadata and shell contract",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T1",
+      "paths": [
+        ".github/workflows/m1-evaluation.yml",
+        "tests/test_ci_workflow.py"
+      ],
+      "depends_on": [
+        "M1-ENTRY",
+        "M1-EVAL-GUARD"
+      ],
+      "acceptance": [
+        "test_m1_evaluation_uses_container_git_metadata_and_bash"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 269,
+      "status": "in_progress",
+      "parallel_group": "B",
+      "description": "Repair the exact container checkout's Git trust/index visibility and explicitly use Bash for PIPESTATUS capture. This is runner correctness, not evaluation evidence; M1-EVAL remains blocked until this issue is merged and a fresh exact-main evaluation succeeds."
+    },
+    {
+      "id": "M1-PLAN-ISSUE-RECONCILIATION",
+      "title": "Reconcile active plan tasks, GitHub Issues, native dependencies, and status surfaces",
+      "milestone": "M1",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "docs/plan/ORCHESTRATION.md",
+        "tests/test_task_graph.py",
+        "tools/task_graph.py",
+        "README.md",
+        "AGENTS.md",
+        "docs/STATUS.md"
+      ],
+      "depends_on": [
+        "M1-ENTRY",
+        "M1-APPROVAL",
+        "M1-PROTOCOL",
+        "M1-EVAL-GUARD"
+      ],
+      "acceptance": [
+        "test_repository_plan_has_unique_issue_mapping_or_explicit_disposition",
+        "test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker",
+        "test_plan_parallel_groups_preserve_path_ownership"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 271,
+      "status": "in_progress",
+      "parallel_group": "A",
+      "phase_independent": true,
+      "runtime_gate": "M1-ENTRY",
+      "description": "Keep the task DAG and GitHub Issues bijective for active work, record explicit reasons for completed/internal tasks without dedicated Issues, and let the existing plan seeder reconcile native blockedBy edges. Remove frequently stale status duplication in favour of live GitHub Issues, PRs and Actions."
+    },
+    {
+      "id": "M1-WORKER-EXECUTION",
+      "title": "Resume sustained worker execution policy after M1 acceptance",
+      "milestone": "M1",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "AGENTS.md",
+        "README.md",
+        "docs/plan/ORCHESTRATION.md",
+        "docs/spec/WORK-PACKAGE-EXECUTION.md",
+        "tools/worker_runtime.py",
+        "tests/test_worker_runtime.py"
+      ],
+      "depends_on": [
+        "M1-GATE",
+        "M1-PLAN-ISSUE-RECONCILIATION"
+      ],
+      "acceptance": [
+        "test_worker_receives_sustained_work_policy_and_human_gate_flags",
+        "test_run_worker_propagates_policy_and_human_gate_environment",
+        "test_worker_parallelism_is_bounded"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 140,
+      "status": "blocked",
+      "parallel_group": "C",
+      "description": "Paused work from closed stale Draft PR #141. Preserve its branch for diff salvage; do not resume until M1-GATE passes and the current-main diff is re-scoped. The issue is intentionally not an active CI-cost task."
     }
   ]
 }
