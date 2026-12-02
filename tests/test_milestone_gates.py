@@ -68,7 +68,7 @@ class MilestoneAcceptanceTests(unittest.TestCase):
 
     def test_m2_gate_workflow_only_accepts_gate_evidence_branch(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "m1-m2-gate-acceptance.yml").read_text(encoding="utf-8")
-        self.assertIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m2-gate-')", workflow)
+        self.assertIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m2-gate-gate-')", workflow)
         self.assertNotIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m2-')", workflow)
 
     def test_m2_entry_gate_check(self):
@@ -82,7 +82,7 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "m1-m2-gate-acceptance.yml").read_text(encoding="utf-8")
         self.assertIn("gate-m2:", workflow)
         self.assertIn("github.event.workflow_run.conclusion == 'success'", workflow)
-        self.assertIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m2-')", workflow)
+        self.assertIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m2-gate-')", workflow)
         self.assertIn('python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M2-GATE --close', workflow)
         self.assertIn("M2-GATE-AUTOMATION", tasks()["M2-GATE"]["depends_on"])
 
