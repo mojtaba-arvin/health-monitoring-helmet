@@ -39,14 +39,14 @@ class TaskGraphTests(unittest.TestCase):
     def test_repository_plan_has_valid_milestone_entry_dependencies(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        validate_plan(plan)
+        validate_plan(plan, require_issue_mapping=True)
 
 
 
     def test_repository_plan_has_unique_issue_mapping_or_explicit_disposition(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        validate_plan(plan)
+        validate_plan(plan, require_issue_mapping=True)
         owners = {}
         for item in plan["tasks"]:
             issue = item.get("issue")
@@ -100,7 +100,7 @@ class TaskGraphTests(unittest.TestCase):
         # validate_plan rejects overlapping owned paths unless a transitive
         # dependency orders the tasks; parallel workers therefore cannot own
         # the same path without an explicit DAG edge.
-        validate_plan(plan)
+        validate_plan(plan, require_issue_mapping=True)
 
     def test_irda_controller_and_adapter_tasks_preserve_native_gates(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
