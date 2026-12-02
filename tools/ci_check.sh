@@ -9,9 +9,6 @@ python3 tools/size_guard.py
 case "$SUITE" in
   full)
     cargo fmt --all -- --check
-    # TEMPORARY LOCKFILE DIAGNOSTIC: regenerate with the pinned Rust 1.83 toolchain.
-    cargo generate-lockfile
-    git diff --no-color -- Cargo.lock
     cargo clippy --workspace --all-targets --locked -- -D warnings
     cargo test --workspace --locked
     python3 -m compileall -q tools tests
