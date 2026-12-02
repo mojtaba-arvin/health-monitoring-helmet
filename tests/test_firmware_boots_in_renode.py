@@ -1,0 +1,25 @@
+from __future__ import annotations
+import os
+import re
+import subprocess
+import unittest
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+class FirmwareRenodeTests(unittest.TestCase):
+    def test_firmware_boots_in_renode(self) -> None:
+        if os.environ.get("HELMET_RENODE_TEST") != "1":
+            self.skipTest("Renode boot is an explicit Tier 2 test")
+        result = subprocess.run(
+            ["bash", "firmware/renode/run.sh"],
+            cwd=ROOT, text=True, capture_output=True, timeout=240, check=False,
+        )
+        output = result.stdout + "\n" + result.stderr
+        self.assertEqual(result.returncode, 0, output[-6000:])
+        self.assertIn("RENODE_BOOT_OK", output)
+        match = re.search(r"BOOT_COUNTER_BEGIN\s*(.*?)\s*BOOT_COUNTER_END", output, re.S)
+        self.assertIsNotNone(match, output[-6000:])
+        values = re.findall(r"(?:0x)?[0-9a-fA-F]+", match.group(1))
+        self.assertTrue(values, output[-6000:])
+        self.assertGreater(int(values[-1], 16), 0, "firmware boot counter did not advance")
+if __name__ == "__main__":
+    unittest.main()
