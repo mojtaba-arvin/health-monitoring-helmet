@@ -6,42 +6,65 @@ use chacha20poly1305::{
     ChaCha20Poly1305, Nonce, Tag,
 };
 
+/// Fixed v1.0 header length in bytes.
 pub const HEADER_LEN: usize = 36;
+/// Maximum complete frame length, including header, tag, and CRC.
 pub const MAX_FRAME_LEN: usize = 512;
+/// Maximum encrypted CBOR payload length.
 pub const MAX_PAYLOAD_LEN: usize = 456;
+/// ChaCha20-Poly1305 authentication tag length.
 pub const TAG_LEN: usize = 16;
+/// CRC-32C trailer length.
 pub const CRC_LEN: usize = 4;
+/// Protocol major version.
 pub const PROTOCOL_MAJOR: u8 = 1;
+/// Protocol minor version.
 pub const PROTOCOL_MINOR: u8 = 0;
+/// Authenticated-encryption security profile identifier.
 pub const SECURITY_PROFILE: u8 = 1;
 
 /// Fixed v1.0 header metadata.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FrameHeader {
+    /// Non-zero stable device identifier.
     pub device_id: u64,
+    /// Non-zero, monotonically increasing per-device key epoch.
     pub key_epoch: u32,
+    /// Non-zero sequence number, strictly increasing within a key epoch.
     pub sequence: u64,
+    /// Device monotonic timestamp in microseconds.
     pub monotonic_timestamp_us: u64,
 }
 
 /// Authenticated frame metadata and borrowed plaintext.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DecodedFrame<'a> {
+    /// Authenticated fixed-header metadata.
     pub header: FrameHeader,
+    /// Validated application message type from the CBOR envelope.
     pub message_type: u8,
+    /// Borrowed authenticated, deterministic-CBOR plaintext.
     pub payload: &'a [u8],
 }
 
 /// Fail-closed, bounded codec errors.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CodecError {
+    /// Frame is shorter than the minimum complete frame size.
     Truncated,
+    /// Encoded payload length does not match the complete frame length.
     LengthMismatch,
+    /// Header fields, version, security profile, or reserved bytes are invalid.
     InvalidHeader,
+    /// Payload is empty or exceeds the v1.0 maximum.
     PayloadTooLarge,
+    /// CRC-32C trailer does not match the received frame bytes.
     CrcMismatch,
+    /// ChaCha20-Poly1305 authentication failed.
     AuthenticationFailed,
+    /// Payload is not a valid deterministic-CBOR v1.0 envelope.
     InvalidPayload,
+    /// Sequence is zero, duplicated, stale, or persisted state is inconsistent.
     ReplayRejected,
 }
 
