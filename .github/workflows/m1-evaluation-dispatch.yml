@@ -3,6 +3,7 @@ name: M1 evaluation manual dispatch
 on:
   # Temporary one-shot fallback for #278. The commit marker prevents cleanup pushes
   # and unrelated main updates from launching another evaluation.
+  # This activation commit is deliberately path-scoped; remove the push event in #279.
   push:
     branches:
       - main
