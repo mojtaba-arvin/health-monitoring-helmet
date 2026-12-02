@@ -184,6 +184,7 @@ class EvidenceManifestTests(unittest.TestCase):
         experiment.pop("seeds")
         experiment.pop("metrics")
         experiment["runner"]["image"] = "ubuntu-24.04/GitHub/2026.11"
+        experiment["runner"]["memory_mb"] = None
         validate_manifest(data)
 
     def test_v2_simulation_still_requires_dataset_provenance(self):
