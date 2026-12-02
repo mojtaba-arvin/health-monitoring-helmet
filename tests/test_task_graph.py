@@ -43,6 +43,51 @@ class TaskGraphTests(unittest.TestCase):
 
 
 
+    def test_repository_plan_has_unique_issue_mapping_or_explicit_disposition(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        validate_plan(plan)
+        owners = {}
+        for item in plan["tasks"]:
+            issue = item.get("issue")
+            if issue is None:
+                self.assertTrue(item.get("issue_reason", "").strip(), item["id"])
+            else:
+                self.assertNotIn(issue, owners, f"Issue #{issue} mapped to both {owners.get(issue)} and {item['id']}")
+                owners[issue] = item["id"]
+
+    def test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        expected = {
+            "M1-ENTRY": 52, "M1-EVAL": 64, "M1-GATE": 65,
+            "M2-ENTRY": 66, "M2-MCU": 67, "M2-PROTO-DECISION": 68,
+            "M2-PROTO": 69, "M2-FIRMWARE": 70, "M2-GATE": 71,
+            "M3-ENTRY": 72, "M3-PRIVACY": 73, "M3-GATEWAY": 74,
+            "M3-DASHBOARD": 75, "M3-E2E": 76, "M3-GATE": 77,
+            "M4-ENTRY": 78, "M4-HARDWARE": 79, "M4-HIL": 80, "M4-GATE": 81,
+            "M5-ENTRY": 82, "M5-ETHICS": 83, "M5-PREREG": 84,
+            "M5-RELEASE-WORKFLOW": 85, "M5-EXPERIMENT": 86,
+            "M5-PAPER": 87, "M5-GATE": 88,
+            "M1-EVAL-RUNTIME-FIX": 269, "M1-PLAN-ISSUE-RECONCILIATION": 271,
+            "M1-WORKER-EXECUTION": 140,
+        }
+        for task_id, issue_number in expected.items():
+            with self.subTest(task=task_id):
+                self.assertEqual(tasks[task_id]["issue"], issue_number)
+        self.assertIn("M1-EVAL-RUNTIME-FIX", tasks["M1-EVAL"]["depends_on"])
+        self.assertEqual(tasks["M5-RELEASE-WORKFLOW"]["completed_by_pr"], 262)
+        self.assertEqual(tasks["M1-WORKER-EXECUTION"]["status"], "blocked")
+
+    def test_plan_parallel_groups_preserve_path_ownership(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        # validate_plan rejects overlapping owned paths unless a transitive
+        # dependency orders the tasks; parallel workers therefore cannot own
+        # the same path without an explicit DAG edge.
+        validate_plan(plan)
+
     def test_irda_controller_and_adapter_tasks_preserve_native_gates(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
