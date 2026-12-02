@@ -4,7 +4,7 @@ on:
   # This workflow is loaded from the trusted default branch. It never checks
   # out or executes pull-request code.
   pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, edited, labeled, unlabeled]
 
 permissions:
   actions: read
@@ -108,11 +108,12 @@ jobs:
             fi
             RUNS="$(gh api "repos/$GH_REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100")"
             WAITING=0
-            for workflow in ci-pr ci-docs; do
+            for spec in "ci-pr:pull_request" "ci-docs:pull_request" "Commit identity:pull_request_target"; do
+              IFS=: read -r workflow expected_event <<< "$spec"
               [[ "$workflow" == "ci-docs" && "$NEED_DOCS" -eq 0 ]] && continue
-              state="$(jq -r --arg name "$workflow" --arg sha "$HEAD_SHA" --arg pr "$PR_NUMBER" --arg base "$BASE_SHA" '
+              state="$(jq -r --arg name "$workflow" --arg event "$expected_event" --arg sha "$HEAD_SHA" --arg pr "$PR_NUMBER" --arg base "$BASE_SHA" '
                 ([.workflow_runs[]? |
-                  select(.name == $name and .head_sha == $sha and .event == "pull_request" and
+                  select(.name == $name and .head_sha == $sha and .event == $event and
                     any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base))] |
                   sort_by(.created_at) | last) as $run |
                 if $run == null then "missing"
