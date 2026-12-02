@@ -19,9 +19,10 @@ class M1EvaluationWorkflowTests(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "m1-evaluation-dispatch.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("paths:\\n      - .github/workflows/m1-evaluation-dispatch.yml", workflow)
+        self.assertIn("github.ref == 'refs/heads/main'", workflow)
         self.assertIn("contains(github.event.head_commit.message, '[run-m1-eval]')", workflow)
-        self.assertIn("inputs.experiment_id || 'm1-baseline'", workflow)
-        self.assertIn("inputs.scope || 'M1-EVAL:", workflow)
+        self.assertIn("github.event.inputs.experiment_id || 'm1-baseline'", workflow)
+        self.assertIn("github.event.inputs.scope || 'M1-EVAL:", workflow)
 
     def test_evidence_directory_is_uploaded_as_a_single_artifact_root(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
