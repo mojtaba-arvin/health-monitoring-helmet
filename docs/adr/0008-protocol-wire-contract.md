@@ -220,7 +220,7 @@ These are not reasons to leave the application frame's byte layout, CRC, AEAD, n
 Any change to header widths/offsets, byte order, maximum frame/payload, CRC tuple/coverage, security profile, AEAD key/nonce/tag construction, replay window or version compatibility is a protocol-breaking decision. It requires a new ADR revision, new independent golden vectors and an explicit compatibility assessment before implementation. No implementation may infer defaults from the superseded draft CDDL.
 
 
-## 9. Codec implementation binding (Issue #69)
+## 14. Codec implementation binding (Issue #69)
 
 - Rust AEAD implementation: RustCrypto `chacha20poly1305 = 0.10.1`, exact-version pinned in `crates/helmet-proto/Cargo.toml` and `Cargo.lock`. It is built with default features disabled for the `no_std` protocol crate; no OS RNG or implicit key generation is enabled.
 - The crate documentation records one NCC Group security audit with no significant findings. That audit is historical and is not represented as a separate audit of the exact 0.10.1 release or of this product integration. The portable Poly1305 implementation is only constant-time on processors with constant-time multiplication; target-specific timing suitability remains UNVERIFIED until checked for the actual silicon/compiler build.
