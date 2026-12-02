@@ -124,19 +124,36 @@ def validate_completion_prs(repo: str, tasks: list[dict[str, Any]]) -> dict[int,
 def close_completed_tasks(repo: str, tasks: list[dict[str, Any]],
                           task_numbers: dict[str, int], verified_prs: dict[int, str],
                           dry_run: bool) -> list[str]:
-    """Close only tasks whose declared PR is merged or whose seeding action completed."""
-    closed: set[str] = set()
+    """Close only mapped task Issues whose declared PR is merged or seeding action completed."""
+    closed: set[str] = {
+        task["id"] for task in tasks
+        if task["id"] not in task_numbers and task.get("status") in {"implemented", "verified"}
+    }
     closed_now: list[str] = []
     progress = True
     while progress:
         progress = False
         for task in tasks:
             task_id = task["id"]
-            if task_id in closed or not (task.get("close_after_seed") or task.get("completed_by_pr")):
+            if task_id in closed or task_id not in task_numbers:
                 continue
-            if any(dependency not in closed and
-                   gh_json(["issue", "view", str(task_numbers[dependency]), "--repo", repo, "--json", "state"]).get("state") != "CLOSED"
-                   for dependency in task["depends_on"]):
+            if not (task.get("close_after_seed") or task.get("completed_by_pr")):
+                continue
+            dependencies_open = False
+            for dependency in task["depends_on"]:
+                if dependency in closed:
+                    continue
+                dependency_number = task_numbers.get(dependency)
+                if dependency_number is None:
+                    dependencies_open = True
+                    break
+                state = gh_json([
+                    "issue", "view", str(dependency_number), "--repo", repo, "--json", "state"
+                ]).get("state")
+                if state != "CLOSED":
+                    dependencies_open = True
+                    break
+            if dependencies_open:
                 continue
             pr_number = task.get("completed_by_pr")
             if pr_number is not None and pr_number not in verified_prs:
@@ -249,10 +266,16 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
                  indexed: dict[tuple[str, str], int], dry_run: bool) -> int | None:
     key = (kind, item["id"])
     marked_number = indexed.get(key)
-    configured_number = item.get("existing_issue")
+    configured_number = item.get("existing_issue") if kind == "epic" else item.get("issue")
     if configured_number and marked_number and configured_number != marked_number:
         raise SeedError(f"{key} marker already belongs to Issue #{marked_number}, not configured Issue #{configured_number}")
     number = marked_number or configured_number
+    if kind == "task" and number is None:
+        if not item.get("issue_reason"):
+            raise SeedError(f"{item['id']}: task has no configured or marked Issue and no issue_reason")
+        if dry_run:
+            print(f"DRY RUN: skip internal/completed task {item['id']} (no dedicated Issue)")
+        return None
     title = f"[{item['id']}] {item['title']}"
     labels = labels_for(item, kind)
     if dry_run:
@@ -317,14 +340,18 @@ def main() -> int:
             number = upsert_issue(args.repo, task, "task", task["milestone"], indexed, args.dry_run)
             if number is not None:
                 task["issue"] = number
+                task.pop("issue_reason", None)
         if not args.dry_run:
+            validate_plan(plan, require_issue_mapping=True)
             epic_ids = {e["id"]: e["issue"] for e in plan["epics"]}
-            task_ids = {t["id"]: t["issue"] for t in plan["tasks"]}
+            task_ids = {t["id"]: t["issue"] for t in plan["tasks"] if t.get("issue") is not None}
             parent_children = {
                 parent_number: sub_issue_numbers(args.repo, parent_number)
                 for parent_number in set(epic_ids.values())
             }
             for task in plan["tasks"]:
+                if task["id"] not in task_ids:
+                    continue
                 number = str(task_ids[task["id"]])
                 parent_number = epic_ids[task["milestone"]]
                 if int(number) not in parent_children[parent_number]:
@@ -332,7 +359,7 @@ def main() -> int:
                     parent_children[parent_number].add(int(number))
                 existing_edges = gh_json(["issue", "view", number, "--repo", args.repo, "--json", "blockedBy"])
                 existing_numbers = blocked_by_numbers(existing_edges.get("blockedBy", []))
-                expected_numbers = [task_ids[dependency] for dependency in task["depends_on"]]
+                expected_numbers = [task_ids[dependency] for dependency in task["depends_on"] if dependency in task_ids]
                 for dependency_number in stale_dependencies(existing_numbers, expected_numbers):
                     gh(["issue", "edit", number, "--repo", args.repo,
                         "--remove-blocked-by", str(dependency_number)])
