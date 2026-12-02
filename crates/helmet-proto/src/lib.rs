@@ -267,8 +267,13 @@ impl ReplayWindow {
 
     /// Restore a previously persisted, internally consistent window.
     pub const fn restore(initialized: bool, highest: u64, bitmap: u64) -> Result<Self, CodecError> {
+        let valid_bits = if highest < 64 {
+            (1u64 << highest).wrapping_sub(1)
+        } else {
+            u64::MAX
+        };
         if (!initialized && (highest != 0 || bitmap != 0))
-            || (initialized && (highest == 0 || bitmap & 1 == 0))
+            || (initialized && (highest == 0 || bitmap & 1 == 0 || bitmap & !valid_bits != 0))
         {
             return Err(CodecError::ReplayRejected);
         }
@@ -664,6 +669,39 @@ mod tests {
         w.commit(100).unwrap();
         assert!(!w.would_accept(36));
         assert!(w.would_accept(37));
+    }
+
+    #[test]
+    fn replay_window_restore_rejects_bits_beyond_sequence_zero() {
+        assert!(ReplayWindow::restore(false, 0, 0).is_ok());
+        assert!(ReplayWindow::restore(true, 1, 1).is_ok());
+        assert_eq!(
+            ReplayWindow::restore(true, 1, 3),
+            Err(CodecError::ReplayRejected)
+        );
+        assert_eq!(
+            ReplayWindow::restore(true, 63, 1u64 << 63),
+            Err(CodecError::ReplayRejected)
+        );
+        assert!(ReplayWindow::restore(true, 64, 1u64 << 63).is_ok());
+    }
+
+    #[test]
+    fn maximum_payload_produces_exactly_maximum_frame() {
+        let mut payload = [0x55u8; MAX_PAYLOAD_LEN];
+        payload[..8].copy_from_slice(&[0xa2, 0x00, 0x01, 0x01, 0xa1, 0x00, 0x59, 0x01]);
+        payload[8] = 0xbf;
+        let h = FrameHeader {
+            device_id: 1,
+            key_epoch: 1,
+            sequence: 1,
+            monotonic_timestamp_us: 1,
+        };
+        let mut frame = [0u8; MAX_FRAME_LEN];
+        let length = encode_frame(&KEY, h, &payload, &mut frame).unwrap();
+        assert_eq!(length, MAX_FRAME_LEN);
+        let mut plain = [0u8; MAX_PAYLOAD_LEN];
+        assert_eq!(decode_frame(&KEY, &frame, &mut plain).unwrap().payload, &payload);
     }
 
     #[test]
