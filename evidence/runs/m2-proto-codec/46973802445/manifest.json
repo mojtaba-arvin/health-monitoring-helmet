@@ -1,0 +1,53 @@
+{
+  "schema_version": 2,
+  "run": {
+    "repository": "mojtaba-arvin/health-monitoring-helmet",
+    "workflow": "ci-pr",
+    "run_id": 46973802445,
+    "commit_sha": "f59b9d0d73614f8fea20b1c9cba73c28c774a1b0",
+    "started_at": "2026-12-02T21:23:28Z",
+    "completed_at": "2026-12-02T21:24:22Z",
+    "conclusion": "success"
+  },
+  "experiment": {
+    "id": "m2-proto-codec",
+    "protocol_id": "m2-proto-codec",
+    "protocol_path": "evidence/protocols/m2-proto-codec.md",
+    "protocol_sha256": "b80f5be54e8588e889a3fdf335b2a75d406420573223458ca2159839daaf3b89",
+    "config_path": "eval/experiments/m2-proto-implementation.json",
+    "config_sha256": "c0cbfec8246c9776806779cd279c706f1ed2acd7871c36a93b1458d63501c10a",
+    "lockfiles": [
+      {
+        "path": "Cargo.lock",
+        "sha256": "c262c0ef2c55b69c1dc238b1157aa735671d23d3786489e06043e203f8d5236e"
+      }
+    ],
+    "tools": [
+      {
+        "name": "rustc",
+        "version": "1.83.0 (90b35a623 2024-11-26)"
+      },
+      {
+        "name": "cargo",
+        "version": "1.83.0"
+      }
+    ],
+    "runner": {
+      "image": "ubuntu-24.04; runner image 20261122.23.1",
+      "os": "Ubuntu 24.04.5",
+      "architecture": "x86_64",
+      "cpu": "GitHub-hosted Azure runner; exact CPU model not reported",
+      "memory_mb": null
+    },
+    "duration_seconds": 54,
+    "validation_level": "implementation"
+  },
+  "artifacts": [
+    {
+      "path": "evidence/runs/m2-proto-codec/46973802445/report.json",
+      "classification": "test-report",
+      "sha256": "c50323e0a07fdbbd5d7ab8025739900a4904c614aeb39dbeec3540cb18774753",
+      "bytes": 1305
+    }
+  ]
+}
