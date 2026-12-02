@@ -14,7 +14,7 @@ on:
         required: true
         type: string
       base_sha:
-        description: Exact 40-character main base SHA observed at admission
+        description: Exact original main base SHA from when the PR branch was created
         required: true
         type: string
       admission_reason:
@@ -74,7 +74,7 @@ jobs:
           [[ -n "${ADMISSION_REASON//[[:space:]]/}" ]] || { echo "Admission reason is required." >&2; exit 1; }
           gh api "repos/$GH_REPO/pulls/$PR_NUMBER" > "$RUNNER_TEMP/tier2-pr.json"
           python3 - "$RUNNER_TEMP/tier2-pr.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$PR_NUMBER" "$GITHUB_OUTPUT" <<'PY'
-          import json, os, subprocess, sys
+          import json, subprocess, sys
           path, expected_head, expected_base, pr_number, output_path = sys.argv[1:]
           pr = json.load(open(path, encoding="utf-8"))
           labels = {item.get("name") for item in pr.get("labels", [])}
@@ -84,7 +84,6 @@ jobs:
               "PR is not draft": pr.get("draft") is False,
               "base branch is main": pr.get("base", {}).get("ref") == "main",
               "head SHA is exact": pr.get("head", {}).get("sha") == expected_head,
-              "original base SHA is an ancestor of the PR head": True,
               "base SHA is exact while PR is open": merged or pr.get("base", {}).get("sha") == expected_base,
               "merged PR has a merge commit": not merged or bool(pr.get("merge_commit_sha")),
               "explicit ci-tier2 label is present": "ci-tier2" in labels,
