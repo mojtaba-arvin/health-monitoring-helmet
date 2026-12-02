@@ -28,14 +28,15 @@ class DatasetApprovalRecordTests(unittest.TestCase):
             self.assertFalse(dataset["redistribution"]["repository_mirror"])
         self.assertEqual(registry["datasets"][0]["redistribution"]["raw_dataset"], "BLOCKED_PENDING_CLARIFICATION")
 
-    def test_status_does_not_report_approved_dataset_decision_as_pending(self):
+    def test_status_is_an_archive_and_durable_safety_decisions_live_in_adrs(self):
         status = (ROOT / "docs" / "STATUS.md").read_text(encoding="utf-8")
+        self.assertIn("# Archived project-status snapshot", status)
+        self.assertIn("not authoritative for current project state", status)
         self.assertIn("M1-DATASETS-APPROVED-AND-MERGED", status)
         self.assertNotIn("No sensor, algorithm, threshold, or dataset-rights decision is yet approved.", status)
-        self.assertIn("PR #105", status)
-        self.assertIn("PR #106", status)
-        self.assertIn("independent-review", status)
-        self.assertIn("thresholds remain disabled and UNSET", status)
+
+        thresholds = (ROOT / "docs" / "adr" / "0017-evidence-based-agent-decisions.md").read_text(encoding="utf-8")
+        self.assertIn("Numeric HR/SpO2/fall thresholds and operational alert activation remain disabled and UNSET", thresholds)
 
 
 if __name__ == "__main__":
