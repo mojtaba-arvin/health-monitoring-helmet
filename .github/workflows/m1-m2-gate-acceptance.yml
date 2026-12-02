@@ -62,6 +62,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M2-ENTRY --close
 
+  # M2 closes only from a successfully merged M2 evidence publication branch.
   gate-m2:
     if: >-
       github.event_name == 'workflow_run' &&
