@@ -51,6 +51,15 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         deps = set(tasks()["M1-GATE"]["depends_on"])
         self.assertTrue({"M1-CORE", "M1-HAL", "M1-SIM", "M1-PY", "M1-EVAL", "M1-ALERT-FSM"} <= deps)
 
+    def test_evidence_merge_closes_m1_then_m2_entry_through_gate_tool(self):
+        workflow = (ROOT / ".github" / "workflows" / "m1-m2-gate-acceptance.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_run:", workflow)
+        self.assertIn("Authorized merge gate", workflow)
+        self.assertIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m1-eval-')", workflow)
+        self.assertIn("python3 tools/gates.py --repo \"$GITHUB_REPOSITORY\" --task M1-GATE --close", workflow)
+        self.assertIn("needs: [gate-m1]", workflow)
+        self.assertIn("python3 tools/gates.py --repo \"$GITHUB_REPOSITORY\" --task M2-ENTRY --close", workflow)
+
     def test_m2_entry_gate_check(self):
         self.assertIn("M1-GATE", tasks()["M2-ENTRY"]["depends_on"])
 
