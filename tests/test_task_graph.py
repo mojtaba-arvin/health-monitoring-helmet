@@ -94,6 +94,13 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(tasks["M5-RELEASE-WORKFLOW"]["completed_by_pr"], 262)
         self.assertEqual(tasks["M1-WORKER-EXECUTION"]["status"], "blocked")
 
+    def test_plan_mutation_and_scheduling_entrypoints_require_strict_issue_mapping(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        seed_plan = (repo_root / "tools" / "seed-plan.py").read_text(encoding="utf-8")
+        orchestrator = (repo_root / "tools" / "orchestrate.py").read_text(encoding="utf-8")
+        self.assertIn("validate_plan(plan, require_issue_mapping=True)", seed_plan)
+        self.assertIn("validate_plan(plan, require_issue_mapping=True)", orchestrator)
+
     def test_plan_parallel_groups_preserve_path_ownership(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
