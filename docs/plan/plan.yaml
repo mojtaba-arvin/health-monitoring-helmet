@@ -941,7 +941,8 @@
       "depends_on": [
         "M2-ENTRY",
         "M1-PHASE-INDEPENDENT-INFRA",
-        "M1-EDGE-RESEARCH-SKILL"
+        "M1-EDGE-RESEARCH-SKILL",
+        "M1-SYNTHETIC-PIPELINE"
       ],
       "acceptance": [
         "test_protocol_decision_review",
