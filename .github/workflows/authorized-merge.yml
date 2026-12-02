@@ -63,13 +63,16 @@ jobs:
             esac
           done <<< "$FILES"
 
-          PR_VIEW="$(gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json state,mergedAt,mergeCommit,headRefOid)"
+          PR_VIEW="$(gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json state,mergedAt,mergeCommit,headRefOid,baseRefOid)"
           PR_STATE="$(jq -r '.state' <<<"$PR_VIEW")"
           if [[ "$PR_STATE" == "MERGED" ]]; then
             MERGED_HEAD="$(jq -r '.headRefOid' <<<"$PR_VIEW")"
             MERGE_SHA="$(jq -r '.mergeCommit.oid // empty' <<<"$PR_VIEW")"
             MERGED_AT="$(jq -r '.mergedAt // empty' <<<"$PR_VIEW")"
-            [[ "$MERGED_HEAD" == "$HEAD_SHA" ]] || { echo "Merged PR head does not match this event." >&2; exit 1; }
+            if [[ "$MERGED_HEAD" != "$HEAD_SHA" ]]; then
+              echo "SUPERSEDED: PR merged at a newer head; this event will not merge anything."
+              exit 0
+            fi
             [[ -n "$MERGED_AT" && -n "$MERGE_SHA" ]] || { echo "Merged PR has no merge metadata." >&2; exit 1; }
             BEHIND="$(gh api "repos/$GH_REPO/compare/$MERGE_SHA...main" --jq '.behind_by')"
             [[ "$BEHIND" == "0" ]] || { echo "Merged PR commit is not an ancestor of main." >&2; exit 1; }
@@ -79,6 +82,30 @@ jobs:
           [[ "$PR_STATE" == "OPEN" ]] || { echo "PR is closed without a verified merge." >&2; exit 1; }
 
           for attempt in $(seq 1 150); do
+            # Re-read the live PR revision during the wait. An old event must release
+            # this per-PR concurrency slot instead of waiting for CI that can no longer run.
+            CURRENT_PR_VIEW="$(gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json state,mergedAt,mergeCommit,headRefOid,baseRefOid)"
+            CURRENT_STATE="$(jq -r '.state' <<<"$CURRENT_PR_VIEW")"
+            if [[ "$CURRENT_STATE" == "MERGED" ]]; then
+              CURRENT_MERGED_HEAD="$(jq -r '.headRefOid' <<<"$CURRENT_PR_VIEW")"
+              if [[ "$CURRENT_MERGED_HEAD" != "$HEAD_SHA" ]]; then
+                echo "SUPERSEDED: PR merged at a newer head; this event will not merge anything."
+                exit 0
+              fi
+              CURRENT_MERGE_SHA="$(jq -r '.mergeCommit.oid // empty' <<<"$CURRENT_PR_VIEW")"
+              [[ -n "$CURRENT_MERGE_SHA" ]] || { echo "Merged PR has no merge SHA." >&2; exit 1; }
+              CURRENT_BEHIND="$(gh api "repos/$GH_REPO/compare/$CURRENT_MERGE_SHA...main" --jq '.behind_by')"
+              [[ "$CURRENT_BEHIND" == "0" ]] || { echo "Merged PR commit is not an ancestor of main." >&2; exit 1; }
+              echo "PR #$PR_NUMBER is already merged at the exact event head."
+              exit 0
+            fi
+            [[ "$CURRENT_STATE" == "OPEN" ]] || { echo "PR is closed without a verified merge." >&2; exit 1; }
+            CURRENT_HEAD_SHA="$(jq -r '.headRefOid' <<<"$CURRENT_PR_VIEW")"
+            CURRENT_BASE_SHA="$(jq -r '.baseRefOid' <<<"$CURRENT_PR_VIEW")"
+            if [[ "$CURRENT_HEAD_SHA" != "$HEAD_SHA" || "$CURRENT_BASE_SHA" != "$BASE_SHA" ]]; then
+              echo "SUPERSEDED: PR head/base moved from this event; releasing the merge-gate queue without merging."
+              exit 0
+            fi
             RUNS="$(gh api "repos/$GH_REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100")"
             WAITING=0
             for workflow in ci-pr ci-docs; do
