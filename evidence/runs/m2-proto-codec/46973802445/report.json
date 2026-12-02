@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "kind": "implementation-verification",
+  "task": "M2-PROTO",
+  "run_id": 46973802445,
+  "source_commit_sha": "f59b9d0d73614f8fea20b1c9cba73c28c774a1b0",
+  "workflow": "ci-pr",
+  "conclusion": "success",
+  "started_at": "2026-12-02T21:23:28Z",
+  "completed_at": "2026-12-02T21:24:22Z",
+  "checks": [
+    {
+      "name": "Supervisor T0",
+      "status": "success"
+    },
+    {
+      "name": "cargo fmt --all -- --check",
+      "status": "success"
+    },
+    {
+      "name": "cargo clippy --workspace --all-targets --locked -- -D warnings",
+      "status": "success"
+    },
+    {
+      "name": "cargo test --workspace --locked",
+      "status": "success",
+      "passed": 21,
+      "failed": 0
+    },
+    {
+      "name": "Python unittest discovery",
+      "status": "success",
+      "passed": 372,
+      "failed": 0
+    },
+    {
+      "name": "evidence manifest and claims validation",
+      "status": "success"
+    },
+    {
+      "name": "results-from-manifests consistency",
+      "status": "success"
+    }
+  ],
+  "limits": [
+    "Implementation verification only",
+    "No production key generation, provisioning, storage, rotation, or custody",
+    "No physical or hardware validation",
+    "No physiological, clinical, safety, regulatory, or production-readiness claim"
+  ]
+}
