@@ -20,7 +20,7 @@ class M1EvaluationWorkflowTests(unittest.TestCase):
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("Keep the temporary trigger branch-only", workflow)
         self.assertNotIn("paths:", workflow)
-        self.assertIn("branches:\\n      - main", workflow)
+        self.assertIn("branches:\n      - main", workflow)
         self.assertIn("evaluate-manual:", workflow)
         self.assertIn("experiment_id: ${{ inputs.experiment_id }}", workflow)
         self.assertIn("scope: ${{ inputs.scope }}", workflow)
