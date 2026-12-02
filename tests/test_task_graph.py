@@ -127,7 +127,7 @@ class TaskGraphTests(unittest.TestCase):
         tasks = {item["id"]: item for item in plan["tasks"]}
         controller = tasks["M4-IRDA-SIR-CONTROLLER"]
         adapter = tasks["M4-IRDA-SIR-ADAPTER"]
-        self.assertEqual(controller["issue"], 185)
+        self.assertEqual(controller["issue"], 256)
         self.assertIn("M4-HARDWARE", controller["depends_on"])
         self.assertIn("M2-PROTO-DECISION", controller["depends_on"])
         self.assertEqual(controller["paths"], ["docs/adr/0011-irda-sir-controller.md"])
@@ -144,7 +144,7 @@ class TaskGraphTests(unittest.TestCase):
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         tasks = {item["id"]: item for item in plan["tasks"]}
         task = tasks["M1-SYNTHETIC-PIPELINE"]
-        self.assertEqual(task["issue"], 180)
+        self.assertEqual(task["issue"], 258)
         self.assertIn("M1-CORE", task["depends_on"])
         self.assertIn("M1-ALGORITHM-DECISIONS", task["depends_on"])
         self.assertIn("M1-METRICS", task["depends_on"])
@@ -229,7 +229,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M1-PROTOCOL", tasks["M1-EVAL-GUARD"]["depends_on"])
         self.assertIn("M1-METRICS", tasks["M1-EVAL-GUARD"]["depends_on"])
         self.assertIn("M1-EVAL-GUARD", tasks["M1-EVAL"]["depends_on"])
-        self.assertEqual(tasks["M1-EVAL-GUARD"]["issue"], 135)
+        self.assertEqual(tasks["M1-EVAL-GUARD"]["issue"], 255)
         self.assertEqual(tasks["M1-EVAL"]["issue"], 64)
         self.assertEqual(tasks["M1-EVAL"]["tier"], "T4")
         self.assertFalse(tasks["M1-EVAL"]["human_gate"])
@@ -409,7 +409,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(tasks["M1-SYNTHETIC-PIPELINE"]["status"], "verified")
         self.assertEqual(tasks["M1-SYNTHETIC-PIPELINE"]["completed_by_pr"], 218)
         reconciliation = tasks["M1-PLAN-RECONCILIATION"]
-        self.assertEqual(reconciliation["issue"], 239)
+        self.assertEqual(reconciliation["issue"], 259)
         self.assertEqual(reconciliation["depends_on"], ["M1-SYNTHETIC-PIPELINE", "M0-PLAN"])
         self.assertEqual(reconciliation["status"], "verified")
         self.assertEqual(reconciliation["completed_by_pr"], 241)
