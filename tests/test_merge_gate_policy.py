@@ -27,10 +27,17 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn('PRIOR_T0_OK', merge_script)
         self.assertIn('exact-head reuse has no prior same-PR/head/base T1 run with executed Supervisor T0 evidence', merge_script)
 
-    def test_authorized_merge_waits_for_ci_pr_even_for_docs_only_changes(self):
+    def test_authorized_merge_waits_for_exact_head_ci_and_commit_identity(self):
         workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
         self.assertNotIn('[[ "$workflow" == "ci-pr" && "$NEED_CODE" -eq 0 ]] && continue', workflow)
-        self.assertIn('for workflow in ci-pr ci-docs; do', workflow)
+        self.assertIn('for spec in "ci-pr:pull_request" "ci-docs:pull_request" "Commit identity:pull_request_target"; do', workflow)
+        self.assertIn('IFS=: read -r workflow expected_event', workflow)
+        self.assertIn('event == $event', workflow)
+        self.assertIn('any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base)', workflow)
+
+    def test_authorized_merge_rechecks_after_pr_metadata_and_label_changes(self):
+        workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
+        self.assertIn('types: [opened, synchronize, reopened, ready_for_review, edited, labeled, unlabeled]', workflow)
 
 
 if __name__ == "__main__":
