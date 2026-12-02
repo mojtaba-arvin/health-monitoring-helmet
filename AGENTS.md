@@ -46,13 +46,18 @@ Agents MUST NOT make the repository public, change its visibility, recommend a p
 
 Keep the existing compensating controls: short-lived task branches, the authorized exact-head CI/T0/dependency/ADR merge workflow, and the post-push main-guard. Describe these accurately: they are repository workflow controls, **not GitHub-enforced branch protection**. main-guard is detective and runs after a push; it cannot prevent a direct push by an actor with write access. The residual direct-push risk is accepted under the current account constraints. Do not claim that CI or tools/merge.sh makes the GitHub branch-protection limitation disappear.
 
-- Work on short-lived `agent/<issue>-<slug>` branches; never push directly to main, rewrite history, or force-push.
+- Follow the mandatory Branch Lifecycle Governance Skill at skills/branch-lifecycle-governance/SKILL.md before creating, continuing, merging, or cleaning a branch. Canonical new branch format is <type>/issue-<number>-<slug> using the types in the existing repository branch regex. Legacy agent/* branches are grandfathered for existing work only; never rename them silently.
+- One agent worker owns one active Issue/branch/PR at a time. Repository-wide admission is capped at 5 active task branches/PRs (Drafts count); do not start another branch while at the cap. Existing work above the cap is grandfathered and must be reconciled before new feature work. Never push directly to main, rewrite history, or force-push.
 - Link changes to an Issue; keep PRs focused; use Conventional Commits with a component scope and `Issue: #N` trailer.
 - Open draft PRs. Merge only through `tools/merge.sh` / the authorized merge workflow after exact-head CI, T0 evidence, native dependency closure, required ADRs, and mergeability pass. No owner-approval attestation is part of merge admission.
 - Never simulate or fabricate peer review, CI, hardware, experiment, or release evidence. No independent peer-review role is required.
 - Changes under `contracts/` and `proto/` require an ADR and golden-test review.
 - Pin third-party Actions to full commit SHAs and use least-privilege workflow permissions.
 - Reject tracked blobs over 200 KiB and raw datasets/recordings.
+
+## Branch lifecycle skill
+
+Every agent MUST apply skills/branch-lifecycle-governance/SKILL.md at task admission and before stopping. It defines branch inventory, branch caps, short-lived integration, exact-head merge, and safe deletion. A CI wait is not permission to create additional branches. Never bulk-delete unclassified branches.
 
 ## Specialized research skills
 

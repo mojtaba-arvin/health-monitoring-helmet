@@ -80,3 +80,17 @@ STATE: M0-COMPLETE; M1-SYNTHETIC-PIPELINE-IMPLEMENTED-CI-VERIFIED; M1-EDGE-RESEA
 - Physiological accuracy, real sensor performance, hardware/HIL, participant experiments, medical-device compliance, and scientific claims remain unverified.
 - Numeric HR, SpO2, fall, and sensor-fault thresholds remain unset. The approved algorithm scope must not be expanded without documented evidence and a reviewed ADR.
 - Physical sensor/MCU selection, mounting, sampling rate, calibration, procurement, and hardware verification remain incomplete.
+
+
+---
+
+## Live operational reconciliation — 2026-12-02 (supersedes earlier CI/M1 dispatch status)
+
+- Default branch: main; current HEAD: d81633380a56abb6418e55238ad6b5bc08f2cba8.
+- Remote branch inventory: 47 branches total, including main (46 non-main branches). Eight open PRs are all Draft (the seven pre-existing PRs plus this governance PR #270); 38 non-main refs are not current open-PR heads and require explicit PR/Issue/activity classification before cleanup. No bulk deletion has been performed.
+- Branch debt is tracked by Issue #267. New work must follow skills/branch-lifecycle-governance/SKILL.md; existing branches are grandfathered pending safe inventory. Repository-wide admission cap: five active task branches/PRs including Drafts; one active task branch per worker.
+- CI workflow fanout issue #268: Actions API returned 104 main-branch workflow runs in the queried history; Seed milestone plan generated repeated workflow_run runs #9–#28 during 2026-12-01 17:12–17:48 UTC, mostly skipped/cancelled. The unconditional successful Authorized merge gate workflow_run trigger overlaps with path-filtered main push and creates redundant plan-seed invocations.
+- M1 evaluation: user successfully dispatched run #46812879767 on this exact main SHA. The run completed FAILURE, not success. Job #143227250271 reached just check; tools/size_guard.py failed because git ls-files -s -z exited 128 in the container checkout. A subsequent Bash-only PIPESTATUS expression also failed under default sh with Bad substitution. Evidence build/upload were skipped. Remediation is Issue #269. Issues #64/#65 remain open; no M1 evidence manifest exists from this run.
+- Three-tier CI implementation remains present; exact operational acceptance, T2/T3 demonstrations, post-merge guard evidence, and measured CI savings are not established merely by workflow presence.
+- Repository remains private; branch protection/rulesets are not available under current plan. Existing merge workflow and main-guard are compensating controls, not GitHub-enforced branch protection.
+- No hardware, HIL, physiological, medical, participant-safety, or scientific validation is established.
