@@ -36,10 +36,13 @@ GitHub may append the PR number to a valid squash-merge title.
         log = """test_failed (test_module.Case.test_failed) ... FAIL
 test_error (test_module.Case.test_error) ... ERROR
 test_skipped (test_module.Case.test_skipped) ... skipped 'not applicable'
+test_delayed_skip (test_module.Case.test_delayed_skip)
+output before skipped result
+... skipped 'not applicable'
 """
         self.assertEqual(
             [item["status"] for item in MODULE.parse_inventory(log)],
-            ["failed", "failed", "skipped"],
+            ["failed", "failed", "skipped", "skipped"],
         )
 
     def test_rust_results_are_still_parsed_with_python_results(self):
