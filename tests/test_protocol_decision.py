@@ -126,9 +126,12 @@ class ProtocolDecisionRecordTests(unittest.TestCase):
                 "docs/adr/0008-protocol-wire-contract.md",
                 "proto/protocol.cddl",
                 "tests/test_protocol_decision.py",
-                "docs/plan/plan.yaml",
             },
         )
+        plan_owner = next(
+            item for item in plan["tasks"] if item["id"] == "M1-PLAN-ISSUE-RECONCILIATION"
+        )
+        self.assertIn("docs/plan/plan.yaml", plan_owner["paths"])
         self.assertIn("M1-PHASE-INDEPENDENT-INFRA", task["depends_on"])
         self.assertIn("M1-EDGE-RESEARCH-SKILL", task["depends_on"])
         self.assertIn("M1-SYNTHETIC-PIPELINE", task["depends_on"])
