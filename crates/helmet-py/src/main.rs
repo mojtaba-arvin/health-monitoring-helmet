@@ -102,7 +102,9 @@ fn evaluate_line(line: &str) -> i32 {
 }
 
 fn parse_hex(input: &str) -> Option<Vec<u8>> {
-    if input.len() % 2 != 0 { return None; }
+    if input.len() % 2 != 0 {
+        return None;
+    }
     let mut output = Vec::with_capacity(input.len() / 2);
     for pair in input.as_bytes().chunks_exact(2) {
         let hi = (pair[0] as char).to_digit(16)?;
@@ -132,12 +134,18 @@ fn protocol_line(line: &str) -> Option<String> {
             let sequence = fields.next()?.parse::<u64>().ok()?;
             let timestamp = fields.next()?.parse::<u64>().ok()?;
             let payload = parse_hex(fields.next()?)?;
-            if fields.next().is_some() || key.len() != 32 || payload.len() > helmet_proto::MAX_PAYLOAD_LEN {
+            if fields.next().is_some()
+                || key.len() != 32
+                || payload.len() > helmet_proto::MAX_PAYLOAD_LEN
+            {
                 return Some("err:invalid-input".into());
             }
             let key: [u8; 32] = key.try_into().ok()?;
             let header = helmet_proto::FrameHeader {
-                device_id, key_epoch, sequence, monotonic_timestamp_us: timestamp,
+                device_id,
+                key_epoch,
+                sequence,
+                monotonic_timestamp_us: timestamp,
             };
             let mut output = [0u8; helmet_proto::MAX_FRAME_LEN];
             match helmet_proto::encode_frame(&key, header, &payload, &mut output) {
@@ -148,7 +156,10 @@ fn protocol_line(line: &str) -> Option<String> {
         "decode" => {
             let key = parse_hex(fields.next()?)?;
             let frame = parse_hex(fields.next()?)?;
-            if fields.next().is_some() || key.len() != 32 || frame.len() > helmet_proto::MAX_FRAME_LEN {
+            if fields.next().is_some()
+                || key.len() != 32
+                || frame.len() > helmet_proto::MAX_FRAME_LEN
+            {
                 return Some("err:invalid-input".into());
             }
             let key: [u8; 32] = key.try_into().ok()?;
