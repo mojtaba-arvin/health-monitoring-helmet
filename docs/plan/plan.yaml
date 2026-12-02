@@ -1848,13 +1848,12 @@
       "tier": "T1",
       "paths": [
         ".github/workflows/m1-m2-gate-acceptance.yml",
-        "tests/test_milestone_gates.py",
-        "docs/plan/plan.yaml"
+        "tests/test_milestone_gates.py"
       ],
       "depends_on": [
         "M1-GATE",
-        "M1-PLAN-ISSUE-RECONCILIATION",
-        "M2-ENTRY"
+        "M2-ENTRY",
+        "M0-PLAN"
       ],
       "acceptance": [
         "test_m2_gate_acceptance_workflow"
