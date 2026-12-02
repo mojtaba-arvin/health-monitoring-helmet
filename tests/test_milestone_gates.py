@@ -56,6 +56,7 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         self.assertIn("workflow_run:", workflow)
         self.assertNotIn("workflow_dispatch:", workflow)
         self.assertIn("issues: write", workflow)
+        self.assertEqual(workflow.count("GH_TOKEN: ${{ github.token }}"), 2)
         self.assertIn("Authorized merge gate", workflow)
         self.assertIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m1-eval-')", workflow)
         self.assertIn("python3 tools/gates.py --repo \"$GITHUB_REPOSITORY\" --task M1-GATE --close", workflow)
