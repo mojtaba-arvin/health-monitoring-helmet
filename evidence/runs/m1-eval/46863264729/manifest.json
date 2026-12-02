@@ -1,0 +1,97 @@
+{
+  "artifacts": [
+    {
+      "bytes": 3620,
+      "classification": "test-report",
+      "path": "evidence/runs/m1-eval/46863264729/report.json",
+      "sha256": "438f95802cc199befdcaf5bc053f3752bd076d45969ef08995d9eccca9ecc4e7"
+    },
+    {
+      "bytes": 62202,
+      "classification": "test-report",
+      "path": "evidence/runs/m1-eval/46863264729/test-inventory.json",
+      "sha256": "19fa0967b23f790e8178c9f2269deed17ecaa7cb5ad935c38c3af8f0833132b2"
+    }
+  ],
+  "experiment": {
+    "config_path": "evidence/runs/m1-eval/config.json",
+    "config_sha256": "9762fad4ce7da97d985353b28d069853bf117b0537faaef88f0b21e265c45e85",
+    "duration_seconds": 5.0,
+    "id": "m1-baseline",
+    "lockfiles": [
+      {
+        "path": "Cargo.lock",
+        "sha256": "38734c32329ea72cd0ebbfab869e9675a6f7b825e67e1309a97062f9b1e49dff"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "test_cases_passed",
+        "unit": "test cases",
+        "value": 368
+      },
+      {
+        "name": "test_cases_failed",
+        "unit": "test cases",
+        "value": 0
+      },
+      {
+        "name": "test_cases_skipped",
+        "unit": "test cases",
+        "value": 0
+      }
+    ],
+    "protocol_id": "m1-baseline",
+    "protocol_path": "evidence/protocols/m1-baseline.md",
+    "protocol_sha256": "0c27549f6ef40dd5900fda1cb8a64d953ecc65e708ef7d987cfe11e51c7882ba",
+    "runner": {
+      "architecture": "x86_64",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "image": "python:3.11.18-bookworm@sha256:5f6832e5000620ac0f6262ae9f99c58315ed38f0c10d6898d6a69f3da72e2f02",
+      "memory_mb": 7932,
+      "os": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.36"
+    },
+    "seeds": [
+      17,
+      18,
+      23
+    ],
+    "tools": [
+      {
+        "name": "rustc",
+        "version": "rustc 1.83.0 (90b35a623 2024-11-26)"
+      },
+      {
+        "name": "cargo",
+        "version": "cargo 1.83.0 (5ffbef321 2024-10-29)"
+      },
+      {
+        "name": "rustfmt",
+        "version": "rustfmt 1.8.0-stable (90b35a6239 2024-11-26)"
+      },
+      {
+        "name": "clippy",
+        "version": "clippy 0.1.83 (90b35a6 2024-11-26)"
+      },
+      {
+        "name": "python",
+        "version": "Python 3.11.18"
+      },
+      {
+        "name": "just",
+        "version": "just 1.40.0"
+      }
+    ],
+    "validation_level": "implementation"
+  },
+  "run": {
+    "commit_sha": "fb4b0e52e3a4a7ec7219d570c804a3af89f9c96c",
+    "completed_at": "2026-12-02T10:40:40Z",
+    "conclusion": "success",
+    "repository": "mojtaba-arvin/health-monitoring-helmet",
+    "run_id": 46863264729,
+    "started_at": "2026-12-02T10:40:35Z",
+    "workflow": "m1-evaluation"
+  },
+  "schema_version": 2
+}
