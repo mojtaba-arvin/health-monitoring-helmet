@@ -1779,7 +1779,8 @@
         "test_plan_mutation_and_scheduling_entrypoints_require_strict_issue_mapping",
         "test_task_issue_mapping_reuses_configured_existing_issue",
         "test_task_without_issue_reason_is_skipped_without_creating_duplicate",
-        "test_task_without_configured_issue_reuses_existing_plan_marker"
+        "test_task_without_configured_issue_reuses_existing_plan_marker",
+        "test_task_issue_body_preserves_original_context_on_first_marker_adoption"
       ],
       "evidence_required": false,
       "human_gate": false,
