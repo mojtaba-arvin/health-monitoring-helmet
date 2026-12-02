@@ -77,6 +77,12 @@ diagnostic output from the test ... skipped 'not applicable'
         self.assertEqual(MODULE.parse_inventory(log), [])
         self.assertNotIn("test_pending", [item["name"] for item in MODULE.parse_inventory(log)])
 
+    def test_output_ending_with_word_ok_is_not_a_terminal_status(self):
+        log = """test_pending (test_module.Case.test_pending)
+diagnostic says this should be okay
+"""
+        self.assertEqual(MODULE.parse_inventory(log), [])
+
     def test_new_test_start_before_previous_status_fails_closed_for_previous(self):
         log = """test_pending (test_module.Case.test_pending) ... diagnostic without status
 test_next (test_module.Case.test_next) ... ok
