@@ -6,9 +6,7 @@ use std::io::{self, BufRead};
 use helmet_core::{
     validate_observation, InputStatus, SampleCursor, SequenceNumber, TimestampMicros,
 };
-use helmet_proto::{
-    decode_frame, encode_frame, FrameHeader, MAX_FRAME_LEN, MAX_PAYLOAD_LEN,
-};
+use helmet_proto::{decode_frame, encode_frame, FrameHeader, MAX_FRAME_LEN, MAX_PAYLOAD_LEN};
 
 fn input_status(code: u8) -> Option<InputStatus> {
     match code {
@@ -175,7 +173,10 @@ fn main() {
     for line in stdin.lock().lines() {
         match line {
             Ok(line) if line.starts_with("encode ") || line.starts_with("decode ") => {
-                println!("{}", protocol_line(&line).unwrap_or_else(|| "-1".to_owned()));
+                println!(
+                    "{}",
+                    protocol_line(&line).unwrap_or_else(|| "-1".to_owned())
+                );
             }
             Ok(line) => println!("{}", evaluate_line(&line)),
             Err(_) => {
@@ -191,8 +192,8 @@ mod tests {
     use super::*;
 
     const KEY: [u8; 32] = [
-        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
-        24, 25, 26, 27, 28, 29, 30, 31,
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+        25, 26, 27, 28, 29, 30, 31,
     ];
     const PAYLOAD: &str = "a2000101a100187b";
 
@@ -225,13 +226,12 @@ mod tests {
         ))
         .unwrap();
         assert!(encoded.starts_with("ok:"));
-        let decoded = protocol_line(&format!(
-            "decode {} {}",
-            encode_hex(&KEY),
-            &encoded[3..]
-        ))
-        .unwrap();
-        assert_eq!(decoded, "ok:72623859790382856:1:1:123456789:1:a2000101a100187b");
+        let decoded =
+            protocol_line(&format!("decode {} {}", encode_hex(&KEY), &encoded[3..])).unwrap();
+        assert_eq!(
+            decoded,
+            "ok:72623859790382856:1:1:123456789:1:a2000101a100187b"
+        );
     }
 
     #[test]
