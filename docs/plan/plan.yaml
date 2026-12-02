@@ -943,6 +943,8 @@
       ],
       "acceptance": [
         "test_protocol_decision_review",
+        "test_protocol_frame_layout_is_byte_exact",
+        "test_nonce_and_replay_rules_are_normative",
         "test_protocol_sources_and_parameters_revision_pinned",
         "test_cddl_defines_only_the_normative_payload_envelope",
         "test_plan_owns_the_adr_cddl_and_regression_tests"
