@@ -111,6 +111,14 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("--task M0-ENTRY --close", workflow)
         self.assertNotIn("pull_request:", workflow)
 
+    def test_m1_evaluation_uses_container_git_metadata_and_bash(self):
+        workflow = (WORKFLOWS / "m1-evaluation.yml").read_text(encoding="utf-8")
+        self.assertIn('git config --global --add safe.directory "$GITHUB_WORKSPACE"', workflow)
+        self.assertIn('git -C "$GITHUB_WORKSPACE" ls-files -s -z >/dev/null', workflow)
+        verify_step = workflow.split("name: Run the one registered deterministic verification command", 1)[1].split("name: Build exact-head schema-v2 evidence", 1)[0]
+        self.assertIn("shell: bash", verify_step)
+        self.assertIn("result=${PIPESTATUS[0]}", verify_step)
+
     def test_authorized_merge_gate_serializes_without_cancelling_active_runs(self):
         workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
         self.assertIn("group: helmet-authorized-merge-${{ github.event.pull_request.number }}", workflow)
