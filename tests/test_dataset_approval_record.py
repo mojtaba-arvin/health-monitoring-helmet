@@ -31,7 +31,7 @@ class DatasetApprovalRecordTests(unittest.TestCase):
     def test_status_is_an_archive_and_durable_safety_decisions_live_in_adrs(self):
         status = (ROOT / "docs" / "STATUS.md").read_text(encoding="utf-8")
         self.assertIn("# Archived project-status snapshot", status)
-        self.assertIn("not authoritative for current project state", status)
+        self.assertIn("**not** authoritative for current project state", status)
         self.assertIn("M1-DATASETS-APPROVED-AND-MERGED", status)
         self.assertNotIn("No sensor, algorithm, threshold, or dataset-rights decision is yet approved.", status)
 
