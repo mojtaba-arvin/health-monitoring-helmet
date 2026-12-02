@@ -120,7 +120,7 @@ jobs:
               print(f"Admitted open PR #{pr['number']} at exact head {expected_head} / base {expected_base}.")
 
           with open(output_path, "a", encoding="utf-8") as output:
-              output.write(f"merge_sha={merge_sha}\\n")
+              output.write(f"merge_sha={merge_sha}\n")
           PY
 
       - name: Select exact source commit
