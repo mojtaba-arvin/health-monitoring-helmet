@@ -1817,7 +1817,7 @@
       "acceptance": [
         "test_worker_receives_sustained_work_policy_and_human_gate_flags",
         "test_run_worker_propagates_policy_and_human_gate_environment",
-        "test_worker_parallelism_is_bounded"
+        "test_native_worker_parallelism_is_bounded"
       ],
       "evidence_required": false,
       "human_gate": false,
