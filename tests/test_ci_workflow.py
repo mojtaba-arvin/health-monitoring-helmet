@@ -130,6 +130,15 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn('if [[ "$PR_STATE" == "MERGED" ]]; then', workflow)
         self.assertIn('compare/$MERGE_SHA...main', workflow)
 
+    def test_authorized_merge_gate_releases_superseded_pr_revisions_before_merge(self):
+        workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
+        self.assertIn("headRefOid,baseRefOid", workflow)
+        self.assertIn('CURRENT_HEAD_SHA="$(jq -r \' .headRefOid\' <<<"$CURRENT_PR_VIEW")'.replace(" \'","'"), workflow)
+        self.assertIn("CURRENT_BASE_SHA", workflow)
+        self.assertIn("SUPERSEDED: PR head/base moved from this event", workflow)
+        self.assertIn("SUPERSEDED: PR merged at a newer head", workflow)
+        self.assertLess(workflow.index("SUPERSEDED: PR head/base moved from this event"), workflow.index('run: tools/merge.sh'))
+
     def test_merge_gate_requires_code_ci_for_protected_markdown_paths(self):
         workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
         self.assertIn("firmware/*|hil/*|sim/*|contracts/*|proto/*|crates/*|tests/*|tools/*|.github/*", workflow)
