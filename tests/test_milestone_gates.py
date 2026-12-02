@@ -52,7 +52,7 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         self.assertTrue({"M1-CORE", "M1-HAL", "M1-SIM", "M1-PY", "M1-EVAL", "M1-ALERT-FSM"} <= deps)
 
     def test_evidence_merge_closes_m1_then_m2_entry_through_gate_tool(self):
-        workflow = (ROOT / ".github" / "workflows" / "m1-m2-gate-acceptance.yml").read_text(encoding="utf-8")
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "m1-m2-gate-acceptance.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_run:", workflow)
         self.assertNotIn("workflow_dispatch:", workflow)
         self.assertIn("issues: write", workflow)
