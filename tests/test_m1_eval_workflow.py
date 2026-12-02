@@ -30,6 +30,7 @@ class M1EvaluationWorkflowTests(unittest.TestCase):
         self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main'", workflow)
         self.assertIn("contains(github.event.head_commit.message, '[run-m1-eval]')", workflow)
         self.assertIn("experiment_id: m1-baseline", workflow)
+        self.assertIn("scope: \"M1-EVAL:", workflow)
 
     def test_evidence_directory_is_uploaded_as_a_single_artifact_root(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
