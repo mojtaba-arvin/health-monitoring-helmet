@@ -21,6 +21,8 @@ class M1EvaluationWorkflowTests(unittest.TestCase):
         self.assertIn("branches:\\n      - main", workflow)
         self.assertIn("paths:\\n      - .github/workflows/m1-evaluation-dispatch.yml", workflow)
         self.assertIn("evaluate-manual:", workflow)
+        self.assertIn("experiment_id: ${{ inputs.experiment_id }}", workflow)
+        self.assertIn("scope: ${{ inputs.scope }}", workflow)
         self.assertIn("evaluate-one-shot:", workflow)
         self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'", workflow)
         self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main'", workflow)
