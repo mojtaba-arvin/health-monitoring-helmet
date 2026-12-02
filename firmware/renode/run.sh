@@ -14,12 +14,15 @@ sed "s/__BOOT_COUNTER_ADDRESS__/$ADDRESS/" "$TEMPLATE" > "$SCRIPT"
 docker run --rm \
   -v "$ROOT:/workspace" \
   -v "$SCRIPT:/tmp/helmet-nrf52840dk.resc:ro" \
-  mcr.microsoft.com/dotnet/runtime:8.0-noble \
+  mcr.microsoft.com/dotnet/runtime:10.0-noble \
   bash -lc '
     set -euo pipefail
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends ca-certificates wget
-    wget -q https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux-dotnet.tar.gz -O /tmp/renode.tar.gz
+    wget -q https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux.tar.gz -O /tmp/renode.tar.gz
+    echo "d47db2dbdea8f1c47cd6a2b6cfe08c19939d5429fad9a7939e87280387867bbe  /tmp/renode.tar.gz" | sha256sum --check --status
     tar -xzf /tmp/renode.tar.gz -C /opt
-    /opt/renode_1.17.1--dotnet/renode --disable-xwt --plain --console --execute "include @/tmp/helmet-nrf52840dk.resc"
+    RENODE_BIN="$(find /opt -maxdepth 4 -type f -name renode -perm /111 -print -quit)"
+    test -n "$RENODE_BIN"
+    "$RENODE_BIN" --disable-xwt --plain --console --execute "include @/tmp/helmet-nrf52840dk.resc"
   '
