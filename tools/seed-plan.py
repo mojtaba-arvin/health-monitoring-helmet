@@ -109,7 +109,7 @@ def preserve_task_body(current_body: str, managed_body: str, marker: str) -> str
     if marker not in current_body:
         if not current_body.strip():
             return refreshed + "\n"
-        return refreshed + "\n\n## Preserved original issue context\n\n" + current_body.rstrip() + "\n"
+        return current_body.rstrip() + "\n\n" + marker + "\n"
 
     managed_headings = {"## Goal", "## Acceptance criteria", "## Paths owned", "## Research contract"}
     lines = current_body.splitlines()
