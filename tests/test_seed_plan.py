@@ -243,6 +243,40 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(tasks["M1-GATE"]["status"], "blocked")
 
 
+    def test_task_issue_mapping_reuses_configured_existing_issue(self):
+        task = {"id": "M1-EVAL", "title": "M1 evaluation", "issue": 64}
+        with patch.object(SEED_PLAN, "labels_for", return_value=[]), \
+             patch.object(SEED_PLAN, "body_for", return_value="managed body"), \
+             patch.object(SEED_PLAN, "ensure_label"), \
+             patch.object(SEED_PLAN, "gh_json", return_value={"body": "old", "labels": []}), \
+             patch.object(SEED_PLAN, "gh") as gh:
+            number = SEED_PLAN.upsert_issue("owner/repo", task, "task", "M1", {}, False)
+        self.assertEqual(number, 64)
+        self.assertEqual(gh.call_args.args[0][:3], ["issue", "edit", "64"])
+
+    def test_task_without_issue_reason_is_skipped_without_creating_duplicate(self):
+        task = {"id": "M0-PLAN", "title": "Internal plan task", "issue": None,
+                "issue_reason": "Internal coordination task; no separate Issue."}
+        with patch.object(SEED_PLAN, "gh") as gh, \
+             patch.object(SEED_PLAN, "ensure_label") as ensure_label:
+            number = SEED_PLAN.upsert_issue("owner/repo", task, "task", "M0", {}, False)
+        self.assertIsNone(number)
+        gh.assert_not_called()
+        ensure_label.assert_not_called()
+
+    def test_task_without_configured_issue_reuses_existing_plan_marker(self):
+        task = {"id": "M1-DATASETS", "title": "Dataset approval", "issue": None,
+                "issue_reason": "Legacy mapping pending migration."}
+        indexed = {("task", "M1-DATASETS"): 54}
+        with patch.object(SEED_PLAN, "labels_for", return_value=[]), \
+             patch.object(SEED_PLAN, "body_for", return_value="managed body"), \
+             patch.object(SEED_PLAN, "ensure_label"), \
+             patch.object(SEED_PLAN, "gh_json", return_value={"body": "old", "labels": []}), \
+             patch.object(SEED_PLAN, "gh") as gh:
+            number = SEED_PLAN.upsert_issue("owner/repo", task, "task", "M1", indexed, False)
+        self.assertEqual(number, 54)
+        self.assertEqual(gh.call_args.args[0][:3], ["issue", "edit", "54"])
+
     def test_seed_plan_task_count_matches_canonical_plan(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
