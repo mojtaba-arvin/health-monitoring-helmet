@@ -706,7 +706,7 @@ mod tests {
             ReplayWindow::restore(true, 63, 1u64 << 63),
             Err(CodecError::ReplayRejected)
         );
-        assert!(ReplayWindow::restore(true, 64, 1u64 << 63).is_ok());
+        assert!(ReplayWindow::restore(true, 64, (1u64 << 63) | 1).is_ok());
     }
 
     #[test]
