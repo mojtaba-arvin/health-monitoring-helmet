@@ -19,12 +19,16 @@ class M1EvidenceInventoryTests(unittest.TestCase):
 additional diagnostic line
 ok
 test_second (test_module.Case.test_second) ... ok
+test_third (test_module.Case.test_third)
+GitHub may append the PR number to a valid squash-merge title.
+... ok
 """
         self.assertEqual(
             MODULE.parse_inventory(log),
             [
                 {"suite": "python", "name": "test_module.Case.test_first", "status": "passed"},
                 {"suite": "python", "name": "test_module.Case.test_second", "status": "passed"},
+                {"suite": "python", "name": "test_module.Case.test_third", "status": "passed"},
             ],
         )
 
