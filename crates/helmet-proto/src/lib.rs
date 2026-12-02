@@ -1,7 +1,10 @@
 #![no_std]
 //! Bounded, transport-independent telemetry protocol v1.0 codec.
 
-use chacha20poly1305::{aead::{AeadInPlace, KeyInit}, ChaCha20Poly1305, Nonce, Tag};
+use chacha20poly1305::{
+    aead::{AeadInPlace, KeyInit},
+    ChaCha20Poly1305, Nonce, Tag,
+};
 
 pub const HEADER_LEN: usize = 36;
 pub const MAX_FRAME_LEN: usize = 512;
@@ -74,8 +77,8 @@ pub fn encode_frame(
         let ciphertext = &mut tail[..len];
         ciphertext.copy_from_slice(payload);
         let nonce = nonce_bytes(header.key_epoch, header.sequence);
-        let cipher = ChaCha20Poly1305::new_from_slice(key)
-            .map_err(|_| CodecError::AuthenticationFailed)?;
+        let cipher =
+            ChaCha20Poly1305::new_from_slice(key).map_err(|_| CodecError::AuthenticationFailed)?;
         let tag = cipher
             .encrypt_in_place_detached(Nonce::from_slice(&nonce), header_bytes, ciphertext)
             .map_err(|_| CodecError::AuthenticationFailed)?;
@@ -97,16 +100,41 @@ pub fn decode_frame<'a>(
     if frame.len() < HEADER_LEN + TAG_LEN + CRC_LEN {
         return Err(CodecError::Truncated);
     }
-    let device_id = u64::from_be_bytes(frame[4..12].try_into().map_err(|_| CodecError::InvalidHeader)?);
-    let key_epoch = u32::from_be_bytes(frame[12..16].try_into().map_err(|_| CodecError::InvalidHeader)?);
-    let sequence = u64::from_be_bytes(frame[16..24].try_into().map_err(|_| CodecError::InvalidHeader)?);
-    let timestamp = u64::from_be_bytes(frame[24..32].try_into().map_err(|_| CodecError::InvalidHeader)?);
-    let payload_len = u16::from_be_bytes(frame[32..34].try_into().map_err(|_| CodecError::InvalidHeader)?) as usize;
+    let device_id = u64::from_be_bytes(
+        frame[4..12]
+            .try_into()
+            .map_err(|_| CodecError::InvalidHeader)?,
+    );
+    let key_epoch = u32::from_be_bytes(
+        frame[12..16]
+            .try_into()
+            .map_err(|_| CodecError::InvalidHeader)?,
+    );
+    let sequence = u64::from_be_bytes(
+        frame[16..24]
+            .try_into()
+            .map_err(|_| CodecError::InvalidHeader)?,
+    );
+    let timestamp = u64::from_be_bytes(
+        frame[24..32]
+            .try_into()
+            .map_err(|_| CodecError::InvalidHeader)?,
+    );
+    let payload_len = u16::from_be_bytes(
+        frame[32..34]
+            .try_into()
+            .map_err(|_| CodecError::InvalidHeader)?,
+    ) as usize;
 
-    if frame[0] != PROTOCOL_MAJOR || frame[1] != PROTOCOL_MINOR
-        || frame[2] != SECURITY_PROFILE || frame[3] != 0
-        || frame[34] != 0 || frame[35] != 0
-        || device_id == 0 || key_epoch == 0 || sequence == 0
+    if frame[0] != PROTOCOL_MAJOR
+        || frame[1] != PROTOCOL_MINOR
+        || frame[2] != SECURITY_PROFILE
+        || frame[3] != 0
+        || frame[34] != 0
+        || frame[35] != 0
+        || device_id == 0
+        || key_epoch == 0
+        || sequence == 0
     {
         return Err(CodecError::InvalidHeader);
     }
@@ -118,7 +146,11 @@ pub fn decode_frame<'a>(
         return Err(CodecError::LengthMismatch);
     }
     let crc_offset = expected - CRC_LEN;
-    let received = u32::from_be_bytes(frame[crc_offset..expected].try_into().map_err(|_| CodecError::LengthMismatch)?);
+    let received = u32::from_be_bytes(
+        frame[crc_offset..expected]
+            .try_into()
+            .map_err(|_| CodecError::LengthMismatch)?,
+    );
     if crc32c(&frame[..crc_offset]) != received {
         return Err(CodecError::CrcMismatch);
     }
@@ -126,19 +158,24 @@ pub fn decode_frame<'a>(
     let tag_offset = HEADER_LEN + payload_len;
     plaintext[..payload_len].copy_from_slice(&frame[HEADER_LEN..tag_offset]);
     let nonce = nonce_bytes(key_epoch, sequence);
-    let cipher = ChaCha20Poly1305::new_from_slice(key)
+    let cipher =
+        ChaCha20Poly1305::new_from_slice(key).map_err(|_| CodecError::AuthenticationFailed)?;
+    cipher
+        .decrypt_in_place_detached(
+            Nonce::from_slice(&nonce),
+            &frame[..HEADER_LEN],
+            &mut plaintext[..payload_len],
+            Tag::from_slice(&frame[tag_offset..tag_offset + TAG_LEN]),
+        )
         .map_err(|_| CodecError::AuthenticationFailed)?;
-    cipher.decrypt_in_place_detached(
-        Nonce::from_slice(&nonce),
-        &frame[..HEADER_LEN],
-        &mut plaintext[..payload_len],
-        Tag::from_slice(&frame[tag_offset..tag_offset + TAG_LEN]),
-    ).map_err(|_| CodecError::AuthenticationFailed)?;
 
     let message_type = validate_payload(&plaintext[..payload_len])?;
     Ok(DecodedFrame {
         header: FrameHeader {
-            device_id, key_epoch, sequence, monotonic_timestamp_us: timestamp,
+            device_id,
+            key_epoch,
+            sequence,
+            monotonic_timestamp_us: timestamp,
         },
         message_type,
         payload: &plaintext[..payload_len],
@@ -167,27 +204,41 @@ fn nonce_bytes(epoch: u32, sequence: u64) -> [u8; 12] {
 
 /// Authenticated 64-frame replay window. Persist before calling commit.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct ReplayWindow { initialized: bool, highest: u64, bitmap: u64 }
+pub struct ReplayWindow {
+    initialized: bool,
+    highest: u64,
+    bitmap: u64,
+}
 
 impl ReplayWindow {
     /// Check eligibility without changing state.
     pub const fn would_accept(&self, sequence: u64) -> bool {
-        if sequence == 0 { return false; }
-        if !self.initialized || sequence > self.highest { return true; }
+        if sequence == 0 {
+            return false;
+        }
+        if !self.initialized || sequence > self.highest {
+            return true;
+        }
         let distance = self.highest - sequence;
         distance < 64 && (self.bitmap & (1u64 << distance)) == 0
     }
 
     /// Commit only after the telemetry record and replay state are durable.
     pub fn commit(&mut self, sequence: u64) -> Result<(), CodecError> {
-        if !self.would_accept(sequence) { return Err(CodecError::ReplayRejected); }
+        if !self.would_accept(sequence) {
+            return Err(CodecError::ReplayRejected);
+        }
         if !self.initialized {
             self.initialized = true;
             self.highest = sequence;
             self.bitmap = 1;
         } else if sequence > self.highest {
             let shift = sequence - self.highest;
-            self.bitmap = if shift >= 64 { 1 } else { (self.bitmap << shift) | 1 };
+            self.bitmap = if shift >= 64 {
+                1
+            } else {
+                (self.bitmap << shift) | 1
+            };
             self.highest = sequence;
         } else {
             self.bitmap |= 1u64 << (self.highest - sequence);
@@ -197,19 +248,30 @@ impl ReplayWindow {
 
     /// High-water sequence, if initialized.
     pub const fn highest(&self) -> Option<u64> {
-        if self.initialized { Some(self.highest) } else { None }
+        if self.initialized {
+            Some(self.highest)
+        } else {
+            None
+        }
     }
 
     /// Durable bitmap snapshot.
-    pub const fn bitmap(&self) -> u64 { self.bitmap }
+    pub const fn bitmap(&self) -> u64 {
+        self.bitmap
+    }
 
     /// Restore a previously persisted, internally consistent window.
     pub const fn restore(initialized: bool, highest: u64, bitmap: u64) -> Result<Self, CodecError> {
         if (!initialized && (highest != 0 || bitmap != 0))
-            || (initialized && (highest == 0 || bitmap & 1 == 0)) {
+            || (initialized && (highest == 0 || bitmap & 1 == 0))
+        {
             return Err(CodecError::ReplayRejected);
         }
-        Ok(Self { initialized, highest, bitmap })
+        Ok(Self {
+            initialized,
+            highest,
+            bitmap,
+        })
     }
 }
 
@@ -242,7 +304,9 @@ fn validate_payload(data: &[u8]) -> Result<u8, CodecError> {
                 message_type = Some(value as u8);
             }
             1 => {
-                if body_seen { return Err(CodecError::InvalidPayload); }
+                if body_seen {
+                    return Err(CodecError::InvalidPayload);
+                }
                 uint_map(data, &mut at)?;
                 body_seen = true;
             }
@@ -259,7 +323,9 @@ fn validate_payload(data: &[u8]) -> Result<u8, CodecError> {
 
 fn uint_map(data: &[u8], at: &mut usize) -> Result<(), CodecError> {
     let (major, count, _) = head(data, at)?;
-    if major != 5 || count > data.len() as u64 { return Err(CodecError::InvalidPayload); }
+    if major != 5 || count > data.len() as u64 {
+        return Err(CodecError::InvalidPayload);
+    }
     let mut previous: Option<(usize, usize)> = None;
     for _ in 0..count {
         let start = *at;
@@ -277,14 +343,18 @@ fn uint_map(data: &[u8], at: &mut usize) -> Result<(), CodecError> {
 }
 
 fn item(data: &[u8], at: &mut usize, depth: u8) -> Result<(), CodecError> {
-    if depth > 8 { return Err(CodecError::InvalidPayload); }
+    if depth > 8 {
+        return Err(CodecError::InvalidPayload);
+    }
     let (major, value, additional) = head(data, at)?;
     match major {
         0 | 1 => Ok(()),
         2 | 3 => {
             let len = usize::try_from(value).map_err(|_| CodecError::InvalidPayload)?;
             let end = (*at).checked_add(len).ok_or(CodecError::InvalidPayload)?;
-            if end > data.len() { return Err(CodecError::InvalidPayload); }
+            if end > data.len() {
+                return Err(CodecError::InvalidPayload);
+            }
             if major == 3 && core::str::from_utf8(&data[*at..end]).is_err() {
                 return Err(CodecError::InvalidPayload);
             }
@@ -292,12 +362,18 @@ fn item(data: &[u8], at: &mut usize, depth: u8) -> Result<(), CodecError> {
             Ok(())
         }
         4 => {
-            if value > data.len() as u64 { return Err(CodecError::InvalidPayload); }
-            for _ in 0..value { item(data, at, depth + 1)?; }
+            if value > data.len() as u64 {
+                return Err(CodecError::InvalidPayload);
+            }
+            for _ in 0..value {
+                item(data, at, depth + 1)?;
+            }
             Ok(())
         }
         5 => {
-            if value > data.len() as u64 { return Err(CodecError::InvalidPayload); }
+            if value > data.len() as u64 {
+                return Err(CodecError::InvalidPayload);
+            }
             let mut previous: Option<(usize, usize)> = None;
             for _ in 0..value {
                 let start = *at;
@@ -321,7 +397,9 @@ fn item(data: &[u8], at: &mut usize, depth: u8) -> Result<(), CodecError> {
 
 fn uint(data: &[u8], at: &mut usize) -> Result<u64, CodecError> {
     let (major, value, _) = head(data, at)?;
-    if major != 0 { return Err(CodecError::InvalidPayload); }
+    if major != 0 {
+        return Err(CodecError::InvalidPayload);
+    }
     Ok(value)
 }
 
@@ -345,7 +423,9 @@ fn head(data: &[u8], at: &mut usize) -> Result<(u8, u64, u8), CodecError> {
             let b = data.get(*at..end).ok_or(CodecError::InvalidPayload)?;
             *at = end;
             let v = u16::from_be_bytes([b[0], b[1]]) as u64;
-            if major != 7 && v <= 0xff { return Err(CodecError::InvalidPayload); }
+            if major != 7 && v <= 0xff {
+                return Err(CodecError::InvalidPayload);
+            }
             v
         }
         26 => {
@@ -353,7 +433,9 @@ fn head(data: &[u8], at: &mut usize) -> Result<(u8, u64, u8), CodecError> {
             let b = data.get(*at..end).ok_or(CodecError::InvalidPayload)?;
             *at = end;
             let v = u32::from_be_bytes([b[0], b[1], b[2], b[3]]) as u64;
-            if major != 7 && v <= 0xffff { return Err(CodecError::InvalidPayload); }
+            if major != 7 && v <= 0xffff {
+                return Err(CodecError::InvalidPayload);
+            }
             v
         }
         27 => {
@@ -361,7 +443,9 @@ fn head(data: &[u8], at: &mut usize) -> Result<(u8, u64, u8), CodecError> {
             let b = data.get(*at..end).ok_or(CodecError::InvalidPayload)?;
             *at = end;
             let v = u64::from_be_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]]);
-            if major != 7 && v <= 0xffff_ffff { return Err(CodecError::InvalidPayload); }
+            if major != 7 && v <= 0xffff_ffff {
+                return Err(CodecError::InvalidPayload);
+            }
             v
         }
         _ => return Err(CodecError::InvalidPayload),
@@ -372,24 +456,36 @@ fn head(data: &[u8], at: &mut usize) -> Result<(u8, u64, u8), CodecError> {
 fn simple_or_float(value: u64, ai: u8) -> Result<(), CodecError> {
     match ai {
         0..=23 => Ok(()),
-        24 => if value >= 32 { Ok(()) } else { Err(CodecError::InvalidPayload) },
+        24 => {
+            if value >= 32 {
+                Ok(())
+            } else {
+                Err(CodecError::InvalidPayload)
+            }
+        }
         25 => {
             let bits = value as u16;
             if bits & 0x7c00 == 0x7c00 && bits & 0x03ff != 0 && bits != 0x7e00 {
                 Err(CodecError::InvalidPayload)
-            } else { Ok(()) }
+            } else {
+                Ok(())
+            }
         }
         26 => {
             let f = f32::from_bits(value as u32);
             if f.is_nan() || half_to_f32(f32_to_half(f)) == f {
                 Err(CodecError::InvalidPayload)
-            } else { Ok(()) }
+            } else {
+                Ok(())
+            }
         }
         27 => {
             let f = f64::from_bits(value);
             if f.is_nan() || (f as f32) as f64 == f {
                 Err(CodecError::InvalidPayload)
-            } else { Ok(()) }
+            } else {
+                Ok(())
+            }
         }
         _ => Err(CodecError::InvalidPayload),
     }
@@ -404,17 +500,29 @@ fn f32_to_half(f: f32) -> u16 {
     let sign = ((bits >> 16) & 0x8000) as u16;
     let exp = ((bits >> 23) & 0xff) as i32;
     let mant = bits & 0x7f_ffff;
-    if exp == 0xff { return if mant == 0 { sign | 0x7c00 } else { sign | 0x7e00 }; }
+    if exp == 0xff {
+        return if mant == 0 {
+            sign | 0x7c00
+        } else {
+            sign | 0x7e00
+        };
+    }
     let mut he = exp - 127 + 15;
-    if he >= 31 { return sign | 0x7c00; }
+    if he >= 31 {
+        return sign | 0x7c00;
+    }
     if he <= 0 {
-        if he < -10 { return sign; }
+        if he < -10 {
+            return sign;
+        }
         let sig = mant | 0x80_0000;
         let shift = (14 - he) as u32;
         let mut hm = (sig >> shift) as u16;
         let rem = sig & ((1u32 << shift) - 1);
         let half = 1u32 << (shift - 1);
-        if rem > half || (rem == half && hm & 1 != 0) { hm += 1; }
+        if rem > half || (rem == half && hm & 1 != 0) {
+            hm += 1;
+        }
         return sign | hm;
     }
     let mut hm = (mant >> 13) as u16;
@@ -424,7 +532,9 @@ fn f32_to_half(f: f32) -> u16 {
         if hm == 0x400 {
             hm = 0;
             he += 1;
-            if he >= 31 { return sign | 0x7c00; }
+            if he >= 31 {
+                return sign | 0x7c00;
+            }
         }
     }
     sign | ((he as u16) << 10) | hm
@@ -439,7 +549,10 @@ fn half_to_f32(bits: u16) -> f32 {
         0 => {
             let mut m = mant;
             let mut e = -14i32;
-            while m & 0x400 == 0 { m <<= 1; e -= 1; }
+            while m & 0x400 == 0 {
+                m <<= 1;
+                e -= 1;
+            }
             m &= 0x3ff;
             sign | (((e + 127) as u32) << 23) | (m << 13)
         }
@@ -452,21 +565,30 @@ fn half_to_f32(bits: u16) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    const KEY: [u8; 32] = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31];
-    const PAYLOAD: [u8; 8] = [0xa2,0x00,0x01,0x01,0xa1,0x00,0x18,0x7b];
+    const KEY: [u8; 32] = [
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+        25, 26, 27, 28, 29, 30, 31,
+    ];
+    const PAYLOAD: [u8; 8] = [0xa2, 0x00, 0x01, 0x01, 0xa1, 0x00, 0x18, 0x7b];
     // Independently generated with Python cryptography 46.0.4 ChaCha20Poly1305;
     // CRC-32C was computed with a separate reflected Castagnoli reference routine.
     const EXPECTED: [u8; 64] = [
-        0x01,0x00,0x01,0x00,0x01,0x02,0x03,0x04,0x05,0x06,0x07,0x08,0x00,0x00,0x00,0x01,
-        0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x01,0x00,0x00,0x00,0x00,0x07,0x5b,0xcd,0x15,
-        0x00,0x08,0x00,0x00,0x43,0x0a,0xe4,0x0e,0x5e,0xd4,0x6f,0x7f,0x42,0xd2,0x3a,0x1b,
-        0x66,0x4c,0x48,0x0c,0xb4,0x2f,0xa8,0xe8,0xf5,0x3b,0x12,0xa8,0x5d,0xd4,0x3e,0xbc
+        0x01, 0x00, 0x01, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x00, 0x00, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x07, 0x5b,
+        0xcd, 0x15, 0x00, 0x08, 0x00, 0x00, 0x43, 0x0a, 0xe4, 0x0e, 0x5e, 0xd4, 0x6f, 0x7f, 0x42,
+        0xd2, 0x3a, 0x1b, 0x66, 0x4c, 0x48, 0x0c, 0xb4, 0x2f, 0xa8, 0xe8, 0xf5, 0x3b, 0x12, 0xa8,
+        0x5d, 0xd4, 0x3e, 0xbc,
     ];
 
     #[test]
     fn test_codec_golden_vectors() {
         assert_eq!(crc32c(b"123456789"), 0xe306_9283);
-        let h = FrameHeader { device_id: 0x0102_0304_0506_0708, key_epoch: 1, sequence: 1, monotonic_timestamp_us: 123_456_789 };
+        let h = FrameHeader {
+            device_id: 0x0102_0304_0506_0708,
+            key_epoch: 1,
+            sequence: 1,
+            monotonic_timestamp_us: 123_456_789,
+        };
         let mut frame = [0u8; MAX_FRAME_LEN];
         let n = encode_frame(&KEY, h, &PAYLOAD, &mut frame).unwrap();
         assert_eq!(&frame[..n], &EXPECTED);
@@ -480,26 +602,46 @@ mod tests {
     #[test]
     fn test_malformed_frames() {
         let mut plain = [0u8; MAX_PAYLOAD_LEN];
-        assert_eq!(decode_frame(&KEY, &EXPECTED[..63], &mut plain), Err(CodecError::LengthMismatch));
+        assert_eq!(
+            decode_frame(&KEY, &EXPECTED[..63], &mut plain),
+            Err(CodecError::LengthMismatch)
+        );
         let mut bad = EXPECTED;
         bad[10] ^= 1;
-        assert_eq!(decode_frame(&KEY, &bad, &mut plain), Err(CodecError::CrcMismatch));
+        assert_eq!(
+            decode_frame(&KEY, &bad, &mut plain),
+            Err(CodecError::CrcMismatch)
+        );
         let mut bad_header = EXPECTED;
         bad_header[3] = 1;
         let crc = crc32c(&bad_header[..60]);
         bad_header[60..64].copy_from_slice(&crc.to_be_bytes());
-        assert_eq!(decode_frame(&KEY, &bad_header, &mut plain), Err(CodecError::InvalidHeader));
+        assert_eq!(
+            decode_frame(&KEY, &bad_header, &mut plain),
+            Err(CodecError::InvalidHeader)
+        );
         let mut wrong = KEY;
         wrong[0] ^= 0xff;
-        assert_eq!(decode_frame(&wrong, &EXPECTED, &mut plain), Err(CodecError::AuthenticationFailed));
+        assert_eq!(
+            decode_frame(&wrong, &EXPECTED, &mut plain),
+            Err(CodecError::AuthenticationFailed)
+        );
         let mut appended = EXPECTED.to_vec();
         appended.push(0);
-        assert_eq!(decode_frame(&KEY, &appended, &mut plain), Err(CodecError::LengthMismatch));
+        assert_eq!(
+            decode_frame(&KEY, &appended, &mut plain),
+            Err(CodecError::LengthMismatch)
+        );
     }
 
     #[test]
     fn test_rust_python_codec_parity() {
-        let h = FrameHeader { device_id: 0x0102_0304_0506_0708, key_epoch: 1, sequence: 1, monotonic_timestamp_us: 123_456_789 };
+        let h = FrameHeader {
+            device_id: 0x0102_0304_0506_0708,
+            key_epoch: 1,
+            sequence: 1,
+            monotonic_timestamp_us: 123_456_789,
+        };
         let mut frame = [0u8; MAX_FRAME_LEN];
         let n = encode_frame(&KEY, h, &PAYLOAD, &mut frame).unwrap();
         assert_eq!(&frame[..n], &EXPECTED);
@@ -521,10 +663,13 @@ mod tests {
 
     #[test]
     fn deterministic_cbor_rejects_noncanonical_and_critical_keys() {
-        let noncanonical = [0xa2,0x00,0x01,0x01,0xa1,0x00,0x18,0x01];
-        let critical = [0xa3,0x00,0x01,0x01,0xa0,0x02,0x00];
-        let unsorted = [0xa2,0x01,0xa0,0x00,0x01];
-        assert_eq!(validate_payload(&noncanonical), Err(CodecError::InvalidPayload));
+        let noncanonical = [0xa2, 0x00, 0x01, 0x01, 0xa1, 0x00, 0x18, 0x01];
+        let critical = [0xa3, 0x00, 0x01, 0x01, 0xa0, 0x02, 0x00];
+        let unsorted = [0xa2, 0x01, 0xa0, 0x00, 0x01];
+        assert_eq!(
+            validate_payload(&noncanonical),
+            Err(CodecError::InvalidPayload)
+        );
         assert_eq!(validate_payload(&critical), Err(CodecError::InvalidPayload));
         assert_eq!(validate_payload(&unsorted), Err(CodecError::InvalidPayload));
     }
