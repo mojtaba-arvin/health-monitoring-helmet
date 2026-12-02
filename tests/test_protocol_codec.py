@@ -54,6 +54,20 @@ class ProtocolCodecTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             decode_frame(wrong_key, GOLDEN)
 
+    def test_python_api_rejects_invalid_fields(self) -> None:
+        with self.assertRaises(ValueError):
+            encode_frame(b"short", 1, 1, 1, 1, PAYLOAD)
+        with self.assertRaises(ValueError):
+            encode_frame(KEY, 0, 1, 1, 1, PAYLOAD)
+        with self.assertRaises(ValueError):
+            encode_frame(KEY, 1, 0, 1, 1, PAYLOAD)
+        with self.assertRaises(ValueError):
+            encode_frame(KEY, 1, 1, 0, 1, PAYLOAD)
+        with self.assertRaises(ValueError):
+            encode_frame(KEY, 1, 1, 1, 1, b"")
+        with self.assertRaises(ValueError):
+            decode_frame(KEY, b"x" * 513)
+
     def test_rust_python_codec_parity(self) -> None:
         binary = ROOT / "target" / "debug" / "helmet-py"
         direct = subprocess.run(
