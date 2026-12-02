@@ -27,7 +27,7 @@ class M1EvaluationWorkflowTests(unittest.TestCase):
         self.assertIn("evaluate-after-authorized-merge:", workflow)
         self.assertIn("github.event.workflow_run.name == 'Authorized merge gate'", workflow)
         self.assertIn("github.event.workflow_run.conclusion == 'success'", workflow)
-        self.assertIn("github.event.workflow_run.head_branch == 'fix/issue-278-trigger-m1-after-authorized-merge'", workflow)
+        self.assertIn("github.event.workflow_run.head_branch == 'fix/issue-288-unittest-inventory-output'", workflow)
         self.assertIn("experiment_id: m1-baseline", workflow)
         one_shot = workflow.split("evaluate-after-authorized-merge:", 1)[1]
         self.assertNotIn("inputs.", one_shot)
