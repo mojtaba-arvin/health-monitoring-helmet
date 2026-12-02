@@ -60,6 +60,7 @@ test_python (test_module.Case.test_python) ... ok
     def test_unresolved_python_test_is_not_fabricated_as_passed(self):
         log = "test_pending (test_module.Case.test_pending) ... diagnostic without a terminal status\n"
         self.assertEqual(MODULE.parse_inventory(log), [])
+        self.assertNotIn("test_pending", [item["name"] for item in MODULE.parse_inventory(log)])
 
     def test_new_test_start_before_previous_status_fails_closed_for_previous(self):
         log = """test_pending (test_module.Case.test_pending) ... diagnostic without status
