@@ -1,0 +1,34 @@
+#![cfg_attr(target_arch = "arm", no_std)]
+#![cfg_attr(target_arch = "arm", no_main)]
+#[cfg(target_arch = "arm")]
+use core::sync::atomic::{AtomicU32, Ordering};
+#[cfg(target_arch = "arm")]
+use embassy_executor::Spawner;
+#[cfg(target_arch = "arm")]
+use embassy_nrf::gpio::{Level, Output, OutputDrive};
+#[cfg(target_arch = "arm")]
+use embassy_time::Timer;
+#[cfg(target_arch = "arm")]
+use helmet_firmware::{local_alert_on, AlertLevel};
+#[cfg(target_arch = "arm")]
+use {defmt_rtt as _, panic_probe as _};
+#[cfg(target_arch = "arm")]
+#[no_mangle]
+pub static HELMET_BOOT_TICKS: AtomicU32 = AtomicU32::new(0);
+#[cfg(target_arch = "arm")]
+#[embassy_executor::main]
+async fn main(_spawner: Spawner) {
+    let peripherals = embassy_nrf::init(Default::default());
+    // P0.13 is LED1 on the Renode nRF52840 DK model only; not a physical board selection.
+    let mut led = Output::new(peripherals.P0_13, Level::Low, OutputDrive::Standard);
+    defmt::info!("HELMET_FW_BOOTED: simulator-only nRF52840 DK; no sensors configured");
+    let mut tick = 0u32;
+    loop {
+        HELMET_BOOT_TICKS.fetch_add(1, Ordering::Relaxed);
+        if local_alert_on(AlertLevel::Clear, tick) { led.set_high(); } else { led.set_low(); }
+        tick = tick.wrapping_add(1);
+        Timer::after_millis(100).await;
+    }
+}
+#[cfg(not(target_arch = "arm"))]
+fn main() {}
