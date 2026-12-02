@@ -3,12 +3,10 @@ name: M1 evaluation manual dispatch
 on:
   # Temporary one-shot fallback for #278. The commit marker prevents cleanup pushes
   # and unrelated main updates from launching another evaluation.
-  # This activation commit is deliberately path-scoped; remove the push event in #279.
+  # Keep the temporary trigger branch-only; the job-level commit marker is the one-shot gate.
   push:
     branches:
       - main
-    paths:
-      - .github/workflows/m1-evaluation-dispatch.yml
   workflow_dispatch:
     inputs:
       experiment_id:
