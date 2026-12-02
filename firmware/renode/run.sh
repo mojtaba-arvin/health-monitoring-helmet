@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd "$(dirname "$BASH_SOURCE")/../.." && pwd)"
 ELF="$ROOT/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"
 TEMPLATE="$ROOT/firmware/renode/nrf52840dk.resc.in"
 test -f "$ELF"
