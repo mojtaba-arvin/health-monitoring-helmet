@@ -93,6 +93,15 @@ def body_for(item: dict[str, Any], kind: str) -> str:
                       "- Deliver an ADR or registry entry before dependent implementation is admitted."]
     return "\n".join(lines) + "\n"
 
+def preserve_task_body(current_body: str, managed_body: str, marker: str) -> str:
+    """Replace already-managed task text, but retain context on first adoption of an existing Issue."""
+    if marker in current_body:
+        return managed_body
+    if not current_body.strip():
+        return managed_body
+    return managed_body.rstrip() + "\n\n## Preserved original issue context\n\n" + current_body.rstrip() + "\n"
+
+
 def preserve_epic_body(current_body: str, marker: str) -> str:
     """Add the managed epic marker without replacing the legacy closeout ledger."""
     if marker in current_body:
@@ -290,6 +299,9 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
         if kind == "epic" and item.get("existing_issue"):
             marker = f"<!-- helmet-plan:epic:{item['id']} -->"
             current_body = preserve_epic_body(current_body, marker)
+        elif kind == "task":
+            marker = f"<!-- helmet-plan:task:{item['id']} -->"
+            current_body = preserve_task_body(current_body, body, marker)
         else:
             current_body = body
         current_labels = {label.get("name") for label in current.get("labels", [])
