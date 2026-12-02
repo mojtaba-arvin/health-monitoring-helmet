@@ -935,8 +935,7 @@
       "paths": [
         "docs/adr/0008-protocol-wire-contract.md",
         "proto/protocol.cddl",
-        "tests/test_protocol_decision.py",
-        "docs/plan/plan.yaml"
+        "tests/test_protocol_decision.py"
       ],
       "depends_on": [
         "M2-ENTRY",
