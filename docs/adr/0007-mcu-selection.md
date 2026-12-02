@@ -1,9 +1,9 @@
 # ADR 0007 — MCU candidate evaluation (decision pending)
 
 - **Status:** PROPOSED — evidence-backed research recommendation; no separate owner yes/no required
-- **Date:** 2026-11-30
+- **Date:** 2026-12-02
 - **Issue:** https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/67
-- **Evidence access date:** 2026-11-30
+- **Evidence access date:** 2026-12-02
 
 ## 1. Decision statement
 
@@ -235,8 +235,27 @@ All sources below were accessed on **2026-11-30**. The source refresh in §3.1.1
 
 ## 11. Repository evidence snapshot
 
-- Repository default branch observed at d030bd40db94c45d9128edeab1cd768eabb05187 (commit dated 2026-11-27).
+- Repository default branch observed at 2cbc4f448da81bbe27d8cef143144d09a5ff7eda (2026-12-02), after the M1 evidence PR and canonical M1/M2 entry-gate workflow succeeded (Run #46882831102).
 - rust-toolchain.toml: Rust 1.83.0, minimal profile, rustfmt and clippy.
-- Workspace: Rust edition 2021, rust-version = 1.83, currently contains helmet-core, helmet-hal, helmet-proto, and helmet-py; no firmware crate was found at the inspected paths.
-- docs/STATUS.md last updated 2026-11-26 reports M1 software baseline complete but M1 exit gate blocked; M2 not started.
-- Issue #67 is a T0 research task. ADR 0017 removes mechanical owner yes/no and human-gate labels for engineering research; the M2-ENTRY dependency remains a separate milestone prerequisite and is not waived by this research packet.
+- Workspace: Rust edition 2021, rust-version = 1.83; the M2 research packet remains separate from any firmware implementation or physical board selection.
+- M1-GATE and M2-ENTRY are accepted; M2-MCU is now an admitted T0 research task.
+- Issue #67 is a T0 research task. ADR 0017 removes mechanical owner yes/no and human-gate labels for engineering research; the M2-ENTRY dependency is satisfied and no physical selection, procurement, or hardware validation is implied.
+
+
+### Source refresh — 2026-12-02
+
+A same-day check of the primary source pages reconfirmed the key candidate facts:
+
+- Nordic's official nRF52840 Product Specification revision history still lists v1.11 (October 2024) as the latest Product Specification revision; the documentation/compatibility matrix has separate updates through 2026-11-11 and must not be mistaken for a new silicon specification.
+- Nordic's official nRF52840 Revision 3 Errata remains v1.4 (2026-05-11), including the current-related anomalies No. 275–277 and Bluetooth Coded PHY No. 279. The actual future silicon revision remains unknown, so applicable errata cannot be finalized.
+- The published Embassy nRF HAL 0.11.0 package still exposes the nRF52840 chip-selection feature; this is API support evidence, not proof that this repository builds or that every peripheral is emulated.
+- Renode's current supported-board documentation still lists the Nordic nRF52840 Development Kit and its nRF52840 model. The documented board model remains partial and does not provide analog, SAADC, battery, RF-environment, or power-consumption validation.
+
+Primary sources, accessed 2026-12-02:
+- https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/rev_history.html
+- https://docs.nordicsemi.com/r/bundle/comp_matrix_nrf52840/page/comp/nrf52840/revision_history.html
+- https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev3/page/err/nrf52840/rev3/latest/err_840_changelog.html
+- https://docs.rs/embassy-nrf/0.11.0/embassy_nrf/
+- https://renode.readthedocs.io/en/latest/introduction/supported-boards.html
+
+No candidate is selected by this refresh. nRF52840 remains the leading software-preparation candidate, not an approved board or procurement decision.
