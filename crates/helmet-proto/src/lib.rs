@@ -204,6 +204,11 @@ fn nonce_bytes(epoch: u32, sequence: u64) -> [u8; 12] {
 
 /// Authenticated 64-frame replay window. Persist before calling commit.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+/// A replay window scoped to exactly one key epoch.
+///
+/// The caller MUST persist a per-device key-epoch high-water mark, reject
+/// epoch reuse or rollback, and commit epoch/replay state atomically with
+/// the accepted telemetry record. This type does not manage keys or epochs.
 pub struct ReplayWindow {
     initialized: bool,
     highest: u64,
