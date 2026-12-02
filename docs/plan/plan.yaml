@@ -270,12 +270,11 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 48,
       "status": "verified",
       "parallel_group": "H",
       "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit evidence-backed decision in ChatGPT.",
-      "completed_by_pr": 99,
-      "issue_reason": "Completed by merged PR #99; no separate task Issue is maintained."
+      "completed_by_pr": 99
     },
     {
       "id": "M0-RECIPES",
@@ -482,11 +481,10 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 54,
       "status": "verified",
       "parallel_group": "A",
-      "completed_by_pr": 104,
-      "issue_reason": "Completed by merged PR #104; no separate task Issue is maintained."
+      "completed_by_pr": 104
     },
     {
       "id": "M1-SENSOR",
@@ -508,11 +506,10 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 55,
       "status": "verified",
       "parallel_group": "B",
-      "completed_by_pr": 105,
-      "issue_reason": "Completed by merged PR #105; no separate task Issue is maintained."
+      "completed_by_pr": 105
     },
     {
       "id": "M1-ALGORITHM-DECISIONS",
@@ -536,11 +533,10 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 56,
       "status": "verified",
       "parallel_group": "O",
-      "completed_by_pr": 118,
-      "issue_reason": "Completed by merged PR #118; no separate task Issue is maintained."
+      "completed_by_pr": 118
     },
     {
       "id": "M1-CORE",
@@ -563,12 +559,11 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 57,
       "status": "verified",
       "parallel_group": "C",
       "completed_by_pr": 121,
-      "description": "T1 deterministic software-contract work. Require exact-head T1 CI, supervisor T0, Rust contract/property tests, and ordinary schema-v1 CI provenance; do not require a schema-v2 T4 experiment manifest.",
-      "issue_reason": "Completed by merged PR #121; no separate task Issue is maintained."
+      "description": "T1 deterministic software-contract work. Require exact-head T1 CI, supervisor T0, Rust contract/property tests, and ordinary schema-v1 CI provenance; do not require a schema-v2 T4 experiment manifest."
     },
     {
       "id": "M1-ALERT-THRESHOLDS",
@@ -594,10 +589,9 @@
       "human_gate": false,
       "research": true,
       "parallel_group": "J",
-      "issue": null,
+      "issue": 58,
       "status": "verified",
-      "completed_by_pr": 106,
-      "issue_reason": "Completed by merged PR #106; no separate task Issue is maintained."
+      "completed_by_pr": 106
     },
     {
       "id": "M1-ALERT-FSM",
@@ -622,10 +616,9 @@
       "human_gate": false,
       "research": false,
       "parallel_group": "K",
-      "issue": null,
+      "issue": 59,
       "status": "verified",
-      "completed_by_pr": 125,
-      "issue_reason": "Completed by merged PR #125; no separate task Issue is maintained."
+      "completed_by_pr": 125
     },
     {
       "id": "M1-HAL",
@@ -648,11 +641,10 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 60,
       "status": "verified",
       "parallel_group": "D",
-      "completed_by_pr": 124,
-      "issue_reason": "Completed by merged PR #124; no separate task Issue is maintained."
+      "completed_by_pr": 124
     },
     {
       "id": "M1-SIM",
@@ -674,11 +666,10 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 61,
       "status": "verified",
       "parallel_group": "E",
-      "completed_by_pr": 128,
-      "issue_reason": "Completed by merged PR #128; no separate task Issue is maintained."
+      "completed_by_pr": 128
     },
     {
       "id": "M1-PY",
@@ -701,11 +692,10 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 62,
       "status": "verified",
       "parallel_group": "F",
-      "completed_by_pr": 127,
-      "issue_reason": "Completed by merged PR #127; no separate task Issue is maintained."
+      "completed_by_pr": 127
     },
     {
       "id": "M1-PROTOCOL",
@@ -733,11 +723,10 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 63,
       "status": "verified",
       "parallel_group": "G",
-      "completed_by_pr": 126,
-      "issue_reason": "Completed by merged PR #126; no separate task Issue is maintained."
+      "completed_by_pr": 126
     },
     {
       "id": "M1-METRICS",
