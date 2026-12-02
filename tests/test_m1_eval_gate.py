@@ -157,7 +157,7 @@ class M1EvaluationGateTests(unittest.TestCase):
         plan = json.loads((gate.ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8"))
         tasks = {item["id"]: item for item in plan["tasks"]}
         self.assertIn("M1-EVAL-GUARD", tasks["M1-EVAL"]["depends_on"])
-        self.assertEqual(tasks["M1-EVAL-GUARD"]["issue"], 135)
+        self.assertEqual(tasks["M1-EVAL-GUARD"]["issue"], 255)
         self.assertEqual(tasks["M1-EVAL-GUARD"]["status"], "verified")
         self.assertEqual(tasks["M1-EVAL-GUARD"]["completed_by_pr"], 154)
         self.assertEqual(tasks["M1-APPROVAL"]["status"], "verified")

@@ -98,7 +98,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 43,
       "status": "verified",
       "parallel_group": "A",
       "close_after_seed": true
@@ -128,7 +128,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 44,
       "status": "verified",
       "parallel_group": "B",
       "completed_by_pr": 31
@@ -174,7 +174,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 45,
       "status": "verified",
       "parallel_group": "D",
       "completed_by_pr": 31
@@ -219,7 +219,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 46,
       "status": "verified",
       "parallel_group": "E",
       "description": "Implement a versioned experiment manifest with non-empty output hashes, path allow-lists, and file/hash verification; append failed runs to evidence/index.jsonl; validate claims against indexed manifest hashes and code SHAs in main; generate docs/results only from manifests; label implementation-verification separately from physiological-validation; require preregistered and timestamped protocols for confirmatory research; software implementation verification requires protocol hash provenance but not a signature or external timestamp. Raw human data must never enter Git, Releases, or CI.",
@@ -239,7 +239,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 47,
       "status": "verified",
       "parallel_group": "G",
       "description": "Repository bootstrap settings (labels, milestones, squash-only/manual merge, auto-merge off, delete-branch-on-merge) were live-read and confirmed by the owner. Preserve the readback evidence in Issue #4; do not repeat account mutations unless drift is detected.",
@@ -265,7 +265,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 48,
       "status": "verified",
       "parallel_group": "H",
       "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit evidence-backed decision in ChatGPT.",
@@ -300,7 +300,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 49,
       "status": "verified",
       "parallel_group": "L",
       "completed_by_pr": 31
@@ -321,7 +321,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 50,
       "status": "verified",
       "parallel_group": "I"
     },
@@ -343,7 +343,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 51,
       "status": "verified",
       "parallel_group": "I",
       "description": "Close M0 after the repository foundation is reproducible, bootstrap settings are verified, and the one-time independent Blind Onboarding test has passed. CI budget enforcement, private backup/restore, peer code review, and acceptance reconciliation are not M0 exit gates."
@@ -364,7 +364,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 52,
       "status": "verified",
       "parallel_group": "I"
     },
@@ -436,7 +436,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": 155,
+      "issue": 53,
       "status": "verified",
       "parallel_group": "C",
       "description": "Remove mechanical owner yes/no, delegated-attestation, human-gate-label, and blocked-human blockers from planning, orchestration, worker admission, and merge. Preserve exact-head CI, supervisor T0, dependency closure, ADRs, tests, and all external ethics, consent, data-rights, legal, procurement, physical-safety, and scientific-evidence prerequisites.",
@@ -473,7 +473,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 54,
       "status": "verified",
       "parallel_group": "A",
       "completed_by_pr": 104
@@ -498,7 +498,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 55,
       "status": "verified",
       "parallel_group": "B",
       "completed_by_pr": 105
@@ -525,7 +525,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 56,
       "status": "verified",
       "parallel_group": "O",
       "completed_by_pr": 118
@@ -551,7 +551,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 57,
       "status": "verified",
       "parallel_group": "C",
       "completed_by_pr": 121,
@@ -581,7 +581,7 @@
       "human_gate": false,
       "research": true,
       "parallel_group": "J",
-      "issue": null,
+      "issue": 58,
       "status": "verified",
       "completed_by_pr": 106
     },
@@ -608,7 +608,7 @@
       "human_gate": false,
       "research": false,
       "parallel_group": "K",
-      "issue": null,
+      "issue": 59,
       "status": "verified",
       "completed_by_pr": 125
     },
@@ -633,7 +633,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 60,
       "status": "verified",
       "parallel_group": "D",
       "completed_by_pr": 124
@@ -658,7 +658,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 61,
       "status": "verified",
       "parallel_group": "E",
       "completed_by_pr": 128
@@ -684,7 +684,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 62,
       "status": "verified",
       "parallel_group": "F",
       "completed_by_pr": 127
@@ -715,7 +715,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 63,
       "status": "verified",
       "parallel_group": "G",
       "completed_by_pr": 126
@@ -788,7 +788,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": 135,
+      "issue": 255,
       "status": "verified",
       "parallel_group": "J",
       "description": "Prepare a dedicated manual T4 preflight workflow and empty experiment registry. This is T1 preparation only; no experiment is run or evidence created.",
@@ -808,7 +808,8 @@
         "M1-SIM",
         "M1-PY",
         "M1-METRICS",
-        "M1-EVAL-GUARD"
+        "M1-EVAL-GUARD",
+        "M1-EVAL-RUNTIME-FIX"
       ],
       "acceptance": [
         "m1_eval_evidence_manifest",
@@ -865,7 +866,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 66,
       "status": "blocked",
       "parallel_group": "I"
     },
@@ -921,7 +922,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 67,
       "status": "planned",
       "parallel_group": "A"
     },
@@ -944,7 +945,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 68,
       "status": "planned",
       "parallel_group": "B"
     },
@@ -968,7 +969,7 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "issue": null,
+      "issue": 69,
       "status": "planned",
       "research": false,
       "parallel_group": "C"
@@ -993,7 +994,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 70,
       "status": "planned",
       "parallel_group": "D"
     },
@@ -1014,7 +1015,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 71,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1034,7 +1035,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 72,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1056,7 +1057,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 73,
       "status": "planned",
       "parallel_group": "A"
     },
@@ -1081,7 +1082,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 74,
       "status": "planned",
       "parallel_group": "B"
     },
@@ -1104,7 +1105,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 75,
       "status": "planned",
       "parallel_group": "C"
     },
@@ -1127,7 +1128,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 76,
       "status": "planned",
       "parallel_group": "D"
     },
@@ -1149,7 +1150,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 77,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1169,7 +1170,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 78,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1219,7 +1220,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": 185,
+      "issue": 256,
       "status": "verified",
       "parallel_group": "B",
       "description": "Research whether the candidate IrDA SIR transceiver can be driven by the selected MCU, including pulse timing, timer/GPIOTE/PPI feasibility, voltage translation, power sequencing, bounded buffering, error and resynchronization behavior. This is conditional on M4 hardware candidate selection and M2 protocol decisions; no physical link or implementation claim is implied.",
@@ -1281,7 +1282,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 80,
       "status": "planned",
       "parallel_group": "B"
     },
@@ -1301,7 +1302,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 81,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1321,7 +1322,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 82,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1343,7 +1344,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 83,
       "status": "planned",
       "parallel_group": "A"
     },
@@ -1368,7 +1369,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": true,
-      "issue": null,
+      "issue": 84,
       "status": "planned",
       "parallel_group": "B"
     },
@@ -1395,12 +1396,13 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
-      "status": "planned",
+      "issue": 85,
+      "status": "verified",
       "parallel_group": "C",
       "description": "Implement a manually triggered, least-privilege workflow that publishes only allow-listed sanitized derived evidence to GitHub Releases. Infrastructure implementation and CI verification may proceed before M5-ENTRY, but every publication attempt must fail closed until M5-ENTRY is accepted. Physiological/confirmatory evidence additionally requires completed M5-ETHICS and M5-PREREG prerequisites, signed/timestamped protocol provenance, and valid ethics/data-rights metadata. Require source SHA, protocol/version where applicable, manifest, evidence classification, and SHA-256 checksums. Reject raw human data, identifiers, recordings, restricted datasets, credentials, tokens, and private keys. Release assets are not immutable backups.",
       "phase_independent": true,
-      "runtime_gate": "M5-ENTRY"
+      "runtime_gate": "M5-ENTRY",
+      "completed_by_pr": 262
     },
     {
       "id": "M5-EXPERIMENT",
@@ -1425,7 +1427,7 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "issue": null,
+      "issue": 86,
       "status": "planned",
       "research": false,
       "parallel_group": "D",
@@ -1453,7 +1455,7 @@
       ],
       "evidence_required": true,
       "human_gate": false,
-      "issue": null,
+      "issue": 87,
       "status": "planned",
       "research": false,
       "parallel_group": "D"
@@ -1474,7 +1476,7 @@
       "evidence_required": true,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 88,
       "status": "planned",
       "parallel_group": "I"
     },
@@ -1538,7 +1540,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": 202,
+      "issue": 257,
       "status": "verified",
       "completed_by_pr": 190,
       "parallel_group": "J"
@@ -1624,7 +1626,8 @@
         "M4-ENTRY",
         "M4-HARDWARE",
         "M4-HIL",
-        "M4-POWER-LIFECYCLE"
+        "M4-POWER-LIFECYCLE",
+        "M1-PLAN-ISSUE-RECONCILIATION"
       ],
       "acceptance": [
         "test_hardware_power_instrumentation_captures_synchronized_rail_profiles",
@@ -1680,7 +1683,7 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": 180,
+      "issue": 258,
       "status": "verified",
       "completed_by_pr": 218,
       "parallel_group": "P"
@@ -1708,11 +1711,118 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": 239,
+      "issue": 259,
       "status": "verified",
       "completed_by_pr": 241,
       "parallel_group": "I",
       "description": "Reconcile merged M1 research task status and completion provenance using exact-head CI evidence. Preserve the boundary that synthetic event infrastructure is software-only and supplies no detector-performance, physiological, clinical, safety, or hardware result."
+    },
+    {
+      "id": "M1-EVAL-RUNTIME-FIX",
+      "title": "Repair the M1 verification runner's container Git metadata and shell contract",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T1",
+      "paths": [
+        ".github/workflows/m1-evaluation.yml",
+        "tests/test_ci_workflow.py"
+      ],
+      "depends_on": [
+        "M1-ENTRY",
+        "M1-EVAL-GUARD"
+      ],
+      "acceptance": [
+        "test_m1_evaluation_uses_container_git_metadata_and_bash"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 269,
+      "status": "in_progress",
+      "parallel_group": "B",
+      "description": "Repair the exact container checkout's Git trust/index visibility and explicitly use Bash for PIPESTATUS capture. This is runner correctness, not evaluation evidence; M1-EVAL remains blocked until this issue is merged and a fresh exact-main evaluation succeeds."
+    },
+    {
+      "id": "M1-PLAN-ISSUE-RECONCILIATION",
+      "title": "Reconcile active plan tasks, GitHub Issues, native dependencies, and status surfaces",
+      "milestone": "M1",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "docs/plan/ORCHESTRATION.md",
+        "tests/test_task_graph.py",
+        "tools/task_graph.py",
+        "README.md",
+        "AGENTS.md",
+        "docs/STATUS.md",
+        "tools/seed-plan.py",
+        "tools/orchestrate.py",
+        "tests/test_seed_plan.py",
+        "tests/test_m1_eval_gate.py"
+      ],
+      "depends_on": [
+        "M1-ENTRY",
+        "M1-APPROVAL",
+        "M1-PROTOCOL",
+        "M1-EVAL-GUARD",
+        "M1-PHASE-INDEPENDENT-INFRA",
+        "M1-EDGE-RESEARCH-SKILL",
+        "M1-SYNTHETIC-PIPELINE",
+        "M1-PLAN-RECONCILIATION",
+        "M4-POWER-LIFECYCLE"
+      ],
+      "acceptance": [
+        "test_repository_plan_has_unique_issue_mapping_or_explicit_disposition",
+        "test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker",
+        "test_plan_parallel_groups_preserve_path_ownership",
+        "test_closed_research_tasks_have_verified_pr_provenance",
+        "test_plan_mutation_and_scheduling_entrypoints_require_strict_issue_mapping",
+        "test_task_issue_mapping_reuses_configured_existing_issue",
+        "test_task_without_issue_reason_is_skipped_without_creating_duplicate",
+        "test_task_without_configured_issue_reuses_existing_plan_marker",
+        "test_task_issue_body_preserves_original_context_on_first_marker_adoption",
+        "test_task_issue_body_preserves_checked_acceptance_and_manual_sections"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 271,
+      "status": "in_progress",
+      "parallel_group": "A",
+      "description": "Keep the task DAG and GitHub Issues bijective for active work, record explicit reasons for completed/internal tasks without dedicated Issues, and let the existing plan seeder reconcile native blockedBy edges. Remove frequently stale status duplication in favour of live GitHub Issues, PRs and Actions."
+    },
+    {
+      "id": "M1-WORKER-EXECUTION",
+      "title": "Resume sustained worker execution policy after M1 acceptance",
+      "milestone": "M1",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "AGENTS.md",
+        "README.md",
+        "docs/plan/ORCHESTRATION.md",
+        "docs/spec/WORK-PACKAGE-EXECUTION.md",
+        "tools/worker_runtime.py",
+        "tests/test_worker_runtime.py"
+      ],
+      "depends_on": [
+        "M1-GATE",
+        "M1-PLAN-ISSUE-RECONCILIATION",
+        "M1-EDGE-RESEARCH-SKILL"
+      ],
+      "acceptance": [
+        "test_worker_receives_sustained_work_policy_and_human_gate_flags",
+        "test_run_worker_propagates_policy_and_human_gate_environment",
+        "test_native_worker_parallelism_is_bounded"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 140,
+      "status": "blocked",
+      "parallel_group": "C",
+      "description": "Paused work from closed stale Draft PR #141. Preserve its branch for diff salvage; do not resume until M1-GATE passes and the current-main diff is re-scoped. The issue is intentionally not an active CI-cost task."
     }
   ]
 }

@@ -45,7 +45,7 @@ def load_plan() -> dict[str, Any]:
     except (OSError, json.JSONDecodeError) as exc:
         raise OrchestratorError(f"cannot read plan: {exc}") from exc
     from tools.task_graph import validate_plan
-    validate_plan(plan)
+    validate_plan(plan, require_issue_mapping=True)
     return plan
 
 
