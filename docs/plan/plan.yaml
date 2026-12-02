@@ -98,11 +98,10 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 43,
       "status": "verified",
       "parallel_group": "A",
-      "close_after_seed": true,
-      "issue_reason": "Internal plan-seeder bootstrap task; closed after verified prerequisites, without a separate task Issue."
+      "close_after_seed": true
     },
     {
       "id": "M0-MERGE",
@@ -129,11 +128,10 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 44,
       "status": "verified",
       "parallel_group": "B",
-      "completed_by_pr": 31,
-      "issue_reason": "Completed by merged PR #31; no separate task Issue is maintained."
+      "completed_by_pr": 31
     },
     {
       "id": "M0-CI",
@@ -176,11 +174,10 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 45,
       "status": "verified",
       "parallel_group": "D",
-      "completed_by_pr": 31,
-      "issue_reason": "Completed by merged PR #31; no separate task Issue is maintained."
+      "completed_by_pr": 31
     },
     {
       "id": "M0-EVIDENCE",
@@ -222,12 +219,11 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 46,
       "status": "verified",
       "parallel_group": "E",
       "description": "Implement a versioned experiment manifest with non-empty output hashes, path allow-lists, and file/hash verification; append failed runs to evidence/index.jsonl; validate claims against indexed manifest hashes and code SHAs in main; generate docs/results only from manifests; label implementation-verification separately from physiological-validation; require preregistered and timestamped protocols for confirmatory research; software implementation verification requires protocol hash provenance but not a signature or external timestamp. Raw human data must never enter Git, Releases, or CI.",
-      "completed_by_pr": 31,
-      "issue_reason": "Completed by merged PR #31; no separate task Issue is maintained."
+      "completed_by_pr": 31
     },
     {
       "id": "M0-BOOTSTRAP",
@@ -243,12 +239,11 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 47,
       "status": "verified",
       "parallel_group": "G",
       "description": "Repository bootstrap settings (labels, milestones, squash-only/manual merge, auto-merge off, delete-branch-on-merge) were live-read and confirmed by the owner. Preserve the readback evidence in Issue #4; do not repeat account mutations unless drift is detected.",
-      "completed_by_pr": 13,
-      "issue_reason": "Completed by merged PR #13; no separate task Issue is maintained."
+      "completed_by_pr": 13
     },
     {
       "id": "M0-ONBOARDING",
@@ -305,11 +300,10 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 49,
       "status": "verified",
       "parallel_group": "L",
-      "completed_by_pr": 31,
-      "issue_reason": "Completed by merged PR #31; no separate task Issue is maintained."
+      "completed_by_pr": 31
     },
     {
       "id": "M0-ENTRY",
@@ -327,10 +321,9 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 50,
       "status": "verified",
-      "parallel_group": "I",
-      "issue_reason": "Internal pathless milestone/coordination gate represented by its milestone epic and the canonical task DAG; no separate work Issue is maintained."
+      "parallel_group": "I"
     },
     {
       "id": "M0-CLOSEOUT",
@@ -350,11 +343,10 @@
       "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "issue": null,
+      "issue": 51,
       "status": "verified",
       "parallel_group": "I",
-      "description": "Close M0 after the repository foundation is reproducible, bootstrap settings are verified, and the one-time independent Blind Onboarding test has passed. CI budget enforcement, private backup/restore, peer code review, and acceptance reconciliation are not M0 exit gates.",
-      "issue_reason": "Internal pathless milestone/coordination gate represented by its milestone epic and the canonical task DAG; no separate work Issue is maintained."
+      "description": "Close M0 after the repository foundation is reproducible, bootstrap settings are verified, and the one-time independent Blind Onboarding test has passed. CI budget enforcement, private backup/restore, peer code review, and acceptance reconciliation are not M0 exit gates."
     },
     {
       "id": "M1-ENTRY",
