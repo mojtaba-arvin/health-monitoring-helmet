@@ -1853,7 +1853,8 @@
       ],
       "depends_on": [
         "M1-GATE",
-        "M1-PLAN-ISSUE-RECONCILIATION"
+        "M1-PLAN-ISSUE-RECONCILIATION",
+        "M2-ENTRY"
       ],
       "acceptance": [
         "test_m2_gate_acceptance_workflow"
