@@ -13,6 +13,7 @@ from helmet_py import decode_frame, encode_frame  # noqa: E402
 
 KEY = bytes(range(32))
 PAYLOAD = bytes.fromhex("a2000101a100187b")
+# Independently generated with Python cryptography 46.0.4; CRC-32C is a separate reference implementation.
 GOLDEN = bytes.fromhex(
     "010001000102030405060708000000010000000000000001"
     "00000000075bcd1500080000430ae40e5ed46f7f"
