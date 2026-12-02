@@ -8,6 +8,7 @@ import json
 import math
 import re
 import sys
+import subprocess
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -77,22 +78,62 @@ def _validate_run(run: object) -> dict[str, Any]:
     return run
 
 
-def _verified_file(root: Path | None, value: object, digest: object, field: str, *, prefix: str | None = None) -> None:
+def _verified_file(
+    root: Path | None,
+    value: object,
+    digest: object,
+    field: str,
+    *,
+    prefix: str | None = None,
+    source_commit_sha: str | None = None,
+) -> None:
     candidate = _canonical_relative_path(value, f"{field}.path")
-    if prefix and not candidate.as_posix().startswith(prefix):
+    relative = candidate.as_posix()
+    if prefix and not relative.startswith(prefix):
         raise ManifestError(f"{field}.path must be under {prefix}")
     _sha(digest, f"{field}.sha256")
     if root is None:
         return
+
     root_path = root.resolve()
-    file_path = (root_path / Path(*candidate.parts)).resolve()
-    if root_path not in file_path.parents or not file_path.is_file():
-        raise ManifestError(f"{field}.path does not resolve to a repository file")
-    if hashlib.sha256(file_path.read_bytes()).hexdigest() != digest:
+    if source_commit_sha is not None and (root_path / ".git").exists():
+        result = subprocess.run(
+            ["git", "show", f"{source_commit_sha}:{relative}"],
+            cwd=root_path,
+            capture_output=True,
+            check=False,
+        )
+        if result.returncode != 0:
+            subprocess.run(
+                ["git", "fetch", "--no-tags", "--depth=1", "origin", source_commit_sha],
+                cwd=root_path,
+                capture_output=True,
+                check=False,
+            )
+            result = subprocess.run(
+                ["git", "show", f"{source_commit_sha}:{relative}"],
+                cwd=root_path,
+                capture_output=True,
+                check=False,
+            )
+        if result.returncode != 0:
+            raise ManifestError(f"{field}.path is unavailable at run.commit_sha")
+        payload = result.stdout
+    else:
+        file_path = (root_path / Path(*candidate.parts)).resolve()
+        if root_path not in file_path.parents or not file_path.is_file():
+            raise ManifestError(f"{field}.path does not resolve to a repository file")
+        payload = file_path.read_bytes()
+
+    if hashlib.sha256(payload).hexdigest() != digest:
         raise ManifestError(f"{field}.sha256 does not match the source file")
 
 
-def _validate_experiment(experiment: object, root: Path | None = None) -> dict[str, Any]:
+def _validate_experiment(
+    experiment: object,
+    root: Path | None = None,
+    source_commit_sha: str | None = None,
+) -> dict[str, Any]:
     if not isinstance(experiment, dict):
         raise ManifestError("experiment must be an object")
     required = {
@@ -112,16 +153,16 @@ def _validate_experiment(experiment: object, root: Path | None = None) -> dict[s
         if tag != f"protocol/{experiment['protocol_id']}-v1":
             raise ManifestError("experiment.protocol_tag does not match protocol_id")
     _verified_file(root, experiment.get("protocol_path"), experiment.get("protocol_sha256"),
-                   "experiment.protocol", prefix="evidence/protocols/")
+                   "experiment.protocol", prefix="evidence/protocols/", source_commit_sha=source_commit_sha)
     timestamp_path = experiment.get("protocol_timestamp_path")
     timestamp_sha = experiment.get("protocol_timestamp_sha256")
     if (timestamp_path is None) != (timestamp_sha is None):
         raise ManifestError("protocol timestamp path and digest must be supplied together")
     if timestamp_path is not None:
         _verified_file(root, timestamp_path, timestamp_sha,
-                       "experiment.protocol_timestamp", prefix="evidence/protocols/")
+                       "experiment.protocol_timestamp", prefix="evidence/protocols/", source_commit_sha=source_commit_sha)
     _verified_file(root, experiment.get("config_path"), experiment.get("config_sha256"),
-                   "experiment.config")
+                   "experiment.config", source_commit_sha=source_commit_sha)
 
     level = experiment.get("validation_level")
     if not isinstance(level, str) or level not in VALIDATION_LEVELS:
@@ -147,7 +188,7 @@ def _validate_experiment(experiment: object, root: Path | None = None) -> dict[s
         path = _canonical_relative_path(item["path"], f"experiment.lockfiles[{index}].path")
         if any(part in {"evidence", "docs"} for part in path.parts[:1]):
             raise ManifestError("lockfile path must identify a source dependency lockfile")
-        _verified_file(root, item["path"], item["sha256"], f"experiment.lockfiles[{index}]")
+        _verified_file(root, item["path"], item["sha256"], f"experiment.lockfiles[{index}]", source_commit_sha=source_commit_sha)
 
     tools = experiment.get("tools")
     if not isinstance(tools, list) or not tools:
@@ -228,7 +269,7 @@ def validate_manifest(data: object, root: Path | None = None) -> None:
         raise ManifestError("manifest contains unknown or missing top-level fields")
     run = _validate_run(data["run"])
     if version == 2:
-        _validate_experiment(data["experiment"], root=root)
+        _validate_experiment(data["experiment"], root=root, source_commit_sha=run["commit_sha"])
 
     artifacts = data.get("artifacts")
     if not isinstance(artifacts, list) or not artifacts:
