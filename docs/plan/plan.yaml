@@ -933,14 +933,19 @@
       "area": "proto",
       "tier": "T0",
       "paths": [
-        "docs/adr/0008-protocol-wire-contract.md"
+        "docs/adr/0008-protocol-wire-contract.md",
+        "proto/protocol.cddl",
+        "tests/test_protocol_decision.py",
+        "docs/plan/plan.yaml"
       ],
       "depends_on": [
         "M2-ENTRY"
       ],
       "acceptance": [
         "test_protocol_decision_review",
-        "test_protocol_decision_review"
+        "test_protocol_sources_and_parameters_revision_pinned",
+        "test_cddl_defines_only_the_normative_payload_envelope",
+        "test_plan_owns_the_adr_cddl_and_regression_tests"
       ],
       "evidence_required": false,
       "human_gate": false,
