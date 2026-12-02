@@ -59,6 +59,7 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         self.assertEqual(workflow.count("GH_TOKEN: ${{ github.token }}"), 2)
         self.assertIn("Authorized merge gate", workflow)
         self.assertIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m1-eval-')", workflow)
+        self.assertIn("if [[ \"$state\" == \"OPEN\" ]]; then", workflow)
         self.assertIn("gh api \"repos/$GITHUB_REPOSITORY/issues/64\" -X PATCH -f state=closed -f state_reason=completed", workflow)
         self.assertLess(workflow.index("issues/64"), workflow.index("python3 tools/gates.py --repo \"$GITHUB_REPOSITORY\" --task M1-GATE --close"))
         self.assertIn("python3 tools/gates.py --repo \"$GITHUB_REPOSITORY\" --task M1-GATE --close", workflow)
