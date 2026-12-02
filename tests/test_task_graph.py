@@ -75,7 +75,10 @@ class TaskGraphTests(unittest.TestCase):
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         tasks = {item["id"]: item for item in plan["tasks"]}
         expected = {
-            "M1-ENTRY": 52, "M1-EVAL": 64, "M1-GATE": 65,
+            "M0-ONBOARDING": 48, "M1-ENTRY": 52, "M1-DATASETS": 54, "M1-SENSOR": 55,
+            "M1-ALGORITHM-DECISIONS": 56, "M1-CORE": 57, "M1-ALERT-THRESHOLDS": 58,
+            "M1-ALERT-FSM": 59, "M1-HAL": 60, "M1-SIM": 61, "M1-PY": 62,
+            "M1-PROTOCOL": 63, "M1-EVAL": 64, "M1-GATE": 65,
             "M2-ENTRY": 66, "M2-MCU": 67, "M2-PROTO-DECISION": 68,
             "M2-PROTO": 69, "M2-FIRMWARE": 70, "M2-GATE": 71,
             "M3-ENTRY": 72, "M3-PRIVACY": 73, "M3-GATEWAY": 74,
