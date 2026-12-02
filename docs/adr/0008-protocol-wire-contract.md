@@ -80,15 +80,15 @@ Rules:
 - Indefinite-length items, non-preferred integer/length encodings, duplicate map keys, malformed items, trailing bytes and a non-map top-level item MUST be rejected.
 - Keys 0 and 1 are mandatory and MUST appear exactly once.
 - Unknown top-level keys 2–127 are critical/reserved in v1 and MUST be rejected.
-- Unknown top-level keys 128–65535 are non-critical extension keys and MAY be ignored by a receiver that supports the frame's major/minor version. They MUST NOT change the meaning of required fields.
+- Unknown top-level keys 128–65535 are non-critical extension keys and MAY be ignored. They MUST NOT change the meaning of required fields. No such extension key is assigned in v1.0.
 - Unknown message_type values MUST be rejected. Body-map field types, units, ranges, quality and fault semantics remain governed by their versioned sensor/core contracts; this ADR does not invent sensor semantics.
 - CBOR tags are not used in v1.0. A decoder MUST reject them unless a later version explicitly registers one.
 
 Version policy:
 
-- v1.0 is the first supported profile. No negotiation or downgrade negotiation occurs in v1.0.
+- v1.0 is the first supported profile. A v1.0 decoder MUST accept only major=1 and minor=0. No negotiation or downgrade negotiation occurs in v1.0.
 - An unsupported major version or security_profile is rejected before payload delivery.
-- A future minor version may add only non-critical fields with keys 128–65535 and MUST preserve all v1.0 meanings and security semantics.
+- A future v1.x specification may add only non-critical fields with keys 128–65535 and MUST preserve all v1.0 meanings and security semantics. A future v1.x decoder MUST accept v1.0; it MAY accept a higher minor only when every unrecognized field is non-critical. The v1.0 decoder rejects minor values it does not implement.
 - Unknown critical fields, non-zero reserved flags, or non-zero reserved header bytes are rejected.
 - A sender MUST NOT retry using a weaker security profile after a receiver rejects a frame.
 
