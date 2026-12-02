@@ -38,7 +38,7 @@ jobs:
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.name == 'Authorized merge gate' &&
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_branch == 'fix/issue-278-trigger-m1-after-authorized-merge'
+      github.event.workflow_run.head_branch == 'fix/issue-288-unittest-inventory-output'
     uses: ./.github/workflows/m1-evaluation.yml
     with:
       experiment_id: m1-baseline
