@@ -447,7 +447,7 @@ class TaskGraphTests(unittest.TestCase):
                 "depends_on": ["M3-ENTRY", "M2-PROTO-DECISION", "M3-PRIVACY"],
             },
             "M4-IRDA-SIR-CONTROLLER": {
-                "issue": 185,
+                "issue": 256,
                 "completed_by_pr": 212,
                 "depends_on": ["M4-ENTRY", "M4-HARDWARE", "M2-PROTO-DECISION"],
             },
