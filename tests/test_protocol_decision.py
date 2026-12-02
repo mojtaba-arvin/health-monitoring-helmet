@@ -123,6 +123,7 @@ class ProtocolDecisionRecordTests(unittest.TestCase):
                 "docs/plan/plan.yaml",
             },
         )
+        self.assertIn("M1-PHASE-INDEPENDENT-INFRA", task["depends_on"])
         self.assertEqual(
             task["acceptance"],
             [
