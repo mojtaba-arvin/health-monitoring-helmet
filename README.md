@@ -6,7 +6,7 @@ Private software project for a modular helmet-based occupational health-monitori
 
 1. Read [AGENTS.md](AGENTS.md) and the [canonical engineering specification](docs/spec/ENGINEERING.md).
 2. Read the canonical [Software Engineering Specification](docs/spec/ENGINEERING.md) before interpreting the project scope.
-3. Follow the [agent readiness contract](docs/spec/AGENT-READINESS.md), [multi-agent orchestration contract](docs/spec/AGENT-ORCHESTRATION.md), [work-package execution contract](docs/spec/WORK-PACKAGE-EXECUTION.md), and [first-arrival test protocol](docs/spec/ONBOARDING-TEST.md).
+3. Follow the [agent readiness contract](docs/spec/AGENT-READINESS.md), [multi-agent orchestration contract](docs/spec/AGENT-ORCHESTRATION.md), and [first-arrival test protocol](docs/spec/ONBOARDING-TEST.md).
 4. Read the [engineering implementation contract](docs/spec/ENGINEERING-CONTRACT.md), [milestone acceptance criteria](docs/spec/ACCEPTANCE.md), and [specification coverage matrix](docs/spec/COVERAGE-MATRIX.md).
 5. Review [decision and external-authorization policy](docs/spec/HUMAN-GATES.md), [path ownership](docs/OWNERS.md), [requirements](docs/requirements/requirements.yaml), [hazards](docs/safety/hazards.yaml), and relevant ADRs.
 6. Use live [GitHub Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues), [Pull Requests](https://github.com/mojtaba-arvin/health-monitoring-helmet/pulls), and [Actions](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions) as the current project-status surface; `docs/plan/plan.yaml` is the canonical task DAG.
@@ -37,6 +37,10 @@ Roadmap progress is intentionally not duplicated in this README. Use the live Gi
 ## M0 foundation closeout (completed)
 
 M0 is complete. PR #99 merged the independent Blind Onboarding evidence; Issues #48, #51, and #4 are closed. M1 entry and approval infrastructure are also complete through Issues #52 and #53, with implementation merged in PRs #102 and #103.
+
+## Current phase and implementation boundary
+
+The current executable phase, blockers, and next tasks are determined from the canonical task DAG and live GitHub Issues/PRs/Actions. This README intentionally does not duplicate that status.
 
 ## Research and evidence boundaries
 
