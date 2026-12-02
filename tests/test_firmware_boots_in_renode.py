@@ -6,6 +6,14 @@ import unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 class FirmwareRenodeTests(unittest.TestCase):
+    def test_tier2_admission_handles_squash_merged_pr_provenance(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
+        self.assertIn("merge_commit_sha", workflow)
+        self.assertIn('refs/pull/{pr_number}/head', workflow)
+        self.assertIn('"merge-tree", "--write-tree"', workflow)
+        self.assertIn("EXPECTED_MERGE_SHA", workflow)
+        self.assertNotIn('"--is-ancestor", expected_head, "origin/main"', workflow)
+
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
             self.skipTest("Renode boot is an explicit Tier 2 test")
