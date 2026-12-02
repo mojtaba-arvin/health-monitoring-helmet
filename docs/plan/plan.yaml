@@ -975,11 +975,14 @@
         "evidence/protocols/m2-proto-codec.md",
         "eval/experiments/m2-proto-implementation.json",
         "evidence/runs/m2-proto-codec/",
-        "evidence/index.jsonl"
+        "evidence/index.jsonl",
+        "docs/plan/plan.yaml"
       ],
       "depends_on": [
         "M2-PROTO-DECISION",
-        "M1-PY"
+        "M1-PY",
+        "M1-PLAN-RECONCILIATION",
+        "M1-PLAN-ISSUE-RECONCILIATION"
       ],
       "acceptance": [
         "test_codec_golden_vectors",
