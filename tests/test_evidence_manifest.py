@@ -1,4 +1,5 @@
 import hashlib
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -106,6 +107,44 @@ class EvidenceManifestTests(unittest.TestCase):
             experiment["config_sha256"] = "0" * 64
             with self.assertRaisesRegex(ManifestError, "config.sha256"):
                 validate_manifest(data, root=root)
+
+    def test_v2_verifies_experiment_inputs_at_run_commit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            files = {
+                "evidence/protocols/baseline-hr.md": b"protocol-at-source",
+                "evidence/protocols/baseline-hr.ots": b"timestamp-at-source",
+                "eval/experiments/baseline-hr.json": b"config-at-source",
+                "Cargo.lock": b"lockfile-at-source",
+                "evidence/runs/42/summary.json": b"sanitized summary",
+            }
+            for relative, payload in files.items():
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(payload)
+
+            subprocess.run(["git", "init"], cwd=root, check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.name", "Evidence Test"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "evidence-test@example.invalid"], cwd=root, check=True)
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-m", "source snapshot"], cwd=root, check=True, capture_output=True)
+            source_sha = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=root, check=True, capture_output=True, text=True
+            ).stdout.strip()
+
+            data = manifest_v2()
+            data["run"]["commit_sha"] = source_sha
+            experiment = data["experiment"]
+            experiment["protocol_sha256"] = hashlib.sha256(files["evidence/protocols/baseline-hr.md"]).hexdigest()
+            experiment["protocol_timestamp_sha256"] = hashlib.sha256(files["evidence/protocols/baseline-hr.ots"]).hexdigest()
+            experiment["config_sha256"] = hashlib.sha256(files["eval/experiments/baseline-hr.json"]).hexdigest()
+            experiment["lockfiles"][0]["sha256"] = hashlib.sha256(files["Cargo.lock"]).hexdigest()
+            data["artifacts"][0]["sha256"] = hashlib.sha256(files["evidence/runs/42/summary.json"]).hexdigest()
+            data["artifacts"][0]["bytes"] = len(files["evidence/runs/42/summary.json"])
+
+            # The working tree may legitimately evolve after the experiment commit.
+            (root / "Cargo.lock").write_bytes(b"newer-working-tree-lockfile")
+            validate_manifest(data, root=root)
 
     def test_v2_requires_full_experiment_provenance(self):
         validate_manifest(manifest_v2())

@@ -1,10 +1,12 @@
-//! Dependency-free batch command bridge to the shared Rust core validator.
+//! Command bridge for the shared Rust core validator and protocol codec.
 
+use std::fmt::Write as _;
 use std::io::{self, BufRead};
 
 use helmet_core::{
     validate_observation, InputStatus, SampleCursor, SequenceNumber, TimestampMicros,
 };
+use helmet_proto::{decode_frame, encode_frame, FrameHeader, MAX_FRAME_LEN, MAX_PAYLOAD_LEN};
 
 fn input_status(code: u8) -> Option<InputStatus> {
     match code {
@@ -101,14 +103,82 @@ fn evaluate_line(line: &str) -> i32 {
     }
 }
 
+fn parse_hex(value: &str, max_bytes: usize) -> Option<Vec<u8>> {
+    if value.is_empty() || value.len() % 2 != 0 || value.len() / 2 > max_bytes {
+        return None;
+    }
+    let mut bytes = Vec::with_capacity(value.len() / 2);
+    for pair in value.as_bytes().chunks_exact(2) {
+        let pair = core::str::from_utf8(pair).ok()?;
+        bytes.push(u8::from_str_radix(pair, 16).ok()?);
+    }
+    Some(bytes)
+}
+
+fn encode_hex(bytes: &[u8]) -> String {
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        let _ = write!(&mut output, "{byte:02x}");
+    }
+    output
+}
+
+fn protocol_line(line: &str) -> Option<String> {
+    let mut fields = line.split_ascii_whitespace();
+    match fields.next()? {
+        "encode" => {
+            let key: [u8; 32] = parse_hex(fields.next()?, 32)?.try_into().ok()?;
+            let device_id = fields.next()?.parse::<u64>().ok()?;
+            let key_epoch = fields.next()?.parse::<u32>().ok()?;
+            let sequence = fields.next()?.parse::<u64>().ok()?;
+            let monotonic_timestamp_us = fields.next()?.parse::<u64>().ok()?;
+            let payload = parse_hex(fields.next()?, MAX_PAYLOAD_LEN)?;
+            if fields.next().is_some() {
+                return None;
+            }
+            let header = FrameHeader {
+                device_id,
+                key_epoch,
+                sequence,
+                monotonic_timestamp_us,
+            };
+            let mut frame = [0u8; MAX_FRAME_LEN];
+            let length = encode_frame(&key, header, &payload, &mut frame).ok()?;
+            Some(format!("ok:{}", encode_hex(&frame[..length])))
+        }
+        "decode" => {
+            let key: [u8; 32] = parse_hex(fields.next()?, 32)?.try_into().ok()?;
+            let frame = parse_hex(fields.next()?, MAX_FRAME_LEN)?;
+            if fields.next().is_some() {
+                return None;
+            }
+            let mut plaintext = [0u8; MAX_PAYLOAD_LEN];
+            let decoded = decode_frame(&key, &frame, &mut plaintext).ok()?;
+            Some(format!(
+                "ok:{}:{}:{}:{}:{}:{}",
+                decoded.header.device_id,
+                decoded.header.key_epoch,
+                decoded.header.sequence,
+                decoded.header.monotonic_timestamp_us,
+                decoded.message_type,
+                encode_hex(decoded.payload),
+            ))
+        }
+        _ => None,
+    }
+}
+
 fn main() {
     let stdin = io::stdin();
     for line in stdin.lock().lines() {
         match line {
-            Ok(line) => {
-                let result = evaluate_line(&line);
-                println!("{result}");
+            Ok(line) if line.starts_with("encode ") || line.starts_with("decode ") => {
+                println!(
+                    "{}",
+                    protocol_line(&line).unwrap_or_else(|| "-1".to_owned())
+                );
             }
+            Ok(line) => println!("{}", evaluate_line(&line)),
             Err(_) => {
                 println!("-1");
                 break;
@@ -120,6 +190,12 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const KEY: [u8; 32] = [
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+        25, 26, 27, 28, 29, 30, 31,
+    ];
+    const PAYLOAD: &str = "a2000101a100187b";
 
     #[test]
     fn accepts_valid_observations() {
@@ -140,5 +216,28 @@ mod tests {
         assert_eq!(evaluate_line("v1 2 0 0 1 1 0"), -1);
         assert_eq!(evaluate_line("v1 0 0 0 1 1 9"), -1);
         assert_eq!(evaluate_line("v1 0 0 0 1 1 0 extra"), -1);
+    }
+
+    #[test]
+    fn protocol_cli_round_trips_one_authenticated_frame() {
+        let encoded = protocol_line(&format!(
+            "encode {} 72623859790382856 1 1 123456789 {PAYLOAD}",
+            encode_hex(&KEY)
+        ))
+        .unwrap();
+        assert!(encoded.starts_with("ok:"));
+        let decoded =
+            protocol_line(&format!("decode {} {}", encode_hex(&KEY), &encoded[3..])).unwrap();
+        assert_eq!(
+            decoded,
+            "ok:72623859790382856:1:1:123456789:1:a2000101a100187b"
+        );
+    }
+
+    #[test]
+    fn protocol_cli_rejects_oversized_and_malformed_input() {
+        assert!(protocol_line("encode 00 1 1 1 1 00").is_none());
+        assert!(protocol_line("decode 0000 00").is_none());
+        assert!(protocol_line("encode 0000 1 1 1 1 00 extra").is_none());
     }
 }
