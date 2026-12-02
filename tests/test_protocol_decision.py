@@ -39,6 +39,11 @@ class ProtocolDecisionRecordTests(unittest.TestCase):
             "M2-ENTRY is accepted",
             "key_epoch MUST increase monotonically per device",
             "sequence MUST increase monotonically within an epoch",
+            "RustCrypto chacha20poly1305 = 0.10.1",
+            "NCC Group security audit",
+            "constant-time multiplication",
+            "target-specific timing suitability remains UNVERIFIED",
+            "does not generate, provision, persist, rotate, or retrieve production keys",
         )
         for phrase in required:
             with self.subTest(phrase=phrase):
