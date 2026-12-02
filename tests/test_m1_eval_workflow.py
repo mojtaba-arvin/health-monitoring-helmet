@@ -18,9 +18,9 @@ class M1EvaluationWorkflowTests(unittest.TestCase):
     def test_temporary_dispatch_fallback_is_path_and_commit_marker_scoped(self):
         workflow = (ROOT / ".github" / "workflows" / "m1-evaluation-dispatch.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("remove the push event in #279", workflow)
+        self.assertIn("Keep the temporary trigger branch-only", workflow)
+        self.assertNotIn("paths:", workflow)
         self.assertIn("branches:\n      - main", workflow)
-        self.assertIn("paths:\n      - .github/workflows/m1-evaluation-dispatch.yml", workflow)
         self.assertIn("evaluate-manual:", workflow)
         self.assertIn("experiment_id: ${{ inputs.experiment_id }}", workflow)
         self.assertIn("scope: ${{ inputs.scope }}", workflow)
@@ -29,6 +29,7 @@ class M1EvaluationWorkflowTests(unittest.TestCase):
         self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main'", workflow)
         self.assertIn("contains(github.event.head_commit.message, '[run-m1-eval]')", workflow)
         self.assertIn("experiment_id: m1-baseline", workflow)
+        self.assertIn("scope: \"M1-EVAL:", workflow)
 
     def test_evidence_directory_is_uploaded_as_a_single_artifact_root(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
