@@ -994,7 +994,9 @@
       "area": "firmware",
       "tier": "T2",
       "paths": [
-        "firmware/"
+        "firmware/",
+        ".github/workflows/ci-tier2.yml",
+        "tests/test_firmware_boots_in_renode.py"
       ],
       "depends_on": [
         "M2-MCU",
