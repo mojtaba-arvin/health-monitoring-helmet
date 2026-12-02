@@ -18,7 +18,7 @@ class PrivacyRetentionDecisionTests(unittest.TestCase):
             "Article 17",
             "Article 25",
             "Article 32",
-            "https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-42019-article-25-data-protection-design_en",
+            "https://www.edpb.europa.eu/documents/guideline/guidelines-42019-on-article-25-data-protection-by-design-and-by-default_en",
             "Version 2.0",
             "https://csrc.nist.gov/pubs/sp/800/88/r2/final",
             "Rev. 2",
