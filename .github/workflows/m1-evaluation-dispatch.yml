@@ -1,13 +1,6 @@
 name: M1 evaluation manual dispatch
 
 on:
-  # Temporary one-shot fallback for #278. The commit marker prevents cleanup pushes
-  # and unrelated main updates from launching another evaluation.
-  push:
-    branches:
-      - main
-    paths:
-      - .github/workflows/m1-evaluation-dispatch.yml
   workflow_dispatch:
     inputs:
       experiment_id:
@@ -30,12 +23,5 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/m1-evaluation.yml
     with:
-      experiment_id: ${{ inputs.experiment_id }}
-      scope: ${{ inputs.scope }}
-
-  evaluate-one-shot:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[run-m1-eval]')
-    uses: ./.github/workflows/m1-evaluation.yml
-    with:
-      experiment_id: m1-baseline
-      scope: "M1-EVAL: deterministic software implementation verification only; report exact test inventory, pass/fail totals, source SHA, toolchain/lockfile provenance, and deterministic replay/fault-injection outcomes. Do not claim detector sensitivity, false-alarm rates, latency, physiological accuracy, hardware performance, participant safety, medical validity, or scientific validation."
+      experiment_id: ${{ github.event.inputs.experiment_id }}
+      scope: ${{ github.event.inputs.scope }}
