@@ -66,6 +66,11 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         self.assertIn("needs: [gate-m1]", workflow)
         self.assertIn("python3 tools/gates.py --repo \"$GITHUB_REPOSITORY\" --task M2-ENTRY --close", workflow)
 
+    def test_m2_gate_workflow_only_accepts_gate_evidence_branch(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "m1-m2-gate-acceptance.yml").read_text(encoding="utf-8")
+        self.assertIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m2-gate-')", workflow)
+        self.assertNotIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m2-')", workflow)
+
     def test_m2_entry_gate_check(self):
         self.assertIn("M1-GATE", tasks()["M2-ENTRY"]["depends_on"])
 
