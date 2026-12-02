@@ -939,7 +939,8 @@
         "docs/plan/plan.yaml"
       ],
       "depends_on": [
-        "M2-ENTRY"
+        "M2-ENTRY",
+        "M1-PHASE-INDEPENDENT-INFRA"
       ],
       "acceptance": [
         "test_protocol_decision_review",
