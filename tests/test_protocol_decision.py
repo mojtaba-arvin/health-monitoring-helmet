@@ -131,6 +131,8 @@ class ProtocolDecisionRecordTests(unittest.TestCase):
         )
         self.assertIn("M1-PHASE-INDEPENDENT-INFRA", task["depends_on"])
         self.assertIn("M1-EDGE-RESEARCH-SKILL", task["depends_on"])
+        firmware_task = next(item for item in plan["tasks"] if item["id"] == "M2-FIRMWARE")
+        self.assertTrue({"firmware/", ".github/workflows/ci-tier2.yml", "tests/test_firmware_boots_in_renode.py"}.issubset(set(firmware_task["paths"])))
         self.assertEqual(
             task["acceptance"],
             [
