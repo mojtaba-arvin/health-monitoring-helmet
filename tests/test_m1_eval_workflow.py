@@ -18,7 +18,8 @@ class M1EvaluationWorkflowTests(unittest.TestCase):
     def test_temporary_dispatch_fallback_is_path_and_commit_marker_scoped(self):
         workflow = (ROOT / ".github" / "workflows" / "m1-evaluation-dispatch.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("remove the push event in #279", workflow)
+        self.assertIn("Keep the temporary trigger branch-only", workflow)
+        self.assertNotIn("paths:", workflow)
         self.assertIn("branches:\n      - main", workflow)
         self.assertIn("paths:\n      - .github/workflows/m1-evaluation-dispatch.yml", workflow)
         self.assertIn("evaluate-manual:", workflow)
