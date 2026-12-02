@@ -1,0 +1,37 @@
+[workspace]
+
+[package]
+name = "helmet-firmware"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.83"
+license = "Apache-2.0"
+
+[features]
+default = []
+nrf52840 = []
+
+[[bin]]
+name = "helmet-firmware"
+path = "src/main.rs"
+required-features = ["nrf52840"]
+
+[target.'cfg(target_arch = "arm")'.dependencies]
+cortex-m = { version = "=0.7.7", features = ["inline-asm", "critical-section-single-core"] }
+cortex-m-rt = "=0.7.5"
+defmt = "=1.0.1"
+defmt-rtt = "=1.0.0"
+embassy-executor = { version = "=0.9.1", features = ["arch-cortex-m", "executor-thread", "executor-interrupt", "defmt"] }
+embassy-nrf = { version = "=0.8.0", features = ["defmt", "nrf52840", "time-driver-rtc1", "gpiote", "unstable-pac", "time"] }
+embassy-time = { version = "=0.5.1", features = ["defmt", "defmt-timestamp-uptime"] }
+panic-probe = { version = "=1.0.0", features = ["print-defmt"] }
+
+[profile.release]
+debug = 2
+lto = true
+opt-level = "z"
+codegen-units = 1
+incremental = false
+
+[lints.rust]
+unsafe_code = "forbid"
