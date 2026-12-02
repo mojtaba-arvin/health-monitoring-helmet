@@ -243,6 +243,21 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(tasks["M1-GATE"]["status"], "blocked")
 
 
+    def test_task_issue_body_preserves_original_context_on_first_marker_adoption(self):
+        task = {"id": "M1-WORKER-EXECUTION", "title": "Worker execution", "issue": 140}
+        original = "Original work-package requirements and path ownership must remain visible."
+        with patch.object(SEED_PLAN, "labels_for", return_value=[]), \
+             patch.object(SEED_PLAN, "body_for", return_value="<!-- helmet-plan:task:M1-WORKER-EXECUTION -->\nmanaged task body"), \
+             patch.object(SEED_PLAN, "ensure_label"), \
+             patch.object(SEED_PLAN, "gh_json", return_value={"body": original, "labels": []}), \
+             patch.object(SEED_PLAN, "gh") as gh:
+            SEED_PLAN.upsert_issue("owner/repo", task, "task", "M1", {}, False)
+        command = gh.call_args.args[0]
+        body = command[command.index("--body") + 1]
+        self.assertIn("managed task body", body)
+        self.assertIn("Preserved original issue context", body)
+        self.assertIn(original, body)
+
     def test_task_issue_mapping_reuses_configured_existing_issue(self):
         task = {"id": "M1-EVAL", "title": "M1 evaluation", "issue": 64}
         with patch.object(SEED_PLAN, "labels_for", return_value=[]), \
