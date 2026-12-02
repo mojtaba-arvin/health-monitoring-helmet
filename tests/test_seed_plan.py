@@ -251,7 +251,7 @@ class SeedPlanTests(unittest.TestCase):
 
     def test_seed_job_is_restricted_to_main_push_and_manual_dispatch(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
-        seed_job = workflow.split("jobs:\\n  seed:\\n", 1)[1]
+        seed_job = workflow.split("jobs:\n  seed:\n", 1)[1]
         condition = seed_job.split("    runs-on:", 1)[0]
         self.assertIn("github.ref == 'refs/heads/main'", condition)
         self.assertIn("github.event_name == 'push'", condition)
