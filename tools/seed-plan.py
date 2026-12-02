@@ -94,12 +94,43 @@ def body_for(item: dict[str, Any], kind: str) -> str:
     return "\n".join(lines) + "\n"
 
 def preserve_task_body(current_body: str, managed_body: str, marker: str) -> str:
-    """Replace already-managed task text, but retain context on first adoption of an existing Issue."""
-    if marker in current_body:
-        return managed_body
-    if not current_body.strip():
-        return managed_body
-    return managed_body.rstrip() + "\n\n## Preserved original issue context\n\n" + current_body.rstrip() + "\n"
+    """Refresh managed task text without erasing original context or GitHub checkbox progress."""
+    checked = {
+        line[6:].strip()
+        for line in current_body.splitlines()
+        if line.startswith(("- [x] ", "- [X] "))
+    }
+    managed_lines = []
+    for line in managed_body.splitlines():
+        if line.startswith("- [ ] ") and line[6:].strip() in checked:
+            line = "- [x] " + line[6:]
+        managed_lines.append(line)
+    refreshed = "\n".join(managed_lines).rstrip()
+    if marker not in current_body:
+        if not current_body.strip():
+            return refreshed + "\n"
+        return refreshed + "\n\n## Preserved original issue context\n\n" + current_body.rstrip() + "\n"
+
+    managed_headings = {"## Goal", "## Acceptance criteria", "## Paths owned", "## Research contract"}
+    lines = current_body.splitlines()
+    preserved_sections = []
+    index = 0
+    while index < len(lines):
+        if lines[index].startswith("## "):
+            start = index
+            heading = lines[index]
+            index += 1
+            while index < len(lines) and not lines[index].startswith("## "):
+                index += 1
+            if heading not in managed_headings:
+                section = "\n".join(lines[start:index]).strip()
+                if section:
+                    preserved_sections.append(section)
+        else:
+            index += 1
+    if preserved_sections:
+        refreshed += "\n\n" + "\n\n".join(preserved_sections)
+    return refreshed + "\n"
 
 
 def preserve_epic_body(current_body: str, marker: str) -> str:
