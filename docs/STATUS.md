@@ -6,7 +6,7 @@ Do not update this file for routine branch, Issue, PR, milestone, or workflow ch
 
 ## Current truth
 
-The archived 2026-12-01 snapshot recorded these durable facts: `M0 is complete`; `Owner live readback confirmed`; and `M1-DATASETS-APPROVED-AND-MERGED`. These are preserved as historical evidence, not as a live status feed.
+The archived 2026-12-01 snapshot recorded these durable facts: `M0 is complete`; `STATE: M0-COMPLETE`; `Owner live readback confirmed`; and `M1-DATASETS-APPROVED-AND-MERGED`. These are preserved as historical evidence, not as a live status feed.
 
 Current truth is represented by live [GitHub Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues), [Pull Requests](https://github.com/mojtaba-arvin/health-monitoring-helmet/pulls), and [Actions](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions), not this archived snapshot.
 
