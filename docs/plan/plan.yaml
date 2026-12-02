@@ -981,8 +981,7 @@
       "depends_on": [
         "M2-PROTO-DECISION",
         "M1-PY",
-        "M1-PLAN-RECONCILIATION",
-        "M1-PLAN-ISSUE-RECONCILIATION"
+        "M1-PLAN-RECONCILIATION"
       ],
       "acceptance": [
         "test_codec_golden_vectors",
