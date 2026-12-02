@@ -1765,7 +1765,8 @@
         "AGENTS.md",
         "docs/STATUS.md",
         "tools/seed-plan.py",
-        "tools/orchestrate.py"
+        "tools/orchestrate.py",
+        "tests/test_seed_plan.py"
       ],
       "depends_on": [
         "M1-ENTRY",
@@ -1783,7 +1784,10 @@
         "test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker",
         "test_plan_parallel_groups_preserve_path_ownership",
         "test_closed_research_tasks_have_verified_pr_provenance",
-        "test_plan_mutation_and_scheduling_entrypoints_require_strict_issue_mapping"
+        "test_plan_mutation_and_scheduling_entrypoints_require_strict_issue_mapping",
+        "test_task_issue_mapping_reuses_configured_existing_issue",
+        "test_task_without_issue_reason_is_skipped_without_creating_duplicate",
+        "test_task_without_configured_issue_reuses_existing_plan_marker"
       ],
       "evidence_required": false,
       "human_gate": false,
