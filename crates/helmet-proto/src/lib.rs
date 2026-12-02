@@ -701,7 +701,10 @@ mod tests {
         let length = encode_frame(&KEY, h, &payload, &mut frame).unwrap();
         assert_eq!(length, MAX_FRAME_LEN);
         let mut plain = [0u8; MAX_PAYLOAD_LEN];
-        assert_eq!(decode_frame(&KEY, &frame, &mut plain).unwrap().payload, &payload);
+        assert_eq!(
+            decode_frame(&KEY, &frame, &mut plain).unwrap().payload,
+            &payload
+        );
     }
 
     #[test]
