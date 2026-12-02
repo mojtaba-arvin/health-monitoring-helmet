@@ -128,7 +128,7 @@ Nonce construction is fixed as:
 
 `nonce = BE32(key_epoch) || BE64(sequence)`
 
-The pair MUST be unique for every AEAD invocation under a given key. Each device has a unique key; fleet-wide shared keys are forbidden. The key_epoch MUST never be reused with the same key. sequence MUST increase monotonically within an epoch and MUST NOT wrap. A sender must durably reserve/increment the sequence before encryption. If sequence state is lost or rolled back after reboot, the device MUST NOT transmit under that key; it must be reprovisioned with a new key and a new, never-reused epoch first. Random nonce generation is not used.
+The pair MUST be unique for every AEAD invocation under a given key. Each device has a unique key; fleet-wide shared keys are forbidden. The key_epoch MUST increase monotonically per device and MUST never be reused, even after key rotation. sequence MUST increase monotonically within an epoch and MUST NOT wrap. A sender must durably reserve/increment the sequence before encryption. If sequence state is lost or rolled back after reboot, the device MUST NOT transmit under that key; it must be reprovisioned with a new key and a new, never-reused epoch first. Random nonce generation is not used.
 
 The receiver resolves the key from its trusted device/key-epoch store; an unauthenticated device_id is only a lookup hint, not an authorization decision. It verifies the complete AEAD tag using a vetted library's constant-time verification API. Missing, unknown, revoked or mismatched keys; unsupported profiles; malformed tags; and authentication backend failures reject closed. There is no unauthenticated fallback.
 
