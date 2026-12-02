@@ -13,6 +13,7 @@ class M1EvaluationWorkflowTests(unittest.TestCase):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("python3 -m pip install --no-deps PyYAML==6.0.2", workflow)
         self.assertIn("import yaml", workflow)
+        self.assertLess(workflow.index("python3 -m pip install --no-deps PyYAML==6.0.2"), workflow.index("Run the one registered deterministic verification command"))
 
     def test_evidence_directory_is_uploaded_as_a_single_artifact_root(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
