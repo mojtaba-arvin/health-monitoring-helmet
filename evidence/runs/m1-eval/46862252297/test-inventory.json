@@ -1,0 +1,1841 @@
+{
+  "command": [
+    "just",
+    "check"
+  ],
+  "complete_against_suite_summaries": false,
+  "source_sha": "7b50f81de046cd70fccafcfaebde0f2a0bbb6fb1",
+  "tests": [
+    {
+      "name": "alert::tests::invalid_samples_never_recover_faults_or_clear_warnings",
+      "status": "passed",
+      "suite": "rust"
+    },
+    {
+      "name": "alert::tests::test_alert_transition_table_tests",
+      "status": "passed",
+      "suite": "rust"
+    },
+    {
+      "name": "alert::tests::test_fault_precedence_tests",
+      "status": "passed",
+      "suite": "rust"
+    },
+    {
+      "name": "alert::tests::test_hysteresis_property_tests",
+      "status": "passed",
+      "suite": "rust"
+    },
+    {
+      "name": "tests::test_core_contract_tests",
+      "status": "passed",
+      "suite": "rust"
+    },
+    {
+      "name": "tests::test_property_tests_core",
+      "status": "passed",
+      "suite": "rust"
+    },
+    {
+      "name": "tests::simulator_queues_never_overwrite_unread_samples",
+      "status": "passed",
+      "suite": "rust"
+    },
+    {
+      "name": "tests::test_hal_conformance_tests",
+      "status": "passed",
+      "suite": "rust"
+    },
+    {
+      "name": "tests::test_sensor_contract_validation",
+      "status": "passed",
+      "suite": "rust"
+    },
+    {
+      "name": "tests::major_version_is_explicit",
+      "status": "passed",
+      "suite": "rust"
+    },
+    {
+      "name": "tests::accepts_valid_observations",
+      "status": "passed",
+      "suite": "rust"
+    },
+    {
+      "name": "tests::preserves_core_error_codes",
+      "status": "passed",
+      "suite": "rust"
+    },
+    {
+      "name": "tests::rejects_malformed_or_unknown_protocol_values",
+      "status": "passed",
+      "suite": "rust"
+    },
+    {
+      "name": "test_alert_thresholds.AlertThresholdProposalTests.test_alert_threshold_sources_and_rationale",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_alert_thresholds.AlertThresholdProposalTests.test_numeric_thresholds_remain_disabled_until_validation_evidence_exists",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_alert_thresholds.AlertThresholdProposalTests.test_proposal_marks_numeric_thresholds_unset_and_disabled",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_algorithm_acceptance.AlgorithmAcceptanceAdrTests.test_algorithm_sources_and_reference_methods_are_cited",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_algorithm_acceptance.AlgorithmAcceptanceAdrTests.test_false_positive_negative_tradeoffs_are_owner_approved",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_algorithm_acceptance.AlgorithmAcceptanceAdrTests.test_physiological_claims_are_blocked_without_validation",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_algorithm_acceptance.AlgorithmAcceptanceAdrTests.test_units_and_signal_quality_contracts_are_explicit",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_bootstrap_repo.BootstrapRepoTests.test_apply_creates_missing_resources_and_converges_settings",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_bootstrap_repo.BootstrapRepoTests.test_apply_is_idempotent_after_first_success",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_bootstrap_repo.BootstrapRepoTests.test_default_mode_is_dry_run_and_performs_no_mutation",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_bootstrap_repo.BootstrapRepoTests.test_rejects_invalid_repository_name_before_calling_gh",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_paths.CiPathClassificationTests.test_docs_filter_matches_the_separate_ci_docs_workflow",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_paths.CiPathClassificationTests.test_docs_tree_is_documentation_only",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_paths.CiPathClassificationTests.test_empty_change_set_fails_closed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_paths.CiPathClassificationTests.test_firmware_contract_and_simulation_changes_require_full_ci",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_paths.CiPathClassificationTests.test_markdown_in_implementation_tree_requires_full_ci",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_paths.CiPathClassificationTests.test_mixed_code_and_docs_requires_full_ci",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_paths.CiPathClassificationTests.test_mixed_implementation_families_fail_closed_to_full",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_paths.CiPathClassificationTests.test_protocol_evidence_is_documentation_only",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_paths.CiPathClassificationTests.test_python_tool_changes_select_python_suite",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_paths.CiPathClassificationTests.test_root_markdown_is_documentation_only",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_paths.CiPathClassificationTests.test_unknown_paths_fail_closed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_paths.CiPathClassificationTests.test_workflow_and_build_changes_require_full_ci",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_tier_policy.CiTierPolicyTests.test_t1_delegates_overlapping_documentation_checks_to_ci_docs",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_tier_policy.CiTierPolicyTests.test_tier2_is_manual_or_explicitly_enabled_schedule_only",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_tier_policy.CiTierPolicyTests.test_tier3_is_manual_only_and_provenance_bound",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_tier_policy.CiTierPolicyTests.test_tier_slot_limits_match_workflow_concurrency",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_all_pull_requests_keep_a_lightweight_required_check",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_authorized_merge_gate_releases_superseded_pr_revisions_before_merge",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_authorized_merge_gate_serializes_without_cancelling_active_runs",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_cache_is_lockfile_and_toolchain_keyed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_ci_mode_remains_wired_into_admission_controls",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_ci_slot_policy_preserves_unverified_mode_fail_closed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_docs_reuses_only_successful_exact_head_and_base_results",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_docs_workflow_cancels_stale_revisions_per_pr",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_docs_workflow_remains_a_separate_required_validation_path",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_draft_prs_skip_t1_and_exact_head_is_checked",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_lean_and_frozen_admission_requires_slot_one",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_m1_evaluation_uses_container_git_metadata_and_bash",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_merge_gate_requires_code_ci_for_protected_markdown_paths",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_newer_pr_revision_cancels_stale_work_for_same_pr",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_no_apt_or_redundant_post_check_steps",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_plan_seeder_runs_only_on_main_with_least_privilege",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_t1_only_installs_rust_for_rust_or_full_suites",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_ci_workflow.CiWorkflowTests.test_t1_reuses_only_successful_exact_head_and_base_results",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_commit_identity.CommitIdentityPolicyTests.test_bot_coauthor_trailer_is_rejected",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_commit_identity.CommitIdentityPolicyTests.test_exact_maintainer_identity_is_allowed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_commit_identity.CommitIdentityPolicyTests.test_external_human_contributor_identity_is_preserved",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_commit_identity.CommitIdentityPolicyTests.test_known_bot_author_is_rejected_without_exception_label",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_commit_identity.CommitIdentityPolicyTests.test_maintainer_login_must_use_exact_verified_email",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_commit_identity.CommitIdentityPolicyTests.test_maintainer_marker_requires_a_maintainer_commit",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_commit_identity.CommitIdentityPolicyTests.test_only_allowlisted_genuine_automation_can_use_exception_label",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_commit_identity.CommitIdentityPolicyTests.test_validator_workflow_checks_out_current_base_branch",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_coverage_matrix.CoverageMatrixTests.test_ci_coverage_row_has_consistent_four_column_shape",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_coverage_matrix.CoverageMatrixTests.test_m1_provenance_matches_merged_implementation",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_dataset_approval_record.DatasetApprovalRecordTests.test_adr_records_exact_approved_proposal",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_dataset_approval_record.DatasetApprovalRecordTests.test_registry_keeps_rights_and_raw_data_guards",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_dataset_approval_record.DatasetApprovalRecordTests.test_status_is_an_archive_and_durable_safety_decisions_live_in_adrs",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_dataset_registry.DatasetRegistryTests.test_dataset_registry_schema",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_dataset_registry.DatasetRegistryTests.test_dataset_sources_and_access_dates_reviewed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evaluation_metrics.EvaluationMetricsTests.test_empty_input_and_invalid_bootstrap_parameters_rejected",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evaluation_metrics.EvaluationMetricsTests.test_invalid_exposure_duplicate_day_and_latency_contracts",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evaluation_metrics.EvaluationMetricsTests.test_metrics_and_confidence_intervals",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evaluation_metrics.EvaluationMetricsTests.test_simulation_not_accuracy",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_claims.EvidenceClaimsTests.test_claim_code_sha_must_be_in_main_history",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_claims.EvidenceClaimsTests.test_claim_must_resolve_to_indexed_manifest",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_claims.EvidenceClaimsTests.test_failed_runs_remain_indexed_but_cannot_back_claims",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_claims.EvidenceClaimsTests.test_index_manifest_hash_is_verified",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_claims.EvidenceClaimsTests.test_physiological_claim_requires_decision_and_external_ethics_provenance",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_claims.EvidenceClaimsTests.test_simulation_cannot_be_labelled_physiological",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_cli.EvidenceCliTests.test_cli_validates_manifest_and_output_hash",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_cli.EvidenceCliTests.test_evidence_required_pr_must_add_manifest",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_cli.EvidenceCliTests.test_non_experiment_repository_can_have_no_manifests",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_accepts_failure_as_retained_evidence",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_boolean_run_id_and_bytes",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_duplicate_paths",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_empty_artifact_list",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_hidden_raw_extension",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_non_string_classification",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_non_string_conclusion",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_noncanonical_path",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_path_outside_allowlist",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_path_traversal",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_raw_dataset_extension",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_short_commit_sha",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_unapproved_classification",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_unknown_conclusion",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_unknown_fields",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_rejects_windows_path_traversal",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_unknown_schema_version_is_rejected",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_v2_confidence_interval_must_be_ordered",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_v2_implementation_verification_allows_no_dataset_seeds_metrics_or_signed_runner",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_v2_implementation_verification_does_not_require_signed_or_timestamped_protocol",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_v2_physiological_level_requires_decision_record_ethics_and_reference",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_v2_protocol_tag_must_match_protocol_id",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_v2_protocol_timestamp_path_and_digest_must_be_paired",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_v2_rejects_non_finite_metric",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_v2_requires_full_experiment_provenance",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_v2_simulation_still_requires_dataset_provenance",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_v2_verifies_protocol_timestamp_config_and_lockfile_hashes",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_manifest.EvidenceManifestTests.test_verifies_output_size_and_hash_when_root_is_supplied",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_asset_allowlist_and_metadata",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_assets_not_described_as_immutable_backup",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_manifest_is_indexed_and_all_checksums_match",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_rejects_failed_or_incomplete_runs",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_rejects_invalid_release_tags_and_manifest_paths",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_rejects_missing_or_malformed_claims_gate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_rejects_non_object_test_report_json",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_rejects_raw_data_and_nonredistributable_datasets",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_rejects_secrets_private_keys_and_personal_identifiers",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_requires_ethics_and_prereg_for_scientific_evidence",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_requires_m5_entry_runtime_gate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_requires_timestamped_protocol_provenance",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_source_sha_matches_manifest_and_main_history",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_task_uses_declared_paths_and_keeps_publication_runtime_gated",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_evidence_release.EvidenceReleaseTests.test_release_workflow_is_manual_and_least_privilege",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_experiment.ExperimentGateTests.test_experiment_requires_protocol",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_experiment.ExperimentGateTests.test_implementation_verification_cannot_run_outside_dedicated_workflow",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_experiment.ExperimentGateTests.test_implementation_verification_uses_protocol_hash_without_signature_or_timestamp",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_experiment.ExperimentGateTests.test_invalid_id_is_rejected",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_experiment.ExperimentGateTests.test_protocol_tag_is_versioned",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_experiment.ExperimentGateTests.test_protocol_tag_signature_check",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_experiment.ExperimentGateTests.test_timestamp_proof_is_mandatory",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_experiment.ExperimentGateTests.test_timestamp_proof_must_verify",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_experiment.ExperimentGateTests.test_verify_only_checks_protocol_without_running_t4",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_gates.MilestoneGateTests.test_gate_allows_pathless_task_without_owner_gate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_gates.MilestoneGateTests.test_gate_rejects_tasks_with_owned_paths",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_gates.MilestoneGateTests.test_gate_rejects_unseeded_dependency_issue",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_gates.MilestoneGateTests.test_gate_requires_all_dependency_issues_closed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_gates.MilestoneGateTests.test_governance_docs_reflect_owner_authorization",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_gates.MilestoneGateTests.test_m0_closeout_excludes_budget_and_private_backup",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_gates.MilestoneGateTests.test_m0_plan_depends_on_merge_gate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_gates.MilestoneGateTests.test_m1_approval_task_owns_its_plan_and_status_reconciliation",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_gates.MilestoneGateTests.test_mechanical_human_gates_are_not_required",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_gates.MilestoneGateTests.test_task_issue_markers_are_unique",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_governance_policy.GovernancePolicyConsistencyTests.test_active_docs_do_not_reintroduce_mechanical_owner_gates",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_governance_policy.GovernancePolicyConsistencyTests.test_canonical_policy_allows_evidence_backed_agent_decisions",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_governance_policy.GovernancePolicyConsistencyTests.test_external_authorizations_remain_explicit",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_governance_policy.GovernancePolicyConsistencyTests.test_merge_remains_evidence_and_dependency_gated_not_owner_gated",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_helmet_edge_research_skill.HelmetEdgeResearchSkillTests.test_helmet_edge_research_skill_has_required_sections",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_helmet_edge_research_skill.HelmetEdgeResearchSkillTests.test_helmet_edge_research_skill_links_resolve",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_justfile.JustfileTests.test_check_uses_the_shared_canonical_ci_script",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_justfile.JustfileTests.test_just_exp_refuses_without_signed_protocol_and_evidence_workflow",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_justfile.JustfileTests.test_just_gate_runs_milestone_gate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_justfile.JustfileTests.test_just_next_returns_ready_set",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_justfile.JustfileTests.test_just_plan_runs_idempotent_seeder",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_justfile.JustfileTests.test_just_sweep_uses_serialized_merge_gate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_justfile.JustfileTests.test_just_work_uses_worker_runtime",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_justfile.JustfileTests.test_justfile_has_no_project_specific_budget_enforcement",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_gate.M1EvaluationGateTests.test_m1_eval_evidence_parser_reports_replay_and_fault_injection_tests",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_gate.M1EvaluationGateTests.test_m1_eval_guard_is_in_plan_and_t4_depends_on_it",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_gate.M1EvaluationGateTests.test_m1_eval_inventory_parser_preserves_python_failures_and_skips",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_gate.M1EvaluationGateTests.test_m1_eval_preflight_does_not_consult_owner_attestations",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_gate.M1EvaluationGateTests.test_m1_eval_preflight_rejects_unregistered_or_unsafe_command",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_gate.M1EvaluationGateTests.test_m1_eval_protocol_does_not_require_signature_or_external_timestamp",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_gate.M1EvaluationGateTests.test_m1_eval_protocol_requires_explicit_software_scope_and_digest",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_gate.M1EvaluationGateTests.test_m1_eval_registry_registers_only_the_deterministic_command",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_gate.M1EvaluationGateTests.test_m1_eval_report_scope_excludes_unsubstantiated_performance_metrics",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_gate.M1EvaluationGateTests.test_m1_eval_workflow_is_manual_and_least_privilege",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_gate.M1EvaluationGateTests.test_m1_eval_workflow_passes_dispatch_inputs_without_shell_interpolation",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_gate.M1EvaluationGateTests.test_m1_eval_workflow_runs_only_the_registered_verification_command",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_gate.M1EvaluationGateTests.test_m1_eval_workflow_uploads_only_sanitized_evidence_outputs",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_workflow.M1EvaluationWorkflowTests.test_evidence_directory_is_uploaded_as_a_single_artifact_root",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_workflow.M1EvaluationWorkflowTests.test_one_shot_evaluation_runs_after_the_authorized_merge_gate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_eval_workflow.M1EvaluationWorkflowTests.test_verification_container_installs_pinned_yaml_test_dependency",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_evidence_inventory.M1EvidenceInventoryTests.test_new_test_start_before_previous_status_fails_closed_for_previous",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_evidence_inventory.M1EvidenceInventoryTests.test_python_failed_error_and_skipped_statuses_are_preserved",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_evidence_inventory.M1EvidenceInventoryTests.test_python_results_survive_interleaved_stdout_and_stderr",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_evidence_inventory.M1EvidenceInventoryTests.test_rust_results_are_still_parsed_with_python_results",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_m1_evidence_inventory.M1EvidenceInventoryTests.test_unresolved_python_test_is_not_fabricated_as_passed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_main_guard.MainGuardTests.test_accepts_linear_commit_linked_to_merged_pr_and_issue",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_main_guard.MainGuardTests.test_accepts_scope_less_conventional_commit_subject",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_main_guard.MainGuardTests.test_rejects_associated_pr_without_issue_reference",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_main_guard.MainGuardTests.test_rejects_non_conventional_commit_subject",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_main_guard.MainGuardTests.test_rejects_non_linear_merge_commit",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_main_guard.MainGuardTests.test_rejects_rewritten_history",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_main_guard.MainGuardTests.test_rejects_unassociated_direct_push",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge.MergeScriptTests.test_already_merged_pr_is_idempotent_and_requires_main_ancestry",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge.MergeScriptTests.test_closed_unmerged_pr_fails_closed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge.MergeScriptTests.test_exact_head_workflows_are_revalidated_before_merge",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge.MergeScriptTests.test_lock_serializes_concurrent_runs_and_cleans_up",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge.MergeScriptTests.test_mergeability_is_checked_before_squash_merge",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge.MergeScriptTests.test_script_is_squash_only_and_never_force_pushes",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge.MergeScriptTests.test_script_requires_exact_event_head_and_base",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge.MergeScriptTests.test_stale_base_fails_closed_without_bot_branch_update",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_branch_update.UpdatePullRequestBranchTests.test_behind_branch_requests_safe_update",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_branch_update.UpdatePullRequestBranchTests.test_diverged_branch_requests_safe_update",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_branch_update.UpdatePullRequestBranchTests.test_failed_safe_update_fails_closed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_branch_update.UpdatePullRequestBranchTests.test_invalid_compare_result_fails_closed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_branch_update.UpdatePullRequestBranchTests.test_up_to_date_branch_skips_update_api",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_gate.MergeGateScriptTests.test_already_merged_pr_is_idempotent_only_when_merge_is_on_main",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_gate.MergeGateScriptTests.test_closed_unmerged_pr_fails_closed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_gate.MergeGateScriptTests.test_final_merge_verification_rechecks_head_base_and_merge_ancestry",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_gate.MergeGateScriptTests.test_merge_script_passes_bash_syntax_check",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_gate.MergeGateScriptTests.test_merge_script_rejects_stale_base_without_bot_branch_update",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_gate.MergeGateScriptTests.test_merge_script_requires_exact_event_head_and_base",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_gate_policy.MergeGatePolicyTests.test_authorized_merge_waits_for_ci_pr_even_for_docs_only_changes",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_gate_policy.MergeGatePolicyTests.test_code_changes_still_require_automated_supervisor_t0",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_gate_policy.MergeGatePolicyTests.test_docs_only_merge_uses_exact_head_automated_checks_not_manual_attestation",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_merge_gate_policy.MergeGatePolicyTests.test_exact_head_reuse_requires_prior_executed_supervisor_t0",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.IdempotentGateClosureTests.test_already_closed_gate_is_left_unchanged",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.IdempotentGateClosureTests.test_open_gate_is_closed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.IdempotentGateClosureTests.test_unknown_gate_state_fails_closed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m0_bootstrap_readback_recorded",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m0_closeout_gate_dependencies_match_owner_decisions",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m0_entry_gate_check",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m0_onboarding_waits_for_seeded_plan_and_bootstrap",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m1_acceptance_reconciliation",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m1_entry_gate_check",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m2_acceptance_reconciliation",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m2_entry_gate_check",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m3_acceptance_reconciliation",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m3_entry_gate_check",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m4_acceptance_reconciliation",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m4_entry_gate_check",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m5_acceptance_reconciliation",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_m5_entry_gate_check",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_milestone_gates.MilestoneAcceptanceTests.test_onboarding_protocol_is_read_only_and_checkout_optional",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_orchestrate.OrchestratorTests.test_disjoint_paths_can_run_in_parallel",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_orchestrate.OrchestratorTests.test_equal_paths_conflict",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_orchestrate.OrchestratorTests.test_legacy_blocked_human_labels_do_not_block_researched_tasks",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_orchestrate.OrchestratorTests.test_legacy_human_gate_labels_do_not_force_preparation_only",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_orchestrate.OrchestratorTests.test_parent_child_paths_conflict",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_orchestrate.OrchestratorTests.test_ready_tasks_respects_open_native_blockers",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_orchestrate.OrchestratorTests.test_ready_tasks_unblocks_when_native_blocker_is_closed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_orchestrate.OrchestratorTests.test_t2_tasks_become_ready_without_per_task_ci_approval_label",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_packages.PackageSmokeTests.test_packages_import",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_power_lifecycle.PowerLifecycleDecisionTests.test_adr_separates_datasheet_estimates_from_measurements_and_defines_reproducible_measurement_protocol",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_power_lifecycle.PowerLifecycleDecisionTests.test_brownout_reset_loop_partial_power_and_storage_integrity_behavior_specified",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_power_lifecycle.PowerLifecycleDecisionTests.test_energy_model_separates_sourced_parameters_from_unknowns",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_power_lifecycle.PowerLifecycleDecisionTests.test_energy_shedding_preserves_core_fault_semantics_and_exposes_degraded_status",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_power_lifecycle.PowerLifecycleDecisionTests.test_helmet_integration_thermal_and_mass_constraints_analyzed_without_certification_claims",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_power_lifecycle.PowerLifecycleDecisionTests.test_hil_power_cases_instrumentation_stop_conditions_and_acceptance_evidence_specified",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_power_lifecycle.PowerLifecycleDecisionTests.test_power_state_inventory_covers_normal_peak_startup_degraded_and_fault_modes",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_python_rust_core_parity.PythonRustCoreParityTests.test_batch_uses_one_rust_process_for_many_observations",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_python_rust_core_parity.PythonRustCoreParityTests.test_python_rust_core_parity",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_python_rust_core_parity.PythonRustCoreParityTests.test_unknown_status_is_rejected_before_crossing_boundary",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_results_from_manifests.ResultsFromManifestsTests.test_generated_tables_are_deterministic_and_checkable",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_results_from_manifests.ResultsFromManifestsTests.test_physiological_table_has_distinct_label",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_results_from_manifests.ResultsFromManifestsTests.test_simulation_table_uses_implementation_label",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_results_from_manifests.ResultsFromManifestsTests.test_unexpected_manual_result_table_fails_check",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_blocked_by_accepts_graphql_connection_shape",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_blocked_by_accepts_legacy_list_shape",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_blocked_by_rejects_malformed_connection",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_core_algorithms_depend_on_researched_sensor_and_algorithm_decisions",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_dependency_addition_is_idempotent",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_evidence_required_tasks_receive_manifest_gate_label",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_existing_epic_body_is_preserved_when_seeding_marker",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_gh_does_not_retry_permanent_errors",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_gh_retries_transient_server_errors_with_bounded_backoff",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_m1_status_provenance",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_marker_is_stable",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_parent_reconciliation_reads_existing_subissues",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_phase_independent_task_body_discloses_runtime_gate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_plan_assigns_justfile_to_one_recipe_task",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_plan_labels_reconcile_without_removing_manual_labels",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_release_runtime_gate_is_not_seeded_as_a_native_dependency",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_research_requires_sources_and_uncertainty_not_owner_approval",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_seed_job_is_restricted_to_main_push_and_manual_dispatch",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_seed_plan_closes_verified_tasks_only_after_merge",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_seed_plan_runs_only_for_relevant_push_or_manual_dispatch",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_seed_plan_task_count_matches_canonical_plan",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_stale_dependencies_are_removed_on_reseed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_superseded_budget_and_private_backup_tasks_are_absent",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_t4_evidence_workflow_is_phase_gated",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_task_body_contains_acceptance_paths_and_dependencies",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_task_issue_body_preserves_checked_acceptance_and_manual_sections",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_task_issue_body_preserves_original_context_on_first_marker_adoption",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_task_issue_mapping_reuses_configured_existing_issue",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_task_without_configured_issue_reuses_existing_plan_marker",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_seed_plan.SeedPlanTests.test_task_without_issue_reason_is_skipped_without_creating_duplicate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_sensor_options.SensorOptionTests.test_sensor_options_and_datasheets_reviewed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_simulator.SimulatorTests.test_seeded_simulation_replay",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_simulator.SimulatorTests.test_sensor_fault_injection",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_simulator.SimulatorTests.test_simulation_requires_explicit_positive_fixture_clock",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_size_guard.SizeGuardTests.test_accepts_blob_at_exact_200_kib_limit",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_size_guard.SizeGuardTests.test_rejects_300_kib_tracked_blob",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_size_guard.SizeGuardTests.test_rejects_raw_recording_extension_under_size_limit",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_synthetic_events.SyntheticEventPipelineTests.test_incomplete_synthetic_runs_cannot_support_claims",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_synthetic_events.SyntheticEventPipelineTests.test_manifest_rejects_internally_inconsistent_reports",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_synthetic_events.SyntheticEventPipelineTests.test_manifest_replays_scenarios_and_rejects_tampered_records",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_synthetic_events.SyntheticEventPipelineTests.test_matching_is_one_to_one_and_maximizes_matched_events",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_synthetic_events.SyntheticEventPipelineTests.test_scenario_registry_requires_immutable_versioned_definitions",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_synthetic_events.SyntheticEventPipelineTests.test_scenario_rejects_invalid_ground_truth_intervals",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_synthetic_events.SyntheticEventPipelineTests.test_synthetic_detector_adapter_records_predictions",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_synthetic_events.SyntheticEventPipelineTests.test_synthetic_event_scenarios_versioned",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_synthetic_events.SyntheticEventPipelineTests.test_synthetic_ground_truth_independent_of_detector",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_synthetic_events.SyntheticEventPipelineTests.test_synthetic_manifest_binds_exact_provenance",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_synthetic_events.SyntheticEventPipelineTests.test_synthetic_metrics_predeclare_denominators_and_exclusions",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_accepts_complete_plan_with_disjoint_paths",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_closed_research_tasks_have_verified_pr_provenance",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_closed_research_tasks_record_verified_merge_provenance",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_completed_m1_research_tasks_record_merge_provenance",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_future_milestone_tasks_must_depend_on_entry_gate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_irda_controller_and_adapter_tasks_preserve_native_gates",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_m1_core_does_not_require_experiment_manifest",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_m1_core_foundation_is_algorithm_agnostic",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_m1_eval_guard_is_in_plan_and_t4_depends_on_it",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_m1_gate_requires_algorithm_decision",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_m5_release_infrastructure_is_preparable_but_publication_remains_gated",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_milestone_entry_chain_is_sequential",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_parallel_tasks_cannot_reuse_paths",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_phase_independent_infrastructure_can_be_prepared_before_entry_gate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_phase_independent_infrastructure_cannot_depend_on_runtime_gate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_phase_independent_infrastructure_is_limited_to_safe_t1",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_phase_independent_infrastructure_requires_exact_runtime_gate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_plan_mutation_and_scheduling_entrypoints_require_strict_issue_mapping",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_plan_parallel_groups_preserve_path_ownership",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_power_lifecycle_and_hil_tasks_preserve_plan_and_hardware_gates",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_rejects_boolean_issue_number",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_rejects_cycle",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_rejects_duplicate_ids",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_rejects_invalid_schema",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_rejects_non_string_status",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_rejects_noncanonical_path",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_rejects_overlapping_path_ownership",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_rejects_path_traversal",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_rejects_unknown_dependency",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_rejects_windows_path_traversal",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_repository_plan_has_unique_issue_mapping_or_explicit_disposition",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_repository_plan_has_valid_milestone_entry_dependencies",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_sequential_tasks_can_reuse_paths_after_dependency",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_synthetic_event_pipeline_has_independent_ground_truth_and_path_owners",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_t4_experiment_cannot_disable_manifest_requirement",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_task_graph.TaskGraphTests.test_t4_experiment_requires_protocol_ancestor",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_clean_stale_worktree_is_removed",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_contract_and_firmware_paths_reinclude_t1",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_dirty_stale_worktree_is_preserved_for_recovery",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_diverged_local_task_branch_fails_closed_without_reset",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_docs_only_changes_do_not_require_t1",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_docs_only_pr_uses_docs_ci_without_a_t1_slot",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_existing_local_task_branch_fast_forwards_to_remote_without_reset",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_existing_local_task_branch_is_reused",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_existing_remote_task_branch_is_checked_out_for_retry",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_mixed_docs_and_code_changes_require_t1",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_only_evidence_required_label_propagates",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_path_ownership_uses_directory_boundaries",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_paths_are_not_restricted_by_legacy_preparation_mode",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_supervisor_t0_checks_remote_sha_checkout_and_real_exit_code",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_supervisor_t0_rejects_moved_remote_branch_before_running_tests",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_t0_comment_uses_supervisor_evidence_not_worker_claims",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_t1_local_worker_runs_when_ci_mode_is_unverified",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_t2_t3_are_automatically_admitted_by_ci_mode_without_owner_labels",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_t4_is_reserved_for_the_dedicated_evidence_workflow",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_t4_requires_dedicated_evidence_workflow",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_worker_command_parses_argv",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_worker_command_requires_configured_runtime",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_worker_environment_never_enables_legacy_human_gate",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_worker_report_requires_assigned_implementer_identity",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_worker_report_requires_positive_pr_number",
+      "status": "passed",
+      "suite": "python"
+    },
+    {
+      "name": "test_worker_runtime.WorkerRuntimeTests.test_worker_t0_claims_are_ignored_even_when_forged_or_false",
+      "status": "passed",
+      "suite": "python"
+    }
+  ],
+  "totals": {
+    "failed": 0,
+    "observed": 365,
+    "passed": 365,
+    "skipped": 0
+  }
+}
