@@ -26,8 +26,8 @@ permissions:
 
 jobs:
   evaluate:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-m1-eval]'))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-m1-eval]')))
     uses: ./.github/workflows/m1-evaluation.yml
     with:
-      experiment_id: ${{ inputs.experiment_id || 'm1-baseline' }}
-      scope: ${{ inputs.scope || 'M1-EVAL: deterministic software implementation verification only; report exact test inventory, pass/fail totals, source SHA, toolchain/lockfile provenance, and deterministic replay/fault-injection outcomes. Do not claim detector sensitivity, false-alarm rates, latency, physiological accuracy, hardware performance, participant safety, medical validity, or scientific validation.' }}
+      experiment_id: ${{ github.event.inputs.experiment_id || 'm1-baseline' }}
+      scope: ${{ github.event.inputs.scope || 'M1-EVAL: deterministic software implementation verification only; report exact test inventory, pass/fail totals, source SHA, toolchain/lockfile provenance, and deterministic replay/fault-injection outcomes. Do not claim detector sensitivity, false-alarm rates, latency, physiological accuracy, hardware performance, participant safety, medical validity, or scientific validation.' }}
