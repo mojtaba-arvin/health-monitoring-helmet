@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import json
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ADR = ROOT / "docs" / "adr" / "0008-protocol-wire-contract.md"
+CDDL = ROOT / "proto" / "protocol.cddl"
+PLAN = ROOT / "docs" / "plan" / "plan.yaml"
 
 
 class ProtocolDecisionRecordTests(unittest.TestCase):
@@ -12,43 +15,86 @@ class ProtocolDecisionRecordTests(unittest.TestCase):
         self.content = ADR.read_text(encoding="utf-8")
 
     def test_protocol_decision_review(self) -> None:
-        content = self.content
-        self.assertIn("PARTIALLY DECIDED", content)
-        self.assertIn("RFC 8949", content)
-        self.assertIn("Core Deterministic Encoding Requirements", content)
-        self.assertIn("Issue #69 remains blocked", content)
-        self.assertIn("Implementation authorization:** NOT GRANTED", content)
-        # A partial payload-encoding decision must not silently become a full wire profile.
-        for unresolved in (
-            "maximum encoded frame",
-            "CRC presence",
-            "authentication construction",
-            "device identity namespace",
-            "sequence width",
-            "compatibility/deprecation",
+        required = (
+            "DECIDED — normative software wire contract for v1.0 codec implementation",
+            "Major 1, minor 0",
+            "Fixed 36-byte header",
+            "Maximum frame",
+            "512 bytes total",
+            "payload maximum 456 bytes",
+            "CRC-32C",
+            "0x1EDC6F41",
+            "0xE3069283",
+            "ChaCha20-Poly1305",
+            "256 bits",
+            "96 bits",
+            "128 bits",
+            "nonce = BE32(key_epoch) || BE64(sequence)",
+            "64-sequence sliding window",
+            "Issue #69 may implement",
+            "M2-ENTRY is accepted",
+        )
+        for phrase in required:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.content)
+
+        for obsolete in (
+            "PARTIALLY DECIDED",
+            "No polynomial, width, init, xor, reflection",
+            "No counter width, replay-window size",
+            "M2-ENTRY remains unsatisfied",
+            "DRAFT ONLY",
         ):
-            self.assertIn(unresolved, content)
+            with self.subTest(obsolete=obsolete):
+                self.assertNotIn(obsolete, self.content)
 
     def test_protocol_sources_and_parameters_revision_pinned(self) -> None:
-        content = self.content
-        self.assertIn("Accessed **2026-11-30**", content)
+        self.assertIn("accessed 2026-12-02", self.content)
         required_sources = (
             "RFC 8949",
-            "RFC 8610",
-            "RFC 9682",
-            "RFC 1662",
-            "RFC 4303",
-            "SP 800-38D",
-            "SP 800-57 Part 1 Rev. 5",
             "RFC 8439",
-            "RFC 9053",
+            "RFC 3720",
+            "RFC 4303",
+            "RFC 8610",
+            "SP 800-57 Part 1 Rev. 5",
         )
         for source in required_sources:
             with self.subTest(source=source):
-                self.assertIn(source, content)
-        self.assertIn("December 2020", content)
-        self.assertIn("November 2024", content)
-        self.assertIn("August 2022", content)
+                self.assertIn(source, self.content)
+        self.assertIn("December 2020", self.content)
+        self.assertIn("June 2018", self.content)
+        self.assertIn("April 2004", self.content)
+        self.assertIn("December 2005", self.content)
+
+    def test_cddl_defines_only_the_normative_payload_envelope(self) -> None:
+        cddl = CDDL.read_text(encoding="utf-8")
+        self.assertNotIn("DRAFT ONLY", cddl)
+        self.assertIn("telemetry-payload", cddl)
+        self.assertIn("message-type = 1 / 2 / 3 / 4", cddl)
+        self.assertIn("message-body", cddl)
+        self.assertIn("RFC 8949 section 4.2.1", cddl)
+
+    def test_plan_owns_the_adr_cddl_and_regression_tests(self) -> None:
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        task = next(item for item in plan["tasks"] if item["id"] == "M2-PROTO-DECISION")
+        self.assertEqual(
+            set(task["paths"]),
+            {
+                "docs/adr/0008-protocol-wire-contract.md",
+                "proto/protocol.cddl",
+                "tests/test_protocol_decision.py",
+                "docs/plan/plan.yaml",
+            },
+        )
+        self.assertEqual(
+            task["acceptance"],
+            [
+                "test_protocol_decision_review",
+                "test_protocol_sources_and_parameters_revision_pinned",
+                "test_cddl_defines_only_the_normative_payload_envelope",
+                "test_plan_owns_the_adr_cddl_and_regression_tests",
+            ],
+        )
 
 
 if __name__ == "__main__":
