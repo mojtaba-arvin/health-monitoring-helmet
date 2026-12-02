@@ -83,7 +83,7 @@ class TaskGraphTests(unittest.TestCase):
             "M1-ALERT-FSM": 59, "M1-HAL": 60, "M1-SIM": 61, "M1-PY": 62,
             "M1-PROTOCOL": 63, "M1-EVAL": 64, "M1-GATE": 65,
             "M2-ENTRY": 66, "M2-MCU": 67, "M2-PROTO-DECISION": 68,
-            "M2-PROTO": 69, "M2-FIRMWARE": 70, "M2-GATE": 71,
+            "M2-PROTO": 69, "M2-FIRMWARE": 70, "M2-GATE": 71, "M2-GATE-AUTOMATION": 314,
             "M3-ENTRY": 72, "M3-PRIVACY": 73, "M3-GATEWAY": 74,
             "M3-DASHBOARD": 75, "M3-E2E": 76, "M3-GATE": 77,
             "M4-ENTRY": 78, "M4-HARDWARE": 79, "M4-HIL": 80, "M4-GATE": 81,

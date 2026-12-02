@@ -1022,7 +1022,8 @@
       "paths": [],
       "depends_on": [
         "M2-PROTO",
-        "M2-FIRMWARE"
+        "M2-FIRMWARE",
+        "M2-GATE-AUTOMATION"
       ],
       "acceptance": [
         "test_m2_acceptance_reconciliation"
@@ -1838,6 +1839,31 @@
       "status": "blocked",
       "parallel_group": "C",
       "description": "Paused work from closed stale Draft PR #141. Preserve its branch for diff salvage; do not resume until M1-GATE passes and the current-main diff is re-scoped. The issue is intentionally not an active CI-cost task."
+    },
+    {
+      "id": "M2-GATE-AUTOMATION",
+      "title": "Automate M2-GATE closure after accepted M2 evidence publication",
+      "milestone": "M2",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        ".github/workflows/m1-m2-gate-acceptance.yml",
+        "tests/test_milestone_gates.py"
+      ],
+      "depends_on": [
+        "M1-GATE",
+        "M2-ENTRY",
+        "M0-PLAN"
+      ],
+      "acceptance": [
+        "test_m2_gate_acceptance_workflow"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 314,
+      "status": "planned",
+      "parallel_group": "I"
     }
   ]
 }

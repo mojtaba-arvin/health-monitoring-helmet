@@ -56,7 +56,7 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         self.assertIn("workflow_run:", workflow)
         self.assertNotIn("workflow_dispatch:", workflow)
         self.assertIn("issues: write", workflow)
-        self.assertEqual(workflow.count("GH_TOKEN: ${{ github.token }}"), 3)
+        self.assertEqual(workflow.count("GH_TOKEN: ${{ github.token }}"), 4)
         self.assertIn("Authorized merge gate", workflow)
         self.assertIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m1-eval-')", workflow)
         self.assertIn("if [[ \"$state\" == \"OPEN\" ]]; then", workflow)
@@ -71,7 +71,15 @@ class MilestoneAcceptanceTests(unittest.TestCase):
 
     def test_m2_acceptance_reconciliation(self):
         deps = set(tasks()["M2-GATE"]["depends_on"])
-        self.assertTrue({"M2-PROTO", "M2-FIRMWARE"} <= deps)
+        self.assertTrue({"M2-PROTO", "M2-FIRMWARE", "M2-GATE-AUTOMATION"} <= deps)
+
+    def test_m2_gate_acceptance_workflow(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "m1-m2-gate-acceptance.yml").read_text(encoding="utf-8")
+        self.assertIn("gate-m2:", workflow)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", workflow)
+        self.assertIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m2-')", workflow)
+        self.assertIn('python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M2-GATE --close', workflow)
+        self.assertIn("M2-GATE-AUTOMATION", tasks()["M2-GATE"]["depends_on"])
 
     def test_m3_entry_gate_check(self):
         self.assertIn("M2-GATE", tasks()["M3-ENTRY"]["depends_on"])
