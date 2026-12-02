@@ -56,6 +56,20 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertNotIn(issue, owners, f"Issue #{issue} mapped to both {owners.get(issue)} and {item['id']}")
                 owners[issue] = item["id"]
 
+    def test_closed_research_tasks_have_verified_pr_provenance(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        expected = {
+            "M3-OFFLINE-DELIVERY": 210,
+            "M4-IRDA-SIR-CONTROLLER": 212,
+            "M4-POWER-LIFECYCLE": 245,
+        }
+        for task_id, pr_number in expected.items():
+            with self.subTest(task=task_id):
+                self.assertEqual(tasks[task_id]["status"], "verified")
+                self.assertEqual(tasks[task_id]["completed_by_pr"], pr_number)
+
     def test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
