@@ -45,7 +45,7 @@ class McuSelectionEvidenceTests(unittest.TestCase):
             "NOT AUTHORIZED",
             "NOT APPROVED",
             "NOT IN SCOPE",
-            "no physical board has been inspected, purchased, or tested",
+            "No physical board has been inspected, purchased, or tested",
             "does not provide analog, SAADC, battery, RF-environment, or power-consumption validation",
             "BLOCKED until M2-MCU and M2-PROTO decisions are accepted",
         )
