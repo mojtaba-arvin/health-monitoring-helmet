@@ -1,12 +1,20 @@
-; DRAFT ONLY — do not implement or tag until ADR approves all wire-level parameters.
-; The schema intentionally leaves sensor payloads opaque until sensor contracts exist.
-telemetry = {
-  0: uint,                 ; protocol major version
-  1: uint,                 ; device pseudonymous identifier
-  2: uint,                 ; monotonically increasing sequence number
-  3: uint,                 ; monotonic device timestamp in microseconds
-  4: uint,                 ; receive-independent frame flags / explicit fault bitmap
-  5: bstr,                 ; payload, defined by versioned sensor contract
-  ? 6: uint,               ; CRC field; width and algorithm pending ADR
-  ? 7: bstr,               ; reserved authentication tag; length/algorithm pending ADR
+; Normative CBOR payload envelope for telemetry protocol v1.0.
+; The fixed binary header, AEAD construction, CRC-32C and replay semantics are
+; specified in docs/adr/0008-protocol-wire-contract.md. They are not CBOR fields.
+; Encoders/decoders MUST use RFC 8949 section 4.2.1 Core Deterministic Encoding.
+; Duplicate map keys, indefinite-length items, non-preferred encodings and
+; trailing items are rejected even where this notation cannot express that rule.
+;
+; Top-level keys 0 and 1 are mandatory. Keys 2..127 are critical/reserved and
+; unknown values MUST be rejected. Keys 128..65535 are non-critical extension
+; keys and MAY be ignored. Message-body keys are defined by the typed contracts
+; for the selected message_type; this file does not invent sensor semantics.
+
+telemetry-payload = {
+  0: message-type,       ; 1=measurement, 2=device-fault/state, 3=heartbeat, 4=alert-event
+  1: message-body,       ; typed body map defined by sensor/core contracts
+  * uint => any          ; extension map entries; apply critical/optional key rules above
 }
+
+message-type = 1 / 2 / 3 / 4
+message-body = { * uint => any }
