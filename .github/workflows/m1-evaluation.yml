@@ -123,6 +123,7 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: m1-evaluation-evidence-${{ github.run_id }}
+          # This directory contains manifest.json, report.json, and test-inventory.json.
           path: ${{ runner.temp }}/m1-eval-evidence/
           if-no-files-found: error
           retention-days: 30
