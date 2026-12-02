@@ -138,3 +138,15 @@ def validate_batch(observations: Iterable[Observation]) -> list[Optional[str]]:
         return [_decode(int(line)) for line in lines]
     except ValueError as exc:
         raise RuntimeError("Rust validator returned a malformed result") from exc
+
+
+# Protocol functions use the same Rust codec binary as the firmware crate.
+from .protocol import DecodedFrame, decode_frame, encode_frame
+
+__all__ = [
+    "DecodedFrame",
+    "Observation",
+    "decode_frame",
+    "encode_frame",
+    "validate_batch",
+]
