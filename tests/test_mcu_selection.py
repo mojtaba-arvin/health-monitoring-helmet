@@ -47,7 +47,7 @@ class McuSelectionEvidenceTests(unittest.TestCase):
             "NOT IN SCOPE",
             "no physical board has been inspected, purchased, or tested",
             "does not provide analog, SAADC, battery, RF-environment, or power-consumption validation",
-            "M2-MCU and M2-PROTO decisions are accepted",
+            "BLOCKED until M2-MCU and M2-PROTO decisions are accepted",
         )
         for phrase in required_decision_boundaries:
             with self.subTest(phrase=phrase):
