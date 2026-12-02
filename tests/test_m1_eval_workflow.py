@@ -22,14 +22,17 @@ class M1EvaluationWorkflowTests(unittest.TestCase):
         self.assertNotIn("paths:", workflow)
         self.assertIn("branches:\n      - main", workflow)
         self.assertIn("evaluate-manual:", workflow)
-        self.assertIn("experiment_id: ${{ inputs.experiment_id }}", workflow)
-        self.assertIn("scope: ${{ inputs.scope }}", workflow)
+        self.assertIn("experiment_id: ${{ github.event.inputs.experiment_id }}", workflow)
+        self.assertIn("scope: ${{ github.event.inputs.scope }}", workflow)
         self.assertIn("evaluate-one-shot:", workflow)
         self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'", workflow)
         self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main'", workflow)
         self.assertIn("contains(github.event.head_commit.message, '[run-m1-eval]')", workflow)
         self.assertIn("experiment_id: m1-baseline", workflow)
         self.assertIn("scope: \"M1-EVAL:", workflow)
+        one_shot = workflow.split("evaluate-one-shot:", 1)[1]
+        self.assertNotIn("inputs.experiment_id", one_shot)
+        self.assertNotIn("inputs.scope", one_shot)
 
     def test_evidence_directory_is_uploaded_as_a_single_artifact_root(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")

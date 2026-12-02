@@ -29,8 +29,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/m1-evaluation.yml
     with:
-      experiment_id: ${{ inputs.experiment_id }}
-      scope: ${{ inputs.scope }}
+      experiment_id: ${{ github.event.inputs.experiment_id }}
+      scope: ${{ github.event.inputs.scope }}
 
   evaluate-one-shot:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[run-m1-eval]')
