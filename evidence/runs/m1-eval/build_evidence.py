@@ -21,7 +21,7 @@ SCOPE = (
     "no external datasets, human data, physical hardware, or experiments."
 )
 TEST_LINE = re.compile(r"^\s*test\s+(.+?)\s+\.\.\.\s+(ok|FAILED|ignored|skipped)\s*$")
-PYTHON_START = re.compile(r"^\s*(test_[^\s]+)\s+\(([^)]+)\)\s+\.\.\.\s*(.*)$")
+PYTHON_START = re.compile(r"^\s*(test_[^\s]+)\s+\(([^)]+)\)(?:\s+\.\.\.)?\s*(.*)$")
 CARGO_SUMMARY = re.compile(
     r"test result: (?:ok|FAILED)\.\s+(\d+) passed;\s+(\d+) failed;\s+(\d+) ignored;"
 )
@@ -43,6 +43,8 @@ def command_version(argv: list[str]) -> str:
 
 def python_outcome(value: str) -> str | None:
     value = value.strip()
+    if value.startswith("..."):
+        value = value[3:].strip()
     if value == "ok":
         return "passed"
     if value in {"FAIL", "ERROR"}:
