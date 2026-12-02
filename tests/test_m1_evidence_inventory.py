@@ -57,10 +57,31 @@ test_python (test_module.Case.test_python) ... ok
             ],
         )
 
+    def test_python_status_suffix_after_output_is_recognized(self):
+        log = """test_passed (test_module.Case.test_passed)
+diagnostic output from the test ... ok
+test_failed (test_module.Case.test_failed)
+diagnostic output from the test ... FAIL
+test_error (test_module.Case.test_error)
+diagnostic output from the test ... ERROR
+test_skipped (test_module.Case.test_skipped)
+diagnostic output from the test ... skipped 'not applicable'
+"""
+        self.assertEqual(
+            [item["status"] for item in MODULE.parse_inventory(log)],
+            ["passed", "failed", "failed", "skipped"],
+        )
+
     def test_unresolved_python_test_is_not_fabricated_as_passed(self):
         log = "test_pending (test_module.Case.test_pending) ... diagnostic without a terminal status\n"
         self.assertEqual(MODULE.parse_inventory(log), [])
         self.assertNotIn("test_pending", [item["name"] for item in MODULE.parse_inventory(log)])
+
+    def test_output_ending_with_word_ok_is_not_a_terminal_status(self):
+        log = """test_pending (test_module.Case.test_pending)
+diagnostic says this should be okay
+"""
+        self.assertEqual(MODULE.parse_inventory(log), [])
 
     def test_new_test_start_before_previous_status_fails_closed_for_previous(self):
         log = """test_pending (test_module.Case.test_pending) ... diagnostic without status
