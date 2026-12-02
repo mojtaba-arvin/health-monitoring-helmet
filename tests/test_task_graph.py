@@ -75,7 +75,8 @@ class TaskGraphTests(unittest.TestCase):
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         tasks = {item["id"]: item for item in plan["tasks"]}
         expected = {
-            "M0-ONBOARDING": 48, "M1-ENTRY": 52, "M1-DATASETS": 54, "M1-SENSOR": 55,
+            "M0-ONBOARDING": 48,
+            "M1-ENTRY": 52, "M1-DATASETS": 54, "M1-SENSOR": 55,
             "M1-ALGORITHM-DECISIONS": 56, "M1-CORE": 57, "M1-ALERT-THRESHOLDS": 58,
             "M1-ALERT-FSM": 59, "M1-HAL": 60, "M1-SIM": 61, "M1-PY": 62,
             "M1-PROTOCOL": 63, "M1-EVAL": 64, "M1-GATE": 65,
@@ -87,6 +88,12 @@ class TaskGraphTests(unittest.TestCase):
             "M5-ENTRY": 82, "M5-ETHICS": 83, "M5-PREREG": 84,
             "M5-RELEASE-WORKFLOW": 85, "M5-EXPERIMENT": 86,
             "M5-PAPER": 87, "M5-GATE": 88,
+            "M1-METRICS": 129, "M1-EVAL-GUARD": 135, "M1-APPROVAL": 155,
+            "M1-PHASE-INDEPENDENT-INFRA": 174, "M1-SYNTHETIC-PIPELINE": 180,
+            "M2-SENSOR-DEGRADATION": 187, "M3-OFFLINE-DELIVERY": 188,
+            "M4-POWER-LIFECYCLE": 189, "M4-POWER-HIL": 195,
+            "M4-IRDA-SIR-CONTROLLER": 185, "M4-IRDA-SIR-ADAPTER": 196,
+            "M1-EDGE-RESEARCH-SKILL": 202, "M1-PLAN-RECONCILIATION": 239,
             "M1-EVAL-RUNTIME-FIX": 269, "M1-PLAN-ISSUE-RECONCILIATION": 271,
             "M1-WORKER-EXECUTION": 140,
         }
