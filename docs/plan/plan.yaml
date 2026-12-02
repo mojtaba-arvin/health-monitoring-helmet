@@ -1758,7 +1758,8 @@
         "docs/STATUS.md",
         "tools/seed-plan.py",
         "tools/orchestrate.py",
-        "tests/test_seed_plan.py"
+        "tests/test_seed_plan.py",
+        "tests/test_m1_eval_gate.py"
       ],
       "depends_on": [
         "M1-ENTRY",
