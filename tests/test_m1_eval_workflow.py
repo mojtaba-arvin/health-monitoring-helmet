@@ -20,7 +20,7 @@ class M1EvaluationWorkflowTests(unittest.TestCase):
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("workflow_run:", workflow)
         self.assertIn("Authorized merge gate", workflow)
-        self.assertIn("types:\\n      - completed", workflow)
+        self.assertIn("types:\n      - completed", workflow)
         self.assertIn("evaluate-manual:", workflow)
         self.assertIn("github.event.inputs.experiment_id", workflow)
         self.assertIn("github.event.inputs.scope", workflow)
