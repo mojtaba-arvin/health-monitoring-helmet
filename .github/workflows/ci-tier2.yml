@@ -90,6 +90,11 @@ jobs:
           if failed:
               raise SystemExit("Tier 2 admission refused: " + "; ".join(failed))
           print(f"Admitted PR #{pr['number']} at exact head {expected_head} / base {expected_base}.")
+          if pr.get("merged") is True:
+              import subprocess
+              subprocess.run(["git", "fetch", "origin", "main"], check=True)
+              subprocess.run(["git", "merge-base", "--is-ancestor", expected_head, "origin/main"], check=True)
+              print("Merged source head is an ancestor of current main.")
           PY
 
       - name: Select exact source commit
