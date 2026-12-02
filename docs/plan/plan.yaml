@@ -1791,7 +1791,8 @@
         "test_repository_plan_has_unique_issue_mapping_or_explicit_disposition",
         "test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker",
         "test_plan_parallel_groups_preserve_path_ownership",
-        "test_closed_research_tasks_have_verified_pr_provenance"
+        "test_closed_research_tasks_have_verified_pr_provenance",
+        "test_plan_mutation_and_scheduling_entrypoints_require_strict_issue_mapping"
       ],
       "evidence_required": false,
       "human_gate": false,
