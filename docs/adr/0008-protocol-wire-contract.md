@@ -218,3 +218,20 @@ These are not reasons to leave the application frame's byte layout, CRC, AEAD, n
 ## 13. Change control
 
 Any change to header widths/offsets, byte order, maximum frame/payload, CRC tuple/coverage, security profile, AEAD key/nonce/tag construction, replay window or version compatibility is a protocol-breaking decision. It requires a new ADR revision, new independent golden vectors and an explicit compatibility assessment before implementation. No implementation may infer defaults from the superseded draft CDDL.
+
+
+## 9. Codec implementation binding (Issue #69)
+
+- Rust AEAD implementation: RustCrypto `chacha20poly1305 = 0.10.1`, exact-version pinned in `crates/helmet-proto/Cargo.toml` and `Cargo.lock`. It is built with default features disabled for the `no_std` protocol crate; no OS RNG or implicit key generation is enabled.
+- The crate documentation records one NCC Group security audit with no significant findings. That audit is historical and is not represented as a separate audit of the exact 0.10.1 release or of this product integration. The portable Poly1305 implementation is only constant-time on processors with constant-time multiplication; target-specific timing suitability remains UNVERIFIED until checked for the actual silicon/compiler build.
+- RustCrypto 0.11.0 was not selected because its release notes raise the minimum Rust version to 1.85, while this repository's pinned toolchain is 1.83.0. The 0.10.1 dependency graph is committed and locked; upgrades require a reviewed toolchain/dependency change.
+- CRC-32C is implemented locally using the reflected Castagnoli polynomial and is verified against the standard `123456789` check value. No extra CRC dependency is introduced.
+- The Python batch API calls the same Rust `helmet-proto` implementation through the existing `helmet-py` process bridge. It does not contain a second Python cryptographic implementation. This is an offline/batch integration boundary, not a per-sample real-time firmware path.
+- The codec accepts keys supplied by its caller. It does not generate, provision, persist, rotate, or retrieve production keys. Key custody, device enrollment, secure-element selection, and operational rotation remain separate decisions.
+- The software golden vector proves deterministic interoperability for the specified inputs only. It does not establish hardware constant-time behavior, key custody, production readiness, physical-link performance, or medical/safety validity.
+
+Sources:
+- https://docs.rs/crate/chacha20poly1305/0.10.1
+- https://docs.rs/chacha20poly1305/latest/chacha20poly1305/
+- https://github.com/RustCrypto/AEADs/blob/master/chacha20poly1305/CHANGELOG.md
+- https://pentestreports.com/files/reports/nccgroup/NCC_Group_MobileCoin_RustCrypto_AESGCM_ChaCha20Poly1305_Implementation_Review_2020-02-12_v1.0.pdf
