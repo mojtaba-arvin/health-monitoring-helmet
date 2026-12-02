@@ -1,12 +1,12 @@
 name: M1 evaluation manual dispatch
 
 on:
-  # Temporary one-shot fallback for #278. The commit marker prevents cleanup pushes
-  # and unrelated main updates from launching another evaluation.
-  # Keep the temporary trigger branch-only; the job-level commit marker is the one-shot gate.
-  push:
-    branches:
-      - main
+  # Temporary one-shot fallback for #278: run only after this PR's trusted merge gate succeeds.
+  workflow_run:
+    workflows:
+      - Authorized merge gate
+    types:
+      - completed
   workflow_dispatch:
     inputs:
       experiment_id:
@@ -32,8 +32,13 @@ jobs:
       experiment_id: ${{ github.event.inputs.experiment_id }}
       scope: ${{ github.event.inputs.scope }}
 
-  evaluate-one-shot:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[run-m1-eval]')
+  evaluate-after-authorized-merge:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.name == 'Authorized merge gate' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'fix/issue-278-trigger-m1-after-authorized-merge'
     uses: ./.github/workflows/m1-evaluation.yml
     with:
       experiment_id: m1-baseline
