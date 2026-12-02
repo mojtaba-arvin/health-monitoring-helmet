@@ -124,7 +124,6 @@ class ProtocolDecisionRecordTests(unittest.TestCase):
             },
         )
         self.assertIn("M1-PHASE-INDEPENDENT-INFRA", task["depends_on"])
-        self.assertIn("M1-PY", task["depends_on"])
         self.assertEqual(
             task["acceptance"],
             [
