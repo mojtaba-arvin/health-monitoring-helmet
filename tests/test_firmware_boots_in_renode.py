@@ -20,7 +20,10 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn('unsafe_code = "deny"', manifest)
         self.assertNotIn('unsafe_code = "forbid"', manifest)
         self.assertEqual(source.count("#[allow(unsafe_code)]"), 1)
-        self.assertRegex(source, r"(?s)#\\[allow\\(unsafe_code\\)\\]\\s*#\\[no_mangle\\]\\s*pub static HELMET_BOOT_TICKS")
+        lines = source.splitlines()
+        index = lines.index("#[allow(unsafe_code)]")
+        self.assertEqual(lines[index + 1], "#[no_mangle]")
+        self.assertIn("pub static HELMET_BOOT_TICKS", lines[index + 2])
 
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
