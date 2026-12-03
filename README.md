@@ -56,7 +56,7 @@ This project handles a safety-sensitive application domain. The following bounda
 
 ## License
 
-The project software is licensed under the [Mozilla Public License 2.0](LICENSE) (`MPL-2.0`). Original project documentation is licensed under [CC BY 4.0](LICENSES/README.md#license-map). Hardware design source will use [CERN-OHL-S-2.0](LICENSES/README.md#applying-the-hardware-license) only when explicitly marked in its design directory. Third-party components and external assets retain their own licenses. Commercial use is permitted subject to the applicable license conditions.
+The project software is licensed under the [Mozilla Public License 2.0](LICENSE) (`MPL-2.0`). Original project documentation is licensed under [CC BY 4.0](LICENSES/README.md#license-map). Hardware design source will use [CERN-OHL-S-2.0](LICENSES/README.md#applying-the-hardware-license) only when explicitly marked in its design directory. Third-party components and external assets retain their own licenses. Commercial use is permitted subject to the applicable license conditions. MPL-2.0 permits commercial use, while requiring recipients of distributed covered source to retain the license rights and notices; it does not prohibit commercial products or services. The CLA separately preserves the maintainer's option to offer alternative commercial terms for contributions covered by that agreement.
 
 ## Project documentation
 
