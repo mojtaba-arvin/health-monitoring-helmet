@@ -54,6 +54,10 @@ This project handles a safety-sensitive application domain. The following bounda
 - Do not commit personal or health data, recordings, credentials, private keys, or restricted research material.
 - Keep fault states and uncertainty visible; never convert missing or invalid sensor data into a plausible-looking healthy measurement.
 
+## License
+
+The project software is licensed under the [Mozilla Public License 2.0](LICENSE) (`MPL-2.0`). The MPL is a file-level copyleft license: modifications to MPL-covered source files remain available under the MPL when distributed, while separate files in a larger work may use other terms. Commercial use is permitted subject to the license conditions. Third-party components and external assets remain subject to their own licenses and notices.
+
 ## Project documentation
 
 - [Engineering specification](docs/spec/ENGINEERING.md) — system scope, requirements, architecture, safety, and verification.
@@ -65,4 +69,4 @@ This project handles a safety-sensitive application domain. The following bounda
 
 ## Contributions
 
-Changes should be scoped to a tracked Issue and submitted through a pull request. Use branch names in the form `<type>/issue-<number>-<slug>`; do not create `agent/*` branches or push directly to `main`. Follow [AGENTS.md](AGENTS.md) and the repository's engineering contracts before making changes.
+Changes should be scoped to a tracked Issue and submitted through a pull request. By submitting a contribution, you offer it under the repository's `MPL-2.0` license. Use branch names in the form `<type>/issue-<number>-<slug>`; do not create `agent/*` branches or push directly to `main`. Follow [AGENTS.md](AGENTS.md) and the repository's engineering contracts before making changes.
