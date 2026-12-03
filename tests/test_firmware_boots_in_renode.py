@@ -27,6 +27,18 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("--disable-gui --console", runner)
         self.assertNotIn("--disable-xwt", runner)
 
+    def test_embassy_msrv_dependency_pins_match_the_committed_lockfile(self) -> None:
+        manifest = (ROOT / "firmware" / "Cargo.toml").read_text(encoding="utf-8")
+        lockfile = (ROOT / "firmware" / "Cargo.lock").read_text(encoding="utf-8")
+        for package, version in (
+            ("embassy-time", "0.5.0"),
+            ("embassy-time-driver", "0.2.1"),
+            ("embassy-time-queue-utils", "0.3.0"),
+            ("embassy-usb-driver", "0.2.0"),
+        ):
+            self.assertIn(f'{package} = {{ version = "={version}"', manifest)
+            self.assertIn(f'name = "{package}"\\nversion = "{version}"', lockfile)
+
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
             self.skipTest("Renode boot is an explicit Tier 2 test")
