@@ -16,10 +16,12 @@ REQUIRED = {
         "M1–M5 require",
     ),
     "README.md": (
-        "## Start here (new agent)",
-        "canonical",
-        "## Current phase and implementation boundary",
-        "M0 foundation closeout",
+        "# Occupational Health-Monitoring Helmet",
+        "## What the project is building",
+        "## Architecture",
+        "## Development",
+        "## Safety, privacy, and evidence",
+        "## Project documentation",
     ),
     "docs/STATUS.md": ("## Current truth", "## Milestones", "## Unverified / blocked"),
     "docs/spec/ENGINEERING.md": (
