@@ -155,5 +155,18 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertFalse((WORKFLOWS / "budget-guard.yml").exists())
 
 
+    def test_tier3_reads_published_manifest_commit_not_originating_source_commit(self):
+        workflow = (WORKFLOWS / "ci-tier3.yml").read_text(encoding="utf-8")
+        self.assertIn("manifest_commit_sha:", workflow)
+        self.assertIn("ref: ${{ github.event.inputs.manifest_commit_sha }}", workflow)
+        self.assertIn('MANIFEST_COMMIT_SHA: ${{ github.event.inputs.manifest_commit_sha }}', workflow)
+        self.assertIn('test "$actual_head" = "$MANIFEST_COMMIT_SHA"', workflow)
+        self.assertIn('git merge-base --is-ancestor "$SOURCE_SHA" FETCH_HEAD', workflow)
+        self.assertIn('git merge-base --is-ancestor "$MANIFEST_COMMIT_SHA" FETCH_HEAD', workflow)
+        self.assertIn('run.get("commit_sha") != source_sha', workflow)
+        self.assertIn('echo "- Manifest publication SHA: `$MANIFEST_COMMIT_SHA`"', workflow)
+        self.assertNotIn("ref: ${{ github.event.inputs.source_sha }}", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
