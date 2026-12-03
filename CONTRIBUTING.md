@@ -16,7 +16,7 @@ Before a pull request can be merged, every contributor who submits copyrightable
 
 For an individual contribution, add the exact acceptance statement specified in CLA.md as a comment in the pull request. The maintainer records the PR URL, contributor GitHub account, accepted CLA version, and acceptance comment before merge. A PR must not be merged until all contributors represented in its commits or patches have a recorded acceptance. For contributions made on behalf of an employer or other legal entity, do not submit until the entity's authorization and a suitable entity CLA have been documented.
 
-A CLA acceptance is not a transfer of copyright, a patent filing, an assignment of an invention, or a substitute for an employer's IP policy. Do not submit confidential or employer-owned material unless you have authority to do so.
+A CLA acceptance is not a transfer of copyright, a patent filing, an assignment of an invention, or a substitute for an employer's IP policy. Do not submit confidential or employer-owned material unless you have authority to do so. The CLA is prospective: it does not automatically cover contributions submitted before the contributor accepted it. Before offering existing third-party contributions under alternative or commercial terms, audit their authorship and obtain the necessary separate permissions or CLA coverage.
 
 ## Pull request expectations
 
