@@ -1,0 +1,34 @@
+name: temporary-firmware-lock-refresh
+
+on:
+  push:
+    branches:
+      - fix/issue-325-renode-runtime-checksum-current-main
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-lock:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+      - uses: dtolnay/rust-toolchain@1.83.0
+      - name: Regenerate firmware lock with pinned Cargo
+        run: cargo generate-lockfile --manifest-path firmware/Cargo.toml
+      - name: Commit only a lockfile resolution change
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- firmware/Cargo.lock; then
+            echo "Pinned Cargo 1.83 lockfile already matches the manifest."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add firmware/Cargo.lock
+          git commit -m "fix(firmware): refresh lockfile with pinned Cargo"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
