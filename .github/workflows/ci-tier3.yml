@@ -81,6 +81,10 @@ jobs:
             echo "Tier 3 manifest publication commit is not reachable from main." >&2
             exit 1
           }
+          git merge-base --is-ancestor "$SOURCE_SHA" "$MANIFEST_COMMIT_SHA" || {
+            echo "Tier 3 manifest publication commit does not descend from the originating source commit." >&2
+            exit 1
+          }
           case "$AUTHORIZATION_REFERENCE" in
             https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/*)
               authorization_number="${AUTHORIZATION_REFERENCE##*/}"
