@@ -7,7 +7,7 @@ This is a one-time audit record for Issue [#356](https://github.com/mojtaba-arvi
 - Repository: `mojtaba-arvin/health-monitoring-helmet`
 - Default branch: `main` at `6bb9a7a512df43b62b2ecc3d08caa9b830aa8410`
 - Initial inventory: 50 refs (including `main`), 30 `agent/*` refs.
-- Cleanup branch created for this audit: `docs/issue-356-agent-branch-cleanup-policy`.
+- Cleanup branch created for this audit: `docs/issue-356-agent-branch-cleanup-policy` (created after the initial snapshot; current inventory is 51 refs including `main`, still 30 `agent/*` refs).
 - Open PR heads at inventory: #338, #339, #340, #353. None uses an `agent/*` head.
 - Active Actions runs at inventory: none.
 - Do not infer branch safety from age or prefix alone. The following classification must be revalidated against live state before deletion.
