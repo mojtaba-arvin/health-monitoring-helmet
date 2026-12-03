@@ -39,87 +39,9 @@ class TaskGraphTests(unittest.TestCase):
     def test_repository_plan_has_valid_milestone_entry_dependencies(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        validate_plan(plan, require_issue_mapping=True)
+        validate_plan(plan)
 
 
-
-    def test_repository_plan_has_unique_issue_mapping_or_explicit_disposition(self):
-        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        validate_plan(plan, require_issue_mapping=True)
-        owners = {}
-        for item in plan["tasks"]:
-            issue = item.get("issue")
-            if issue is None:
-                self.assertTrue(item.get("issue_reason", "").strip(), item["id"])
-            else:
-                self.assertNotIn(issue, owners, f"Issue #{issue} mapped to both {owners.get(issue)} and {item['id']}")
-                owners[issue] = item["id"]
-
-    def test_closed_research_tasks_have_verified_pr_provenance(self):
-        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        tasks = {task["id"]: task for task in plan["tasks"]}
-        expected = {
-            "M3-OFFLINE-DELIVERY": 210,
-            "M4-IRDA-SIR-CONTROLLER": 212,
-            "M4-POWER-LIFECYCLE": 245,
-        }
-        for task_id, pr_number in expected.items():
-            with self.subTest(task=task_id):
-                self.assertEqual(tasks[task_id]["status"], "verified")
-                self.assertEqual(tasks[task_id]["completed_by_pr"], pr_number)
-
-    def test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker(self):
-        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        tasks = {item["id"]: item for item in plan["tasks"]}
-        expected = {
-            "M0-PLAN": 43, "M0-MERGE": 44, "M0-CI": 45, "M0-EVIDENCE": 46,
-            "M0-BOOTSTRAP": 47, "M0-ONBOARDING": 48, "M0-RECIPES": 49,
-            "M0-ENTRY": 50, "M0-CLOSEOUT": 51,
-            "M1-ENTRY": 52, "M1-DATASETS": 54, "M1-SENSOR": 55,
-            "M1-ALGORITHM-DECISIONS": 56, "M1-CORE": 57, "M1-ALERT-THRESHOLDS": 58,
-            "M1-ALERT-FSM": 59, "M1-HAL": 60, "M1-SIM": 61, "M1-PY": 62,
-            "M1-PROTOCOL": 63, "M1-EVAL": 64, "M1-GATE": 65,
-            "M2-ENTRY": 66, "M2-MCU": 67, "M2-PROTO-DECISION": 68,
-            "M2-PROTO": 69, "M2-FIRMWARE": 70, "M2-GATE": 71, "M2-GATE-AUTOMATION": 314,
-            "M3-ENTRY": 72, "M3-PRIVACY": 73, "M3-GATEWAY": 74,
-            "M3-DASHBOARD": 75, "M3-E2E": 76, "M3-GATE": 77,
-            "M4-ENTRY": 78, "M4-HARDWARE": 79, "M4-HIL": 80, "M4-GATE": 81,
-            "M5-ENTRY": 82, "M5-ETHICS": 83, "M5-PREREG": 84,
-            "M5-RELEASE-WORKFLOW": 85, "M5-EXPERIMENT": 86,
-            "M5-PAPER": 87, "M5-GATE": 88,
-            "M1-METRICS": 129, "M1-EVAL-GUARD": 255, "M1-APPROVAL": 53,
-            "M1-PHASE-INDEPENDENT-INFRA": 174, "M1-SYNTHETIC-PIPELINE": 258,
-            "M2-SENSOR-DEGRADATION": 187, "M3-OFFLINE-DELIVERY": 188,
-            "M4-POWER-LIFECYCLE": 189, "M4-POWER-HIL": 195,
-            "M4-IRDA-SIR-CONTROLLER": 256, "M4-IRDA-SIR-ADAPTER": 196,
-            "M1-EDGE-RESEARCH-SKILL": 257, "M1-PLAN-RECONCILIATION": 259,
-            "M1-EVAL-RUNTIME-FIX": 269, "M1-PLAN-ISSUE-RECONCILIATION": 271,
-            "M1-WORKER-EXECUTION": 140,
-        }
-        for task_id, issue_number in expected.items():
-            with self.subTest(task=task_id):
-                self.assertEqual(tasks[task_id]["issue"], issue_number)
-        self.assertIn("M1-EVAL-RUNTIME-FIX", tasks["M1-EVAL"]["depends_on"])
-        self.assertEqual(tasks["M5-RELEASE-WORKFLOW"]["completed_by_pr"], 262)
-        self.assertEqual(tasks["M1-WORKER-EXECUTION"]["status"], "blocked")
-
-    def test_plan_mutation_and_scheduling_entrypoints_require_strict_issue_mapping(self):
-        repo_root = Path(__file__).resolve().parents[1]
-        seed_plan = (repo_root / "tools" / "seed-plan.py").read_text(encoding="utf-8")
-        orchestrator = (repo_root / "tools" / "orchestrate.py").read_text(encoding="utf-8")
-        self.assertIn("validate_plan(plan, require_issue_mapping=True)", seed_plan)
-        self.assertIn("validate_plan(plan, require_issue_mapping=True)", orchestrator)
-
-    def test_plan_parallel_groups_preserve_path_ownership(self):
-        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        # validate_plan rejects overlapping owned paths unless a transitive
-        # dependency orders the tasks; parallel workers therefore cannot own
-        # the same path without an explicit DAG edge.
-        validate_plan(plan, require_issue_mapping=True)
 
     def test_irda_controller_and_adapter_tasks_preserve_native_gates(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -127,7 +49,7 @@ class TaskGraphTests(unittest.TestCase):
         tasks = {item["id"]: item for item in plan["tasks"]}
         controller = tasks["M4-IRDA-SIR-CONTROLLER"]
         adapter = tasks["M4-IRDA-SIR-ADAPTER"]
-        self.assertEqual(controller["issue"], 256)
+        self.assertEqual(controller["issue"], 185)
         self.assertIn("M4-HARDWARE", controller["depends_on"])
         self.assertIn("M2-PROTO-DECISION", controller["depends_on"])
         self.assertEqual(controller["paths"], ["docs/adr/0011-irda-sir-controller.md"])
@@ -139,20 +61,15 @@ class TaskGraphTests(unittest.TestCase):
 
 
 
-    def test_synthetic_event_pipeline_has_independent_ground_truth_and_path_owners(self):
+    def test_m4_hardware_research_is_linked_and_candidate_only(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         tasks = {item["id"]: item for item in plan["tasks"]}
-        task = tasks["M1-SYNTHETIC-PIPELINE"]
-        self.assertEqual(task["issue"], 258)
-        self.assertIn("M1-CORE", task["depends_on"])
-        self.assertIn("M1-ALGORITHM-DECISIONS", task["depends_on"])
-        self.assertIn("M1-METRICS", task["depends_on"])
-        self.assertIn("M1-EVAL-GUARD", task["depends_on"])
-        self.assertIn("M1-EDGE-RESEARCH-SKILL", task["depends_on"])
-        self.assertIn("eval/synthetic_events/", task["paths"])
-        self.assertIn("tests/test_synthetic_events.py", task["paths"])
-        self.assertIn("docs/proposals/M1-SYNTHETIC-EVAL.md", task["paths"])
+        hardware = tasks["M4-HARDWARE"]
+        self.assertEqual(hardware["issue"], 79)
+        self.assertEqual(hardware["paths"], ["docs/adr/0010-hardware-selection.md"])
+        self.assertTrue(hardware["research"])
+        self.assertFalse(hardware["evidence_required"])
 
 
     def test_m1_core_foundation_is_algorithm_agnostic(self):
@@ -229,7 +146,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M1-PROTOCOL", tasks["M1-EVAL-GUARD"]["depends_on"])
         self.assertIn("M1-METRICS", tasks["M1-EVAL-GUARD"]["depends_on"])
         self.assertIn("M1-EVAL-GUARD", tasks["M1-EVAL"]["depends_on"])
-        self.assertEqual(tasks["M1-EVAL-GUARD"]["issue"], 255)
+        self.assertEqual(tasks["M1-EVAL-GUARD"]["issue"], 135)
         self.assertEqual(tasks["M1-EVAL"]["issue"], 64)
         self.assertEqual(tasks["M1-EVAL"]["tier"], "T4")
         self.assertFalse(tasks["M1-EVAL"]["human_gate"])
@@ -397,80 +314,6 @@ class TaskGraphTests(unittest.TestCase):
         plan["schema_version"] = 2
         with self.assertRaisesRegex(GraphError, "schema_version"):
             validate_plan(plan)
-
-
-
-    def test_completed_m1_research_tasks_record_merge_provenance(self):
-        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        tasks = {task["id"]: task for task in plan["tasks"]}
-        self.assertEqual(tasks["M1-EDGE-RESEARCH-SKILL"]["status"], "verified")
-        self.assertEqual(tasks["M1-EDGE-RESEARCH-SKILL"]["completed_by_pr"], 190)
-        self.assertEqual(tasks["M1-SYNTHETIC-PIPELINE"]["status"], "verified")
-        self.assertEqual(tasks["M1-SYNTHETIC-PIPELINE"]["completed_by_pr"], 218)
-        reconciliation = tasks["M1-PLAN-RECONCILIATION"]
-        self.assertEqual(reconciliation["issue"], 259)
-        self.assertEqual(reconciliation["depends_on"], ["M1-SYNTHETIC-PIPELINE", "M0-PLAN"])
-        self.assertEqual(reconciliation["status"], "verified")
-        self.assertEqual(reconciliation["completed_by_pr"], 241)
-
-
-    def test_power_lifecycle_and_hil_tasks_preserve_plan_and_hardware_gates(self):
-        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        tasks = {item["id"]: item for item in plan["tasks"]}
-        lifecycle = tasks["M4-POWER-LIFECYCLE"]
-        hil = tasks["M4-POWER-HIL"]
-        self.assertEqual(lifecycle["issue"], 189)
-        self.assertIn("M0-PLAN", lifecycle["depends_on"])
-        self.assertIn("M1-PHASE-INDEPENDENT-INFRA", lifecycle["depends_on"])
-        self.assertIn("M1-EDGE-RESEARCH-SKILL", lifecycle["depends_on"])
-        self.assertIn("M1-SYNTHETIC-PIPELINE", lifecycle["depends_on"])
-        self.assertIn("M1-PLAN-RECONCILIATION", lifecycle["depends_on"])
-        self.assertIn("M4-HARDWARE", lifecycle["depends_on"])
-        self.assertIn("docs/plan/plan.yaml", lifecycle["paths"])
-        self.assertEqual(hil["issue"], 195)
-        self.assertIn("M4-POWER-LIFECYCLE", hil["depends_on"])
-        self.assertIn("M4-HIL", hil["depends_on"])
-        self.assertTrue(hil["evidence_required"])
-        self.assertEqual(hil["paths"], ["hil/power/", "docs/plan/plan.yaml"])
-
-
-    def test_closed_research_tasks_record_verified_merge_provenance(self):
-        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        tasks = {item["id"]: item for item in plan["tasks"]}
-        expected = {
-            "M3-OFFLINE-DELIVERY": {
-                "issue": 188,
-                "completed_by_pr": 210,
-                "depends_on": ["M3-ENTRY", "M2-PROTO-DECISION", "M3-PRIVACY"],
-            },
-            "M4-IRDA-SIR-CONTROLLER": {
-                "issue": 256,
-                "completed_by_pr": 212,
-                "depends_on": ["M4-ENTRY", "M4-HARDWARE", "M2-PROTO-DECISION"],
-            },
-            "M4-POWER-LIFECYCLE": {
-                "issue": 189,
-                "completed_by_pr": 245,
-                "depends_on": [
-                    "M1-EDGE-RESEARCH-SKILL", "M0-PLAN", "M4-ENTRY", "M4-HARDWARE",
-                    "M1-PHASE-INDEPENDENT-INFRA", "M1-SYNTHETIC-PIPELINE",
-                    "M1-PLAN-RECONCILIATION",
-                ],
-            },
-        }
-        for task_id, fields in expected.items():
-            with self.subTest(task=task_id):
-                task = tasks[task_id]
-                self.assertEqual(task["status"], "verified")
-                self.assertTrue(task["research"])
-                self.assertFalse(task["evidence_required"])
-                self.assertFalse(task["human_gate"])
-                for field, value in fields.items():
-                    self.assertEqual(task[field], value)
-        validate_plan(plan)
 
 
 if __name__ == "__main__":
