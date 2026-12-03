@@ -15,5 +15,3 @@
 - [ ] I have posted the exact CLA acceptance statement from CLA.md as a PR comment, or this PR contains only work already owned by the project maintainer.
 - [ ] Any employer-owned or third-party material has documented authorization and is identified in the PR.
 
-<!-- maintainer-directed-ai-work -->
-
