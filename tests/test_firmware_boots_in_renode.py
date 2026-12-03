@@ -21,6 +21,8 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("d47db2dbdea8f1c47cd6a2b6cfe08c19939d5429fad9a7939e87280387867bbe", runner)
         self.assertIn("sha256sum --check --status", runner)
         self.assertIn("find /opt -maxdepth 4 -type f -name renode", runner)
+        self.assertIn('RENODE_VERSION_OUTPUT="$("$RENODE_BIN" --version)"', runner)
+        self.assertIn('grep -Fq "1.17.1"', runner)
         self.assertIn("--disable-gui --console", runner)
         self.assertNotIn("--disable-xwt", runner)
 
