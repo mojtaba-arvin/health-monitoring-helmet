@@ -27,6 +27,7 @@ embassy-time = { version = "=0.5.0", features = ["defmt", "defmt-timestamp-uptim
 # Pin transitive timer support to the Edition 2021 releases used by the selected Embassy HAL/executor.
 embassy-time-driver = { version = "=0.2.1" }
 embassy-time-queue-utils = { version = "=0.3.0" }
+embassy-usb-driver = { version = "=0.2.0" }
 panic-probe = { version = "=1.0.0", features = ["print-defmt"] }
 
 [profile.release]
