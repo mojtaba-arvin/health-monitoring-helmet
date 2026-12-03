@@ -24,5 +24,7 @@ docker run --rm \
     tar -xzf /tmp/renode.tar.gz -C /opt
     RENODE_BIN="$(find /opt -maxdepth 4 -type f -name renode -perm /111 -print -quit)"
     test -n "$RENODE_BIN"
+    RENODE_VERSION_OUTPUT="$("$RENODE_BIN" --version)"
+    grep -Fq "1.17.1" <<< "$RENODE_VERSION_OUTPUT"
     "$RENODE_BIN" --disable-gui --console --execute "include @/tmp/helmet-nrf52840dk.resc"
   '
