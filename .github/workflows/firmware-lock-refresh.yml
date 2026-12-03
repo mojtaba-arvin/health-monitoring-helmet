@@ -93,6 +93,8 @@ jobs:
           rustup toolchain install 1.83.0 --profile minimal
           rustup default 1.83.0
           rustup target add thumbv7em-none-eabihf
+      # Resolve the firmware graph with the same pinned Cargo version used by Tier 2.
+      # The subsequent --locked commands prove the committed result is reproducible.
       - name: Regenerate lockfile and verify locked firmware build
         run: |
           set -euo pipefail
