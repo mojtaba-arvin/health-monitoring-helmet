@@ -88,25 +88,28 @@ jobs:
           git fetch origin "refs/heads/$BRANCH:refs/remotes/origin/firmware-pr"
           test "$(git rev-parse refs/remotes/origin/firmware-pr)" = "$EXPECTED_HEAD_SHA"
           git checkout --detach "$EXPECTED_HEAD_SHA"
-      - name: Install pinned Rust 1.83 and firmware target
+      # Cargo 1.84 first stabilized the MSRV-aware resolver. Generate the
+      # lockfile with the package's declared rust-version policy, then prove
+      # that the resulting graph still builds with the project's Rust 1.83 MSRV.
+      - name: Install lockfile resolver and pinned firmware toolchains
         run: |
+          rustup toolchain install 1.84.0 --profile minimal
           rustup toolchain install 1.83.0 --profile minimal
-          rustup default 1.83.0
-          rustup target add thumbv7em-none-eabihf
-      # Resolve the firmware graph with the same pinned Cargo version used by Tier 2.
-      # The subsequent --locked commands prove the committed result is reproducible.
-      - name: Regenerate lockfile and verify locked firmware build
+          rustup target add thumbv7em-none-eabihf --toolchain 1.83.0
+      - name: Regenerate MSRV-compatible lockfile and verify pinned build
         run: |
           set -euo pipefail
-          cargo generate-lockfile --manifest-path firmware/Cargo.toml
-          cargo test --manifest-path firmware/Cargo.toml --locked --lib
-          cargo build --manifest-path firmware/Cargo.toml --locked --target thumbv7em-none-eabihf --features nrf52840 --release
+          CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo +1.84.0 generate-lockfile --manifest-path firmware/Cargo.toml
+          cargo +1.83.0 test --manifest-path firmware/Cargo.toml --locked --lib
+          cargo +1.83.0 build --manifest-path firmware/Cargo.toml --locked --target thumbv7em-none-eabihf --features nrf52840 --release
       - name: Record lockfile diff and provenance
         run: |
           {
             echo "## Firmware lockfile refresh"
-            echo "- Cargo: $(cargo --version)"
-            echo "- Rust: $(rustc --version)"
+            echo "- Resolver Cargo: $(cargo +1.84.0 --version)"
+            echo "- Verification Cargo: $(cargo +1.83.0 --version)"
+            echo "- Rust: $(rustc +1.83.0 --version)"
+            echo "- Resolver policy: CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback"
             echo "- Source head: ${{ inputs.expected_head_sha }}"
             echo "- Changed lockfile: $(git diff --quiet -- firmware/Cargo.lock && echo no || echo yes)"
             echo "- Lockfile SHA-256: $(sha256sum firmware/Cargo.lock | cut -d' ' -f1)"
