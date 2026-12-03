@@ -10,7 +10,7 @@ Private software project for a modular helmet-based occupational health-monitori
 4. Read the [engineering implementation contract](docs/spec/ENGINEERING-CONTRACT.md), [milestone acceptance criteria](docs/spec/ACCEPTANCE.md), and [specification coverage matrix](docs/spec/COVERAGE-MATRIX.md).
 5. Review [decision and external-authorization policy](docs/spec/HUMAN-GATES.md), [path ownership](docs/OWNERS.md), [requirements](docs/requirements/requirements.yaml), [hazards](docs/safety/hazards.yaml), and relevant ADRs.
 6. Use live [GitHub Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues), [Pull Requests](https://github.com/mojtaba-arvin/health-monitoring-helmet/pulls), and [Actions](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions) as the current project-status surface; `docs/plan/plan.yaml` is the canonical task DAG.
-7. Work from an open Issue on a `<type>/issue-<number>-<slug>` branch. Legacy `agent/*` branches are grandfathered. Never push directly to `main`.
+7. Work from an open Issue on a `<type>/issue-<number>-<slug>` branch. Never create `agent/*` branches; retire legacy refs only after the classification and safe-cleanup procedure in the branch lifecycle skill. Never push directly to `main`.
 
 ## Authority and evidence
 
