@@ -6,7 +6,7 @@ Private software project for a modular helmet-based occupational health-monitori
 
 1. Read [AGENTS.md](AGENTS.md) and the [canonical engineering specification](docs/spec/ENGINEERING.md).
 2. Read the canonical [Software Engineering Specification](docs/spec/ENGINEERING.md) before interpreting the project scope.
-3. Follow the [agent readiness contract](docs/spec/AGENT-READINESS.md), [multi-agent orchestration contract](docs/spec/AGENT-ORCHESTRATION.md), and [first-arrival test protocol](docs/spec/ONBOARDING-TEST.md).
+3. Follow the [agent readiness contract](docs/spec/AGENT-READINESS.md), [multi-agent orchestration contract](docs/spec/AGENT-ORCHESTRATION.md), and [first-arrival test protocol](docs/spec/ONBOARDING-TEST.md), plus the [work-package execution contract](docs/spec/WORK-PACKAGE-EXECUTION.md).
 4. Read the [engineering implementation contract](docs/spec/ENGINEERING-CONTRACT.md), [milestone acceptance criteria](docs/spec/ACCEPTANCE.md), and [specification coverage matrix](docs/spec/COVERAGE-MATRIX.md).
 5. Review [decision and external-authorization policy](docs/spec/HUMAN-GATES.md), [path ownership](docs/OWNERS.md), [requirements](docs/requirements/requirements.yaml), [hazards](docs/safety/hazards.yaml), and relevant ADRs.
 6. Use live [GitHub Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues), [Pull Requests](https://github.com/mojtaba-arvin/health-monitoring-helmet/pulls), and [Actions](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions) as the current project-status surface; `docs/plan/plan.yaml` is the canonical task DAG.

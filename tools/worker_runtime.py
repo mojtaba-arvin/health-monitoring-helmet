@@ -22,9 +22,33 @@ def task_pr_labels(issue: dict[str, Any]) -> list[str]:
     return [name for name in ("evidence-required",) if name in labels]
 
 
+MAX_NATIVE_WORKERS = 3
+
+
+def validate_worker_parallelism(value: int) -> int:
+    """Bound real isolated worker processes; never simulate extra workers."""
+    if type(value) is not int or value < 1 or value > MAX_NATIVE_WORKERS:
+        raise OrchestratorError(
+            f"worker parallelism must be between 1 and {MAX_NATIVE_WORKERS}; got {value!r}"
+        )
+    return value
+
+
 def gate_worker_environment(task: dict[str, Any]) -> dict[str, str]:
-    """Expose the removal of mechanical human gating to worker processes."""
-    return {"HELMET_HUMAN_GATE": "0", "HELMET_PREPARE_ONLY": "0", "HELMET_PROPOSAL_ONLY": "0"}
+    """Pass the sustained-work contract while preserving human-gated preparation-only mode."""
+    gated = bool(task.get("human_gate"))
+    return {
+        "HELMET_HUMAN_GATE": "1" if gated else "0",
+        "HELMET_PREPARE_ONLY": "1" if gated else "0",
+        "HELMET_PROPOSAL_ONLY": "1" if gated else "0",
+        "HELMET_WORK_PACKAGE_POLICY": "docs/spec/WORK-PACKAGE-EXECUTION.md",
+        "HELMET_WORK_PACKAGE_BUDGET_MINUTES": "30",
+        "HELMET_WORK_PACKAGE_TARGET_ITEMS": "5-10",
+        "HELMET_WORK_PACKAGE_CONTINUE_INDEPENDENT": "1",
+        "HELMET_WORK_PACKAGE_REQUIRE_EVIDENCE": "1",
+        "HELMET_WORK_PACKAGE_CHECKPOINT_POLICY": "after-meaningful-item;before-blocked-stop;before-host-checkpoint",
+        "HELMET_WORK_PACKAGE_STOP_CONDITIONS": "acceptance-exhausted;all-remaining-items-blocked-with-evidence;host-checkpoint-with-resume-action",
+    }
 
 
 def task_preparation_allowed(task: dict[str, Any]) -> bool:
@@ -111,10 +135,64 @@ def t0_evidence_comment(report: dict[str, Any], evidence: dict[str, Any]) -> str
 def validate_worker_report(report: dict[str, Any], branch: str, expected_implementer_id: str | None = None) -> str | None:
     """Validate worker delivery metadata. T0 fields in this untrusted report are ignored."""
     required = {"branch", "head_sha", "pr_number", "acceptance_tests_written_first",
-                "files_changed", "deviation", "implementer_id"}
+                "files_changed", "deviation", "implementer_id", "progress_checkpoint"}
     missing = sorted(required - set(report))
     if missing:
         return "worker report missing required fields: " + ", ".join(missing)
+    checkpoint = report.get("progress_checkpoint")
+    if not isinstance(checkpoint, dict):
+        return "worker report progress_checkpoint must be an object"
+    checkpoint_fields = {"summary", "completed", "in_progress", "remaining",
+                         "blockers", "checkpoints", "stop_reason", "next_action"}
+    missing_checkpoint = sorted(checkpoint_fields - set(checkpoint))
+    if missing_checkpoint:
+        return "progress checkpoint missing fields: " + ", ".join(missing_checkpoint)
+    if not isinstance(checkpoint["summary"], str) or not checkpoint["summary"].strip():
+        return "progress checkpoint summary must be non-empty"
+    for field in ("completed", "in_progress", "remaining", "blockers"):
+        if not isinstance(checkpoint[field], list):
+            return f"progress checkpoint {field} must be a list"
+    for field in ("completed", "in_progress", "remaining"):
+        if any(not isinstance(item, str) or not item.strip() for item in checkpoint[field]):
+            return f"progress checkpoint {field} must contain non-empty strings"
+    for blocker in checkpoint["blockers"]:
+        if not isinstance(blocker, dict) or any(
+            not isinstance(blocker.get(key), str) or not blocker[key].strip()
+            for key in ("gate", "evidence", "acceptance_item", "next_action")
+        ):
+            return "each progress blocker must name gate, evidence, acceptance_item, and next_action"
+    if not isinstance(checkpoint["checkpoints"], list) or not checkpoint["checkpoints"]:
+        return "progress checkpoint must include at least one meaningful checkpoint"
+    for item in checkpoint["checkpoints"]:
+        if not isinstance(item, dict) or not isinstance(item.get("summary"), str) or not item["summary"].strip():
+            return "each work checkpoint must include a non-empty summary"
+        for field in ("completed", "in_progress", "remaining"):
+            if not isinstance(item.get(field), list) or any(
+                not isinstance(entry, str) or not entry.strip() for entry in item[field]
+            ):
+                return f"each work checkpoint {field} must be a list of non-empty strings"
+    if not isinstance(checkpoint["stop_reason"], str) or checkpoint["stop_reason"] not in {
+        "acceptance_exhausted", "blocked", "host_checkpoint"
+    }:
+        return "progress checkpoint has an unsupported stop_reason"
+    if checkpoint["stop_reason"] == "blocked":
+        if checkpoint["in_progress"]:
+            return "blocked stop cannot leave authorized work in progress"
+        if not checkpoint["blockers"]:
+            return "blocked stop requires at least one evidence-backed blocker"
+        blocker_items = {blocker["acceptance_item"] for blocker in checkpoint["blockers"]}
+        if not checkpoint["remaining"] or any(item not in blocker_items for item in checkpoint["remaining"]):
+            return "blocked stop must account for every remaining acceptance item with blocker evidence"
+    if checkpoint["stop_reason"] == "acceptance_exhausted" and (
+        checkpoint["remaining"] or checkpoint["in_progress"]
+    ):
+        return "acceptance_exhausted stop cannot leave acceptance items remaining or in progress"
+    if checkpoint["stop_reason"] == "host_checkpoint" and not (
+        isinstance(checkpoint["next_action"], str) and checkpoint["next_action"].strip()
+    ):
+        return "host checkpoint requires an explicit resume action"
+    if not isinstance(checkpoint["next_action"], str):
+        return "progress checkpoint next_action must be a string"
     if report.get("branch") != branch:
         return "worker report branch does not match the assigned branch"
     if not isinstance(report.get("implementer_id"), str) or not report["implementer_id"].strip():
@@ -347,10 +425,13 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
     return worker_result
 
 
-def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
+def do_work(repo: str, max_parallel: int, *, excluded_task_ids: set[str] | None = None) -> list[dict[str, Any]]:
+    max_parallel = validate_worker_parallelism(max_parallel)
     plan = load_plan()
     issues, prs = issue_snapshot(repo), pr_snapshot(repo)
     ready, _ = ready_tasks(plan, issues, prs)
+    excluded_task_ids = excluded_task_ids or set()
+    ready = [task for task in ready if task["id"] not in excluded_task_ids]
     report = slot_report(repo, prs)
     if not ready:
         print("No agent-preparation tasks are ready; check milestone/dependency gates and current worker status.", file=sys.stderr)
@@ -526,23 +607,25 @@ def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
 
 
 def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
+    max_parallel = validate_worker_parallelism(max_parallel)
     worker_command()
     history: list[dict[str, Any]] = []
+    attempted_failures: dict[str, str] = {}
     while True:
         plan = load_plan()
         issues, prs = issue_snapshot(repo), pr_snapshot(repo)
         if promote_queued_drafts(repo, prs):
             continue
         ready, running = ready_tasks(plan, issues, prs)
-        if ready:
-            batch = do_work(repo, max_parallel)
+        dispatchable = [task for task in ready if task["id"] not in attempted_failures]
+        if dispatchable:
+            batch = do_work(repo, max_parallel, excluded_task_ids=set(attempted_failures))
             history.extend(batch)
-            if batch and not any(item.get("success") is True for item in batch):
-                reasons = "; ".join(
-                    f"{item.get('task')}: {item.get('reason') or item.get('error') or item.get('blocked')}"
-                    for item in batch
-                )
-                raise OrchestratorError("all ready tasks are blocked or failed: " + reasons)
+            for item in batch:
+                if item.get("success") is not True and item.get("task"):
+                    attempted_failures[str(item["task"])] = str(
+                        item.get("reason") or item.get("error") or item.get("blocked") or "worker did not complete"
+                    )
             merged = do_sweep(repo)
             append_sweep_status(repo, merged)
             continue
@@ -588,6 +671,9 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             print(state_line)
             print("CI-admission tasks: " + ", ".join(details))
             return history
+        if ready and all(task["id"] in attempted_failures for task in ready):
+            reasons = "; ".join(f"{task_id}: {reason}" for task_id, reason in sorted(attempted_failures.items()))
+            raise OrchestratorError("ready queue exhausted after truthful worker stop reports: " + reasons)
         raise OrchestratorError("no ready task or pending PR; unresolved non-human blockers remain")
 
 
