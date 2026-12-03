@@ -55,6 +55,14 @@ Because this is a public repository, treat all committed content as publicly dis
 - Pin third-party Actions to full commit SHAs and use least-privilege workflow permissions.
 - Reject tracked blobs over 200 KiB and raw datasets/recordings.
 
+## Licensing and contributions
+
+- Follow CONTRIBUTING.md, CLA.md, and LICENSES/README.md for contribution acceptance and material-specific licenses.
+- Do not merge a PR containing a contributor's copyrightable work until the contributor's CLA acceptance is recorded in that PR. For employer/entity-owned work, require documented entity authorization; an individual CLA comment is insufficient.
+- Preserve file-level third-party license notices. Do not assume that MPL-2.0 covers documentation, hardware designs, datasets, or external assets.
+- Do not claim that a CLA assigns copyright or inventions to the maintainer. The CLA grants defined copyright and patent permissions while the contributor retains ownership.
+- Do not publish enabling details of potentially patentable inventions before an appropriate patent review; public disclosure may affect novelty rights.
+
 ## Branch lifecycle skill
 
 Every agent MUST apply skills/branch-lifecycle-governance/SKILL.md at task admission and before stopping. It defines branch inventory, branch caps, short-lived integration, exact-head merge, and safe deletion. A CI wait is not permission to create additional branches. Never bulk-delete unclassified branches.
