@@ -21,7 +21,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: read
 
 concurrency:
@@ -101,19 +101,20 @@ jobs:
           cargo generate-lockfile --manifest-path firmware/Cargo.toml
           cargo test --manifest-path firmware/Cargo.toml --locked --lib
           cargo build --manifest-path firmware/Cargo.toml --locked --target thumbv7em-none-eabihf --features nrf52840 --release
-      - name: Commit only the generated lockfile to the admitted PR branch
-        env:
-          BRANCH: ${{ steps.admission.outputs.branch }}
-          EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
+      - name: Record lockfile diff and provenance
         run: |
-          set -euo pipefail
-          if git diff --quiet -- firmware/Cargo.lock; then
-            echo "Pinned Cargo 1.83 produced no lockfile change; existing lock is already current."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add firmware/Cargo.lock
-          git commit -m "fix(firmware): refresh lockfile with pinned Cargo 1.83"
-          git push origin "HEAD:refs/heads/$BRANCH"
-          echo "Generated lockfile committed. New PR head: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Firmware lockfile refresh"
+            echo "- Cargo: $(cargo --version)"
+            echo "- Rust: $(rustc --version)"
+            echo "- Source head: ${{ inputs.expected_head_sha }}"
+            echo "- Changed lockfile: $(git diff --quiet -- firmware/Cargo.lock && echo no || echo yes)"
+            echo "- Lockfile SHA-256: $(sha256sum firmware/Cargo.lock | cut -d' ' -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload generated lockfile
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: firmware-lock-${{ inputs.pr_number }}-${{ inputs.expected_head_sha }}
+          path: firmware/Cargo.lock
+          if-no-files-found: error
+          retention-days: 7
