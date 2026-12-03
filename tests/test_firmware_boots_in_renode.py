@@ -14,6 +14,17 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("EXPECTED_MERGE_SHA", workflow)
         self.assertNotIn('"--is-ancestor", expected_head, "origin/main"', workflow)
 
+    def test_simulator_boot_counter_is_the_only_scoped_unsafe_symbol_export(self) -> None:
+        manifest = (ROOT / "firmware" / "Cargo.toml").read_text(encoding="utf-8")
+        source = (ROOT / "firmware" / "src" / "main.rs").read_text(encoding="utf-8")
+        self.assertIn('unsafe_code = "deny"', manifest)
+        self.assertNotIn('unsafe_code = "forbid"', manifest)
+        self.assertEqual(source.count("#[allow(unsafe_code)]"), 1)
+        lines = source.splitlines()
+        index = lines.index("#[allow(unsafe_code)]")
+        self.assertEqual(lines[index + 1], "#[no_mangle]")
+        self.assertIn("pub static HELMET_BOOT_TICKS", lines[index + 2])
+
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
             self.skipTest("Renode boot is an explicit Tier 2 test")
