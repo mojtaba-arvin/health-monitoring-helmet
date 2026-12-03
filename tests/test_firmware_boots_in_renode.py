@@ -37,7 +37,9 @@ class FirmwareRenodeTests(unittest.TestCase):
             ("embassy-usb-driver", "0.2.0"),
         ):
             self.assertIn(f'{package} = {{ version = "={version}"', manifest)
-            self.assertIn(f'name = "{package}"\\nversion = "{version}"', lockfile)
+            lock_lines = lockfile.splitlines()
+            index = lock_lines.index(f'name = "{package}"')
+            self.assertEqual(lock_lines[index + 1], f'version = "{version}"')
 
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
