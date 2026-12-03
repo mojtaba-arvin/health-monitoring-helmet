@@ -163,6 +163,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn('test "$actual_head" = "$MANIFEST_COMMIT_SHA"', workflow)
         self.assertIn('git merge-base --is-ancestor "$SOURCE_SHA" FETCH_HEAD', workflow)
         self.assertIn('git merge-base --is-ancestor "$MANIFEST_COMMIT_SHA" FETCH_HEAD', workflow)
+        self.assertIn('git merge-base --is-ancestor "$SOURCE_SHA" "$MANIFEST_COMMIT_SHA"', workflow)
         self.assertIn('run.get("commit_sha") != source_sha', workflow)
         self.assertIn('echo "- Manifest publication SHA: `$MANIFEST_COMMIT_SHA`"', workflow)
         self.assertNotIn("ref: ${{ github.event.inputs.source_sha }}", workflow)
