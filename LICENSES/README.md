@@ -1,6 +1,6 @@
 # License map
 
-This repository uses separate licenses for distinct classes of project material. A file's explicit license notice takes precedence over these defaults. Third-party material is never relicensed by this repository's general notices.
+This repository uses separate licenses for distinct classes of project material. A file's explicit license notice takes precedence over these defaults. Third-party material is never relicensed by these general notices. The CC-BY-4.0 default applies to original written documentation and diagrams, not to software source code embedded in documentation, third-party excerpts, or assets with separate notices.
 
 | Material | Default license | Scope |
 |---|---|---|
