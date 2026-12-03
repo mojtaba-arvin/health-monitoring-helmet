@@ -74,7 +74,7 @@ jobs:
           if failed:
               raise SystemExit("Lock refresh refused: " + "; ".join(failed))
           branch = pr.get("head", {}).get("ref", "")
-          if not branch.startswith("fix/issue-") or not branch.endswith("-renode-runtime-checksum-current-main"):
+          if not branch.startswith("fix/issue-") or not branch.endswith("-renode-runtime-checksum-current-main-v2"):
               raise SystemExit("Unexpected firmware PR branch namespace.")
           with open(output, "a", encoding="utf-8") as stream:
               stream.write(f"branch={branch}\n")
