@@ -13,6 +13,8 @@ use helmet_firmware::{local_alert_on, AlertLevel};
 #[cfg(target_arch = "arm")]
 use {defmt_rtt as _, panic_probe as _};
 #[cfg(target_arch = "arm")]
+// The sole unsafe-code lint exception: Renode resolves this unique simulator-only ABI symbol to read the atomic boot counter.
+#[allow(unsafe_code)]
 #[no_mangle]
 pub static HELMET_BOOT_TICKS: AtomicU32 = AtomicU32::new(0);
 #[cfg(target_arch = "arm")]
