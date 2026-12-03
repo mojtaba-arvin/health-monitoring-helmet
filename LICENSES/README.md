@@ -11,7 +11,7 @@ This repository uses separate licenses for distinct classes of project material.
 
 ## Applying the hardware license
 
-CERN-OHL-S-2.0 is selected as the project's intended strongly reciprocal license for hardware design source. It is **not automatically applied to every file in this repository**. A hardware design directory must contain a license notice and the applicable license text before any design files are represented as covered. The current repository does not yet designate a complete hardware-design source directory under this license.
+CERN-OHL-S-2.0 is selected as the project's intended strongly reciprocal license for hardware design source. It is **not automatically applied to every file in this repository**. A hardware design directory must contain a license notice and the applicable license text before any design files are represented as covered. The current repository does not yet designate a complete hardware-design source directory under this license. Until such a directory is explicitly designated and its design files carry the license notice, no existing hardware-related document or source file should be assumed to be licensed under CERN-OHL-S-2.0.
 
 When the first distributable hardware design is added:
 1. confirm that the project has the rights to license every design contribution;
@@ -24,4 +24,4 @@ The strong-reciprocal choice is intended to keep modifications to covered hardwa
 
 ## Patent and trademark boundaries
 
-MPL-2.0 and CERN-OHL-S-2.0 contain license-specific patent provisions. Neither license grants project trademark rights or guarantees patentability. Public disclosure can affect patent novelty in some jurisdictions. Review potentially patentable inventions before publishing enabling details or accepting third-party contributions that may affect ownership.
+MPL-2.0 and CERN-OHL-S-2.0 contain license-specific patent provisions. Neither license grants project trademark rights or guarantees patentability. Public disclosure can affect patent novelty in some jurisdictions. Review potentially patentable inventions before publishing enabling details or accepting third-party contributions that may affect ownership. The CLA is not retroactive: existing contributions must be audited separately before any alternative-license or commercial relicensing offer.
