@@ -18,6 +18,7 @@ class FirmwareRenodeTests(unittest.TestCase):
         runner = (ROOT / "firmware" / "renode" / "run.sh").read_text(encoding="utf-8")
         self.assertIn("mcr.microsoft.com/dotnet/runtime:10.0-noble", runner)
         self.assertIn("renode-1.17.1.linux.tar.gz", runner)
+        self.assertIn("https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux.tar.gz", runner)
         self.assertIn("d47db2dbdea8f1c47cd6a2b6cfe08c19939d5429fad9a7939e87280387867bbe", runner)
         self.assertIn("sha256sum --check --status", runner)
         self.assertIn("find /opt -maxdepth 4 -type f -name renode", runner)
