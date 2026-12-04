@@ -16,7 +16,7 @@ if ! command -v arm-none-eabi-nm >/dev/null 2>&1; then
   exit 1
 fi
 NM_OUTPUT="$(arm-none-eabi-nm -n "$ELF")"
-ADDRESS="$(awk '$3 == "HELMET_BOOT_TICKS" { print "0x" $1; exit }' <<< "$NM_OUTPUT")"
+ADDRESS="$(awk '$NF == "HELMET_BOOT_TICKS" { print "0x" $1; exit }' <<< "$NM_OUTPUT")"
 if [[ -z "$ADDRESS" ]]; then
   echo "[renode] ERROR: HELMET_BOOT_TICKS was not found in the firmware ELF." >&2
   printf '%s\n' "$NM_OUTPUT" | grep -iE 'HELMET|boot' >&2 || true
