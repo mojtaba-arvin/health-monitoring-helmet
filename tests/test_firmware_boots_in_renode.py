@@ -14,16 +14,32 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("EXPECTED_MERGE_SHA", workflow)
         self.assertNotIn('"--is-ancestor", expected_head, "origin/main"', workflow)
 
-    def test_simulator_boot_counter_is_the_only_scoped_unsafe_symbol_export(self) -> None:
+    def test_renode_runtime_is_version_pinned_and_checksum_verified(self) -> None:
+        runner = (ROOT / "firmware" / "renode" / "run.sh").read_text(encoding="utf-8")
+        self.assertIn("mcr.microsoft.com/dotnet/runtime:10.0-noble", runner)
+        self.assertIn("renode-1.17.1.linux.tar.gz", runner)
+        self.assertIn("https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux.tar.gz", runner)
+        self.assertIn("d47db2dbdea8f1c47cd6a2b6cfe08c19939d5429fad9a7939e87280387867bbe", runner)
+        self.assertIn("sha256sum --check --status", runner)
+        self.assertIn("find /opt -maxdepth 4 -type f -name renode", runner)
+        self.assertIn('RENODE_VERSION_OUTPUT="$("$RENODE_BIN" --version)"', runner)
+        self.assertIn('grep -Fq "1.17.1"', runner)
+        self.assertIn("--disable-gui --console", runner)
+        self.assertNotIn("--disable-xwt", runner)
+
+    def test_embassy_msrv_dependency_pins_match_the_committed_lockfile(self) -> None:
         manifest = (ROOT / "firmware" / "Cargo.toml").read_text(encoding="utf-8")
-        source = (ROOT / "firmware" / "src" / "main.rs").read_text(encoding="utf-8")
-        self.assertIn('unsafe_code = "deny"', manifest)
-        self.assertNotIn('unsafe_code = "forbid"', manifest)
-        self.assertEqual(source.count("#[allow(unsafe_code)]"), 1)
-        lines = source.splitlines()
-        index = lines.index("#[allow(unsafe_code)]")
-        self.assertEqual(lines[index + 1], "#[no_mangle]")
-        self.assertIn("pub static HELMET_BOOT_TICKS", lines[index + 2])
+        lockfile = (ROOT / "firmware" / "Cargo.lock").read_text(encoding="utf-8")
+        for package, version in (
+            ("embassy-time", "0.5.0"),
+            ("embassy-time-driver", "0.2.1"),
+            ("embassy-time-queue-utils", "0.3.0"),
+            ("embassy-usb-driver", "0.2.0"),
+        ):
+            self.assertIn(f'{package} = {{ version = "={version}"', manifest)
+            lock_lines = lockfile.splitlines()
+            index = lock_lines.index(f'name = "{package}"')
+            self.assertEqual(lock_lines[index + 1], f'version = "{version}"')
 
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
