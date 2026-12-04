@@ -45,6 +45,22 @@ output before skipped result
             ["failed", "failed", "skipped", "skipped"],
         )
 
+    def test_unittest_discovery_names_without_underscore_are_parsed(self):
+        log = """testLegacyStyle (test_module.Case.testLegacyStyle) ... ok
+test (test_module.Case.test) ... ok
+testWithOutput (test_module.Case.testWithOutput)
+diagnostic output between start and terminal result
+... ok
+"""
+        self.assertEqual(
+            MODULE.parse_inventory(log),
+            [
+                {"suite": "python", "name": "test_module.Case.testLegacyStyle", "status": "passed"},
+                {"suite": "python", "name": "test_module.Case.test", "status": "passed"},
+                {"suite": "python", "name": "test_module.Case.testWithOutput", "status": "passed"},
+            ],
+        )
+
     def test_rust_results_are_still_parsed_with_python_results(self):
         log = """test alert::tests::works ... ok
 test_python (test_module.Case.test_python) ... ok
