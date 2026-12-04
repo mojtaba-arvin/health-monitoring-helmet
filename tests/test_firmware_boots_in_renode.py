@@ -25,6 +25,7 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("wget --server-response --timeout=30 --tries=3", runner)
         self.assertIn("HELMET_BOOT_TICKS was not found", runner)
         self.assertIn("boot counter symbol address", runner)
+        self.assertIn('$NF == "HELMET_BOOT_TICKS"', runner)
         firmware = (ROOT / "firmware" / "src" / "main.rs").read_text(encoding="utf-8")
         self.assertIn("#[used]", firmware)
         self.assertIn('#[link_section = ".data.HELMET_BOOT_TICKS"]', firmware)
