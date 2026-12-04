@@ -19,7 +19,7 @@ NM_OUTPUT="$(arm-none-eabi-nm -n "$ELF")"
 ADDRESS="$(awk '$3 == "HELMET_BOOT_TICKS" { print "0x" $1; exit }' <<< "$NM_OUTPUT")"
 if [[ -z "$ADDRESS" ]]; then
   echo "[renode] ERROR: HELMET_BOOT_TICKS was not found in the firmware ELF." >&2
-  printf '%s\\n' "$NM_OUTPUT" | grep -i "HELMET\\|boot" >&2 || true
+  printf '%s\n' "$NM_OUTPUT" | grep -iE 'HELMET|boot' >&2 || true
   exit 1
 fi
 echo "[renode] boot counter symbol address: $ADDRESS"
