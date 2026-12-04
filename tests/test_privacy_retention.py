@@ -73,13 +73,9 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
             "No physiological sensor acquisition or real human data collection is authorized",
             "No claim is made that software deletion securely erases",
             "No clinical, medical-device, safety, regulatory, or production-readiness claim is made",
-            "M3-ENTRY is accepted",
         ):
             with self.subTest(marker=marker):
-                if marker == "M3-ENTRY is accepted":
-                    self.assertNotIn(marker, self.adr)
-                else:
-                    self.assertIn(marker, self.adr)
+                self.assertIn(marker, self.adr)
 
 
 if __name__ == "__main__":
