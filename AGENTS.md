@@ -38,13 +38,13 @@ M1–M5 require their actual dependency closure, evidence-backed ADRs for materi
 
 ## Git and integration
 
-### GitHub Free / private-repository enforcement boundary
+### Public-repository and GitHub enforcement boundary
 
-The owner has made a standing decision: this repository remains **private**, and no paid GitHub plan will be purchased to obtain branch-protection features. GitHub returned HTTP 403 for the private-repository branch-protection endpoint with the explicit plan message that GitHub Pro or public visibility is required. Treat this as an accepted, non-actionable platform limitation—not an open engineering blocker.
+The owner has explicitly made this repository **public**. Public visibility is intentional and supports open-source collaboration, professional/academic visibility, and external contributions. Agents MUST NOT make the repository private or otherwise change its visibility unless the owner explicitly authorizes that change.
 
-Agents MUST NOT make the repository public, change its visibility, recommend a paid upgrade as routine remediation, repeatedly probe branch-protection or ruleset endpoints, attempt to configure those features, or create follow-up work to obtain them under the current plan and visibility constraints. Do not spend further task time on this topic unless the owner explicitly changes the private/no-paid-plan decision.
+Do not recommend purchasing a paid GitHub plan as routine remediation. Do not claim that branch protection, rulesets, or merge queues are configured unless their live repository settings have been verified. Where GitHub-enforced controls are unavailable or not configured, preserve and accurately describe the repository's compensating controls: short-lived task branches, exact-head CI/T0/dependency/ADR merge workflow, and the post-push main-guard. These are repository workflow controls, **not GitHub-enforced branch protection**. main-guard is detective and runs after a push; it cannot prevent a direct push by an actor with write access.
 
-Keep the existing compensating controls: short-lived task branches, the authorized exact-head CI/T0/dependency/ADR merge workflow, and the post-push main-guard. Describe these accurately: they are repository workflow controls, **not GitHub-enforced branch protection**. main-guard is detective and runs after a push; it cannot prevent a direct push by an actor with write access. The residual direct-push risk is accepted under the current account constraints. Do not claim that CI or tools/merge.sh makes the GitHub branch-protection limitation disappear.
+Because this is a public repository, treat all committed content as publicly disclosed. Never commit secrets, credentials, personal or health data, private keys, restricted research material, or data without documented redistribution rights.
 
 - Follow the mandatory Branch Lifecycle Governance Skill at skills/branch-lifecycle-governance/SKILL.md before creating, continuing, merging, or cleaning a branch. Canonical new branch format is <type>/issue-<number>-<slug> using the types in the existing repository branch regex. Never create agent/* branches. Existing agent/* refs are legacy cleanup candidates, not a grandfathered naming convention: classify each against live Issues, PRs, and workflow runs; preserve still-relevant work; and retire one at a time only after safe-cleanup checks. Never rename them silently.
 - One agent worker owns one active Issue/branch/PR at a time. Repository-wide admission is capped at 5 active task branches/PRs (Drafts count); do not start another branch while at the cap. Existing work above the cap is grandfathered and must be reconciled before new feature work. Never push directly to main, rewrite history, or force-push.
@@ -54,6 +54,14 @@ Keep the existing compensating controls: short-lived task branches, the authoriz
 - Changes under `contracts/` and `proto/` require an ADR and golden-test review.
 - Pin third-party Actions to full commit SHAs and use least-privilege workflow permissions.
 - Reject tracked blobs over 200 KiB and raw datasets/recordings.
+
+## Licensing and contributions
+
+- Follow CONTRIBUTING.md, CLA.md, and LICENSES/README.md for contribution acceptance and material-specific licenses.
+- Do not merge a PR containing a contributor's copyrightable work until the contributor's CLA acceptance is recorded in that PR. For employer/entity-owned work, require documented entity authorization; an individual CLA comment is insufficient.
+- Preserve file-level third-party license notices. Do not assume that MPL-2.0 covers documentation, hardware designs, datasets, or external assets.
+- Do not claim that a CLA assigns copyright or inventions to the maintainer. The CLA grants defined copyright and patent permissions while the contributor retains ownership.
+- Do not publish enabling details of potentially patentable inventions before an appropriate patent review; public disclosure may affect novelty rights.
 
 ## Branch lifecycle skill
 

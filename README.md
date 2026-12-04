@@ -54,6 +54,10 @@ This project handles a safety-sensitive application domain. The following bounda
 - Do not commit personal or health data, recordings, credentials, private keys, or restricted research material.
 - Keep fault states and uncertainty visible; never convert missing or invalid sensor data into a plausible-looking healthy measurement.
 
+## License
+
+The project software is licensed under the [Mozilla Public License 2.0](LICENSE) (`MPL-2.0`). Original project documentation is licensed under [CC BY 4.0](LICENSES/README.md#license-map). Hardware design source will use [CERN-OHL-S-2.0](LICENSES/README.md#applying-the-hardware-license) only when explicitly marked in its design directory. Third-party components and external assets retain their own licenses. Commercial use is permitted subject to the applicable license conditions. MPL-2.0 permits commercial use, while requiring recipients of distributed covered source to retain the license rights and notices; it does not prohibit commercial products or services. The CLA separately preserves the maintainer's option to offer alternative commercial terms for contributions covered by that agreement.
+
 ## Project documentation
 
 - [Engineering specification](docs/spec/ENGINEERING.md) — system scope, requirements, architecture, safety, and verification.
@@ -65,4 +69,4 @@ This project handles a safety-sensitive application domain. The following bounda
 
 ## Contributions
 
-Changes should be scoped to a tracked Issue and submitted through a pull request. Use branch names in the form `<type>/issue-<number>-<slug>`; do not create `agent/*` branches or push directly to `main`. Follow [AGENTS.md](AGENTS.md) and the repository's engineering contracts before making changes.
+Changes should be scoped to a tracked Issue and submitted through a pull request. Contributions require acceptance of the [Contributor License Agreement](CLA.md) before merge; see [CONTRIBUTING.md](CONTRIBUTING.md) for the process. Use branch names in the form `<type>/issue-<number>-<slug>`; do not create `agent/*` branches or push directly to `main`. Follow [AGENTS.md](AGENTS.md) and the repository's engineering contracts before making changes.
