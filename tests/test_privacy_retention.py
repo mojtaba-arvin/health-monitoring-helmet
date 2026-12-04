@@ -58,9 +58,9 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
         self.assertIn("No production controller", self.adr)
         self.assertIn("lawful basis", self.adr)
         self.assertIn("consent model", self.adr)
-        self.assertIn("remain UNVERIFIED",
-            "DPIA screening",
-            "where processing is likely to result in high risk", self.adr)
+        self.assertIn("DPIA screening", self.adr)
+        self.assertIn("where processing is likely to result in high risk", self.adr)
+        self.assertIn("remain UNVERIFIED", self.adr)
         self.assertIn("ethics, consent, legal basis, and data-access approvals", self.adr)
         self.assertIn("not a legal determination or authorization to collect data", self.adr)
 
