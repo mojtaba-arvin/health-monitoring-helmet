@@ -26,5 +26,5 @@ docker run --rm \
     test -n "$RENODE_BIN"
     RENODE_VERSION_OUTPUT="$("$RENODE_BIN" --version)"
     grep -Fq "1.17.1" <<< "$RENODE_VERSION_OUTPUT"
-    "$RENODE_BIN" --disable-gui --console --execute "include @/tmp/helmet-nrf52840dk.resc"
+    "$RENODE_BIN" --disable-gui --console -p /tmp/helmet-nrf52840dk.resc
   '
