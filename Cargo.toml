@@ -4,7 +4,7 @@ members = ["crates/helmet-core", "crates/helmet-hal", "crates/helmet-proto", "cr
 
 [workspace.package]
 edition = "2021"
-license = "UNLICENSED"
+license = "MPL-2.0"
 rust-version = "1.83"
 
 [workspace.lints.rust]

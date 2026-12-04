@@ -1,61 +1,72 @@
-# Officers' Health-Monitoring Helmet
+# Occupational Health-Monitoring Helmet
 
-Private software project for a modular helmet-based occupational health-monitoring system.
+A modular, Rust-first platform for exploring helmet-based occupational health monitoring. The project brings together deterministic signal-processing foundations, sensor interfaces, embedded firmware, telemetry, simulation, and evaluation in one engineering workspace.
 
-## Start here (new agent)
+> **Project status:** This repository is an evolving research and engineering prototype. It is not a finished or certified product, medical device, diagnostic system, or emergency-response service. No clinical accuracy, physiological validity, regulatory compliance, or real-world safety performance is claimed.
 
-1. Read [AGENTS.md](AGENTS.md) and the [canonical engineering specification](docs/spec/ENGINEERING.md).
-2. Read the canonical [Software Engineering Specification](docs/spec/ENGINEERING.md) before interpreting the project scope.
-3. Follow the [agent readiness contract](docs/spec/AGENT-READINESS.md), [multi-agent orchestration contract](docs/spec/AGENT-ORCHESTRATION.md), and [first-arrival test protocol](docs/spec/ONBOARDING-TEST.md), plus the [work-package execution contract](docs/spec/WORK-PACKAGE-EXECUTION.md).
-4. Read the [engineering implementation contract](docs/spec/ENGINEERING-CONTRACT.md), [milestone acceptance criteria](docs/spec/ACCEPTANCE.md), and [specification coverage matrix](docs/spec/COVERAGE-MATRIX.md).
-5. Review [decision and external-authorization policy](docs/spec/HUMAN-GATES.md), [path ownership](docs/OWNERS.md), [requirements](docs/requirements/requirements.yaml), [hazards](docs/safety/hazards.yaml), and relevant ADRs.
-6. Use live [GitHub Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues), [Pull Requests](https://github.com/mojtaba-arvin/health-monitoring-helmet/pulls), and [Actions](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions) as the current project-status surface; `docs/plan/plan.yaml` is the canonical task DAG.
-7. Work from an open Issue on a `<type>/issue-<number>-<slug>` branch. Legacy `agent/*` branches are grandfathered. Never push directly to `main`.
+## What the project is building
 
-## Authority and evidence
+The intended system is designed to:
+- Ingest physiological and motion-related measurements through explicit, typed interfaces.
+- Process samples in a deterministic, platform-independent Rust core.
+- Support local alert-state logic that does not depend on network availability.
+- Carry versioned telemetry through embedded and gateway interfaces.
+- Support repeatable simulation, replay, and software evaluation.
+- Make faults, stale data, and uncertainty explicit rather than presenting unreliable measurements as valid.
 
-`docs/spec/ENGINEERING.md` is the canonical sanitized engineering specification. `docs/spec/ENGINEERING-CONTRACT.md` supplies concise implementation invariants; ADRs record approved decisions/deviations. Conflicts are blockers. The private working brief is intentionally not copied verbatim into Git. Evidence states in AGENT-READINESS are not interchangeable.
+## Architecture
 
-## Architecture map
+| Area | Responsibility | Current boundary |
+|---|---|---|
+| Rust processing core — `crates/helmet-core` | Deterministic, platform-independent processing primitives and alert-state logic | Software foundation; no validated physiological thresholds or diagnostic claims |
+| HAL and sensor contracts — `crates/helmet-hal`, `contracts/sensors/` | Typed sensor ports, sample semantics, and fault reporting | Contracts and simulator-facing interfaces; production sensor drivers are not established |
+| Telemetry — `crates/helmet-proto`, `proto/` | Versioned message and protocol boundaries | Protocol design and implementation evolve through documented decisions |
+| Firmware — `firmware/` | Embedded acquisition, scheduling, supervision, and local outputs | Hardware-dependent work; physical-device acceptance must be demonstrated separately |
+| Simulation — `sim/` | Seeded synthetic fixtures and repeatable fault scenarios | Software fixtures only; not a physiological or hardware-accuracy model |
+| Python integration — `crates/helmet-py` | Python access to the shared Rust core | Batch/offline integration, not a per-sample real-time path |
+| Evaluation — `eval/` | Reproducible software metrics and evaluation harnesses | Synthetic results are not scientific or clinical validation |
+| Gateway and dashboard — `gateway/`, `dashboard/` | Local-first telemetry handling, session access, and operator visibility | Planned/in-progress system components; no deployed production data plane is claimed |
+| Hardware-in-the-loop — `hil/` | Physical-board integration and conformance testing | Requires real hardware evidence; simulator results are not HIL results |
 
-| Component | Stable responsibility and evidence boundary |
-|---|---|
-| `crates/helmet-core` | Deterministic `no_std` processing primitives and alert state machine; physiological thresholds remain unset and no diagnostic claims are made |
-| `crates/helmet-hal`, `contracts/sensors/` | Typed sensor-port contracts and simulator backend; no physical sensor driver or approved production sensor model |
-| `crates/helmet-proto`, `proto/` | Typed telemetry envelope and protocol design boundary; normative wire encoding follows the M2 protocol decision |
-| `firmware/` | Reserved for Embassy MCU tasks; firmware execution is milestone-gated |
-| `sim/` | Deterministic seeded raw-count fixtures and channel/sequence fault injection; not a physiological or hardware simulator |
-| `crates/helmet-py` | Python batch bridge to the Rust core; offline/batch use, not a per-sample real-time path |
-| `eval/` | Synthetic-only metrics and a separate event/ground-truth harness; fixture metrics are not detector-performance or scientific evidence |
-| `gateway/`, `dashboard/` | Local-first gateway and operator dashboard remain planned components; no deployed telemetry data plane is claimed |
-| `hil/` | Reserved for physical bring-up and HIL; no physical board test or HIL result is claimed |
-| `tools/`, `.github/` | Plan validation/seeding, targeted T1 routing, exact-head CI, evidence gates, and authorized integration |
-| `docs/`, `evidence/` | Canonical engineering contracts, ADRs, traceability, and sanitized evidence manifests; no routine status ledger |
+The architecture is intended to keep hardware, transport, storage, and user-interface concerns outside the deterministic processing core. Detailed requirements, interfaces, safety constraints, and design decisions are maintained in [the engineering specification](docs/spec/ENGINEERING.md) and [architecture decision records](docs/adr/).
 
-Roadmap progress is intentionally not duplicated in this README. Use the live GitHub Issues, PRs, milestone dependencies, and Actions linked above.
- 
-## M0 foundation closeout (completed)
+## Development
 
-M0 is complete. PR #99 merged the independent Blind Onboarding evidence; Issues #48, #51, and #4 are closed. M1 entry and approval infrastructure are also complete through Issues #52 and #53, with implementation merged in PRs #102 and #103.
+The Rust workspace targets **Rust 1.83**. Python 3 is used for integration tests and supporting tools. Install the project prerequisites (`rustup`, the Rust toolchain, Python 3, and [just](https://just.systems/)) using your preferred package manager.
 
-## Current phase and implementation boundary
+Useful commands from the repository root:
 
-The current executable phase, blockers, and next tasks are determined from the canonical task DAG and live GitHub Issues/PRs/Actions. This README intentionally does not duplicate that status.
+```bash
+just setup       # report the available Rust and Python versions
+just check       # run the repository's standard software checks
+just test core   # run the Rust workspace and Python tests
+just sim         # run the simulator test suite
+```
 
-## Research and evidence boundaries
+The `just test` recipe currently runs the Rust workspace tests and Python unit tests; its argument is retained for task-interface compatibility. See [justfile](justfile) for the available development commands.
 
-M0–M5 sequencing and acceptance are defined by the canonical task DAG and live GitHub dependencies, not by a manually maintained status paragraph. Preserve exact evidence classes: a documented design is not implementation; implementation is not tested; software simulation is not physical HIL, physiological validation, clinical evidence, or scientific confirmation.
+## Safety, privacy, and evidence
 
-No numeric physiological/fall thresholds, diagnostic behavior, confirmed-fall classification, emergency dispatch, or medical claims are authorized without validated requirements and evidence. Do not collect human data or run participant-facing studies until applicable independent ethics, consent, data-rights, privacy/legal, and safety prerequisites are evidenced. Do not commit raw health data, recordings, restricted datasets, credentials, private keys, budgets, or private research plans.
+This project handles a safety-sensitive application domain. The following boundaries are intentional:
+- Software tests and simulation do not establish physiological accuracy, clinical effectiveness, or physical-device reliability.
+- No numeric physiological or fall-detection thresholds, diagnostic behavior, or emergency-dispatch guarantee is authorized without validated requirements and appropriate evidence.
+- Do not use human-subject data or conduct participant-facing studies until applicable ethics, consent, data-rights, privacy, legal, and safety prerequisites have been addressed.
+- Do not commit personal or health data, recordings, credentials, private keys, or restricted research material.
+- Keep fault states and uncertainty visible; never convert missing or invalid sensor data into a plausible-looking healthy measurement.
 
-## Development checks (for authorized M0 and later work)
+## License
 
-- `just check`: format, Clippy, Rust/Python smoke tests, traceability and size policy.
-- `just test <area>`: current workspace and Python smoke tests.
-- `just sim`: currently only the Python package smoke test; no simulator is implemented.
-- `just bootstrap`: read-only bootstrap preview for `mojtaba-arvin/health-monitoring-helmet`; pass a different `repo` argument to target another repository.
-- `just bootstrap-apply`: applies labels, milestones, and squash-only/branch-cleanup repository settings using `gh auth login` with repository Administration write access. It does not configure branch protection, rulesets, secrets, or external repositories. Always review the dry-run first.
-- `CI_MODE` controls T1 admission slots only; it is not a billing measurement. No `just budget` command or project-specific billing guard exists.
-- `just exp <id>`: intentionally fails until an experiment is registered.
+The project software is licensed under the [Mozilla Public License 2.0](LICENSE) (`MPL-2.0`). Original project documentation is licensed under [CC BY 4.0](LICENSES/README.md#license-map). Hardware design source will use [CERN-OHL-S-2.0](LICENSES/README.md#applying-the-hardware-license) only when explicitly marked in its design directory. Third-party components and external assets retain their own licenses. Commercial use is permitted subject to the applicable license conditions. MPL-2.0 permits commercial use, while requiring recipients of distributed covered source to retain the license rights and notices; it does not prohibit commercial products or services. The CLA separately preserves the maintainer's option to offer alternative commercial terms for contributions covered by that agreement.
 
-See [CI admission controls](docs/spec/CI-BUDGET-CONTROLS.md), [evidence manifest policy](evidence/MANIFESTS.md), and [the canonical task DAG](docs/plan/plan.yaml). Verify live GitHub state before acting.
+## Project documentation
+
+- [Engineering specification](docs/spec/ENGINEERING.md) — system scope, requirements, architecture, safety, and verification.
+- [Engineering contract](docs/spec/ENGINEERING-CONTRACT.md) — implementation invariants.
+- [Requirements](docs/requirements/requirements.yaml) and [hazard register](docs/safety/hazards.yaml).
+- [Architecture decisions](docs/adr/) — recorded technical decisions and their rationale.
+- [Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues) — planned and active work.
+- [Pull requests](https://github.com/mojtaba-arvin/health-monitoring-helmet/pulls) — proposed changes and review history.
+
+## Contributions
+
+Changes should be scoped to a tracked Issue and submitted through a pull request. Contributions require acceptance of the [Contributor License Agreement](CLA.md) before merge; see [CONTRIBUTING.md](CONTRIBUTING.md) for the process. Use branch names in the form `<type>/issue-<number>-<slug>`; do not create `agent/*` branches or push directly to `main`. Follow [AGENTS.md](AGENTS.md) and the repository's engineering contracts before making changes.
