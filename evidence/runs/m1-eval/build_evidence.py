@@ -21,7 +21,7 @@ SCOPE = (
     "no external datasets, human data, physical hardware, or experiments."
 )
 TEST_LINE = re.compile(r"^\s*test\s+(.+?)\s+\.\.\.\s+(ok|FAILED|ignored|skipped)\s*$")
-PYTHON_START = re.compile(r"^\s*(test_[^\s]+)\s+\(([^)]+)\)(?:\s+\.\.\.)?\s*(.*)$")
+PYTHON_START = re.compile(r"^\s*(test[^\s]*)\s+\(([^)]+)\)(?:\s+\.{3})?\s*(.*)$")
 CARGO_SUMMARY = re.compile(
     r"test result: (?:ok|FAILED)\.\s+(\d+) passed;\s+(\d+) failed;\s+(\d+) ignored;"
 )
