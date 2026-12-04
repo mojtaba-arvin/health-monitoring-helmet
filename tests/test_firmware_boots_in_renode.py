@@ -24,7 +24,8 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("find /opt -maxdepth 4 -type f -name renode", runner)
         self.assertIn('RENODE_VERSION_OUTPUT="$("$RENODE_BIN" --version)"', runner)
         self.assertIn('grep -Fq "1.17.1"', runner)
-        self.assertIn("--disable-gui --console", runner)
+        self.assertIn('"$RENODE_BIN" --disable-gui --console -p /tmp/helmet-nrf52840dk.resc', runner)
+        self.assertNotIn("--execute", runner)
         self.assertNotIn("--disable-xwt", runner)
 
     def test_embassy_msrv_dependency_pins_match_the_committed_lockfile(self) -> None:
