@@ -24,7 +24,8 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("find /opt -maxdepth 4 -type f -name renode", runner)
         self.assertIn('RENODE_VERSION_OUTPUT="$("$RENODE_BIN" --version)"', runner)
         self.assertIn('grep -Fq "1.17.1"', runner)
-        self.assertIn("--disable-gui --console", runner)
+        self.assertIn('"$RENODE_BIN" --disable-gui --console -p /tmp/helmet-nrf52840dk.resc', runner)
+        self.assertNotIn("--execute", runner)
         self.assertNotIn("--disable-xwt", runner)
 
     def test_embassy_msrv_dependency_pins_match_the_committed_lockfile(self) -> None:
@@ -51,7 +52,7 @@ class FirmwareRenodeTests(unittest.TestCase):
         output = result.stdout + "\n" + result.stderr
         self.assertEqual(result.returncode, 0, output[-6000:])
         self.assertIn("RENODE_BOOT_OK", output)
-        match = re.search(r"BOOT_COUNTER_BEGIN\s*(.*?)\s*BOOT_COUNTER_END", output, re.S)
+        match = re.search(r"BOOT_COUNTER_BEGIN\\s*(.*?)\\s*BOOT_COUNTER_END", output, re.S)
         self.assertIsNotNone(match, output[-6000:])
         values = re.findall(r"(?:0x)?[0-9a-fA-F]+", match.group(1))
         self.assertTrue(values, output[-6000:])
