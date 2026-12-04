@@ -20,7 +20,7 @@ SCOPE = (
     "Deterministic software implementation verification only; synthetic repository fixtures; "
     "no external datasets, human data, physical hardware, or experiments."
 )
-TEST_LINE = re.compile(r"^\s*test\s+(.+?)\s+\.\.\.\s+(ok|FAILED|ignored|skipped)\s*$")
+TEST_LINE = re.compile(r"^\s*test\s+(?!\()(.+?)\s+\.\.\.\s+(ok|FAILED|ignored|skipped)\s*$")
 # unittest discovery defaults to the "test" prefix, not specifically "test_".
 PYTHON_START = re.compile(r"^\s*(test[^\s]*)\s+\(([^)]+)\)(?:\s+\.{3})?\s*(.*)$")
 CARGO_SUMMARY = re.compile(
