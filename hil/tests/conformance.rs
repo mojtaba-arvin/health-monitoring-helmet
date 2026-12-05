@@ -1,3 +1,6 @@
+//! Host-side tests for the reusable HIL conformance contract.
+//! These tests do not claim physical hardware bring-up or acceptance.
+
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
 use helmet_hal::{
     ImuPort, ImuSample, PpgPort, PpgSample, SampleMetadata, SampleRead, SimulatorBackend,
