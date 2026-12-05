@@ -39,6 +39,12 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertNotIn("--execute", runner)
         self.assertNotIn("--disable-xwt", runner)
 
+    def test_tier2_linker_explicitly_retains_renode_boot_counter(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
+        self.assertIn("cargo rustc --manifest-path firmware/Cargo.toml", workflow)
+        self.assertIn("--bin helmet-firmware", workflow)
+        self.assertIn("-C link-arg=--undefined=HELMET_BOOT_TICKS", workflow)
+
     def test_embassy_msrv_dependency_pins_match_the_committed_lockfile(self) -> None:
         manifest = (ROOT / "firmware" / "Cargo.toml").read_text(encoding="utf-8")
         lockfile = (ROOT / "firmware" / "Cargo.lock").read_text(encoding="utf-8")
