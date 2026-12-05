@@ -137,9 +137,7 @@ pub fn check_ppg_fault<P: PpgPort>(
     check_fault_report(port.status(), expected)?;
     match port.read() {
         SampleRead::Unavailable(actual) if actual == expected => Ok(()),
-        SampleRead::Unavailable(actual) => {
-            Err(ConformanceError::FaultStatusMismatch { expected, actual })
-        },
+        SampleRead::Unavailable(actual) => Err(ConformanceError::FaultStatusMismatch { expected, actual }),
         SampleRead::Sample(_) => Err(ConformanceError::FaultNotEnforced),
     }
 }
@@ -153,10 +151,9 @@ pub fn check_imu_fault<P: ImuPort>(
     check_fault_report(port.status(), expected)?;
     match port.read() {
         SampleRead::Unavailable(actual) if actual == expected => Ok(()),
-        SampleRead::Unavailable(actual) => Err(ConformanceError::FaultStatusMismatch {
-            expected,
-            actual,
-        }),
+        SampleRead::Unavailable(actual) => {
+            Err(ConformanceError::FaultStatusMismatch { expected, actual })
+        }
         SampleRead::Sample(_) => Err(ConformanceError::FaultNotEnforced),
     }
 }
