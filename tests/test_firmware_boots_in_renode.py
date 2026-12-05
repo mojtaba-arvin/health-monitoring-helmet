@@ -59,6 +59,16 @@ class FirmwareRenodeTests(unittest.TestCase):
             index = lock_lines.index(f'name = "{package}"')
             self.assertEqual(lock_lines[index + 1], f'version = "{version}"')
 
+    def test_renode_startup_uses_one_bounded_emulation_run(self) -> None:
+        template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
+        commands = [line.strip() for line in template.splitlines() if line.strip()]
+        self.assertNotIn("start", commands)
+        self.assertIn('emulation RunFor "1"', commands)
+        self.assertLess(
+            commands.index('emulation RunFor "1"'),
+            commands.index('echo "BOOT_COUNTER_BEGIN"'),
+        )
+
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
             self.skipTest("Renode boot is an explicit Tier 2 test")
