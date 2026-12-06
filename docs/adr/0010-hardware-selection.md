@@ -3,7 +3,8 @@
 - **Status:** PROPOSED — bench-development candidate stack; no production hardware or procurement selection
 - **Date:** 2026-11-30
 - **Issue:** #79
-- **Evidence access date:** 2026-11-30
+- **Initial evidence access date:** 2026-11-30
+- **Last official-source recheck:** 2026-12-06
 - **Decision authority:** evidence-backed engineering research under ADR 0017; purchasing and physical bring-up remain separately authorized activities
 
 ## 1. Decision summary
@@ -45,6 +46,7 @@ Electrical/integration facts:
 - Main supply: 1.8 V.
 - LED-driver supply: 3.1–5.5 V.
 - WLP package: 2.048 × 1.848 mm, 5 × 4 array, 0.4 mm ball pitch.
+- ADI's product page currently lists the orderable models MAX86141ENP+ and MAX86141ENP+T as PRODUCTION; the tray/tape-and-reel packaging choice is intentionally not selected.
 - The split supply means it cannot be treated as a single-rail 1.8 V sensor.
 - The WLP requires a suitably capable PCB assembly process and a custom carrier/optical layout; it is not a casual through-hole/header breakout.
 - Datasheet feature claims do not validate forehead/temple placement, skin contact, ambient-light behavior in the helmet, motion artefact, or physiological accuracy.
@@ -137,16 +139,26 @@ Sources:
 
 ## 10. Source register
 
-All sources accessed 2026-11-30.
+The original review was performed on 2026-11-30. Official source pages and document revisions were rechecked on 2026-12-06. Vendor lifecycle status is not distributor stock, regional availability, or procurement approval.
 
 | Source | Exact revision/version | Evidence used |
 |---|---|---|
-| Nordic nRF52840 DK User Guide | PCA10056 v1.0.0; document 4440_050 v1.2, 2018-09-05 | Board development/debug features, supply options, current measurement |
-| ADI MAX86140/MAX86141 datasheet | Rev. 5, 2023-08-24 | Dual rails, SPI, optical AFE, WLP package |
-| ADI MAX86141 product page | Lifecycle displayed PRODUCTION at access date | Product lifecycle and datasheet link; not stock confirmation |
-| TDK InvenSense ICM-42686-P datasheet | DS-000348 Rev. 1.4 | IMU range, interfaces, electrical constraints |
-| TDK InvenSense ICM-42686-P product page | Accessed 2026-11-30; lifecycle displayed Production | Current product information and datasheet version |
-| Vishay TFBS4711 datasheet | Document 82633 Rev. 3.9, 2024-04-10 | IrDA SIR rate, distance conditions, voltage, current, pulse behavior |
-| Vishay TFBS4711 product page | Accessed 2026-11-30 | Current product page and orderable variants; not regional stock confirmation |
+| Nordic nRF52840 DK User Guide | PCA10056 v1.0.0; document 4440_050 v1.2, 2018-09-05; rechecked 2026-12-06 | Board development/debug features, supply options, current measurement |
+| ADI MAX86140/MAX86141 datasheet | Rev. 5, 2023-08-24; rechecked 2026-12-06 | Dual rails, SPI, optical AFE, WLP package |
+| ADI MAX86141 product page | MAX86141ENP+ and MAX86141ENP+T displayed as PRODUCTION; rechecked 2026-12-06 | Product lifecycle, orderable model names and latest listed datasheet; not stock confirmation |
+| TDK InvenSense ICM-42686-P datasheet | DS-000348 Rev. 1.4, Rev. Date 2024-11-19; rechecked 2026-12-06 | IMU range, interfaces, electrical constraints |
+| TDK InvenSense ICM-42686-P product page | Lifecycle displayed Production; rechecked 2026-12-06 | Current product information and datasheet version; not stock confirmation |
+| Vishay TFBS4711 datasheet | Document 82633 Rev. 3.9, 2024-04-10; rechecked 2026-12-06 | IrDA SIR rate, distance conditions, voltage, current, pulse behavior |
+| Vishay TFBS4711 product page | Rechecked 2026-12-06 | Product documentation and orderable variants; not regional stock confirmation |
 
 This ADR is a candidate assessment, not an approved production design. No numeric system-level performance, battery, optical range, sampling, accuracy or safety claim is made.
+
+
+## 11. Research acceptance evidence
+
+| Issue criterion | Document evidence | Boundary |
+|---|---|---|
+| `test_board_and_sensor_revisions_recorded` | PCA10056 v1.0.0; MAX86141 datasheet Rev. 5 and orderable model names; ICM-42686-P DS-000348 Rev. 1.4; TFBS4711 document 82633 Rev. 3.9 | Records candidate/document revisions only; no physical unit or installed component revision is verified |
+| `test_procurement_authorization_boundary` | Section 8 explicitly prohibits treating this ADR as purchase, payment, assembly, powered bring-up, or human-test authorization | No procurement, commitment, physical build, or human test was performed or authorized |
+
+This table records document-level research coverage only. It is not a test-run report, a hardware compatibility acceptance, or a procurement decision.
