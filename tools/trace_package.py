@@ -14,7 +14,7 @@ from typing import Any, Iterator
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "crates" / "helmet-py" / "python"))
 
-from helmet_py import Observation, validate_trace_batch  # noqa: E402
+from helmet_py import Observation, replay_hal_batch, validate_trace_batch  # noqa: E402
 
 MANIFEST_NAME = "manifest.json"
 MANIFEST_DIGEST_NAME = "manifest.sha256"
@@ -321,6 +321,12 @@ def _validate_rows(path: Path, resource: dict[str, Any], config_ids: set[int]) -
         for offset, error in enumerate(results):
             _require(error is None or error.startswith("InputFault:"),
                      f"resource {resource['id']} row {batch_start + offset} violates helmet-core ordering/status: {error}")
+        try:
+            replay_hal_batch([{"modality": modality, **row} for row in rows])
+        except (RuntimeError, ValueError) as exc:
+            raise TracePackageError(
+                f"resource {resource['id']} row batch {batch_start} failed typed helmet-hal replay: {exc}"
+            ) from exc
     _require(row_count == resource["row_count"],
              f"resource {resource['id']} actual row count does not match manifest")
     return {"id": resource["id"], "modality": modality, "rows": row_count,
@@ -359,7 +365,7 @@ def validate_package(package: Path) -> dict[str, Any]:
         "total_rows": total_rows,
         "fault_rows": fault_count,
         "qualification": "partially_qualified" if fault_count else "replayable",
-        "capability": "deterministic_software_replay_under_declared_HAL_contract",
+        "capability": "deterministic_software_replay_through_helmet_core_and_helmet_hal",
         "evidence_limit": "software-only; not physiological, scientific, clinical, safety, HIL, or hardware evidence",
     }
 

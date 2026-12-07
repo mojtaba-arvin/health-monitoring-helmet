@@ -16,7 +16,7 @@ python3 -m pip install -r requirements-trace.txt
 cargo build -p helmet-py --locked
 \`\`\`
 
-The Python CLI invokes the existing helmet-core validator through helmet_py. It does not reimplement timestamp, sequence or InputStatus rules.
+The Python CLI invokes the existing helmet-core ordering validator and materializes actual helmet-hal::SampleRead, PpgSample and ImuSample values through helmet_py. It does not reimplement timestamp, sequence or InputStatus rules.
 
 ## Package layout
 
