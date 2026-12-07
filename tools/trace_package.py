@@ -14,7 +14,7 @@ from typing import Any, Iterator
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "crates" / "helmet-py" / "python"))
 
-from helmet_py import Observation, validate_batch  # noqa: E402
+from helmet_py import Observation, validate_trace_batch  # noqa: E402
 
 MANIFEST_NAME = "manifest.json"
 MANIFEST_DIGEST_NAME = "manifest.sha256"
@@ -24,6 +24,7 @@ MAX_MANIFEST_BYTES = 1024 * 1024
 MAX_RESOURCE_BYTES = 128 * 1024 * 1024
 MAX_UNCOMPRESSED_BYTES = 512 * 1024 * 1024
 MAX_ROWS_PER_RESOURCE = 1_000_000
+MAX_ROW_GROUPS = 10_000
 BATCH_SIZE = 4096
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 PACKAGE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,63}$")
@@ -175,6 +176,7 @@ def _validate_manifest_structure(manifest: object) -> dict[str, Any]:
     _require(isinstance(resources, list) and 1 <= len(resources) <= 2,
              "resources must contain one PPG and/or one IMU Parquet resource")
     seen_ids: set[str] = set()
+    seen_paths: set[str] = set()
     seen_modalities: set[str] = set()
     for index, resource in enumerate(resources):
         field = f"resources[{index}]"
@@ -188,7 +190,9 @@ def _validate_manifest_structure(manifest: object) -> dict[str, Any]:
         _require(modality in {"ppg", "imu"}, f"{field}.modality must be ppg or imu")
         _require(modality not in seen_modalities, f"duplicate modality resource: {modality}")
         seen_modalities.add(modality)
-        _nonempty(resource["path"], f"{field}.path")
+        resource_path = _nonempty(resource["path"], f"{field}.path")
+        _require(resource_path not in seen_paths, f"duplicate resource path: {resource_path}")
+        seen_paths.add(resource_path)
         expected_schema = f"helmet-{modality}-raw-v1"
         _require(resource["schema"] == expected_schema, f"{field}.schema must be {expected_schema}")
         _positive_int(resource["bytes"], f"{field}.bytes", allow_zero=True)
@@ -223,6 +227,10 @@ def _arrow_type(pa: Any, name: str) -> Any:
     }[name]
 
 
+def _uncompressed_size(metadata: Any) -> int:
+    return sum(metadata.row_group(index).total_byte_size for index in range(metadata.num_row_groups))
+
+
 def _check_parquet_schema(parquet_file: Any, modality: str, resource_id: str) -> None:
     pa, _ = _arrow()
     expected = PPG_FIELDS if modality == "ppg" else IMU_FIELDS
@@ -238,13 +246,17 @@ def _iter_resource_rows(path: Path, resource: dict[str, Any]) -> Iterator[dict[s
     try:
         parquet_file = pq.ParquetFile(path)
         _check_parquet_schema(parquet_file, resource["modality"], resource["id"])
-        _require(parquet_file.metadata.num_rows == resource["row_count"],
+        metadata = parquet_file.metadata
+        _require(metadata.num_rows > 0, f"resource {resource['id']} must contain at least one row")
+        _require(metadata.num_rows == resource["row_count"],
                  f"resource {resource['id']} row_count does not match Parquet metadata")
-        _require(parquet_file.metadata.total_uncompressed_size <= MAX_UNCOMPRESSED_BYTES,
+        _require(metadata.num_row_groups <= MAX_ROW_GROUPS,
+                 f"resource {resource['id']} exceeds the row-group limit")
+        _require(_uncompressed_size(metadata) <= MAX_UNCOMPRESSED_BYTES,
                  f"resource {resource['id']} exceeds the uncompressed-size limit")
-        _require(parquet_file.metadata.num_rows <= MAX_ROWS_PER_RESOURCE,
+        _require(metadata.num_rows <= MAX_ROWS_PER_RESOURCE,
                  f"resource {resource['id']} exceeds the row-count limit")
-        for batch in parquet_file.iter_batches(batch_size=BATCH_SIZE):
+        for batch in parquet_file.iter_batches(batch_size=BATCH_SIZE, use_threads=False):
             for row in batch.to_pylist():
                 yield row
     except TracePackageError:
@@ -269,7 +281,6 @@ def _validate_rows(path: Path, resource: dict[str, Any], config_ids: set[int]) -
         _require(bool(rows), f"resource {resource['id']} ended before its declared row_count")
         batch_start = row_count
         order_cases: list[Observation] = []
-        status_cases: list[Observation] = []
         for row in rows:
             timestamp = row["timestamp_us"]
             sequence = row["sequence"]
@@ -283,20 +294,14 @@ def _validate_rows(path: Path, resource: dict[str, Any], config_ids: set[int]) -
             _require(type(config_id) is int and config_id in config_ids,
                      f"resource {resource['id']} references an undeclared configuration id")
             current = (timestamp, sequence)
-            order_cases.append(Observation(previous, current, "valid"))
-            status_cases.append(Observation(None, current, status))
+            order_cases.append(Observation(previous, current, status))
             previous = current
             status_counts[status] += 1
             row_count += 1
-        ordering = validate_batch(order_cases)
-        for offset, error in enumerate(ordering):
-            _require(error is None,
-                     f"resource {resource['id']} row {batch_start + offset} violates helmet-core ordering: {error}")
-        statuses = validate_batch(status_cases)
-        for offset, error in enumerate(statuses):
-            if error is not None:
-                _require(error.startswith("InputFault:"),
-                         f"resource {resource['id']} row {batch_start + offset} has an invalid core status: {error}")
+        results = validate_trace_batch(order_cases)
+        for offset, error in enumerate(results):
+            _require(error is None or error.startswith("InputFault:"),
+                     f"resource {resource['id']} row {batch_start + offset} violates helmet-core ordering/status: {error}")
     _require(row_count == resource["row_count"],
              f"resource {resource['id']} actual row count does not match manifest")
     return {"id": resource["id"], "modality": modality, "rows": row_count,
@@ -356,7 +361,9 @@ def seal_package(package: Path) -> dict[str, Any]:
             raise TracePackageError(f"resource {resource['id']} is not a readable Parquet file: {exc}") from exc
         rows = parquet_file.metadata.num_rows
         _require(0 < rows <= MAX_ROWS_PER_RESOURCE, f"resource {resource['id']} row count is outside limits")
-        _require(parquet_file.metadata.total_uncompressed_size <= MAX_UNCOMPRESSED_BYTES,
+        _require(parquet_file.metadata.num_row_groups <= MAX_ROW_GROUPS,
+                 f"resource {resource['id']} exceeds the row-group limit")
+        _require(_uncompressed_size(parquet_file.metadata) <= MAX_UNCOMPRESSED_BYTES,
                  f"resource {resource['id']} exceeds the uncompressed-size limit")
         resource["bytes"] = size
         resource["row_count"] = rows

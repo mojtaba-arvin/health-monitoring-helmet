@@ -64,7 +64,7 @@ python3 tools/trace_package.py replay ./my-trace
 python3 tools/trace_package.py replay ./my-trace --output ./replay.jsonl
 \`\`\`
 
-Create Parquet resources with the exact columns/types, then create manifest.json with placeholder bytes=0, row_count=0 and a 64-character zero SHA for each resource. Run seal to compute resource sizes, row counts, resource hashes and the detached manifest.sha256. Validate must succeed before replay.
+Copy docs/trace-package/manifest.synthetic.template.json into a private package directory as manifest.json, then create Parquet resources with the exact columns/types. The template uses placeholder bytes=0, row_count=0 and a 64-character zero SHA for each resource. Run seal to compute resource sizes, row counts, resource hashes and the detached manifest.sha256. Validate must succeed before replay.
 
 Replay emits one JSON object per raw sample, preserving resource order, raw counts and every explicit fault status. Its summary is written to stderr. A package containing non-valid samples is partially_qualified, not silently normalized. Invalid ordering, unknown status/configuration, malformed schema, traversal, symlink, size or hash faults are rejected.
 

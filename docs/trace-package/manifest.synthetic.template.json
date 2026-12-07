@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "package_id": "replace-with-a-stable-local-id",
+  "source": {
+    "classification": "synthetic_fixture",
+    "human_data": false,
+    "provenance": "describe the deterministic generator and fixture purpose",
+    "generator": "replace-with-generator-name",
+    "seed": 0
+  },
+  "contracts": {
+    "sample_contract": "helmet-hal/raw-sample-v1",
+    "configuration_ids": [0]
+  },
+  "resources": [
+    {
+      "id": "ppg-raw-1",
+      "modality": "ppg",
+      "path": "ppg.parquet",
+      "schema": "helmet-ppg-raw-v1",
+      "bytes": 0,
+      "row_count": 0,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "id": "imu-raw-1",
+      "modality": "imu",
+      "path": "imu.parquet",
+      "schema": "helmet-imu-raw-v1",
+      "bytes": 0,
+      "row_count": 0,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

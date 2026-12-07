@@ -4,7 +4,8 @@ use std::fmt::Write as _;
 use std::io::{self, BufRead};
 
 use helmet_core::{
-    validate_observation, InputStatus, SampleCursor, SequenceNumber, TimestampMicros,
+    validate_observation, validate_sequence, validate_timestamp, InputStatus, SampleCursor,
+    SequenceNumber, TimestampMicros,
 };
 use helmet_proto::{decode_frame, encode_frame, FrameHeader, MAX_FRAME_LEN, MAX_PAYLOAD_LEN};
 
@@ -47,9 +48,11 @@ fn error_code(error: helmet_core::ProcessingError) -> i32 {
 fn evaluate_line(line: &str) -> i32 {
     let mut fields = line.split_ascii_whitespace();
 
-    if fields.next() != Some("v1") {
-        return -1;
-    }
+    let mode = match fields.next() {
+        Some("v1") => false,
+        Some("t1") => true,
+        _ => return -1,
+    };
 
     let has_previous = match fields.next().and_then(|value| value.parse::<u8>().ok()) {
         Some(value @ 0..=1) => value == 1,
@@ -96,6 +99,20 @@ fn evaluate_line(line: &str) -> i32 {
         timestamp: TimestampMicros(current_timestamp),
         sequence: SequenceNumber(current_sequence),
     };
+
+    // Trace replay validates ordering for every row, including rows whose
+    // InputStatus is non-valid. The existing v1 command retains its historical
+    // fault-first behavior for compatibility.
+    if mode {
+        if let Some(previous) = previous {
+            if validate_timestamp(previous.timestamp, current.timestamp).is_err() {
+                return 20;
+            }
+            if validate_sequence(previous.sequence, current.sequence).is_err() {
+                return 21;
+            }
+        }
+    }
 
     match validate_observation(previous, current, status) {
         Ok(()) => 0,
