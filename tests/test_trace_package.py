@@ -32,25 +32,23 @@ class TracePackageTests(unittest.TestCase):
         self.root = Path(self.temp.name) / "trace"
         self.root.mkdir()
         self._write_resource("ppg.parquet", "ppg", [
-            {"timestamp_us": 10, "sequence": 1, "status": "valid",
+            {"timestamp_us": 10, "sequence": 1, "read_kind": "sample", "status": "valid",
              "channel_id": 1, "led_slot_id": 2, "raw_count": 1234, "configuration_id": 7},
-            {"timestamp_us": 20, "sequence": 2, "status": "missing",
-             "channel_id": 1, "led_slot_id": 2, "raw_count": 0, "configuration_id": 7},
-            {"timestamp_us": 30, "sequence": 3, "status": "valid",
+            {"timestamp_us": 20, "sequence": 2, "read_kind": "unavailable", "status": "missing",
+             "channel_id": None, "led_slot_id": None, "raw_count": None, "configuration_id": 7},
+            {"timestamp_us": 30, "sequence": 3, "read_kind": "sample", "status": "valid",
              "channel_id": 1, "led_slot_id": 2, "raw_count": 4321, "configuration_id": 7},
         ])
         self._write_resource("imu.parquet", "imu", [
-            {"timestamp_us": 11, "sequence": 1, "status": "valid",
-             "acceleration_x_counts": 1, "acceleration_y_counts": 2, "acceleration_z_counts": 3,
-             "angular_rate_x_counts": 4, "angular_rate_y_counts": 5, "angular_rate_z_counts": 6,
+            {"timestamp_us": 11, "sequence": 1, "read_kind": "sample", "status": "valid",
+             "acceleration_counts": [1, 2, 3], "angular_rate_counts": [4, 5, 6],
              "configuration_id": 7},
-            {"timestamp_us": 21, "sequence": 2, "status": "stale",
-             "acceleration_x_counts": 7, "acceleration_y_counts": 8, "acceleration_z_counts": 9,
-             "angular_rate_x_counts": 10, "angular_rate_y_counts": 11, "angular_rate_z_counts": 12,
+            {"timestamp_us": 21, "sequence": 2, "read_kind": "sample", "status": "stale",
+             "acceleration_counts": [7, 8, 9], "angular_rate_counts": [10, 11, 12],
              "configuration_id": 7},
         ])
         self.manifest = {
-            "schema_version": 1,
+            "schema_version": 2,
             "package_id": "synthetic-trace-01",
             "source": {
                 "classification": "synthetic_fixture", "human_data": False,
@@ -60,9 +58,9 @@ class TracePackageTests(unittest.TestCase):
             "contracts": {"sample_contract": trace.SAMPLE_CONTRACT, "configuration_ids": [7]},
             "resources": [
                 {"id": "ppg-raw", "modality": "ppg", "path": "ppg.parquet",
-                 "schema": "helmet-ppg-raw-v1", "bytes": 0, "row_count": 0, "sha256": "0" * 64},
+                 "schema": "helmet-ppg-raw-v2", "bytes": 0, "row_count": 0, "sha256": "0" * 64},
                 {"id": "imu-raw", "modality": "imu", "path": "imu.parquet",
-                 "schema": "helmet-imu-raw-v1", "bytes": 0, "row_count": 0, "sha256": "0" * 64},
+                 "schema": "helmet-imu-raw-v2", "bytes": 0, "row_count": 0, "sha256": "0" * 64},
             ],
         }
         (self.root / "manifest.json").write_text(json.dumps(self.manifest), encoding="utf-8")
@@ -76,9 +74,15 @@ class TracePackageTests(unittest.TestCase):
         fields = trace.PPG_FIELDS if modality == "ppg" else trace.IMU_FIELDS
         arrays = {name: pa.array([row[name] for row in rows], type={
             "uint64": pa.uint64(), "uint32": pa.uint32(), "uint8": pa.uint8(),
-            "int16": pa.int16(), "string": pa.string(),
+            "int16": pa.int16(), "int16x3": pa.list_(pa.int16(), list_size=3),
+            "string": pa.string(),
         }[kind]) for name, kind in fields.items()}
-        schema = pa.schema([pa.field(name, arrays[name].type, nullable=False) for name in fields])
+        nullable_fields = ({"channel_id", "led_slot_id", "raw_count"} if modality == "ppg"
+                           else {"acceleration_counts", "angular_rate_counts"})
+        schema = pa.schema([
+            pa.field(name, arrays[name].type, nullable=name in nullable_fields)
+            for name in fields
+        ])
         table = pa.Table.from_pydict(arrays, schema=schema)
         pq.write_table(table, self.root / filename)
 
@@ -98,7 +102,8 @@ class TracePackageTests(unittest.TestCase):
         self.assertEqual([row["status"] for row in rows_a if row["modality"] == "ppg"],
                          ["valid", "missing", "valid"])
         self.assertEqual(rows_a[0]["raw_count"], 1234)
-        self.assertEqual(rows_a[1]["raw_count"], 0)
+        self.assertEqual(rows_a[1]["read_kind"], "unavailable")
+        self.assertIsNone(rows_a[1]["raw_count"])
         self.assertEqual(rows_a[2]["raw_count"], 4321)
 
     def test_manifest_digest_mismatch_fails_closed(self) -> None:
@@ -155,10 +160,11 @@ class TracePackageTests(unittest.TestCase):
     def test_non_monotonic_order_is_rejected_even_on_fault_rows(self) -> None:
         self._write_resource("ppg.parquet", "ppg", [
             {"timestamp_us": 10, "sequence": 1, "status": "valid",
-             "channel_id": 1, "led_slot_id": 2, "raw_count": 1234, "configuration_id": 7},
-            {"timestamp_us": 10, "sequence": 2, "status": "missing",
-             "channel_id": 1, "led_slot_id": 2, "raw_count": 0, "configuration_id": 7},
-            {"timestamp_us": 30, "sequence": 3, "status": "valid",
+             "read_kind": "sample", "channel_id": 1, "led_slot_id": 2,
+             "raw_count": 1234, "configuration_id": 7},
+            {"timestamp_us": 10, "sequence": 2, "read_kind": "unavailable", "status": "missing",
+             "channel_id": None, "led_slot_id": None, "raw_count": None, "configuration_id": 7},
+            {"timestamp_us": 30, "sequence": 3, "read_kind": "sample", "status": "valid",
              "channel_id": 1, "led_slot_id": 2, "raw_count": 4321, "configuration_id": 7},
         ])
         with self.assertRaisesRegex(trace.TracePackageError, "NonMonotonicTimestamp"):
@@ -181,8 +187,12 @@ class TracePackageTests(unittest.TestCase):
         statuses = ["fault", "missing", "stale", "saturated", "invalid",
                     "transport_fault", "device_fault", "fifo_overrun"]
         self._write_resource("ppg.parquet", "ppg", [
-            {"timestamp_us": 100 + index, "sequence": index + 1, "status": status,
-             "channel_id": 1, "led_slot_id": 2, "raw_count": 500 + index,
+            {"timestamp_us": 100 + index, "sequence": index + 1,
+             "read_kind": "unavailable" if status == "missing" else "sample",
+             "status": status,
+             "channel_id": None if status == "missing" else 1,
+             "led_slot_id": None if status == "missing" else 2,
+             "raw_count": None if status == "missing" else 500 + index,
              "configuration_id": 7}
             for index, status in enumerate(statuses)
         ])
@@ -190,7 +200,22 @@ class TracePackageTests(unittest.TestCase):
         replayed = [row for row in trace.iter_replay_rows(self.root) if row["modality"] == "ppg"]
         self.assertEqual(report["qualification"], "partially_qualified")
         self.assertEqual([row["status"] for row in replayed], statuses)
-        self.assertEqual([row["raw_count"] for row in replayed], list(range(500, 508)))
+        self.assertEqual([row["raw_count"] for row in replayed],
+                         [500, None, 502, 503, 504, 505, 506, 507])
+
+    def test_unavailable_and_sample_reads_preserve_nullability(self) -> None:
+        self._write_resource("ppg.parquet", "ppg", [
+            {"timestamp_us": 1, "sequence": 1, "read_kind": "unavailable", "status": "missing",
+             "channel_id": 1, "led_slot_id": 2, "raw_count": 0, "configuration_id": 7},
+        ])
+        with self.assertRaisesRegex(trace.TracePackageError, "must not fabricate raw values"):
+            trace.seal_package(self.root)
+        self._write_resource("ppg.parquet", "ppg", [
+            {"timestamp_us": 1, "sequence": 1, "read_kind": "sample", "status": "valid",
+             "channel_id": None, "led_slot_id": None, "raw_count": None, "configuration_id": 7},
+        ])
+        with self.assertRaisesRegex(trace.TracePackageError, "must preserve all raw fields"):
+            trace.seal_package(self.root)
 
     def test_malformed_parquet_resource_is_rejected(self) -> None:
         (self.root / "ppg.parquet").write_bytes(b"not a parquet resource")
@@ -204,9 +229,9 @@ class TracePackageTests(unittest.TestCase):
 
     def test_non_increasing_sequence_is_rejected(self) -> None:
         self._write_resource("ppg.parquet", "ppg", [
-            {"timestamp_us": 10, "sequence": 2, "status": "valid",
+            {"timestamp_us": 10, "sequence": 2, "read_kind": "sample", "status": "valid",
              "channel_id": 1, "led_slot_id": 2, "raw_count": 1234, "configuration_id": 7},
-            {"timestamp_us": 20, "sequence": 2, "status": "valid",
+            {"timestamp_us": 20, "sequence": 2, "read_kind": "sample", "status": "valid",
              "channel_id": 1, "led_slot_id": 2, "raw_count": 4321, "configuration_id": 7},
         ])
         with self.assertRaisesRegex(trace.TracePackageError, "NonIncreasingSequence"):

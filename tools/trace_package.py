@@ -19,7 +19,7 @@ from helmet_py import Observation, validate_trace_batch  # noqa: E402
 MANIFEST_NAME = "manifest.json"
 MANIFEST_DIGEST_NAME = "manifest.sha256"
 SAMPLE_CONTRACT = "helmet-hal/raw-sample-v1"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MAX_MANIFEST_BYTES = 1024 * 1024
 MAX_RESOURCE_BYTES = 128 * 1024 * 1024
 MAX_UNCOMPRESSED_BYTES = 512 * 1024 * 1024
@@ -35,6 +35,7 @@ STATUSES = {
 PPG_FIELDS = {
     "timestamp_us": "uint64",
     "sequence": "uint64",
+    "read_kind": "string",
     "status": "string",
     "channel_id": "uint8",
     "led_slot_id": "uint8",
@@ -44,13 +45,10 @@ PPG_FIELDS = {
 IMU_FIELDS = {
     "timestamp_us": "uint64",
     "sequence": "uint64",
+    "read_kind": "string",
     "status": "string",
-    "acceleration_x_counts": "int16",
-    "acceleration_y_counts": "int16",
-    "acceleration_z_counts": "int16",
-    "angular_rate_x_counts": "int16",
-    "angular_rate_y_counts": "int16",
-    "angular_rate_z_counts": "int16",
+    "acceleration_counts": "int16x3",
+    "angular_rate_counts": "int16x3",
     "configuration_id": "uint32",
 }
 
@@ -193,7 +191,7 @@ def _validate_manifest_structure(manifest: object) -> dict[str, Any]:
         resource_path = _nonempty(resource["path"], f"{field}.path")
         _require(resource_path not in seen_paths, f"duplicate resource path: {resource_path}")
         seen_paths.add(resource_path)
-        expected_schema = f"helmet-{modality}-raw-v1"
+        expected_schema = f"helmet-{modality}-raw-v2"
         _require(resource["schema"] == expected_schema, f"{field}.schema must be {expected_schema}")
         _positive_int(resource["bytes"], f"{field}.bytes", allow_zero=True)
         _positive_int(resource["row_count"], f"{field}.row_count", allow_zero=True)
@@ -223,7 +221,8 @@ def _hash_file(path: Path) -> str:
 def _arrow_type(pa: Any, name: str) -> Any:
     return {
         "uint8": pa.uint8(), "uint16": pa.uint16(), "uint32": pa.uint32(),
-        "uint64": pa.uint64(), "int16": pa.int16(), "string": pa.string(),
+        "uint64": pa.uint64(), "int16": pa.int16(), "int16x3": pa.list_(pa.int16(), list_size=3),
+        "string": pa.string(),
     }[name]
 
 
@@ -270,6 +269,7 @@ def _validate_rows(path: Path, resource: dict[str, Any], config_ids: set[int]) -
     previous: tuple[int, int] | None = None
     row_count = 0
     status_counts: Counter[str] = Counter()
+    read_kind_counts: Counter[str] = Counter()
     iterator = iter(_iter_resource_rows(path, resource))
     while row_count < resource["row_count"]:
         rows: list[dict[str, Any]] = []
@@ -284,20 +284,38 @@ def _validate_rows(path: Path, resource: dict[str, Any], config_ids: set[int]) -
         for row in rows:
             timestamp = row["timestamp_us"]
             sequence = row["sequence"]
+            read_kind = row["read_kind"]
             status = row["status"]
             config_id = row["configuration_id"]
             _require(type(timestamp) is int and 0 <= timestamp <= 0xFFFFFFFFFFFFFFFF,
                      f"resource {resource['id']} has an invalid timestamp")
             _require(type(sequence) is int and 0 <= sequence <= 0xFFFFFFFFFFFFFFFF,
                      f"resource {resource['id']} has an invalid sequence")
+            _require(isinstance(read_kind, str) and read_kind in {"sample", "unavailable"},
+                     f"resource {resource['id']} has an unknown read_kind")
             _require(isinstance(status, str) and status in STATUSES,
                      f"resource {resource['id']} has an unknown InputStatus")
+            raw_fields = (("channel_id", "led_slot_id", "raw_count") if modality == "ppg"
+                          else ("acceleration_counts", "angular_rate_counts"))
+            raw_values = [row[name] for name in raw_fields]
+            if read_kind == "unavailable":
+                _require(status != "valid", "an unavailable HAL read cannot have valid status")
+                _require(all(value is None for value in raw_values),
+                         f"resource {resource['id']} unavailable reads must not fabricate raw values")
+            else:
+                _require(all(value is not None for value in raw_values),
+                         f"resource {resource['id']} sample reads must preserve all raw fields")
+                if modality == "imu":
+                    _require(all(isinstance(value, list) and len(value) == 3
+                                 and all(type(axis) is int for axis in value) for value in raw_values),
+                             f"resource {resource['id']} IMU vectors must contain exactly three i16 counts")
             _require(type(config_id) is int and config_id in config_ids,
                      f"resource {resource['id']} references an undeclared configuration id")
             current = (timestamp, sequence)
             order_cases.append(Observation(previous, current, status))
             previous = current
             status_counts[status] += 1
+            read_kind_counts[read_kind] += 1
             row_count += 1
         results = validate_trace_batch(order_cases)
         for offset, error in enumerate(results):
@@ -306,6 +324,7 @@ def _validate_rows(path: Path, resource: dict[str, Any], config_ids: set[int]) -
     _require(row_count == resource["row_count"],
              f"resource {resource['id']} actual row count does not match manifest")
     return {"id": resource["id"], "modality": modality, "rows": row_count,
+            "read_kind_counts": dict(sorted(read_kind_counts.items())),
             "status_counts": dict(sorted(status_counts.items()))}
 
 

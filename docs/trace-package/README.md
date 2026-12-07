@@ -28,21 +28,24 @@ my-trace/
   imu.parquet       # optional
 \`\`\`
 
-The manifest is validated against contracts/sensors/trace-package.schema.json. It declares schema_version=1, package_id, source, contracts and resources. A resource declares id, modality, path, schema, bytes, row_count and sha256.
+The manifest is validated against contracts/sensors/trace-package.schema.json. It declares schema_version=2, package_id, source, contracts and resources. A resource declares id, modality, path, schema, bytes, row_count and sha256.
 
 The PPG Parquet columns and types are:
 
 | Column | Arrow type | HAL meaning |
 |---|---|---|
 | timestamp_us | uint64 | monotonic acquisition timestamp in microseconds |
-| sequence | uint64 | per-device sequence number |
+| sequence | uint64 | per-device sample or trace-event sequence |
+| read_kind | string | sample or unavailable |
 | status | string | exact InputStatus name in snake_case |
-| channel_id | uint8 | opaque optical channel identifier |
-| led_slot_id | uint8 | opaque LED slot identifier |
-| raw_count | uint32 | opaque optical ADC count |
+| channel_id | uint8, nullable | opaque optical channel identifier |
+| led_slot_id | uint8, nullable | opaque LED slot identifier |
+| raw_count | uint32, nullable | opaque optical ADC count |
 | configuration_id | uint32 | declared acquisition configuration identifier |
 
-The IMU resource uses timestamp_us:uint64, sequence:uint64, status:string, acceleration_x_counts/acceleration_y_counts/acceleration_z_counts:int16, angular_rate_x_counts/angular_rate_y_counts/angular_rate_z_counts:int16, and configuration_id:uint32.
+The IMU resource uses timestamp_us:uint64, sequence:uint64, read_kind:string, status:string, acceleration_counts:fixed_size_list<int16, 3> (nullable), angular_rate_counts:fixed_size_list<int16, 3> (nullable), and configuration_id:uint32. These two vectors preserve the HAL's [i16; 3] fields without imposing an unapproved axis mapping.
+
+For read_kind=sample, all modality raw fields must be present, including when status is a fault; those raw values are preserved. For read_kind=unavailable, status must be non-valid and all modality raw fields must be null. The timestamp_us and sequence are the trace event cursor for unavailable reads; they are not fabricated SampleMetadata. Missing data is never replaced with zero.
 
 No sample rate, sensor part, calibration, physical unit, physiological value, threshold or fall label is inferred.
 
