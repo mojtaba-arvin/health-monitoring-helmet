@@ -144,7 +144,7 @@ def _validate_manifest_structure(manifest: object) -> dict[str, Any]:
     source = manifest["source"]
     _require(isinstance(source, dict), "source must be an object")
     classification = source.get("classification")
-    _require(classification in {"synthetic_fixture", "non_human_bench"},
+    _require(isinstance(classification, str) and classification in {"synthetic_fixture", "non_human_bench"},
              "unsupported source classification; human or unknown sources are rejected")
     _require(source.get("human_data") is False,
              "human_data must be explicitly false; human-subject/worker/wearer data are unsupported")
@@ -187,7 +187,7 @@ def _validate_manifest_structure(manifest: object) -> dict[str, Any]:
         _require(resource_id not in seen_ids, f"duplicate resource id: {resource_id}")
         seen_ids.add(resource_id)
         modality = resource["modality"]
-        _require(modality in {"ppg", "imu"}, f"{field}.modality must be ppg or imu")
+        _require(isinstance(modality, str) and modality in {"ppg", "imu"}, f"{field}.modality must be ppg or imu")
         _require(modality not in seen_modalities, f"duplicate modality resource: {modality}")
         seen_modalities.add(modality)
         resource_path = _nonempty(resource["path"], f"{field}.path")
@@ -290,7 +290,8 @@ def _validate_rows(path: Path, resource: dict[str, Any], config_ids: set[int]) -
                      f"resource {resource['id']} has an invalid timestamp")
             _require(type(sequence) is int and 0 <= sequence <= 0xFFFFFFFFFFFFFFFF,
                      f"resource {resource['id']} has an invalid sequence")
-            _require(status in STATUSES, f"resource {resource['id']} has an unknown InputStatus")
+            _require(isinstance(status, str) and status in STATUSES,
+                     f"resource {resource['id']} has an unknown InputStatus")
             _require(type(config_id) is int and config_id in config_ids,
                      f"resource {resource['id']} references an undeclared configuration id")
             current = (timestamp, sequence)

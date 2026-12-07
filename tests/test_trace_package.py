@@ -67,6 +67,7 @@ class TracePackageTests(unittest.TestCase):
         }
         (self.root / "manifest.json").write_text(json.dumps(self.manifest), encoding="utf-8")
         trace.seal_package(self.root)
+        self.manifest = json.loads((self.root / "manifest.json").read_text(encoding="utf-8"))
 
     def tearDown(self) -> None:
         self.temp.cleanup()
@@ -210,6 +211,24 @@ class TracePackageTests(unittest.TestCase):
         ])
         with self.assertRaisesRegex(trace.TracePackageError, "NonIncreasingSequence"):
             trace.seal_package(self.root)
+
+    def test_malformed_manifest_types_fail_closed(self) -> None:
+        self.manifest["source"]["classification"] = []
+        self._rewrite_manifest()
+        with self.assertRaisesRegex(trace.TracePackageError, "unsupported source classification"):
+            trace.validate_package(self.root)
+        self.manifest["source"]["classification"] = "synthetic_fixture"
+        self.manifest["resources"][0]["modality"] = []
+        self._rewrite_manifest()
+        with self.assertRaisesRegex(trace.TracePackageError, "modality must be ppg or imu"):
+            trace.validate_package(self.root)
+
+    def test_duplicate_manifest_json_keys_are_rejected(self) -> None:
+        payload = '{"schema_version":1,"schema_version":1}'
+        (self.root / "manifest.json").write_text(payload, encoding="utf-8")
+        (self.root / "manifest.sha256").write_text(hashlib.sha256(payload.encode()).hexdigest() + "\n")
+        with self.assertRaisesRegex(trace.TracePackageError, "duplicate JSON key"):
+            trace.validate_package(self.root)
 
     def test_oversized_resource_is_rejected(self) -> None:
         with patch.object(trace, "MAX_RESOURCE_BYTES", 10):
