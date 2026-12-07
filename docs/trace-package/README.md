@@ -43,9 +43,9 @@ The PPG Parquet columns and types are:
 | raw_count | uint32, nullable | opaque optical ADC count |
 | configuration_id | uint32 | declared acquisition configuration identifier |
 
-The IMU resource uses timestamp_us:uint64, sequence:uint64, read_kind:string, status:string, acceleration_counts:fixed_size_list<int16, 3> (nullable), angular_rate_counts:fixed_size_list<int16, 3> (nullable), and configuration_id:uint32. These two vectors preserve the HAL's [i16; 3] fields without imposing an unapproved axis mapping.
+The IMU resource uses timestamp_us:uint64, sequence:uint64, read_kind:string, status:string, acceleration_counts:fixed_size_list<int16, 3>, angular_rate_counts:fixed_size_list<int16, 3>, and configuration_id:uint32. These two vectors preserve the HAL's [i16; 3] fields without imposing an unapproved axis mapping.
 
-For read_kind=sample, all modality raw fields must be present, including when status is a fault; those raw values are preserved. For read_kind=unavailable, status must be non-valid and all modality raw fields must be null. The timestamp_us and sequence are the trace event cursor for unavailable reads; they are not fabricated SampleMetadata. Missing data is never replaced with zero.
+For read_kind=sample, all modality raw fields must be present, including when status is a fault; those raw values are preserved. For read_kind=unavailable, status must be non-valid and all PPG raw fields must be null; each IMU vector must contain exactly three null elements. The timestamp_us and sequence are the trace event cursor for unavailable reads; they are not fabricated SampleMetadata. Missing data is never replaced with zero.
 
 No sample rate, sensor part, calibration, physical unit, physiological value, threshold or fall label is inferred.
 

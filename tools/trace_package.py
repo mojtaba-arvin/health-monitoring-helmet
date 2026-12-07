@@ -300,8 +300,13 @@ def _validate_rows(path: Path, resource: dict[str, Any], config_ids: set[int]) -
             raw_values = [row[name] for name in raw_fields]
             if read_kind == "unavailable":
                 _require(status != "valid", "an unavailable HAL read cannot have valid status")
-                _require(all(value is None for value in raw_values),
-                         f"resource {resource['id']} unavailable reads must not fabricate raw values")
+                if modality == "ppg":
+                    _require(all(value is None for value in raw_values),
+                             f"resource {resource['id']} unavailable reads must not fabricate raw values")
+                else:
+                    _require(all(isinstance(value, list) and len(value) == 3
+                                 and all(axis is None for axis in value) for value in raw_values),
+                             f"resource {resource['id']} unavailable IMU vectors must contain three null elements")
             else:
                 _require(all(value is not None for value in raw_values),
                          f"resource {resource['id']} sample reads must preserve all raw fields")

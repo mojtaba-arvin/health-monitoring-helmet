@@ -198,8 +198,18 @@ def _encode_hal_record(record: Mapping[str, object]) -> str:
     )
     raw_values = [record.get(field) for field in raw_fields]
     if read_kind == "unavailable":
-        if status == "valid" or any(value is not None for value in raw_values):
-            raise ValueError("unavailable HAL reads require a non-valid status and null raw fields")
+        if status == "valid":
+            raise ValueError("unavailable HAL reads require a non-valid status")
+        if modality == "ppg":
+            if any(value is not None for value in raw_values):
+                raise ValueError("unavailable PPG reads require null raw fields")
+        elif any(
+            not isinstance(value, (list, tuple))
+            or len(value) != 3
+            or any(axis is not None for axis in value)
+            for value in raw_values
+        ):
+            raise ValueError("unavailable IMU vectors require three null elements")
         return (
             f"r1 {modality} unavailable {timestamp} {sequence} "
             f"{status_code} {configuration_id}"
