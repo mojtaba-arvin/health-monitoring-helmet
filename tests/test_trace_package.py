@@ -46,6 +46,9 @@ class TracePackageTests(unittest.TestCase):
             {"timestamp_us": 21, "sequence": 2, "read_kind": "sample", "status": "stale",
              "acceleration_counts": [7, 8, 9], "angular_rate_counts": [10, 11, 12],
              "configuration_id": 7},
+            {"timestamp_us": 31, "sequence": 3, "read_kind": "unavailable", "status": "missing",
+             "acceleration_counts": [None, None, None], "angular_rate_counts": [None, None, None],
+             "configuration_id": 7},
         ])
         self.manifest = {
             "schema_version": 2,
@@ -77,8 +80,7 @@ class TracePackageTests(unittest.TestCase):
             "int16": pa.int16(), "int16x3": pa.list_(pa.int16(), list_size=3),
             "string": pa.string(),
         }[kind]) for name, kind in fields.items()}
-        nullable_fields = ({"channel_id", "led_slot_id", "raw_count"} if modality == "ppg"
-                           else {"acceleration_counts", "angular_rate_counts"})
+        nullable_fields = {"channel_id", "led_slot_id", "raw_count"} if modality == "ppg" else set()
         schema = pa.schema([
             pa.field(name, arrays[name].type, nullable=name in nullable_fields)
             for name in fields
@@ -96,7 +98,7 @@ class TracePackageTests(unittest.TestCase):
         rows_a = list(trace.iter_replay_rows(self.root))
         rows_b = list(trace.iter_replay_rows(self.root))
         self.assertEqual(first["qualification"], "partially_qualified")
-        self.assertEqual(first["fault_rows"], 2)
+        self.assertEqual(first["fault_rows"], 3)
         self.assertEqual(rows_a, rows_b)
         self.assertEqual([row["timestamp_us"] for row in rows_a if row["modality"] == "ppg"], [10, 20, 30])
         self.assertEqual([row["status"] for row in rows_a if row["modality"] == "ppg"],
@@ -105,6 +107,11 @@ class TracePackageTests(unittest.TestCase):
         self.assertEqual(rows_a[1]["read_kind"], "unavailable")
         self.assertIsNone(rows_a[1]["raw_count"])
         self.assertEqual(rows_a[2]["raw_count"], 4321)
+        self.assertEqual(rows_a[3]["acceleration_counts"], [1, 2, 3])
+        self.assertEqual(rows_a[3]["angular_rate_counts"], [4, 5, 6])
+        self.assertEqual(rows_a[5]["read_kind"], "unavailable")
+        self.assertEqual(rows_a[5]["acceleration_counts"], [None, None, None])
+        self.assertEqual(rows_a[5]["angular_rate_counts"], [None, None, None])
 
     def test_manifest_digest_mismatch_fails_closed(self) -> None:
         (self.root / "manifest.sha256").write_text("0" * 64 + "\n")

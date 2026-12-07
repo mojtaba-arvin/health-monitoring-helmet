@@ -6,7 +6,7 @@
   "additionalProperties": false,
   "required": ["schema_version", "package_id", "source", "contracts", "resources"],
   "properties": {
-    "schema_version": { "const": 2 },
+    "schema_version": { "const": 1 },
     "package_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$" },
     "source": {
       "oneOf": [
@@ -58,7 +58,7 @@
           "id": { "type": "string", "minLength": 1 },
           "modality": { "enum": ["ppg", "imu"] },
           "path": { "type": "string", "minLength": 1 },
-          "schema": { "enum": ["helmet-ppg-raw-v2", "helmet-imu-raw-v2"] },
+          "schema": { "enum": ["helmet-ppg-raw-v1", "helmet-imu-raw-v1"] },
           "bytes": { "type": "integer", "minimum": 0 },
           "row_count": { "type": "integer", "minimum": 0 },
           "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }

@@ -42,7 +42,7 @@ The IMU vectors retain the HAL's fixed three-count arrays rather than inventing 
 
 ### 4. Versioned package and Parquet resources
 
-A version-2 package contains manifest.json, manifest.sha256, and one or both Parquet resources. The manifest schema is published at contracts/sensors/trace-package.schema.json. Resource columns and Arrow types are fixed by the CLI and mirror the HAL types. Resource paths are canonical relative paths under the package root. The detached manifest digest avoids a self-referential hash.
+A version-2 package contains manifest.json, manifest.sha256, and one or both Parquet resources. It distinguishes Sample from Unavailable reads: unavailable PPG raw fields are null, while unavailable fixed-size IMU vectors contain three null elements (the vector itself remains present). The manifest schema is published at contracts/sensors/trace-package.schema.json. Resource columns and Arrow types are fixed by the CLI and mirror the HAL types. Resource paths are canonical relative paths under the package root. The detached manifest digest avoids a self-referential hash.
 
 ### 5. Validation and qualification are distinct
 
