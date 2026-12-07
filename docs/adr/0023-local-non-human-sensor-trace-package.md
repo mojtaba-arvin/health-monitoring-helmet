@@ -38,11 +38,11 @@ The package maps directly to current raw PPG and IMU observations:
 - raw inertial acceleration/angular-rate counts;
 - configuration identifier.
 
-The schema does not invent sample rate, sensor part/revision, calibration, physical units, optical geometry, physiological labels, fall labels, thresholds, or derived bpm/SpO2. The only supported contract identifier is helmet-hal/raw-sample-v1. Every row's configuration identifier must be declared in the manifest; declaration does not prove a physical configuration or calibration.
+The IMU vectors retain the HAL's fixed three-count arrays rather than inventing an axis mapping. A read_kind field distinguishes Sample from Unavailable. Unavailable rows retain a trace event cursor, require a non-valid status and null raw fields; sample rows preserve raw fields even when their status is faulty. Missing data is never zero-filled. The schema does not invent sample rate, sensor part/revision, calibration, physical units, optical geometry, physiological labels, fall labels, thresholds, or derived bpm/SpO2. The only supported contract identifier is helmet-hal/raw-sample-v1. Every row's configuration identifier must be declared in the manifest; declaration does not prove a physical configuration or calibration.
 
 ### 4. Versioned package and Parquet resources
 
-A package contains manifest.json, manifest.sha256, and one or both Parquet resources. The manifest schema is published at contracts/sensors/trace-package.schema.json. Resource columns and Arrow types are fixed by the CLI and mirror the HAL types. Resource paths are canonical relative paths under the package root. The detached manifest digest avoids a self-referential hash.
+A version-2 package contains manifest.json, manifest.sha256, and one or both Parquet resources. The manifest schema is published at contracts/sensors/trace-package.schema.json. Resource columns and Arrow types are fixed by the CLI and mirror the HAL types. Resource paths are canonical relative paths under the package root. The detached manifest digest avoids a self-referential hash.
 
 ### 5. Validation and qualification are distinct
 
