@@ -140,6 +140,36 @@ def validate_batch(observations: Iterable[Observation]) -> list[Optional[str]]:
         raise RuntimeError("Rust validator returned a malformed result") from exc
 
 
+def validate_trace_batch(observations: Iterable[Observation]) -> list[Optional[str]]:
+    """Validate trace ordering before status handling through the same Rust core.
+
+    Unlike the legacy v1 bridge command, this trace mode checks timestamp and
+    sequence monotonicity even when a row carries an explicit fault status.
+    """
+    cases = list(observations)
+    if not cases:
+        return []
+    payload = "\n".join(_encode(case).replace("v1 ", "t1 ", 1) for case in cases) + "\n"
+    result = subprocess.run(
+        [str(_binary_path())],
+        input=payload,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"Rust trace validator failed ({result.returncode}): {result.stderr.strip()}")
+    lines = result.stdout.splitlines()
+    if len(lines) != len(cases):
+        raise RuntimeError(
+            f"Rust trace validator returned {len(lines)} results for {len(cases)} observations"
+        )
+    try:
+        return [_decode(int(line)) for line in lines]
+    except ValueError as exc:
+        raise RuntimeError("Rust trace validator returned a malformed result") from exc
+
+
 # Protocol functions use the same Rust codec binary as the firmware crate.
 from .protocol import DecodedFrame, decode_frame, encode_frame
 
@@ -149,4 +179,5 @@ __all__ = [
     "decode_frame",
     "encode_frame",
     "validate_batch",
+    "validate_trace_batch",
 ]
