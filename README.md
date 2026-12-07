@@ -60,6 +60,7 @@ The project software is licensed under the [Mozilla Public License 2.0](LICENSE)
 
 ## Project documentation
 
+- [Local non-human trace packages](docs/trace-package/README.md) — offline Parquet inspection, integrity validation, and deterministic software replay.
 - [Engineering specification](docs/spec/ENGINEERING.md) — system scope, requirements, architecture, safety, and verification.
 - [Engineering contract](docs/spec/ENGINEERING-CONTRACT.md) — implementation invariants.
 - [Requirements](docs/requirements/requirements.yaml) and [hazard register](docs/safety/hazards.yaml).
