@@ -369,7 +369,6 @@ mod tests {
         assert_eq!(evaluate_line("v1 0 0 0 1 1 0 extra"), -1);
     }
 
-
     #[test]
     fn replay_cli_materializes_shared_hal_sample_and_unavailable_variants() {
         assert_eq!(
