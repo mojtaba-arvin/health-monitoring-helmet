@@ -26,3 +26,18 @@ body:
       description: Include commit SHA, failing test, and sanitized logs. Never include secrets or health data.
     validations:
       required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: State observable conditions that demonstrate the defect is fixed without making unsupported health, safety, or hardware claims.
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation method
+      description: List the exact tests, commands, evidence artifacts, and external/hardware prerequisites required.
+    validations:
+      required: true

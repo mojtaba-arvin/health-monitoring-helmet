@@ -103,3 +103,9 @@ Read `COMMIT_IDENTITY.md` before creating, amending, or reviewing commits. Maint
 ## Sustained worker execution
 
 All configured worker runners MUST follow [WORK-PACKAGE-EXECUTION.md](docs/spec/WORK-PACKAGE-EXECUTION.md). The supervisor owns scheduling and integration; each worker owns one Issue/task and its declared paths. Keep executing useful, authorized work until the task's acceptance checklist is exhausted, a genuine external/human/dependency gate blocks the remaining scope, or the host requires a checkpoint. Do not stop because of the first failed command, an unavailable optional tool, or a single blocked sub-item when safe independent work remains. Never cross task/path ownership to pad a work package.
+
+## Shared Engineering Baseline v1
+
+This repository pins the public Engineering Baseline v1 under `.github/policies/engineering/v1/`; source commit and Git blob fingerprints are recorded in `.github/policies/engineering/manifest.json`. Read `STANDARD.md` for non-trivial engineering changes.
+
+This is a minimum contract, not a replacement for `docs/spec/ENGINEERING.md`, `ENGINEERING-CONTRACT.md`, ADRs, work-package execution, M0–M5 evidence gates, the CLA, or the repository's safety/privacy constraints. Preserve the explicit absence of routine human-attestation or independent-review gates. Dataset readiness is disabled and advisory; it never replaces scientific, safety, legal, or external authorization and never blocks ordinary product merges.

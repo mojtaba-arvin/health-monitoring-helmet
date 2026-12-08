@@ -2,6 +2,18 @@
 
 <!-- Describe the change and link the tracked Issue. -->
 
+## Approach and changes
+
+<!-- Explain the selected approach, meaningful files/behavior changed, and material trade-offs. -->
+
+## Verification evidence
+
+<!-- List exact commands/checks and observed results on the candidate head SHA. Distinguish software tests, simulation, hardware, scientific, and external validation. -->
+
+## Risks and limitations
+
+<!-- State compatibility, privacy, safety, scientific, hardware, and rollback risks. Do not claim external acceptance. -->
+
 ## Verification
 
 - [ ] Relevant tests and documentation checks pass on the proposed head.
