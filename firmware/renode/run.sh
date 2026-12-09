@@ -11,14 +11,17 @@ if ! command -v docker >/dev/null 2>&1; then
   echo "[renode] ERROR: docker is not installed on the host." >&2
   exit 1
 fi
-if ! command -v arm-none-eabi-nm >/dev/null 2>&1 || ! command -v arm-none-eabi-objdump >/dev/null 2>&1; then
-  echo "[renode] ERROR: arm-none-eabi-nm/objdump are missing; install binutils-arm-none-eabi." >&2
+if ! command -v arm-none-eabi-nm >/dev/null 2>&1 || ! command -v arm-none-eabi-readelf >/dev/null 2>&1; then
+  echo "[renode] ERROR: arm-none-eabi-nm/readelf are missing; install binutils-arm-none-eabi." >&2
   exit 1
 fi
-VECTOR_TABLE_ADDRESS="$(arm-none-eabi-objdump -h "$ELF" | awk '$2 == ".vector_table" { print "0x" $4; exit }')"
+# The firmware linker emits its reset vector in the first executable LOAD segment.
+# Resolve that segment's VMA instead of relying on Renode's heuristic (which can
+# mistake the first RAM data block for the Cortex-M vector table).
+VECTOR_TABLE_ADDRESS="$(arm-none-eabi-readelf -l "$ELF" | awk '$1 == "LOAD" { print $3; exit }')"
 if [[ -z "$VECTOR_TABLE_ADDRESS" ]]; then
-  echo "[renode] ERROR: .vector_table section was not found in the firmware ELF." >&2
-  arm-none-eabi-objdump -h "$ELF" >&2
+  echo "[renode] ERROR: no LOAD program header was found in the firmware ELF." >&2
+  arm-none-eabi-readelf -l "$ELF" >&2
   exit 1
 fi
 echo "[renode] vector table address: $VECTOR_TABLE_ADDRESS"
