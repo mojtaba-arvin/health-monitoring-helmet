@@ -86,6 +86,13 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         self.assertIn('python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M2-GATE --close', workflow)
         self.assertIn("M2-GATE-AUTOMATION", tasks()["M2-GATE"]["depends_on"])
 
+    def test_m3_entry_closes_only_after_m2_gate_acceptance(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "m1-m2-gate-acceptance.yml").read_text(encoding="utf-8")
+        self.assertIn("gate-m3-entry:", workflow)
+        self.assertIn("needs: [gate-m2]", workflow)
+        self.assertIn("if: needs.gate-m2.result == 'success'", workflow)
+        self.assertIn('python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M3-ENTRY --close', workflow)
+
     def test_tier2_workflow_exposes_gateway_run_correlation(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
         self.assertIn("gateway_request_id:", workflow)
