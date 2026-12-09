@@ -39,6 +39,12 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertNotIn("--execute", runner)
         self.assertNotIn("--disable-xwt", runner)
 
+    def test_tier2_installs_trace_test_dependencies(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
+        install = "python3 -m pip install --disable-pip-version-check -r requirements-trace.txt"
+        self.assertIn(install, workflow)
+        self.assertLess(workflow.index(install), workflow.index("bash tools/ci_check.sh full"))
+
     def test_tier2_linker_explicitly_retains_renode_boot_counter(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
         self.assertIn("cargo rustc --manifest-path firmware/Cargo.toml", workflow)
