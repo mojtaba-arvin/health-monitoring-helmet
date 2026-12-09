@@ -4,8 +4,10 @@ use std::fmt::Write as _;
 use std::io::{self, BufRead};
 
 use helmet_core::{
-    validate_observation, InputStatus, SampleCursor, SequenceNumber, TimestampMicros,
+    validate_observation, validate_sequence, validate_timestamp, InputStatus, SampleCursor,
+    SequenceNumber, TimestampMicros,
 };
+use helmet_hal::{ImuSample, PpgSample, SampleMetadata, SampleRead};
 use helmet_proto::{decode_frame, encode_frame, FrameHeader, MAX_FRAME_LEN, MAX_PAYLOAD_LEN};
 
 fn input_status(code: u8) -> Option<InputStatus> {
@@ -20,6 +22,20 @@ fn input_status(code: u8) -> Option<InputStatus> {
         7 => Some(InputStatus::DeviceFault),
         8 => Some(InputStatus::FifoOverrun),
         _ => None,
+    }
+}
+
+fn status_code(status: InputStatus) -> u8 {
+    match status {
+        InputStatus::Valid => 0,
+        InputStatus::Fault => 1,
+        InputStatus::Missing => 2,
+        InputStatus::Stale => 3,
+        InputStatus::Saturated => 4,
+        InputStatus::Invalid => 5,
+        InputStatus::TransportFault => 6,
+        InputStatus::DeviceFault => 7,
+        InputStatus::FifoOverrun => 8,
     }
 }
 
@@ -47,9 +63,11 @@ fn error_code(error: helmet_core::ProcessingError) -> i32 {
 fn evaluate_line(line: &str) -> i32 {
     let mut fields = line.split_ascii_whitespace();
 
-    if fields.next() != Some("v1") {
-        return -1;
-    }
+    let mode = match fields.next() {
+        Some("v1") => false,
+        Some("t1") => true,
+        _ => return -1,
+    };
 
     let has_previous = match fields.next().and_then(|value| value.parse::<u8>().ok()) {
         Some(value @ 0..=1) => value == 1,
@@ -97,9 +115,139 @@ fn evaluate_line(line: &str) -> i32 {
         sequence: SequenceNumber(current_sequence),
     };
 
+    // Trace replay validates ordering for every row, including rows whose
+    // InputStatus is non-valid. The existing v1 command retains its historical
+    // fault-first behavior for compatibility.
+    if mode {
+        if let Some(previous) = previous {
+            if validate_timestamp(previous.timestamp, current.timestamp).is_err() {
+                return 20;
+            }
+            if validate_sequence(previous.sequence, current.sequence).is_err() {
+                return 21;
+            }
+        }
+    }
+
     match validate_observation(previous, current, status) {
         Ok(()) => 0,
         Err(error) => error_code(error),
+    }
+}
+
+fn replay_line(line: &str) -> Option<String> {
+    let mut fields = line.split_ascii_whitespace();
+    if fields.next()? != "r1" {
+        return None;
+    }
+    let modality = fields.next()?;
+    let read_kind = fields.next()?;
+    let timestamp = fields.next()?.parse::<u64>().ok()?;
+    let sequence = fields.next()?.parse::<u64>().ok()?;
+    let status = input_status(fields.next()?.parse::<u8>().ok()?)?;
+    let configuration_id = fields.next()?.parse::<u32>().ok()?;
+
+    match (modality, read_kind) {
+        ("ppg", "sample") => {
+            let channel_id = fields.next()?.parse::<u8>().ok()?;
+            let led_slot_id = fields.next()?.parse::<u8>().ok()?;
+            let raw_count = fields.next()?.parse::<u32>().ok()?;
+            if fields.next().is_some() {
+                return None;
+            }
+            let read = SampleRead::Sample(PpgSample {
+                metadata: SampleMetadata {
+                    timestamp: TimestampMicros(timestamp),
+                    sequence: SequenceNumber(sequence),
+                    status,
+                },
+                channel_id,
+                led_slot_id,
+                raw_count,
+                configuration_id,
+            });
+            match read {
+                SampleRead::Sample(sample) => Some(format!(
+                    "ok ppg sample {} {} {} {} {} {} {}",
+                    sample.metadata.timestamp.0,
+                    sample.metadata.sequence.0,
+                    status_code(sample.metadata.status),
+                    sample.configuration_id,
+                    sample.channel_id,
+                    sample.led_slot_id,
+                    sample.raw_count,
+                )),
+                SampleRead::Unavailable(_) => None,
+            }
+        }
+        ("ppg", "unavailable") => {
+            if status == InputStatus::Valid || fields.next().is_some() {
+                return None;
+            }
+            let read: SampleRead<PpgSample> = SampleRead::Unavailable(status);
+            match read {
+                SampleRead::Unavailable(actual) => Some(format!(
+                    "ok ppg unavailable {timestamp} {sequence} {} {configuration_id}",
+                    status_code(actual),
+                )),
+                SampleRead::Sample(_) => None,
+            }
+        }
+        ("imu", "sample") => {
+            let acceleration_counts = [
+                fields.next()?.parse::<i16>().ok()?,
+                fields.next()?.parse::<i16>().ok()?,
+                fields.next()?.parse::<i16>().ok()?,
+            ];
+            let angular_rate_counts = [
+                fields.next()?.parse::<i16>().ok()?,
+                fields.next()?.parse::<i16>().ok()?,
+                fields.next()?.parse::<i16>().ok()?,
+            ];
+            if fields.next().is_some() {
+                return None;
+            }
+            let read = SampleRead::Sample(ImuSample {
+                metadata: SampleMetadata {
+                    timestamp: TimestampMicros(timestamp),
+                    sequence: SequenceNumber(sequence),
+                    status,
+                },
+                acceleration_counts,
+                angular_rate_counts,
+                configuration_id,
+            });
+            match read {
+                SampleRead::Sample(sample) => Some(format!(
+                    "ok imu sample {} {} {} {} {} {} {} {} {} {}",
+                    sample.metadata.timestamp.0,
+                    sample.metadata.sequence.0,
+                    status_code(sample.metadata.status),
+                    sample.configuration_id,
+                    sample.acceleration_counts[0],
+                    sample.acceleration_counts[1],
+                    sample.acceleration_counts[2],
+                    sample.angular_rate_counts[0],
+                    sample.angular_rate_counts[1],
+                    sample.angular_rate_counts[2],
+                )),
+                SampleRead::Unavailable(_) => None,
+            }
+        }
+        ("imu", "unavailable") => {
+            if status == InputStatus::Valid || fields.next().is_some() {
+                return None;
+            }
+            let read: SampleRead<ImuSample> = SampleRead::Unavailable(status);
+            match read {
+                SampleRead::Unavailable(actual) => Some(format!(
+                    "ok imu unavailable {timestamp} {sequence} {} {configuration_id}",
+                    status_code(actual),
+                )),
+                SampleRead::Sample(_) => None,
+            }
+        }
+        _ => None,
     }
 }
 
@@ -178,6 +326,9 @@ fn main() {
                     protocol_line(&line).unwrap_or_else(|| "-1".to_owned())
                 );
             }
+            Ok(line) if line.starts_with("r1 ") => {
+                println!("{}", replay_line(&line).unwrap_or_else(|| "-1".to_owned()));
+            }
             Ok(line) => println!("{}", evaluate_line(&line)),
             Err(_) => {
                 println!("-1");
@@ -216,6 +367,28 @@ mod tests {
         assert_eq!(evaluate_line("v1 2 0 0 1 1 0"), -1);
         assert_eq!(evaluate_line("v1 0 0 0 1 1 9"), -1);
         assert_eq!(evaluate_line("v1 0 0 0 1 1 0 extra"), -1);
+    }
+
+    #[test]
+    fn replay_cli_materializes_shared_hal_sample_and_unavailable_variants() {
+        assert_eq!(
+            replay_line("r1 ppg sample 10 1 0 7 1 2 1234"),
+            Some("ok ppg sample 10 1 0 7 1 2 1234".to_owned()),
+        );
+        assert_eq!(
+            replay_line("r1 ppg unavailable 20 2 2 7"),
+            Some("ok ppg unavailable 20 2 2 7".to_owned()),
+        );
+        assert_eq!(
+            replay_line("r1 imu sample 11 1 3 7 1 2 3 4 5 6"),
+            Some("ok imu sample 11 1 3 7 1 2 3 4 5 6".to_owned()),
+        );
+        assert_eq!(
+            replay_line("r1 imu unavailable 22 2 6 7"),
+            Some("ok imu unavailable 22 2 6 7".to_owned()),
+        );
+        assert!(replay_line("r1 imu unavailable 22 2 0 7").is_none());
+        assert!(replay_line("r1 ppg sample 10 1 0 7 1 2 1234 extra").is_none());
     }
 
     #[test]
