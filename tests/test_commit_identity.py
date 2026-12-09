@@ -68,6 +68,12 @@ class CommitIdentityPolicyTests(unittest.TestCase):
         item = commit("other-service[bot]", "other@users.noreply.github.com", "other-service[bot]", "Bot")
         self.assertTrue(any("bot author rejected" in error for error in POLICY.validate_payload(pr, [item])))
 
+    def test_gateway_login_without_bot_account_type_is_not_approved(self):
+        pr = {"body": "", "labels": [{"name": POLICY.AUTOMATION_LABEL}]}
+        item = commit("Gateway automation", "automation@example.org",
+                      "mojtaba-repository-automation[bot]", "User")
+        self.assertTrue(any("bot author rejected" in error for error in POLICY.validate_payload(pr, [item])))
+
     def test_maintainer_marker_requires_a_maintainer_commit(self):
         pr = {"body": POLICY.MAINTAINER_MARKER, "labels": []}
         item = commit("External Contributor", "dev@example.org", "contributor", "User")
