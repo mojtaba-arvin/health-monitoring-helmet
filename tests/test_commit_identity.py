@@ -51,6 +51,29 @@ class CommitIdentityPolicyTests(unittest.TestCase):
         item = commit("github-actions[bot]", "bot@users.noreply.github.com", "github-actions[bot]", "Bot")
         self.assertEqual(POLICY.validate_payload(pr, [item]), [])
 
+    def test_gateway_automation_requires_exception_label(self):
+        pr = {"body": "", "labels": []}
+        item = commit("mojtaba-repository-automation[bot]", "automation@users.noreply.github.com",
+                      "mojtaba-repository-automation[bot]", "Bot")
+        self.assertTrue(any("bot author rejected" in error for error in POLICY.validate_payload(pr, [item])))
+
+    def test_gateway_automation_is_allowed_with_exception_label(self):
+        pr = {"body": "", "labels": [{"name": POLICY.AUTOMATION_LABEL}]}
+        item = commit("mojtaba-repository-automation[bot]", "automation@users.noreply.github.com",
+                      "mojtaba-repository-automation[bot]", "Bot")
+        self.assertEqual(POLICY.validate_payload(pr, [item]), [])
+
+    def test_unlisted_bot_remains_rejected_even_with_exception_label(self):
+        pr = {"body": "", "labels": [{"name": POLICY.AUTOMATION_LABEL}]}
+        item = commit("other-service[bot]", "other@users.noreply.github.com", "other-service[bot]", "Bot")
+        self.assertTrue(any("bot author rejected" in error for error in POLICY.validate_payload(pr, [item])))
+
+    def test_gateway_login_without_bot_account_type_is_not_approved(self):
+        pr = {"body": "", "labels": [{"name": POLICY.AUTOMATION_LABEL}]}
+        item = commit("Gateway automation", "automation@example.org",
+                      "mojtaba-repository-automation[bot]", "User")
+        self.assertTrue(any("bot author rejected" in error for error in POLICY.validate_payload(pr, [item])))
+
     def test_maintainer_marker_requires_a_maintainer_commit(self):
         pr = {"body": POLICY.MAINTAINER_MARKER, "labels": []}
         item = commit("External Contributor", "dev@example.org", "contributor", "User")
