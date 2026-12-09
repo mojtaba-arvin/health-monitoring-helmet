@@ -70,7 +70,7 @@ The project software is licensed under the [Mozilla Public License 2.0](LICENSE)
 
 ## Contributions
 
-Changes should be scoped to a tracked Issue and submitted through a pull request. Contributions require acceptance of the [Contributor License Agreement](CLA.md) before merge; see [CONTRIBUTING.md](CONTRIBUTING.md) for the process. Use branch names in the form `<type>/issue-<number>-<slug>`; do not create `agent/*` branches or push directly to `main`. Follow [AGENTS.md](AGENTS.md) and the repository's engineering contracts before making changes.
+Changes should be scoped to a tracked Issue and submitted through a pull request. No separate CLA acceptance or PR-comment attestation is required; see [CONTRIBUTING.md](CONTRIBUTING.md) for contribution and licensing expectations. Use branch names in the form `<type>/issue-<number>-<slug>`; do not create `agent/*` branches or push directly to `main`. Follow [AGENTS.md](AGENTS.md) and the repository's engineering contracts before making changes.
 
 
 ## Data enablement roadmap
