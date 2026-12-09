@@ -37,7 +37,8 @@ docker run --rm \
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends ca-certificates wget
     echo "[renode] downloading Renode 1.17.1."
-    wget --server-response --timeout=30 --tries=3 https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux.tar.gz -O /tmp/renode.tar.gz
+    wget --server-response --timeout=30 --tries=3 https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux.tar.gz -O /tmp/renode.tar.gz > /tmp/renode-download.log 2>&1
+    tail -n 20 /tmp/renode-download.log
     echo "[renode] verifying the official archive SHA-256."
     echo "d47db2dbdea8f1c47cd6a2b6cfe08c19939d5429fad9a7939e87280387867bbe  /tmp/renode.tar.gz" | sha256sum --check
     echo "[renode] extracting the verified archive."
