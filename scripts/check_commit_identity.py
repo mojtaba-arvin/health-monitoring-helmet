@@ -13,7 +13,7 @@ EXPECTED_NAME = "Mojtaba Arvin"
 EXPECTED_EMAIL = "m.arvin@live.com"
 AUTOMATION_LABEL = "allow-automation-commits"
 MAINTAINER_MARKER = "<!-- maintainer-directed-ai-work -->"
-APPROVED_AUTOMATION_LOGINS = {"github-actions[bot]", "dependabot[bot]"}
+APPROVED_AUTOMATION_LOGINS = {"github-actions[bot]", "dependabot[bot]", "mojtaba-repository-automation[bot]"}
 BOT_MARKERS = (
     "[bot]", "ai agent", "ai-agent", "agent bot", "agent assistant",
     "copilot", "claude", "cursor", "windsurf", "codex", "chatgpt", "gemini", "openai", "gpt", "ai assistant", "assistant bot",
