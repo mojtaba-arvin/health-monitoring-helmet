@@ -1,6 +1,8 @@
 mach create "helmet"
 machine LoadPlatformDescription @platforms/boards/nrf52840dk_nrf52840.repl
 sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware
+echo "CPU_PC_BEFORE_RUN"
+sysbus.cpu PC
 emulation RunFor "1"
 echo "CPU_PC_AFTER_RUN"
 sysbus.cpu PC
