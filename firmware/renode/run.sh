@@ -18,7 +18,7 @@ fi
 # The firmware linker emits its reset vector in the first executable LOAD segment.
 # Resolve that segment's VMA instead of relying on Renode's heuristic (which can
 # mistake the first RAM data block for the Cortex-M vector table).
-VECTOR_TABLE_ADDRESS="$(arm-none-eabi-readelf -l "$ELF" | awk '$1 == "LOAD" { print $3; exit }')"
+VECTOR_TABLE_ADDRESS="$(arm-none-eabi-readelf -l "$ELF" | awk '$1 == "LOAD" { print $4; exit }')"
 if [[ -z "$VECTOR_TABLE_ADDRESS" ]]; then
   echo "[renode] ERROR: no LOAD program header was found in the firmware ELF." >&2
   arm-none-eabi-readelf -l "$ELF" >&2
