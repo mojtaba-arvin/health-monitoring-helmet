@@ -25,7 +25,7 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("wget --server-response --timeout=30 --tries=3", runner)
         self.assertIn("tail -n 20 /tmp/renode-download.log", runner)
         self.assertIn("arm-none-eabi-readelf -l", runner)
-        self.assertIn('$1 == "LOAD" { print $3; exit }', runner)
+        self.assertIn('$1 == "LOAD" { print $4; exit }', runner)
         self.assertIn("first executable LOAD segment", runner)
         self.assertIn('VECTOR_TABLE_ADDRESS="$(arm-none-eabi-readelf', runner)
         self.assertIn("__VECTOR_TABLE_ADDRESS__", runner)
