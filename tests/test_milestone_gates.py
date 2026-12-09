@@ -92,6 +92,7 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         self.assertIn("inputs.gateway_request_id", workflow)
         self.assertIn("run-name:", workflow)
         self.assertIn("GATEWAY_REQUEST_ID:", workflow)
+        self.assertIn("Gateway request ID:", workflow)
 
     def test_m3_entry_gate_check(self):
         self.assertIn("M2-GATE", tasks()["M3-ENTRY"]["depends_on"])
