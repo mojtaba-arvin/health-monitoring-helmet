@@ -13,7 +13,7 @@ EXPECTED_NAME = "Mojtaba Arvin"
 EXPECTED_EMAIL = "m.arvin@live.com"
 AUTOMATION_LABEL = "allow-automation-commits"
 MAINTAINER_MARKER = "<!-- maintainer-directed-ai-work -->"
-APPROVED_AUTOMATION_LOGINS = {"github-actions[bot]", "dependabot[bot]"}
+APPROVED_AUTOMATION_LOGINS = {"github-actions[bot]", "dependabot[bot]", "mojtaba-repository-automation[bot]"}
 BOT_MARKERS = (
     "[bot]", "ai agent", "ai-agent", "agent bot", "agent assistant",
     "copilot", "claude", "cursor", "windsurf", "codex", "chatgpt", "gemini", "openai", "gpt", "ai assistant", "assistant bot",
@@ -158,6 +158,20 @@ def run_self_tests() -> None:
     assert not validate_payload({"body": "", "labels": [{"name": AUTOMATION_LABEL}]}, [
         item("github-actions[bot]", "bot@users.noreply.github.com", "github-actions[bot]", "Bot")
     ])
+    gateway_bot = item(
+        "mojtaba-repository-automation[bot]",
+        "automation@users.noreply.github.com",
+        "mojtaba-repository-automation[bot]",
+        "Bot",
+    )
+    assert validate_payload({"body": "", "labels": []}, [gateway_bot])
+    assert not validate_payload(
+        {"body": "", "labels": [{"name": AUTOMATION_LABEL}]}, [gateway_bot]
+    )
+    other_bot = item("other-service[bot]", "other@users.noreply.github.com", "other-service[bot]", "Bot")
+    assert validate_payload(
+        {"body": "", "labels": [{"name": AUTOMATION_LABEL}]}, [other_bot]
+    )
     print("PASS: commit identity policy self-tests")
 
 
