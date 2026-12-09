@@ -90,6 +90,8 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
         self.assertIn("gateway_request_id:", workflow)
         self.assertIn("inputs.gateway_request_id", workflow)
+        self.assertIn("[gateway_request_id=${{ inputs.gateway_request_id }}]", workflow)
+        self.assertIn("Optional Gateway request ID used to correlate the dispatched run", workflow)
         self.assertIn("run-name:", workflow)
         self.assertIn("GATEWAY_REQUEST_ID:", workflow)
         self.assertIn("Gateway request ID:", workflow)
