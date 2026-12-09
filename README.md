@@ -60,6 +60,7 @@ The project software is licensed under the [Mozilla Public License 2.0](LICENSE)
 
 ## Project documentation
 
+- [Local non-human trace packages](docs/trace-package/README.md) — offline Parquet inspection, integrity validation, and deterministic software replay.
 - [Engineering specification](docs/spec/ENGINEERING.md) — system scope, requirements, architecture, safety, and verification.
 - [Engineering contract](docs/spec/ENGINEERING-CONTRACT.md) — implementation invariants.
 - [Requirements](docs/requirements/requirements.yaml) and [hazard register](docs/safety/hazards.yaml).
@@ -69,4 +70,9 @@ The project software is licensed under the [Mozilla Public License 2.0](LICENSE)
 
 ## Contributions
 
-Changes should be scoped to a tracked Issue and submitted through a pull request. Contributions require acceptance of the [Contributor License Agreement](CLA.md) before merge; see [CONTRIBUTING.md](CONTRIBUTING.md) for the process. Use branch names in the form `<type>/issue-<number>-<slug>`; do not create `agent/*` branches or push directly to `main`. Follow [AGENTS.md](AGENTS.md) and the repository's engineering contracts before making changes.
+Changes should be scoped to a tracked Issue and submitted through a pull request. No separate CLA acceptance or PR-comment attestation is required; see [CONTRIBUTING.md](CONTRIBUTING.md) for contribution and licensing expectations. Use branch names in the form `<type>/issue-<number>-<slug>`; do not create `agent/*` branches or push directly to `main`. Follow [AGENTS.md](AGENTS.md) and the repository's engineering contracts before making changes.
+
+
+## Data enablement roadmap
+
+This repository's BYOD, self-hosted data intake, qualification, provenance, and evaluation decisions are recorded in the [data enablement adoption roadmap](docs/data-enablement-roadmap.md). The shared architecture principles are maintained in [commands](https://github.com/mojtaba-arvin/commands/blob/main/docs/data-enablement-architecture.md); implementation remains repository-owned.

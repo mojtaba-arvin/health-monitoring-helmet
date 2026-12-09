@@ -47,7 +47,7 @@ Do not recommend purchasing a paid GitHub plan as routine remediation. Do not cl
 Because this is a public repository, treat all committed content as publicly disclosed. Never commit secrets, credentials, personal or health data, private keys, restricted research material, or data without documented redistribution rights.
 
 - Follow the mandatory Branch Lifecycle Governance Skill at skills/branch-lifecycle-governance/SKILL.md before creating, continuing, merging, or cleaning a branch. Canonical new branch format is <type>/issue-<number>-<slug> using the types in the existing repository branch regex. Never create agent/* branches. Existing agent/* refs are legacy cleanup candidates, not a grandfathered naming convention: classify each against live Issues, PRs, and workflow runs; preserve still-relevant work; and retire one at a time only after safe-cleanup checks. Never rename them silently.
-- One agent worker owns one active Issue/branch/PR at a time. Repository-wide admission is capped at 5 active task branches/PRs (Drafts count); do not start another branch while at the cap. Existing work above the cap is grandfathered and must be reconciled before new feature work. Never push directly to main, rewrite history, or force-push.
+- There is no repository-wide or per-agent numerical branch/PR capacity limit. Admit parallel work according to dependency readiness, exclusive path/interface ownership, available execution resources, and integration risk; do not serialize independent work solely because other branches or PRs exist. Never push directly to main, rewrite history, or force-push.
 - Link changes to an Issue; keep PRs focused; use Conventional Commits with a component scope and `Issue: #N` trailer.
 - Open draft PRs. Merge only through `tools/merge.sh` / the authorized merge workflow after exact-head CI, T0 evidence, native dependency closure, required ADRs, and mergeability pass. No owner-approval attestation is part of merge admission.
 - Never simulate or fabricate peer review, CI, hardware, experiment, or release evidence. No independent peer-review role is required.
@@ -57,10 +57,9 @@ Because this is a public repository, treat all committed content as publicly dis
 
 ## Licensing and contributions
 
-- Follow CONTRIBUTING.md, CLA.md, and LICENSES/README.md for contribution acceptance and material-specific licenses.
-- Do not merge a PR containing a contributor's copyrightable work until the contributor's CLA acceptance is recorded in that PR. For employer/entity-owned work, require documented entity authorization; an individual CLA comment is insufficient.
-- Preserve file-level third-party license notices. Do not assume that MPL-2.0 covers documentation, hardware designs, datasets, or external assets.
-- Do not claim that a CLA assigns copyright or inventions to the maintainer. The CLA grants defined copyright and patent permissions while the contributor retains ownership.
+- Follow CONTRIBUTING.md and LICENSES/README.md for the applicable project and material-specific licenses. CLA.md is optional and is not a contribution or merge prerequisite.
+- Do not request, require, or infer a contributor's separate CLA acceptance from a PR comment, commit, GitHub authentication, or an agent session authenticated to the maintainer's account. No additional copyright, patent, sublicensing, or commercial-relicensing grant is presumed from repository access or contribution submission.
+- Preserve file-level third-party license notices. Contributions and third-party materials remain subject to their applicable licenses; do not assume that MPL-2.0 covers documentation, hardware designs, datasets, or external assets.
 - Do not publish enabling details of potentially patentable inventions before an appropriate patent review; public disclosure may affect novelty rights.
 
 ## Branch lifecycle skill

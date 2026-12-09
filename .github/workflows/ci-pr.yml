@@ -129,6 +129,10 @@ jobs:
           rustup toolchain install 1.83.0 --profile minimal --component rustfmt --component clippy
           rustup default 1.83.0
 
+      - name: Install local trace-package test dependency
+        if: github.event.pull_request.draft == false && (needs.classify.outputs.suite == 'full' || needs.classify.outputs.suite == 'python')
+        run: python3 -m pip install --disable-pip-version-check -r requirements-trace.txt
+
       - name: 'Supervisor T0: just check'
         if: steps.reuse.outputs.reuse != 'true' && needs.classify.outputs.docs_only != 'true'
         env:
