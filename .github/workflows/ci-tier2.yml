@@ -172,7 +172,8 @@ jobs:
           test "$actual_head" = "$EXPECTED_HEAD_SHA"
           bash tools/ci_check.sh full
           cargo test --manifest-path firmware/Cargo.toml --locked --lib
-          cargo build --manifest-path firmware/Cargo.toml --locked --target thumbv7em-none-eabihf --features nrf52840 --release
+          # The Renode runner reads this global by ELF symbol; force retention through linker section GC.
+          cargo rustc --manifest-path firmware/Cargo.toml --locked --target thumbv7em-none-eabihf --features nrf52840 --release --bin helmet-firmware -- -C link-arg=--undefined=HELMET_BOOT_TICKS
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends binutils-arm-none-eabi
           HELMET_RENODE_TEST=1 python3 -m unittest discover -s tests -p test_firmware_boots_in_renode.py

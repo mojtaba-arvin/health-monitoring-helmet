@@ -11,6 +11,9 @@ case "$SUITE" in
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets --locked -- -D warnings
     cargo test --workspace --locked
+    cargo fmt --manifest-path hil/Cargo.toml -- --check
+    cargo clippy --manifest-path hil/Cargo.toml --all-targets --locked -- -D warnings
+    cargo test --manifest-path hil/Cargo.toml --locked
     python3 -m compileall -q tools tests
     python3 -m unittest discover -s tests -v
     ;;
@@ -18,6 +21,9 @@ case "$SUITE" in
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets --locked -- -D warnings
     cargo test --workspace --locked
+    cargo fmt --manifest-path hil/Cargo.toml -- --check
+    cargo clippy --manifest-path hil/Cargo.toml --all-targets --locked -- -D warnings
+    cargo test --manifest-path hil/Cargo.toml --locked
     ;;
   python)
     python3 -m compileall -q tools tests

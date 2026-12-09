@@ -20,13 +20,30 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("renode-1.17.1.linux.tar.gz", runner)
         self.assertIn("https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux.tar.gz", runner)
         self.assertIn("d47db2dbdea8f1c47cd6a2b6cfe08c19939d5429fad9a7939e87280387867bbe", runner)
-        self.assertIn("sha256sum --check --status", runner)
+        self.assertIn("sha256sum --check", runner)
+        self.assertNotIn("sha256sum --check --status", runner)
+        self.assertIn("wget --server-response --timeout=30 --tries=3", runner)
+        self.assertIn("HELMET_BOOT_TICKS was not found", runner)
+        self.assertIn("boot counter symbol address", runner)
+        self.assertIn('$NF == "HELMET_BOOT_TICKS"', runner)
+        firmware = (ROOT / "firmware" / "src" / "main.rs").read_text(encoding="utf-8")
+        self.assertIn("#[used]", firmware)
+        self.assertIn('#[link_section = ".data.HELMET_BOOT_TICKS"]', firmware)
+        self.assertIn("#[no_mangle]", firmware)
+        self.assertIn("pub static HELMET_BOOT_TICKS: AtomicU32", firmware)
+        self.assertIn("downloading Renode 1.17.1", runner)
         self.assertIn("find /opt -maxdepth 4 -type f -name renode", runner)
         self.assertIn('RENODE_VERSION_OUTPUT="$("$RENODE_BIN" --version)"', runner)
         self.assertIn('grep -Fq "1.17.1"', runner)
         self.assertIn('"$RENODE_BIN" --disable-gui --console -p /tmp/helmet-nrf52840dk.resc', runner)
         self.assertNotIn("--execute", runner)
         self.assertNotIn("--disable-xwt", runner)
+
+    def test_tier2_linker_explicitly_retains_renode_boot_counter(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
+        self.assertIn("cargo rustc --manifest-path firmware/Cargo.toml", workflow)
+        self.assertIn("--bin helmet-firmware", workflow)
+        self.assertIn("-C link-arg=--undefined=HELMET_BOOT_TICKS", workflow)
 
     def test_embassy_msrv_dependency_pins_match_the_committed_lockfile(self) -> None:
         manifest = (ROOT / "firmware" / "Cargo.toml").read_text(encoding="utf-8")
@@ -41,6 +58,16 @@ class FirmwareRenodeTests(unittest.TestCase):
             lock_lines = lockfile.splitlines()
             index = lock_lines.index(f'name = "{package}"')
             self.assertEqual(lock_lines[index + 1], f'version = "{version}"')
+
+    def test_renode_startup_uses_one_bounded_emulation_run(self) -> None:
+        template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
+        commands = [line.strip() for line in template.splitlines() if line.strip()]
+        self.assertNotIn("start", commands)
+        self.assertIn('emulation RunFor "1"', commands)
+        self.assertLess(
+            commands.index('emulation RunFor "1"'),
+            commands.index('echo "BOOT_COUNTER_BEGIN"'),
+        )
 
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":

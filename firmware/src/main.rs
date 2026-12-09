@@ -15,6 +15,9 @@ use {defmt_rtt as _, panic_probe as _};
 #[cfg(target_arch = "arm")]
 // The sole unsafe-code lint exception: Renode resolves this unique simulator-only ABI symbol to read the atomic boot counter.
 #[allow(unsafe_code)]
+// Keep the simulator ABI counter in the retained data section so LTO/section GC cannot discard its ELF symbol.
+#[used]
+#[link_section = ".data.HELMET_BOOT_TICKS"]
 #[no_mangle]
 pub static HELMET_BOOT_TICKS: AtomicU32 = AtomicU32::new(0);
 #[cfg(target_arch = "arm")]
