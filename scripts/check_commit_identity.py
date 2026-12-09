@@ -158,6 +158,20 @@ def run_self_tests() -> None:
     assert not validate_payload({"body": "", "labels": [{"name": AUTOMATION_LABEL}]}, [
         item("github-actions[bot]", "bot@users.noreply.github.com", "github-actions[bot]", "Bot")
     ])
+    gateway_bot = item(
+        "mojtaba-repository-automation[bot]",
+        "automation@users.noreply.github.com",
+        "mojtaba-repository-automation[bot]",
+        "Bot",
+    )
+    assert validate_payload({"body": "", "labels": []}, [gateway_bot])
+    assert not validate_payload(
+        {"body": "", "labels": [{"name": AUTOMATION_LABEL}]}, [gateway_bot]
+    )
+    other_bot = item("other-service[bot]", "other@users.noreply.github.com", "other-service[bot]", "Bot")
+    assert validate_payload(
+        {"body": "", "labels": [{"name": AUTOMATION_LABEL}]}, [other_bot]
+    )
     print("PASS: commit identity policy self-tests")
 
 
