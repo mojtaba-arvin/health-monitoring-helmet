@@ -39,6 +39,13 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertNotIn("--execute", runner)
         self.assertNotIn("--disable-xwt", runner)
 
+    def test_tier2_installs_trace_test_dependencies(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
+        install = "python3 -m pip install --disable-pip-version-check -r requirements-trace.txt"
+        self.assertIn(install, workflow)
+        self.assertIn("pyarrow==20.0.0", (ROOT / "requirements-trace.txt").read_text(encoding="utf-8"))
+        self.assertLess(workflow.index(install), workflow.index("bash tools/ci_check.sh full"))
+
     def test_tier2_linker_explicitly_retains_renode_boot_counter(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
         self.assertIn("cargo rustc --manifest-path firmware/Cargo.toml", workflow)
@@ -90,6 +97,7 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIsNotNone(match, output[-6000:])
         values = re.findall(r"(?:0x)?[0-9a-fA-F]+", match.group(1))
         self.assertTrue(values, output[-6000:])
-        self.assertGreater(int(values[-1], 16), 0, "firmware boot counter did not advance")
+        failure_message = "firmware boot counter did not advance; Renode output:\n" + output[-6000:]
+        self.assertGreater(int(values[-1], 16), 0, failure_message)
 if __name__ == "__main__":
     unittest.main()
