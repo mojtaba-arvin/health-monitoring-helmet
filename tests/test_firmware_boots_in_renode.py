@@ -23,6 +23,7 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("sha256sum --check", runner)
         self.assertNotIn("sha256sum --check --status", runner)
         self.assertIn("wget --server-response --timeout=30 --tries=3", runner)
+        self.assertIn("tail -n 20 /tmp/renode-download.log", runner)
         self.assertIn("HELMET_BOOT_TICKS was not found", runner)
         self.assertIn("boot counter symbol address", runner)
         self.assertIn('$NF == "HELMET_BOOT_TICKS"', runner)
@@ -38,6 +39,13 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn('"$RENODE_BIN" --disable-gui --console -p /tmp/helmet-nrf52840dk.resc', runner)
         self.assertNotIn("--execute", runner)
         self.assertNotIn("--disable-xwt", runner)
+
+    def test_tier2_installs_trace_test_dependencies(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
+        install = "python3 -m pip install --disable-pip-version-check -r requirements-trace.txt"
+        self.assertIn(install, workflow)
+        self.assertIn("pyarrow==20.0.0", (ROOT / "requirements-trace.txt").read_text(encoding="utf-8"))
+        self.assertLess(workflow.index(install), workflow.index("bash tools/ci_check.sh full"))
 
     def test_tier2_linker_explicitly_retains_renode_boot_counter(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
@@ -90,6 +98,7 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIsNotNone(match, output[-6000:])
         values = re.findall(r"(?:0x)?[0-9a-fA-F]+", match.group(1))
         self.assertTrue(values, output[-6000:])
-        self.assertGreater(int(values[-1], 16), 0, "firmware boot counter did not advance")
+        failure_message = "firmware boot counter did not advance; Renode output:\n" + output[-6000:]
+        self.assertGreater(int(values[-1], 16), 2, failure_message)
 if __name__ == "__main__":
     unittest.main()

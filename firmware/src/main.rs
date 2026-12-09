@@ -23,7 +23,13 @@ pub static HELMET_BOOT_TICKS: AtomicU32 = AtomicU32::new(0);
 #[cfg(target_arch = "arm")]
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
+    // Record entry before peripheral initialization so Renode can distinguish
+    // reset/exception progress from an Embassy main task that actually starts.
+    HELMET_BOOT_TICKS.fetch_add(1, Ordering::SeqCst);
     let peripherals = embassy_nrf::init(Default::default());
+    // A second increment proves peripheral initialization returned; loop increments
+    // below prove the firmware continues scheduling its local alert task.
+    HELMET_BOOT_TICKS.fetch_add(1, Ordering::SeqCst);
     // P0.13 is LED1 on the Renode nRF52840 DK model only; not a physical board selection.
     let mut led = Output::new(peripherals.P0_13, Level::Low, OutputDrive::Standard);
     defmt::info!("HELMET_FW_BOOTED: simulator-only nRF52840 DK; no sensors configured");
