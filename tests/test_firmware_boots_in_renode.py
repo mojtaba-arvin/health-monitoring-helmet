@@ -64,6 +64,7 @@ class FirmwareRenodeTests(unittest.TestCase):
         commands = [line.strip() for line in template.splitlines() if line.strip()]
         self.assertNotIn("start", commands)
         self.assertIn('emulation RunFor "1"', commands)
+        self.assertLess(commands.index('emulation RunFor "1"'), commands.index('echo "CPU_PC_AFTER_RUN"'))
         self.assertLess(
             commands.index('emulation RunFor "1"'),
             commands.index('echo "BOOT_COUNTER_BEGIN"'),
@@ -79,6 +80,8 @@ class FirmwareRenodeTests(unittest.TestCase):
         output = result.stdout + "\n" + result.stderr
         self.assertEqual(result.returncode, 0, output[-6000:])
         self.assertIn("RENODE_BOOT_OK", output)
+        pc_match = re.search(r"CPU_PC_AFTER_RUN\s*(0x[0-9a-fA-F]+)", output)
+        self.assertIsNotNone(pc_match, "Renode CPU program-counter diagnostic was missing")
         match = re.search(r"BOOT_COUNTER_BEGIN\s*(.*?)\s*BOOT_COUNTER_END", output, re.S)
         self.assertIsNotNone(match, output[-6000:])
         values = re.findall(r"(?:0x)?[0-9a-fA-F]+", match.group(1))
