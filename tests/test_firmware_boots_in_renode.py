@@ -90,6 +90,7 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIsNotNone(match, output[-6000:])
         values = re.findall(r"(?:0x)?[0-9a-fA-F]+", match.group(1))
         self.assertTrue(values, output[-6000:])
-        self.assertGreater(int(values[-1], 16), 0, "firmware boot counter did not advance")
+        failure_message = "firmware boot counter did not advance; Renode output:\n" + output[-6000:]
+        self.assertGreater(int(values[-1], 16), 0, failure_message)
 if __name__ == "__main__":
     unittest.main()
