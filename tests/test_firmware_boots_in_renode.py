@@ -23,6 +23,7 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("sha256sum --check", runner)
         self.assertNotIn("sha256sum --check --status", runner)
         self.assertIn("wget --server-response --timeout=30 --tries=3", runner)
+        self.assertIn("tail -n 20 /tmp/renode-download.log", runner)
         self.assertIn("HELMET_BOOT_TICKS was not found", runner)
         self.assertIn("boot counter symbol address", runner)
         self.assertIn('$NF == "HELMET_BOOT_TICKS"', runner)
