@@ -56,7 +56,7 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         self.assertIn("workflow_run:", workflow)
         self.assertNotIn("workflow_dispatch:", workflow)
         self.assertIn("issues: write", workflow)
-        self.assertEqual(workflow.count("GH_TOKEN: ${{ github.token }}"), 4)
+        self.assertEqual(workflow.count("GH_TOKEN: ${{ github.token }}"), 5)
         self.assertIn("Authorized merge gate", workflow)
         self.assertIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m1-eval-')", workflow)
         self.assertIn("if [[ \"$state\" == \"OPEN\" ]]; then", workflow)
@@ -85,6 +85,24 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         self.assertIn("startsWith(github.event.workflow_run.head_branch, 'evidence/m2-gate-')", workflow)
         self.assertIn('python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M2-GATE --close', workflow)
         self.assertIn("M2-GATE-AUTOMATION", tasks()["M2-GATE"]["depends_on"])
+
+    def test_m3_entry_closes_only_after_m2_gate_acceptance(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "m1-m2-gate-acceptance.yml").read_text(encoding="utf-8")
+        self.assertIn("gate-m3-entry:", workflow)
+        self.assertIn("needs: [gate-m2]", workflow)
+        self.assertNotIn("--task M3-GATE --close", workflow)
+        self.assertIn("if: needs.gate-m2.result == 'success'", workflow)
+        self.assertIn('python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M3-ENTRY --close', workflow)
+
+    def test_tier2_workflow_exposes_gateway_run_correlation(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
+        self.assertIn("gateway_request_id:", workflow)
+        self.assertIn("inputs.gateway_request_id", workflow)
+        self.assertIn("[gateway_request_id=${{ inputs.gateway_request_id }}]", workflow)
+        self.assertIn("Optional Gateway request ID used to correlate the dispatched run", workflow)
+        self.assertIn("run-name:", workflow)
+        self.assertIn("GATEWAY_REQUEST_ID:", workflow)
+        self.assertIn("Gateway request ID:", workflow)
 
     def test_m3_entry_gate_check(self):
         self.assertIn("M2-GATE", tasks()["M3-ENTRY"]["depends_on"])
