@@ -25,6 +25,7 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("wget --server-response --timeout=30 --tries=3", runner)
         self.assertIn("tail -n 20 /tmp/renode-download.log", runner)
         self.assertIn("arm-none-eabi-objdump -h", runner)
+        self.assertIn('$2 == ".vector_table" { print "0x" $4; exit }', runner)
         self.assertIn('VECTOR_TABLE_ADDRESS="$(arm-none-eabi-objdump', runner)
         self.assertIn("__VECTOR_TABLE_ADDRESS__", runner)
         self.assertIn("HELMET_BOOT_TICKS was not found", runner)
