@@ -1,6 +1,6 @@
 name: ci-tier2
 
-run-name: Tier 2 cross-component regression [gateway_request_id=${{ inputs.gateway_request_id || 'manual' }}]
+run-name: Tier 2 cross-component regression [gateway_request_id=${{ inputs.gateway_request_id }}]
 
 on:
   # Tier 2 is deliberately not attached to pull_request, push, or workflow_run.
