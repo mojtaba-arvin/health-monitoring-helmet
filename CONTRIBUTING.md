@@ -10,13 +10,11 @@ Thank you for considering a contribution to Occupational Health-Monitoring Helme
 - Third-party code, datasets, standards excerpts, images, fonts, CAD models, and other assets retain their own licenses and notices. Contributions must not remove or override those notices.
 - Commercial use is permitted under these licenses, subject to their conditions. No license grants rights to project trademarks, certification claims, patents not expressly licensed, or third-party materials.
 
-## Contributor License Agreement
+## Contributor rights and licensing
 
-Before a pull request can be merged, every contributor who submits copyrightable work must accept the Contributor License Agreement (CLA.md). The CLA does not transfer copyright ownership. It grants the project maintainer the rights needed to maintain, distribute, sublicense, and offer the project or contributions under additional licensing terms, including commercial terms.
+CLA.md is retained as an optional reference agreement, but accepting it, posting a PR comment, or creating an acceptance record is not required for contribution, review, or merge. Submission does not create any additional copyright, patent, sublicensing, or commercial-relicensing grant beyond the licenses that already apply to the relevant project files.
 
-For an individual contribution, add the exact acceptance statement specified in CLA.md as a comment in the pull request. The maintainer records the PR URL, contributor GitHub account, accepted CLA version, and acceptance comment before merge. A PR must not be merged until all contributors represented in its commits or patches have a recorded acceptance. For contributions made on behalf of an employer or other legal entity, do not submit until the entity's authorization and a suitable entity CLA have been documented.
-
-A CLA acceptance is not a transfer of copyright, a patent filing, an assignment of an invention, or a substitute for an employer's IP policy. Do not submit confidential or employer-owned material unless you have authority to do so. The CLA is prospective: it does not automatically cover contributions submitted before the contributor accepted it. Before offering existing third-party contributions under alternative or commercial terms, audit their authorship and obtain the necessary separate permissions or CLA coverage.
+Contributors remain responsible for submitting material they are entitled to contribute and for preserving applicable third-party license and attribution notices. Do not submit confidential information, personal or health data, restricted research material, or material whose applicable license does not permit the intended use. The project does not infer a contributor's contractual assent or employer authorization from GitHub account authentication, commit authorship, or an agent session.
 
 ## Pull request expectations
 
@@ -27,4 +25,4 @@ A CLA acceptance is not a transfer of copyright, a patent filing, an assignment 
 5. Do not submit personal or health data, credentials, private keys, restricted research material, or material without documented redistribution rights.
 6. Do not make medical, clinical, safety, regulatory, or performance claims unsupported by evidence.
 
-By submitting a pull request, you confirm that you have read this guide and will follow the repository's contribution and licensing requirements.
+By submitting a pull request, you confirm that you have the rights needed to submit the material and will preserve applicable project and third-party licensing requirements. No separate CLA acceptance is required.

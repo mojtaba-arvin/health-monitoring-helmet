@@ -6,15 +6,15 @@ Prevent branch proliferation and integration debt while preserving bounded paral
 ## Admission checklist (before creating a branch)
 1. Read AGENTS.md, docs/spec/AGENT-ORCHESTRATION.md, the target Issue, and the task DAG.
 2. Inventory remote branches and open PRs. Record branch name, head SHA, linked PR/Issue, owner, last commit/activity, active workflow references, and classification.
-3. Enforce the repository-wide cap: no more than five active task branches/PRs, counting Draft PRs. One worker owns one active task branch. Existing work above the cap is grandfathered; pause new feature admission until the active set falls to five or fewer. Do not treat untracked branches as free capacity.
+3. Admit work based on dependency readiness, exclusive path/interface ownership, available execution resources, and integration risk. There is no repository-wide or per-worker numerical branch/PR capacity limit; do not pause independent work merely because other branches or PRs are active.
 4. Confirm the Issue is open, dependencies are satisfied, owned paths are exclusive, no duplicate PR/branch exists, and the acceptance outcome is explicit.
-5. Fetch the latest main SHA and create exactly one branch for the Issue. New branch format: <type>/issue-<number>-<slug>, where type is feat, fix, test, docs, refactor, perf, ci, build, chore, audit, or quality. Never create agent/* branches. Existing agent/* refs are legacy cleanup candidates, not an accepted naming format; never rename them silently.
+5. Fetch the latest main SHA before creating a branch. New branch format: <type>/issue-<number>-<slug>, where type is feat, fix, test, docs, refactor, perf, ci, build, chore, audit, or quality. Never create agent/* branches. Existing agent/* refs are legacy cleanup candidates, not an accepted naming format; never rename them silently.
 6. Record base SHA, issue number, owner/worker, paths, dependencies, and expected integration window in the PR description or work ledger.
 
 ## Work while CI is pending
-- CI waiting is not a reason to create more branches.
-- Continue only tasks whose dependencies are satisfied and paths/interfaces are disjoint, while staying below the global cap.
-- Keep one active task per worker. Do not create speculative branches to reserve future work.
+- CI waiting is not, by itself, a reason to stop admitting independent work.
+- Continue tasks whose dependencies are satisfied and paths/interfaces are disjoint, subject to available execution resources and integration risk.
+- Do not create speculative branches to reserve future work.
 - Commit coherent checkpoints and open/update a Draft PR early enough that integration conflicts surface promptly.
 
 ## Integration cadence
@@ -36,8 +36,7 @@ Prevent branch proliferation and integration debt while preserving bounded paral
 For every task handoff report: Issue, branch, base SHA, head SHA, PR URL/state/draft, changed paths, exact-head CI state, merge SHA (if merged), branch cleanup outcome, and next action. Use NOT RUN/UNVERIFIED where appropriate.
 
 ## Success measures
-- Active branches/PRs never exceed five after the grandfathered cleanup period.
-- One worker does not own multiple active task branches.
-- Every active branch maps to exactly one open Issue and one PR or an explicitly documented pre-PR checkpoint.
+- No numerical repository-wide or per-worker branch/PR ceiling is imposed.
+- Every active branch maps to an appropriate open Issue and one PR or an explicitly documented pre-PR checkpoint.
 - Median branch age target <= 2 working days; branches blocked > 1 day have a resume condition.
 - Merged branches are deleted promptly after reachability verification; unknown branches are never bulk-deleted.

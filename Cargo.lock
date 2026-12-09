@@ -127,6 +127,7 @@ name = "helmet-py"
 version = "0.1.0"
 dependencies = [
  "helmet-core",
+ "helmet-hal",
  "helmet-proto",
 ]
 

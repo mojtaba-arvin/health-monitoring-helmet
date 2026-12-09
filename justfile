@@ -55,3 +55,15 @@ sweep:
 
 work:
     python3 tools/orchestrate.py work --loop
+
+trace-inspect package:
+    python3 tools/trace_package.py inspect "{{package}}"
+
+trace-seal package:
+    python3 tools/trace_package.py seal "{{package}}"
+
+trace-validate package:
+    python3 tools/trace_package.py validate "{{package}}"
+
+trace-replay package:
+    python3 tools/trace_package.py replay "{{package}}"
