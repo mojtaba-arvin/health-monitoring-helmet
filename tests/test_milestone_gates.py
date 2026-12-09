@@ -90,6 +90,7 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "m1-m2-gate-acceptance.yml").read_text(encoding="utf-8")
         self.assertIn("gate-m3-entry:", workflow)
         self.assertIn("needs: [gate-m2]", workflow)
+        self.assertIn("M3-GATE remains separate", (Path(__file__).resolve().parents[1] / "docs" / "spec" / "ENGINEERING.md").read_text(encoding="utf-8"))
         self.assertIn("if: needs.gate-m2.result == 'success'", workflow)
         self.assertIn('python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M3-ENTRY --close', workflow)
 
