@@ -64,6 +64,7 @@ class FirmwareRenodeTests(unittest.TestCase):
         commands = [line.strip() for line in template.splitlines() if line.strip()]
         self.assertNotIn("start", commands)
         self.assertIn('emulation RunFor "1"', commands)
+        self.assertLess(commands.index('echo "CPU_PC_BEFORE_RUN"'), commands.index('emulation RunFor "1"'))
         self.assertLess(commands.index('emulation RunFor "1"'), commands.index('echo "CPU_PC_AFTER_RUN"'))
         self.assertLess(
             commands.index('emulation RunFor "1"'),
@@ -80,8 +81,11 @@ class FirmwareRenodeTests(unittest.TestCase):
         output = result.stdout + "\n" + result.stderr
         self.assertEqual(result.returncode, 0, output[-6000:])
         self.assertIn("RENODE_BOOT_OK", output)
-        pc_match = re.search(r"CPU_PC_AFTER_RUN\s*(0x[0-9a-fA-F]+)", output)
-        self.assertIsNotNone(pc_match, "Renode CPU program-counter diagnostic was missing")
+        pc_before = re.search(r"CPU_PC_BEFORE_RUN\s*(0x[0-9a-fA-F]+)", output)
+        pc_after = re.search(r"CPU_PC_AFTER_RUN\s*(0x[0-9a-fA-F]+)", output)
+        self.assertIsNotNone(pc_before, "Renode pre-run CPU program-counter diagnostic was missing")
+        self.assertIsNotNone(pc_after, "Renode post-run CPU program-counter diagnostic was missing")
+        self.assertNotEqual(pc_before.group(1), pc_after.group(1), "Renode CPU PC did not advance during bounded observation")
         match = re.search(r"BOOT_COUNTER_BEGIN\s*(.*?)\s*BOOT_COUNTER_END", output, re.S)
         self.assertIsNotNone(match, output[-6000:])
         values = re.findall(r"(?:0x)?[0-9a-fA-F]+", match.group(1))
