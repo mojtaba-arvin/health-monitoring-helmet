@@ -34,18 +34,18 @@ All 143 commit records resolve to the same GitHub author account. The repository
 
 **Coverage boundary:** these counts describe the history reachable from the audited `main` SHA and PR metadata. Unmerged branch contents are not included in the 143-commit count; their transfer and provenance remain tracked separately by [Issue #356](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/356).
 
-### CLA acceptance interpretation
+### CLA history and current merge policy
 
-`CLA.md` section 8 requires the exact acceptance statement on a PR before merge for an individual contributor. Contributions submitted on behalf of an employer or other legal entity require separate written entity authorization or an entity CLA. The CLA is prospective. Its presence, a PR template checkbox, a merge, or a GitHub account match is not itself an acceptance record or proof of employer authority.
+The historical introduction of `CLA.md` version 1.0 is recorded as provenance context. Issue #401 was merged on 2026-12-09 and removed the mandatory per-contributor CLA acceptance comment as a repository merge condition. This audit does not require a CLA acceptance statement or use one as a PR gate.
 
-No pre-CLA contribution is treated as having accepted CLA version 1.0. This inventory does not infer a retroactive grant or an employer/entity authorization.
+No pre-CLA contribution is treated as having received a retroactive license grant. GitHub account identity, commit authorship, repository ownership, and removal of the acceptance gate do not establish copyright ownership, employment scope, entity assignment, or third-party rights. Those rights questions remain separate from the repository's merge policy.
 
 ## 2. Material and provenance inventory
 
 | Material class | Observed evidence | Rights/provenance disposition |
 |---|---|---|
 | Pre-CLA human-authored project work | 132 main-history commits attributed to `mojtaba-arvin` before the CLA-introduction commit | Original author account is identified; copyright ownership, employment scope, entity assignment, and third-party derivation are **UNVERIFIED**. Exclude from alternative/commercial relicensing until documented. |
-| Post-CLA project work | 10 later main-history commits, all attributed to the same account | Apply the prospective CLA/acceptance procedure to future contributions. Do not infer acceptance or entity authority from commit metadata. |
+| Post-CLA project work | 10 later main-history commits, all attributed to the same account | The repository no longer requires a per-contributor CLA acceptance comment. Do not infer ownership, employment scope, or entity authority from commit metadata; separate rights obligations remain. |
 | CLA/licensing policy change | PR #359 and merge commit above | Policy/template material; does not grant retroactive rights over earlier work. |
 | Automation-generated evidence | `evidence/runs/` contains run manifests, reports, and test inventories, including M1 runs `46863264729` and `47263788501` and M2 protocol run `46973802445` | Treat as generated evidence with source/run provenance, not as an independent human contributor. Preserve the source commit, workflow/run identity, and upstream data terms. Do not use generated output to expand project rights over its inputs. |
 | Direct third-party software dependencies | `crates/helmet-proto` pins `chacha20poly1305 = 0.10.1`; `firmware/Cargo.toml` pins `cortex-m 0.7.7`, `cortex-m-rt 0.7.5`, `defmt 1.0.1`, `defmt-rtt 1.0.0`, `embassy-executor 0.9.1`, `embassy-nrf 0.8.0`, `embassy-time 0.5.0`, `embassy-time-driver 0.2.1`, `embassy-time-queue-utils 0.3.0`, `embassy-usb-driver 0.2.0`, and `panic-probe 1.0.0` | External packages, not project-authored contributions. Preserve each upstream license and notice. A complete transitive dependency license inventory has **not** been performed. |
