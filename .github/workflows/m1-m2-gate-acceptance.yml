@@ -84,3 +84,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M2-GATE --close
+
+  # M3 entry opens only after the canonical M2 evidence gate has been accepted.
+  gate-m3-entry:
+    needs: [gate-m2]
+    if: needs.gate-m2.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout the exact main revision after M2-GATE closure
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Verify and close M3-ENTRY using canonical gate tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M3-ENTRY --close
