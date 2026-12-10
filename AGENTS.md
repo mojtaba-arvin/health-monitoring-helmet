@@ -23,5 +23,5 @@ M1–M5 require actual dependency closure, evidence-backed decisions, executable
 
 The public Bootstrap Agent Skills catalog is at `.agents/skills/README.md`. Load only Skills whose explicit triggers match the current task. This catalog is additive guidance: repository-local instructions, security requirements, privacy rules, and stronger governance always take precedence. Shared Bootstrap updates arrive through reviewed pull requests; never overwrite local customizations.
 
-GitHub operation routing is documented in `.github/agent-capabilities.md`. Keep the complete Gateway routing contract there rather than duplicating it in this file.
+Before Gateway lifecycle work or consequential GitHub operations, read all three canonical Gateway files: `.github/agent-capabilities.md` (full routing contract), `.github/agent-gateway.json` (configured instance and immutable source pin), and `.github/agent-gateway-skill.json` (canonical Skill source lock). Keep the complete Gateway routing contract in `.github/agent-capabilities.md`; do not duplicate it in this file.
 <!-- github-repository-bootstrap:skill-catalog:end -->
