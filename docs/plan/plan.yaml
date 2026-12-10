@@ -1975,14 +1975,16 @@
         "test_task_issue_body_preserves_additional_acceptance_and_current_status_sections",
         "test_reseed_preserves_task_body_idempotently",
         "test_seed_workflow_summary_uses_live_plan_counts",
-        "test_task_issue_upsert_rejects_invalid_title_before_github_write"
+        "test_task_issue_upsert_rejects_invalid_title_before_github_write",
+        "test_seed_workflow_declares_gateway_dispatch_correlation_inputs"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "issue": 435,
-      "status": "in_progress",
-      "parallel_group": "J"
+      "status": "verified",
+      "parallel_group": "J",
+      "completed_by_pr": 437
     }
   ]
 }
