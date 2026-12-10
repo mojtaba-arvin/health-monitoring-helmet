@@ -24,6 +24,12 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertNotIn("sha256sum --check --status", runner)
         self.assertIn("wget --server-response --timeout=30 --tries=3", runner)
         self.assertIn("tail -n 20 /tmp/renode-download.log", runner)
+        self.assertIn("arm-none-eabi-readelf -l", runner)
+        self.assertIn('$1 == "LOAD" { print $4; exit }', runner)
+        self.assertNotIn('$1 == "LOAD" { print $3; exit }', runner)
+        self.assertIn("first executable LOAD segment", runner)
+        self.assertIn('VECTOR_TABLE_ADDRESS="$(arm-none-eabi-readelf', runner)
+        self.assertIn("__VECTOR_TABLE_ADDRESS__", runner)
         self.assertIn("HELMET_BOOT_TICKS was not found", runner)
         self.assertIn("boot counter symbol address", runner)
         self.assertIn('$NF == "HELMET_BOOT_TICKS"', runner)
@@ -72,6 +78,9 @@ class FirmwareRenodeTests(unittest.TestCase):
         commands = [line.strip() for line in template.splitlines() if line.strip()]
         self.assertNotIn("start", commands)
         self.assertIn('emulation RunFor "1"', commands)
+        self.assertIn("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__", commands)
+        self.assertLess(commands.index("sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"), commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"))
+        self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index('emulation RunFor "1"'))
         self.assertLess(commands.index('echo "CPU_PC_BEFORE_RUN"'), commands.index('emulation RunFor "1"'))
         self.assertLess(commands.index('emulation RunFor "1"'), commands.index('echo "CPU_PC_AFTER_RUN"'))
         self.assertLess(
