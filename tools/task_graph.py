@@ -10,7 +10,7 @@ from pathlib import Path, PurePosixPath
 
 TASK_ID = re.compile(r"^[A-Z][A-Z0-9_-]{1,31}$")
 STATUSES = {"planned", "ready", "in_progress", "blocked", "implemented", "verified"}
-ISSUE_TITLE_PATTERN = re.compile(r"^[a-z][a-z0-9-]*\\([a-z0-9]+(?:-[a-z0-9]+)*\\): [a-z0-9][a-z0-9 ,:'\"/()+=_-]*$")
+ISSUE_TITLE_PATTERN = re.compile(r"^[a-z][a-z0-9-]*\([a-z0-9]+(?:-[a-z0-9]+)*\): [a-z0-9][a-z0-9 ,:'\"/()+=_-]*$")
 
 
 def validate_issue_title(value: object, context: str) -> None:
