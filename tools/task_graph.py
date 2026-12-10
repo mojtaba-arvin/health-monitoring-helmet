@@ -10,6 +10,10 @@ from pathlib import Path, PurePosixPath
 
 TASK_ID = re.compile(r"^[A-Z][A-Z0-9_-]{1,31}$")
 STATUSES = {"planned", "ready", "in_progress", "blocked", "implemented", "verified"}
+class GraphError(ValueError):
+    """Raised when a task graph is ambiguous or unsafe."""
+
+
 ISSUE_TITLE_PATTERN = re.compile(r"^[a-z][a-z0-9-]*\([a-z0-9]+(?:-[a-z0-9]+)*\): [a-z0-9][a-z0-9 ,:'\"/()+=_-]*$")
 
 
@@ -21,10 +25,6 @@ def validate_issue_title(value: object, context: str) -> None:
         )
 EXIT_GATES = {"M0": "M0-CLOSEOUT", "M1": "M1-GATE", "M2": "M2-GATE",
               "M3": "M3-GATE", "M4": "M4-GATE", "M5": "M5-GATE"}
-
-
-class GraphError(ValueError):
-    """Raised when a task graph is ambiguous or unsafe."""
 
 
 def validate_plan(document: object, *, require_issue_mapping: bool = False) -> list[str]:
