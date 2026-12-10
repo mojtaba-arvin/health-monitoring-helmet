@@ -461,6 +461,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(hil["issue"], 195)
         self.assertIn("M4-POWER-LIFECYCLE", hil["depends_on"])
         self.assertIn("M4-HIL", hil["depends_on"])
+        self.assertIn("M1-ISSUE-SEEDER-HARDENING", hil["depends_on"])
         self.assertTrue(hil["evidence_required"])
         self.assertEqual(hil["paths"], ["hil/power/", "docs/plan/plan.yaml"])
 
