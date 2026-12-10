@@ -254,7 +254,7 @@
       "parallel_group": "G",
       "description": "Repository bootstrap settings (labels, milestones, squash-only/manual merge, auto-merge off, delete-branch-on-merge) were live-read and confirmed by the owner. Preserve the readback evidence in Issue #4; do not repeat account mutations unless drift is detected.",
       "completed_by_pr": 13,
-      "issue_title": "feat(tools): apply and read back repository bootstrap settings"
+      "issue_title": "test(tools): apply and read back repository bootstrap settings"
     },
     {
       "id": "M0-ONBOARDING",
@@ -281,7 +281,7 @@
       "parallel_group": "H",
       "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit evidence-backed decision in ChatGPT.",
       "completed_by_pr": 99,
-      "issue_title": "docs(docs): run independent clean session blind onboarding"
+      "issue_title": "docs(onboarding): run independent clean session blind onboarding"
     },
     {
       "id": "M0-RECIPES",
@@ -337,7 +337,7 @@
       "issue": 50,
       "status": "verified",
       "parallel_group": "I",
-      "issue_title": "chore(governance): open product engineering entry gate after executable m0 controls"
+      "issue_title": "chore(governance): open product engineering entry gate after executable m0"
     },
     {
       "id": "M0-CLOSEOUT",
@@ -361,7 +361,7 @@
       "status": "verified",
       "parallel_group": "I",
       "description": "Close M0 after the repository foundation is reproducible, bootstrap settings are verified, and the one-time independent Blind Onboarding test has passed. CI budget enforcement, private backup/restore, peer code review, and acceptance reconciliation are not M0 exit gates.",
-      "issue_title": "chore(governance): close m0 after foundation controls and independent onboarding are"
+      "issue_title": "chore(governance): close m0 after foundation controls and independent"
     },
     {
       "id": "M1-ENTRY",
@@ -457,7 +457,7 @@
       "parallel_group": "C",
       "description": "Remove mechanical owner yes/no, delegated-attestation, human-gate-label, and blocked-human blockers from planning, orchestration, worker admission, and merge. Preserve exact-head CI, supervisor T0, dependency closure, ADRs, tests, and all external ethics, consent, data-rights, legal, procurement, physical-safety, and scientific-evidence prerequisites.",
       "completed_by_pr": 154,
-      "issue_title": "fix(tools): remove mechanical owner attestation gates and preserve evidence b"
+      "issue_title": "fix(tools): remove mechanical owner attestation gates and preserve"
     },
     {
       "id": "M1-DATASETS",
@@ -494,7 +494,7 @@
       "status": "verified",
       "parallel_group": "A",
       "completed_by_pr": 104,
-      "issue_title": "research(eval): research dataset versions hashes licences and redistribution righ"
+      "issue_title": "research(eval): research dataset versions hashes licences and"
     },
     {
       "id": "M1-SENSOR",
@@ -520,7 +520,7 @@
       "status": "verified",
       "parallel_group": "B",
       "completed_by_pr": 105,
-      "issue_title": "research(hal): select sensor component candidates and define the raw sensor cont"
+      "issue_title": "research(hal): select sensor component candidates and define the raw"
     },
     {
       "id": "M1-ALGORITHM-DECISIONS",
@@ -548,7 +548,7 @@
       "status": "verified",
       "parallel_group": "O",
       "completed_by_pr": 118,
-      "issue_title": "research(core): research and document physiological algorithm acceptance boundari"
+      "issue_title": "research(core): research and document physiological algorithm acceptance"
     },
     {
       "id": "M1-CORE",
@@ -576,7 +576,7 @@
       "parallel_group": "C",
       "completed_by_pr": 121,
       "description": "T1 deterministic software-contract work. Require exact-head T1 CI, supervisor T0, Rust contract/property tests, and ordinary schema-v1 CI provenance; do not require a schema-v2 T4 experiment manifest.",
-      "issue_title": "feat(core): implement algorithm agnostic deterministic no std core primitives"
+      "issue_title": "feat(core): implement algorithm agnostic deterministic no std core"
     },
     {
       "id": "M1-ALERT-THRESHOLDS",
@@ -605,7 +605,7 @@
       "issue": 58,
       "status": "verified",
       "completed_by_pr": 106,
-      "issue_title": "research(core): define non numeric alert state semantics and keep physiological t"
+      "issue_title": "research(core): define non numeric alert state semantics and keep"
     },
     {
       "id": "M1-ALERT-FSM",
@@ -633,7 +633,7 @@
       "issue": 59,
       "status": "verified",
       "completed_by_pr": 125,
-      "issue_title": "feat(core): implement the evidence backed alert state machine and exhaustive"
+      "issue_title": "feat(core): implement the evidence backed alert state machine and"
     },
     {
       "id": "M1-HAL",
@@ -660,7 +660,7 @@
       "status": "verified",
       "parallel_group": "D",
       "completed_by_pr": 124,
-      "issue_title": "feat(hal): implement typed hal ports and simulator conformance backend"
+      "issue_title": "feat(hal): implement typed hal ports and simulator conformance"
     },
     {
       "id": "M1-SIM",
@@ -713,7 +713,7 @@
       "status": "verified",
       "parallel_group": "F",
       "completed_by_pr": 127,
-      "issue_title": "test(core): expose rust core to python through a dependency free batch bridge"
+      "issue_title": "test(core): expose rust core to python through a dependency free batch"
     },
     {
       "id": "M1-PROTOCOL",
@@ -745,7 +745,7 @@
       "status": "verified",
       "parallel_group": "G",
       "completed_by_pr": 126,
-      "issue_title": "fix(eval): prepare implementation verification protocol and reconcile m1 sta"
+      "issue_title": "fix(eval): prepare implementation verification protocol and reconcile"
     },
     {
       "id": "M1-METRICS",
@@ -778,7 +778,7 @@
       "status": "verified",
       "parallel_group": "H",
       "completed_by_pr": 130,
-      "issue_title": "feat(eval): implement implementation verification metrics and non accuracy gu"
+      "issue_title": "feat(eval): implement implementation verification metrics and non"
     },
     {
       "id": "M1-EVAL-GUARD",
@@ -821,7 +821,7 @@
       "parallel_group": "J",
       "description": "Prepare a dedicated manual T4 preflight workflow and empty experiment registry. This is T1 preparation only; no experiment is run or evidence created.",
       "completed_by_pr": 154,
-      "issue_title": "test(evidence): prepare fail closed t4 evaluation workflow and empty registry"
+      "issue_title": "test(evidence): prepare fail closed t4 evaluation workflow and empty"
     },
     {
       "id": "M1-EVAL",
@@ -852,7 +852,7 @@
       "status": "planned",
       "parallel_group": "I",
       "description": "Run only the registered deterministic software verification command `just check` on the exact main SHA through the dedicated manual workflow. Produce a schema-v2 manifest, exact test inventory and pass/fail totals, toolchain/lockfile provenance, deterministic replay/fault-injection results, evaluation report, and claims-gate validation. No cryptographic signature, external timestamp, owner attestation, datasets, human data, physical hardware, or scientific/physiological/clinical/safety/medical claims are in scope. Failed and incomplete runs remain indexed.",
-      "issue_title": "test(eval): run the evidence governed implementation verification evaluation"
+      "issue_title": "test(eval): run the evidence governed implementation verification"
     },
     {
       "id": "M1-GATE",
@@ -933,7 +933,7 @@
       "parallel_group": "A",
       "description": "Specify sensor failure modes, quality/freshness states, temporal semantics, recovery behavior, and simulator fault-injection consequences.",
       "completed_by_pr": 191,
-      "issue_title": "research(core): research sensor degradation and trustworthy measurement state sem"
+      "issue_title": "research(core): research sensor degradation and trustworthy measurement"
     },
     {
       "id": "M2-MCU",
@@ -958,7 +958,7 @@
       "issue": 67,
       "status": "planned",
       "parallel_group": "A",
-      "issue_title": "research(firmware): research mcu board options and verify embassy renode support"
+      "issue_title": "research(firmware): research mcu board options and verify embassy renode"
     },
     {
       "id": "M2-PROTO-DECISION",
@@ -991,7 +991,7 @@
       "issue": 68,
       "status": "planned",
       "parallel_group": "B",
-      "issue_title": "research(proto): specify protocol bytes crc authentication replay and compatibilit"
+      "issue_title": "research(proto): specify protocol bytes crc authentication replay and"
     },
     {
       "id": "M2-PROTO",
@@ -1483,7 +1483,7 @@
       "phase_independent": true,
       "runtime_gate": "M5-ENTRY",
       "completed_by_pr": 262,
-      "issue_title": "test(evidence): implement sanitized github release evidence workflow and allow li"
+      "issue_title": "test(evidence): implement sanitized github release evidence workflow and"
     },
     {
       "id": "M5-EXPERIMENT",
@@ -1600,7 +1600,7 @@
       "parallel_group": "I",
       "description": "Permit narrowly scoped T1 infrastructure to be implemented before a later milestone entry only when the exact runtime gate is declared and enforced. M5-RELEASE-WORKFLOW may be built early but must refuse publication until M5-ENTRY is accepted; physiological/confirmatory publication additionally requires M5-ETHICS and M5-PREREG.",
       "completed_by_pr": 175,
-      "issue_title": "chore(governance): enable phase independent evidence infrastructure with runtime gat"
+      "issue_title": "chore(governance): enable phase independent evidence infrastructure with"
     },
     {
       "id": "M1-EDGE-RESEARCH-SKILL",
@@ -1657,7 +1657,7 @@
       "status": "verified",
       "parallel_group": "B",
       "completed_by_pr": 210,
-      "issue_title": "research(gateway): research offline first telemetry delivery and recovery guarantees"
+      "issue_title": "research(gateway): research offline first telemetry delivery and recovery"
     },
     {
       "id": "M4-POWER-LIFECYCLE",
@@ -1695,7 +1695,7 @@
       "parallel_group": "C",
       "description": "Produce an evidence-backed, candidate-conditional power and brownout architecture. Separate vendor specifications from board measurements; keep battery chemistry, thresholds, runtime, thermal limits, and hardware behavior UNVERIFIED until exact components and physical tests exist. Define safe energy shedding, interrupted-persistence recovery, helmet integration constraints, and a reproducible future measurement/HIL plan.",
       "completed_by_pr": 245,
-      "issue_title": "research(hil): research power budget brownout behavior and safe energy lifecycle"
+      "issue_title": "research(hil): research power budget brownout behavior and safe energy"
     },
     {
       "id": "M4-POWER-HIL",
@@ -1776,7 +1776,7 @@
       "status": "verified",
       "completed_by_pr": 218,
       "parallel_group": "P",
-      "issue_title": "feat(eval): build independent synthetic event and detection ground truth pipe"
+      "issue_title": "feat(eval): build independent synthetic event and detection ground"
     },
     {
       "id": "M1-PLAN-RECONCILIATION",
@@ -1832,7 +1832,7 @@
       "status": "in_progress",
       "parallel_group": "B",
       "description": "Repair the exact container checkout's Git trust/index visibility and explicitly use Bash for PIPESTATUS capture. This is runner correctness, not evaluation evidence; M1-EVAL remains blocked until this issue is merged and a fresh exact-main evaluation succeeds.",
-      "issue_title": "fix(eval): repair the m1 verification runner s container git metadata and sh"
+      "issue_title": "fix(eval): repair the m1 verification runner s container git metadata"
     },
     {
       "id": "M1-PLAN-ISSUE-RECONCILIATION",
@@ -1883,7 +1883,7 @@
       "status": "in_progress",
       "parallel_group": "A",
       "description": "Keep the task DAG and GitHub Issues bijective for active work, record explicit reasons for completed/internal tasks without dedicated Issues, and let the existing plan seeder reconcile native blockedBy edges. Remove frequently stale status duplication in favour of live GitHub Issues, PRs and Actions.",
-      "issue_title": "chore(governance): reconcile active plan tasks github issues native dependencies and"
+      "issue_title": "chore(governance): reconcile active plan tasks github issues native"
     },
     {
       "id": "M1-WORKER-EXECUTION",
@@ -1916,7 +1916,7 @@
       "status": "blocked",
       "parallel_group": "C",
       "description": "Paused work from closed stale Draft PR #141. Preserve its branch for diff salvage; do not resume until M1-GATE passes and the current-main diff is re-scoped. The issue is intentionally not an active CI-cost task.",
-      "issue_title": "feat(tools): resume sustained worker execution policy after m1 acceptance"
+      "issue_title": "feat(tools): resume sustained worker execution policy after m1"
     },
     {
       "id": "M2-GATE-AUTOMATION",
@@ -1942,12 +1942,12 @@
       "issue": 314,
       "status": "planned",
       "parallel_group": "I",
-      "issue_title": "chore(governance): automate m2 gate closure after accepted m2 evidence publication"
+      "issue_title": "chore(governance): automate m2 gate closure after accepted m2 evidence"
     },
     {
       "id": "M1-ISSUE-SEEDER-HARDENING",
       "title": "Harden plan seeder against Issue title and body regressions",
-      "issue_title": "fix(tools): harden plan seeder against issue title and body regressions",
+      "issue_title": "fix(tools): harden plan seeder against issue title and body",
       "description": "Make plan seeding deterministic and non-destructive: validate explicit Conventional Issue titles, preserve existing epic/task history and manual sections, and keep the live plan-to-Issue mapping stable on every re-seed.",
       "milestone": "M1",
       "area": "tools",
