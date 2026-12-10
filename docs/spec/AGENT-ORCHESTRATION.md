@@ -14,7 +14,7 @@ This file defines the execution protocol. Canonical requirements remain in ENGIN
 - External ethics/consent/data-owner/legal approvals and procurement/payment authorization remain prerequisites for the corresponding real-world actions.
 
 ## Execution and integration
-- Preserve task DAG ordering, exclusive path ownership, bounded concurrency, and exact task scope.
+- Preserve task DAG ordering, exclusive path ownership, resource-aware scheduling, and exact task scope. Do not impose a numerical repository-wide or per-worker branch/PR capacity ceiling; independent dependency-ready work may proceed concurrently.
 - Run the relevant tests before requesting hosted CI. Record NOT RUN / UNVERIFIED honestly when execution is unavailable.
 - The canonical merge path is `tools/merge.sh`; require exact-head CI, supervisor T0 evidence, dependency closure, ADRs, and mergeability.
 - No peer-review runner is used. No delegated owner attestation or approval scope is required.
@@ -39,7 +39,6 @@ None of these scheduling rules changes M0–M5, safety, human, hardware, ethics,
 ## Branch lifecycle and integration cadence (mandatory)
 
 - Before admitting work, inventory all remote branches and open PRs; map each branch to PR, Issue, owner, head SHA, base SHA, last commit, workflow activity, and disposition. Live GitHub state wins over a prior ledger.
-- One worker owns one active task/branch/PR. The repository-wide cap is five active task branches/PRs, counting Draft PRs. Existing work above the cap is grandfathered; do not admit new feature branches until the active set is at or below the cap. This governance bootstrap branch is the only exception required to establish the rule.
 - Every new branch requires an open Issue, satisfied dependencies, disjoint owned paths, a recorded current-main base SHA, a defined acceptance result, and a branch name matching <type>/issue-<number>-<slug>. Legacy agent/* refs are grandfathered; do not rename or rewrite them.
 - Create from latest main immediately before work. Open a Draft PR as soon as a coherent reviewable slice exists; do not keep completed work hidden on an untracked branch.
 - Reconcile with main at least once per working day and immediately before requesting final CI. Target merge or explicit close within two working days. If blocked more than one working day, stop accumulating commits and record the precise resume condition.

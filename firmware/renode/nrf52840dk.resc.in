@@ -1,7 +1,12 @@
 mach create "helmet"
 machine LoadPlatformDescription @platforms/boards/nrf52840dk_nrf52840.repl
 sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware
+sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__
+echo "CPU_PC_BEFORE_RUN"
+sysbus.cpu PC
 emulation RunFor "1"
+echo "CPU_PC_AFTER_RUN"
+sysbus.cpu PC
 echo "BOOT_COUNTER_BEGIN"
 sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__
 echo "BOOT_COUNTER_END"

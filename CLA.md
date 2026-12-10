@@ -1,4 +1,6 @@
-# Contributor License Agreement (CLA)
+# Optional Contributor License Agreement (CLA)
+
+> **This agreement is not required to contribute, review, or merge a pull request.** No acceptance is inferred from GitHub authentication, commit authorship, repository access, or an agent session. Unless the contributor separately and expressly accepts this agreement, no additional copyright, patent, sublicensing, or commercial-relicensing rights are granted by it.
 
 **Version:** 1.0  
 **Project:** Occupational Health-Monitoring Helmet  
@@ -52,15 +54,11 @@ To the extent permitted by law, You agree not to assert moral rights in a way th
 
 This agreement does not transfer ownership of Your copyright, trademarks, trade names, or inventions to the Project maintainer. It does not grant a general license to use project names, logos, or marks. It does not constitute a patent assignment, patent application, invention disclosure, or promise that any Contribution will be patented.
 
-## 8. Acceptance and records
+## 8. Optional acceptance
 
-For an individual contribution, You accept this agreement by posting the following statement as a comment on the pull request before it is merged:
+This agreement has no effect unless You separately and expressly accept it in a written instrument that identifies this agreement and the Contributions it covers. Posting a pull request, pushing commits, using a GitHub account authenticated to the maintainer, or working through an AI agent does not constitute acceptance. No PR comment, checklist, or acceptance record is required by the Project.
 
-> I have read CLA.md version 1.0 and agree to its terms for my contributions to this pull request. I confirm that I am authorized to grant these rights and that I am not submitting third-party, employer-owned, or confidential material without the required permission.
-
-The Project maintainer will retain the pull request URL, GitHub account, commit/patch scope, CLA version, and acceptance comment as the acceptance record. The acceptance applies to the Contributions in that pull request and subsequent Contributions You intentionally submit to this Project, unless You notify the maintainer in writing that You are withdrawing from future contributions. Withdrawal does not revoke rights already granted for Contributions submitted before the notice.
-
-For contributions made on behalf of an employer or another legal entity, a separate written entity authorization or entity CLA is required. Do not rely on the individual comment above to bind an employer.
+If no separate written acceptance exists, contributions remain governed only by the licenses and rights that otherwise apply to the submitted material. The Project does not presume a contributor has granted the additional copyright or patent permissions described in this optional agreement.
 
 ## 9. Governing law and interpretation
 

@@ -23,6 +23,13 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("sha256sum --check", runner)
         self.assertNotIn("sha256sum --check --status", runner)
         self.assertIn("wget --server-response --timeout=30 --tries=3", runner)
+        self.assertIn("tail -n 20 /tmp/renode-download.log", runner)
+        self.assertIn("arm-none-eabi-readelf -l", runner)
+        self.assertIn('$1 == "LOAD" { print $4; exit }', runner)
+        self.assertNotIn('$1 == "LOAD" { print $3; exit }', runner)
+        self.assertIn("first executable LOAD segment", runner)
+        self.assertIn('VECTOR_TABLE_ADDRESS="$(arm-none-eabi-readelf', runner)
+        self.assertIn("__VECTOR_TABLE_ADDRESS__", runner)
         self.assertIn("HELMET_BOOT_TICKS was not found", runner)
         self.assertIn("boot counter symbol address", runner)
         self.assertIn('$NF == "HELMET_BOOT_TICKS"', runner)
@@ -38,6 +45,13 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn('"$RENODE_BIN" --disable-gui --console -p /tmp/helmet-nrf52840dk.resc', runner)
         self.assertNotIn("--execute", runner)
         self.assertNotIn("--disable-xwt", runner)
+
+    def test_tier2_installs_trace_test_dependencies(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
+        install = "python3 -m pip install --disable-pip-version-check -r requirements-trace.txt"
+        self.assertIn(install, workflow)
+        self.assertIn("pyarrow==20.0.0", (ROOT / "requirements-trace.txt").read_text(encoding="utf-8"))
+        self.assertLess(workflow.index(install), workflow.index("bash tools/ci_check.sh full"))
 
     def test_tier2_linker_explicitly_retains_renode_boot_counter(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
@@ -64,6 +78,11 @@ class FirmwareRenodeTests(unittest.TestCase):
         commands = [line.strip() for line in template.splitlines() if line.strip()]
         self.assertNotIn("start", commands)
         self.assertIn('emulation RunFor "1"', commands)
+        self.assertIn("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__", commands)
+        self.assertLess(commands.index("sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"), commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"))
+        self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index('emulation RunFor "1"'))
+        self.assertLess(commands.index('echo "CPU_PC_BEFORE_RUN"'), commands.index('emulation RunFor "1"'))
+        self.assertLess(commands.index('emulation RunFor "1"'), commands.index('echo "CPU_PC_AFTER_RUN"'))
         self.assertLess(
             commands.index('emulation RunFor "1"'),
             commands.index('echo "BOOT_COUNTER_BEGIN"'),
@@ -79,10 +98,16 @@ class FirmwareRenodeTests(unittest.TestCase):
         output = result.stdout + "\n" + result.stderr
         self.assertEqual(result.returncode, 0, output[-6000:])
         self.assertIn("RENODE_BOOT_OK", output)
+        pc_before = re.search(r"CPU_PC_BEFORE_RUN\s*(0x[0-9a-fA-F]+)", output)
+        pc_after = re.search(r"CPU_PC_AFTER_RUN\s*(0x[0-9a-fA-F]+)", output)
+        self.assertIsNotNone(pc_before, "Renode pre-run CPU program-counter diagnostic was missing")
+        self.assertIsNotNone(pc_after, "Renode post-run CPU program-counter diagnostic was missing")
+        self.assertNotEqual(pc_before.group(1), pc_after.group(1), "Renode CPU PC did not advance during bounded observation")
         match = re.search(r"BOOT_COUNTER_BEGIN\s*(.*?)\s*BOOT_COUNTER_END", output, re.S)
         self.assertIsNotNone(match, output[-6000:])
         values = re.findall(r"(?:0x)?[0-9a-fA-F]+", match.group(1))
         self.assertTrue(values, output[-6000:])
-        self.assertGreater(int(values[-1], 16), 0, "firmware boot counter did not advance")
+        failure_message = "firmware boot counter did not advance; Renode output:\n" + output[-6000:]
+        self.assertGreater(int(values[-1], 16), 2, failure_message)
 if __name__ == "__main__":
     unittest.main()
