@@ -397,3 +397,16 @@ class SeedPlanTests(unittest.TestCase):
         self.assertIn('len(p["tasks"])', workflow)
         self.assertNotIn("46 task Issues", workflow)
         self.assertNotIn("M0-ONBOARDING remains OPEN", workflow)
+
+
+    def test_task_issue_upsert_rejects_invalid_title_before_github_write(self):
+        task = {
+            "id": "M1-EVAL",
+            "title": "M1 evaluation",
+            "issue_title": "[M1-EVAL] run implementation verification",
+            "issue": 64,
+        }
+        with patch.object(SEED_PLAN, "gh") as gh:
+            with self.assertRaises(SeedError):
+                SEED_PLAN.upsert_issue("owner/repo", task, "task", "M1", {}, False)
+        gh.assert_not_called()
