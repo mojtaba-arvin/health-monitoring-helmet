@@ -7,7 +7,7 @@ from tools.task_graph import GraphError, validate_plan
 
 def task(task_id, *, milestone="M0", paths=None, depends_on=None, **extra):
     value = {
-        "id": task_id, "title": task_id, "milestone": milestone, "area": "tools",
+        "id": task_id, "title": task_id, "issue_title": "feat(tools): implement task placeholder", "milestone": milestone, "area": "tools",
         "tier": "T1", "paths": [] if paths is None else paths,
         "depends_on": [] if depends_on is None else depends_on,
         "acceptance": ["test_placeholder"], "evidence_required": False,
@@ -21,7 +21,7 @@ def task(task_id, *, milestone="M0", paths=None, depends_on=None, **extra):
 def valid_plan():
     return {
         "schema_version": 1,
-        "epics": [{"id": "M0"}],
+        "epics": [{"id": "M0", "issue_title": "chore(milestone): coordinate m0 delivery"}],
         "tasks": [
             task("M0-ENTRY"),
             task("M0-PLAN", paths=["tools/plan.py"]),
@@ -35,6 +35,35 @@ class TaskGraphTests(unittest.TestCase):
     def test_accepts_complete_plan_with_disjoint_paths(self):
         plan = valid_plan()
         self.assertEqual(validate_plan(plan), ["M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"])
+
+
+    def test_rejects_missing_issue_title(self):
+        plan = valid_plan()
+        del plan["tasks"][1]["issue_title"]
+        with self.assertRaisesRegex(GraphError, "missing fields.*issue_title"):
+            validate_plan(plan)
+
+    def test_rejects_invalid_issue_title(self):
+        plan = valid_plan()
+        plan["tasks"][1]["issue_title"] = "[M0-PLAN] Build canonical plan"
+        with self.assertRaisesRegex(GraphError, "issue_title must match"):
+            validate_plan(plan)
+
+    def test_rejects_invalid_epic_issue_title(self):
+        plan = valid_plan()
+        plan["epics"][0]["issue_title"] = "Milestone M0"
+        with self.assertRaisesRegex(GraphError, "issue_title must match"):
+            validate_plan(plan)
+
+    def test_repository_plan_has_valid_conventional_issue_titles_and_epic_mappings(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        validate_plan(plan, require_issue_mapping=True)
+        expected = {"M0": 4, "M1": 38, "M2": 39, "M3": 40, "M4": 41, "M5": 42}
+        self.assertEqual({epic["id"]: epic["existing_issue"] for epic in plan["epics"]}, expected)
+        for item in [*plan["epics"], *plan["tasks"]]:
+            self.assertLessEqual(len(item["issue_title"]), 100)
+            self.assertRegex(item["issue_title"], r"^[a-z][a-z0-9-]*\\([a-z0-9]+(?:-[a-z0-9]+)*\\): [a-z0-9]")
 
     def test_repository_plan_has_valid_milestone_entry_dependencies(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -97,7 +126,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-IRDA-SIR-CONTROLLER": 256, "M4-IRDA-SIR-ADAPTER": 196,
             "M1-EDGE-RESEARCH-SKILL": 257, "M1-PLAN-RECONCILIATION": 259,
             "M1-EVAL-RUNTIME-FIX": 269, "M1-PLAN-ISSUE-RECONCILIATION": 271,
-            "M1-WORKER-EXECUTION": 140,
+            "M1-WORKER-EXECUTION": 140, "M1-ISSUE-SEEDER-HARDENING": 435,
         }
         for task_id, issue_number in expected.items():
             with self.subTest(task=task_id):
