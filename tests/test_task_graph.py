@@ -41,7 +41,7 @@ class TaskGraphTests(unittest.TestCase):
         plan = valid_plan()
         del plan["tasks"][1]["issue_title"]
         with self.assertRaisesRegex(GraphError, "missing fields.*issue_title"):
-            validate_plan(plan)
+            validate_plan(plan, require_issue_mapping=True)
 
     def test_rejects_invalid_issue_title(self):
         plan = valid_plan()
