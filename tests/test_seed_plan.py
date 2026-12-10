@@ -246,7 +246,7 @@ class SeedPlanTests(unittest.TestCase):
     def test_task_issue_body_preserves_additional_acceptance_and_current_status_sections(self):
         marker = "<!-- helmet-plan:task:M1-EVAL -->"
         current = (
-            marker + "\n## Goal\nOld goal\n## Acceptance criteria\n"
+            "Owner note outside headings.\n\n" + marker + "\n## Goal\nOld goal\n## Acceptance criteria\n"
             "- [x] test_one\n## Additional acceptance evidence\nKeep this acceptance note."
             "\n## Current status\nDeferred pending the upstream gate."
             "\n## Manual notes\nKeep this operator note."
@@ -257,6 +257,7 @@ class SeedPlanTests(unittest.TestCase):
         )
         refreshed = SEED_PLAN.preserve_task_body(current, managed, marker)
         self.assertIn("- [x] test_one", refreshed)
+        self.assertIn("Owner note outside headings.", refreshed)
         self.assertIn("- [ ] test_two", refreshed)
         self.assertIn("## Additional acceptance evidence", refreshed)
         self.assertIn("Keep this acceptance note.", refreshed)
