@@ -1715,7 +1715,8 @@
         "M4-HARDWARE",
         "M4-HIL",
         "M4-POWER-LIFECYCLE",
-        "M1-PLAN-ISSUE-RECONCILIATION"
+        "M1-PLAN-ISSUE-RECONCILIATION",
+        "M1-ISSUE-SEEDER-HARDENING"
       ],
       "acceptance": [
         "test_hardware_power_instrumentation_captures_synchronized_rail_profiles",
