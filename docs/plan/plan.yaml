@@ -361,7 +361,7 @@
       "status": "verified",
       "parallel_group": "I",
       "description": "Close M0 after the repository foundation is reproducible, bootstrap settings are verified, and the one-time independent Blind Onboarding test has passed. CI budget enforcement, private backup/restore, peer code review, and acceptance reconciliation are not M0 exit gates.",
-      "issue_title": "chore(governance): close m0 after foundation controls and independent"
+      "issue_title": "chore(governance): close m0 foundation after onboarding and gates"
     },
     {
       "id": "M1-ENTRY",
@@ -494,7 +494,7 @@
       "status": "verified",
       "parallel_group": "A",
       "completed_by_pr": 104,
-      "issue_title": "research(eval): research dataset versions hashes licences and"
+      "issue_title": "research(data): verify dataset versions hashes licences and rights"
     },
     {
       "id": "M1-SENSOR",
@@ -633,7 +633,7 @@
       "issue": 59,
       "status": "verified",
       "completed_by_pr": 125,
-      "issue_title": "feat(core): implement the evidence backed alert state machine and"
+      "issue_title": "feat(core): implement evidence backed alert state machine and transition tests"
     },
     {
       "id": "M1-HAL",
@@ -991,7 +991,7 @@
       "issue": 68,
       "status": "planned",
       "parallel_group": "B",
-      "issue_title": "research(proto): specify protocol bytes crc authentication replay and"
+      "issue_title": "research(protocol): specify bytes crc authentication replay and compatibility"
     },
     {
       "id": "M2-PROTO",
@@ -1483,7 +1483,7 @@
       "phase_independent": true,
       "runtime_gate": "M5-ENTRY",
       "completed_by_pr": 262,
-      "issue_title": "test(evidence): implement sanitized github release evidence workflow and"
+      "issue_title": "feat(evidence): implement sanitized release workflow and allowlist"
     },
     {
       "id": "M5-EXPERIMENT",
@@ -1600,7 +1600,7 @@
       "parallel_group": "I",
       "description": "Permit narrowly scoped T1 infrastructure to be implemented before a later milestone entry only when the exact runtime gate is declared and enforced. M5-RELEASE-WORKFLOW may be built early but must refuse publication until M5-ENTRY is accepted; physiological/confirmatory publication additionally requires M5-ETHICS and M5-PREREG.",
       "completed_by_pr": 175,
-      "issue_title": "chore(governance): enable phase independent evidence infrastructure with"
+      "issue_title": "feat(infrastructure): enable phase independent evidence infrastructure"
     },
     {
       "id": "M1-EDGE-RESEARCH-SKILL",
@@ -1947,7 +1947,7 @@
     {
       "id": "M1-ISSUE-SEEDER-HARDENING",
       "title": "Harden plan seeder against Issue title and body regressions",
-      "issue_title": "fix(tools): harden plan seeder against issue title and body",
+      "issue_title": "fix(issue-governance): align plan seeder with issue title policy",
       "description": "Make plan seeding deterministic and non-destructive: validate explicit Conventional Issue titles, preserve existing epic/task history and manual sections, and keep the live plan-to-Issue mapping stable on every re-seed.",
       "milestone": "M1",
       "area": "tools",
