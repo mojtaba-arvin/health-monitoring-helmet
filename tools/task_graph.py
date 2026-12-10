@@ -10,6 +10,8 @@ from pathlib import Path, PurePosixPath
 
 TASK_ID = re.compile(r"^[A-Z][A-Z0-9_-]{1,31}$")
 STATUSES = {"planned", "ready", "in_progress", "blocked", "implemented", "verified"}
+
+
 class GraphError(ValueError):
     """Raised when a task graph is ambiguous or unsafe."""
 
@@ -23,6 +25,8 @@ def validate_issue_title(value: object, context: str) -> None:
         raise GraphError(
             f"{context}: issue_title must match 'type(kebab-scope): lowercase summary' and be at most 100 characters"
         )
+
+
 EXIT_GATES = {"M0": "M0-CLOSEOUT", "M1": "M1-GATE", "M2": "M2-GATE",
               "M3": "M3-GATE", "M4": "M4-GATE", "M5": "M5-GATE"}
 
