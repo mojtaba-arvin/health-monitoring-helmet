@@ -243,7 +243,7 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(tasks["M1-GATE"]["status"], "blocked")
 
 
-    def test_task_issue_body_preserves_checked_acceptance_and_manual_sections(self):
+    def test_task_issue_body_preserves_additional_acceptance_and_current_status_sections(self):
         marker = "<!-- helmet-plan:task:M1-EVAL -->"
         current = (
             marker + "\n## Goal\nOld goal\n## Acceptance criteria\n"
