@@ -390,3 +390,10 @@ class SeedPlanTests(unittest.TestCase):
         self.assertIn("ref: main", seed_job)
         self.assertIn("persist-credentials: false", seed_job)
 
+
+    def test_seed_workflow_summary_uses_live_plan_counts(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
+        self.assertIn('len(p["epics"])', workflow)
+        self.assertIn('len(p["tasks"])', workflow)
+        self.assertNotIn("46 task Issues", workflow)
+        self.assertNotIn("M0-ONBOARDING remains OPEN", workflow)
