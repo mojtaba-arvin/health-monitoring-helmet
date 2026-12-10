@@ -62,15 +62,17 @@ jobs:
           python3 tools/gates.py --repo "${GITHUB_REPOSITORY}" --task M0-BOOTSTRAP --close
           python3 tools/gates.py --repo "${GITHUB_REPOSITORY}" --task M0-ENTRY --close
 
-      - name: Record seed result in M0 ledger
+      - name: Record current seed result
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh issue comment 4 --repo "${GITHUB_REPOSITORY}" --body "$(cat <<'EOF'
+          set -euo pipefail
+          counts="$(python3 -c 'import json; p=json.load(open("docs/plan/plan.yaml", encoding="utf-8")); print(len(p["epics"]), len(p["tasks"]))')"
+          read -r epic_count task_count <<< "$counts"
+          gh issue comment 4 --repo "${GITHUB_REPOSITORY}" --body "$(cat <<EOF
           <!-- helmet-plan-seed:main -->
-          Seeded the 6 milestone epics and 46 task Issues from the merged plan.
-          The idempotent seeder verified PR #31's merge SHA before closing completed bootstrap tasks, then closed M0-PLAN only after native dependency reconciliation.
-          M0-BOOTSTRAP and M0-ENTRY acceptance gates passed and were closed.
-          M0-ONBOARDING remains OPEN and NOT RUN; it still requires a genuinely independent clean agent session with no history of the owner conversation.
+          Seed completed from docs/plan/plan.yaml at ${GITHUB_SHA}: ${epic_count} milestone epics and ${task_count} task Issues.
+          Canonical Issue titles and non-destructive body preservation were applied; native dependency edges were reconciled.
+          Completed task closure remains gated on verified merged-PR provenance.
           EOF
           )"
