@@ -63,7 +63,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual({epic["id"]: epic["existing_issue"] for epic in plan["epics"]}, expected)
         for item in [*plan["epics"], *plan["tasks"]]:
             self.assertLessEqual(len(item["issue_title"]), 100)
-            self.assertRegex(item["issue_title"], r"^[a-z][a-z0-9-]*\\([a-z0-9]+(?:-[a-z0-9]+)*\\): [a-z0-9]")
+            self.assertRegex(item["issue_title"], r"^[a-z][a-z0-9-]*\([a-z0-9]+(?:-[a-z0-9]+)*\): [a-z0-9]")
 
     def test_repository_plan_has_valid_milestone_entry_dependencies(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
