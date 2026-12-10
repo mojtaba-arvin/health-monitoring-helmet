@@ -1973,7 +1973,8 @@
         "test_epic_issue_upsert_updates_title_without_replacing_body",
         "test_task_issue_body_preserves_additional_acceptance_and_current_status_sections",
         "test_reseed_preserves_task_body_idempotently",
-        "test_seed_workflow_summary_uses_live_plan_counts"
+        "test_seed_workflow_summary_uses_live_plan_counts",
+        "test_task_issue_upsert_rejects_invalid_title_before_github_write"
       ],
       "evidence_required": false,
       "human_gate": false,
