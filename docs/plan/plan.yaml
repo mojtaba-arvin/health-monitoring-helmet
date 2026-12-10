@@ -1957,11 +1957,13 @@
         "tools/seed-plan.py",
         "tests/test_seed_plan.py",
         "tools/task_graph.py",
-        "tests/test_task_graph.py"
+        "tests/test_task_graph.py",
+        ".github/workflows/seed-plan.yml"
       ],
       "depends_on": [
         "M1-PLAN-ISSUE-RECONCILIATION",
-        "M2-PROTO"
+        "M2-PROTO",
+        "M0-CI"
       ],
       "acceptance": [
         "test_repository_plan_has_valid_conventional_issue_titles_and_epic_mappings",
@@ -1970,7 +1972,8 @@
         "test_task_issue_upsert_uses_issue_title",
         "test_epic_issue_upsert_updates_title_without_replacing_body",
         "test_task_issue_body_preserves_additional_acceptance_and_current_status_sections",
-        "test_reseed_preserves_task_body_idempotently"
+        "test_reseed_preserves_task_body_idempotently",
+        "test_seed_workflow_summary_uses_live_plan_counts"
       ],
       "evidence_required": false,
       "human_gate": false,
