@@ -13,3 +13,11 @@ M0 foundation closeout is complete. Preserve its documented constraints and do n
 ### M1–M5 require
 
 M1–M5 require actual dependency closure, evidence-backed decisions, executable acceptance criteria, exact-head CI, and applicable external prerequisites as specified in `AGENT-CONTRACT.md`.
+
+<!-- github-repository-bootstrap:skill-catalog:start -->
+## Bootstrap Agent Skills
+
+The public Bootstrap Agent Skills catalog is at `.agents/skills/README.md`. Load only Skills whose explicit triggers match the current task. This catalog is additive guidance: repository-local instructions, security requirements, privacy rules, and stronger governance always take precedence. Shared Bootstrap updates arrive through reviewed pull requests; never overwrite local customizations.
+
+GitHub operation routing is documented in `.github/agent-capabilities.md`. Keep the complete Gateway routing contract there rather than duplicating it in this file.
+<!-- github-repository-bootstrap:skill-catalog:end -->
