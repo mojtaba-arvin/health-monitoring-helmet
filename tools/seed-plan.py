@@ -316,7 +316,7 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
         if dry_run:
             print(f"DRY RUN: skip internal/completed task {item['id']} (no dedicated Issue)")
         return None
-    title = f"[{item['id']}] {item['title']}"
+    title = item["issue_title"]
     labels = labels_for(item, kind)
     if dry_run:
         print(f"DRY RUN: {'update' if number else 'create'} {kind} {item['id']}")
@@ -340,8 +340,7 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
         add_labels, remove_labels = reconcile_labels(current_labels, labels)
         command = ["issue", "edit", str(number), "--repo", repo, "--body", current_body,
                    "--milestone", milestone]
-        if not (kind == "epic" and item.get("existing_issue")):
-            command += ["--title", title]
+        command += ["--title", title]
         if add_labels:
             command += ["--add-label", ",".join(add_labels)]
         if remove_labels:
