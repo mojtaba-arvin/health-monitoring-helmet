@@ -4,6 +4,10 @@ Read this file and the complete [agent contract](AGENT-CONTRACT.md) before every
 
 ## Current phase and permitted scope
 
+## Decision authority and external prerequisites
+
+ADR 0014 authorizes M0–M5 planning and implementation. No routine or sensitive engineering decision requires a separate owner yes/no, delegated attestation, human-gate label, or blocked-human label. External ethics-board, participant-consent, data-rights, privacy/legal, and safety approvals remain mandatory where applicable. The complete requirements and rationale remain in `AGENT-CONTRACT.md`.
+
 Apply the current phase, permitted scope, milestone sequencing, engineering constraints, evidence rules, Git/PR governance, and task-closure requirements in `AGENT-CONTRACT.md`. That file is authoritative and must be read in full; this entry point does not replace or weaken any requirement.
 
 ### M0 foundation closeout
