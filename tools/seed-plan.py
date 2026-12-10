@@ -5,7 +5,7 @@ import argparse, json, re, subprocess, sys, time
 from pathlib import Path
 from typing import Any
 
-from tools.task_graph import validate_plan
+from tools.task_graph import GraphError, validate_issue_title, validate_plan
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = re.compile(r"<!-- helmet-plan:(epic|task):([A-Z0-9-]+) -->")
@@ -116,8 +116,8 @@ def preserve_task_body(current_body: str, managed_body: str, marker: str) -> str
     preserved_sections = []
     index = 0
     while index < len(lines):
+        start = index
         if lines[index].startswith("## "):
-            start = index
             heading = lines[index]
             index += 1
             while index < len(lines) and not lines[index].startswith("## "):
@@ -127,7 +127,12 @@ def preserve_task_body(current_body: str, managed_body: str, marker: str) -> str
                 if section:
                     preserved_sections.append(section)
         else:
-            index += 1
+            while index < len(lines) and not lines[index].startswith("## "):
+                index += 1
+            preamble = [line for line in lines[start:index] if line.strip() != marker]
+            section = "\n".join(preamble).strip()
+            if section:
+                preserved_sections.append(section)
     if preserved_sections:
         refreshed += "\n\n" + "\n\n".join(preserved_sections)
     return refreshed + "\n"
@@ -316,7 +321,11 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
         if dry_run:
             print(f"DRY RUN: skip internal/completed task {item['id']} (no dedicated Issue)")
         return None
-    title = f"[{item['id']}] {item['title']}"
+    try:
+        validate_issue_title(item.get("issue_title"), item["id"])
+    except GraphError as exc:
+        raise SeedError(str(exc)) from exc
+    title = item["issue_title"]
     labels = labels_for(item, kind)
     if dry_run:
         print(f"DRY RUN: {'update' if number else 'create'} {kind} {item['id']}")
@@ -327,7 +336,7 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
     if number:
         current = gh_json(["issue", "view", str(number), "--repo", repo, "--json", "body,labels"])
         current_body = current.get("body") or ""
-        if kind == "epic" and item.get("existing_issue"):
+        if kind == "epic":
             marker = f"<!-- helmet-plan:epic:{item['id']} -->"
             current_body = preserve_epic_body(current_body, marker)
         elif kind == "task":
@@ -340,8 +349,7 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
         add_labels, remove_labels = reconcile_labels(current_labels, labels)
         command = ["issue", "edit", str(number), "--repo", repo, "--body", current_body,
                    "--milestone", milestone]
-        if not (kind == "epic" and item.get("existing_issue")):
-            command += ["--title", title]
+        command += ["--title", title]
         if add_labels:
             command += ["--add-label", ",".join(add_labels)]
         if remove_labels:
