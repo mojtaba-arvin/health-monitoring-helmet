@@ -10,6 +10,15 @@ from pathlib import Path, PurePosixPath
 
 TASK_ID = re.compile(r"^[A-Z][A-Z0-9_-]{1,31}$")
 STATUSES = {"planned", "ready", "in_progress", "blocked", "implemented", "verified"}
+ISSUE_TITLE_PATTERN = re.compile(r"^[a-z][a-z0-9-]*\\([a-z0-9]+(?:-[a-z0-9]+)*\\): [a-z0-9][a-z0-9 ,:'\"/()+=_-]*$")
+
+
+def validate_issue_title(value: object, context: str) -> None:
+    if (not isinstance(value, str) or len(value) > 100
+            or not ISSUE_TITLE_PATTERN.fullmatch(value)):
+        raise GraphError(
+            f"{context}: issue_title must match 'type(kebab-scope): lowercase summary' and be at most 100 characters"
+        )
 EXIT_GATES = {"M0": "M0-CLOSEOUT", "M1": "M1-GATE", "M2": "M2-GATE",
               "M3": "M3-GATE", "M4": "M4-GATE", "M5": "M5-GATE"}
 
@@ -34,10 +43,14 @@ def validate_plan(document: object, *, require_issue_mapping: bool = False) -> l
         if not isinstance(epic_id, str) or not epic_id:
             raise GraphError("epic IDs must be non-empty strings")
         epic_ids.append(epic_id)
+        validate_issue_title(epic.get("issue_title"), f"{epic_id}")
+        existing_issue = epic.get("existing_issue")
+        if existing_issue is not None and (type(existing_issue) is not int or existing_issue < 1):
+            raise GraphError(f"{epic_id}: existing_issue must be a positive integer or null")
     if len(set(epic_ids)) != len(epic_ids):
         raise GraphError("epic IDs must be unique")
 
-    required = {"id", "title", "milestone", "area", "tier", "paths", "depends_on",
+    required = {"id", "title", "issue_title", "milestone", "area", "tier", "paths", "depends_on",
                 "acceptance", "evidence_required", "human_gate", "research", "parallel_group"}
     by_id: dict[str, dict] = {}
     path_owners: list[tuple[str, str]] = []
@@ -54,6 +67,7 @@ def validate_plan(document: object, *, require_issue_mapping: bool = False) -> l
             raise GraphError(f"{task_id}: missing fields {sorted(missing)}")
         if not isinstance(task["title"], str) or not task["title"].strip():
             raise GraphError(f"{task_id}: title is required")
+        validate_issue_title(task["issue_title"], task_id)
         if task["milestone"] not in epic_ids:
             raise GraphError(f"{task_id}: unknown milestone {task['milestone']!r}")
         if not isinstance(task["area"], str) or not task["area"].strip():
@@ -127,6 +141,13 @@ def validate_plan(document: object, *, require_issue_mapping: bool = False) -> l
 
     if require_issue_mapping:
         issue_owners: dict[int, str] = {}
+        for epic in epics:
+            issue_number = epic.get("existing_issue")
+            if issue_number is not None:
+                previous_owner = issue_owners.get(issue_number)
+                if previous_owner is not None:
+                    raise GraphError(f"GitHub Issue #{issue_number} is mapped to both {previous_owner} and epic {epic['id']}")
+                issue_owners[issue_number] = f"epic {epic['id']}"
         for task_id, task in by_id.items():
             issue_number = task.get("issue")
             if issue_number is not None:
