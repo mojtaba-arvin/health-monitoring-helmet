@@ -410,3 +410,11 @@ class SeedPlanTests(unittest.TestCase):
             with self.assertRaises(SeedError):
                 SEED_PLAN.upsert_issue("owner/repo", task, "task", "M1", {}, False)
         gh.assert_not_called()
+
+
+    def test_seed_workflow_declares_gateway_dispatch_correlation_inputs(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
+        self.assertIn("run-name: Seed milestone plan", workflow)
+        self.assertIn("${{ inputs.gateway_request_id }}", workflow)
+        for name in ("gateway_request_id", "gateway_source_issue_number", "gateway_actor_id", "gateway_actor_login"):
+            self.assertRegex(workflow, rf"(?m)^\s+{name}:$")
