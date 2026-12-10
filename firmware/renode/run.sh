@@ -11,10 +11,20 @@ if ! command -v docker >/dev/null 2>&1; then
   echo "[renode] ERROR: docker is not installed on the host." >&2
   exit 1
 fi
-if ! command -v arm-none-eabi-nm >/dev/null 2>&1; then
-  echo "[renode] ERROR: arm-none-eabi-nm is missing; install binutils-arm-none-eabi." >&2
+if ! command -v arm-none-eabi-nm >/dev/null 2>&1 || ! command -v arm-none-eabi-readelf >/dev/null 2>&1; then
+  echo "[renode] ERROR: arm-none-eabi-nm/readelf are missing; install binutils-arm-none-eabi." >&2
   exit 1
 fi
+# The firmware linker emits its reset vector in the first executable LOAD segment.
+# Resolve that segment's VMA instead of relying on Renode's heuristic (which can
+# mistake the first RAM data block for the Cortex-M vector table).
+VECTOR_TABLE_ADDRESS="$(arm-none-eabi-readelf -l "$ELF" | awk '$1 == "LOAD" { print $4; exit }')"
+if [[ -z "$VECTOR_TABLE_ADDRESS" ]]; then
+  echo "[renode] ERROR: no LOAD program header was found in the firmware ELF." >&2
+  arm-none-eabi-readelf -l "$ELF" >&2
+  exit 1
+fi
+echo "[renode] vector table address: $VECTOR_TABLE_ADDRESS"
 NM_OUTPUT="$(arm-none-eabi-nm -n "$ELF")"
 ADDRESS="$(awk '$NF == "HELMET_BOOT_TICKS" { print "0x" $1; exit }' <<< "$NM_OUTPUT")"
 if [[ -z "$ADDRESS" ]]; then
@@ -25,7 +35,7 @@ fi
 echo "[renode] boot counter symbol address: $ADDRESS"
 SCRIPT="$(mktemp)"
 trap 'rm -f "$SCRIPT"' EXIT
-sed "s/__BOOT_COUNTER_ADDRESS__/$ADDRESS/" "$TEMPLATE" > "$SCRIPT"
+sed -e "s/__BOOT_COUNTER_ADDRESS__/$ADDRESS/" -e "s/__VECTOR_TABLE_ADDRESS__/$VECTOR_TABLE_ADDRESS/" "$TEMPLATE" > "$SCRIPT"
 echo "[renode] starting pinned Renode container."
 docker run --rm \
   -v "$ROOT:/workspace" \
