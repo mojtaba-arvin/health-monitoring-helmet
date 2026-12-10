@@ -5,7 +5,7 @@ import argparse, json, re, subprocess, sys, time
 from pathlib import Path
 from typing import Any
 
-from tools.task_graph import validate_plan
+from tools.task_graph import GraphError, validate_issue_title, validate_plan
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = re.compile(r"<!-- helmet-plan:(epic|task):([A-Z0-9-]+) -->")
@@ -321,6 +321,10 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
         if dry_run:
             print(f"DRY RUN: skip internal/completed task {item['id']} (no dedicated Issue)")
         return None
+    try:
+        validate_issue_title(item.get("issue_title"), item["id"])
+    except GraphError as exc:
+        raise SeedError(str(exc)) from exc
     title = item["issue_title"]
     labels = labels_for(item, kind)
     if dry_run:
