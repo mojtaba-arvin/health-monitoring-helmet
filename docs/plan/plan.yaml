@@ -1982,8 +1982,9 @@
       "human_gate": false,
       "research": false,
       "issue": 435,
-      "status": "in_progress",
-      "parallel_group": "J"
+      "status": "verified",
+      "parallel_group": "J",
+      "completed_by_pr": 437
     }
   ]
 }
