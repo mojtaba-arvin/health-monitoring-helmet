@@ -127,7 +127,7 @@ class EvidenceClaimsTests(unittest.TestCase):
                 with self.assertRaisesRegex(ClaimsError, "simulation evidence"):
                     validate_claims(root)
 
-    def test_physiological_claim_requires_claim_level_approvals(self):
+    def test_physiological_claim_requires_decision_and_external_ethics_provenance(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             digest, manifest_path, index_path, claims_path = fixture(root)
@@ -135,7 +135,7 @@ class EvidenceClaimsTests(unittest.TestCase):
             experiment = manifest["experiment"]
             experiment.update({
                 "validation_level": "physiological",
-                "human_approval_id": "human-review-001",
+                "decision_adr": "docs/adr/0015-algorithm-acceptance.md",
                 "ethics_approval_id": "ethics-approval-001",
                 "reference_instrument": "reference-device-001",
             })
@@ -150,7 +150,7 @@ class EvidenceClaimsTests(unittest.TestCase):
             claim.update({"manifest_sha256": digest, "label": "physiological-validation", "evidence_level": "physiological"})
             claims_path.write_text(json.dumps(claims))
             with patch("tools.evidence_claims.commit_is_in_main", return_value=True):
-                with self.assertRaisesRegex(ClaimsError, "human_approval_id"):
+                with self.assertRaisesRegex(ClaimsError, "decision_adr"):
                     validate_claims(root)
 
     def test_claim_code_sha_must_be_in_main_history(self):

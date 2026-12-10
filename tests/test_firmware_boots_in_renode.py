@@ -1,0 +1,113 @@
+from __future__ import annotations
+import os
+import re
+import subprocess
+import unittest
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+class FirmwareRenodeTests(unittest.TestCase):
+    def test_tier2_admission_handles_squash_merged_pr_provenance(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
+        self.assertIn("merge_commit_sha", workflow)
+        self.assertIn('refs/pull/{pr_number}/head', workflow)
+        self.assertIn('"merge-tree", "--write-tree"', workflow)
+        self.assertIn("EXPECTED_MERGE_SHA", workflow)
+        self.assertNotIn('"--is-ancestor", expected_head, "origin/main"', workflow)
+
+    def test_renode_runtime_is_version_pinned_and_checksum_verified(self) -> None:
+        runner = (ROOT / "firmware" / "renode" / "run.sh").read_text(encoding="utf-8")
+        self.assertIn("mcr.microsoft.com/dotnet/runtime:10.0-noble", runner)
+        self.assertIn("renode-1.17.1.linux.tar.gz", runner)
+        self.assertIn("https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux.tar.gz", runner)
+        self.assertIn("d47db2dbdea8f1c47cd6a2b6cfe08c19939d5429fad9a7939e87280387867bbe", runner)
+        self.assertIn("sha256sum --check", runner)
+        self.assertNotIn("sha256sum --check --status", runner)
+        self.assertIn("wget --server-response --timeout=30 --tries=3", runner)
+        self.assertIn("tail -n 20 /tmp/renode-download.log", runner)
+        self.assertIn("arm-none-eabi-readelf -l", runner)
+        self.assertIn('$1 == "LOAD" { print $4; exit }', runner)
+        self.assertNotIn('$1 == "LOAD" { print $3; exit }', runner)
+        self.assertIn("first executable LOAD segment", runner)
+        self.assertIn('VECTOR_TABLE_ADDRESS="$(arm-none-eabi-readelf', runner)
+        self.assertIn("__VECTOR_TABLE_ADDRESS__", runner)
+        self.assertIn("HELMET_BOOT_TICKS was not found", runner)
+        self.assertIn("boot counter symbol address", runner)
+        self.assertIn('$NF == "HELMET_BOOT_TICKS"', runner)
+        firmware = (ROOT / "firmware" / "src" / "main.rs").read_text(encoding="utf-8")
+        self.assertIn("#[used]", firmware)
+        self.assertIn('#[link_section = ".data.HELMET_BOOT_TICKS"]', firmware)
+        self.assertIn("#[no_mangle]", firmware)
+        self.assertIn("pub static HELMET_BOOT_TICKS: AtomicU32", firmware)
+        self.assertIn("downloading Renode 1.17.1", runner)
+        self.assertIn("find /opt -maxdepth 4 -type f -name renode", runner)
+        self.assertIn('RENODE_VERSION_OUTPUT="$("$RENODE_BIN" --version)"', runner)
+        self.assertIn('grep -Fq "1.17.1"', runner)
+        self.assertIn('"$RENODE_BIN" --disable-gui --console -p /tmp/helmet-nrf52840dk.resc', runner)
+        self.assertNotIn("--execute", runner)
+        self.assertNotIn("--disable-xwt", runner)
+
+    def test_tier2_installs_trace_test_dependencies(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
+        install = "python3 -m pip install --disable-pip-version-check -r requirements-trace.txt"
+        self.assertIn(install, workflow)
+        self.assertIn("pyarrow==20.0.0", (ROOT / "requirements-trace.txt").read_text(encoding="utf-8"))
+        self.assertLess(workflow.index(install), workflow.index("bash tools/ci_check.sh full"))
+
+    def test_tier2_linker_explicitly_retains_renode_boot_counter(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
+        self.assertIn("cargo rustc --manifest-path firmware/Cargo.toml", workflow)
+        self.assertIn("--bin helmet-firmware", workflow)
+        self.assertIn("-C link-arg=--undefined=HELMET_BOOT_TICKS", workflow)
+
+    def test_embassy_msrv_dependency_pins_match_the_committed_lockfile(self) -> None:
+        manifest = (ROOT / "firmware" / "Cargo.toml").read_text(encoding="utf-8")
+        lockfile = (ROOT / "firmware" / "Cargo.lock").read_text(encoding="utf-8")
+        for package, version in (
+            ("embassy-time", "0.5.0"),
+            ("embassy-time-driver", "0.2.1"),
+            ("embassy-time-queue-utils", "0.3.0"),
+            ("embassy-usb-driver", "0.2.0"),
+        ):
+            self.assertIn(f'{package} = {{ version = "={version}"', manifest)
+            lock_lines = lockfile.splitlines()
+            index = lock_lines.index(f'name = "{package}"')
+            self.assertEqual(lock_lines[index + 1], f'version = "{version}"')
+
+    def test_renode_startup_uses_one_bounded_emulation_run(self) -> None:
+        template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
+        commands = [line.strip() for line in template.splitlines() if line.strip()]
+        self.assertNotIn("start", commands)
+        self.assertIn('emulation RunFor "1"', commands)
+        self.assertIn("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__", commands)
+        self.assertLess(commands.index("sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"), commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"))
+        self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index('emulation RunFor "1"'))
+        self.assertLess(commands.index('echo "CPU_PC_BEFORE_RUN"'), commands.index('emulation RunFor "1"'))
+        self.assertLess(commands.index('emulation RunFor "1"'), commands.index('echo "CPU_PC_AFTER_RUN"'))
+        self.assertLess(
+            commands.index('emulation RunFor "1"'),
+            commands.index('echo "BOOT_COUNTER_BEGIN"'),
+        )
+
+    def test_firmware_boots_in_renode(self) -> None:
+        if os.environ.get("HELMET_RENODE_TEST") != "1":
+            self.skipTest("Renode boot is an explicit Tier 2 test")
+        result = subprocess.run(
+            ["bash", "firmware/renode/run.sh"],
+            cwd=ROOT, text=True, capture_output=True, timeout=240, check=False,
+        )
+        output = result.stdout + "\n" + result.stderr
+        self.assertEqual(result.returncode, 0, output[-6000:])
+        self.assertIn("RENODE_BOOT_OK", output)
+        pc_before = re.search(r"CPU_PC_BEFORE_RUN\s*(0x[0-9a-fA-F]+)", output)
+        pc_after = re.search(r"CPU_PC_AFTER_RUN\s*(0x[0-9a-fA-F]+)", output)
+        self.assertIsNotNone(pc_before, "Renode pre-run CPU program-counter diagnostic was missing")
+        self.assertIsNotNone(pc_after, "Renode post-run CPU program-counter diagnostic was missing")
+        self.assertNotEqual(pc_before.group(1), pc_after.group(1), "Renode CPU PC did not advance during bounded observation")
+        match = re.search(r"BOOT_COUNTER_BEGIN\s*(.*?)\s*BOOT_COUNTER_END", output, re.S)
+        self.assertIsNotNone(match, output[-6000:])
+        values = re.findall(r"(?:0x)?[0-9a-fA-F]+", match.group(1))
+        self.assertTrue(values, output[-6000:])
+        failure_message = "firmware boot counter did not advance; Renode output:\n" + output[-6000:]
+        self.assertGreater(int(values[-1], 16), 2, failure_message)
+if __name__ == "__main__":
+    unittest.main()

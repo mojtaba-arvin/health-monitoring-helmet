@@ -1,0 +1,103 @@
+{
+  "check_steps": [
+    "SUITE=\"${1:-full}\"",
+    "DOCS_CHECKED_SEPARATELY=\"${2:-false}\"",
+    "python3 tools/size_guard.py",
+    "case \"$SUITE\" in",
+    "full)",
+    "cargo fmt --all -- --check",
+    "cargo clippy --workspace --all-targets --locked -- -D warnings",
+    "cargo test --workspace --locked",
+    "python3 -m compileall -q tools tests",
+    "python3 -m unittest discover -s tests -v",
+    ";;",
+    "rust)",
+    "cargo fmt --all -- --check",
+    "cargo clippy --workspace --all-targets --locked -- -D warnings",
+    "cargo test --workspace --locked",
+    ";;",
+    "python)",
+    "python3 -m compileall -q tools tests",
+    "python3 -m unittest discover -s tests -v",
+    ";;",
+    "*)",
+    "echo \"Unknown CI suite '$SUITE'; refusing to skip validation.\" >&2",
+    "exit 2",
+    ";;",
+    "esac",
+    "python3 tools/evidence validate",
+    "python3 tools/results_from_manifests.py --check",
+    "if [[ \"$DOCS_CHECKED_SEPARATELY\" != \"true\" ]]; then",
+    "python3 tools/trace.py",
+    "python3 tools/docs_check.py",
+    "fi"
+  ],
+  "claims_gate": {
+    "command": "python3 tools/evidence validate --require-manifest",
+    "indexed_claims": 0,
+    "note": "This is the pre-index manifest and existing-index check. The publisher then appends the immutable record once and runs the final indexed claims gate; the evidence PR also receives the evidence-required check when a CI slot is available. No detector-performance, physiological, clinical, safety, medical, or scientific claim is made.",
+    "output": "evidence: valid (2 manifests, 1 indexed manifests and claims)",
+    "status": "pre-index-manifest-validation-passed"
+  },
+  "command_exit_code": 0,
+  "deterministic_replay_and_fault_injection": [
+    {
+      "status": "passed",
+      "test": "test_seeded_simulation_replay",
+      "verification": "deterministic replay"
+    },
+    {
+      "status": "passed",
+      "test": "test_sensor_fault_injection",
+      "verification": "missing/stale/transport fault injection"
+    }
+  ],
+  "duration_seconds": 5.0,
+  "lockfiles": [
+    {
+      "path": "Cargo.lock",
+      "sha256": "38734c32329ea72cd0ebbfab869e9675a6f7b825e67e1309a97062f9b1e49dff"
+    }
+  ],
+  "metric_fixture_boundary": "Metric calculations over pre-populated synthetic fixture records are unit/contract evidence only; their values are not detector outputs or performance estimates.",
+  "prohibited_claims": [
+    "physiological validity",
+    "clinical validity",
+    "worker safety",
+    "medical performance",
+    "scientific validation",
+    "event sensitivity",
+    "false alarms per wearer-day",
+    "detector latency"
+  ],
+  "registered_command": [
+    "just",
+    "check"
+  ],
+  "run_conclusion": "success",
+  "scope": "Deterministic software implementation verification only; synthetic repository fixtures; no external datasets, human data, physical hardware, or experiments.",
+  "source_sha": "fb4b0e52e3a4a7ec7219d570c804a3af89f9c96c",
+  "test_inventory": {
+    "complete_against_suite_summaries": true,
+    "failed": 0,
+    "passed": 368,
+    "python_summary_count": 355,
+    "rust_summary": {
+      "failed": 0,
+      "passed": 13,
+      "skipped": 0
+    },
+    "skipped": 0,
+    "total_observed": 368
+  },
+  "title": "M1 deterministic software implementation verification",
+  "toolchain": {
+    "cargo": "cargo 1.83.0 (5ffbef321 2024-10-29)",
+    "clippy": "clippy 0.1.83 (90b35a6 2024-11-26)",
+    "just": "just 1.40.0",
+    "python": "Python 3.11.18",
+    "rustc": "rustc 1.83.0 (90b35a623 2024-11-26)",
+    "rustfmt": "rustfmt 1.8.0-stable (90b35a6239 2024-11-26)"
+  },
+  "validation_level": "implementation"
+}

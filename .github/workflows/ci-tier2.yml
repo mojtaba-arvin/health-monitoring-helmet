@@ -1,0 +1,234 @@
+name: ci-tier2
+
+run-name: Tier 2 cross-component regression [gateway_request_id=${{ inputs.gateway_request_id }}]
+
+on:
+  # Tier 2 is deliberately not attached to pull_request, push, or workflow_run.
+  # A human dispatch with exact PR/head/base metadata is the only PR admission path.
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Open PR number carrying the ci-tier2 admission label
+        required: true
+        type: string
+      head_sha:
+        description: Exact 40-character PR head SHA to validate
+        required: true
+        type: string
+      base_sha:
+        description: Exact original main base SHA from when the PR branch was created
+        required: true
+        type: string
+      admission_reason:
+        description: Why this cross-component regression run is required
+        required: true
+        type: string
+      gateway_request_id:
+        description: Optional Gateway request ID used to correlate the dispatched run
+        required: false
+        type: string
+  # The scheduled run is inert unless CI_TIER2_SCHEDULE_ENABLED=true.
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+# One repository-wide Tier 2 slot. It never cancels another admitted run.
+concurrency:
+  group: helmet-ci-tier2-global
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+        (vars.CI_MODE == 'normal' || vars.CI_MODE == 'lean')) ||
+      (github.event_name == 'schedule' &&
+        vars.CI_MODE == 'normal' &&
+        vars.CI_TIER2_SCHEDULE_ENABLED == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout trusted admission policy
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          ref: main
+          persist-credentials: true
+          fetch-depth: 0
+
+      - name: Validate explicit exact-head admission
+        id: admission
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.inputs.pr_number }}
+          EXPECTED_HEAD_SHA: ${{ github.event.inputs.head_sha }}
+          EXPECTED_BASE_SHA: ${{ github.event.inputs.base_sha }}
+          ADMISSION_REASON: ${{ github.event.inputs.admission_reason }}
+          GATEWAY_REQUEST_ID: ${{ github.event.inputs.gateway_request_id }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == "refs/heads/main" ]] || { echo "Dispatch Tier 2 from main only." >&2; exit 1; }
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "Invalid PR number." >&2; exit 1; }
+          [[ "$EXPECTED_HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "Both exact head and original base SHA values must be full lowercase commit hashes." >&2
+            exit 1
+          }
+          [[ -n "${ADMISSION_REASON//[[:space:]]/}" ]] || { echo "Admission reason is required." >&2; exit 1; }
+          gh api "repos/$GH_REPO/pulls/$PR_NUMBER" > "$RUNNER_TEMP/tier2-pr.json"
+          python3 - "$RUNNER_TEMP/tier2-pr.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$PR_NUMBER" "$GITHUB_OUTPUT" <<'PY'
+          import json, subprocess, sys
+          path, expected_head, expected_base, pr_number, output_path = sys.argv[1:]
+          pr = json.load(open(path, encoding="utf-8"))
+          labels = {item.get("name") for item in pr.get("labels", [])}
+          merged = pr.get("merged") is True
+          checks = {
+              "PR is open or merged": pr.get("state") == "open" or merged,
+              "PR is not draft": pr.get("draft") is False,
+              "base branch is main": pr.get("base", {}).get("ref") == "main",
+              "head SHA is exact": pr.get("head", {}).get("sha") == expected_head,
+              "base SHA is exact while PR is open": merged or pr.get("base", {}).get("sha") == expected_base,
+              "merged PR has a merge commit": not merged or bool(pr.get("merge_commit_sha")),
+              "explicit ci-tier2 label is present": "ci-tier2" in labels,
+              "head repository is this repository": pr.get("head", {}).get("repo", {}).get("full_name") == pr.get("base", {}).get("repo", {}).get("full_name"),
+          }
+          failed = [name for name, passed in checks.items() if not passed]
+          if failed:
+              raise SystemExit("Tier 2 admission refused: " + "; ".join(failed))
+
+          subprocess.run(["git", "fetch", "origin", "main"], check=True)
+          subprocess.run(
+              ["git", "fetch", "origin", f"refs/pull/{pr_number}/head:refs/remotes/origin/pr/{pr_number}"],
+              check=True,
+          )
+          subprocess.run(["git", "merge-base", "--is-ancestor", expected_base, expected_head], check=True)
+
+          merge_sha = pr.get("merge_commit_sha") or ""
+          if merged:
+              subprocess.run(["git", "merge-base", "--is-ancestor", merge_sha, "origin/main"], check=True)
+              merge_parent = f"{merge_sha}^1"
+              subprocess.run(["git", "merge-base", "--is-ancestor", expected_base, merge_parent], check=True)
+              merged_tree = subprocess.run(
+                  ["git", "merge-tree", "--write-tree", merge_parent, expected_head],
+                  check=True, capture_output=True, text=True,
+              ).stdout.splitlines()[0].strip()
+              actual_tree = subprocess.run(
+                  ["git", "rev-parse", f"{merge_sha}^{{tree}}"],
+                  check=True, capture_output=True, text=True,
+              ).stdout.strip()
+              if merged_tree != actual_tree:
+                  raise SystemExit("Merged main tree does not contain the exact admitted PR changes.")
+              print(f"Verified squash/merge integration at {merge_sha}; source head {expected_head} is represented by the merge tree.")
+          else:
+              print(f"Admitted open PR #{pr['number']} at exact head {expected_head} / base {expected_base}.")
+
+          with open(output_path, "a", encoding="utf-8") as output:
+              output.write(f"merge_sha={merge_sha}\n")
+          PY
+
+      - name: Select exact source commit
+        id: source
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_HEAD_SHA: ${{ github.event.inputs.head_sha }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            source_sha="$DISPATCH_HEAD_SHA"
+          else
+            source_sha="$EVENT_SHA"
+          fi
+          [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$source_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout exact admitted source SHA
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Cache Cargo dependencies and build target
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            firmware/target
+          key: ${{ runner.os }}-cargo-tier2-rust-1.83.0-${{ hashFiles('Cargo.lock', 'firmware/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-tier2-rust-1.83.0-
+
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install 1.83.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.83.0
+          rustup target add thumbv7em-none-eabihf
+
+      - name: Verify exact source and run full cross-component regression
+        env:
+          EXPECTED_HEAD_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          actual_head="$(git rev-parse HEAD)"
+          test "$actual_head" = "$EXPECTED_HEAD_SHA"
+          python3 -m pip install --disable-pip-version-check -r requirements-trace.txt
+          bash tools/ci_check.sh full
+          cargo test --manifest-path firmware/Cargo.toml --locked --lib
+          # The Renode runner reads this global by ELF symbol; force retention through linker section GC.
+          cargo rustc --manifest-path firmware/Cargo.toml --locked --target thumbv7em-none-eabihf --features nrf52840 --release --bin helmet-firmware -- -C link-arg=--undefined=HELMET_BOOT_TICKS
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends binutils-arm-none-eabi
+          HELMET_RENODE_TEST=1 python3 -m unittest discover -s tests -p test_firmware_boots_in_renode.py
+
+      - name: Reconfirm PR head and base did not move during validation
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.inputs.pr_number }}
+          EXPECTED_HEAD_SHA: ${{ github.event.inputs.head_sha }}
+          EXPECTED_BASE_SHA: ${{ github.event.inputs.base_sha }}
+          EXPECTED_MERGE_SHA: ${{ steps.admission.outputs.merge_sha }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/pulls/$PR_NUMBER" > "$RUNNER_TEMP/tier2-pr-final.json"
+          python3 - "$RUNNER_TEMP/tier2-pr-final.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$EXPECTED_MERGE_SHA" <<'PY'
+          import json, subprocess, sys
+          pr = json.load(open(sys.argv[1], encoding="utf-8"))
+          expected_head, expected_base, expected_merge = sys.argv[2:]
+          if pr.get("draft") is not False or pr.get("head", {}).get("sha") != expected_head:
+              raise SystemExit("PR state or exact source head changed during Tier 2 validation.")
+          if pr.get("merged") is True:
+              if not expected_merge or pr.get("merge_commit_sha") != expected_merge:
+                  raise SystemExit("PR merge commit changed during Tier 2 validation.")
+              subprocess.run(["git", "fetch", "origin", "main"], check=True)
+              subprocess.run(["git", "merge-base", "--is-ancestor", expected_merge, "origin/main"], check=True)
+          elif pr.get("state") == "open":
+              if pr.get("base", {}).get("sha") != expected_base:
+                  raise SystemExit("Open PR base changed during Tier 2 validation.")
+          else:
+              raise SystemExit("PR was closed without a merge during Tier 2 validation.")
+          print("Tier 2 result remains bound to the exact admitted source and merge/base provenance.")
+          PY
+
+      - name: Record Tier 2 provenance
+        if: always()
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          PR_NUMBER: ${{ github.event.inputs.pr_number }}
+          ADMISSION_REASON: ${{ github.event.inputs.admission_reason }}
+        run: |
+          {
+            printf '%s\n' "## Tier 2 cross-component regression"
+            printf '%s\n' "- Source SHA: $SOURCE_SHA"
+            printf '%s\n' "- PR: ${PR_NUMBER:-scheduled main}"
+            printf '%s\n' "- Admission reason: ${ADMISSION_REASON:-controlled weekly schedule}"
+            printf '%s\n' "- Gateway request ID: ${GATEWAY_REQUEST_ID:-manual-or-scheduled}"
+            printf '%s\n' "- Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } >> "$GITHUB_STEP_SUMMARY"

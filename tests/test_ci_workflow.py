@@ -6,41 +6,94 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 
 
 class CiWorkflowTests(unittest.TestCase):
-    def test_draft_prs_do_not_start_t1_or_docs_ci(self):
-        ci_pr = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
-        ci_docs = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
-        self.assertIn("github.event.pull_request.draft == false", ci_pr)
-        self.assertIn("github.event.pull_request.draft == false", ci_docs)
-        self.assertIn("types: [opened, ready_for_review, synchronize, reopened]", ci_pr)
-        self.assertIn("ref: ${{ github.event.pull_request.head.sha }}", ci_pr)
-        self.assertIn("Supervisor T0: just check", ci_pr)
-        self.assertIn("just check", ci_pr)
-
-    def test_contract_and_firmware_paths_are_not_excluded_from_t1(self):
+    def test_draft_prs_skip_t1_and_exact_head_is_checked(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
-        for path in ("proto/**", "contracts/**", "crates/**", "firmware/**"):
-            self.assertIn(f"'{path}'", workflow)
-        self.assertIn("'!docs/**'", workflow)
-        self.assertIn("'!**/*.md'", workflow)
-        self.assertIn("'!evidence/protocols/**'", workflow)
+        self.assertIn("github.event.pull_request.draft == false", workflow)
+        self.assertIn("types: [opened, ready_for_review, synchronize, reopened]", workflow)
+        self.assertIn("ref: ${{ github.event.pull_request.head.sha }}", workflow)
+        self.assertIn("Supervisor T0: just check", workflow)
+        self.assertIn("bash tools/ci_check.sh", workflow)
+        self.assertIn("\n  t1:", workflow)
 
-    def test_docs_only_changes_use_docs_workflow(self):
+    def test_all_pull_requests_keep_a_lightweight_required_check(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("pull_request:", workflow)
+        self.assertNotIn("paths:", workflow)
+        self.assertIn("Classify changed paths", workflow)
+        self.assertIn("needs.classify.outputs.suite", workflow)
+        self.assertIn("T1_SUITE: ${{ needs.classify.outputs.suite }}", workflow)
+        self.assertIn('bash tools/ci_check.sh "$T1_SUITE"', workflow)
+        self.assertIn("Documentation-only required-check result", workflow)
+        self.assertIn("needs.classify.outputs.docs_only", workflow)
+        self.assertIn("Fail closed if path classification failed", workflow)
+
+    def test_t1_only_installs_rust_for_rust_or_full_suites(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full'", workflow)
+
+    def test_cache_is_lockfile_and_toolchain_keyed(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("actions/cache@", workflow)
+        self.assertIn("hashFiles('Cargo.lock')", workflow)
+        self.assertIn("rust-1.83.0", workflow)
+        self.assertIn("target", workflow)
+        cache_key = next(line for line in workflow.splitlines() if line.strip().startswith("key:"))
+        self.assertNotIn("head.sha", cache_key)
+        self.assertNotIn("~/.rustup/toolchains", workflow)
+
+    def test_no_apt_or_redundant_post_check_steps(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertNotIn("apt-get update", workflow)
+        self.assertNotIn("Install just", workflow)
+        self.assertNotIn("Manifest-generated result tables", workflow)
+        self.assertNotIn("Documentation integrity", workflow)
+
+    def test_newer_pr_revision_cancels_stale_work_for_same_pr(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertNotIn("  push:", workflow)
+        self.assertIn("cancel-in-progress: true", workflow)
+        self.assertIn("group: ci-${{ github.event.pull_request.number }}", workflow)
+        self.assertIn("github.event.pull_request.head.sha", workflow)
+        # Global T1 slots serialize different PRs without cancelling their checks.
+        self.assertIn("group: ci-t1-", workflow)
+        self.assertIn("      cancel-in-progress: false", workflow)
+
+    def test_t1_reuses_only_successful_exact_head_and_base_results(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("Detect prior successful exact-head T1 check", workflow)
+        self.assertIn('check.get("head_sha") == head', workflow)
+        self.assertIn('pr.get("number") == int(pr_number)', workflow)
+        self.assertIn('pr.get("base", {}).get("sha") == base', workflow)
+        self.assertIn('check.get("conclusion") == "success"', workflow)
+        self.assertIn("REQUIRE_EVIDENCE", workflow)
+        self.assertIn("steps.reuse.outputs.reuse != 'true'", workflow)
+
+    def test_docs_reuses_only_successful_exact_head_and_base_results(self):
+        workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
+        self.assertIn("Detect prior successful exact-head docs check", workflow)
+        self.assertIn('check.get("head_sha") == head', workflow)
+        self.assertIn('pr.get("base", {}).get("sha") == base', workflow)
+        self.assertIn('check.get("conclusion") == "success"', workflow)
+
+    def test_docs_workflow_cancels_stale_revisions_per_pr(self):
+        workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
+        self.assertIn("group: ci-docs-${{ github.event.pull_request.number }}", workflow)
+        self.assertIn("cancel-in-progress: true", workflow)
+
+    def test_docs_workflow_remains_a_separate_required_validation_path(self):
         workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
         self.assertIn("docs/**", workflow)
         self.assertIn("**/*.md", workflow)
         self.assertIn("Documentation integrity", workflow)
-        self.assertIn("vars.CI_MODE == 'normal'", workflow)
-        self.assertIn("vars.CI_MODE == 'lean'", workflow)
-        self.assertIn("vars.CI_MODE == 'frozen'", workflow)
-        self.assertIn("'ci-allow'", workflow)
+        self.assertIn("Requirements and hazard traceability", workflow)
 
     def test_lean_and_frozen_admission_requires_slot_one(self):
-        workflow = (ROOT / ".github" / "workflows" / "ci-pr.yml").read_text(encoding="utf-8")
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         self.assertIn("vars.CI_MODE == 'normal'", workflow)
         self.assertIn("vars.CI_MODE == 'lean' && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')", workflow)
         self.assertIn("vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow') && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')", workflow)
 
-    def test_ci_slot_policy_recorded_as_superseding_adr(self):
+    def test_ci_slot_policy_preserves_unverified_mode_fail_closed(self):
         adr = (ROOT / "docs" / "adr" / "0014-owner-scope-and-ci-admission.md").read_text(encoding="utf-8")
         self.assertIn("Supersedes: ADR 0001", adr)
         self.assertIn("ci-slot-1", adr)
@@ -58,14 +111,62 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("--task M0-ENTRY --close", workflow)
         self.assertNotIn("pull_request:", workflow)
 
-    def test_each_workflow_reads_ci_mode(self):
+    def test_m1_evaluation_uses_container_git_metadata_and_bash(self):
+        workflow = (WORKFLOWS / "m1-evaluation.yml").read_text(encoding="utf-8")
+        self.assertIn('git config --global --add safe.directory "$GITHUB_WORKSPACE"', workflow)
+        self.assertIn('git -C "$GITHUB_WORKSPACE" ls-files -s -z >/dev/null', workflow)
+        verify_step = workflow.split("name: Run the one registered deterministic verification command", 1)[1].split("name: Build exact-head schema-v2 evidence", 1)[0]
+        self.assertIn("shell: bash", verify_step)
+        self.assertIn("result=${PIPESTATUS[0]}", verify_step)
+
+    def test_authorized_merge_gate_serializes_without_cancelling_active_runs(self):
+        workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
+        self.assertIn("group: helmet-authorized-merge-${{ github.event.pull_request.number }}", workflow)
+        self.assertIn("cancel-in-progress: false", workflow)
+        self.assertIn("BASE_SHA: ${{ github.event.pull_request.base.sha }}", workflow)
+        self.assertIn("EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}", workflow)
+        self.assertIn("EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha }}", workflow)
+        self.assertIn('tools/merge.sh "${{ github.event.pull_request.number }}" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA"', workflow)
+        self.assertIn('if [[ "$PR_STATE" == "MERGED" ]]; then', workflow)
+        self.assertIn('compare/$MERGE_SHA...main', workflow)
+
+    def test_authorized_merge_gate_releases_superseded_pr_revisions_before_merge(self):
+        workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
+        self.assertIn("headRefOid,baseRefOid", workflow)
+        self.assertIn("jq -r '.headRefOid'", workflow)
+        self.assertIn("CURRENT_BASE_SHA", workflow)
+        self.assertIn("if [[ \"$CURRENT_HEAD_SHA\" != \"$HEAD_SHA\" || \"$CURRENT_BASE_SHA\" != \"$BASE_SHA\" ]]; then", workflow)
+        self.assertIn("SUPERSEDED: PR head/base moved from this event", workflow)
+        self.assertIn("SUPERSEDED: PR merged at a newer head", workflow)
+        self.assertLess(workflow.index("SUPERSEDED: PR head/base moved from this event"), workflow.index("run: tools/merge.sh"))
+
+    def test_merge_gate_requires_code_ci_for_protected_markdown_paths(self):
+        workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
+        self.assertIn("firmware/*|hil/*|sim/*|contracts/*|proto/*|crates/*|tests/*|tools/*|.github/*", workflow)
+        self.assertIn("docs/*|evidence/protocols/*", workflow)
+
+    def test_ci_mode_remains_wired_into_admission_controls(self):
         ci_pr = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         ci_docs = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
         main_guard = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
         self.assertIn("vars.CI_MODE", ci_pr)
-        self.assertIn("CI_MODE:", ci_docs)
-        self.assertFalse((WORKFLOWS / "budget-guard.yml").exists())
+        self.assertIn("vars.CI_MODE", ci_docs)
         self.assertIn("CI_MODE:", main_guard)
+        self.assertFalse((WORKFLOWS / "budget-guard.yml").exists())
+
+
+    def test_tier3_reads_published_manifest_commit_not_originating_source_commit(self):
+        workflow = (WORKFLOWS / "ci-tier3.yml").read_text(encoding="utf-8")
+        self.assertIn("manifest_commit_sha:", workflow)
+        self.assertIn("ref: ${{ github.event.inputs.manifest_commit_sha }}", workflow)
+        self.assertIn('MANIFEST_COMMIT_SHA: ${{ github.event.inputs.manifest_commit_sha }}', workflow)
+        self.assertIn('test "$actual_head" = "$MANIFEST_COMMIT_SHA"', workflow)
+        self.assertIn('git merge-base --is-ancestor "$SOURCE_SHA" FETCH_HEAD', workflow)
+        self.assertIn('git merge-base --is-ancestor "$MANIFEST_COMMIT_SHA" FETCH_HEAD', workflow)
+        self.assertIn('git merge-base --is-ancestor "$SOURCE_SHA" "$MANIFEST_COMMIT_SHA"', workflow)
+        self.assertIn('run.get("commit_sha") != source_sha', workflow)
+        self.assertIn('echo "- Manifest publication SHA: `$MANIFEST_COMMIT_SHA`"', workflow)
+        self.assertNotIn("ref: ${{ github.event.inputs.source_sha }}", workflow)
 
 
 if __name__ == "__main__":

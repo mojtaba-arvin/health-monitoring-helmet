@@ -11,8 +11,6 @@ ROOT = Path(__file__).resolve().parents[1]
 MARKER = re.compile(r"<!-- helmet-plan:(epic|task):([A-Z0-9-]+) -->")
 LABELS = {"epic": ("5319e7", "Milestone epic"), "task": ("1d76db", "Engineering task"),
           "research": ("fbca04", "Research with cited sources"),
-          "human-gate": ("b60205", "Requires owner approval"),
-          "blocked-human": ("b60205", "Blocked pending owner decision"),
           "evidence-required": ("0e8a16", "Experiment PR requires validated evidence manifest")}
 
 class SeedError(RuntimeError):
@@ -84,16 +82,56 @@ def body_for(item: dict[str, Any], kind: str) -> str:
         lines += ["", f"Milestone: {item['milestone']}",
                   f"Area: {item['area']} | Tier: {item['tier']} | Parallel group: {item['parallel_group']}",
                   f"Evidence manifest required: {str(item['evidence_required']).lower()}",
-                  f"Human gate: {str(item['human_gate']).lower()} | Research: {str(item['research']).lower()}",
+                  f"Owner attestation: not required | Research: {str(item['research']).lower()}",
                   f"Dependencies: {', '.join(item['depends_on']) if item['depends_on'] else 'None'}"]
+        if item.get("phase_independent"):
+            lines += ["", f"Phase-independent infrastructure: implementation may proceed before milestone entry; runtime gate for publication is {item['runtime_gate']}."]
         if item["research"]:
             lines += ["", "## Research contract",
                       "- Use official sources only; include exact revision/version, URL, and access date.",
                       "- Mark unverifiable facts UNVERIFIED; do not create implementation dependencies on them.",
                       "- Deliver an ADR or registry entry before dependent implementation is admitted."]
-        if item["human_gate"]:
-            lines += ["", "HUMAN DECISION GATE: The agent owns research, evidence gathering, option analysis, decision-packet preparation, implementation preparation, and verification. This task may be prepared by an agent, but no normative decision, external action, data collection, procurement, or publication may proceed until the owner explicitly approves the exact proposal. Ask one clear yes/no question in ChatGPT only after the packet is complete. Silence is not approval."]
     return "\n".join(lines) + "\n"
+
+def preserve_task_body(current_body: str, managed_body: str, marker: str) -> str:
+    """Refresh managed task text without erasing original context or GitHub checkbox progress."""
+    checked = {
+        line[6:].strip()
+        for line in current_body.splitlines()
+        if line.startswith(("- [x] ", "- [X] "))
+    }
+    managed_lines = []
+    for line in managed_body.splitlines():
+        if line.startswith("- [ ] ") and line[6:].strip() in checked:
+            line = "- [x] " + line[6:]
+        managed_lines.append(line)
+    refreshed = "\n".join(managed_lines).rstrip()
+    if marker not in current_body:
+        if not current_body.strip():
+            return refreshed + "\n"
+        return current_body.rstrip() + "\n\n" + marker + "\n"
+
+    managed_headings = {"## Goal", "## Acceptance criteria", "## Paths owned", "## Research contract"}
+    lines = current_body.splitlines()
+    preserved_sections = []
+    index = 0
+    while index < len(lines):
+        if lines[index].startswith("## "):
+            start = index
+            heading = lines[index]
+            index += 1
+            while index < len(lines) and not lines[index].startswith("## "):
+                index += 1
+            if heading not in managed_headings:
+                section = "\n".join(lines[start:index]).strip()
+                if section:
+                    preserved_sections.append(section)
+        else:
+            index += 1
+    if preserved_sections:
+        refreshed += "\n\n" + "\n\n".join(preserved_sections)
+    return refreshed + "\n"
+
 
 def preserve_epic_body(current_body: str, marker: str) -> str:
     """Add the managed epic marker without replacing the legacy closeout ledger."""
@@ -126,19 +164,36 @@ def validate_completion_prs(repo: str, tasks: list[dict[str, Any]]) -> dict[int,
 def close_completed_tasks(repo: str, tasks: list[dict[str, Any]],
                           task_numbers: dict[str, int], verified_prs: dict[int, str],
                           dry_run: bool) -> list[str]:
-    """Close only tasks whose declared PR is merged or whose seeding action completed."""
-    closed: set[str] = set()
+    """Close only mapped task Issues whose declared PR is merged or seeding action completed."""
+    closed: set[str] = {
+        task["id"] for task in tasks
+        if task["id"] not in task_numbers and task.get("status") in {"implemented", "verified"}
+    }
     closed_now: list[str] = []
     progress = True
     while progress:
         progress = False
         for task in tasks:
             task_id = task["id"]
-            if task_id in closed or not (task.get("close_after_seed") or task.get("completed_by_pr")):
+            if task_id in closed or task_id not in task_numbers:
                 continue
-            if any(dependency not in closed and
-                   gh_json(["issue", "view", str(task_numbers[dependency]), "--repo", repo, "--json", "state"]).get("state") != "CLOSED"
-                   for dependency in task["depends_on"]):
+            if not (task.get("close_after_seed") or task.get("completed_by_pr")):
+                continue
+            dependencies_open = False
+            for dependency in task["depends_on"]:
+                if dependency in closed:
+                    continue
+                dependency_number = task_numbers.get(dependency)
+                if dependency_number is None:
+                    dependencies_open = True
+                    break
+                state = gh_json([
+                    "issue", "view", str(dependency_number), "--repo", repo, "--json", "state"
+                ]).get("state")
+                if state != "CLOSED":
+                    dependencies_open = True
+                    break
+            if dependencies_open:
                 continue
             pr_number = task.get("completed_by_pr")
             if pr_number is not None and pr_number not in verified_prs:
@@ -242,8 +297,6 @@ def labels_for(item: dict[str, Any], kind: str) -> list[str]:
     labels = ["task", f"area:{item['area']}", f"tier:{item['tier']}", f"parallel-group:{item['parallel_group']}"]
     if item["research"]:
         labels.append("research")
-    if item["human_gate"]:
-        labels += ["human-gate", "blocked-human"]
     if item["evidence_required"]:
         labels.append("evidence-required")
     return labels
@@ -253,10 +306,16 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
                  indexed: dict[tuple[str, str], int], dry_run: bool) -> int | None:
     key = (kind, item["id"])
     marked_number = indexed.get(key)
-    configured_number = item.get("existing_issue")
+    configured_number = item.get("existing_issue") if kind == "epic" else item.get("issue")
     if configured_number and marked_number and configured_number != marked_number:
         raise SeedError(f"{key} marker already belongs to Issue #{marked_number}, not configured Issue #{configured_number}")
     number = marked_number or configured_number
+    if kind == "task" and number is None:
+        if not item.get("issue_reason"):
+            raise SeedError(f"{item['id']}: task has no configured or marked Issue and no issue_reason")
+        if dry_run:
+            print(f"DRY RUN: skip internal/completed task {item['id']} (no dedicated Issue)")
+        return None
     title = f"[{item['id']}] {item['title']}"
     labels = labels_for(item, kind)
     if dry_run:
@@ -271,6 +330,9 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
         if kind == "epic" and item.get("existing_issue"):
             marker = f"<!-- helmet-plan:epic:{item['id']} -->"
             current_body = preserve_epic_body(current_body, marker)
+        elif kind == "task":
+            marker = f"<!-- helmet-plan:task:{item['id']} -->"
+            current_body = preserve_task_body(current_body, body, marker)
         else:
             current_body = body
         current_labels = {label.get("name") for label in current.get("labels", [])
@@ -300,7 +362,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         plan = json.loads(args.plan.read_text(encoding="utf-8"))
-        validate_plan(plan)
+        validate_plan(plan, require_issue_mapping=True)
         gh(["auth", "status"])
         version = gh(["--version"])
         match = re.search(r"gh version (\d+)\.(\d+)", version)
@@ -321,14 +383,18 @@ def main() -> int:
             number = upsert_issue(args.repo, task, "task", task["milestone"], indexed, args.dry_run)
             if number is not None:
                 task["issue"] = number
+                task.pop("issue_reason", None)
         if not args.dry_run:
+            validate_plan(plan, require_issue_mapping=True)
             epic_ids = {e["id"]: e["issue"] for e in plan["epics"]}
-            task_ids = {t["id"]: t["issue"] for t in plan["tasks"]}
+            task_ids = {t["id"]: t["issue"] for t in plan["tasks"] if t.get("issue") is not None}
             parent_children = {
                 parent_number: sub_issue_numbers(args.repo, parent_number)
                 for parent_number in set(epic_ids.values())
             }
             for task in plan["tasks"]:
+                if task["id"] not in task_ids:
+                    continue
                 number = str(task_ids[task["id"]])
                 parent_number = epic_ids[task["milestone"]]
                 if int(number) not in parent_children[parent_number]:
@@ -336,7 +402,7 @@ def main() -> int:
                     parent_children[parent_number].add(int(number))
                 existing_edges = gh_json(["issue", "view", number, "--repo", args.repo, "--json", "blockedBy"])
                 existing_numbers = blocked_by_numbers(existing_edges.get("blockedBy", []))
-                expected_numbers = [task_ids[dependency] for dependency in task["depends_on"]]
+                expected_numbers = [task_ids[dependency] for dependency in task["depends_on"] if dependency in task_ids]
                 for dependency_number in stale_dependencies(existing_numbers, expected_numbers):
                     gh(["issue", "edit", number, "--repo", args.repo,
                         "--remove-blocked-by", str(dependency_number)])

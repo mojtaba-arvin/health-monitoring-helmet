@@ -42,8 +42,29 @@ class JustfileTests(unittest.TestCase):
 
     def test_just_exp_refuses_without_signed_protocol_and_evidence_workflow(self):
         self.assertIn('tools/experiment.py "{{id}}" --verify-only', self.text)
-        self.assertIn("approved protocol, ethics/data rights, and evidence workflow gates", self.text)
+        self.assertIn("Confirmatory scientific T4 experiments", self.text)
+        self.assertIn("signed preregistration", self.text)
+        self.assertIn("M1 software verification uses its separate hash-identified workflow", self.text)
         self.assertNotIn("tools/budget.py", self.text)
+
+
+    def test_check_uses_the_shared_canonical_ci_script(self):
+        self.assertIn("check:\n    bash tools/ci_check.sh", self.text)
+        script = (ROOT / "tools" / "ci_check.sh").read_text(encoding="utf-8")
+        for command in (
+            "tools/size_guard.py",
+            "cargo fmt --all -- --check",
+            "cargo clippy --workspace --all-targets --locked -- -D warnings",
+            "cargo test --workspace --locked",
+            "python3 -m compileall -q tools tests",
+            "python3 -m unittest discover -s tests -v",
+            "python3 tools/evidence validate",
+            "python3 tools/results_from_manifests.py --check",
+            "python3 tools/trace.py",
+            "python3 tools/docs_check.py",
+        ):
+            with self.subTest(command=command):
+                self.assertIn(command, script)
 
 
 if __name__ == "__main__":

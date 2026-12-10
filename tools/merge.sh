@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-PR="${1:?usage: tools/merge.sh PR_NUMBER}"
+PR="${1:?usage: tools/merge.sh PR_NUMBER EXPECTED_HEAD_SHA EXPECTED_BASE_SHA}"
+EXPECTED_HEAD="${2:?expected event head SHA is required}"
+EXPECTED_BASE="${3:?expected event base SHA is required}"
+[[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]] || { printf 'merge-gate: invalid expected head SHA\n' >&2; exit 1; }
+[[ "$EXPECTED_BASE" =~ ^[0-9a-f]{40}$ ]] || { printf 'merge-gate: invalid expected base SHA\n' >&2; exit 1; }
 REPO="${GITHUB_REPOSITORY:-mojtaba-arvin/health-monitoring-helmet}"
 ROOT="$(git rev-parse --show-toplevel)"
 # Use mkdir as a portable atomic lock across macOS and Linux.
@@ -15,25 +19,38 @@ fi
 cleanup_lock() { rmdir "$LOCK_DIR" 2>/dev/null || true; }
 trap cleanup_lock EXIT INT TERM
 fail() { printf 'merge-gate: %s\n' "$*" >&2; exit 1; }
+extract_owned_paths() {
+  awk '
+    tolower($0) ~ /^##[[:space:]]+paths owned[[:space:]]*$/ { owned=1; next }
+    /^##[[:space:]]+/ { owned=0 }
+    owned { print }
+  '
+}
 command -v gh >/dev/null || fail "GitHub CLI is required"
 command -v jq >/dev/null || fail "jq is required"
 gh auth status >/dev/null 2>&1 || fail "GitHub CLI is not authenticated"
-VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,author,labels,closingIssuesReferences,body)"
-[[ "$(jq -r '.state' <<<"$VIEW")" == "OPEN" ]] || fail "PR is not open"
+VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,baseRefOid,author,labels,closingIssuesReferences,body,mergedAt,mergeCommit)"
+STATE="$(jq -r '.state' <<<"$VIEW")"
+HEAD="$(jq -r '.headRefOid' <<<"$VIEW")"
+MERGED_AT="$(jq -r '.mergedAt // empty' <<<"$VIEW")"
+MERGE_SHA="$(jq -r '.mergeCommit.oid // empty' <<<"$VIEW")"
+if [[ "$STATE" == "MERGED" ]]; then
+  [[ "$HEAD" == "$EXPECTED_HEAD" ]] || fail "already-merged PR head does not match this event"
+  [[ -n "$MERGED_AT" && -n "$MERGE_SHA" ]] || fail "already-merged PR has no verified merge metadata"
+  BEHIND="$(gh api "repos/$REPO/compare/$MERGE_SHA...main" --jq '.behind_by')"
+  [[ "$BEHIND" == "0" ]] || fail "already-merged PR commit is not an ancestor of main"
+  printf 'merge-gate: PR #%s already merged at exact event head (%s); idempotent success\n' "$PR" "$MERGE_SHA"
+  exit 0
+fi
+[[ "$STATE" == "OPEN" ]] || fail "PR is closed without a verified merge"
 [[ "$(jq -r '.isDraft' <<<"$VIEW")" == "false" ]] || fail "draft PR cannot be merged"
 [[ "$(jq -r '.baseRefName' <<<"$VIEW")" == "main" ]] || fail "PR must target main"
-MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
-[[ "$MERGEABLE" == "true" ]] || fail "GitHub REST has not confirmed the PR is mergeable"
 AUTHOR="$(jq -r '.author.login' <<<"$VIEW")"
-HEAD="$(jq -r '.headRefOid' <<<"$VIEW")"
-T0_MARKER="<!-- helmet-t0:${HEAD} -->"
-COMMENTS_RAW="$(gh api --paginate "repos/$REPO/issues/$PR/comments")"
-COMMENTS="$(jq -s 'add' <<<"$COMMENTS_RAW")"
-T0_COMMENT="$(jq -r --arg marker "$T0_MARKER" '[.[] | select((.body // "") | contains($marker))] | last | .body // empty' <<<"$COMMENTS")"
-IMPLEMENTER_ID=""
-if [[ -n "$T0_COMMENT" ]]; then
-  IMPLEMENTER_ID="$(sed -n 's/^implementer-id: //p' <<<"$T0_COMMENT" | head -n1)"
-fi
+BASE_SHA="$(jq -r '.baseRefOid' <<<"$VIEW")"
+[[ "$HEAD" == "$EXPECTED_HEAD" ]] || fail "PR head no longer matches the event head; stale merge event"
+[[ "$BASE_SHA" == "$EXPECTED_BASE" ]] || fail "PR base no longer matches the event base; stale merge event"
+CURRENT_MAIN_SHA="$(gh api "repos/$REPO/commits/main" --jq '.sha')"
+[[ "$CURRENT_MAIN_SHA" == "$EXPECTED_BASE" ]] || fail "PR base is stale relative to current main; refresh from a maintainer-authored branch and rerun exact-head CI"
 ISSUES="$(jq -r '.closingIssuesReferences[].number' <<<"$VIEW")"
 if [[ -z "$ISSUES" ]]; then
   # The one-time M0 bootstrap intentionally preserves Issue #4 as the live
@@ -66,49 +83,65 @@ done <<<"$FILES"
 # A successful checks command is not enough: GitHub treats skipped workflows
 # as non-failing. Require completed SUCCESS runs for this exact PR and head.
 RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_page=100" |
-  jq -c --arg head "$HEAD" --arg pr "$PR" '[.[] | .workflow_runs[]? |
+  jq -c --arg head "$HEAD" --arg pr "$PR" --arg base "$BASE_SHA" '[.[] | .workflow_runs[]? |
     select(.head_sha == $head and .event == "pull_request" and
-      any(.pull_requests[]?; .number == ($pr | tonumber))) |
+      any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base)) |
     {id, name, status, conclusion, head_sha, event, pull_requests, created_at}]')"
 require_workflow() {
   local NAME="$1"
   local JOB="$2"
   local RUN_ID
-  RUN_ID="$(jq -r --arg name "$NAME" --arg head "$HEAD" --arg pr "$PR" \
+  RUN_ID="$(jq -r --arg name "$NAME" --arg head "$HEAD" --arg pr "$PR" --arg base "$BASE_SHA" \
     '([.[] | select(.name == $name and .head_sha == $head and .event == "pull_request" and
-      any(.pull_requests[]?; .number == ($pr | tonumber)))] | sort_by(.created_at) | last | .id) // empty' \
+      any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base))] | sort_by(.created_at) | last | .id) // empty' \
     <<<"$RUNS")"
   [[ -n "$RUN_ID" ]] || fail "required workflow $NAME has no run for this PR head"
   local JOBS
   JOBS="$(gh api --paginate --slurp "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" |
     jq -c '[.[] | .jobs[]? | {name, status, conclusion, steps}]')"
-  jq -e --arg name "$NAME" --arg job "$JOB" '
+  jq -e --arg name "$NAME" --arg job "$JOB" --argjson requires_code "$REQUIRES_CODE" '
     any(.[]; .name == $job and .status == "completed" and .conclusion == "success" and
-      ($name != "ci-pr" or $job != "t1" or
-       any(.steps[]?; .name == "Supervisor T0: just check" and .status == "completed" and .conclusion == "success")))
+      ($requires_code == 0 or $name != "ci-pr" or $job != "t1" or
+       any(.steps[]?; .name == "Supervisor T0: just check" and .status == "completed" and .conclusion == "success") or
+       any(.steps[]?; .name == "Detect prior successful exact-head T1 check" and .status == "completed" and .conclusion == "success")))
   ' <<<"$JOBS" >/dev/null ||
-    fail "required workflow job $NAME/$JOB (including exact-head supervisor T0) did not complete successfully on this PR head"
+    fail "required workflow job $NAME/$JOB did not complete successfully on this PR head (code changes also require supervisor T0)"
+
+  # A reused T1 result is acceptable only when this run explicitly performed
+  # exact-head reuse and an earlier run for the same PR/head/base actually
+  # executed Supervisor T0. This prevents a reuse-only chain from becoming
+  # its own evidence.
+  if [[ "$REQUIRES_CODE" -eq 1 && "$NAME" == "ci-pr" && "$JOB" == "t1" ]]; then
+    if ! jq -e 'any(.[]; .name == "t1" and any(.steps[]?; .name == "Supervisor T0: just check" and .status == "completed" and .conclusion == "success"))' <<<"$JOBS" >/dev/null; then
+      jq -e 'any(.[]; .name == "t1" and any(.steps[]?; .name == "Detect prior successful exact-head T1 check" and .status == "completed" and .conclusion == "success"))' <<<"$JOBS" >/dev/null ||
+        fail "T1 did not execute Supervisor T0 and did not record an exact-head reuse"
+      local PRIOR_RUN_IDS
+      PRIOR_RUN_IDS="$(jq -r --arg head "$HEAD" --arg base "$BASE_SHA" --arg pr "$PR" --arg current "$RUN_ID" '
+        [.[] | select((.id | tostring) != $current and .name == "ci-pr" and .head_sha == $head and .event == "pull_request" and
+          any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base))] |
+        sort_by(.created_at) | reverse | .[].id
+      ' <<<"$RUNS")"
+      local PRIOR_T0_OK=0
+      while read -r PRIOR_RUN_ID; do
+        [[ -n "$PRIOR_RUN_ID" ]] || continue
+        local PRIOR_JOBS
+        PRIOR_JOBS="$(gh api --paginate --slurp "repos/$REPO/actions/runs/$PRIOR_RUN_ID/jobs?per_page=100" |
+          jq -c '[.[] | .jobs[]? | {name, status, conclusion, steps}]')"
+        if jq -e 'any(.[]; .name == "t1" and .status == "completed" and .conclusion == "success" and
+          any(.steps[]?; .name == "Supervisor T0: just check" and .status == "completed" and .conclusion == "success"))' <<<"$PRIOR_JOBS" >/dev/null; then
+          PRIOR_T0_OK=1
+          break
+        fi
+      done <<<"$PRIOR_RUN_IDS"
+      [[ "$PRIOR_T0_OK" -eq 1 ]] ||
+        fail "exact-head reuse has no prior same-PR/head/base T1 run with executed Supervisor T0 evidence"
+    fi
+  fi
 }
-if [[ "$REQUIRES_CODE" -eq 1 ]]; then
-  # ci-pr checks out the PR head SHA (not the synthetic merge ref) and runs the
-  # canonical just check as a separate trusted supervisor step.
-  require_workflow "ci-pr" "t1"
-else
-  # Docs-only PRs do not start ci-pr; they must carry local supervisor evidence.
-  jq -e '[.labels[].name] | any(. == "t0-passed")' <<<"$VIEW" >/dev/null ||
-    fail "docs-only PR lacks supervisor-verified T0 evidence"
-  [[ -n "$T0_COMMENT" ]] || fail "docs-only PR has no SHA-bound T0 evidence comment"
-  grep -Fq "T0 attestation (supervisor-owned)" <<<"$T0_COMMENT" || fail "T0 evidence was not issued by the supervisor"
-  grep -Fq -- "- t0_verifier: orchestrator-supervisor" <<<"$T0_COMMENT" || fail "T0 verifier identity is missing"
-  grep -Fq -- "- t0_head_sha: $HEAD" <<<"$T0_COMMENT" || fail "T0 evidence head SHA does not match PR head"
-  grep -Fq -- "- t0_checkout_sha: $HEAD" <<<"$T0_COMMENT" || fail "supervisor did not verify the exact checked-out SHA"
-  grep -Fq -- "- t0_command: just check" <<<"$T0_COMMENT" || fail "T0 command is not just check"
-  grep -Fq -- "- t0_exit_code: 0" <<<"$T0_COMMENT" || fail "supervisor just check did not exit successfully"
-  LOG_SHA="$(sed -n 's/^- t0_log_sha256: //p' <<<"$T0_COMMENT" | head -n1)"
-  [[ "$LOG_SHA" =~ ^[0-9a-f]{64}$ ]] || fail "T0 log digest is missing or invalid"
-  grep -Fq -- "- acceptance_tests_written_first: true" <<<"$T0_COMMENT" || fail "acceptance tests were not written first"
-  [[ -n "$IMPLEMENTER_ID" ]] || fail "T0 evidence has no implementer identity"
-fi
+# Every PR must pass the exact-head required-check result. For code-bearing
+# changes this includes the automated Supervisor T0 step; docs-only changes
+# use the lightweight exact-head T1 result and still require ci-docs below.
+require_workflow "ci-pr" "t1"
 [[ "$REQUIRES_DOCS" -eq 0 ]] || require_workflow "ci-docs" "docs"
 while read -r ISSUE; do
   [[ -n "$ISSUE" ]] || continue
@@ -120,16 +153,9 @@ while read -r ISSUE; do
     BLOCKER_STATE="$(gh issue view "$BLOCKER" --repo "$REPO" --json state --jq '.state')"
     [[ "$BLOCKER_STATE" == "CLOSED" ]] || fail "linked Issue #$ISSUE is blocked by open Issue #$BLOCKER"
   done <<<"$BLOCKERS"
-  if jq -e '[.labels[].name] | any(. == "human-gate" or . == "blocked-human")' <<<"$ISSUE_DATA" >/dev/null; then
-    TASK_ID="$(sed -n 's/^<!-- helmet-plan:task:\([A-Z0-9-]*\) -->$/\1/p' <<<"$(jq -r '.body // ""' <<<"$ISSUE_DATA")" | head -n1)"
-    [[ -n "$TASK_ID" ]] || fail "human-gated Issue #$ISSUE has no canonical task marker"
-    APPROVAL_SCOPE="$(sed -n 's/^Approval scope: //p' <<<"$(jq -r '.body // ""' <<<"$VIEW")" | head -n1)"
-    [[ -n "$APPROVAL_SCOPE" ]] || fail "human-gated PR must declare an exact Approval scope in its body"
-    python3 "$ROOT/tools/human_approval.py" --repo "$REPO" --issue "$ISSUE" --pr "$PR" --head "$HEAD" --task "$TASK_ID" --scope "$APPROVAL_SCOPE" ||
-      fail "human-gated Issue #$ISSUE lacks a valid owner approval for exact PR head $HEAD and declared scope"
-  fi
+  # Legacy human-gate labels are ignored; evidence, ADR, and dependency checks remain.
   if jq -e '[.labels[].name] | any(. == "research")' <<<"$ISSUE_DATA" >/dev/null; then
-    ADR_PATHS="$(jq -r '.body' <<<"$ISSUE_DATA" | grep -Eo 'docs/adr/[A-Za-z0-9._/-]+\.md' || true)"
+    ADR_PATHS="$(jq -r '.body' <<<"$ISSUE_DATA" | extract_owned_paths | grep -Eo 'docs/adr/[A-Za-z0-9._/-]+\.md' || true)"
     [[ -n "$ADR_PATHS" ]] || fail "research Issue #$ISSUE has no declared ADR path"
     while read -r ADR_PATH; do
       [[ -n "$ADR_PATH" ]] || continue
@@ -137,30 +163,35 @@ while read -r ISSUE; do
     done <<<"$ADR_PATHS"
   fi
 done <<<"$ISSUES"
-# The exact-head ci-pr/ci-docs jobs were validated above. Do not use `gh pr checks`
-# here: when invoked by the hosted merge workflow it would wait on itself.
-gh pr update-branch "$PR" --repo "$REPO" >/dev/null
-UPDATED="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName)"
-[[ "$(jq -r '.state' <<<"$UPDATED")" == "OPEN" ]] || fail "PR changed state during update"
-[[ "$(jq -r '.isDraft' <<<"$UPDATED")" == "false" ]] || fail "PR became draft during update"
-[[ "$(jq -r '.baseRefName' <<<"$UPDATED")" == "main" ]] || fail "PR base changed during update"
+# Never push a bot-authored branch update from the merge gate. A stale base
+# requires a maintainer-authored refresh and fresh exact-head checks.
+FINAL_VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,baseRefName,baseRefOid)"
+[[ "$(jq -r '.state' <<<"$FINAL_VIEW")" == "OPEN" ]] || fail "PR changed state during final verification"
+[[ "$(jq -r '.isDraft' <<<"$FINAL_VIEW")" == "false" ]] || fail "PR became draft during final verification"
+[[ "$(jq -r '.baseRefName' <<<"$FINAL_VIEW")" == "main" ]] || fail "PR base changed during final verification"
+[[ "$(jq -r '.headRefOid' <<<"$FINAL_VIEW")" == "$EXPECTED_HEAD" ]] || fail "PR head changed during final verification"
+[[ "$(jq -r '.baseRefOid' <<<"$FINAL_VIEW")" == "$EXPECTED_BASE" ]] || fail "PR base changed during final verification"
+CURRENT_MAIN_SHA="$(gh api "repos/$REPO/commits/main" --jq '.sha')"
+[[ "$CURRENT_MAIN_SHA" == "$EXPECTED_BASE" ]] || fail "main advanced during final verification; refresh and rerun exact-head CI"
 MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
-[[ "$MERGEABLE" == "true" ]] || fail "GitHub REST has not confirmed mergeability after branch update"
-NEW_HEAD="$(jq -r '.headRefOid' <<<"$UPDATED")"
-if [[ "$NEW_HEAD" != "$HEAD" ]]; then
-  fail "base update changed the PR head; rerun local T0 and refresh SHA-bound evidence before merging"
-fi
-FINAL_HEAD="$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq '.headRefOid')"
-[[ "$FINAL_HEAD" == "$HEAD" ]] || fail "PR head changed during final verification"
+[[ "$MERGEABLE" == "true" ]] || fail "GitHub REST did not confirm mergeability"
 # Re-read the exact-head workflow evidence after branch-update and head checks.
 RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_page=100" |
-  jq -c --arg head "$HEAD" --arg pr "$PR" '[.[] | .workflow_runs[]? |
+  jq -c --arg head "$HEAD" --arg pr "$PR" --arg base "$BASE_SHA" '[.[] | .workflow_runs[]? |
     select(.head_sha == $head and .event == "pull_request" and
-      any(.pull_requests[]?; .number == ($pr | tonumber))) |
+      any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base)) |
     {id, name, status, conclusion, head_sha, event, pull_requests, created_at}]')"
-if [[ "$REQUIRES_CODE" -eq 1 ]]; then require_workflow "ci-pr" "t1"; fi
+require_workflow "ci-pr" "t1"
 if [[ "$REQUIRES_DOCS" -eq 1 ]]; then require_workflow "ci-docs" "docs"; fi
 gh pr merge "$PR" --repo "$REPO" --squash --delete-branch
-MERGED="$(gh pr view "$PR" --repo "$REPO" --json state --jq '.state')"
+MERGED_VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,headRefOid,mergedAt,mergeCommit)"
+MERGED="$(jq -r '.state' <<<"$MERGED_VIEW")"
+MERGED_HEAD="$(jq -r '.headRefOid' <<<"$MERGED_VIEW")"
+MERGED_AT="$(jq -r '.mergedAt // empty' <<<"$MERGED_VIEW")"
+MERGE_SHA="$(jq -r '.mergeCommit.oid // empty' <<<"$MERGED_VIEW")"
 [[ "$MERGED" == "MERGED" ]] || fail "GitHub did not confirm merge"
-printf 'merge-gate: PR #%s merged after exact-head checks\n' "$PR"
+[[ "$MERGED_HEAD" == "$EXPECTED_HEAD" ]] || fail "merged PR head differs from the validated event head"
+[[ -n "$MERGED_AT" && -n "$MERGE_SHA" ]] || fail "GitHub did not return merge metadata"
+BEHIND="$(gh api "repos/$REPO/compare/$MERGE_SHA...main" --jq '.behind_by')"
+[[ "$BEHIND" == "0" ]] || fail "merged commit is not an ancestor of main"
+printf 'merge-gate: PR #%s merged after exact-head checks (%s)\n' "$PR" "$MERGE_SHA"

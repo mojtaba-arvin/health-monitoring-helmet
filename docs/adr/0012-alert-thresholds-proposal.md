@@ -1,20 +1,20 @@
 # ADR 0012: Alert thresholds, state transitions, and fault precedence
 
-- Status: PROPOSED — AGENT-OWNED NON-NUMERIC SEMANTICS
+- Status: PROPOSED — EVIDENCE-GOVERNED NON-NUMERIC SEMANTICS
 - Date: 2026-11-25
-- Decision authority: delegated engineering decision for non-numeric state semantics; numeric thresholds and operational alert activation remain owner-gated
+- Decision authority: delegated engineering decision for non-numeric state semantics; numeric thresholds and operational alert activation remain disabled until validated evidence exists
 - Scope: proposed alert-state semantics and conditions for enabling physiological/fall thresholds
 - Decision task: M1-ALERT-THRESHOLDS (#58)
 
 ## Context
 
-The product is specified as a non-medical occupational monitoring aid. No target population, final sensor placement, approved sampling rate, validated physiological algorithm, reference instrument protocol, or false-alarm acceptance target has yet been approved. A published normal range is not automatically an alert threshold, and a sensor datasheet is not evidence of measurement accuracy on the helmet. The non-numeric state structure in this ADR is agent-owned and may be implemented without a separate owner approval; numeric physiological/fall thresholds and operational activation remain sensitive owner decisions.
+The product is specified as a non-medical occupational monitoring aid. No target population, final sensor placement, validated sampling rate, validated physiological algorithm, reference instrument protocol, or false-alarm acceptance target has yet been established. A published normal range is not automatically an alert threshold, and a sensor datasheet is not evidence of measurement accuracy on the helmet. The non-numeric state structure in this ADR is agent-owned and may be implemented through documented research, rationale, and tests without a manual approval ceremony; numeric physiological/fall thresholds and operational activation remain disabled until their scientific and safety evidence is sufficient.
 
 The FDA identifies factors that can affect pulse-oximeter accuracy, including circulation/perfusion, skin pigmentation, skin temperature, and motion. The American Heart Association's commonly cited adult resting heart-rate range describes a population-level reference range, not a safe/unsafe occupational alarm threshold. IEC 60601-1-8 is a collateral standard for alarm systems in medical electrical equipment and systems; it is cited only as a design reference for consistent alarm priorities and controls, not as an applicable compliance claim for this non-medical project. SisFall's older-adult fall data are too limited to justify a universal fall threshold: the study included 15 older adults, but only one older participant performed the simulated falls.
 
 ## Proposed decision
 
-**Keep all numeric HR, SpO2, and fall thresholds disabled and UNSET.** Numeric thresholds and operational alert activation: AWAITING HUMAN APPROVAL. This is the default safety boundary for the non-numeric state machine. Do not enable physiological or fall danger alerts until the relevant algorithm acceptance ADR, target-population rationale, reference measurement protocol, sensor validity rules, false-positive/false-negative evaluation, and explicit owner approval are complete.
+**Keep all numeric HR, SpO2, and fall thresholds disabled and UNSET.** Numeric thresholds remain UNSET until validated evidence exists. This is the default safety boundary for the non-numeric state machine. Do not enable physiological or fall danger alerts until the algorithm acceptance ADR, target-population rationale, reference measurement protocol, sensor validity rules, false-positive/false-negative evaluation, documented hazard analysis, and exact-head verification are complete.
 
 ### Proposed threshold table
 
@@ -23,7 +23,7 @@ The FDA identifies factors that can affect pulse-oximeter accuracy, including ci
 | High/low heart rate | UNSET | UNSET | UNSET | Disabled |
 | Low SpO2 | UNSET | UNSET | UNSET | Disabled |
 | Fall-event confidence | UNSET; owned by ADR 0015 after sensor decision | UNSET | UNSET; derived from validated algorithm windows | Disabled |
-| Sensor stale/disconnect/FIFO/self-test fault | UNSET timeout; derive only after approved sampling and driver contract | UNSET valid-sample recovery window | UNSET | Fault reporting only after fault contract is approved |
+| Sensor stale/disconnect/FIFO/self-test fault | UNSET timeout; derive only after validated sampling and driver contract | UNSET valid-sample recovery window | UNSET | Fault reporting only after fault contract is documented and tested |
 
 The AHA resting-rate reference and any published SpO2 guidance must not be copied into this table as product thresholds. Threshold values require an explicit target population, use context, measurement validity, and validated algorithm.
 
@@ -39,17 +39,17 @@ The AHA resting-rate reference and any published SpO2 guidance must not be copie
 ### Debounce and hysteresis
 
 - Evaluate physiological conditions only on valid, fresh samples/windows.
-- Use consecutive valid windows for entry debounce; the window length and count remain UNSET until sample rates and algorithm windows are approved.
+- Use consecutive valid windows for entry debounce; the window length and count remain UNSET until sample rates and algorithm windows are validated.
 - Use separate entry and recovery thresholds. Recovery must include a validated hysteresis margin; its numeric value remains UNSET.
 - Invalid or stale samples must not be interpreted as a normal value and must not clear WARNING or DANGER.
 - Do not use a single noisy sample to create a physiological DANGER event.
 
 ### Latching and acknowledgement
 
-- DANGER remains latched after its triggering condition until the condition is shown to have cleared using valid data for an approved recovery window and the event is acknowledged.
+- DANGER remains latched after its triggering condition until the condition is shown to have cleared using valid data for an validated recovery window and the event is acknowledged.
 - Acknowledgement silences/records the acknowledgement; it does not by itself clear the condition or remove the latch.
 - A lost sensor signal must not clear an existing DANGER event.
-- INFO is non-latching. WARNING clear behaviour uses the approved recovery rule. FAULT remains visible until the source fault is resolved and valid samples resume for an approved recovery window.
+- INFO is non-latching. WARNING clear behaviour uses the validated recovery rule. FAULT remains visible until the source fault is resolved and valid samples resume for an approved recovery window.
 
 ### Fault precedence
 
@@ -62,11 +62,11 @@ The AHA resting-rate reference and any published SpO2 guidance must not be copie
 ## Conditions required before enabling numeric thresholds
 
 1. M1-ALGORITHM-DECISIONS (#56) is completed and its acceptance method is approved.
-2. The exact sensor candidates, placement, sample rates, quality flags, and calibration procedure are approved.
+2. The exact sensor candidates, placement, sample rates, quality flags, and calibration procedure are validated.
 3. A reference measurement protocol and target population are approved before any participant data collection.
 4. The algorithm is evaluated against the approved datasets and reference measurements, with sensitivity, specificity, latency, and false-alert burden reported.
-5. A documented hazard analysis defines the consequence of missed, delayed, duplicate, or false alerts; any material change to accepted risk requires explicit owner approval.
-6. Numeric entry/recovery thresholds, physiologically meaningful debounce/recovery windows, fault timeouts, and operational alert activation are explicitly owner-approved and versioned. No peer review is required.
+5. A documented hazard analysis defines the consequence of missed, delayed, duplicate, or false alerts; any material change to accepted risk requires documented hazard rationale and verification.
+6. Numeric entry/recovery thresholds, physiologically meaningful debounce/recovery windows, fault timeouts, and operational alert activation are selected through an ADR, validated against the target population and reference measurements, tested, and versioned. No peer review is required.
 
 Until all conditions are met, the runtime must not ship active physiological or fall danger thresholds. This ADR proposes state semantics only; it does not authorize a medical claim, emergency response promise, or clinical decision.
 
@@ -74,7 +74,7 @@ Until all conditions are met, the runtime must not ship active physiological or 
 
 The proposed IMU is mounted in the helmet, so it observes head kinematics rather than whole-body centre-of-mass or posture. Published fall-detection datasets commonly place inertial sensors at the waist, pelvis, thigh, chest, wrist, ankle, or neck; those results cannot be transferred directly to a helmet-only installation. UP-Fall used five body-worn IMUs (including neck and waist) with 17 healthy young participants performing simulated falls. SisFall used a waist-mounted device; only one older participant performed the simulated falls. A 2024 sensor-placement study included head-mounted IMUs among 12 body locations, but its most effective configuration combined lower-body sites, and participants performed simulated falls. These studies do not validate helmet-only fall classification in occupational use.
 
-Until the algorithm decision task and an appropriate placement-specific validation plan are approved, a helmet IMU may emit only a generic motion/impact candidate for software evaluation. It must not emit a confirmed fall classification or a physiological/emergency alert. Whether the product should add a body-worn sensor or retain helmet-only event candidates is a separate sensitive product decision.
+Until the algorithm decision task and an appropriate placement-specific validation plan are approved, a helmet IMU may emit only a generic motion/impact candidate for software evaluation. It must not emit a confirmed fall classification or a physiological/emergency alert. Whether the product should add a body-worn sensor or retain helmet-only event candidates is a separate evidence-backed product decision.
 
 ## Alternatives considered
 

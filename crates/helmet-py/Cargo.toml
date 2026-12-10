@@ -11,6 +11,8 @@ path = "src/main.rs"
 
 [dependencies]
 helmet-core = { path = "../helmet-core" }
+helmet-hal = { path = "../helmet-hal" }
+helmet-proto = { path = "../helmet-proto" }
 
 [lints]
 workspace = true

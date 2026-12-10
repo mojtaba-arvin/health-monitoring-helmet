@@ -3,6 +3,12 @@ name: main-guard
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      before_sha:
+        description: Exact previous main commit SHA to validate the range from
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -10,6 +16,7 @@ permissions:
 
 jobs:
   detect:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -17,12 +24,22 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+      - name: Validate manual baseline SHA
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          BEFORE_SHA: ${{ inputs.before_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "before_sha must be a full lowercase 40-character commit SHA." >&2
+            exit 1
+          }
       - name: Detect main-branch policy violations
         env:
           CI_MODE: ${{ vars.CI_MODE }}
-          BEFORE_SHA: ${{ github.event.before }}
+          BEFORE_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.before_sha || github.event.before }}
           AFTER_SHA: ${{ github.sha }}
-          EVENT_CREATED: ${{ github.event.created }}
+          EVENT_CREATED: ${{ github.event.created || false }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/main_guard.py

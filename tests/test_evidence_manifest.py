@@ -1,4 +1,6 @@
 import hashlib
+import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -107,6 +109,61 @@ class EvidenceManifestTests(unittest.TestCase):
             with self.assertRaisesRegex(ManifestError, "config.sha256"):
                 validate_manifest(data, root=root)
 
+    def test_v2_verifies_experiment_inputs_at_run_commit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            files = {
+                "evidence/protocols/baseline-hr.md": b"protocol-at-source",
+                "evidence/protocols/baseline-hr.ots": b"timestamp-at-source",
+                "eval/experiments/baseline-hr.json": b"config-at-source",
+                "Cargo.lock": b"lockfile-at-source",
+                "evidence/runs/42/summary.json": b"sanitized summary",
+            }
+            for relative, payload in files.items():
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(payload)
+
+            subprocess.run(["git", "init"], cwd=root, check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.name", "Evidence Test"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "evidence-test@example.invalid"], cwd=root, check=True)
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-m", "source snapshot"], cwd=root, check=True, capture_output=True)
+            source_sha = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=root, check=True, capture_output=True, text=True
+            ).stdout.strip()
+
+            data = manifest_v2()
+            data["run"]["commit_sha"] = source_sha
+            experiment = data["experiment"]
+            experiment["protocol_sha256"] = hashlib.sha256(files["evidence/protocols/baseline-hr.md"]).hexdigest()
+            experiment["protocol_timestamp_sha256"] = hashlib.sha256(files["evidence/protocols/baseline-hr.ots"]).hexdigest()
+            experiment["config_sha256"] = hashlib.sha256(files["eval/experiments/baseline-hr.json"]).hexdigest()
+            experiment["lockfiles"][0]["sha256"] = hashlib.sha256(files["Cargo.lock"]).hexdigest()
+            data["artifacts"][0]["sha256"] = hashlib.sha256(files["evidence/runs/42/summary.json"]).hexdigest()
+            data["artifacts"][0]["bytes"] = len(files["evidence/runs/42/summary.json"])
+
+            # The working tree may legitimately evolve after the experiment commit.
+            (root / "Cargo.lock").write_bytes(b"newer-working-tree-lockfile")
+            validate_manifest(data, root=root)
+
+    def test_m2_proto_manifest_is_indexed(self):
+        root = Path(__file__).resolve().parents[1]
+        relative = "evidence/runs/m2-proto-codec/46973802445/manifest.json"
+        manifest_path = root / relative
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        validate_manifest(data, root=root)
+
+        index = [
+            json.loads(line)
+            for line in (root / "evidence/index.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
+        record = next(item for item in index if item["manifest_path"] == relative)
+        self.assertEqual(record["manifest_sha256"], hashlib.sha256(manifest_path.read_bytes()).hexdigest())
+        self.assertEqual(record["code_sha"], data["run"]["commit_sha"])
+        self.assertEqual(record["run_id"], data["run"]["run_id"])
+        self.assertEqual(record["status"], data["run"]["conclusion"])
+
     def test_v2_requires_full_experiment_provenance(self):
         validate_manifest(manifest_v2())
         data = manifest_v2()
@@ -120,10 +177,44 @@ class EvidenceManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ManifestError, "does not match"):
             validate_manifest(data)
 
-    def test_v2_physiological_level_requires_human_and_ethics_approval(self):
+    def test_v2_physiological_level_requires_decision_record_ethics_and_reference(self):
         data = manifest_v2()
         data["experiment"]["validation_level"] = "physiological"
-        with self.assertRaisesRegex(ManifestError, "human_approval_id"):
+        with self.assertRaisesRegex(ManifestError, "decision_adr"):
+            validate_manifest(data)
+
+    def test_v2_implementation_verification_does_not_require_signed_or_timestamped_protocol(self):
+        data = manifest_v2()
+        experiment = data["experiment"]
+        experiment.pop("protocol_tag")
+        experiment.pop("protocol_timestamp_path")
+        experiment.pop("protocol_timestamp_sha256")
+        validate_manifest(data)
+
+    def test_v2_implementation_verification_allows_no_dataset_seeds_metrics_or_signed_runner(self):
+        data = manifest_v2()
+        experiment = data["experiment"]
+        experiment["validation_level"] = "implementation"
+        experiment.pop("protocol_tag")
+        experiment.pop("protocol_timestamp_path")
+        experiment.pop("protocol_timestamp_sha256")
+        experiment.pop("dataset")
+        experiment.pop("seeds")
+        experiment.pop("metrics")
+        experiment["runner"]["image"] = "ubuntu-24.04/GitHub/2026.11"
+        experiment["runner"]["memory_mb"] = None
+        validate_manifest(data)
+
+    def test_v2_simulation_still_requires_dataset_provenance(self):
+        data = manifest_v2()
+        data["experiment"].pop("dataset")
+        with self.assertRaisesRegex(ManifestError, "dataset"):
+            validate_manifest(data)
+
+    def test_v2_protocol_timestamp_path_and_digest_must_be_paired(self):
+        data = manifest_v2()
+        data["experiment"].pop("protocol_timestamp_sha256")
+        with self.assertRaisesRegex(ManifestError, "supplied together"):
             validate_manifest(data)
 
     def test_v2_confidence_interval_must_be_ordered(self):

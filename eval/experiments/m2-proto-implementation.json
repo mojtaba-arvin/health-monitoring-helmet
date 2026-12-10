@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "m2-proto-codec",
+  "validation_level": "implementation",
+  "source_contract": "docs/adr/0008-protocol-wire-contract.md",
+  "cddl": "proto/protocol.cddl",
+  "rust_crate": "crates/helmet-proto",
+  "python_facade": "crates/helmet-py/python/helmet_py",
+  "rust_toolchain": "1.83.0",
+  "protocol_version": "1.0",
+  "frame": {
+    "header_bytes": 36,
+    "maximum_frame_bytes": 512,
+    "maximum_payload_bytes": 456
+  },
+  "integrity": "CRC-32C Castagnoli",
+  "authentication": "ChaCha20-Poly1305 0.10.1; security profile 1",
+  "payload_encoding": "RFC 8949 core deterministic CBOR",
+  "verification_scope": "T1 software implementation tests only",
+  "excluded_claims": [
+    "production key custody",
+    "hardware validation",
+    "physical transport validation",
+    "physiological validation",
+    "clinical validity",
+    "safety certification",
+    "production readiness"
+  ]
+}

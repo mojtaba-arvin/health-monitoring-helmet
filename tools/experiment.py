@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run only preregistered experiments with a signed protocol tag and clean source tree."""
 from __future__ import annotations
-import argparse, json, os, re, subprocess, sys
+import argparse, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -34,6 +34,15 @@ def verify_protocol(experiment_id):
     protocol=ROOT/"evidence"/"protocols"/f"{experiment_id}.md"
     if not protocol.is_file():
         raise ExperimentError(f"protocol file is missing: {protocol.relative_to(ROOT)}")
+    registry=ROOT/"eval"/"experiments"/"registry.json"
+    if registry.is_file():
+        data=json.loads(registry.read_text(encoding="utf-8"))
+        experiment=data.get("experiments",{}).get(experiment_id)
+        if isinstance(experiment,dict) and experiment.get("validation_level")=="implementation-verification":
+            if experiment.get("command") != ["just","check"]:
+                raise ExperimentError("implementation verification accepts only the exact ['just', 'check'] command")
+            digest=hashlib.sha256(protocol.read_bytes()).hexdigest()
+            return f"sha256:{digest}"
     tag=protocol_tag(experiment_id)
     run(["git","fetch","origin",f"+refs/tags/{tag}:refs/tags/{tag}"])
     verified=run(["git","tag","-v",tag],check=False)
@@ -52,6 +61,8 @@ def main():
         if args.verify_only:
             print(f"protocol verified: {tag}")
             return 0
+        if tag.startswith("sha256:"):
+            raise ExperimentError("M1 implementation verification runs only through the dedicated m1-evaluation workflow")
         if os.environ.get("HELMET_EVIDENCE_WORKFLOW") != "1":
             raise ExperimentError("T4 experiments may run only through the evidence workflow")
         status=run(["git","status","--porcelain"]).stdout

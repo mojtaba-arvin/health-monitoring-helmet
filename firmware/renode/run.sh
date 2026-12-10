@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$BASH_SOURCE")/../.." && pwd)"
+ELF="$ROOT/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"
+TEMPLATE="$ROOT/firmware/renode/nrf52840dk.resc.in"
+if [[ ! -f "$ELF" ]]; then
+  echo "[renode] ERROR: firmware ELF not found: $ELF" >&2
+  exit 1
+fi
+if ! command -v docker >/dev/null 2>&1; then
+  echo "[renode] ERROR: docker is not installed on the host." >&2
+  exit 1
+fi
+if ! command -v arm-none-eabi-nm >/dev/null 2>&1 || ! command -v arm-none-eabi-readelf >/dev/null 2>&1; then
+  echo "[renode] ERROR: arm-none-eabi-nm/readelf are missing; install binutils-arm-none-eabi." >&2
+  exit 1
+fi
+# The firmware linker emits its reset vector in the first executable LOAD segment.
+# Resolve that segment's VMA instead of relying on Renode's heuristic (which can
+# mistake the first RAM data block for the Cortex-M vector table).
+VECTOR_TABLE_ADDRESS="$(arm-none-eabi-readelf -l "$ELF" | awk '$1 == "LOAD" { print $4; exit }')"
+if [[ -z "$VECTOR_TABLE_ADDRESS" ]]; then
+  echo "[renode] ERROR: no LOAD program header was found in the firmware ELF." >&2
+  arm-none-eabi-readelf -l "$ELF" >&2
+  exit 1
+fi
+echo "[renode] vector table address: $VECTOR_TABLE_ADDRESS"
+NM_OUTPUT="$(arm-none-eabi-nm -n "$ELF")"
+ADDRESS="$(awk '$NF == "HELMET_BOOT_TICKS" { print "0x" $1; exit }' <<< "$NM_OUTPUT")"
+if [[ -z "$ADDRESS" ]]; then
+  echo "[renode] ERROR: HELMET_BOOT_TICKS was not found in the firmware ELF." >&2
+  printf '%s\n' "$NM_OUTPUT" | grep -iE 'HELMET|boot' >&2 || true
+  exit 1
+fi
+echo "[renode] boot counter symbol address: $ADDRESS"
+SCRIPT="$(mktemp)"
+trap 'rm -f "$SCRIPT"' EXIT
+sed -e "s/__BOOT_COUNTER_ADDRESS__/$ADDRESS/" -e "s/__VECTOR_TABLE_ADDRESS__/$VECTOR_TABLE_ADDRESS/" "$TEMPLATE" > "$SCRIPT"
+echo "[renode] starting pinned Renode container."
+docker run --rm \
+  -v "$ROOT:/workspace" \
+  -v "$SCRIPT:/tmp/helmet-nrf52840dk.resc:ro" \
+  mcr.microsoft.com/dotnet/runtime:10.0-noble \
+  bash -lc '
+    set -euo pipefail
+    echo "[renode] installing runtime prerequisites."
+    apt-get update -qq
+    apt-get install -y -qq --no-install-recommends ca-certificates wget
+    echo "[renode] downloading Renode 1.17.1."
+    wget --server-response --timeout=30 --tries=3 https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux.tar.gz -O /tmp/renode.tar.gz > /tmp/renode-download.log 2>&1
+    tail -n 20 /tmp/renode-download.log
+    echo "[renode] verifying the official archive SHA-256."
+    echo "d47db2dbdea8f1c47cd6a2b6cfe08c19939d5429fad9a7939e87280387867bbe  /tmp/renode.tar.gz" | sha256sum --check
+    echo "[renode] extracting the verified archive."
+    tar -xzf /tmp/renode.tar.gz -C /opt
+    RENODE_BIN="$(find /opt -maxdepth 4 -type f -name renode -perm /111 -print -quit)"
+    if [[ -z "$RENODE_BIN" ]]; then
+      echo "[renode] ERROR: executable not found after extraction." >&2
+      find /opt -maxdepth 4 -type f -name renode -print >&2 || true
+      exit 1
+    fi
+    echo "[renode] resolved executable: $RENODE_BIN"
+    RENODE_VERSION_OUTPUT="$("$RENODE_BIN" --version)"
+    echo "[renode] version: $RENODE_VERSION_OUTPUT"
+    grep -Fq "1.17.1" <<< "$RENODE_VERSION_OUTPUT"
+    echo "[renode] executing the nRF52840 DK startup script."
+    "$RENODE_BIN" --disable-gui --console -p /tmp/helmet-nrf52840dk.resc
+    echo "[renode] Renode exited successfully."
+  '

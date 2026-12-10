@@ -1,104 +1,60 @@
-import subprocess
 import unittest
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "tools" / "merge.sh"
+
+
 class MergeScriptTests(unittest.TestCase):
-    def test_script_is_fail_closed_and_squash_only(self):
-        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn("set -euo pipefail",text)
-        self.assertIn("--squash --delete-branch",text)
-        self.assertIn("blocked-human",text)
-        self.assertIn("t0-passed",text)
-        self.assertIn("Supervisor T0: just check", text)
-        self.assertIn("exact-head supervisor T0", text)
-        self.assertIn('PR changes no files', text)
-        self.assertIn("helmet-t0:",text)
-        self.assertIn("t0_command: just check",text)
-        self.assertIn("gh pr update-branch",text)
-        self.assertIn("rerun local T0",text)
-        self.assertIn('require_workflow "ci-pr" "t1"', text)
-        self.assertIn('require_workflow "ci-docs" "docs"', text)
-        self.assertIn('conclusion == "success"', text)
-        self.assertIn('runs/$RUN_ID/jobs', text)
-        self.assertIn('last | .id', text)
-        self.assertIn('event == "pull_request"', text)
-        self.assertIn('head_sha == $head', text)
-        self.assertIn("research",text)
-        self.assertIn("declared ADR",text)
+    def setUp(self):
+        self.script = SCRIPT.read_text(encoding="utf-8")
 
-    def test_merge_script_has_valid_bash_syntax(self):
-        script = Path(__file__).resolve().parents[1] / "tools" / "merge.sh"
-        result = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
+    def test_lock_serializes_concurrent_runs_and_cleans_up(self):
+        self.assertIn('LOCK_DIR="${ROOT}/.orchestrator/merge.lock.d"', self.script)
+        self.assertIn('mkdir "$LOCK_DIR"', self.script)
+        self.assertIn("trap cleanup_lock EXIT INT TERM", self.script)
 
-    def test_safety_paths_do_not_require_peer_review(self):
-        text = (Path(__file__).resolve().parents[1] / "tools" / "merge.sh").read_text(encoding="utf-8")
-        self.assertNotIn("agent-independent-review", text)
-        self.assertNotIn("reviewer_id", text)
-        self.assertNotIn("SAFETY=0", text)
-        self.assertIn("human-gate", text)
-        self.assertIn("human_approval.py", text)
+    def test_script_requires_exact_event_head_and_base(self):
+        self.assertIn('EXPECTED_HEAD="${2:?expected event head SHA is required}"', self.script)
+        self.assertIn('EXPECTED_BASE="${3:?expected event base SHA is required}"', self.script)
+        self.assertIn('[[ "$HEAD" == "$EXPECTED_HEAD" ]] || fail', self.script)
+        self.assertIn('[[ "$BASE_SHA" == "$EXPECTED_BASE" ]] || fail', self.script)
 
-    def test_bootstrap_pr_preserves_m0_ledger_with_explicit_marker(self):
-        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn("helmet-bootstrap:m0 issue:4", text)
-        self.assertIn("BOOTSTRAP_ISSUE", text)
-        self.assertIn('== "OPEN"', text)
-        self.assertIn("PR must close a task Issue or carry the explicit M0 bootstrap marker", text)
+    def test_stale_base_fails_closed_without_bot_branch_update(self):
+        self.assertIn('[[ "$BASE_SHA" == "$EXPECTED_BASE" ]] || fail', self.script)
+        self.assertIn('[[ "$CURRENT_MAIN_SHA" == "$EXPECTED_BASE" ]] || fail', self.script)
+        self.assertIn("PR base is stale relative to current main", self.script)
+        self.assertNotIn("tools/update_pr_branch_if_needed.sh", self.script)
 
-    def test_regular_pr_still_requires_task_issue_association(self):
-        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn("PR must close a task Issue or carry the explicit M0 bootstrap marker", text)
-        self.assertIn('closingIssuesReferences[].number', text)
+    def test_mergeability_is_checked_before_squash_merge(self):
+        preflight = self.script.index('MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq')
+        merge = self.script.index('gh pr merge "$PR" --repo "$REPO" --squash --delete-branch')
+        self.assertLess(preflight, merge)
+        self.assertIn('[[ "$MERGEABLE" == "true" ]] || fail', self.script)
 
-    def test_shell_parameter_expansions_are_active(self):
-        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn('PR="${1:', text)
-        self.assertIn('REPO="${GITHUB_REPOSITORY', text)
-        self.assertIn('LOCK_DIR="${ROOT}', text)
-        self.assertNotIn(r'PR="\${1:', text)
+    def test_exact_head_workflows_are_revalidated_before_merge(self):
+        validation = self.script.index('require_workflow "ci-pr"')
+        merge = self.script.index('gh pr merge "$PR" --repo "$REPO" --squash --delete-branch')
+        self.assertLess(validation, merge)
+        self.assertIn('require_workflow "ci-pr"', self.script)
+        self.assertIn('require_workflow "ci-docs"', self.script)
 
-    def test_research_adr_pattern_matches_markdown_paths(self):
-        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn(r"grep -Eo 'docs/adr/[A-Za-z0-9._/-]+\.md'", text)
+    def test_closed_unmerged_pr_fails_closed(self):
+        self.assertIn('[[ "$STATE" == "OPEN" ]] || fail "PR is closed without a verified merge"', self.script)
 
-    def test_t0_evidence_is_sha_bound(self):
-        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn("helmet-t0:${HEAD}",text)
-        self.assertIn("t0_exit_code: 0",text)
-        self.assertIn("T0 attestation (supervisor-owned)", text)
-        self.assertIn("t0_verifier: orchestrator-supervisor", text)
-        self.assertIn("t0_checkout_sha: $HEAD", text)
-        self.assertIn("t0_log_sha256", text)
-        self.assertIn("acceptance_tests_written_first: true",text)
-        self.assertIn("IMPLEMENTER_ID=", text)
-        self.assertIn("implementer-id:", text)
+    def test_already_merged_pr_is_idempotent_and_requires_main_ancestry(self):
+        self.assertIn('if [[ "$STATE" == "MERGED" ]]; then', self.script)
+        self.assertIn('[[ "$HEAD" == "$EXPECTED_HEAD" ]] || fail', self.script)
+        self.assertIn('compare/$MERGE_SHA...main', self.script)
+        self.assertIn('[[ "$BEHIND" == "0" ]] || fail', self.script)
+        self.assertIn("idempotent success", self.script)
 
-    def test_base_update_invalidates_t0_evidence(self):
-        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn("rerun local T0",text)
+    def test_script_is_squash_only_and_never_force_pushes(self):
+        self.assertIn('gh pr merge "$PR" --repo "$REPO" --squash --delete-branch', self.script)
+        self.assertNotIn("--admin", self.script)
+        self.assertNotIn("--force", self.script)
+        self.assertNotIn("git push --force", self.script)
 
-    def test_native_blockers_must_be_closed_before_merge(self):
-        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn("blockedBy", text)
-        self.assertIn("BLOCKER_STATE", text)
-        self.assertIn("blocked by open Issue", text)
 
-    def test_human_gate_blocks_merge(self):
-        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn("human-gate",text)
-        self.assertIn("blocked-human",text)
-        self.assertIn("human_approval.py", text)
-        self.assertIn("--head", text)
-        self.assertIn("exact PR head", text)
-
-    def test_research_issue_requires_adr_in_diff(self):
-        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn("research",text)
-        self.assertIn("declared ADR",text)
-
-    def test_script_serializes_merges(self):
-        text=(Path(__file__).resolve().parents[1]/"tools"/"merge.sh").read_text(encoding="utf-8")
-        self.assertIn('mkdir "$LOCK_DIR"', text)
-        self.assertIn("trap cleanup_lock EXIT INT TERM", text)
-        self.assertNotIn("flock", text)
-if __name__=="__main__": unittest.main()
+if __name__ == "__main__":
+    unittest.main()

@@ -7,16 +7,8 @@ setup:
     rustup show
     python3 --version
 
-check: size-guard
-    cargo fmt --all -- --check
-    cargo clippy --workspace --all-targets --locked -- -D warnings
-    cargo test --workspace --locked
-    python3 -m compileall -q tools tests
-    python3 -m unittest discover -s tests -v
-    python3 tools/evidence validate
-    python3 tools/results_from_manifests.py --check
-    python3 tools/trace.py
-    python3 tools/docs_check.py
+check:
+    bash tools/ci_check.sh
 
 test area:
     cargo test --workspace --locked
@@ -30,7 +22,7 @@ gate task:
 
 exp id:
     python3 tools/experiment.py "{{id}}" --verify-only
-    @echo "T4 remains disabled until approved protocol, ethics/data rights, and evidence workflow gates are satisfied." >&2
+    @echo "Confirmatory scientific T4 experiments remain disabled until signed preregistration, applicable ethics/consent/data-rights approvals, and the dedicated evidence workflow are in place. M1 software verification uses its separate hash-identified workflow." >&2
     exit 2
 
 fig:
@@ -63,3 +55,15 @@ sweep:
 
 work:
     python3 tools/orchestrate.py work --loop
+
+trace-inspect package:
+    python3 tools/trace_package.py inspect "{{package}}"
+
+trace-seal package:
+    python3 tools/trace_package.py seal "{{package}}"
+
+trace-validate package:
+    python3 tools/trace_package.py validate "{{package}}"
+
+trace-replay package:
+    python3 tools/trace_package.py replay "{{package}}"

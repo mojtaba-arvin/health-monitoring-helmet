@@ -12,7 +12,7 @@ The project will not build or operate a project-specific billing integration, Ac
 
 - `normal`: at most two T1 slots.
 - `lean`: at most one T1 slot.
-- `frozen`: no new T1 slots unless the PR has `ci-allow`; then one slot only.
+- `frozen`: no new T1/T2/T3 hosted slots; no per-PR exception label exists.
 - missing or invalid: no new T1/T2/T3/T4 admission (fail closed).
 
 The owner previously verified `CI_MODE=lean`. Re-check live value before scheduling expensive or parallel CI. Never infer minutes, costs, entitlements, or remaining allowance from this variable.
@@ -20,16 +20,26 @@ The owner previously verified `CI_MODE=lean`. Re-check live value before schedul
 ## T1 admission
 
 - Draft PRs do not run T1.
-- Normal admits `ci-slot-1` and `ci-slot-2`; lean admits `ci-slot-1` only; frozen admits `ci-slot-1` only with `ci-allow`.
+- Normal admits `ci-slot-1` and `ci-slot-2`; lean admits `ci-slot-1` only; frozen admits no new hosted work.
 - `.orchestrator/ci_slots.json` declares the two persistent slot labels. The orchestrator reserves labels before marking a PR ready and reconciles stale reservations if CI_MODE tightens.
-- Job concurrency groups serialize each slot globally. Branch concurrency is keyed by `github.ref` and cancels stale revisions on the same PR branch.
-- Docs-only PRs use `ci-docs`, do not consume a T1 slot, and still respect CI_MODE.
+- `ci-pr`, `ci-docs`, and `authorized-merge` each use a PR-scoped concurrency group with `cancel-in-progress: true`: a newer revision/event cancels obsolete validation or a stale merge-gate wait for that same PR. The T1 slot-level group remains `cancel-in-progress: false`, so one PR cannot cancel another PR's admitted validation.
+- Before expensive validation, T1 and docs check the GitHub Checks API for a successful result bound to the same PR number, exact head SHA, and exact base SHA. If found, the required job exits successfully without repeating the test suite. `evidence-required` PRs bypass T1 reuse so their claims/evidence gate is always re-evaluated. Missing PR/base metadata fails closed to a fresh validation. This is safe result reuse, not a billing meter.
+- A first run for a new head must execute the full applicable validation; reuse is only available to a later event after a successful exact-head result exists. The trusted merge gate also requires the canonical Supervisor T0 step to have completed successfully on a code-bearing PR head.
+- Docs-only PRs receive a lightweight exact-head `ci-pr / t1` result without reserving a T1 slot. The separate `ci-docs` workflow runs documentation integrity and requirements/hazard traceability; both paths respect CI_MODE.
+
+## Validation levels
+
+- T0 / local: run the repository's focused checks (`just check`) before publishing a revision; local execution consumes no GitHub Actions minutes. The same canonical validation script is run by T1 when a hosted merge check is required.
+- T1 / targeted PR CI: exact-head classification plus the required implementation or docs-only check, admitted through CI_MODE and the slot labels.
+- T2/T3 / extended CI: simulation, focused fuzzing, and broader regression only when the task and CI_MODE admit them; do not run them for documentation-only changes.
+- T4 / evidence: dedicated, provenance-bound workflows only; never use ordinary PR CI as a substitute for evidence acceptance.
 - T1 runs format, clippy, Rust tests, Python tests, evidence/claims checks, traceability, docs integrity, and size guard as applicable.
 
 ## Higher tiers and evidence
 
-- T2/T3 require the owner-applied `ci-allow` label and `CI_MODE=normal` or `lean`; T3 requires `normal`. Pathless milestone gates do not consume a T1 slot. This is an admission policy, not billing-budget enforcement.
-- T4 remains disabled until its signed protocol, OpenTimestamps proof, dataset/data rights, ethics approvals, versioned manifest, and dedicated evidence workflow are satisfied.
+- T2/T3 are automatically admitted when `CI_MODE=normal` or `lean`; T3 requires `normal`. No per-task owner label or yes/no is required. Pathless milestone gates do not consume a T1 slot. This is an admission policy, not billing-budget enforcement.
+- T4 confirmatory/physiological experiments remain disabled until their signed protocol, OpenTimestamps proof, dataset/data rights, ethics approvals, versioned manifest, and dedicated evidence workflow are satisfied.
+- M1-EVAL (#64) is a bounded implementation-verification path within the dedicated T4 evidence workflow: its only registered command is `just check`, it uses repository-contained synthetic fixtures only, and it does not collect human data, download datasets, access hardware, or conduct experiments. It requires exact source/protocol/configuration/lockfile provenance and a schema-v2 manifest, but no cryptographic protocol signature or external timestamp. This exception does not relax the prerequisites for any confirmatory or physiological work.
 - Temporary Actions artifacts are transfer-only and must not contain raw human data, health recordings, secrets, or large logs.
 - Approved sanitized derived evidence may be attached to GitHub Releases with source SHA, protocol/version where applicable, manifest, evidence classification, and SHA-256 checksums. Release assets do not expire under the Actions artifact retention policy, but they are not immutable backups and may be deleted by a write-authorized actor.
 - No private backup repository, encrypted backup automation, or restore drill is an M0 exit gate.

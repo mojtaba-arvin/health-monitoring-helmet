@@ -1,4 +1,9 @@
 {
   "schema_version": 1,
-  "experiments": {}
+  "experiments": {
+    "m1-baseline": {
+      "command": ["just", "check"],
+      "validation_level": "implementation-verification"
+    }
+  }
 }

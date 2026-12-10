@@ -1,3 +1,5 @@
+import json
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -39,7 +41,7 @@ class ExperimentGateTests(unittest.TestCase):
         root = Path("/tmp/helmet-protocol-test")
         successful = SimpleNamespace(returncode=0, stdout="", stderr="")
         with patch("tools.experiment.ROOT", root):
-            with patch.object(Path, "is_file", return_value=True):
+            with patch.object(Path, "is_file", new=lambda path: path.name in {"m1-baseline.md", "m1-baseline.ots"}):
                 with patch("tools.experiment.run", side_effect=[successful, successful, successful]) as run:
                     self.assertEqual(verify_protocol("m1-baseline"), "protocol/m1-baseline-v1")
                     self.assertEqual(
@@ -49,7 +51,7 @@ class ExperimentGateTests(unittest.TestCase):
                     self.assertEqual(run.call_args_list[2].args[0][:2], ["ots", "verify"])
 
         with patch("tools.experiment.ROOT", root):
-            with patch.object(Path, "is_file", return_value=True):
+            with patch.object(Path, "is_file", new=lambda path: path.name in {"m1-baseline.md", "m1-baseline.ots"}):
                 with patch("tools.experiment.run", side_effect=[
                     successful,
                     SimpleNamespace(returncode=1, stdout="", stderr="bad signature"),
@@ -57,6 +59,26 @@ class ExperimentGateTests(unittest.TestCase):
                     with self.assertRaisesRegex(ExperimentError, "unsigned"):
                         verify_protocol("m1-baseline")
 
+    def test_implementation_verification_uses_protocol_hash_without_signature_or_timestamp(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            protocol = root / "evidence/protocols/m1-baseline.md"
+            protocol.parent.mkdir(parents=True)
+            protocol.write_text("# M1 implementation verification\n" + ("scope " * 30), encoding="utf-8")
+            registry = root / "eval/experiments/registry.json"
+            registry.parent.mkdir(parents=True)
+            registry.write_text(json.dumps({"schema_version": 1, "experiments": {
+                "m1-baseline": {"command": ["just", "check"], "validation_level": "implementation-verification"}
+            }}), encoding="utf-8")
+            with patch("tools.experiment.ROOT", root):
+                result = verify_protocol("m1-baseline")
+            self.assertTrue(result.startswith("sha256:"))
+            self.assertEqual(len(result), 7 + 64)
+    def test_implementation_verification_cannot_run_outside_dedicated_workflow(self):
+        with patch("tools.experiment.verify_protocol", return_value="sha256:" + "a" * 64), patch("sys.argv", ["experiment.py", "m1-baseline"]), patch.dict("os.environ", {"HELMET_EVIDENCE_WORKFLOW": "1"}), patch("tools.experiment.run") as run:
+            from tools.experiment import main
+            self.assertEqual(main(), 2)
+            run.assert_not_called()
     def test_experiment_requires_protocol(self):
         with patch("tools.experiment.verify_protocol", side_effect=ExperimentError("protocol file is missing")):
             with patch("tools.experiment.run") as run:

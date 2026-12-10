@@ -4,5 +4,21 @@
   "slot_labels": [
     "ci-slot-1",
     "ci-slot-2"
-  ]
+  ],
+  "tiers": {
+    "t1": {
+      "max_concurrent_runs": 2,
+      "admission": "ci-slot-1 or ci-slot-2 label under CI_MODE"
+    },
+    "t2": {
+      "max_concurrent_runs": 1,
+      "concurrency_group": "helmet-ci-tier2-global",
+      "admission": "explicit workflow_dispatch with ci-tier2 label and exact PR head/base SHA; optional gated schedule"
+    },
+    "t3": {
+      "max_concurrent_runs": 1,
+      "concurrency_group": "helmet-ci-tier3-global",
+      "admission": "workflow_dispatch from main with exact source SHA, schema-v2 evidence manifest, authorization reference, and tier3-acceptance environment approval"
+    }
+  }
 }

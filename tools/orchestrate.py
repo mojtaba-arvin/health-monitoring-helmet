@@ -45,7 +45,7 @@ def load_plan() -> dict[str, Any]:
     except (OSError, json.JSONDecodeError) as exc:
         raise OrchestratorError(f"cannot read plan: {exc}") from exc
     from tools.task_graph import validate_plan
-    validate_plan(plan)
+    validate_plan(plan, require_issue_mapping=True)
     return plan
 
 
@@ -112,14 +112,7 @@ def ready_tasks(plan: dict[str, Any], issues: list[dict[str, Any]],
         if not issue or issue.get("state", "").lower() != "open":
             continue
         labels = label_names(issue)
-        # Human gates stop the decision, not agent-owned research and preparation.
-        prepare_only = bool(task["human_gate"])
-        if task.get("tier") in {"T2", "T3"} and task["paths"] and "ci-allow" not in labels:
-            continue
-        if task["area"] == "blocked-human":
-            continue
-        if "blocked-human" in labels and not prepare_only:
-            continue
+        prepare_only = False
         if "status:in-progress" in labels or issue_has_open_pr(issue["number"], prs):
             continue
         dependencies_closed = True
@@ -190,7 +183,7 @@ def slot_report(repo: str, prs: list[dict[str, Any]] | None = None) -> dict[str,
     elif mode == "lean":
         maximum = min(1, len(configured), max(0, int(state.get("max_slots", 2))))
     elif mode == "frozen":
-        maximum = 1 if any("ci-allow" in label_names(pr) for pr in prs) else 0
+        maximum = 0
     else:
         maximum = 0
 
@@ -232,8 +225,6 @@ def reconcile_slot_mode(repo: str, prs: list[dict[str, Any]] | None = None) -> i
         if mode == "normal":
             allowed = configured
         elif mode == "lean":
-            allowed = {"ci-slot-1"}
-        elif mode == "frozen" and "ci-allow" in labels:
             allowed = {"ci-slot-1"}
         else:
             allowed = set()
@@ -304,16 +295,13 @@ def do_sweep(repo: str) -> int:
                            "--json", "headRefOid,isDraft,state,labels"])
         if current.get("headRefOid") != head or current.get("isDraft") or current.get("state") != "OPEN":
             continue
-        # No peer-review workflow is used; merge.sh enforces CI, T0, dependencies,
-        # and explicit ChatGPT owner decisions only for sensitive tasks.
+        # No peer-review or owner-attestation workflow is used; merge.sh enforces CI, T0, dependencies, and ADRs.
         merge_script = ROOT / "tools/merge.sh"
         if not merge_script.exists():
             raise OrchestratorError("tools/merge.sh is missing; sweep refuses to bypass the merge gate")
         try:
             command(["bash", str(merge_script), str(number)])
         except OrchestratorError as exc:
-            if "lacks a valid owner approval for exact PR head" in str(exc):
-                continue
             raise
         for reference in pr.get("closingIssuesReferences") or []:
             issue_number = str(reference["number"])

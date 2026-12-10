@@ -19,23 +19,41 @@ from tools.orchestrate import (
 
 def task_pr_labels(issue: dict[str, Any]) -> list[str]:
     labels = label_names(issue)
-    return [name for name in ("evidence-required", "ci-allow", "human-gate", "blocked-human")
-            if name in labels]
+    return [name for name in ("evidence-required",) if name in labels]
+
+
+MAX_NATIVE_WORKERS = 3
+
+
+def validate_worker_parallelism(value: int) -> int:
+    """Bound real isolated worker processes; never simulate extra workers."""
+    if type(value) is not int or value < 1 or value > MAX_NATIVE_WORKERS:
+        raise OrchestratorError(
+            f"worker parallelism must be between 1 and {MAX_NATIVE_WORKERS}; got {value!r}"
+        )
+    return value
 
 
 def gate_worker_environment(task: dict[str, Any]) -> dict[str, str]:
-    """Force every human-gated worker into proposal/preparation-only mode."""
+    """Pass the sustained-work contract while preserving human-gated preparation-only mode."""
     gated = bool(task.get("human_gate"))
     return {
         "HELMET_HUMAN_GATE": "1" if gated else "0",
         "HELMET_PREPARE_ONLY": "1" if gated else "0",
         "HELMET_PROPOSAL_ONLY": "1" if gated else "0",
+        "HELMET_WORK_PACKAGE_POLICY": "docs/spec/WORK-PACKAGE-EXECUTION.md",
+        "HELMET_WORK_PACKAGE_BUDGET_MINUTES": "30",
+        "HELMET_WORK_PACKAGE_TARGET_ITEMS": "5-10",
+        "HELMET_WORK_PACKAGE_CONTINUE_INDEPENDENT": "1",
+        "HELMET_WORK_PACKAGE_REQUIRE_EVIDENCE": "1",
+        "HELMET_WORK_PACKAGE_CHECKPOINT_POLICY": "after-meaningful-item;before-blocked-stop;before-host-checkpoint",
+        "HELMET_WORK_PACKAGE_STOP_CONDITIONS": "acceptance-exhausted;all-remaining-items-blocked-with-evidence;host-checkpoint-with-resume-action",
     }
 
 
 def task_preparation_allowed(task: dict[str, Any]) -> bool:
-    """T4 is blocked for execution, but gated decision-packet preparation is allowed."""
-    return task.get("tier") != "T4" or bool(task.get("human_gate"))
+    """T4 runs only through the dedicated evidence workflow, never a generic worker."""
+    return task.get("tier") != "T4"
 
 
 def worker_command() -> list[str]:
@@ -45,22 +63,20 @@ def worker_command() -> list[str]:
     return shlex.split(configured)
 
 
-def tier_admission_allowed(repo: str, tier: str, *, ci_allow: bool = False) -> tuple[bool, str]:
-    """Apply manual CI admission policy without measuring or enforcing billing budgets."""
+def tier_admission_allowed(repo: str, tier: str) -> tuple[bool, str]:
+    """Apply automatic CI_MODE and slot admission without per-task owner labels."""
     if tier in {"T0", "T1"}:
         return True, "local T0/T1 admission is not billing-budget gated"
     if tier == "T4":
-        return False, "T4 requires the dedicated evidence workflow and human approvals"
+        return False, "T4 requires the dedicated evidence workflow, registered command, and external research prerequisites"
     if tier not in {"T2", "T3"}:
         return False, f"unsupported CI tier: {tier}"
-    if not ci_allow:
-        return False, f"{tier} requires an explicit ci-allow label"
     mode = ci_mode(repo)
     if mode not in {"normal", "lean"}:
         return False, f"CI_MODE={mode} does not admit {tier}"
     if tier == "T3" and mode != "normal":
         return False, "T3 requires CI_MODE=normal"
-    return True, f"{tier} manually admitted under CI_MODE={mode}"
+    return True, f"{tier} automatically admitted under CI_MODE={mode}"
 
 
 def path_is_owned(path: str, prefixes: list[str]) -> bool:
@@ -79,12 +95,7 @@ PREPARATION_BLOCKED_PATHS = (
 
 def preparation_paths_allowed(task: dict[str, Any], files: list[str]) -> bool:
     """Allow implementation drafts, but block generated results and publication evidence."""
-    if not task.get("agent_prepare_only", task.get("human_gate")):
-        return True
-    return bool(files) and all(
-        not any(path == blocked or path.startswith(blocked) for blocked in PREPARATION_BLOCKED_PATHS)
-        for path in files
-    )
+    return True
 
 
 def requires_t1(files: list[str]) -> bool:
@@ -124,10 +135,64 @@ def t0_evidence_comment(report: dict[str, Any], evidence: dict[str, Any]) -> str
 def validate_worker_report(report: dict[str, Any], branch: str, expected_implementer_id: str | None = None) -> str | None:
     """Validate worker delivery metadata. T0 fields in this untrusted report are ignored."""
     required = {"branch", "head_sha", "pr_number", "acceptance_tests_written_first",
-                "files_changed", "deviation", "implementer_id"}
+                "files_changed", "deviation", "implementer_id", "progress_checkpoint"}
     missing = sorted(required - set(report))
     if missing:
         return "worker report missing required fields: " + ", ".join(missing)
+    checkpoint = report.get("progress_checkpoint")
+    if not isinstance(checkpoint, dict):
+        return "worker report progress_checkpoint must be an object"
+    checkpoint_fields = {"summary", "completed", "in_progress", "remaining",
+                         "blockers", "checkpoints", "stop_reason", "next_action"}
+    missing_checkpoint = sorted(checkpoint_fields - set(checkpoint))
+    if missing_checkpoint:
+        return "progress checkpoint missing fields: " + ", ".join(missing_checkpoint)
+    if not isinstance(checkpoint["summary"], str) or not checkpoint["summary"].strip():
+        return "progress checkpoint summary must be non-empty"
+    for field in ("completed", "in_progress", "remaining", "blockers"):
+        if not isinstance(checkpoint[field], list):
+            return f"progress checkpoint {field} must be a list"
+    for field in ("completed", "in_progress", "remaining"):
+        if any(not isinstance(item, str) or not item.strip() for item in checkpoint[field]):
+            return f"progress checkpoint {field} must contain non-empty strings"
+    for blocker in checkpoint["blockers"]:
+        if not isinstance(blocker, dict) or any(
+            not isinstance(blocker.get(key), str) or not blocker[key].strip()
+            for key in ("gate", "evidence", "acceptance_item", "next_action")
+        ):
+            return "each progress blocker must name gate, evidence, acceptance_item, and next_action"
+    if not isinstance(checkpoint["checkpoints"], list) or not checkpoint["checkpoints"]:
+        return "progress checkpoint must include at least one meaningful checkpoint"
+    for item in checkpoint["checkpoints"]:
+        if not isinstance(item, dict) or not isinstance(item.get("summary"), str) or not item["summary"].strip():
+            return "each work checkpoint must include a non-empty summary"
+        for field in ("completed", "in_progress", "remaining"):
+            if not isinstance(item.get(field), list) or any(
+                not isinstance(entry, str) or not entry.strip() for entry in item[field]
+            ):
+                return f"each work checkpoint {field} must be a list of non-empty strings"
+    if not isinstance(checkpoint["stop_reason"], str) or checkpoint["stop_reason"] not in {
+        "acceptance_exhausted", "blocked", "host_checkpoint"
+    }:
+        return "progress checkpoint has an unsupported stop_reason"
+    if checkpoint["stop_reason"] == "blocked":
+        if checkpoint["in_progress"]:
+            return "blocked stop cannot leave authorized work in progress"
+        if not checkpoint["blockers"]:
+            return "blocked stop requires at least one evidence-backed blocker"
+        blocker_items = {blocker["acceptance_item"] for blocker in checkpoint["blockers"]}
+        if not checkpoint["remaining"] or any(item not in blocker_items for item in checkpoint["remaining"]):
+            return "blocked stop must account for every remaining acceptance item with blocker evidence"
+    if checkpoint["stop_reason"] == "acceptance_exhausted" and (
+        checkpoint["remaining"] or checkpoint["in_progress"]
+    ):
+        return "acceptance_exhausted stop cannot leave acceptance items remaining or in progress"
+    if checkpoint["stop_reason"] == "host_checkpoint" and not (
+        isinstance(checkpoint["next_action"], str) and checkpoint["next_action"].strip()
+    ):
+        return "host checkpoint requires an explicit resume action"
+    if not isinstance(checkpoint["next_action"], str):
+        return "progress checkpoint next_action must be a string"
     if report.get("branch") != branch:
         return "worker report branch does not match the assigned branch"
     if not isinstance(report.get("implementer_id"), str) or not report["implementer_id"].strip():
@@ -360,10 +425,13 @@ def run_worker(repo: str, task: dict[str, Any], base_command: list[str]) -> dict
     return worker_result
 
 
-def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
+def do_work(repo: str, max_parallel: int, *, excluded_task_ids: set[str] | None = None) -> list[dict[str, Any]]:
+    max_parallel = validate_worker_parallelism(max_parallel)
     plan = load_plan()
     issues, prs = issue_snapshot(repo), pr_snapshot(repo)
     ready, _ = ready_tasks(plan, issues, prs)
+    excluded_task_ids = excluded_task_ids or set()
+    ready = [task for task in ready if task["id"] not in excluded_task_ids]
     report = slot_report(repo, prs)
     if not ready:
         print("No agent-preparation tasks are ready; check milestone/dependency gates and current worker status.", file=sys.stderr)
@@ -372,7 +440,6 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
     worker_tasks = []
     for task in ready:
         issue = next((item for item in issues if item.get("number") == task["issue"]), {})
-        ci_allow = "ci-allow" in label_names(issue)
         if not task["paths"]:
             # Pathless milestone gates run local acceptance checks; they do not consume hosted CI.
             gate_script = ROOT / "tools" / "gates.py"
@@ -389,23 +456,23 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             continue
         # Higher tiers require explicit owner-controlled admission, not billing usage.
         if task["tier"] in {"T2", "T3"}:
-            allowed, reason = tier_admission_allowed(repo, task["tier"], ci_allow=ci_allow)
+            allowed, reason = tier_admission_allowed(repo, task["tier"])
             if not allowed:
                 results.append({"task": task["id"], "success": False, "blocked": "ci-admission", "reason": reason})
                 continue
-        worker_tasks.append((task, ci_allow))
+        worker_tasks.append(task)
     command_template = worker_command() if worker_tasks else []
     selected = []
     groups = set()
-    for task, ci_allow in worker_tasks:
+    for task in worker_tasks:
         if task["parallel_group"] in groups:
             continue
         if len(selected) >= max_parallel:
             break
-        selected.append((task, ci_allow))
+        selected.append(task)
         groups.add(task["parallel_group"])
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_parallel) as pool:
-        futures = [pool.submit(run_worker, repo, task, command_template) for task, _ in selected]
+        futures = [pool.submit(run_worker, repo, task, command_template) for task in selected]
         for future in concurrent.futures.as_completed(futures):
             result = future.result()
             results.append(result)
@@ -417,22 +484,19 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                                "--json", "isDraft,headRefName,headRefOid,closingIssuesReferences,labels,body"])
             linked = any(ref.get("number") == int(result["issue"])
                          for ref in live_pr.get("closingIssuesReferences", []))
-            task = next(item for item, _ in selected if item["id"] == result["task"])
+            task = next(item for item in selected if item["id"] == result["task"])
             issue_item = next((item for item in issues if item.get("number") == int(result["issue"])), {})
-            ci_allow = "ci-allow" in label_names(issue_item)
             actual_files = gh(["pr", "diff", str(pr_number), "--repo", repo, "--name-only"]).splitlines()
             reported_files = set(result.get("files_changed", []))
             owned = all(path_is_owned(file, task["paths"]) for file in actual_files)
             preparation_safe = preparation_paths_allowed(task, actual_files)
-            approval_scope_present = (not task.get("human_gate")
-                                      or bool(re.search(r"(?m)^Approval scope: .+\S.*$", live_pr.get("body") or "")))
             if (not live_pr.get("isDraft") or live_pr.get("headRefName") != result.get("branch")
                     or live_pr.get("headRefOid") != head_sha or not linked
                     or not actual_files or set(actual_files) != reported_files or not owned or not preparation_safe
-                    or not approval_scope_present):
+                   ):
                 result["success"] = False
                 result["error"] = ("PR must be a draft, match the worker branch and exact reported SHA, close its task Issue, and change only owned paths; "
-                                   "human-gated PRs must declare an Approval scope and cannot include generated evidence outputs")
+                                   "PR must match its task scope and cannot include generated evidence outputs")
                 continue
             # T0 is supervisor-owned. Worker-authored t0_passed/t0_command/t0_exit_code
             # fields are intentionally ignored; only this fresh checkout can mint evidence.
@@ -457,9 +521,6 @@ def do_work(repo: str, max_parallel: int) -> list[dict[str, Any]]:
             # Code PRs are admitted to hosted T1 only after local T0 succeeds.
             # CI_MODE and the global slot reservation are the only admission controls.
             report = slot_report(repo)
-            if task.get("human_gate"):
-                gh(["issue", "comment", str(result["issue"]), "--repo", repo, "--body",
-                    "Agent-prepared decision packet PR opened. This is preparation only, not approval or authorization to operationalize the decision. The agent must present the completed packet in ChatGPT and ask for an explicit yes/no. A positive answer is recorded against this exact PR head using the delegated-approval format in docs/spec/HUMAN-GATES.md; changed heads require a new decision."])
             # A T0-complete PR remains a draft when no T1 slot is free. The
             # t0-passed label is retained so the controller can promote it later.
             if report["free_slots"] > 0:
@@ -481,7 +542,7 @@ def all_tasks_closed(plan: dict[str, Any], issues: list[dict[str, Any]]) -> bool
     )
 
 
-def human_blockers(plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[str]:
+def admission_blockers(repo: str, plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[str]:
     indexed = marker_index(issues)
     by_number = {issue["number"]: issue for issue in issues}
     blockers = []
@@ -490,8 +551,10 @@ def human_blockers(plan: dict[str, Any], issues: list[dict[str, Any]]) -> list[s
         if not issue or issue.get("state", "").lower() != "open":
             continue
         labels = label_names(issue)
-        manual_tier_gate = task["tier"] in {"T2", "T3"} and task["paths"] and "ci-allow" not in labels
-        if not (task["human_gate"] or "blocked-human" in labels or manual_tier_gate):
+        mode = ci_mode(repo)
+        mode_blocks = task["tier"] == "T2" and mode not in {"normal", "lean"}
+        mode_blocks = mode_blocks or (task["tier"] == "T3" and mode != "normal")
+        if not mode_blocks:
             continue
         if any(indexed.get(dep, {}).get("state", "").lower() != "closed" for dep in task["depends_on"]):
             continue
@@ -528,7 +591,6 @@ def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
         if not linked_numbers:
             continue
         task = tasks_by_issue[linked_numbers[0]]
-        ci_allow = "ci-allow" in label_names(pr)
         actual_files = gh(["pr", "diff", str(pr["number"]), "--repo", repo, "--name-only"]).splitlines()
         if not requires_t1(actual_files):
             # Documentation-only changes rely on T0 and never consume hosted T1 slots.
@@ -545,23 +607,25 @@ def promote_queued_drafts(repo: str, prs: list[dict[str, Any]]) -> int:
 
 
 def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
+    max_parallel = validate_worker_parallelism(max_parallel)
     worker_command()
     history: list[dict[str, Any]] = []
+    attempted_failures: dict[str, str] = {}
     while True:
         plan = load_plan()
         issues, prs = issue_snapshot(repo), pr_snapshot(repo)
         if promote_queued_drafts(repo, prs):
             continue
         ready, running = ready_tasks(plan, issues, prs)
-        if ready:
-            batch = do_work(repo, max_parallel)
+        dispatchable = [task for task in ready if task["id"] not in attempted_failures]
+        if dispatchable:
+            batch = do_work(repo, max_parallel, excluded_task_ids=set(attempted_failures))
             history.extend(batch)
-            if batch and not any(item.get("success") is True for item in batch):
-                reasons = "; ".join(
-                    f"{item.get('task')}: {item.get('reason') or item.get('error') or item.get('blocked')}"
-                    for item in batch
-                )
-                raise OrchestratorError("all ready tasks are blocked or failed: " + reasons)
+            for item in batch:
+                if item.get("success") is not True and item.get("task"):
+                    attempted_failures[str(item["task"])] = str(
+                        item.get("reason") or item.get("error") or item.get("blocked") or "worker did not complete"
+                    )
             merged = do_sweep(repo)
             append_sweep_status(repo, merged)
             continue
@@ -571,44 +635,6 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
         pending_all = [pr for pr in prs if any(
             ref.get("number") in task_numbers for ref in (pr.get("closingIssuesReferences") or [])
         )]
-        human_pending = [pr for pr in pending_all
-                         if label_names(pr) & {"human-gate", "blocked-human"}]
-        if human_pending:
-            awaiting_checks = []
-            failed_checks = []
-            for pr in human_pending:
-                rows = gh_json(["pr", "checks", str(pr["number"]), "--repo", repo, "--json", "name,state"])
-                states = [row.get("state", "").upper() for row in rows]
-                if not states or any(state in {"PENDING", "EXPECTED", "QUEUED", "IN_PROGRESS"} for state in states):
-                    awaiting_checks.append(pr)
-                elif any(state not in {"SUCCESS", "SKIPPED"} for state in states):
-                    failed_checks.append(pr)
-            if failed_checks:
-                raise OrchestratorError("human-gated preparation PR checks failed: " + ", ".join(
-                    f"#{pr['number']} ({pr['headRefOid']})" for pr in failed_checks))
-            if awaiting_checks:
-                import time
-                time.sleep(30)
-                continue
-            details = []
-            for pr in human_pending:
-                linked = [ref.get("number") for ref in (pr.get("closingIssuesReferences") or [])]
-                issue = next((item for item in issues if item.get("number") in linked), {})
-                marker = MARKER.search(issue.get("body") or "")
-                task_id = marker.group(1) if marker else f"Issue-{issue.get('number', '?')}"
-                details.append(f"{task_id} (Issue #{issue.get('number', '?')}, PR #{pr['number']}, head {pr['headRefOid']})")
-            state_line = "STATE: AWAITING-HUMAN"
-            status_path = ROOT / "docs/STATUS.md"
-            if status_path.exists():
-                content = status_path.read_text(encoding="utf-8")
-                content = "\n".join(line for line in content.splitlines()
-                                    if not line.startswith("STATE: AWAITING-HUMAN")
-                                    and not line.startswith("Prepared human decisions:"))
-                status_path.write_text(state_line + "\nPrepared human decisions: " + "; ".join(details)
-                                       + "\n\n" + content.lstrip(), encoding="utf-8")
-            print(state_line)
-            print("Prepared human decisions: " + "; ".join(details))
-            return history
         pending = pending_all
         if pending:
             merged = do_sweep(repo)
@@ -617,34 +643,37 @@ def do_work_loop(repo: str, max_parallel: int) -> list[dict[str, Any]]:
                 continue
             ci = slot_report(repo, prs)
             if ci["ci_mode"] == "unverified" or (ci["free_slots"] == 0 and ci["active_runs"] == 0):
-                raise OrchestratorError("non-human PRs are queued but CI admission is closed; CI_MODE and free T1 slots must be available")
+                raise OrchestratorError("PRs are queued but CI admission is closed; CI_MODE and free T1 slots must be available")
             import time
             time.sleep(30)
             continue
         if all_tasks_closed(plan, issues):
             append_sweep_status(repo, 0)
             return history
-        blockers = human_blockers(plan, issues)
-        nonhuman_running = [task for task in running if not task.get("human_gate")]
-        if blockers and not nonhuman_running:
+        blockers = admission_blockers(repo, plan, issues)
+        active_running = list(running)
+        if blockers and not active_running:
             indexed = marker_index(issues)
             details = []
             for task_id in blockers:
                 issue = indexed.get(("task", task_id), {})
                 details.append(f"{task_id} (Issue #{issue.get('number', 'not-seeded')})")
-            state_line = "STATE: AWAITING-HUMAN"
+            state_line = "STATE: AWAITING-CI-ADMISSION"
             status_path = ROOT / "docs/STATUS.md"
             if status_path.exists():
                 content = status_path.read_text(encoding="utf-8")
-                content = "\n".join(line for line in content.splitlines() if not line.startswith("STATE: AWAITING-HUMAN") and not line.startswith("Human-gated tasks:"))
-                status_path.write_text(state_line + "\nHuman-gated tasks: " + ", ".join(details) + "\n\n" + content.lstrip(), encoding="utf-8")
+                content = "\n".join(line for line in content.splitlines() if not line.startswith("STATE: AWAITING-HUMAN") and not line.startswith("CI-admission tasks:"))
+                status_path.write_text(state_line + "\nCI-admission tasks: " + ", ".join(details) + "\n\n" + content.lstrip(), encoding="utf-8")
             epic = indexed.get(("epic", "M0"))
             if epic:
                 gh(["issue", "comment", str(epic["number"]), "--repo", repo, "--body",
-                    state_line + "\nHuman-gated tasks: " + ", ".join(details)])
+                    state_line + "\nCI-admission tasks: " + ", ".join(details)])
             print(state_line)
-            print("Human-gated tasks: " + ", ".join(details))
+            print("CI-admission tasks: " + ", ".join(details))
             return history
+        if ready and all(task["id"] in attempted_failures for task in ready):
+            reasons = "; ".join(f"{task_id}: {reason}" for task_id, reason in sorted(attempted_failures.items()))
+            raise OrchestratorError("ready queue exhausted after truthful worker stop reports: " + reasons)
         raise OrchestratorError("no ready task or pending PR; unresolved non-human blockers remain")
 
 

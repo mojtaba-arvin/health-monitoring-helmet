@@ -16,10 +16,12 @@ REQUIRED = {
         "M1–M5 require",
     ),
     "README.md": (
-        "## Start here (new agent)",
-        "canonical",
-        "## Current phase and implementation boundary",
-        "M0 foundation closeout",
+        "# Occupational Health-Monitoring Helmet",
+        "## What the project is building",
+        "## Architecture",
+        "## Development",
+        "## Safety, privacy, and evidence",
+        "## Project documentation",
     ),
     "docs/STATUS.md": ("## Current truth", "## Milestones", "## Unverified / blocked"),
     "docs/spec/ENGINEERING.md": (
@@ -42,7 +44,7 @@ REQUIRED = {
     ),
     "docs/spec/ACCEPTANCE.md": ("## Documentation and specification completeness", "## M0", "## M5"),
     "docs/spec/COVERAGE-MATRIX.md": ("## Canonical specification section coverage", "## Coverage rules"),
-    "docs/spec/HUMAN-GATES.md": ("## Approval record format",),
+    "docs/spec/HUMAN-GATES.md": ("## Decision method", "## External prerequisites that remain real"),
     "docs/adr/0003-python-lockfile-policy.md": (
         "# ADR 0003: Python dependency lockfile policy during M0",
         "dependencies = []",

@@ -1,0 +1,106 @@
+name: M1/M2 milestone gate acceptance
+
+on:
+  workflow_run:
+    workflows:
+      - Authorized merge gate
+    types:
+      - completed
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  gate-m1:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.name == 'Authorized merge gate' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_branch, 'evidence/m1-eval-')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout the exact main revision after evidence merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Close M1-EVAL after accepted evidence PR merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          state="$(gh issue view 64 --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
+          if [[ "$state" == "OPEN" ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/64" -X PATCH -f state=closed -f state_reason=completed
+          fi
+
+      - name: Verify and close M1-GATE using canonical gate tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M1-GATE --close
+
+  gate-m2-entry:
+    needs: [gate-m1]
+    if: needs.gate-m1.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout the exact main revision after M1-GATE closure
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Verify and close M2-ENTRY using canonical gate tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M2-ENTRY --close
+
+  # M2 closes only from a successfully merged M2 evidence publication branch.
+  gate-m2:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.name == 'Authorized merge gate' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_branch, 'evidence/m2-gate-')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout the exact main revision after M2 evidence merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Verify and close M2-GATE using canonical gate tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M2-GATE --close
+
+  # M3 entry opens only after the canonical M2 evidence gate has been accepted.
+  gate-m3-entry:
+    needs: [gate-m2]
+    if: needs.gate-m2.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout the exact main revision after M2-GATE closure
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Verify and close M3-ENTRY using canonical gate tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/gates.py --repo "$GITHUB_REPOSITORY" --task M3-ENTRY --close
