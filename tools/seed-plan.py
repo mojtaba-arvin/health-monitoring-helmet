@@ -116,8 +116,8 @@ def preserve_task_body(current_body: str, managed_body: str, marker: str) -> str
     preserved_sections = []
     index = 0
     while index < len(lines):
+        start = index
         if lines[index].startswith("## "):
-            start = index
             heading = lines[index]
             index += 1
             while index < len(lines) and not lines[index].startswith("## "):
@@ -127,7 +127,12 @@ def preserve_task_body(current_body: str, managed_body: str, marker: str) -> str
                 if section:
                     preserved_sections.append(section)
         else:
-            index += 1
+            while index < len(lines) and not lines[index].startswith("## "):
+                index += 1
+            preamble = [line for line in lines[start:index] if line.strip() != marker]
+            section = "\n".join(preamble).strip()
+            if section:
+                preserved_sections.append(section)
     if preserved_sections:
         refreshed += "\n\n" + "\n\n".join(preserved_sections)
     return refreshed + "\n"
@@ -327,7 +332,7 @@ def upsert_issue(repo: str, item: dict[str, Any], kind: str, milestone: str,
     if number:
         current = gh_json(["issue", "view", str(number), "--repo", repo, "--json", "body,labels"])
         current_body = current.get("body") or ""
-        if kind == "epic" and item.get("existing_issue"):
+        if kind == "epic":
             marker = f"<!-- helmet-plan:epic:{item['id']} -->"
             current_body = preserve_epic_body(current_body, marker)
         elif kind == "task":
