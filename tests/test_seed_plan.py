@@ -302,10 +302,10 @@ class SeedPlanTests(unittest.TestCase):
             "issue_title": "chore(milestone): coordinate m2 protocol and firmware",
             "existing_issue": 39,
         }
-        original = "<!-- helmet-plan:epic:M2 -->\\n## Current status\\nM2 remains open.\\n## Historical record\\nKeep prior decisions."
-        with patch.object(SEED_PLAN, "labels_for", return_value=[]), \\
-             patch.object(SEED_PLAN, "ensure_label"), \\
-             patch.object(SEED_PLAN, "gh_json", return_value={"body": original, "labels": []}), \\
+        original = "<!-- helmet-plan:epic:M2 -->\n## Current status\nM2 remains open.\n## Historical record\nKeep prior decisions."
+        with patch.object(SEED_PLAN, "labels_for", return_value=[]), \
+             patch.object(SEED_PLAN, "ensure_label"), \
+             patch.object(SEED_PLAN, "gh_json", return_value={"body": original, "labels": []}), \
              patch.object(SEED_PLAN, "gh") as gh:
             number = SEED_PLAN.upsert_issue("owner/repo", epic, "epic", "M2", {}, False)
         self.assertEqual(number, 39)
@@ -317,13 +317,13 @@ class SeedPlanTests(unittest.TestCase):
     def test_reseed_preserves_task_body_idempotently(self):
         marker = "<!-- helmet-plan:task:M1-EVAL -->"
         current = (
-            marker + "\\n## Goal\\nOld goal\\n## Acceptance criteria\\n"
-            "- [x] test_one\\n## Additional acceptance evidence\\nPreserve evidence."
-            "\\n## Current status\\nWaiting on M1 gate."
+            marker + "\n## Goal\nOld goal\n## Acceptance criteria\n"
+            "- [x] test_one\n## Additional acceptance evidence\nPreserve evidence."
+            "\n## Current status\nWaiting on M1 gate."
         )
         managed = (
-            marker + "\\n## Goal\\nNew goal\\n## Acceptance criteria\\n"
-            "- [ ] test_one\\n- [ ] test_two\\n## Paths owned\\n- tools/example.py"
+            marker + "\n## Goal\nNew goal\n## Acceptance criteria\n"
+            "- [ ] test_one\n- [ ] test_two\n## Paths owned\n- tools/example.py"
         )
         first = SEED_PLAN.preserve_task_body(current, managed, marker)
         second = SEED_PLAN.preserve_task_body(first, managed, marker)
@@ -339,10 +339,10 @@ class SeedPlanTests(unittest.TestCase):
             "issue_title": "test(evaluation): run implementation verification",
             "issue": 64,
         }
-        with patch.object(SEED_PLAN, "labels_for", return_value=[]), \\
-             patch.object(SEED_PLAN, "body_for", return_value="managed body"), \\
-             patch.object(SEED_PLAN, "ensure_label"), \\
-             patch.object(SEED_PLAN, "gh_json", return_value={"body": "old", "labels": []}), \\
+        with patch.object(SEED_PLAN, "labels_for", return_value=[]), \
+             patch.object(SEED_PLAN, "body_for", return_value="managed body"), \
+             patch.object(SEED_PLAN, "ensure_label"), \
+             patch.object(SEED_PLAN, "gh_json", return_value={"body": "old", "labels": []}), \
              patch.object(SEED_PLAN, "gh") as gh:
             SEED_PLAN.upsert_issue("owner/repo", task, "task", "M1", {}, False)
         command = gh.call_args.args[0]
