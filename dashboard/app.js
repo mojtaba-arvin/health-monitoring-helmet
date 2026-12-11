@@ -49,13 +49,16 @@
     event.preventDefault();
     errorNode.textContent = "";
     replayList.replaceChildren();
+    const candidate = new URL(gatewayInput.value);
     session = {
-      gateway: gatewayInput.value.replace(/\/$/, ""),
+      gateway: candidate.origin,
       device: deviceInput.value.trim(),
       token: tokenInput.value
     };
-    if (!/^https?:\/\//.test(session.gateway) || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(session.device)) {
-      errorNode.textContent = "Enter a valid local gateway URL and pseudonymous device ID.";
+    const localHosts = new Set(["127.0.0.1", "localhost", "[::1]"]);
+    if (candidate.protocol !== "http:" || !localHosts.has(candidate.hostname) ||
+        !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(session.device)) {
+      errorNode.textContent = "Use a loopback HTTP gateway URL and a pseudonymous device ID.";
       session = null;
       return;
     }
