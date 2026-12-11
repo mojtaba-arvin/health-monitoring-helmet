@@ -19,11 +19,11 @@ sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__
 echo "BOOT_COUNTER_AFTER_START_END"
 emulation RunFor "1"
 echo "CPU_SP_AFTER_RUN"
-echo `sysbus.cpu GetRegister "SP"`
+sysbus.cpu GetRegister "SP"
 echo "CPU_PC_AFTER_RUN"
-echo `sysbus.cpu GetRegister "PC"`
+sysbus.cpu GetRegister "PC"
 echo "BOOT_COUNTER_BEGIN"
-echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`
+sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__
 echo "BOOT_COUNTER_END"
 echo "RENODE_BOOT_OK"
 quit
