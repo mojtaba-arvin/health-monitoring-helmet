@@ -129,48 +129,60 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
     def test_renode_startup_uses_bounded_initialization_and_observation_windows(self) -> None:
         template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
         commands = [line.strip() for line in template.splitlines() if line.strip()]
-        vector_sp = "echo VECTOR_TABLE_SP_BEGIN `sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__` VECTOR_TABLE_SP_END"
-        vector_reset = "echo VECTOR_TABLE_RESET_BEGIN `sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__` VECTOR_TABLE_RESET_END"
-        cpu_sp_start = "echo CPU_SP_AFTER_START `sysbus.cpu GetRegister SP`"
-        cpu_pc_start = "echo CPU_PC_AFTER_START `sysbus.cpu GetRegister PC`"
-        counter_start = "echo BOOT_COUNTER_AFTER_START_BEGIN `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__` BOOT_COUNTER_AFTER_START_END"
-        cpu_sp_run = "echo CPU_SP_AFTER_RUN `sysbus.cpu GetRegister SP`"
-        cpu_pc_run = "echo CPU_PC_AFTER_RUN `sysbus.cpu GetRegister PC`"
-        counter_run = "echo BOOT_COUNTER_BEGIN `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__` BOOT_COUNTER_END"
-        self.assertNotIn("start", commands)
-        self.assertFalse(any(command.startswith("python ") for command in commands))
-        self.assertIn('emulation RunFor "0.001"', commands)
-        self.assertIn('emulation RunFor "1"', commands)
-        self.assertIn("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__", commands)
-        for command in (vector_sp, vector_reset, cpu_sp_start, cpu_pc_start, counter_start, cpu_sp_run, cpu_pc_run, counter_run):
-            self.assertIn(command, commands)
+        expected = [
+            'echo "VECTOR_TABLE_SP_BEGIN"',
+            "echo `sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__`",
+            'echo "VECTOR_TABLE_SP_END"',
+            'echo "VECTOR_TABLE_RESET_BEGIN"',
+            "echo `sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__`",
+            'echo "VECTOR_TABLE_RESET_END"',
+            "machine Reset",
+            'emulation RunFor "0.001"',
+            'echo "CPU_SP_AFTER_START"',
+            'echo `sysbus.cpu GetRegister "SP"`',
+            'echo "CPU_PC_AFTER_START"',
+            'echo `sysbus.cpu GetRegister "PC"`',
+            'echo "BOOT_COUNTER_AFTER_START_BEGIN"',
+            "echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`",
+            'echo "BOOT_COUNTER_AFTER_START_END"',
+            'emulation RunFor "1"',
+            'echo "CPU_SP_AFTER_RUN"',
+            'echo `sysbus.cpu GetRegister "SP"`',
+            'echo "CPU_PC_AFTER_RUN"',
+            'echo `sysbus.cpu GetRegister "PC"`',
+            'echo "BOOT_COUNTER_BEGIN"',
+            "echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`",
+            'echo "BOOT_COUNTER_END"',
+            "echo RENODE_BOOT_OK",
+            "quit",
+        ]
+        self.assertIn("sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware", commands)
         self.assertLess(commands.index("sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"), commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"))
-        self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index("machine Reset"))
-        self.assertLess(commands.index("machine Reset"), commands.index('emulation RunFor "0.001"'))
-        self.assertLess(commands.index('emulation RunFor "0.001"'), commands.index(cpu_sp_start))
-        self.assertLess(commands.index(cpu_sp_start), commands.index(cpu_pc_start))
-        self.assertLess(commands.index(cpu_pc_start), commands.index(counter_start))
-        self.assertLess(commands.index(counter_start), commands.index('emulation RunFor "1"'))
-        self.assertLess(commands.index('emulation RunFor "1"'), commands.index(cpu_sp_run))
-        self.assertLess(commands.index(cpu_sp_run), commands.index(cpu_pc_run))
-        self.assertLess(commands.index(cpu_pc_run), commands.index(counter_run))
-        self.assertEqual([command for command in commands if command.startswith("emulation RunFor ")], ['emulation RunFor "0.001"', 'emulation RunFor "1"'])
+        self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index(expected[0]))
+        self.assertEqual(commands[commands.index(expected[0]):commands.index("quit") + 1], expected)
+        self.assertFalse(any(command.startswith("python ") for command in commands))
+        self.assertFalse(any("BEGIN `" in command or "` VECTOR_TABLE" in command or "` BOOT_COUNTER" in command for command in commands))
 
     def test_renode_script_emits_monitor_values_for_every_assertion(self) -> None:
         template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
         commands = [line.strip() for line in template.splitlines() if line.strip()]
-        expected = [
-            "echo VECTOR_TABLE_SP_BEGIN `sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__` VECTOR_TABLE_SP_END",
-            "echo VECTOR_TABLE_RESET_BEGIN `sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__` VECTOR_TABLE_RESET_END",
-            "echo CPU_SP_AFTER_START `sysbus.cpu GetRegister SP`",
-            "echo CPU_PC_AFTER_START `sysbus.cpu GetRegister PC`",
-            "echo BOOT_COUNTER_AFTER_START_BEGIN `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__` BOOT_COUNTER_AFTER_START_END",
-            "echo CPU_SP_AFTER_RUN `sysbus.cpu GetRegister SP`",
-            "echo CPU_PC_AFTER_RUN `sysbus.cpu GetRegister PC`",
-            "echo BOOT_COUNTER_BEGIN `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__` BOOT_COUNTER_END",
+        groups = [
+            ('echo "VECTOR_TABLE_SP_BEGIN"', "echo `sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__`", 'echo "VECTOR_TABLE_SP_END"'),
+            ('echo "VECTOR_TABLE_RESET_BEGIN"', "echo `sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__`", 'echo "VECTOR_TABLE_RESET_END"'),
+            ('echo "CPU_SP_AFTER_START"', 'echo `sysbus.cpu GetRegister "SP"`', None),
+            ('echo "CPU_PC_AFTER_START"', 'echo `sysbus.cpu GetRegister "PC"`', None),
+            ('echo "BOOT_COUNTER_AFTER_START_BEGIN"', "echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`", 'echo "BOOT_COUNTER_AFTER_START_END"'),
+            ('echo "CPU_SP_AFTER_RUN"', 'echo `sysbus.cpu GetRegister "SP"`', None),
+            ('echo "CPU_PC_AFTER_RUN"', 'echo `sysbus.cpu GetRegister "PC"`', None),
+            ('echo "BOOT_COUNTER_BEGIN"', "echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`", 'echo "BOOT_COUNTER_END"'),
         ]
-        for command in expected:
-            self.assertIn(command, commands)
+        for begin, value, end in groups:
+            self.assertIn(begin, commands)
+            self.assertIn(value, commands)
+            self.assertLess(commands.index(begin), commands.index(value))
+            if end is not None:
+                self.assertIn(end, commands)
+                self.assertLess(commands.index(value), commands.index(end))
         self.assertFalse(any(command.startswith("python ") for command in commands))
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
