@@ -175,6 +175,10 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             ('CPU_PC_AFTER_RUN', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegisterUnsafe(15).RawValue)))\"", None),
             ('BOOT_COUNTER_BEGIN', "python \"print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__BOOT_COUNTER_ADDRESS__))))\"", 'BOOT_COUNTER_END'),
         ]
+        self.assertNotIn("GetRegister('SP')", template)
+        self.assertNotIn("GetRegister('PC')", template)
+        self.assertIn("GetRegisterUnsafe(13).RawValue", template)
+        self.assertIn("GetRegisterUnsafe(15).RawValue", template)
         for begin_marker, command, end_marker in expected:
             marker_command = f'python "print(\'{begin_marker}\')"'
             self.assertIn(marker_command, template)
