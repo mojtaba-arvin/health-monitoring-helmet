@@ -1153,7 +1153,7 @@
       "human_gate": false,
       "research": false,
       "issue": 74,
-      "status": "in_progress",
+      "status": "implemented",
       "parallel_group": "B",
       "issue_title": "feat(gateway): implement local-first persistence api and replay"
     },
@@ -1181,7 +1181,7 @@
       "human_gate": false,
       "research": false,
       "issue": 75,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "C",
       "issue_title": "feat(dashboard): expose live replay stale and fault states"
     },
