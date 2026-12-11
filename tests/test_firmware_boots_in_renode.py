@@ -163,6 +163,22 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             commands.index('echo "BOOT_COUNTER_BEGIN"'),
         )
 
+    def test_renode_script_emits_monitor_values_for_every_assertion(self) -> None:
+        template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
+        expected = {
+            "vector_table_sp": 'sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__',
+            "vector_table_reset": 'sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__',
+            "cpu_sp_after_start": 'sysbus.cpu GetRegister "SP"',
+            "cpu_pc_after_start": 'sysbus.cpu GetRegister "PC"',
+            "boot_counter_after_start": 'sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__',
+            "cpu_sp_after_run": 'sysbus.cpu GetRegister "SP"',
+            "cpu_pc_after_run": 'sysbus.cpu GetRegister "PC"',
+            "boot_counter_after_run": 'sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__',
+        }
+        for name, command in expected.items():
+            self.assertIn(f"${name} = `{command}`", template)
+            self.assertIn(f"echo ${name}", template)
+
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
             self.skipTest("Renode boot is an explicit Tier 2 test")
