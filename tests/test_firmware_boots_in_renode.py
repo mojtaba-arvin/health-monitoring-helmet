@@ -25,6 +25,9 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("wget --server-response --timeout=30 --tries=3", runner)
         self.assertIn("tail -n 20 /tmp/renode-download.log", runner)
         self.assertIn("arm-none-eabi-readelf -lW", runner)
+        self.assertIn("arm-none-eabi-objdump -s -j .vector_table", runner)
+        self.assertIn("VECTOR_TABLE_RESET_ADDRESS", runner)
+        self.assertIn("__VECTOR_TABLE_RESET_ADDRESS__", runner)
         self.assertIn("arm-none-eabi-nm -n", runner)
         self.assertIn('$NF == "__vector_table" { print "0x" $1; exit }', runner)
         self.assertIn('$1 == "LOAD" && $(NF-1) == "E"', runner)
@@ -126,6 +129,12 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertNotIn("start", commands)
         self.assertIn('emulation RunFor "1"', commands)
         self.assertIn("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__", commands)
+        self.assertIn('echo "VECTOR_TABLE_SP_BEGIN"', commands)
+        self.assertIn("sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__", commands)
+        self.assertIn('echo "VECTOR_TABLE_RESET_BEGIN"', commands)
+        self.assertIn("sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__", commands)
+        self.assertIn('echo "VECTOR_TABLE_RESET_END"', commands)
+        self.assertLess(commands.index("sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__"), commands.index("machine Reset"))
         self.assertIn("machine Reset", commands)
         self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index("machine Reset"))
         self.assertLess(commands.index("machine Reset"), commands.index('echo "CPU_SP_BEFORE_RUN"'))
@@ -153,13 +162,26 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             line for line in output.splitlines()
             if any(token in line for token in (
                 "[renode]", "CPU_SP_BEFORE_RUN", "CPU_PC_BEFORE_RUN",
-                "CPU_PC_AFTER_RUN", "BOOT_COUNTER_BEGIN", "BOOT_COUNTER_END",
-                "RENODE_BOOT_OK",
+                "CPU_PC_AFTER_RUN", "VECTOR_TABLE_SP_BEGIN", "VECTOR_TABLE_SP_END",
+                "VECTOR_TABLE_RESET_BEGIN", "VECTOR_TABLE_RESET_END",
+                "BOOT_COUNTER_BEGIN", "BOOT_COUNTER_END", "RENODE_BOOT_OK",
             ))
         ]
         print("\n".join(diagnostics))
         self.assertEqual(result.returncode, 0, output[-6000:])
         self.assertIn("RENODE_BOOT_OK", output)
+
+        def read_marked_word(begin: str, end: str) -> int:
+            match = re.search(
+                rf"{begin}\\s*(0x[0-9a-fA-F]+)\\s*{end}", output, re.S
+            )
+            self.assertIsNotNone(match, f"{begin}/{end} vector-table diagnostic missing: {output[-6000:]}")
+            return int(match.group(1), 16)
+
+        vector_table_sp = read_marked_word("VECTOR_TABLE_SP_BEGIN", "VECTOR_TABLE_SP_END")
+        vector_table_reset = read_marked_word("VECTOR_TABLE_RESET_BEGIN", "VECTOR_TABLE_RESET_END")
+        print(f"[renode] vector-table initial SP: 0x{vector_table_sp:08x}")
+        print(f"[renode] vector-table reset vector: 0x{vector_table_reset:08x}")
         sp = re.search(r"CPU_SP_BEFORE_RUN\s*(0x[0-9a-fA-F]+)", output)
         pc_before = re.search(r"CPU_PC_BEFORE_RUN\s*(0x[0-9a-fA-F]+)", output)
         pc_after = re.search(r"CPU_PC_AFTER_RUN\s*(0x[0-9a-fA-F]+)", output)
@@ -170,11 +192,20 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         print(f"[renode] PC before: {pc_before.group(1)}")
         print(f"[renode] PC after: {pc_after.group(1)}")
         sp_value = int(sp.group(1), 16)
+        self.assertGreaterEqual(vector_table_sp, 0x20000000, "ELF vector-table SP is below nRF52840 RAM")
+        self.assertLessEqual(vector_table_sp, 0x20040000, "ELF vector-table SP is above nRF52840 RAM")
+        self.assertEqual(vector_table_sp % 8, 0, "ELF vector-table SP is not 8-byte aligned")
+        self.assertEqual(sp_value, vector_table_sp, "Renode SP does not match the ELF vector-table initial SP")
+        self.assertEqual(vector_table_reset & 1, 1, "ELF reset vector does not select Thumb state")
+        self.assertGreaterEqual(vector_table_reset & ~1, 0x00000000, "ELF reset vector is below nRF52840 flash")
+        self.assertLess(vector_table_reset & ~1, 0x00100000, "ELF reset vector is outside nRF52840 flash")
         self.assertGreaterEqual(sp_value, 0x20000000, "Initial SP is below nRF52840 RAM")
         self.assertLessEqual(sp_value, 0x20040000, "Initial SP is above nRF52840 RAM")
         self.assertEqual(sp_value % 8, 0, "Initial Cortex-M stack pointer is not 8-byte aligned")
         pc_before_value = int(pc_before.group(1), 16)
         pc_after_value = int(pc_after.group(1), 16)
+        self.assertEqual(pc_before_value & ~1, vector_table_reset & ~1,
+                         "Renode reset PC does not match the ELF reset vector")
         self.assertGreater(pc_before_value, 0, "Reset PC is null")
         self.assertLess(pc_before_value, 0x00100000, "Reset PC is outside nRF52840 flash")
         self.assertLess(pc_after_value, 0x00100000, "Observed PC is outside nRF52840 flash")
