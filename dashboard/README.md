@@ -1,17 +1,22 @@
 # Local operator dashboard
 
-A static operator view over the loopback gateway API. It displays only minimized operational state and deterministic event sequence metadata; it never renders raw sensor/health payloads.
+Run the gateway and dashboard from one same-origin loopback WSGI application:
 
-## Run
+    python -m dashboard.server
 
-Set the environment variables described below, then run python -m dashboard.server from the repository root. This serves the static dashboard and gateway API on one loopback origin, avoiding cross-origin token forwarding. The server rejects non-loopback bind addresses and emits a restrictive same-origin Content Security Policy, no-store caching, no-referrer, and nosniff headers. Use a device-scoped pseudonymous ID and an operator token. The token remains in page memory only and is not written to localStorage, cookies, or URLs.
+Open http://127.0.0.1:8765. The dashboard and API share the same origin; the
+browser cannot redirect an operator bearer token to a user-supplied gateway URL.
+No CORS exception or remote gateway URL is used.
 
-## State semantics
+The server requires the explicit environment variables documented in
+gateway/README.md. In particular, configure distinct device, operator, and
+privacy tokens; explicit pseudonymous device scopes; finite event and tombstone
+TTLs; and a rate limit. Omit the stale threshold to show UNKNOWN freshness
+rather than inventing a time limit.
 
-- CURRENT TELEMETRY means an operational event was received within the gateway freshness window. It is not a healthy physiological reading.
-- STALE means the latest event is outside the freshness window.
-- UNAVAILABLE means no event exists or the gateway could not verify state.
-- INVALID, FAULT, and DANGER are explicit and never mapped to CURRENT.
-- Replay is ordered by device sequence and preserves the event's state and bounded fault code.
-
-The UI does not cache last-known state as current. On request failure it displays UNAVAILABLE. This prototype does not establish clinical, medical, physical-HIL, or production readiness.
+The operator token is held in page memory only, cleared from the password
+field after connection, and never written to localStorage, sessionStorage,
+cookies, or URLs. The UI displays only minimized operational status metadata.
+CURRENT TELEMETRY is not a physiological or clinical health determination.
+On request failure the UI displays UNAVAILABLE; it never re-labels last-known
+state as current. Replay is read-only and sequence-ordered.
