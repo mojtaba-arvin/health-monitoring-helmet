@@ -80,7 +80,7 @@
       for (const event of result.events || []) {
         const item = document.createElement("li");
         const label = labels[event.state] || labels.unavailable;
-        item.textContent = "Sequence " + event.sequence + " · " + label +
+        item.textContent = "REPLAYED · Sequence " + event.sequence + " · " + label +
           (event.fault_code ? " · " + event.fault_code : "");
         replayList.append(item);
       }
