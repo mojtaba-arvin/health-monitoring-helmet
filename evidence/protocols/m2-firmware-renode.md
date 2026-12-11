@@ -39,16 +39,17 @@ The workflow performs the following repository-owned checks on the admitted sour
 
 1. Verify the PR number, exact head/base SHAs, merged state, and merge-tree equivalence.
 2. Check out the exact admitted PR head SHA.
-3. After loading the ELF and setting `VectorTableOffset` to the linker-defined vector-table address, issue `machine Reset` so the Cortex-M reset sequence loads the initial SP and reset PC from the vector table before they are sampled.
-4. Install Rust toolchain 1.83.0 and target `thumbv7em-none-eabihf`.
-5. Install the trace-test dependencies from `requirements-trace.txt`.
-6. Run the repository's full CI check (`bash tools/ci_check.sh full`).
-7. Run locked firmware library tests:
+3. Install Rust toolchain 1.83.0 and target `thumbv7em-none-eabihf`.
+4. Install the trace-test dependencies from `requirements-trace.txt`.
+5. Run the repository's full CI check (`bash tools/ci_check.sh full`).
+6. Run locked firmware library tests:
    `cargo test --manifest-path firmware/Cargo.toml --locked --lib`.
-8. Build the nRF52840 release firmware for `thumbv7em-none-eabihf`, retaining the `HELMET_BOOT_TICKS` symbol:
+7. Build the nRF52840 release firmware for `thumbv7em-none-eabihf`, retaining the `HELMET_BOOT_TICKS` symbol:
    `cargo rustc --manifest-path firmware/Cargo.toml --locked --target thumbv7em-none-eabihf --features nrf52840 --release --bin helmet-firmware -- -C link-arg=--undefined=HELMET_BOOT_TICKS`.
-9. Install `binutils-arm-none-eabi`, then run:
+8. Install `binutils-arm-none-eabi`, then run:
    `HELMET_RENODE_TEST=1 python3 -m unittest discover -s tests -p test_firmware_boots_in_renode.py`.
+
+   The Renode script loads the ELF, sets `VectorTableOffset`, issues `machine Reset` to load the vector-table SP/reset PC, samples SP/PC, runs one bounded emulation interval, and reads the boot counter.
 
 Renode is pinned by the workflow to version 1.17.1 and its downloaded archive is checked against the committed SHA-256 digest. The runner is GitHub-hosted `ubuntu-24.04`; record the exact tool versions and run duration from the successful workflow logs in the evidence report.
 
