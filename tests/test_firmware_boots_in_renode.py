@@ -179,10 +179,12 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         for begin, value, end in groups:
             self.assertIn(begin, commands)
             self.assertIn(value, commands)
-            self.assertLess(commands.index(begin), commands.index(value))
+            begin_index = commands.index(begin)
+            value_index = commands.index(value, begin_index)
+            self.assertLess(begin_index, value_index)
             if end is not None:
                 self.assertIn(end, commands)
-                self.assertLess(commands.index(value), commands.index(end))
+                self.assertLess(value_index, commands.index(end, value_index))
         self.assertFalse(any(command.startswith("python ") for command in commands))
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
