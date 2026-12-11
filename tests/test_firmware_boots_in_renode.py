@@ -24,11 +24,11 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertNotIn("sha256sum --check --status", runner)
         self.assertIn("wget --server-response --timeout=30 --tries=3", runner)
         self.assertIn("tail -n 20 /tmp/renode-download.log", runner)
-        self.assertIn("arm-none-eabi-readelf -l", runner)
-        self.assertIn('$1 == "LOAD" { print $4; exit }', runner)
-        self.assertNotIn('$1 == "LOAD" { print $3; exit }', runner)
-        self.assertIn("first executable LOAD segment", runner)
-        self.assertIn('VECTOR_TABLE_ADDRESS="$(arm-none-eabi-readelf', runner)
+        self.assertIn("arm-none-eabi-readelf -lW", runner)
+        self.assertIn('$1 == "LOAD" && $(NF-2) == "R" && $(NF-1) == "E" { print $3; exit }', runner)
+        self.assertNotIn('$1 == "LOAD" { print $4; exit }', runner)
+        self.assertIn("executable LOAD virtual address (vector table)", runner)
+        self.assertIn('VECTOR_TABLE_ADDRESS="$(printf', runner)
         self.assertIn("__VECTOR_TABLE_ADDRESS__", runner)
         self.assertIn("HELMET_BOOT_TICKS was not found", runner)
         self.assertIn("boot counter symbol address", runner)
@@ -45,6 +45,16 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn('"$RENODE_BIN" --disable-gui --console -p /tmp/helmet-nrf52840dk.resc', runner)
         self.assertNotIn("--execute", runner)
         self.assertNotIn("--disable-xwt", runner)
+
+    def test_renode_vector_table_selects_executable_load_virtual_address(self) -> None:
+        headers = """LOAD 0x001000 0x20000000 0x00010000 0x000000b4 0x000000b4 RW 0x1000
+LOAD 0x002000 0x00000000 0x00000000 0x00002000 0x00002000 R E 0x1000
+"""
+        selector = '$1 == "LOAD" && $(NF-2) == "R" && $(NF-1) == "E" { print $3; exit }'
+        result = subprocess.run(
+            ["awk", selector], input=headers, text=True, capture_output=True, check=True
+        )
+        self.assertEqual(result.stdout.strip(), "0x00000000")
 
     def test_tier2_installs_trace_test_dependencies(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
