@@ -38,7 +38,7 @@ class GatewayTests(unittest.TestCase):
         self.service.ingest(DEVICE_TOKEN, self.event(1))
         reopened = SQLiteStore(self.path, retention_seconds=3600, clock=lambda: self.now[0])
         self.assertEqual(reopened.integrity_check(), "ok")
-        self.assertEqual(reopened.replay("tenant-a", DEVICE), [self.event(1)])
+        self.assertEqual(reopened.replay("tenant-a", DEVICE), [{**self.event(1), "fault_code": None}])
 
     def test_gateway_replay_determinism(self) -> None:
         self.service.ingest(DEVICE_TOKEN, self.event(1))
