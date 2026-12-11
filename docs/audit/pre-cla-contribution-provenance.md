@@ -30,7 +30,7 @@ All 169 mainline commits are attributed by GitHub metadata to `mojtaba-arvin`. T
 
 ## Pre-CLA commit/path inventory
 
-The inventory covers all 132 commits before the CLA-introduction commit. It contains **669 commit/path change records across 202 unique paths**. Each JSONL record identifies the exact commit SHA, authored date, GitHub author login, commit subject, path, change status, additions/deletions, a conservative path classification, and an explicit alternative/commercial exclusion.
+The inventory covers all 132 commits before the CLA-introduction commit. It contains **669 commit/path change records across 202 unique paths**. The 202 unique paths exactly match the GitHub compare API file count for the initial-root-to-CLA-introduction range; no commit had 300 or more file changes, and no path record was missing. Each JSONL record identifies the exact commit SHA, authored date, GitHub author login, commit subject, path, change status, additions/deletions, a conservative path classification, and an explicit alternative/commercial exclusion.
 
 Classification counts (path-based triage):
 
