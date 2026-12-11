@@ -4,7 +4,7 @@ A static operator view over the loopback gateway API. It displays only minimized
 
 ## Run
 
-Start the local gateway using the configuration in gateway/README.md. The gateway URL input accepts loopback HTTP hosts only (localhost, 127.0.0.1, or ::1); this prevents forwarding an operator bearer token to a remote origin. The browser connects directly to the configured local API. Use a device-scoped pseudonymous ID and an operator token. The token remains in page memory only and is not written to localStorage, cookies, or URLs.
+Set the environment variables described below, then run python -m dashboard.server from the repository root. This serves the static dashboard and gateway API on one loopback origin, avoiding cross-origin token forwarding. The server rejects non-loopback bind addresses and emits a restrictive same-origin Content Security Policy, no-store caching, no-referrer, and nosniff headers. Use a device-scoped pseudonymous ID and an operator token. The token remains in page memory only and is not written to localStorage, cookies, or URLs.
 
 ## State semantics
 

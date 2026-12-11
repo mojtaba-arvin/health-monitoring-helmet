@@ -1,7 +1,12 @@
 from __future__ import annotations
 
 import unittest
+import tempfile
+from io import BytesIO
 from pathlib import Path
+
+from gateway import GatewayService, Principal, SQLiteStore
+from dashboard.server import create_app, serve
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML = ROOT / "dashboard" / "index.html"
@@ -31,6 +36,40 @@ class DashboardStateVisibilityTests(unittest.TestCase):
         self.assertIn("setInterval(refreshState, 5000)", script)
         self.assertIn("function showUnavailable(message)", script)
         self.assertIn('sequence-value").textContent = "—"', script)
+
+    def test_dashboard_and_api_share_same_origin(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store = SQLiteStore(Path(directory) / "gateway.sqlite3", retention_seconds=3600)
+            service = GatewayService(store, {
+                "operator": Principal("tenant-a", "operator",
+                                      frozenset({"view_operational_state", "replay_operational_state"}))
+            })
+            app = create_app(service)
+            captured = {}
+
+            def invoke(path: str, token: str | None = None):
+                environ = {"REQUEST_METHOD": "GET", "PATH_INFO": path, "QUERY_STRING": "",
+                           "CONTENT_LENGTH": "0", "wsgi.input": BytesIO()}
+                if token:
+                    environ["HTTP_AUTHORIZATION"] = "Bearer " + token
+                body = app(environ, lambda status, headers: captured.update(status=status, headers=headers))
+                return captured["status"], b"".join(body), dict(captured["headers"])
+
+            status, body, headers = invoke("/")
+            self.assertEqual(status, "200 OK")
+            self.assertIn(b"Device state", body)
+            self.assertEqual(headers["Content-Security-Policy"].split(";")[1].strip(), "connect-src 'self'")
+            status, _, _ = invoke("/v1/devices/helmet-01/state")
+            self.assertEqual(status, "403 Forbidden")
+            status, _, _ = invoke("/v1/devices/helmet-01/state", "operator")
+            self.assertEqual(status, "200 OK")
+
+    def test_dashboard_server_rejects_remote_bind(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store = SQLiteStore(Path(directory) / "gateway.sqlite3", retention_seconds=3600)
+            service = GatewayService(store)
+            with self.assertRaisesRegex(ValueError, "loopback-only"):
+                serve(service, host="0.0.0.0")
 
     def test_current_telemetry_is_not_labelled_healthy(self) -> None:
         script = SCRIPT.read_text(encoding="utf-8")
