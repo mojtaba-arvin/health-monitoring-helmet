@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-11  
 **Audited baseline:** `main` at `acab277b3ae3b5a20709f7330eb2caf27f84c6ef`  
-**Disposition:** <badge>NOT CLEARED — PRE-CLA MATERIAL EXCLUDED</badge>
+**Status: NOT CLEARED — PRE-CLA MATERIAL EXCLUDED**
 
 ## Executive disposition
 
@@ -85,7 +85,7 @@ These PRs are closed unmerged, their head refs are absent, and their unique file
 | #379 | `tests/test_privacy_retention.py` | #361 / M3 entry #72 and final ADR | Preserve as dependent test work; do not merge before the ADR and M3 gate. |
 | #390 | prior version of this report | #360 | Superseded by this refreshed current-main inventory and its machine-readable records. |
 
-Issue #356 is the active reconciliation record for these historical closed-unmerged changes. The #368/#378/#379 content remains gated by M3/M4 dependencies; no branch ref exists to delete. The new current-main PR for #360 transfers the independently actionable audit work without reviving stale branch heads.
+Issue #356 is the active reconciliation record for these historical closed-unmerged changes. The #368/#378/#379 content remains gated by M3/M4 dependencies; no branch ref exists to delete. The current-main refresh branch for #360 transfers the independently actionable audit work without reviving stale branch heads.
 
 ## Explicit limitations
 
