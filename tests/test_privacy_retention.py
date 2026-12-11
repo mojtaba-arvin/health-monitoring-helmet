@@ -36,7 +36,7 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
 
     def test_collection_purpose_and_minimisation_fail_closed(self) -> None:
         self.assert_policy_markers((
-            "Health-data acquisition and export remain disabled by default.",
+            "Health-data acquisition and export are disabled by default.",
             "Synthetic fixtures clearly labelled synthetic",
             "Unknown or undocumented data fields are rejected.",
             "Each processing purpose must be explicit, bounded, and independently reviewable.",
@@ -66,7 +66,7 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
             "authorize every read, replay, update, export, and deletion request.",
             "Tenant boundaries apply to storage keys, query filters, caches, replay cursors, exports, and audit records.",
             "No shared global administrator credential",
-            "without recording the underlying health payload",
+            "They must not contain health payloads, direct identifiers, secrets, or key material.",
             "Stale, missing, replayed, and FAULT states must be explicit.",
         ))
 
