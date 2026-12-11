@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import tempfile
 import unittest
 from io import BytesIO
@@ -104,6 +105,8 @@ class GatewayTests(unittest.TestCase):
         with self.assertRaisesRegex(GatewayError, "duplicate or out-of-order"):
             self.service.ingest(DEVICE_TOKEN, self.event(1))
         self.service.ingest(DEVICE_TOKEN, self.event(2))
+        with sqlite3.connect(self.path) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM events").fetchone()[0], 1)
 
     def test_http_api_requires_authentication_and_limits_body(self) -> None:
         app = create_app(self.service)
