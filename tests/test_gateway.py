@@ -97,6 +97,14 @@ class GatewayTests(unittest.TestCase):
         with self.assertRaisesRegex(GatewayError, "finite"):
             SQLiteStore(self.path, retention_seconds=0)
 
+    def test_expired_events_are_hidden_and_sequence_cursor_survives_ttl(self) -> None:
+        self.service.ingest(DEVICE_TOKEN, self.event(1))
+        self.now[0] += 3601
+        self.assertEqual(self.service.replay(OPERATOR_TOKEN, DEVICE), [])
+        with self.assertRaisesRegex(GatewayError, "duplicate or out-of-order"):
+            self.service.ingest(DEVICE_TOKEN, self.event(1))
+        self.service.ingest(DEVICE_TOKEN, self.event(2))
+
     def test_http_api_requires_authentication_and_limits_body(self) -> None:
         app = create_app(self.service)
 
