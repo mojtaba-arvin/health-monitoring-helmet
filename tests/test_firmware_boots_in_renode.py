@@ -129,7 +129,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
     def test_renode_startup_uses_bounded_initialization_and_observation_windows(self) -> None:
         template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
         commands = [line.strip() for line in template.splitlines() if line.strip()]
-        marker = lambda name: f'python "print(\\'{name}\\')"'
+        marker = lambda name: f"python \"print('{name}')\""
         vector_sp = 'python "print(hex(int(monitor.Machine[\'sysbus\'].ReadDoubleWord(__VECTOR_TABLE_ADDRESS__))))"'
         vector_reset = 'python "print(hex(int(monitor.Machine[\'sysbus\'].ReadDoubleWord(__VECTOR_TABLE_RESET_ADDRESS__))))"'
         cpu_sp = 'python "print(hex(int(monitor.Machine[\'sysbus.cpu\'].GetRegister(\'SP\'))))"'
