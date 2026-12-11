@@ -9,11 +9,14 @@ echo "VECTOR_TABLE_RESET_BEGIN"
 sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__
 echo "VECTOR_TABLE_RESET_END"
 machine Reset
-echo "CPU_SP_BEFORE_RUN"
+start
+echo "CPU_SP_AFTER_START"
 sysbus.cpu GetRegister "SP"
-echo "CPU_PC_BEFORE_RUN"
+echo "CPU_PC_AFTER_START"
 sysbus.cpu GetRegister "PC"
 emulation RunFor "1"
+echo "CPU_SP_AFTER_RUN"
+sysbus.cpu GetRegister "SP"
 echo "CPU_PC_AFTER_RUN"
 sysbus.cpu GetRegister "PC"
 echo "BOOT_COUNTER_BEGIN"
