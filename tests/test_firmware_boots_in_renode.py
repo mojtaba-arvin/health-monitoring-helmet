@@ -149,7 +149,11 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertLess(commands.index("sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"), commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"))
         self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index('emulation RunFor "0.001"'))
         self.assertLess(commands.index('echo "CPU_PC_AFTER_START"'), commands.index('echo "BOOT_COUNTER_AFTER_START_BEGIN"'))
+        self.assertIn('echo "BOOT_COUNTER_AFTER_START_END"', commands)
+        self.assertLess(commands.index('emulation RunFor "0.001"'), commands.index('echo "BOOT_COUNTER_AFTER_START_BEGIN"'))
         self.assertLess(commands.index('echo "BOOT_COUNTER_AFTER_START_END"'), commands.index('emulation RunFor "1"'))
+        self.assertEqual(commands.count('emulation RunFor "0.001"'), 1)
+        self.assertEqual(commands.count('emulation RunFor "1"'), 1)
         self.assertLess(commands.index('emulation RunFor "1"'), commands.index('echo "CPU_SP_AFTER_RUN"'))
         self.assertLess(commands.index('echo "CPU_SP_AFTER_RUN"'), commands.index('echo "CPU_PC_AFTER_RUN"'))
         self.assertLess(
@@ -224,14 +228,14 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertGreater(pc_start_value, 0, "Renode PC after start is null")
         self.assertLess(pc_start_value, 0x00100000, "Renode PC after start is outside nRF52840 flash")
         self.assertLess(pc_after_value, 0x00100000, "Observed PC is outside nRF52840 flash")
-        self.assertNotEqual(pc_start_value, pc_after_value,
-                            "Renode CPU PC did not advance during bounded observation")
-        match = re.search(r"BOOT_COUNTER_BEGIN\s*(.*?)\s*BOOT_COUNTER_END", output, re.S)
-        self.assertIsNotNone(match, output[-6000:])
-        values = re.findall(r"(?:0x)?[0-9a-fA-F]+", match.group(1))
-        self.assertTrue(values, output[-6000:])
-        print(f"[renode] boot counter: {values[-1]}")
-        failure_message = "firmware boot counter did not advance; Renode output:\n" + output[-6000:]
-        self.assertGreater(int(values[-1], 16), 2, failure_message)
+        self.assertGreater(pc_after_value, 0, "Renode PC after run is null")
+        counter_after_start = read_marked_word("BOOT_COUNTER_AFTER_START_BEGIN", "BOOT_COUNTER_AFTER_START_END")
+        counter_after_run = read_marked_word("BOOT_COUNTER_BEGIN", "BOOT_COUNTER_END")
+        print(f"[renode] boot counter after initialization: {counter_after_start}")
+        print(f"[renode] boot counter after bounded run: {counter_after_run}")
+        self.assertGreater(counter_after_run, counter_after_start,
+                           "Firmware boot counter did not advance during the bounded observation window")
+        self.assertGreater(counter_after_run, 2,
+                           "Firmware boot counter did not exceed the M2 acceptance threshold")
 if __name__ == "__main__":
     unittest.main()
