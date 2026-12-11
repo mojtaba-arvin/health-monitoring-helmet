@@ -64,6 +64,11 @@ LOAD 0x002000 0x00000000 0x00000000 0x00002000 0x00002000 R E 0x1000
         )
         self.assertEqual(result.stdout.strip(), "")
 
+    def test_reused_t1_skips_trace_dependency_install(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci-pr.yml").read_text(encoding="utf-8")
+        dependency_step = workflow.split("- name: Install local trace-package test dependency", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("steps.reuse.outputs.reuse != 'true'", dependency_step)
+
     def test_tier2_installs_trace_test_dependencies(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
         install = "python3 -m pip install --disable-pip-version-check -r requirements-trace.txt"
