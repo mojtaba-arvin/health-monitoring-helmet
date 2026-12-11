@@ -1186,7 +1186,8 @@
       "area": "gateway",
       "tier": "T2",
       "paths": [
-        "tests/e2e/"
+        "tests/e2e/",
+        "evidence/protocols/m3-gateway-dashboard-e2e.md"
       ],
       "depends_on": [
         "M3-GATEWAY",
@@ -1199,7 +1200,7 @@
       "human_gate": false,
       "research": false,
       "issue": 76,
-      "status": "planned",
+      "status": "in_progress",
       "parallel_group": "D",
       "issue_title": "test(e2e): verify renode gateway dashboard replay"
     },
