@@ -1057,7 +1057,7 @@
       "human_gate": false,
       "research": false,
       "issue": 70,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "D",
       "issue_title": "test(firmware): verify embassy firmware and renode boot"
     },
@@ -1080,7 +1080,7 @@
       "human_gate": false,
       "research": false,
       "issue": 71,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "I",
       "issue_title": "test(milestone): reconcile m2 protocol and firmware acceptance"
     },
@@ -1101,7 +1101,7 @@
       "human_gate": false,
       "research": false,
       "issue": 72,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "I",
       "issue_title": "chore(milestone): admit m3 gateway and dashboard work"
     },
@@ -1124,7 +1124,7 @@
       "human_gate": false,
       "research": true,
       "issue": 73,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "A",
       "issue_title": "security(privacy): define evidence-based retention and deletion policy"
     },
@@ -1135,7 +1135,10 @@
       "area": "gateway",
       "tier": "T2",
       "paths": [
-        "gateway/"
+        "gateway/",
+        "tests/test_gateway.py",
+        "dashboard/server.py",
+        "evidence/protocols/m3-local-first-gateway.md"
       ],
       "depends_on": [
         "M3-ENTRY",
@@ -1150,7 +1153,7 @@
       "human_gate": false,
       "research": false,
       "issue": 74,
-      "status": "planned",
+      "status": "implemented",
       "parallel_group": "B",
       "issue_title": "feat(gateway): implement local-first persistence api and replay"
     },
@@ -1161,7 +1164,10 @@
       "area": "dashboard",
       "tier": "T2",
       "paths": [
-        "dashboard/",
+        "dashboard/index.html",
+        "dashboard/app.js",
+        "dashboard/styles.css",
+        "dashboard/README.md",
         "tests/test_dashboard.py"
       ],
       "depends_on": [
@@ -1175,7 +1181,7 @@
       "human_gate": false,
       "research": false,
       "issue": 75,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "C",
       "issue_title": "feat(dashboard): expose live replay stale and fault states"
     },
@@ -1199,7 +1205,7 @@
       "human_gate": false,
       "research": false,
       "issue": 76,
-      "status": "planned",
+      "status": "in_progress",
       "parallel_group": "D",
       "issue_title": "test(e2e): verify renode gateway dashboard replay"
     },

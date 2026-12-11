@@ -2,7 +2,6 @@
 
 (() => {
   const form = document.querySelector("#connect-form");
-  const gatewayInput = document.querySelector("#gateway-url");
   const deviceInput = document.querySelector("#device-id");
   const tokenInput = document.querySelector("#operator-token");
   const stateNode = document.querySelector("#state");
@@ -15,7 +14,7 @@
 
   const labels = {
     current: "CURRENT TELEMETRY — operational metadata only",
-    stale: "STALE — last event is outside the freshness window",
+    stale: "STALE — last event is outside the configured freshness window",
     unavailable: "UNAVAILABLE — no event is available",
     invalid: "INVALID — input or frame rejected",
     fault: "FAULT — explicit device or link fault",
@@ -24,8 +23,7 @@
 
   function showState(record) {
     const state = record && typeof record.state === "string" ? record.state : "unavailable";
-    const label = labels[state] || labels.unavailable;
-    stateNode.textContent = label;
+    stateNode.textContent = labels[state] || labels.unavailable;
     stateNode.className = "state state-" + (labels[state] ? state : "unknown");
     document.querySelector("#device-value").textContent = record?.device_id || session.device;
     document.querySelector("#sequence-value").textContent =
@@ -46,6 +44,17 @@
     errorNode.textContent = message;
   }
 
+  async function request(path) {
+    const response = await fetch(path, {
+      method: "GET",
+      headers: { Authorization: "Bearer " + session.token, Accept: "application/json" },
+      cache: "no-store",
+      credentials: "same-origin"
+    });
+    if (!response.ok) throw new Error("Gateway request failed (" + response.status + ")");
+    return response.json();
+  }
+
   async function refreshState() {
     if (!session || refreshInFlight) return;
     refreshInFlight = true;
@@ -62,41 +71,20 @@
     }
   }
 
-  async function request(path) {
-    const response = await fetch(session.gateway + path, {
-      method: "GET",
-      headers: { Authorization: "Bearer " + session.token, Accept: "application/json" },
-      cache: "no-store",
-      credentials: "omit"
-    });
-    if (!response.ok) throw new Error("Gateway request failed (" + response.status + ")");
-    return response.json();
-  }
-
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     errorNode.textContent = "";
     replayList.replaceChildren();
-    let candidate;
-    try {
-      candidate = new URL(gatewayInput.value);
-    } catch {
-      errorNode.textContent = "Enter a valid loopback gateway URL.";
+    const device = deviceInput.value.trim();
+    const token = tokenInput.value;
+    if (!token || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(device)) {
+      errorNode.textContent = "Enter a scoped operator token and pseudonymous device ID.";
       session = null;
+      replayButton.disabled = true;
       return;
     }
-    session = {
-      gateway: candidate.origin,
-      device: deviceInput.value.trim(),
-      token: tokenInput.value
-    };
-    const localHosts = new Set(["127.0.0.1", "localhost", "[::1]"]);
-    if (candidate.protocol !== "http:" || !localHosts.has(candidate.hostname) ||
-        !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(session.device)) {
-      errorNode.textContent = "Use a loopback HTTP gateway URL and a pseudonymous device ID.";
-      session = null;
-      return;
-    }
+    session = { device, token };
+    tokenInput.value = "";
     if (refreshTimer !== null) clearInterval(refreshTimer);
     await refreshState();
     refreshTimer = setInterval(refreshState, 5000);

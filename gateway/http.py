@@ -1,68 +1,153 @@
-"""Small standard-library HTTP adapter; loopback-only unless a reviewed TLS proxy is used."""
+"""Bounded standard-library WSGI API with default-deny auth and rate limiting."""
 from __future__ import annotations
 
+import hashlib
 import ipaddress
 import json
+import sqlite3
+import time
+from collections.abc import Callable
+from http import HTTPStatus
+from typing import Any
+from urllib.parse import parse_qs
 from wsgiref.simple_server import make_server
-from typing import Any, Callable
 
 from .service import GatewayService
-from .store import GatewayError
+from .store import ConflictError, DeviceDeletedError, GatewayError
+
+MAX_BODY_BYTES = 4096
 
 
-def create_app(service: GatewayService) -> Callable:
+def _bearer(value: str | None) -> str | None:
+    if not value:
+        return None
+    scheme, separator, token = value.partition(" ")
+    return token if separator == " " and scheme.lower() == "bearer" and token else None
+
+
+def _json_body(environ: dict[str, Any]) -> dict[str, Any]:
+    if environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower() != "application/json":
+        raise GatewayError("Content-Type must be application/json")
+    try:
+        length = int(environ.get("CONTENT_LENGTH") or "0")
+    except ValueError as exc:
+        raise GatewayError("invalid content length") from exc
+    if length <= 0 or length > MAX_BODY_BYTES:
+        raise GatewayError("request body is empty or exceeds the size limit")
+    raw = environ["wsgi.input"].read(length)
+    if len(raw) != length:
+        raise GatewayError("request body length mismatch")
+
+    def unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate JSON key")
+            result[key] = value
+        return result
+
+    try:
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_keys)
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        raise GatewayError("request body must be strict UTF-8 JSON") from exc
+    if not isinstance(value, dict):
+        raise GatewayError("request body must be a JSON object")
+    return value
+
+
+def _respond(start_response: Callable, status: HTTPStatus, value: dict[str, Any]):
+    body = json.dumps(value, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    headers = [
+        ("Content-Type", "application/json; charset=utf-8"),
+        ("Content-Length", str(len(body))),
+        ("Cache-Control", "no-store"),
+        ("X-Content-Type-Options", "nosniff"),
+        ("Referrer-Policy", "no-referrer"),
+    ]
+    start_response(f"{status.value} {status.phrase}", headers)
+    return [body]
+
+
+def create_app(
+    service: GatewayService,
+    *,
+    rate_limit_per_minute: int = 60,
+    clock=time.time,
+) -> Callable:
+    if type(rate_limit_per_minute) is not int or rate_limit_per_minute <= 0:
+        raise GatewayError("rate_limit_per_minute must be positive")
+    windows: dict[tuple[str, str, int], int] = {}
+
     def app(environ: dict[str, Any], start_response: Callable):
-        method = environ.get("REQUEST_METHOD", "GET").upper()
-        path = environ.get("PATH_INFO", "/")
+        method = str(environ.get("REQUEST_METHOD", "GET")).upper()
+        path = str(environ.get("PATH_INFO", "/"))
         if method == "GET" and path == "/healthz":
-            return _respond(start_response, "200 OK", {"status": "ok"})
+            try:
+                mode = service.store.journal_mode()
+                if mode != "wal":
+                    raise sqlite3.DatabaseError("SQLite WAL mode is unavailable")
+                return _respond(start_response, HTTPStatus.OK, {"status": "ok", "storage": "sqlite-wal"})
+            except sqlite3.Error:
+                return _respond(start_response, HTTPStatus.SERVICE_UNAVAILABLE, {"status": "unavailable"})
         token = _bearer(environ.get("HTTP_AUTHORIZATION"))
+        token_hash = hashlib.sha256((token or "anonymous").encode("utf-8")).hexdigest()
+        minute = int(clock() // 60)
+        key = (str(environ.get("REMOTE_ADDR", "unknown")), token_hash, minute)
+        windows[key] = windows.get(key, 0) + 1
+        for old in list(windows):
+            if old[2] < minute - 1:
+                del windows[old]
+        if windows[key] > rate_limit_per_minute:
+            return _respond(start_response, HTTPStatus.TOO_MANY_REQUESTS, {"error": "rate_limit_exceeded"})
         try:
             if method == "POST" and path == "/v1/events":
-                length = int(environ.get("CONTENT_LENGTH") or "0")
-                if length <= 0 or length > 4096:
-                    raise GatewayError("invalid request size")
-                body = environ["wsgi.input"].read(length)
-                data = json.loads(body.decode("utf-8"))
-                result = service.ingest(token, data)
-                return _respond(start_response, "201 Created", result)
+                result = service.ingest(token, _json_body(environ))
+                status = HTTPStatus.OK if result["duplicate"] else HTTPStatus.CREATED
+                return _respond(start_response, status, result)
             parts = [part for part in path.split("/") if part]
             if len(parts) == 4 and parts[:2] == ["v1", "devices"] and parts[3] == "state" and method == "GET":
-                return _respond(start_response, "200 OK", service.state(token, parts[2]))
+                return _respond(start_response, HTTPStatus.OK, service.state(token, parts[2]))
             if len(parts) == 4 and parts[:2] == ["v1", "devices"] and parts[3] == "replay" and method == "GET":
-                query = environ.get("QUERY_STRING", "")
-                after = int(query.removeprefix("after_sequence=") or "0")
-                return _respond(start_response, "200 OK", {"events": service.replay(token, parts[2], after_sequence=after)})
+                query = parse_qs(str(environ.get("QUERY_STRING", "")))
+                values = query.get("after_sequence", ["0"])
+                if len(values) != 1 or not values[0].isdigit():
+                    raise GatewayError("after_sequence must be a non-negative integer")
+                events = service.replay(token, parts[2], after_sequence=int(values[0]))
+                return _respond(start_response, HTTPStatus.OK, {
+                    "device_id": parts[2],
+                    "events": events,
+                    "ordering": "device-sequence-ascending",
+                    "replay_is_read_only": True,
+                })
             if len(parts) == 3 and parts[:2] == ["v1", "devices"] and method == "DELETE":
-                return _respond(start_response, "200 OK", service.delete(token, parts[2]))
-            return _respond(start_response, "404 Not Found", {"error": "not_found"})
+                return _respond(start_response, HTTPStatus.OK, service.delete(token, parts[2]))
+            return _respond(start_response, HTTPStatus.NOT_FOUND, {"error": "not_found"})
         except PermissionError:
-            return _respond(start_response, "403 Forbidden", {"error": "access_denied"})
-        except (GatewayError, ValueError, UnicodeDecodeError, json.JSONDecodeError):
-            return _respond(start_response, "400 Bad Request", {"error": "invalid_request"})
+            return _respond(start_response, HTTPStatus.FORBIDDEN, {"error": "access_denied"})
+        except DeviceDeletedError as exc:
+            return _respond(start_response, HTTPStatus.GONE, {"error": str(exc)})
+        except ConflictError as exc:
+            return _respond(start_response, HTTPStatus.CONFLICT, {"error": str(exc)})
+        except GatewayError as exc:
+            return _respond(start_response, HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+        except sqlite3.Error:
+            return _respond(start_response, HTTPStatus.SERVICE_UNAVAILABLE, {"error": "storage_unavailable"})
 
     return app
 
 
-def _bearer(value: str | None) -> str | None:
-    if not value or not value.startswith("Bearer "):
-        return None
-    return value[7:]
-
-
-def _respond(start_response: Callable, status: str, value: dict[str, Any]):
-    body = json.dumps(value, separators=(",", ":"), sort_keys=True).encode("utf-8")
-    start_response(status, [("Content-Type", "application/json; charset=utf-8"),
-                            ("Content-Length", str(len(body))), ("Cache-Control", "no-store")])
-    return [body]
-
-
-def serve(service: GatewayService, host: str = "127.0.0.1", port: int = 8765) -> None:
+def serve(
+    service: GatewayService,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    *,
+    rate_limit_per_minute: int = 60,
+) -> None:
     try:
         loopback = ipaddress.ip_address(host).is_loopback
     except ValueError as exc:
-        raise ValueError("gateway bind host must be a loopback IP; remote TLS deployment is not configured") from exc
+        raise ValueError("gateway bind host must be a loopback IP") from exc
     if not loopback:
         raise ValueError("gateway binds to loopback only; remote access requires reviewed TLS/auth configuration")
-    with make_server(host, port, create_app(service)) as server:
+    with make_server(host, port, create_app(service, rate_limit_per_minute=rate_limit_per_minute)) as server:
         server.serve_forever()

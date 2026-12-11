@@ -18,11 +18,9 @@
     <section aria-labelledby="connection-title">
       <h2 id="connection-title">Connect to local gateway</h2>
       <form id="connect-form">
-        <label for="gateway-url">Gateway URL</label>
-        <input id="gateway-url" type="url" value="http://127.0.0.1:8765" required>
         <label for="device-id">Pseudonymous device ID</label>
         <input id="device-id" type="text" maxlength="64" autocomplete="off" required>
-        <label for="operator-token">Operator token (kept in memory only)</label>
+        <label for="operator-token">Operator token (kept in page memory only)</label>
         <input id="operator-token" type="password" autocomplete="off" required>
         <button type="submit">Load device state</button>
       </form>
