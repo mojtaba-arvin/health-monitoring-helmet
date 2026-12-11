@@ -134,18 +134,18 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertIn('emulation RunFor "1"', commands)
         self.assertIn("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__", commands)
         self.assertIn('echo "VECTOR_TABLE_SP_BEGIN"', commands)
-        self.assertIn("sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__", commands)
+        self.assertTrue(any("sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__" in command for command in commands))
         self.assertIn('echo "VECTOR_TABLE_RESET_BEGIN"', commands)
-        self.assertIn("sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__", commands)
+        self.assertTrue(any("sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__" in command for command in commands))
         self.assertIn('echo "VECTOR_TABLE_RESET_END"', commands)
-        self.assertLess(commands.index("sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__"), commands.index("machine Reset"))
+        self.assertLess(next(i for i, command in enumerate(commands) if "sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__" in command), commands.index("machine Reset"))
         self.assertIn("machine Reset", commands)
         self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index("machine Reset"))
         self.assertLess(commands.index("machine Reset"), commands.index('emulation RunFor "0.001"'))
         self.assertLess(commands.index('emulation RunFor "0.001"'), commands.index('echo "CPU_SP_AFTER_START"'))
         self.assertIn('echo "CPU_SP_AFTER_START"', commands)
-        self.assertIn('sysbus.cpu GetRegister "SP"', commands)
-        self.assertIn('sysbus.cpu GetRegister "PC"', commands)
+        self.assertTrue(any('sysbus.cpu GetRegister "SP"' in command for command in commands))
+        self.assertTrue(any('sysbus.cpu GetRegister "PC"' in command for command in commands))
         self.assertLess(commands.index("sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"), commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"))
         self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index('emulation RunFor "0.001"'))
         self.assertLess(commands.index('echo "CPU_PC_AFTER_START"'), commands.index('echo "BOOT_COUNTER_AFTER_START_BEGIN"'))
@@ -162,6 +162,22 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             commands.index('emulation RunFor "1"'),
             commands.index('echo "BOOT_COUNTER_BEGIN"'),
         )
+
+    def test_renode_script_emits_monitor_values_for_every_assertion(self) -> None:
+        template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
+        expected = {
+            "vector_table_sp": 'sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__',
+            "vector_table_reset": 'sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__',
+            "cpu_sp_after_start": 'sysbus.cpu GetRegister "SP"',
+            "cpu_pc_after_start": 'sysbus.cpu GetRegister "PC"',
+            "boot_counter_after_start": 'sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__',
+            "cpu_sp_after_run": 'sysbus.cpu GetRegister "SP"',
+            "cpu_pc_after_run": 'sysbus.cpu GetRegister "PC"',
+            "boot_counter_after_run": 'sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__',
+        }
+        for name, command in expected.items():
+            self.assertIn(f"${name} = `{command}`", template)
+            self.assertIn(f"echo ${name}", template)
 
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
