@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "repository": "mojtaba-arvin/health-monitoring-helmet",
+  "audit_date": "2026-12-11",
+  "baseline_main_sha": "acab277b3ae3b5a20709f7330eb2caf27f84c6ef",
+  "history": {
+    "total_main_commits": 169,
+    "pre_cla_commits": 132,
+    "cla_introduction_commit": "757e6343b43a9c9210bd9584d3f3e01469183955",
+    "post_cla_commits": 36,
+    "pre_cla_root_commit": "675a8a6ada076330383bee1ff1b90de6b0dc6b5c"
+  },
+  "inventory": {
+    "commit_path_change_records": 669,
+    "unique_paths": 202,
+    "all_pre_cla_author_logins": [
+      "mojtaba-arvin"
+    ],
+    "classification_counts": {
+      "project-authored-software-account-attribution-only": 356,
+      "project-documentation-source-review-required": 208,
+      "generated-evidence": 30,
+      "third-party-dependency-metadata": 4,
+      "unclassified-review-required": 71
+    },
+    "rights_disposition": "EXCLUDE_PENDING_DOCUMENTED_RIGHTS_BASIS"
+  },
+  "chunks": [
+    {
+      "path": "pre-cla-contribution-provenance.jsonl",
+      "blob_sha": "0388cde5116c1400e93933271d6f1b5f9decd3ad",
+      "commits": 17,
+      "records": 172,
+      "bytes": 103682
+    },
+    {
+      "path": "pre-cla-contribution-provenance-002.jsonl",
+      "blob_sha": "9506287631fc78b86f6023155f50e21e200c9f07",
+      "commits": 18,
+      "records": 102,
+      "bytes": 62699
+    },
+    {
+      "path": "pre-cla-contribution-provenance-003.jsonl",
+      "blob_sha": "2e9da6ff2f44b33be10c9b7369025e8179368f9a",
+      "commits": 18,
+      "records": 124,
+      "bytes": 76354
+    },
+    {
+      "path": "pre-cla-contribution-provenance-004.jsonl",
+      "blob_sha": "2414ae63867bd78230c00e1699640249097327cf",
+      "commits": 18,
+      "records": 81,
+      "bytes": 49454
+    },
+    {
+      "path": "pre-cla-contribution-provenance-005.jsonl",
+      "blob_sha": "b1d3a2d39d3a0cee7c1d0af6b7a13c1ff9d4376d",
+      "commits": 18,
+      "records": 51,
+      "bytes": 31348
+    },
+    {
+      "path": "pre-cla-contribution-provenance-006.jsonl",
+      "blob_sha": "8e54796836cbcc5e92505aaa09d1fd8842a2f26b",
+      "commits": 18,
+      "records": 57,
+      "bytes": 35444
+    },
+    {
+      "path": "pre-cla-contribution-provenance-007.jsonl",
+      "blob_sha": "cf5edc1dc27e67d57536b70b8e13809f0950eb7a",
+      "commits": 18,
+      "records": 64,
+      "bytes": 39816
+    },
+    {
+      "path": "pre-cla-contribution-provenance-008.jsonl",
+      "blob_sha": "06657a0c758bd64f24e1b97b4bd4aae0b80a0b08",
+      "commits": 7,
+      "records": 18,
+      "bytes": 10914
+    }
+  ],
+  "repository_snapshot": {
+    "tree_entries": 366,
+    "branches": [
+      "main"
+    ],
+    "open_pull_requests": 0,
+    "active_or_queued_workflow_runs": 0,
+    "vendor_or_external_directories": [],
+    "binary_or_media_asset_paths": [],
+    "pull_requests_total": 256,
+    "pull_request_authors": {
+      "mojtaba-arvin": 254,
+      "mojtaba-repository-automation[bot]": 1,
+      "github-actions[bot]": 1
+    }
+  },
+  "unmerged_historical_prs": [
+    {
+      "number": 368,
+      "head_sha": "2652c81a722420208cc0e69b25dd12eaffd6f4be",
+      "path": "docs/adr/0010-hardware-selection.md",
+      "issue": 79,
+      "gate": 78
+    },
+    {
+      "number": 378,
+      "head_sha": "6358fec71137b5337778316a055ce120c851855c",
+      "path": "docs/adr/0009-privacy-retention.md",
+      "issue": 73,
+      "gate": 72
+    },
+    {
+      "number": 379,
+      "head_sha": "0e20116eaf7ab173f6fefeac3edc300439b04c98",
+      "path": "tests/test_privacy_retention.py",
+      "issue": 361,
+      "gate": 72
+    },
+    {
+      "number": 390,
+      "head_sha": "a898a6a0497dc02ef6a7cace1dfd574574635643",
+      "path": "docs/audit/pre-cla-contribution-provenance.md",
+      "issue": 360,
+      "disposition": "superseded by this current-main refresh"
+    }
+  ],
+  "license_metadata": {
+    "workspace": "MPL-2.0",
+    "firmware": "Apache-2.0",
+    "hil": "UNLICENSED",
+    "python_package": "MPL-2.0",
+    "optional_python_dependency": "pyarrow==20.0.0",
+    "policy_document": "LICENSES/README.md"
+  },
+  "method": "Enumerated the exact pre-CLA commit SHAs from main history and fetched each GitHub commit detail record; each JSONL row records one commit/path change, status, additions/deletions, GitHub author login, and conservative path classification.",
+  "limitations": [
+    "Path-based classifications are triage, not a content-level copying review.",
+    "GitHub account attribution does not establish employment, entity assignment, copyright ownership, or a rights grant.",
+    "No complete transitive dependency license inventory was performed.",
+    "No legal opinion or commercial licensing clearance is provided."
+  ]
+}
