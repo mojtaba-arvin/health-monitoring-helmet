@@ -1,6 +1,6 @@
-# Local-first gateway
+# Gateway package — local-first operational gateway
 
-The gateway is a standard-library Python WSGI service backed by SQLite WAL. The
+The gateway is implemented as a standard-library Python WSGI service backed by SQLite WAL. A physical gateway deployment is not implemented. The service binds to localhost only. The
 dashboard and API are served from one loopback origin by dashboard.server.
 Remote binding is intentionally unsupported until a separately reviewed TLS,
 authentication, and network deployment exists.
