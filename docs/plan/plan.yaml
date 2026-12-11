@@ -1181,7 +1181,7 @@
       "human_gate": false,
       "research": false,
       "issue": 75,
-      "status": "verified",
+      "status": "in_progress",
       "parallel_group": "C",
       "issue_title": "feat(dashboard): expose live replay stale and fault states"
     },

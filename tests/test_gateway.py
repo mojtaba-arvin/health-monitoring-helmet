@@ -50,13 +50,14 @@ def make_service(path: Path, now: list[float], *, stale_after_seconds: int | Non
     return store, GatewayService(store, tokens, stale_after_seconds=stale_after_seconds)
 
 
-def request(app, method: str, path: str, *, token: str | None = None, body: dict | None = None):
-    raw = b"" if body is None else json.dumps(body).encode("utf-8")
+def request(app, method: str, path: str, *, token: str | None = None, body: dict | None = None,
+            raw_body: bytes | None = None, content_type: str = "application/json"):
+    raw = raw_body if raw_body is not None else (b"" if body is None else json.dumps(body).encode("utf-8"))
     environ = {
         "REQUEST_METHOD": method,
         "PATH_INFO": path.split("?", 1)[0],
         "QUERY_STRING": path.split("?", 1)[1] if "?" in path else "",
-        "CONTENT_TYPE": "application/json",
+        "CONTENT_TYPE": content_type,
         "CONTENT_LENGTH": str(len(raw)),
         "wsgi.input": io.BytesIO(raw),
         "REMOTE_ADDR": "127.0.0.1",
@@ -227,6 +228,32 @@ class GatewayApiTests(unittest.TestCase):
         status, result = request(self.app, "DELETE", f"/v1/devices/{DEVICE}", token=DELETE_TOKEN)
         self.assertEqual(status, 200)
         self.assertEqual(result["deleted_events"], 1)
+
+    def test_http_rejects_wrong_content_type_duplicate_keys_and_oversized_body(self):
+        status, _ = request(
+            self.app, "POST", "/v1/events", token=DEVICE_TOKEN,
+            body=event(1), content_type="text/plain",
+        )
+        self.assertEqual(status, 400)
+        duplicate_keys = b'{"event_id":"first","event_id":"second"}'
+        status, _ = request(
+            self.app, "POST", "/v1/events", token=DEVICE_TOKEN, raw_body=duplicate_keys,
+        )
+        self.assertEqual(status, 400)
+        status, _ = request(
+            self.app, "POST", "/v1/events", token=DEVICE_TOKEN, raw_body=b"x" * 4097,
+        )
+        self.assertEqual(status, 400)
+
+    def test_storage_write_failure_never_returns_success_ack(self):
+        def fail_append(*args, **kwargs):
+            raise sqlite3.OperationalError("simulated disk I/O failure")
+        self.store.append = fail_append
+        status, body = request(
+            self.app, "POST", "/v1/events", token=DEVICE_TOKEN, body=event(1),
+        )
+        self.assertEqual(status, 503)
+        self.assertEqual(body["error"], "storage_unavailable")
 
     def test_rate_limit_is_bounded(self):
         limited = create_app(self.service, rate_limit_per_minute=1, clock=lambda: self.now[0])
