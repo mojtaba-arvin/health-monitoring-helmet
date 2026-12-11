@@ -66,6 +66,12 @@ class SQLiteStore:
                     PRIMARY KEY (tenant_id, device_id, sequence)
                 );
                 CREATE INDEX IF NOT EXISTS events_received_at ON events(received_at);
+                CREATE TABLE IF NOT EXISTS device_cursors (
+                    tenant_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    last_sequence INTEGER NOT NULL,
+                    PRIMARY KEY (tenant_id, device_id)
+                );
                 CREATE TABLE IF NOT EXISTS deletion_ledger (
                     tenant_id TEXT NOT NULL,
                     device_id TEXT NOT NULL,
@@ -104,11 +110,12 @@ class SQLiteStore:
                 ).fetchone()
                 if tombstone:
                     raise GatewayError("device scope is tombstoned; explicit reprovisioning is required")
-                latest = db.execute(
-                    "SELECT MAX(sequence) FROM events WHERE tenant_id=? AND device_id=?",
+                cursor = db.execute(
+                    "SELECT last_sequence FROM device_cursors WHERE tenant_id=? AND device_id=?",
                     (tenant_id, event.device_id),
-                ).fetchone()[0]
-                if latest is not None and event.sequence <= int(latest):
+                ).fetchone()
+                latest = int(cursor[0]) if cursor else 0
+                if event.sequence <= latest:
                     raise GatewayError("duplicate or out-of-order sequence")
                 db.execute(
                     """INSERT INTO events
@@ -116,6 +123,12 @@ class SQLiteStore:
                        VALUES (?, ?, ?, ?, ?, ?, ?)""",
                     (tenant_id, event.device_id, event.sequence, event.device_timestamp_ms,
                      now, event.state, event.fault_code),
+                )
+                db.execute(
+                    """INSERT INTO device_cursors(tenant_id, device_id, last_sequence)
+                       VALUES (?, ?, ?)
+                       ON CONFLICT(tenant_id, device_id) DO UPDATE SET last_sequence=excluded.last_sequence""",
+                    (tenant_id, event.device_id, event.sequence),
                 )
                 db.execute(
                     """INSERT INTO audit
