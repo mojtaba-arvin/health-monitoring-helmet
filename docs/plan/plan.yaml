@@ -1135,7 +1135,8 @@
       "area": "gateway",
       "tier": "T2",
       "paths": [
-        "gateway/"
+        "gateway/",
+        "tests/test_gateway.py"
       ],
       "depends_on": [
         "M3-ENTRY",
@@ -1150,7 +1151,7 @@
       "human_gate": false,
       "research": false,
       "issue": 74,
-      "status": "planned",
+      "status": "in_progress",
       "parallel_group": "B",
       "issue_title": "feat(gateway): implement local-first persistence api and replay"
     },
@@ -1161,7 +1162,8 @@
       "area": "dashboard",
       "tier": "T2",
       "paths": [
-        "dashboard/"
+        "dashboard/",
+        "tests/test_dashboard.py"
       ],
       "depends_on": [
         "M3-ENTRY",
@@ -1174,7 +1176,7 @@
       "human_gate": false,
       "research": false,
       "issue": 75,
-      "status": "planned",
+      "status": "in_progress",
       "parallel_group": "C",
       "issue_title": "feat(dashboard): expose live replay stale and fault states"
     },

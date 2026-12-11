@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Helmet operational dashboard</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">LOCAL OPERATIONS · SYNTHETIC / MINIMIZED TELEMETRY</p>
+      <h1>Device state</h1>
+      <p class="notice">Software prototype only. This view is not a medical monitor and does not establish physiological or safety status.</p>
+    </header>
+    <section aria-labelledby="connection-title">
+      <h2 id="connection-title">Connect to local dashboard proxy</h2>
+      <form id="connect-form">
+        <label for="device-id">Pseudonymous device ID</label>
+        <input id="device-id" type="text" maxlength="64" autocomplete="off" required>
+        <label for="operator-token">Operator token (kept in memory only)</label>
+        <input id="operator-token" type="password" autocomplete="off" required>
+        <button type="submit">Load device state</button>
+      </form>
+    </section>
+    <section aria-labelledby="state-title">
+      <h2 id="state-title">Live state</h2>
+      <p id="state" class="state state-unknown" role="status" aria-live="polite">UNAVAILABLE — no state has been retrieved.</p>
+      <dl>
+        <div><dt>Device</dt><dd id="device-value">—</dd></div>
+        <div><dt>Sequence</dt><dd id="sequence-value">—</dd></div>
+        <div><dt>Freshness</dt><dd id="freshness-value">UNKNOWN</dd></div>
+        <div><dt>Fault code</dt><dd id="fault-value">—</dd></div>
+      </dl>
+      <p id="error" role="alert"></p>
+    </section>
+    <section aria-labelledby="replay-title">
+      <h2 id="replay-title">Deterministic event replay</h2>
+      <button id="replay-button" type="button" disabled>Load replay</button>
+      <ol id="replay-list" aria-live="polite"></ol>
+    </section>
+  </main>
+</body>
+</html>
