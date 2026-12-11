@@ -126,6 +126,8 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertNotIn("start", commands)
         self.assertIn('emulation RunFor "1"', commands)
         self.assertIn("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__", commands)
+        self.assertIn('echo "CPU_SP_BEFORE_RUN"', commands)
+        self.assertIn("sysbus.cpu SP", commands)
         self.assertLess(commands.index("sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"), commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"))
         self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index('emulation RunFor "1"'))
         self.assertLess(commands.index('echo "CPU_PC_BEFORE_RUN"'), commands.index('emulation RunFor "1"'))
@@ -143,13 +145,33 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             cwd=ROOT, text=True, capture_output=True, timeout=240, check=False,
         )
         output = result.stdout + "\n" + result.stderr
+        diagnostics = [
+            line for line in output.splitlines()
+            if any(token in line for token in (
+                "[renode]", "CPU_SP_BEFORE_RUN", "CPU_PC_BEFORE_RUN",
+                "CPU_PC_AFTER_RUN", "BOOT_COUNTER_BEGIN", "BOOT_COUNTER_END",
+                "RENODE_BOOT_OK",
+            ))
+        ]
+        print("\n".join(diagnostics))
         self.assertEqual(result.returncode, 0, output[-6000:])
         self.assertIn("RENODE_BOOT_OK", output)
+        sp = re.search(r"CPU_SP_BEFORE_RUN\s*(0x[0-9a-fA-F]+)", output)
         pc_before = re.search(r"CPU_PC_BEFORE_RUN\s*(0x[0-9a-fA-F]+)", output)
         pc_after = re.search(r"CPU_PC_AFTER_RUN\s*(0x[0-9a-fA-F]+)", output)
+        self.assertIsNotNone(sp, "Renode initial stack-pointer diagnostic was missing")
         self.assertIsNotNone(pc_before, "Renode pre-run CPU program-counter diagnostic was missing")
         self.assertIsNotNone(pc_after, "Renode post-run CPU program-counter diagnostic was missing")
-        self.assertNotEqual(pc_before.group(1), pc_after.group(1), "Renode CPU PC did not advance during bounded observation")
+        sp_value = int(sp.group(1), 16)
+        self.assertGreaterEqual(sp_value, 0x20000000, "Initial SP is below nRF52840 RAM")
+        self.assertLessEqual(sp_value, 0x20040000, "Initial SP is above nRF52840 RAM")
+        self.assertEqual(sp_value % 8, 0, "Initial Cortex-M stack pointer is not 8-byte aligned")
+        pc_before_value = int(pc_before.group(1), 16)
+        pc_after_value = int(pc_after.group(1), 16)
+        self.assertGreater(pc_before_value, 0, "Reset PC is null")
+        self.assertLess(pc_before_value, 0x00100000, "Reset PC is outside nRF52840 flash")
+        self.assertLess(pc_after_value, 0x00100000, "Observed PC is outside nRF52840 flash")
+        self.assertNotEqual(pc_before_value, pc_after_value, "Renode CPU PC did not advance during bounded observation")
         match = re.search(r"BOOT_COUNTER_BEGIN\s*(.*?)\s*BOOT_COUNTER_END", output, re.S)
         self.assertIsNotNone(match, output[-6000:])
         values = re.findall(r"(?:0x)?[0-9a-fA-F]+", match.group(1))
