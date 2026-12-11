@@ -179,6 +179,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             self.assertIn(command, commands)
             self.assertFalse(any(line.startswith("echo ") and command in line for line in commands))
         self.assertIn('echo "RENODE_BOOT_OK"', commands)
+        self.assertNotIn("echo RENODE_BOOT_OK", commands)
 
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
