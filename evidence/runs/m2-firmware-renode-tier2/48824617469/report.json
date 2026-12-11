@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "kind": "implementation-verification",
+  "task": "M2-FIRMWARE",
+  "workflow": "ci-tier2",
+  "run_id": 48824617469,
+  "run_url": "https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/48824617469",
+  "gateway": {
+    "request_id": "hhelmet-tier2-pr475-20261211-01",
+    "issue_number": 2847,
+    "app": "mojtaba-repository-automation[bot]"
+  },
+  "conclusion": "success",
+  "started_at": "2026-12-11T16:24:38Z",
+  "completed_at": "2026-12-11T16:26:19Z",
+  "source_commit_sha": "809d09c898c83da0f836a042414c69692cb6b18f",
+  "workflow_event_sha": "809d09c898c83da0f836a042414c69692cb6b18f",
+  "checked_out_pr_head_sha": "5b5706bd8b985d67f979669f85fbb052976ad790",
+  "source_pr": {
+    "number": 475,
+    "head_sha": "5b5706bd8b985d67f979669f85fbb052976ad790",
+    "original_base_sha": "337ab0b65691efed73d8001fc73fd83dcff60e0e",
+    "merge_commit_sha": "809d09c898c83da0f836a042414c69692cb6b18f"
+  },
+  "contributing_prs": [
+    {
+      "number": 445,
+      "head_sha": "6d43f7168da523d749a4c4a8f7651f8381ebe88f",
+      "original_base_sha": "a80a6732674b0990f97352b4b4a8844ebd008fc8",
+      "merge_commit_sha": "acab277b3ae3b5a20709f7330eb2caf27f84c6ef",
+      "role": "Cortex-M GetRegister and boot-counter diagnostics"
+    },
+    {
+      "number": 451,
+      "head_sha": "633fef76fa2b443e943725f90f260bdff92b4f9e",
+      "original_base_sha": "8f0ca04e69c64fd84cf5893eae48bc0226a8849b",
+      "merge_commit_sha": "51c6ce155811c5549a86180a916e97db03984c78",
+      "role": "Reset and bounded CPU startup state"
+    },
+    {
+      "number": 452,
+      "head_sha": "e45ce0dcdf09f8739a1542ac12a4a5253c92ce87",
+      "original_base_sha": "51c6ce155811c5549a86180a916e97db03984c78",
+      "merge_commit_sha": "7b97bba95b8a692bc0c89980623ce1ff455b86c1",
+      "role": "ELF executable segment and vector-table inspection"
+    },
+    {
+      "number": 453,
+      "head_sha": "05c48b75c8e9424388f07b916b87324bd4b4074c",
+      "original_base_sha": "7b97bba95b8a692bc0c89980623ce1ff455b86c1",
+      "merge_commit_sha": "c6861cef475cb06340cb7e8f8ec0c58875c423df",
+      "role": "Exact-source evidence provenance correction"
+    },
+    {
+      "number": 454,
+      "head_sha": "c00973bf16f3c5787e2636cc17139be5db3cfe8a",
+      "original_base_sha": "c6861cef475cb06340cb7e8f8ec0c58875c423df",
+      "merge_commit_sha": "61a4daf684ac599997071e7ac06ff24ca497c276",
+      "role": "Bounded initialization and observation sampling"
+    },
+    {
+      "number": 455,
+      "head_sha": "d55cc0b85cc1992b2a30c77c0a038a337a75839f",
+      "original_base_sha": "61a4daf684ac599997071e7ac06ff24ca497c276",
+      "merge_commit_sha": "63535c58a5e11618e114314f35ebf1ac8eadfe2d",
+      "role": "Protocol-bearing source for bounded Renode procedure"
+    },
+    {
+      "number": 475,
+      "head_sha": "5b5706bd8b985d67f979669f85fbb052976ad790",
+      "original_base_sha": "337ab0b65691efed73d8001fc73fd83dcff60e0e",
+      "merge_commit_sha": "809d09c898c83da0f836a042414c69692cb6b18f",
+      "role": "Direct Monitor return-value output and quoted boot marker"
+    }
+  ],
+  "checks": [
+    {
+      "name": "Exact PR and merge provenance admission",
+      "status": "success",
+      "details": "PR #475 was merged; admitted head, original base, merge commit, merge-tree equivalence, and final PR state were revalidated."
+    },
+    {
+      "name": "Repository full CI regression",
+      "status": "success",
+      "details": "bash tools/ci_check.sh full passed; 429 Python tests passed; documentation validation covered 24 required documents and local links in 114 Markdown files; evidence validation passed for the existing indexed manifests."
+    },
+    {
+      "name": "Firmware library tests",
+      "status": "success",
+      "details": "cargo test --manifest-path firmware/Cargo.toml --locked --lib passed."
+    },
+    {
+      "name": "nRF52840 release cross-build",
+      "status": "success",
+      "details": "Pinned Rust 1.83.0 release cross-build for thumbv7em-none-eabihf passed with HELMET_BOOT_TICKS retained."
+    },
+    {
+      "name": "ELF and Renode runtime",
+      "status": "success",
+      "details": "ELF executable segment and vector-table checks passed; Renode v1.17.1 executed the bounded startup and observation windows."
+    },
+    {
+      "name": "Renode test suite",
+      "status": "success",
+      "details": "12 Renode boot test cases passed with no failures."
+    },
+    {
+      "name": "Exact provenance recheck",
+      "status": "success",
+      "details": "The PR head and original base/merge provenance did not move during validation."
+    }
+  ],
+  "renode": {
+    "version": "1.17.1",
+    "vector_table_initial_sp": "0x20040000",
+    "vector_table_reset_vector": "0x00000101",
+    "initialization_window_ms": 1,
+    "observation_window_ms": 1000,
+    "cpu_sp_after_initialization": "0x2003ffd8",
+    "cpu_pc_after_initialization": "0x434",
+    "boot_counter_after_initialization": 3,
+    "cpu_sp_after_observation": "0x2003ffd8",
+    "cpu_pc_after_observation": "0x434",
+    "boot_counter_after_observation": 13,
+    "boot_counter_increased": true,
+    "boot_counter_greater_than_two": true,
+    "boot_marker": "RENODE_BOOT_OK"
+  },
+  "tools": {
+    "rustc": "1.83.0 (90b35a623 2024-11-26)",
+    "cargo": "1.83.0",
+    "renode": "1.17.1",
+    "arm_binutils": "2.42-1ubuntu1+23",
+    "python3": "runner-provided; exact version not emitted in this workflow log"
+  },
+  "runner": {
+    "image": "ubuntu-24.04; image release 20261129.29.1",
+    "os": "Ubuntu 24.04.5 LTS",
+    "architecture": "x86_64",
+    "cpu": "GitHub-hosted AWS runner; exact CPU model not reported",
+    "memory_mb": null,
+    "runner_version": "2.338.2",
+    "provisioner_version": "20261111.635"
+  },
+  "duration_seconds": 101,
+  "limits": [
+    "Implementation verification in Renode only.",
+    "No physical-board or hardware-in-the-loop validation.",
+    "No sensor accuracy, physiological, clinical, safety, regulatory, or production-readiness claim."
+  ]
+}

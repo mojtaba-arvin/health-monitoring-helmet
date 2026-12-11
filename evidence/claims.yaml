@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "claims": [
+    {
+      "id": "m2-firmware-renode-tier2-48824617469",
+      "statement": "The merged nRF52840 firmware passed the exact-source Tier 2 Renode implementation check: vector-table SP/reset vector were valid, runtime SP remained aligned in RAM, PC remained in flash beyond the reset vector, and the boot counter advanced from 3 to 13 across the bounded observation windows.",
+      "manifest_sha256": "0ec46176f2d3f34e82c2837428f43ea2c9200596502df76bcb17856ad5d91bbb",
+      "code_sha": "809d09c898c83da0f836a042414c69692cb6b18f",
+      "label": "implementation-verification",
+      "evidence_level": "implementation"
+    }
+  ]
+}
