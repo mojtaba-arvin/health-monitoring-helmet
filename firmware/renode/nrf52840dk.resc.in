@@ -2,36 +2,28 @@ mach create "helmet"
 machine LoadPlatformDescription @platforms/boards/nrf52840dk_nrf52840.repl
 sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware
 sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__
-$vector_table_sp=`sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__`
+echo `sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__`
 echo "VECTOR_TABLE_SP_BEGIN"
-echo $vector_table_sp
 echo "VECTOR_TABLE_SP_END"
-$vector_table_reset=`sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__`
+echo `sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__`
 echo "VECTOR_TABLE_RESET_BEGIN"
-echo $vector_table_reset
 echo "VECTOR_TABLE_RESET_END"
 machine Reset
 emulation RunFor "0.001"
-$cpu_sp_after_start=`sysbus.cpu GetRegister "SP"`
+echo `sysbus.cpu GetRegister "SP"`
 echo "CPU_SP_AFTER_START"
-echo $cpu_sp_after_start
-$cpu_pc_after_start=`sysbus.cpu GetRegister "PC"`
+echo `sysbus.cpu GetRegister "PC"`
 echo "CPU_PC_AFTER_START"
-echo $cpu_pc_after_start
-$boot_counter_after_start=`sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`
+echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`
 echo "BOOT_COUNTER_AFTER_START_BEGIN"
-echo $boot_counter_after_start
 echo "BOOT_COUNTER_AFTER_START_END"
 emulation RunFor "1"
-$cpu_sp_after_run=`sysbus.cpu GetRegister "SP"`
+echo `sysbus.cpu GetRegister "SP"`
 echo "CPU_SP_AFTER_RUN"
-echo $cpu_sp_after_run
-$cpu_pc_after_run=`sysbus.cpu GetRegister "PC"`
+echo `sysbus.cpu GetRegister "PC"`
 echo "CPU_PC_AFTER_RUN"
-echo $cpu_pc_after_run
-$boot_counter_after_run=`sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`
+echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`
 echo "BOOT_COUNTER_BEGIN"
-echo $boot_counter_after_run
 echo "BOOT_COUNTER_END"
 echo "RENODE_BOOT_OK"
 quit
