@@ -132,8 +132,8 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         marker = lambda name: f"python \"print('{name}')\""
         vector_sp = 'python "print(hex(int(monitor.Machine[\'sysbus\'].ReadDoubleWord(__VECTOR_TABLE_ADDRESS__))))"'
         vector_reset = 'python "print(hex(int(monitor.Machine[\'sysbus\'].ReadDoubleWord(__VECTOR_TABLE_RESET_ADDRESS__))))"'
-        cpu_sp = 'python "print(hex(int(monitor.Machine[\'sysbus.cpu\'].GetRegister(\'SP\'))))"'
-        cpu_pc = 'python "print(hex(int(monitor.Machine[\'sysbus.cpu\'].GetRegister(\'PC\'))))"'
+        cpu_sp = 'python "print(hex(int(monitor.Machine[\'sysbus.cpu\'].GetRegisterUnsafe(13).RawValue)))"'
+        cpu_pc = 'python "print(hex(int(monitor.Machine[\'sysbus.cpu\'].GetRegisterUnsafe(15).RawValue)))"'
         boot_counter = 'python "print(hex(int(monitor.Machine[\'sysbus\'].ReadDoubleWord(__BOOT_COUNTER_ADDRESS__))))"'
         self.assertNotIn("start", commands)
         self.assertIn('emulation RunFor "0.001"', commands)
@@ -168,13 +168,15 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         expected = [
             ('VECTOR_TABLE_SP_BEGIN', "python \"print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__VECTOR_TABLE_ADDRESS__))))\"", 'VECTOR_TABLE_SP_END'),
             ('VECTOR_TABLE_RESET_BEGIN', "python \"print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__VECTOR_TABLE_RESET_ADDRESS__))))\"", 'VECTOR_TABLE_RESET_END'),
-            ('CPU_SP_AFTER_START', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('SP'))))\"", None),
-            ('CPU_PC_AFTER_START', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('PC'))))\"", None),
+            ('CPU_SP_AFTER_START', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegisterUnsafe(13).RawValue)))\"", None),
+            ('CPU_PC_AFTER_START', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegisterUnsafe(15).RawValue)))\"", None),
             ('BOOT_COUNTER_AFTER_START_BEGIN', "python \"print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__BOOT_COUNTER_ADDRESS__))))\"", 'BOOT_COUNTER_AFTER_START_END'),
-            ('CPU_SP_AFTER_RUN', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('SP'))))\"", None),
-            ('CPU_PC_AFTER_RUN', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('PC'))))\"", None),
+            ('CPU_SP_AFTER_RUN', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegisterUnsafe(13).RawValue)))\"", None),
+            ('CPU_PC_AFTER_RUN', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegisterUnsafe(15).RawValue)))\"", None),
             ('BOOT_COUNTER_BEGIN', "python \"print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__BOOT_COUNTER_ADDRESS__))))\"", 'BOOT_COUNTER_END'),
         ]
+        self.assertIn("GetRegisterUnsafe(13).RawValue", template)
+        self.assertIn("GetRegisterUnsafe(15).RawValue", template)
         for begin_marker, command, end_marker in expected:
             marker_command = f'python "print(\'{begin_marker}\')"'
             self.assertIn(marker_command, template)
