@@ -42,6 +42,10 @@ VECTOR_TABLE_DUMP="$(arm-none-eabi-objdump -s -j .vector_table "$ELF" 2>&1)" || 
 }
 echo "[renode] ELF .vector_table section dump:"
 while IFS= read -r line; do echo "[renode] $line"; done <<< "$VECTOR_TABLE_DUMP"
+if ! grep -Eq '^[[:space:]]*[[:xdigit:]]+[[:space:]]+[[:xdigit:]]{8}' <<< "$VECTOR_TABLE_DUMP"; then
+  echo "[renode] ERROR: linked .vector_table section contains no emitted words." >&2
+  exit 1
+fi
 ADDRESS="$(awk '$NF == "HELMET_BOOT_TICKS" { print "0x" $1; exit }' <<< "$NM_OUTPUT")"
 if [[ -z "$ADDRESS" ]]; then
   echo "[renode] ERROR: HELMET_BOOT_TICKS was not found in the firmware ELF." >&2
