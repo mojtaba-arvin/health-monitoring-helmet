@@ -104,6 +104,7 @@ class SQLiteStore:
             db.execute("BEGIN IMMEDIATE")
             try:
                 db.execute("DELETE FROM events WHERE received_at < ?", (now - self.retention_seconds,))
+                db.execute("DELETE FROM audit WHERE occurred_at < ?", (now - self.retention_seconds,))
                 tombstone = db.execute(
                     "SELECT 1 FROM deletion_ledger WHERE tenant_id=? AND device_id=?",
                     (tenant_id, event.device_id),
@@ -144,12 +145,16 @@ class SQLiteStore:
     def latest(self, tenant_id: str, device_id: str) -> dict[str, Any] | None:
         now = self._clock()
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("DELETE FROM events WHERE received_at < ?", (now - self.retention_seconds,))
+            db.execute("DELETE FROM audit WHERE occurred_at < ?", (now - self.retention_seconds,))
             row = db.execute(
                 """SELECT device_id, sequence, device_timestamp_ms, state, fault_code, received_at
                    FROM events WHERE tenant_id=? AND device_id=?
                    ORDER BY sequence DESC LIMIT 1""",
                 (tenant_id, device_id),
             ).fetchone()
+            db.commit()
         if row is None:
             return None
         return {
@@ -160,13 +165,18 @@ class SQLiteStore:
         }
 
     def replay(self, tenant_id: str, device_id: str, *, after_sequence: int = 0) -> list[dict[str, Any]]:
+        now = self._clock()
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("DELETE FROM events WHERE received_at < ?", (now - self.retention_seconds,))
+            db.execute("DELETE FROM audit WHERE occurred_at < ?", (now - self.retention_seconds,))
             rows = db.execute(
                 """SELECT device_id, sequence, device_timestamp_ms, state, fault_code
                    FROM events WHERE tenant_id=? AND device_id=? AND sequence>?
                    ORDER BY sequence ASC""",
                 (tenant_id, device_id, after_sequence),
             ).fetchall()
+            db.commit()
         return [Event(row["device_id"], row["sequence"], row["device_timestamp_ms"],
                       row["state"], row["fault_code"]).as_dict() for row in rows]
 
