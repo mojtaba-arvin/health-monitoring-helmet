@@ -37,6 +37,13 @@ Record these provenance values separately from live GitHub PR and workflow metad
 
 The manifest's `run.commit_sha` must be the **admitted protocol-bearing PR's merge commit**: the mainline source snapshot that contains this protocol, the tested firmware tree, workflow configuration, and lockfiles. The report separately records the exact PR head SHA checked out by the workflow and the workflow-dispatch event SHA on `main`. Verify the original base against the merge commit's first parent when equal; if the base advanced before merge, prove that the original base is an ancestor of the merge commit's first parent and record both SHAs. The Tier 2 workflow does not reconstruct the original base from a merged PR's mutable `base.sha`; preserve the pre-merge observation. Do not substitute the PR head, a later unrelated `main` tip, or an earlier implementation PR's merge commit for the admitted protocol-bearing PR's merge commit.
 
+| Provenance value | Capture source | Required use |
+|---|---|---|
+| PR head SHA | PR `head.sha` captured before merge | Exact Tier 2 `head_sha` input and source checkout |
+| Original base SHA | PR `base.sha` captured before merge | Exact Tier 2 `base_sha` input; retain the pre-merge observation |
+| PR merge commit SHA | PR `merge_commit_sha` after merge | Manifest `run.commit_sha` for the protocol-bearing source PR |
+| Dispatch event SHA | Workflow run's `github.sha` on `main` | Record separately; it is not the PR head or a replacement for the admitted merge commit |
+
 The original firmware implementation and subsequent corrections are implementation lineage, not substitutes for the protocol-bearing source PR. Record each contributing PR separately using live metadata; never hard-code a fixed PR number or mistake an Issue number for a PR number. A later source PR may carry the same protocol and implementation forward, but the evidence must bind to the exact PR admitted for that run.
 
 ## Exact workflow procedure
