@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "kind": "implementation-verification",
+  "task": "M3-GATEWAY",
+  "workflow": "ci-tier2",
+  "run_id": 48836166495,
+  "run_url": "https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/48836166495",
+  "gateway": {
+    "request_id": "hhelmet-m3-gateway-tier2-pr486-20261211-02",
+    "issue_number": 2879,
+    "app": "mojtaba-repository-automation[bot]"
+  },
+  "conclusion": "success",
+  "started_at": "2026-12-11T17:25:56Z",
+  "completed_at": "2026-12-11T17:27:06Z",
+  "source_commit_sha": "66a6f143b7c145582b76e841408b07a333b5e83e",
+  "workflow_event_sha": "66a6f143b7c145582b76e841408b07a333b5e83e",
+  "checked_out_pr_head_sha": "6c19b0645b9740941745e57b7016a103d040cb6e",
+  "source_pr": {
+    "number": 486,
+    "head_sha": "6c19b0645b9740941745e57b7016a103d040cb6e",
+    "original_base_sha": "599ce2af33142db8bcac89fd1de732391123caeb",
+    "merge_commit_sha": "66a6f143b7c145582b76e841408b07a333b5e83e"
+  },
+  "contributing_prs": [
+    {
+      "number": 480,
+      "head_sha": "35e45f07ad2a2627bed928f69515df83d8c013f2",
+      "original_base_sha": "d73752b31a783c492418bf59606fbdbc3f71aaaa",
+      "merge_commit_sha": "22e1944e160f90a5e84cf301090e150570611aac",
+      "role": "Local-first Gateway implementation"
+    },
+    {
+      "number": 482,
+      "head_sha": "b9c4bd4ee7d7c2efa43fa7eb39abf82cd4d5c241",
+      "original_base_sha": "22e1944e160f90a5e84cf301090e150570611aac",
+      "merge_commit_sha": "007144787204d5b4a5b27eba0aac391be41b9fa4",
+      "role": "Operator dashboard UI and state visibility"
+    },
+    {
+      "number": 484,
+      "head_sha": "eb93ec321366e5a48d49c49bc59b811f07d8ef75",
+      "original_base_sha": "007144787204d5b4a5b27eba0aac391be41b9fa4",
+      "merge_commit_sha": "599ce2af33142db8bcac89fd1de732391123caeb",
+      "role": "Same-origin loopback dashboard and API server"
+    },
+    {
+      "number": 486,
+      "head_sha": "6c19b0645b9740941745e57b7016a103d040cb6e",
+      "original_base_sha": "599ce2af33142db8bcac89fd1de732391123caeb",
+      "merge_commit_sha": "66a6f143b7c145582b76e841408b07a333b5e83e",
+      "role": "Gateway durability, privacy, authorization, HTTP and dashboard hardening"
+    }
+  ],
+  "checks": [
+    {
+      "name": "Exact PR and merge provenance admission",
+      "status": "success",
+      "details": "PR #486 was merged through the canonical authorized merge gate; the admitted PR head, original base, merge commit, and merge-tree ancestry were revalidated."
+    },
+    {
+      "name": "Repository full CI regression",
+      "status": "success",
+      "details": "bash tools/ci_check.sh full passed; 460 Python tests passed; documentation validation passed for 24 required documents, component placeholders, guard tests, and local links in 117 Markdown files; all workspace Rust test targets passed."
+    },
+    {
+      "name": "Gateway API and store regression",
+      "status": "success",
+      "details": "19 Gateway API/store tests passed, including SQLite WAL crash recovery, commit-before-ack and idempotent retry, conflicting event reuse and non-increasing sequence rejection, tenant/role/purpose/device scoping, transactional deletion and bounded tombstones, fail-closed legacy migration, strict synthetic/non-human payload validation, request-size/content-type/duplicate-key checks, rate limiting, storage-failure responses, and explicit freshness semantics."
+    },
+    {
+      "name": "Dashboard regression",
+      "status": "success",
+      "details": "Dashboard tests passed for current/stale/fault/unavailable state visibility, same-origin API behavior, memory-only token handling, and refusal to bind to non-loopback interfaces."
+    },
+    {
+      "name": "Firmware library tests",
+      "status": "success",
+      "details": "cargo test --manifest-path firmware/Cargo.toml --locked --lib passed; 2 tests passed."
+    },
+    {
+      "name": "nRF52840 release cross-build",
+      "status": "success",
+      "details": "Pinned Rust 1.83.0 release cross-build for thumbv7em-none-eabihf passed with HELMET_BOOT_TICKS retained."
+    },
+    {
+      "name": "Renode firmware regression",
+      "status": "success",
+      "details": "Renode v1.17.1 completed all 12 boot test cases; vector-table SP and reset vector were valid, runtime SP remained in RAM, PC remained in flash, and the boot counter advanced from 3 to 13 with RENODE_BOOT_OK."
+    },
+    {
+      "name": "Exact provenance recheck",
+      "status": "success",
+      "details": "The source PR head and original base/merge provenance remained unchanged during Tier 2 validation."
+    }
+  ],
+  "renode": {
+    "version": "1.17.1",
+    "vector_table_initial_sp": "0x20040000",
+    "vector_table_reset_vector": "0x00000101",
+    "initialization_window_ms": 1,
+    "observation_window_ms": 1000,
+    "cpu_sp_after_initialization": "0x2003ffd8",
+    "cpu_pc_after_initialization": "0x434",
+    "boot_counter_after_initialization": 3,
+    "cpu_sp_after_observation": "0x2003ffd8",
+    "cpu_pc_after_observation": "0x434",
+    "boot_counter_after_observation": 13,
+    "boot_counter_increased": true,
+    "boot_counter_greater_than_two": true,
+    "boot_marker": "RENODE_BOOT_OK"
+  },
+  "tools": {
+    "rustc": "1.83.0 (90b35a623 2024-11-26)",
+    "cargo": "1.83.0",
+    "renode": "1.17.1",
+    "arm_binutils": "2.42-1ubuntu1+23",
+    "python3": "runner-provided; exact version not emitted in workflow log",
+    "pyarrow": "20.0.0",
+    "github_actions_runner": "2.338.2",
+    "runner_image_provisioner": "20261111.635"
+  },
+  "runner": {
+    "image": "ubuntu-24.04; image release 20261129.29.1",
+    "os": "Ubuntu 24.04.5 LTS",
+    "architecture": "x86_64",
+    "cpu": "GitHub-hosted Azure runner; exact CPU model not reported",
+    "memory_mb": null
+  },
+  "duration_seconds": 70,
+  "limits": [
+    "Software implementation verification only.",
+    "No physical-board or hardware-in-the-loop validation.",
+    "No human data, physiological accuracy, clinical, medical, safety, regulatory, or production-readiness claim.",
+    "The Renode portion verifies firmware emulation; the Gateway tests use synthetic non-human fixtures only.",
+    "Logical application deletion is not proof of physical erasure from WAL pages, storage media, snapshots, or backups."
+  ]
+}
