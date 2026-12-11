@@ -126,10 +126,11 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             index = lock_lines.index(f'name = "{package}"')
             self.assertEqual(lock_lines[index + 1], f'version = "{version}"')
 
-    def test_renode_startup_uses_one_bounded_emulation_run(self) -> None:
+    def test_renode_startup_uses_bounded_initialization_and_observation_windows(self) -> None:
         template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
         commands = [line.strip() for line in template.splitlines() if line.strip()]
-        self.assertIn("start", commands)
+        self.assertNotIn("start", commands)
+        self.assertIn('emulation RunFor "0.001"', commands)
         self.assertIn('emulation RunFor "1"', commands)
         self.assertIn("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__", commands)
         self.assertIn('echo "VECTOR_TABLE_SP_BEGIN"', commands)
@@ -140,14 +141,15 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertLess(commands.index("sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__"), commands.index("machine Reset"))
         self.assertIn("machine Reset", commands)
         self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index("machine Reset"))
-        self.assertLess(commands.index("machine Reset"), commands.index("start"))
-        self.assertLess(commands.index("start"), commands.index('echo "CPU_SP_AFTER_START"'))
+        self.assertLess(commands.index("machine Reset"), commands.index('emulation RunFor "0.001"'))
+        self.assertLess(commands.index('emulation RunFor "0.001"'), commands.index('echo "CPU_SP_AFTER_START"'))
         self.assertIn('echo "CPU_SP_AFTER_START"', commands)
         self.assertIn('sysbus.cpu GetRegister "SP"', commands)
         self.assertIn('sysbus.cpu GetRegister "PC"', commands)
         self.assertLess(commands.index("sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"), commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"))
-        self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index('emulation RunFor "1"'))
-        self.assertLess(commands.index('echo "CPU_PC_AFTER_START"'), commands.index('emulation RunFor "1"'))
+        self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index('emulation RunFor "0.001"'))
+        self.assertLess(commands.index('echo "CPU_PC_AFTER_START"'), commands.index('echo "BOOT_COUNTER_AFTER_START_BEGIN"'))
+        self.assertLess(commands.index('echo "BOOT_COUNTER_AFTER_START_END"'), commands.index('emulation RunFor "1"'))
         self.assertLess(commands.index('emulation RunFor "1"'), commands.index('echo "CPU_SP_AFTER_RUN"'))
         self.assertLess(commands.index('echo "CPU_SP_AFTER_RUN"'), commands.index('echo "CPU_PC_AFTER_RUN"'))
         self.assertLess(
@@ -169,6 +171,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
                 "[renode]", "CPU_SP_AFTER_START", "CPU_PC_AFTER_START",
                 "CPU_SP_AFTER_RUN", "CPU_PC_AFTER_RUN", "VECTOR_TABLE_SP_BEGIN", "VECTOR_TABLE_SP_END",
                 "VECTOR_TABLE_RESET_BEGIN", "VECTOR_TABLE_RESET_END",
+                "BOOT_COUNTER_AFTER_START_BEGIN", "BOOT_COUNTER_AFTER_START_END",
                 "BOOT_COUNTER_BEGIN", "BOOT_COUNTER_END", "RENODE_BOOT_OK",
             ))
         ]
@@ -216,8 +219,8 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertLess(vector_table_reset & ~1, 0x00100000, "ELF reset vector is outside nRF52840 flash")
         pc_start_value = int(pc_start.group(1), 16)
         pc_after_value = int(pc_after.group(1), 16)
-        self.assertGreaterEqual(pc_start_value & ~1, vector_table_reset & ~1,
-                                "Renode PC after start is before the ELF reset vector")
+        self.assertGreater(pc_start_value & ~1, vector_table_reset & ~1,
+                           "Renode PC did not advance beyond the ELF reset vector during the initialization window")
         self.assertGreater(pc_start_value, 0, "Renode PC after start is null")
         self.assertLess(pc_start_value, 0x00100000, "Renode PC after start is outside nRF52840 flash")
         self.assertLess(pc_after_value, 0x00100000, "Observed PC is outside nRF52840 flash")
