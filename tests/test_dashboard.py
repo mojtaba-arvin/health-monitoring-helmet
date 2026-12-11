@@ -12,7 +12,7 @@ class DashboardStateVisibilityTests(unittest.TestCase):
     def test_fault_and_stale_state_visibility(self) -> None:
         html = HTML.read_text(encoding="utf-8")
         script = SCRIPT.read_text(encoding="utf-8")
-        for marker in ("UNAVAILABLE", "FAULT", "STALE", "INVALID", "DANGER"):
+        for marker in ("UNAVAILABLE", "FAULT", "STALE", "INVALID", "DANGER", "REPLAYED"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, html + script)
         for state in ("stale", "unavailable", "invalid", "fault", "danger"):
