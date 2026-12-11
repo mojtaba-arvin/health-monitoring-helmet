@@ -48,10 +48,10 @@ class GatewayService:
         if type(sequence) is not int or sequence <= 0 or type(timestamp) is not int or timestamp < 0:
             raise GatewayError("sequence and monotonic device timestamp must be non-negative integers")
         state = data["state"]
-        if state not in STATES:
+        if not isinstance(state, str) or state not in STATES:
             raise GatewayError("unknown operational state")
         fault = data.get("fault_code")
-        if fault is not None and fault not in FAULT_CODES:
+        if fault is not None and (not isinstance(fault, str) or fault not in FAULT_CODES):
             raise GatewayError("unknown fault code")
         if state == "fault" and fault is None:
             raise GatewayError("fault state requires an explicit fault code")
