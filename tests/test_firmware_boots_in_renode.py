@@ -56,6 +56,14 @@ LOAD 0x002000 0x00000000 0x00000000 0x00002000 0x00002000 R E 0x1000
         )
         self.assertEqual(result.stdout.strip(), "0x00000000")
 
+    def test_renode_vector_table_rejects_missing_executable_load_segment(self) -> None:
+        headers = "LOAD 0x001000 0x20000000 0x00010000 0x000000b4 0x000000b4 RW 0x1000\n"
+        selector = '$1 == "LOAD" && $(NF-2) == "R" && $(NF-1) == "E" { print $3; exit }'
+        result = subprocess.run(
+            ["awk", selector], input=headers, text=True, capture_output=True, check=True
+        )
+        self.assertEqual(result.stdout.strip(), "")
+
     def test_tier2_installs_trace_test_dependencies(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
         install = "python3 -m pip install --disable-pip-version-check -r requirements-trace.txt"
