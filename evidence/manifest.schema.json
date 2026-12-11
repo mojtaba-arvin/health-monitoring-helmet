@@ -192,7 +192,10 @@
           "minLength": 1
         },
         "memory_mb": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 1
         }
       },
@@ -307,7 +310,6 @@
         },
         "metrics": {
           "type": "array",
-          "minItems": 1,
           "items": {
             "$ref": "#/definitions/metric"
           }
@@ -352,20 +354,36 @@
           "if": {
             "properties": {
               "validation_level": {
-                "enum": ["simulation", "physiological"]
+                "enum": [
+                  "simulation",
+                  "physiological"
+                ]
               }
             },
-            "required": ["validation_level"]
+            "required": [
+              "validation_level"
+            ]
           },
           "then": {
-            "required": ["seeds", "dataset", "metrics"],
+            "required": [
+              "seeds",
+              "dataset",
+              "metrics"
+            ],
             "properties": {
               "runner": {
                 "properties": {
                   "image": {
                     "pattern": "@sha256:[0-9a-f]{64}$"
+                  },
+                  "memory_mb": {
+                    "type": "integer",
+                    "minimum": 1
                   }
                 }
+              },
+              "metrics": {
+                "minItems": 1
               }
             }
           }
