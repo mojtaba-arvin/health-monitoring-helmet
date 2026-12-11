@@ -27,6 +27,8 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("arm-none-eabi-readelf -lW", runner)
         self.assertIn("arm-none-eabi-objdump -s -j .vector_table", runner)
         self.assertIn("linked .vector_table section contains no emitted words", runner)
+        self.assertIn("[[:xdigit:]]{8}", runner)
+        self.assertIn('VECTOR_TABLE_RESET_ADDRESS="$(printf \'0x%08x\' "$((VECTOR_TABLE_ADDRESS + 4))")"', runner)
         self.assertIn("VECTOR_TABLE_RESET_ADDRESS", runner)
         self.assertIn("__VECTOR_TABLE_RESET_ADDRESS__", runner)
         self.assertIn("arm-none-eabi-nm -n", runner)
