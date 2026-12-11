@@ -24,6 +24,8 @@ class RenodeGatewayDashboardE2ETests(unittest.TestCase):
         self.assertEqual(report["conclusion"], "success")
         self.assertEqual(report["source_commit_sha"], report["source_pr"]["merge_commit_sha"])
         self.assertEqual(report["source_pr"]["number"], 475)
+        self.assertTrue(any("No physical-board or hardware-in-the-loop validation" in item
+                            for item in report["limits"]))
         renode = report["renode"]
         self.assertEqual(renode["vector_table_initial_sp"], "0x20040000")
         self.assertEqual(renode["vector_table_reset_vector"], "0x00000101")
