@@ -2,6 +2,7 @@ mach create "helmet"
 machine LoadPlatformDescription @platforms/boards/nrf52840dk_nrf52840.repl
 sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware
 sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__
+machine Reset
 echo "CPU_SP_BEFORE_RUN"
 sysbus.cpu GetRegister "SP"
 echo "CPU_PC_BEFORE_RUN"

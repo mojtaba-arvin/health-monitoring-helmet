@@ -49,6 +49,8 @@ The workflow performs the following repository-owned checks on the admitted sour
 8. Install `binutils-arm-none-eabi`, then run:
    `HELMET_RENODE_TEST=1 python3 -m unittest discover -s tests -p test_firmware_boots_in_renode.py`.
 
+   The Renode script loads the ELF, sets `VectorTableOffset`, issues `machine Reset` to load the vector-table SP/reset PC, samples SP/PC, runs one bounded emulation interval, and reads the boot counter.
+
 Renode is pinned by the workflow to version 1.17.1 and its downloaded archive is checked against the committed SHA-256 digest. The runner is GitHub-hosted `ubuntu-24.04`; record the exact tool versions and run duration from the successful workflow logs in the evidence report.
 
 ## Required pass conditions
@@ -57,7 +59,7 @@ The workflow and `tests/test_firmware_boots_in_renode.py` must establish all of 
 
 - The ELF exposes the linker-defined `__vector_table` symbol and contains an executable `LOAD` segment.
 - The `HELMET_BOOT_TICKS` symbol is present and retained in the firmware image.
-- Renode loads the ELF and applies the linker-defined vector-table address.
+- Renode loads the ELF, applies the linker-defined vector-table address, and resets the machine before sampling the initial SP and reset PC.
 - The initial Cortex-M stack pointer is within nRF52840 RAM `0x20000000..0x20040000` and is 8-byte aligned.
 - The reset/program counter is nonzero and within nRF52840 flash `0x00000000..0x00100000`.
 - The observed program counter changes during the bounded emulation interval.
