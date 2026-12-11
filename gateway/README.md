@@ -1,4 +1,4 @@
-# Local-first operational gateway
+# Gateway package — local-first operational gateway
 
 M3 implements a software-only gateway for synthetic/minimized operational events. It does not enable physiological acquisition, raw PPG persistence, human-data collection, cloud export, or medical/safety claims.
 
@@ -27,4 +27,4 @@ Run python -m gateway. Tokens are read from the environment and are never logged
 - GET /v1/devices/{device_id}/replay?after_sequence=N — operator role; deterministic ordered event records.
 - DELETE /v1/devices/{device_id} — privacy-operator role; deletes retained metadata and creates a non-payload tombstone.
 
-This is a minimal local software baseline, not a production deployment. Key provisioning/rotation, reviewed remote TLS, deployment-specific purpose/retention approval, replica/backup integration, and external privacy/legal decisions remain outstanding. SQLite logical deletion does not prove physical erasure of WAL pages, filesystem remnants, snapshots, or backups.
+Remote TLS is not implemented; the service is restricted to localhost until a separately reviewed TLS/authentication deployment is configured. This is a minimal local software baseline, not a production deployment. Key provisioning/rotation, reviewed remote TLS, deployment-specific purpose/retention approval, replica/backup integration, and external privacy/legal decisions remain outstanding. SQLite logical deletion does not prove physical erasure of WAL pages, filesystem remnants, snapshots, or backups.
