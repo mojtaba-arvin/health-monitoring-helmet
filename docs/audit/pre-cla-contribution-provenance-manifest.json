@@ -23,7 +23,15 @@
       "third-party-dependency-metadata": 4,
       "unclassified-review-required": 71
     },
-    "rights_disposition": "EXCLUDE_PENDING_DOCUMENTED_RIGHTS_BASIS"
+    "rights_disposition": "EXCLUDE_PENDING_DOCUMENTED_RIGHTS_BASIS",
+    "validation": {
+      "compare_api_file_count": 202,
+      "unique_paths_match_compare_api": true,
+      "max_file_changes_per_commit": 57,
+      "missing_path_records": 0,
+      "truncated_commit_file_lists": 0,
+      "all_records_have_explicit_exclusion": true
+    }
   },
   "chunks": [
     {
@@ -97,7 +105,9 @@
       "mojtaba-arvin": 254,
       "mojtaba-repository-automation[bot]": 1,
       "github-actions[bot]": 1
-    }
+    },
+    "branch_inventory_pages_observed": 2,
+    "open_pull_request_inventory_pages_observed": 2
   },
   "unmerged_historical_prs": [
     {
@@ -105,28 +115,36 @@
       "head_sha": "2652c81a722420208cc0e69b25dd12eaffd6f4be",
       "path": "docs/adr/0010-hardware-selection.md",
       "issue": 79,
-      "gate": 78
+      "gate": 78,
+      "head_ref": "docs/issue-79-hardware-research-current-main-v4",
+      "head_ref_present": false
     },
     {
       "number": 378,
       "head_sha": "6358fec71137b5337778316a055ce120c851855c",
       "path": "docs/adr/0009-privacy-retention.md",
       "issue": 73,
-      "gate": 72
+      "gate": 72,
+      "head_ref": "docs/issue-73-privacy-retention-policy-current-main-v4",
+      "head_ref_present": false
     },
     {
       "number": 379,
       "head_sha": "0e20116eaf7ab173f6fefeac3edc300439b04c98",
       "path": "tests/test_privacy_retention.py",
       "issue": 361,
-      "gate": 72
+      "gate": 72,
+      "head_ref": "test/issue-361-privacy-retention-regression-current-main-v3",
+      "head_ref_present": false
     },
     {
       "number": 390,
       "head_sha": "a898a6a0497dc02ef6a7cace1dfd574574635643",
       "path": "docs/audit/pre-cla-contribution-provenance.md",
       "issue": 360,
-      "disposition": "superseded by this current-main refresh"
+      "disposition": "superseded by this current-main refresh",
+      "head_ref": "docs/issue-360-pre-cla-contribution-provenance",
+      "head_ref_present": false
     }
   ],
   "license_metadata": {
