@@ -23,9 +23,9 @@ The canonical workflow is `.github/workflows/ci-tier2.yml`. It is dispatched on 
 
 The workflow verifies that the PR is merged, that its head and base still match the supplied SHAs, and that the merged mainline tree represents the exact admitted source head (including squash-merge tree equivalence). It checks out and tests the exact supplied `head_sha`, not an arbitrary current branch tip.
 
-For the first post-merge M2 firmware evidence run, the admitted source PR is the protocol-bearing follow-up PR #447. Its source tree must retain the already-merged firmware implementation from PR #445 and add this protocol document. The report must record all of the following separately:
+For each post-merge M2 firmware evidence run, use a protocol-bearing source PR whose tree retains the already-merged firmware implementation from PR #445 and includes this protocol document. Record that PR's exact number, head SHA, original base SHA, and merge commit in the report. Do not assume the earlier implementation PR's head contains this protocol document. The report must record all of the following separately:
 
-- PR #447 head SHA and original base SHA;
+- admitted protocol-bearing PR number, exact head SHA, and original base SHA;
 - PR #447 merge commit SHA (the mainline source snapshot used as the manifest `run.commit_sha`);
 - PR #445 implementation head SHA `6d43f7168da523d749a4c4a8f7651f8381ebe88f` and merge commit `acab277b3ae3b5a20709f7330eb2caf27f84c6ef`;
 - the workflow-dispatch `head_sha` on `main`, if it differs from the admitted PR merge commit;
