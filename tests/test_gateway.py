@@ -3,6 +3,8 @@ from __future__ import annotations
 import io
 import json
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -86,19 +88,38 @@ class GatewayStoreTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_sqlite_wal_crash_recovery(self):
-        self.assertEqual(self.store.journal_mode(), "wal")
-        result, duplicate = self.store.append(
-            TENANT, self.service.validate_event(event(1)), actor_role="device"
+        crash_path = self.path.parent / "abrupt-exit.sqlite3"
+        script = "\n".join([
+            "import os, sys",
+            "from gateway.store import Event, SQLiteStore",
+            "store = SQLiteStore(sys.argv[1], retention_seconds=60, tombstone_retention_seconds=120)",
+            "event = Event('event-1', 'bench-device-01', 1, 10, 'current', None, 'synthetic', False)",
+            "store.append('local-lab', event, actor_role='device')",
+            "os._exit(0)",
+        ])
+        subprocess.run(
+            [sys.executable, "-c", script, str(crash_path)],
+            cwd=Path(__file__).resolve().parents[1],
+            check=True,
         )
-        self.assertFalse(duplicate)
-        self.assertLessEqual(result["received_at"], result["commit_marker_at"])
-        self.assertLessEqual(result["commit_marker_at"], result["acknowledged_at"])
-        reopened, _ = make_service(self.path, self.now)
+        reopened = SQLiteStore(
+            crash_path, retention_seconds=60, tombstone_retention_seconds=120,
+        )
+        self.assertEqual(reopened.journal_mode(), "wal")
         self.assertEqual(reopened.integrity_check(), "ok")
-        expected = event(1)
-        expected["received_at"] = result["received_at"]
-        expected["commit_marker_at"] = result["commit_marker_at"]
-        self.assertEqual(reopened.replay(TENANT, DEVICE), [expected])
+        replay = reopened.replay("local-lab", DEVICE)
+        self.assertEqual(len(replay), 1)
+        self.assertEqual(replay[0]["event_id"], "event-1")
+        self.assertEqual(replay[0]["sequence"], 1)
+        self.assertEqual(replay[0]["source_class"], "synthetic")
+        self.assertIs(replay[0]["human_data"], False)
+
+    def test_event_integers_fit_sqlite_signed_range(self):
+        maximum = (1 << 63) - 1
+        with self.assertRaises(GatewayError):
+            self.service.validate_event({**event(1), "sequence": maximum + 1})
+        with self.assertRaises(GatewayError):
+            self.service.validate_event({**event(1), "device_timestamp_ms": maximum + 1})
 
     def test_gateway_replay_determinism(self):
         first = self.service.validate_event(event(1))
