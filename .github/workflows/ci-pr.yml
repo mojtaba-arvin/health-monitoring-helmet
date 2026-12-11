@@ -130,7 +130,7 @@ jobs:
           rustup default 1.83.0
 
       - name: Install local trace-package test dependency
-        if: github.event.pull_request.draft == false && (needs.classify.outputs.suite == 'full' || needs.classify.outputs.suite == 'python')
+        if: steps.reuse.outputs.reuse != 'true' && github.event.pull_request.draft == false && (needs.classify.outputs.suite == 'full' || needs.classify.outputs.suite == 'python')
         run: python3 -m pip install --disable-pip-version-check -r requirements-trace.txt
 
       - name: 'Supervisor T0: just check'
