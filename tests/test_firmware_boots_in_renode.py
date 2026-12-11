@@ -168,11 +168,11 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         expected = [
             ('VECTOR_TABLE_SP_BEGIN', "python \"print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__VECTOR_TABLE_ADDRESS__))))\"", 'VECTOR_TABLE_SP_END'),
             ('VECTOR_TABLE_RESET_BEGIN', "python \"print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__VECTOR_TABLE_RESET_ADDRESS__))))\"", 'VECTOR_TABLE_RESET_END'),
-            ('CPU_SP_AFTER_START', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('SP')))\"", None),
-            ('CPU_PC_AFTER_START', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('PC')))\"", None),
+            ('CPU_SP_AFTER_START', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('SP'))))\"", None),
+            ('CPU_PC_AFTER_START', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('PC'))))\"", None),
             ('BOOT_COUNTER_AFTER_START_BEGIN', "python \"print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__BOOT_COUNTER_ADDRESS__))))\"", 'BOOT_COUNTER_AFTER_START_END'),
-            ('CPU_SP_AFTER_RUN', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('SP')))\"", None),
-            ('CPU_PC_AFTER_RUN', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('PC')))\"", None),
+            ('CPU_SP_AFTER_RUN', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('SP'))))\"", None),
+            ('CPU_PC_AFTER_RUN', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('PC'))))\"", None),
             ('BOOT_COUNTER_BEGIN', "python \"print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__BOOT_COUNTER_ADDRESS__))))\"", 'BOOT_COUNTER_END'),
         ]
         for begin_marker, command, end_marker in expected:
