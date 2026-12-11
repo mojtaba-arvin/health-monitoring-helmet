@@ -131,29 +131,29 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         commands = [line.strip() for line in template.splitlines() if line.strip()]
         expected = [
             'echo "VECTOR_TABLE_SP_BEGIN"',
-            "echo `sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__`",
+            'echo "`sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__`"',
             'echo "VECTOR_TABLE_SP_END"',
             'echo "VECTOR_TABLE_RESET_BEGIN"',
-            "echo `sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__`",
+            'echo "`sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__`"',
             'echo "VECTOR_TABLE_RESET_END"',
             "machine Reset",
             'emulation RunFor "0.001"',
             'echo "CPU_SP_AFTER_START"',
-            'echo `sysbus.cpu GetRegister "SP"`',
+            'echo "`sysbus.cpu GetRegister 13`"',
             'echo "CPU_PC_AFTER_START"',
-            'echo `sysbus.cpu GetRegister "PC"`',
+            'echo "`sysbus.cpu GetRegister 15`"',
             'echo "BOOT_COUNTER_AFTER_START_BEGIN"',
-            "echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`",
+            'echo "`sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`"',
             'echo "BOOT_COUNTER_AFTER_START_END"',
             'emulation RunFor "1"',
             'echo "CPU_SP_AFTER_RUN"',
-            'echo `sysbus.cpu GetRegister "SP"`',
+            'echo "`sysbus.cpu GetRegister 13`"',
             'echo "CPU_PC_AFTER_RUN"',
-            'echo `sysbus.cpu GetRegister "PC"`',
+            'echo "`sysbus.cpu GetRegister 15`"',
             'echo "BOOT_COUNTER_BEGIN"',
-            "echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`",
+            'echo "`sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`"',
             'echo "BOOT_COUNTER_END"',
-            "echo RENODE_BOOT_OK",
+            'echo "RENODE_BOOT_OK"',
             "quit",
         ]
         self.assertIn("sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware", commands)
@@ -167,14 +167,14 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
         commands = [line.strip() for line in template.splitlines() if line.strip()]
         groups = [
-            ('echo "VECTOR_TABLE_SP_BEGIN"', "echo `sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__`", 'echo "VECTOR_TABLE_SP_END"'),
-            ('echo "VECTOR_TABLE_RESET_BEGIN"', "echo `sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__`", 'echo "VECTOR_TABLE_RESET_END"'),
-            ('echo "CPU_SP_AFTER_START"', 'echo `sysbus.cpu GetRegister "SP"`', None),
-            ('echo "CPU_PC_AFTER_START"', 'echo `sysbus.cpu GetRegister "PC"`', None),
-            ('echo "BOOT_COUNTER_AFTER_START_BEGIN"', "echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`", 'echo "BOOT_COUNTER_AFTER_START_END"'),
-            ('echo "CPU_SP_AFTER_RUN"', 'echo `sysbus.cpu GetRegister "SP"`', None),
-            ('echo "CPU_PC_AFTER_RUN"', 'echo `sysbus.cpu GetRegister "PC"`', None),
-            ('echo "BOOT_COUNTER_BEGIN"', "echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`", 'echo "BOOT_COUNTER_END"'),
+            ('echo "VECTOR_TABLE_SP_BEGIN"', 'echo "`sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__`"', 'echo "VECTOR_TABLE_SP_END"'),
+            ('echo "VECTOR_TABLE_RESET_BEGIN"', 'echo "`sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__`"', 'echo "VECTOR_TABLE_RESET_END"'),
+            ('echo "CPU_SP_AFTER_START"', 'echo "`sysbus.cpu GetRegister 13`"', None),
+            ('echo "CPU_PC_AFTER_START"', 'echo "`sysbus.cpu GetRegister 15`"', None),
+            ('echo "BOOT_COUNTER_AFTER_START_BEGIN"', 'echo "`sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`"', 'echo "BOOT_COUNTER_AFTER_START_END"'),
+            ('echo "CPU_SP_AFTER_RUN"', 'echo "`sysbus.cpu GetRegister 13`"', None),
+            ('echo "CPU_PC_AFTER_RUN"', 'echo "`sysbus.cpu GetRegister 15`"', None),
+            ('echo "BOOT_COUNTER_BEGIN"', 'echo "`sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`"', 'echo "BOOT_COUNTER_END"'),
         ]
         for begin, value, end in groups:
             self.assertIn(begin, commands)
