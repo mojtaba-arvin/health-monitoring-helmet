@@ -176,7 +176,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             "boot_counter_after_run": 'sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__',
         }
         for name, command in expected.items():
-            self.assertIn(f"${name} = `{command}`", template)
+            self.assertIn(f"${name}=`{command}`", template)
             self.assertIn(f"echo ${name}", template)
 
     def test_firmware_boots_in_renode(self) -> None:
