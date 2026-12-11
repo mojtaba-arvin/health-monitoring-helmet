@@ -1,0 +1,18 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; background: Canvas; color: CanvasText; }
+main { width: min(52rem, calc(100% - 2rem)); margin: 2rem auto; }
+header, section { padding: 1.25rem; margin-bottom: 1rem; border: 1px solid GrayText; border-radius: .75rem; }
+h1 { margin: .25rem 0 1rem; }
+h2 { font-size: 1.1rem; }
+.eyebrow { font-size: .75rem; letter-spacing: .08em; }
+.notice { padding: .75rem; border-left: .25rem solid #b7791f; }
+form { display: grid; gap: .6rem; }
+input, button { font: inherit; padding: .65rem; }
+button { width: fit-content; }
+.state { padding: 1rem; border: 2px solid currentColor; border-radius: .5rem; font-weight: 700; }
+.state-current { border-color: #287a45; }
+.state-stale, .state-invalid, .state-unavailable, .state-fault, .state-danger, .state-unknown { border-color: #b7791f; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; }
+dt { color: GrayText; font-size: .8rem; }
+dd { margin: .2rem 0; overflow-wrap: anywhere; }
+#error { color: #b42318; }
