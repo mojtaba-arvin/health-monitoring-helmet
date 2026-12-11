@@ -1153,7 +1153,7 @@
       "human_gate": false,
       "research": false,
       "issue": 74,
-      "status": "implemented",
+      "status": "in_progress",
       "parallel_group": "B",
       "issue_title": "feat(gateway): implement local-first persistence api and replay"
     },
@@ -1192,7 +1192,8 @@
       "area": "gateway",
       "tier": "T2",
       "paths": [
-        "tests/e2e/"
+        "tests/e2e/",
+        "evidence/protocols/m3-gateway-dashboard-e2e.md"
       ],
       "depends_on": [
         "M3-GATEWAY",
