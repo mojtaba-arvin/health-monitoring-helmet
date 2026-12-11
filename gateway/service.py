@@ -12,6 +12,7 @@ DEVICE_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")
 MAX_SQLITE_INTEGER = (1 << 63) - 1
 EVENT_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$")
 STATES = {"current", "stale", "unavailable", "invalid", "fault", "danger"}
+SQLITE_INT_MAX = (1 << 63) - 1
 FAULT_CODES = {
     "sensor_disconnected", "link_lost", "clock_invalid", "frame_invalid",
     "storage_fault", "watchdog_reset", "brownout",

@@ -15,6 +15,7 @@ from gateway.store import ConflictError, DeviceDeletedError, GatewayError, SQLit
 
 DEVICE = "bench-device-01"
 OTHER_DEVICE = "bench-device-02"
+OTHER_TENANT_TOKEN = "other-tenant-secret-" + "x" * 40
 TENANT = "local-lab"
 DEVICE_TOKEN = "device-secret-" + "d" * 40
 OPERATOR_TOKEN = "operator-secret-" + "o" * 40
@@ -48,6 +49,9 @@ def make_service(path: Path, now: list[float], *, stale_after_seconds: int | Non
                                   frozenset({DEVICE})),
         DELETE_TOKEN: Principal(TENANT, "privacy_operator",
                                 frozenset({"delete_operational_metadata"}), frozenset({DEVICE})),
+        OTHER_TENANT_TOKEN: Principal("other-tenant", "operator",
+                                      frozenset({"view_operational_state", "replay_operational_state"}),
+                                      frozenset({DEVICE})),
     }
     return store, GatewayService(store, tokens, stale_after_seconds=stale_after_seconds)
 
@@ -220,6 +224,9 @@ class GatewayApiTests(unittest.TestCase):
         self.assertEqual([row["sequence"] for row in replay["events"]], [1])
         status, _ = request(self.app, "GET", f"/v1/devices/{OTHER_DEVICE}/state", token=OPERATOR_TOKEN)
         self.assertEqual(status, 403)
+        status, isolated = request(self.app, "GET", f"/v1/devices/{DEVICE}/state", token=OTHER_TENANT_TOKEN)
+        self.assertEqual(status, 200)
+        self.assertEqual(isolated["freshness"], "missing")
         status, _ = request(self.app, "POST", "/v1/events", token=OPERATOR_TOKEN, body=event(2))
         self.assertEqual(status, 403)
 
@@ -242,6 +249,18 @@ class GatewayApiTests(unittest.TestCase):
         self.now[0] += 6
         state = request(self.app, "GET", f"/v1/devices/{DEVICE}/state", token=OPERATOR_TOKEN)[1]
         self.assertEqual((state["state"], state["freshness"]), ("stale", "stale"))
+
+    def test_freshness_is_unknown_without_explicit_threshold(self):
+        store, service = make_service(
+            Path(self.temp.name) / "unknown-freshness.sqlite3", self.now,
+            stale_after_seconds=None,
+        )
+        app = create_app(service, rate_limit_per_minute=50, clock=lambda: self.now[0])
+        request(app, "POST", "/v1/events", token=DEVICE_TOKEN, body=event(1))
+        status, state = request(app, "GET", f"/v1/devices/{DEVICE}/state", token=OPERATOR_TOKEN)
+        self.assertEqual(status, 200)
+        self.assertEqual(state["state"], "current")
+        self.assertEqual(state["freshness"], "unknown")
 
     def test_delete_is_privacy_role_scoped(self):
         request(self.app, "POST", "/v1/events", token=DEVICE_TOKEN, body=event(1))
