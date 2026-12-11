@@ -15,21 +15,24 @@ if ! command -v arm-none-eabi-nm >/dev/null 2>&1 || ! command -v arm-none-eabi-r
   echo "[renode] ERROR: arm-none-eabi-nm/readelf are missing; install binutils-arm-none-eabi." >&2
   exit 1
 fi
-# The Cortex-M reset vector must come from an executable flash LOAD segment.
-# Do not use the first LOAD blindly: linkers may list a RAM .data segment first,
-# whose physical load address is not the vector table. readelf -lW columns are
-# Type, Offset, VirtAddr, PhysAddr, FileSiz, MemSiz, Flags, Align.
+# The linker owns the Cortex-M vector table location. Read __vector_table
+# directly rather than guessing from PT_LOAD ordering or physical addresses.
 PROGRAM_HEADERS="$(arm-none-eabi-readelf -lW "$ELF")"
 echo "[renode] ELF LOAD program headers (Type Offset VirtAddr PhysAddr FileSiz MemSiz Flags Align):"
 printf '%s\n' "$PROGRAM_HEADERS" | awk '$1 == "LOAD" { print }'
-VECTOR_TABLE_ADDRESS="$(printf '%s\n' "$PROGRAM_HEADERS" | awk '$1 == "LOAD" && $(NF-2) == "R" && $(NF-1) == "E" { print $3; exit }')"
-if [[ -z "$VECTOR_TABLE_ADDRESS" ]]; then
-  echo "[renode] ERROR: no executable LOAD program header was found in the firmware ELF." >&2
+if ! printf '%s\n' "$PROGRAM_HEADERS" | awk '$1 == "LOAD" && $(NF-1) == "E" { found = 1 } END { exit !found }'; then
+  echo "[renode] ERROR: firmware ELF has no executable LOAD segment; linker script was not applied." >&2
   printf '%s\n' "$PROGRAM_HEADERS" >&2
   exit 1
 fi
-echo "[renode] executable LOAD virtual address (vector table): $VECTOR_TABLE_ADDRESS"
 NM_OUTPUT="$(arm-none-eabi-nm -n "$ELF")"
+VECTOR_TABLE_ADDRESS="$(awk '$NF == "__vector_table" { print "0x" $1; exit }' <<< "$NM_OUTPUT")"
+if [[ -z "$VECTOR_TABLE_ADDRESS" ]]; then
+  echo "[renode] ERROR: __vector_table was not found in the firmware ELF." >&2
+  printf '%s\n' "$NM_OUTPUT" | grep -iE 'vector|reset|HELMET|boot' >&2 || true
+  exit 1
+fi
+echo "[renode] linker-defined vector table address: $VECTOR_TABLE_ADDRESS"
 ADDRESS="$(awk '$NF == "HELMET_BOOT_TICKS" { print "0x" $1; exit }' <<< "$NM_OUTPUT")"
 if [[ -z "$ADDRESS" ]]; then
   echo "[renode] ERROR: HELMET_BOOT_TICKS was not found in the firmware ELF." >&2
