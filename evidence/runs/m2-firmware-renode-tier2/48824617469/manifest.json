@@ -1,0 +1,69 @@
+{
+  "schema_version": 2,
+  "run": {
+    "repository": "mojtaba-arvin/health-monitoring-helmet",
+    "workflow": "ci-tier2",
+    "run_id": 48824617469,
+    "commit_sha": "809d09c898c83da0f836a042414c69692cb6b18f",
+    "started_at": "2026-12-11T16:24:38Z",
+    "completed_at": "2026-12-11T16:26:19Z",
+    "conclusion": "success"
+  },
+  "experiment": {
+    "id": "m2-firmware-renode-tier2",
+    "protocol_id": "m2-firmware-renode",
+    "protocol_path": "evidence/protocols/m2-firmware-renode.md",
+    "protocol_sha256": "d2c412a08f81a69b48b0ed7f979c31f3744326df1309d811360f7e9446c004bb",
+    "config_path": ".github/workflows/ci-tier2.yml",
+    "config_sha256": "1d86f1c374fc957d3116dab3e3abcc937119955fbd6c76ebcfcc723d04472b02f",
+    "lockfiles": [
+      {
+        "path": "Cargo.lock",
+        "sha256": "195dab0f6be6210ba677a30a6a5de7f71fa0b5919a44a8538a3c02d468e65f3d"
+      },
+      {
+        "path": "firmware/Cargo.lock",
+        "sha256": "874649bb4a7fffc34f152137bc1fa3e26ada341525cf47f3382a949d29e05e64"
+      }
+    ],
+    "tools": [
+      {
+        "name": "rustc",
+        "version": "1.83.0 (90b35a623 2024-11-26)"
+      },
+      {
+        "name": "cargo",
+        "version": "1.83.0"
+      },
+      {
+        "name": "Renode",
+        "version": "1.17.1"
+      },
+      {
+        "name": "binutils-arm-none-eabi",
+        "version": "2.42-1ubuntu1+23"
+      },
+      {
+        "name": "python3",
+        "version": "runner-provided; exact version not emitted in workflow log"
+      }
+    ],
+    "runner": {
+      "image": "ubuntu-24.04; image release 20261129.29.1",
+      "os": "Ubuntu 24.04.5 LTS",
+      "architecture": "x86_64",
+      "cpu": "GitHub-hosted AWS runner; exact CPU model not reported",
+      "memory_mb": null
+    },
+    "duration_seconds": 101,
+    "validation_level": "implementation"
+  },
+  "artifacts": [
+    {
+      "path": "evidence/runs/m2-firmware-renode-tier2/48824617469/report.json",
+      "classification": "test-report",
+      "sha256": "71b5366e47662f1643c9c29bd9f9d68947257e52b85f24a73437595fe683aa41",
+      "bytes": 5977
+    }
+  ]
+}
