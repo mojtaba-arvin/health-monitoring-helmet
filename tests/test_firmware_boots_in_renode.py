@@ -127,7 +127,8 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertIn('emulation RunFor "1"', commands)
         self.assertIn("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__", commands)
         self.assertIn('echo "CPU_SP_BEFORE_RUN"', commands)
-        self.assertIn("sysbus.cpu SP", commands)
+        self.assertIn('sysbus.cpu GetRegister "SP"', commands)
+        self.assertIn('sysbus.cpu GetRegister "PC"', commands)
         self.assertLess(commands.index("sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"), commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"))
         self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index('emulation RunFor "1"'))
         self.assertLess(commands.index('echo "CPU_PC_BEFORE_RUN"'), commands.index('emulation RunFor "1"'))
@@ -162,6 +163,9 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertIsNotNone(sp, "Renode initial stack-pointer diagnostic was missing")
         self.assertIsNotNone(pc_before, "Renode pre-run CPU program-counter diagnostic was missing")
         self.assertIsNotNone(pc_after, "Renode post-run CPU program-counter diagnostic was missing")
+        print(f"[renode] initial SP: {sp.group(1)}")
+        print(f"[renode] PC before: {pc_before.group(1)}")
+        print(f"[renode] PC after: {pc_after.group(1)}")
         sp_value = int(sp.group(1), 16)
         self.assertGreaterEqual(sp_value, 0x20000000, "Initial SP is below nRF52840 RAM")
         self.assertLessEqual(sp_value, 0x20040000, "Initial SP is above nRF52840 RAM")
@@ -176,6 +180,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertIsNotNone(match, output[-6000:])
         values = re.findall(r"(?:0x)?[0-9a-fA-F]+", match.group(1))
         self.assertTrue(values, output[-6000:])
+        print(f"[renode] boot counter: {values[-1]}")
         failure_message = "firmware boot counter did not advance; Renode output:\n" + output[-6000:]
         self.assertGreater(int(values[-1], 16), 2, failure_message)
 if __name__ == "__main__":
