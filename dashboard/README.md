@@ -4,7 +4,7 @@ A static operator view over the loopback gateway API. It displays only minimized
 
 ## Run
 
-Set the environment variables described below, then run python -m dashboard.server from the repository root. This serves the static dashboard and gateway API on one loopback origin, avoiding cross-origin token forwarding. The server rejects non-loopback bind addresses. Use a device-scoped pseudonymous ID and an operator token. The token remains in page memory only and is not written to localStorage, cookies, or URLs.
+Set the environment variables described below, then run python -m dashboard.server from the repository root. This serves the static dashboard and gateway API on one loopback origin, avoiding cross-origin token forwarding. The server rejects non-loopback bind addresses and emits a restrictive same-origin Content Security Policy, no-store caching, no-referrer, and nosniff headers. Use a device-scoped pseudonymous ID and an operator token. The token remains in page memory only and is not written to localStorage, cookies, or URLs.
 
 ## State semantics
 
