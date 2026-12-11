@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from io import BytesIO
+from pathlib import Path
+
+from dashboard.server import create_app
+from gateway import GatewayService, Principal, SQLiteStore
+
+ROOT = Path(__file__).resolve().parents[2]
+M2_REPORT = ROOT / "evidence" / "runs" / "m2-firmware-renode-tier2" / "48824617469" / "report.json"
+DEVICE = "renode-nrf52840dk-01"
+DEVICE_TOKEN = "renode-device-token"
+OPERATOR_TOKEN = "renode-operator-token"
+
+
+class RenodeGatewayDashboardE2ETests(unittest.TestCase):
+    def test_renode_gateway_dashboard_replay(self) -> None:
+        report = json.loads(M2_REPORT.read_text(encoding="utf-8"))
+        self.assertEqual(report["kind"], "implementation-verification")
+        self.assertEqual(report["conclusion"], "success")
+        renode = report["renode"]
+        self.assertEqual(renode["boot_marker"], "RENODE_BOOT_OK")
+        self.assertTrue(renode["boot_counter_increased"])
+        self.assertGreater(renode["boot_counter_after_observation"], 2)
+
+        with tempfile.TemporaryDirectory() as directory:
+            now = [1000.0]
+            store = SQLiteStore(Path(directory) / "gateway.sqlite3",
+                                retention_seconds=3600, clock=lambda: now[0])
+            service = GatewayService(store, {
+                DEVICE_TOKEN: Principal("synthetic-renode", "device",
+                                        frozenset({"operational_telemetry"})),
+                OPERATOR_TOKEN: Principal("synthetic-renode", "operator",
+                                          frozenset({"view_operational_state", "replay_operational_state"})),
+            })
+            app = create_app(service)
+
+            def request(path: str, *, method: str = "GET", token: str | None = None,
+                        payload: dict | None = None):
+                body = json.dumps(payload).encode("utf-8") if payload is not None else b""
+                captured = {}
+                environ = {
+                    "REQUEST_METHOD": method,
+                    "PATH_INFO": path,
+                    "QUERY_STRING": "",
+                    "CONTENT_LENGTH": str(len(body)),
+                    "wsgi.input": BytesIO(body),
+                }
+                if token:
+                    environ["HTTP_AUTHORIZATION"] = "Bearer " + token
+                response = app(environ, lambda status, headers: captured.update(
+                    status=status, headers=dict(headers)))
+                raw = b"".join(response)
+                if captured["headers"].get("Content-Type", "").startswith("application/json"):
+                    return captured["status"], json.loads(raw.decode("utf-8")), captured["headers"]
+                return captured["status"], raw, captured["headers"]
+
+            # The accepted Renode report is the source fixture. Only bounded operational
+            # metadata crosses the gateway boundary; no physiological values are emitted.
+            event = {
+                "device_id": DEVICE,
+                "sequence": 1,
+                "device_timestamp_ms": 1000,
+                "state": "current",
+            }
+            status, accepted, _ = request("/v1/events", method="POST",
+                                          token=DEVICE_TOKEN, payload=event)
+            self.assertEqual(status, "201 Created")
+            self.assertTrue(accepted["accepted"])
+
+            status, current, _ = request(f"/v1/devices/{DEVICE}/state", token=OPERATOR_TOKEN)
+            self.assertEqual(status, "200 OK")
+            self.assertEqual(current["state"], "current")
+
+            now[0] += 31
+            status, stale, _ = request(f"/v1/devices/{DEVICE}/state", token=OPERATOR_TOKEN)
+            self.assertEqual(status, "200 OK")
+            self.assertEqual(stale["state"], "stale")
+            self.assertEqual(stale["freshness"], "stale")
+
+            fault_event = {**event, "sequence": 2, "device_timestamp_ms": 2000,
+                           "state": "fault", "fault_code": "link_lost"}
+            status, accepted, _ = request("/v1/events", method="POST",
+                                          token=DEVICE_TOKEN, payload=fault_event)
+            self.assertEqual(status, "201 Created")
+            self.assertTrue(accepted["accepted"])
+
+            status, fault, _ = request(f"/v1/devices/{DEVICE}/state", token=OPERATOR_TOKEN)
+            self.assertEqual(status, "200 OK")
+            self.assertEqual(fault["state"], "fault")
+            self.assertEqual(fault["fault_code"], "link_lost")
+
+            status, replay, _ = request(f"/v1/devices/{DEVICE}/replay", token=OPERATOR_TOKEN)
+            self.assertEqual(status, "200 OK")
+            self.assertEqual([item["sequence"] for item in replay["events"]], [1, 2])
+            self.assertEqual([item["state"] for item in replay["events"]], ["current", "fault"])
+
+            status, page, headers = request("/")
+            self.assertEqual(status, "200 OK")
+            self.assertIn(b"Device state", page)
+            self.assertIn("default-src 'self'", headers["Content-Security-Policy"])
+
+            status, script, _ = request("/app.js")
+            self.assertEqual(status, "200 OK")
+            self.assertIn(b"REPLAYED", script)
+            self.assertIn(b"UNAVAILABLE", script)
+
+            status, rejected, _ = request("/v1/events", method="POST",
+                                          token=DEVICE_TOKEN,
+                                          payload={**event, "raw_ppg": [1, 2, 3]})
+            self.assertEqual(status, "400 Bad Request")
+            self.assertEqual(rejected["error"], "invalid_request")
+
+
+if __name__ == "__main__":
+    unittest.main()
