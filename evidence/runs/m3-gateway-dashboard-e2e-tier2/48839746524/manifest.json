@@ -13,21 +13,21 @@
     "id": "m3-gateway-dashboard-e2e-tier2",
     "protocol_id": "m3-gateway-dashboard-e2e",
     "protocol_path": "evidence/protocols/m3-gateway-dashboard-e2e.md",
-    "protocol_sha256": "d2bebf3951bab11ac7ede64a1ebdb2278fcb21fa2f1524104d3a014fdf15f117",
+    "protocol_sha256": "2d75ea7de9d7491fe4d8416c34ea2b0adeaad06a406cb4453eb8b881b3412689",
     "config_path": ".github/workflows/ci-tier2.yml",
-    "config_sha256": "2d5deef03ad8ebfe4329c5e3eb3b39caf2e3f5e8d70e379cab4e38fa8052fee6",
+    "config_sha256": "1d86f1c374fc957d3116dab3eabcc937119955fbd6c76ebcfcc723d04472b02f",
     "lockfiles": [
       {
         "path": "Cargo.lock",
-        "sha256": "71b162fe8142f34131341953e49d9f3aa7aa5e1e4c45bb380396267f9794c0cb"
+        "sha256": "195dab0f6be6210ba677a30a6a5de7f71fa0b5919a44a8538a3c02d468e65f3d"
       },
       {
         "path": "firmware/Cargo.lock",
-        "sha256": "eafa639793a38f0eb96abef054b0bec0f4eb1b5aedf91c18afd6f1df302c6999"
+        "sha256": "874649bb4a7fffc34f152137bc1fa3e26ada341525cf47f3382a949d29e05e64"
       },
       {
         "path": "requirements-trace.txt",
-        "sha256": "53fdf62215306f2de0c2a9235ed1a7aa52eecdfb06c35a30cc94957be68bc36a"
+        "sha256": "b97b9c1248215dd6c5bbe9c6b5eb7c718979146d45386c44f0285c8ef1ca7195"
       }
     ],
     "tools": [
@@ -78,7 +78,7 @@
     {
       "path": "evidence/runs/m3-gateway-dashboard-e2e-tier2/48839746524/report.json",
       "classification": "test-report",
-      "sha256": "bbe4a87fde9acb55d41c5c3caf4fd0638871f7c044a874b66758bcadd5460e2c",
+      "sha256": "98bf71b236ae312c8af110952ef2f95f05f107151f583a98973c9028eaddea0e",
       "bytes": 7862
     }
   ]
