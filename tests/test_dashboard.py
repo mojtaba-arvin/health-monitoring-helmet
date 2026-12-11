@@ -28,6 +28,9 @@ class DashboardStateVisibilityTests(unittest.TestCase):
         self.assertIn('new Set(["127.0.0.1", "localhost", "[::1]"])', script)
         self.assertIn('candidate.protocol !== "http:"', script)
         self.assertIn('Authorization: "Bearer " + session.token', script)
+        self.assertIn("setInterval(refreshState, 5000)", script)
+        self.assertIn("function showUnavailable(message)", script)
+        self.assertIn('sequence-value").textContent = "—"', script)
 
     def test_current_telemetry_is_not_labelled_healthy(self) -> None:
         script = SCRIPT.read_text(encoding="utf-8")
