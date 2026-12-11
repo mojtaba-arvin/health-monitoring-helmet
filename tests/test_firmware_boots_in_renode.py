@@ -25,10 +25,12 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("wget --server-response --timeout=30 --tries=3", runner)
         self.assertIn("tail -n 20 /tmp/renode-download.log", runner)
         self.assertIn("arm-none-eabi-readelf -lW", runner)
-        self.assertIn('$1 == "LOAD" && $(NF-2) == "R" && $(NF-1) == "E" { print $3; exit }', runner)
-        self.assertNotIn('$1 == "LOAD" { print $4; exit }', runner)
-        self.assertIn("executable LOAD virtual address (vector table)", runner)
-        self.assertIn('VECTOR_TABLE_ADDRESS="$(printf', runner)
+        self.assertIn("arm-none-eabi-nm -n", runner)
+        self.assertIn('$NF == "__vector_table" { print "0x" $1; exit }', runner)
+        self.assertIn('$1 == "LOAD" && $(NF-1) == "E"', runner)
+        self.assertIn("no executable LOAD segment", runner)
+        self.assertIn("linker-defined vector table address", runner)
+        self.assertIn('VECTOR_TABLE_ADDRESS="$(awk', runner)
         self.assertIn("__VECTOR_TABLE_ADDRESS__", runner)
         self.assertIn("HELMET_BOOT_TICKS was not found", runner)
         self.assertIn("boot counter symbol address", runner)
@@ -46,23 +48,45 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertNotIn("--execute", runner)
         self.assertNotIn("--disable-xwt", runner)
 
-    def test_renode_vector_table_selects_executable_load_virtual_address(self) -> None:
-        headers = """LOAD 0x001000 0x20000000 0x00010000 0x000000b4 0x000000b4 RW 0x1000
-LOAD 0x002000 0x00000000 0x00000000 0x00002000 0x00002000 R E 0x1000
+    def test_renode_vector_table_uses_linker_symbol_not_program_header_order(self) -> None:
+        nm_output = """00000000 R __vector_table
+00000101 T Reset
+20000000 D HELMET_BOOT_TICKS
 """
-        selector = '$1 == "LOAD" && $(NF-2) == "R" && $(NF-1) == "E" { print $3; exit }'
+        selector = '$NF == "__vector_table" { print "0x" $1; exit }'
         result = subprocess.run(
-            ["awk", selector], input=headers, text=True, capture_output=True, check=True
+            ["awk", selector], input=nm_output, text=True, capture_output=True, check=True
         )
         self.assertEqual(result.stdout.strip(), "0x00000000")
 
-    def test_renode_vector_table_rejects_missing_executable_load_segment(self) -> None:
-        headers = "LOAD 0x001000 0x20000000 0x00010000 0x000000b4 0x000000b4 RW 0x1000\n"
-        selector = '$1 == "LOAD" && $(NF-2) == "R" && $(NF-1) == "E" { print $3; exit }'
+    def test_renode_requires_executable_load_segment(self) -> None:
+        headers = """LOAD 0x000000 0x00000000 0x00000000 0x000000b4 0x000000b4 R 0x10000
+LOAD 0x0000b4 0x000200b4 0x000200b4 0x00000004 0x00000004 RW 0x10000
+LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
+"""
+        selector = '$1 == "LOAD" && $(NF-1) == "E" { found = 1 } END { exit !found }'
         result = subprocess.run(
-            ["awk", selector], input=headers, text=True, capture_output=True, check=True
+            ["awk", selector], input=headers, text=True, capture_output=True, check=False
         )
-        self.assertEqual(result.stdout.strip(), "")
+        self.assertEqual(result.returncode, 0)
+        no_code = headers.splitlines()[0] + "\n" + headers.splitlines()[1] + "\n"
+        missing = subprocess.run(
+            ["awk", selector], input=no_code, text=True, capture_output=True, check=False
+        )
+        self.assertNotEqual(missing.returncode, 0)
+
+    def test_nrf52840_cortex_m_linker_configuration_is_present(self) -> None:
+        cargo = (ROOT / "firmware" / "Cargo.toml").read_text(encoding="utf-8")
+        build = (ROOT / "firmware" / "build.rs").read_text(encoding="utf-8")
+        memory = (ROOT / "firmware" / "memory.x").read_text(encoding="utf-8")
+        config = (ROOT / ".cargo" / "config.toml").read_text(encoding="utf-8")
+        self.assertIn('build = "build.rs"', cargo)
+        self.assertIn("cargo:rustc-link-search=", build)
+        self.assertIn("cargo:rerun-if-changed=memory.x", build)
+        self.assertIn("FLASH : ORIGIN = 0x00000000, LENGTH = 1024K", memory)
+        self.assertIn("RAM : ORIGIN = 0x20000000, LENGTH = 256K", memory)
+        self.assertIn('link-arg=-Tlink.x', config)
+        self.assertIn('link-arg=-Tdefmt.x', config)
 
     def test_reused_t1_skips_trace_dependency_install(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "ci-pr.yml").read_text(encoding="utf-8")
