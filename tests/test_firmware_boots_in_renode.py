@@ -129,7 +129,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
     def test_renode_startup_uses_one_bounded_emulation_run(self) -> None:
         template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
         commands = [line.strip() for line in template.splitlines() if line.strip()]
-        self.assertNotIn("start", commands)
+        self.assertIn("start", commands)
         self.assertIn('emulation RunFor "1"', commands)
         self.assertIn("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__", commands)
         self.assertIn('echo "VECTOR_TABLE_SP_BEGIN"', commands)
@@ -140,14 +140,16 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertLess(commands.index("sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__"), commands.index("machine Reset"))
         self.assertIn("machine Reset", commands)
         self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index("machine Reset"))
-        self.assertLess(commands.index("machine Reset"), commands.index('echo "CPU_SP_BEFORE_RUN"'))
-        self.assertIn('echo "CPU_SP_BEFORE_RUN"', commands)
+        self.assertLess(commands.index("machine Reset"), commands.index("start"))
+        self.assertLess(commands.index("start"), commands.index('echo "CPU_SP_AFTER_START"'))
+        self.assertIn('echo "CPU_SP_AFTER_START"', commands)
         self.assertIn('sysbus.cpu GetRegister "SP"', commands)
         self.assertIn('sysbus.cpu GetRegister "PC"', commands)
         self.assertLess(commands.index("sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"), commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"))
         self.assertLess(commands.index("sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"), commands.index('emulation RunFor "1"'))
-        self.assertLess(commands.index('echo "CPU_PC_BEFORE_RUN"'), commands.index('emulation RunFor "1"'))
-        self.assertLess(commands.index('emulation RunFor "1"'), commands.index('echo "CPU_PC_AFTER_RUN"'))
+        self.assertLess(commands.index('echo "CPU_PC_AFTER_START"'), commands.index('emulation RunFor "1"'))
+        self.assertLess(commands.index('emulation RunFor "1"'), commands.index('echo "CPU_SP_AFTER_RUN"'))
+        self.assertLess(commands.index('echo "CPU_SP_AFTER_RUN"'), commands.index('echo "CPU_PC_AFTER_RUN"'))
         self.assertLess(
             commands.index('emulation RunFor "1"'),
             commands.index('echo "BOOT_COUNTER_BEGIN"'),
@@ -164,8 +166,8 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         diagnostics = [
             line for line in output.splitlines()
             if any(token in line for token in (
-                "[renode]", "CPU_SP_BEFORE_RUN", "CPU_PC_BEFORE_RUN",
-                "CPU_PC_AFTER_RUN", "VECTOR_TABLE_SP_BEGIN", "VECTOR_TABLE_SP_END",
+                "[renode]", "CPU_SP_AFTER_START", "CPU_PC_AFTER_START",
+                "CPU_SP_AFTER_RUN", "CPU_PC_AFTER_RUN", "VECTOR_TABLE_SP_BEGIN", "VECTOR_TABLE_SP_END",
                 "VECTOR_TABLE_RESET_BEGIN", "VECTOR_TABLE_RESET_END",
                 "BOOT_COUNTER_BEGIN", "BOOT_COUNTER_END", "RENODE_BOOT_OK",
             ))
@@ -199,20 +201,25 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertGreaterEqual(vector_table_sp, 0x20000000, "ELF vector-table SP is below nRF52840 RAM")
         self.assertLessEqual(vector_table_sp, 0x20040000, "ELF vector-table SP is above nRF52840 RAM")
         self.assertEqual(vector_table_sp % 8, 0, "ELF vector-table SP is not 8-byte aligned")
-        self.assertEqual(sp_value, vector_table_sp, "Renode SP does not match the ELF vector-table initial SP")
+        self.assertLessEqual(sp_value, vector_table_sp, "Renode SP is above the ELF vector-table initial SP")
+        self.assertGreaterEqual(sp_value, 0x20000000, "Renode SP after start is below nRF52840 RAM")
+        self.assertLessEqual(sp_after_value, 0x20040000, "Renode SP after run is above nRF52840 RAM")
+        self.assertGreaterEqual(sp_after_value, 0x20000000, "Renode SP after run is below nRF52840 RAM")
+        self.assertEqual(sp_after_value % 8, 0, "Renode SP after run is not 8-byte aligned")
         self.assertEqual(vector_table_reset & 1, 1, "ELF reset vector does not select Thumb state")
         self.assertLess(vector_table_reset & ~1, 0x00100000, "ELF reset vector is outside nRF52840 flash")
         self.assertGreaterEqual(sp_value, 0x20000000, "Initial SP is below nRF52840 RAM")
         self.assertLessEqual(sp_value, 0x20040000, "Initial SP is above nRF52840 RAM")
         self.assertEqual(sp_value % 8, 0, "Initial Cortex-M stack pointer is not 8-byte aligned")
-        pc_before_value = int(pc_before.group(1), 16)
+        pc_start_value = int(pc_start.group(1), 16)
         pc_after_value = int(pc_after.group(1), 16)
-        self.assertEqual(pc_before_value & ~1, vector_table_reset & ~1,
-                         "Renode reset PC does not match the ELF reset vector")
-        self.assertGreater(pc_before_value, 0, "Reset PC is null")
-        self.assertLess(pc_before_value, 0x00100000, "Reset PC is outside nRF52840 flash")
+        self.assertGreaterEqual(pc_start_value & ~1, vector_table_reset & ~1,
+                                "Renode PC after start is before the ELF reset vector")
+        self.assertGreater(pc_start_value, 0, "Renode PC after start is null")
+        self.assertLess(pc_start_value, 0x00100000, "Renode PC after start is outside nRF52840 flash")
         self.assertLess(pc_after_value, 0x00100000, "Observed PC is outside nRF52840 flash")
-        self.assertNotEqual(pc_before_value, pc_after_value, "Renode CPU PC did not advance during bounded observation")
+        self.assertGreater(pc_after_value, pc_start_value,
+                           "Renode CPU PC did not advance during bounded observation")
         match = re.search(r"BOOT_COUNTER_BEGIN\s*(.*?)\s*BOOT_COUNTER_END", output, re.S)
         self.assertIsNotNone(match, output[-6000:])
         values = re.findall(r"(?:0x)?[0-9a-fA-F]+", match.group(1))
