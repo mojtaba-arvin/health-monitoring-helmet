@@ -10,6 +10,8 @@
   const replayButton = document.querySelector("#replay-button");
   const replayList = document.querySelector("#replay-list");
   let session = null;
+  let refreshTimer = null;
+  let refreshInFlight = false;
 
   const labels = {
     current: "CURRENT TELEMETRY — operational metadata only",
@@ -32,6 +34,32 @@
       typeof record?.freshness === "string" ? record.freshness.toUpperCase() : "UNKNOWN";
     document.querySelector("#fault-value").textContent =
       typeof record?.fault_code === "string" ? record.fault_code : "—";
+  }
+
+  function showUnavailable(message) {
+    stateNode.textContent = "UNAVAILABLE — state could not be verified.";
+    stateNode.className = "state state-unavailable";
+    document.querySelector("#device-value").textContent = session?.device || "—";
+    document.querySelector("#sequence-value").textContent = "—";
+    document.querySelector("#freshness-value").textContent = "UNKNOWN";
+    document.querySelector("#fault-value").textContent = "—";
+    errorNode.textContent = message;
+  }
+
+  async function refreshState() {
+    if (!session || refreshInFlight) return;
+    refreshInFlight = true;
+    try {
+      const record = await request("/v1/devices/" + encodeURIComponent(session.device) + "/state");
+      showState(record);
+      replayButton.disabled = false;
+      errorNode.textContent = "";
+    } catch (error) {
+      showUnavailable(error.message);
+      replayButton.disabled = true;
+    } finally {
+      refreshInFlight = false;
+    }
   }
 
   async function request(path) {
@@ -69,16 +97,9 @@
       session = null;
       return;
     }
-    try {
-      const record = await request("/v1/devices/" + encodeURIComponent(session.device) + "/state");
-      showState(record);
-      replayButton.disabled = false;
-    } catch (error) {
-      stateNode.textContent = "UNAVAILABLE — state could not be verified.";
-      stateNode.className = "state state-unavailable";
-      errorNode.textContent = error.message;
-      replayButton.disabled = true;
-    }
+    if (refreshTimer !== null) clearInterval(refreshTimer);
+    await refreshState();
+    refreshTimer = setInterval(refreshState, 5000);
   });
 
   replayButton.addEventListener("click", async () => {
