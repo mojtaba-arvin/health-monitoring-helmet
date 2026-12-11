@@ -4,7 +4,7 @@ A static operator view over the loopback gateway API. It displays only minimized
 
 ## Run
 
-Start the local gateway using the configuration in gateway/README.md, then serve this directory from a local static HTTP server on loopback. The browser connects to the configured gateway URL. Use a device-scoped pseudonymous ID and an operator token. The token remains in page memory only and is not written to localStorage, cookies, or URLs.
+Start the local gateway using the configuration in gateway/README.md. The gateway URL input accepts loopback HTTP hosts only (localhost, 127.0.0.1, or ::1); this prevents forwarding an operator bearer token to a remote origin. The browser connects directly to the configured local API. Use a device-scoped pseudonymous ID and an operator token. The token remains in page memory only and is not written to localStorage, cookies, or URLs.
 
 ## State semantics
 
