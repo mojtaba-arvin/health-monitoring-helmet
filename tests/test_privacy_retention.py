@@ -36,7 +36,7 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
 
     def test_collection_purpose_and_minimisation_fail_closed(self) -> None:
         self.assert_policy_markers((
-            "Health-data acquisition and export are disabled by default.",
+            "Health-data acquisition and export remain disabled by default.",
             "Synthetic fixtures clearly labelled synthetic",
             "Unknown or undocumented data fields are rejected.",
             "Each processing purpose must be explicit, bounded, and independently reviewable.",
@@ -75,7 +75,7 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
             "A suspected security/privacy incident triggers containment",
             "credential/key revocation or rotation",
             "documented controller-led risk assessment",
-            "the controller and qualified counsel",
+            "The controller and qualified counsel",
             "Before processing health data, perform and record a DPIA screening.",
             "complete it and obtain the required controller/privacy review before processing begins.",
             "EDPB Guidelines 01/2021 Version 2.0",
@@ -109,7 +109,7 @@ class PrivacyRetentionDecisionRecordTests(unittest.TestCase):
         self.assert_policy_markers((
             "A SQL DELETE or successful API response is not proof of physical erasure.",
             "No claim is made that software deletion securely erases SQLite WAL pages",
-            "This is an engineering decision record, not a legal opinion, DPIA, consent instrument, approval to collect data, or claim of regulatory compliance.",
+            "It is an engineering decision record, not a legal opinion, DPIA, consent instrument, approval to collect data, or claim of regulatory compliance.",
         ))
 
 
