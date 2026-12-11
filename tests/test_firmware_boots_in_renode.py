@@ -173,10 +173,11 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
 
         def read_marked_word(begin: str, end: str) -> int:
             match = re.search(
-                rf"{begin}\\s*(0x[0-9a-fA-F]+)\\s*{end}", output, re.S
+                rf"{begin}\s*(0x[0-9a-fA-F]+|[0-9]+)\s*{end}", output, re.S
             )
             self.assertIsNotNone(match, f"{begin}/{end} vector-table diagnostic missing: {output[-6000:]}")
-            return int(match.group(1), 16)
+            value = match.group(1)
+            return int(value, 16 if value.lower().startswith("0x") else 10)
 
         vector_table_sp = read_marked_word("VECTOR_TABLE_SP_BEGIN", "VECTOR_TABLE_SP_END")
         vector_table_reset = read_marked_word("VECTOR_TABLE_RESET_BEGIN", "VECTOR_TABLE_RESET_END")
@@ -197,7 +198,6 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertEqual(vector_table_sp % 8, 0, "ELF vector-table SP is not 8-byte aligned")
         self.assertEqual(sp_value, vector_table_sp, "Renode SP does not match the ELF vector-table initial SP")
         self.assertEqual(vector_table_reset & 1, 1, "ELF reset vector does not select Thumb state")
-        self.assertGreaterEqual(vector_table_reset & ~1, 0x00000000, "ELF reset vector is below nRF52840 flash")
         self.assertLess(vector_table_reset & ~1, 0x00100000, "ELF reset vector is outside nRF52840 flash")
         self.assertGreaterEqual(sp_value, 0x20000000, "Initial SP is below nRF52840 RAM")
         self.assertLessEqual(sp_value, 0x20040000, "Initial SP is above nRF52840 RAM")
