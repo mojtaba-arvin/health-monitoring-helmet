@@ -21,17 +21,23 @@ The canonical workflow is `.github/workflows/ci-tier2.yml`. It is dispatched on 
 - `admission_reason`: the approved M2 verification reason;
 - `gateway_request_id`: the Gateway correlation ID.
 
-The workflow verifies that the PR is merged, that its head and base still match the supplied SHAs, and that the merged mainline tree represents the exact admitted source head (including squash-merge tree equivalence). It checks out and tests the exact supplied `head_sha`, not an arbitrary current branch tip.
+The workflow verifies that the PR is merged, that its head and base match the supplied SHAs, and that the merged mainline tree represents the exact admitted source head (including squash-merge tree equivalence). It checks out and tests the exact supplied `head_sha`, not an arbitrary current branch tip.
 
-For each post-merge M2 firmware evidence run, use a protocol-bearing source PR whose tree retains the already-merged firmware implementation from PR #445 and includes this protocol document. Record that PR's exact number, head SHA, original base SHA, and merge commit in the report. Do not assume the earlier implementation PR's head contains this protocol document. The report must record all of the following separately:
+For each post-merge M2 firmware evidence run, select the exact **protocol-bearing source PR** admitted by the Tier 2 workflow. That PR must be merged into `main`, and its merged tree must contain this protocol, the tested firmware implementation, the Tier 2 workflow, and the lockfiles used by the run.
 
-- admitted protocol-bearing PR number, exact head SHA, and original base SHA;
-- PR #447 merge commit SHA (the mainline source snapshot used as the manifest `run.commit_sha`);
-- PR #445 implementation head SHA `6d43f7168da523d749a4c4a8f7651f8381ebe88f` and merge commit `acab277b3ae3b5a20709f7330eb2caf27f84c6ef`;
-- the workflow-dispatch `head_sha` on `main`, if it differs from the admitted PR merge commit;
-- workflow run ID, URL, start/completion times, and conclusion.
+Record these provenance values separately from live GitHub PR and workflow metadata:
 
-The manifest's `run.commit_sha` must be the admitted PR's merged mainline commit that contains this protocol, the tested firmware tree, the workflow configuration, and the lockfile. The report separately records the exact PR head that the workflow checked out. Do not substitute a later main SHA or a PR head that is not represented in main history.
+- admitted protocol-bearing PR number;
+- exact PR head SHA supplied as the workflow `head_sha` input;
+- original PR base SHA supplied as `base_sha`;
+- that PR's merge commit SHA;
+- workflow-dispatch event SHA on `main` (the run's `github.sha`), if it differs from the admitted PR merge commit;
+- workflow run ID, URL, start/completion times, and conclusion;
+- every contributing implementation PR that materially supplies the tested firmware or Renode behavior, with its own exact PR number, head SHA, original base SHA, and merge commit SHA.
+
+The manifest's `run.commit_sha` must be the **admitted protocol-bearing PR's merge commit**: the mainline source snapshot that contains this protocol, the tested firmware tree, workflow configuration, and lockfiles. The report separately records the exact PR head SHA checked out by the workflow and the workflow-dispatch event SHA on `main`. Do not substitute the PR head, a later unrelated `main` tip, or an earlier implementation PR's merge commit for the admitted protocol-bearing PR's merge commit.
+
+The original firmware implementation and subsequent corrections are implementation lineage, not substitutes for the protocol-bearing source PR. Record each contributing PR separately using live metadata; never hard-code a fixed PR number or mistake an Issue number for a PR number. A later source PR may carry the same protocol and implementation forward, but the evidence must bind to the exact PR admitted for that run.
 
 ## Exact workflow procedure
 
