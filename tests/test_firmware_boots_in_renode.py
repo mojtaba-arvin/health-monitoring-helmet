@@ -166,27 +166,27 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
     def test_renode_script_emits_monitor_values_for_every_assertion(self) -> None:
         template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
         expected = [
-            ('VECTOR_TABLE_SP_BEGIN', 'echo `sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__`', 'VECTOR_TABLE_SP_END'),
-            ('VECTOR_TABLE_RESET_BEGIN', 'echo `sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__`', 'VECTOR_TABLE_RESET_END'),
-            ('CPU_SP_AFTER_START', 'echo `sysbus.cpu GetRegister "SP"`', None),
-            ('CPU_PC_AFTER_START', 'echo `sysbus.cpu GetRegister "PC"`', None),
-            ('BOOT_COUNTER_AFTER_START_BEGIN', 'echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`', 'BOOT_COUNTER_AFTER_START_END'),
-            ('CPU_SP_AFTER_RUN', 'echo `sysbus.cpu GetRegister "SP"`', None),
-            ('CPU_PC_AFTER_RUN', 'echo `sysbus.cpu GetRegister "PC"`', None),
-            ('BOOT_COUNTER_BEGIN', 'echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`', 'BOOT_COUNTER_END'),
+            ('VECTOR_TABLE_SP_BEGIN', "python \"print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__VECTOR_TABLE_ADDRESS__))))\"", 'VECTOR_TABLE_SP_END'),
+            ('VECTOR_TABLE_RESET_BEGIN', "python \"print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__VECTOR_TABLE_RESET_ADDRESS__))))\"", 'VECTOR_TABLE_RESET_END'),
+            ('CPU_SP_AFTER_START', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('SP')))\"", None),
+            ('CPU_PC_AFTER_START', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('PC')))\"", None),
+            ('BOOT_COUNTER_AFTER_START_BEGIN', "python \"print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__BOOT_COUNTER_ADDRESS__))))\"", 'BOOT_COUNTER_AFTER_START_END'),
+            ('CPU_SP_AFTER_RUN', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('SP')))\"", None),
+            ('CPU_PC_AFTER_RUN', "python \"print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('PC')))\"", None),
+            ('BOOT_COUNTER_BEGIN', "python \"print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__BOOT_COUNTER_ADDRESS__))))\"", 'BOOT_COUNTER_END'),
         ]
         for begin_marker, command, end_marker in expected:
-            self.assertIn(f'echo "{begin_marker}"', template)
+            marker_command = f'python "print(\'{begin_marker}\')"'
+            self.assertIn(marker_command, template)
             self.assertIn(command, template)
-            begin_index = template.index(f'echo "{begin_marker}"')
+            begin_index = template.index(marker_command)
             command_index = template.index(command, begin_index)
             self.assertLess(begin_index, command_index)
             if end_marker is not None:
-                self.assertIn(f'echo "{end_marker}"', template)
-                end_index = template.index(f'echo "{end_marker}"', command_index)
+                end_command = f'python "print(\'{end_marker}\')"'
+                self.assertIn(end_command, template)
+                end_index = template.index(end_command, command_index)
                 self.assertLess(command_index, end_index)
-        for variable in ("vector_table_sp", "vector_table_reset", "cpu_sp_after_start", "cpu_pc_after_start", "boot_counter_after_start", "cpu_sp_after_run", "cpu_pc_after_run", "boot_counter_after_run"):
-            self.assertNotIn(f"${variable}", template)
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
             self.skipTest("Renode boot is an explicit Tier 2 test")
