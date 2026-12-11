@@ -26,6 +26,7 @@ class FirmwareRenodeTests(unittest.TestCase):
         self.assertIn("tail -n 20 /tmp/renode-download.log", runner)
         self.assertIn("arm-none-eabi-readelf -lW", runner)
         self.assertIn("arm-none-eabi-objdump -s -j .vector_table", runner)
+        self.assertIn("linked .vector_table section contains no emitted words", runner)
         self.assertIn("VECTOR_TABLE_RESET_ADDRESS", runner)
         self.assertIn("__VECTOR_TABLE_RESET_ADDRESS__", runner)
         self.assertIn("arm-none-eabi-nm -n", runner)
