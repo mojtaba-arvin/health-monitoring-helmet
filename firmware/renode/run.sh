@@ -15,16 +15,20 @@ if ! command -v arm-none-eabi-nm >/dev/null 2>&1 || ! command -v arm-none-eabi-r
   echo "[renode] ERROR: arm-none-eabi-nm/readelf are missing; install binutils-arm-none-eabi." >&2
   exit 1
 fi
-# The firmware linker emits its reset vector in the first executable LOAD segment.
-# Resolve that segment's VMA instead of relying on Renode's heuristic (which can
-# mistake the first RAM data block for the Cortex-M vector table).
-VECTOR_TABLE_ADDRESS="$(arm-none-eabi-readelf -l "$ELF" | awk '$1 == "LOAD" { print $4; exit }')"
+# The Cortex-M reset vector must come from an executable flash LOAD segment.
+# Do not use the first LOAD blindly: linkers may list a RAM .data segment first,
+# whose physical load address is not the vector table. readelf -lW columns are
+# Type, Offset, VirtAddr, PhysAddr, FileSiz, MemSiz, Flags, Align.
+PROGRAM_HEADERS="$(arm-none-eabi-readelf -lW "$ELF")"
+echo "[renode] ELF LOAD program headers (Type Offset VirtAddr PhysAddr FileSiz MemSiz Flags Align):"
+printf '%s\n' "$PROGRAM_HEADERS" | awk '$1 == "LOAD" { print }'
+VECTOR_TABLE_ADDRESS="$(printf '%s\n' "$PROGRAM_HEADERS" | awk '$1 == "LOAD" && $(NF-2) == "R" && $(NF-1) == "E" { print $3; exit }')"
 if [[ -z "$VECTOR_TABLE_ADDRESS" ]]; then
-  echo "[renode] ERROR: no LOAD program header was found in the firmware ELF." >&2
-  arm-none-eabi-readelf -l "$ELF" >&2
+  echo "[renode] ERROR: no executable LOAD program header was found in the firmware ELF." >&2
+  printf '%s\n' "$PROGRAM_HEADERS" >&2
   exit 1
 fi
-echo "[renode] vector table address: $VECTOR_TABLE_ADDRESS"
+echo "[renode] executable LOAD virtual address (vector table): $VECTOR_TABLE_ADDRESS"
 NM_OUTPUT="$(arm-none-eabi-nm -n "$ELF")"
 ADDRESS="$(awk '$NF == "HELMET_BOOT_TICKS" { print "0x" $1; exit }' <<< "$NM_OUTPUT")"
 if [[ -z "$ADDRESS" ]]; then
