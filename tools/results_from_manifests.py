@@ -41,13 +41,14 @@ def render_claim(claim: dict[str, Any], record: dict[str, Any], manifest: dict[s
     label = claim["label"]
     if label not in {"implementation-verification", "physiological-validation"}:
         raise ResultsError(f"claim {claim_id} has an unsupported result label")
+    protocol_label = experiment.get("protocol_tag") or f"{experiment['protocol_id']} (hash-bound; no tag supplied)"
     lines = [
         f"# {claim_id}: {_cell(claim['statement'])}",
         "",
         f"LABEL: {label}",
         "",
         f"- Experiment: {_cell(experiment['id'])}",
-        f"- Protocol: {_cell(experiment.get('protocol_tag') or f"{experiment['protocol_id']} (hash-bound; no tag supplied)")}",
+        f"- Protocol: {_cell(protocol_label)}",
         f"- Validation level: {_cell(experiment['validation_level'])}",
         f"- Code SHA: {record['code_sha']}",
         f"- Manifest SHA-256: {record['manifest_sha256']}",
