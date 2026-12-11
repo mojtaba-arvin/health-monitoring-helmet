@@ -15,7 +15,7 @@
     "protocol_path": "evidence/protocols/m2-firmware-renode.md",
     "protocol_sha256": "d2c412a08f81a69b48b0ed7f979c31f3744326df1309d811360f7e9446c004bb",
     "config_path": ".github/workflows/ci-tier2.yml",
-    "config_sha256": "1d86f1c374fc957d3116dab3e3abcc937119955fbd6c76ebcfcc723d04472b02f",
+    "config_sha256": "1d86f1c374fc957d3116dab3eabcc937119955fbd6c76ebcfcc723d04472b02f",
     "lockfiles": [
       {
         "path": "Cargo.lock",
