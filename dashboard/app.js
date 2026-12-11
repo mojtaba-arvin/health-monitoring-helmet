@@ -49,7 +49,14 @@
     event.preventDefault();
     errorNode.textContent = "";
     replayList.replaceChildren();
-    const candidate = new URL(gatewayInput.value);
+    let candidate;
+    try {
+      candidate = new URL(gatewayInput.value);
+    } catch {
+      errorNode.textContent = "Enter a valid loopback gateway URL.";
+      session = null;
+      return;
+    }
     session = {
       gateway: candidate.origin,
       device: deviceInput.value.trim(),
