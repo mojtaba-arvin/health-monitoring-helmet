@@ -6,6 +6,6 @@ LABEL: implementation-verification
 - Protocol: m3-gateway-dashboard-e2e (hash-bound; no tag supplied)
 - Validation level: implementation
 - Code SHA: 8368d2407b969cb2f06d33b89e7180a6b84d4a5d
-- Manifest SHA-256: c1350cbc4fc731e1814b07b9587d8ee6cc5abe176e0c8fc87d4fc1c32b5af131
+- Manifest SHA-256: 3c245bb0c04e771b504d04f68f99ba4b25a1764d1ab8e05bce455099e3de6d9d
 
 No quantitative metrics reported; this is an implementation-verification claim.
