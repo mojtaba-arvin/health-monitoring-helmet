@@ -152,8 +152,10 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertIn('echo "BOOT_COUNTER_AFTER_START_END"', commands)
         self.assertLess(commands.index('emulation RunFor "0.001"'), commands.index('echo "BOOT_COUNTER_AFTER_START_BEGIN"'))
         self.assertLess(commands.index('echo "BOOT_COUNTER_AFTER_START_END"'), commands.index('emulation RunFor "1"'))
-        self.assertEqual(commands.count('emulation RunFor "0.001"'), 1)
-        self.assertEqual(commands.count('emulation RunFor "1"'), 1)
+        self.assertEqual(
+            [command for command in commands if command.startswith("emulation RunFor ")],
+            ['emulation RunFor "0.001"', 'emulation RunFor "1"'],
+        )
         self.assertLess(commands.index('emulation RunFor "1"'), commands.index('echo "CPU_SP_AFTER_RUN"'))
         self.assertLess(commands.index('echo "CPU_SP_AFTER_RUN"'), commands.index('echo "CPU_PC_AFTER_RUN"'))
         self.assertLess(
