@@ -11,8 +11,8 @@ if ! command -v docker >/dev/null 2>&1; then
   echo "[renode] ERROR: docker is not installed on the host." >&2
   exit 1
 fi
-if ! command -v arm-none-eabi-nm >/dev/null 2>&1 || ! command -v arm-none-eabi-readelf >/dev/null 2>&1; then
-  echo "[renode] ERROR: arm-none-eabi-nm/readelf are missing; install binutils-arm-none-eabi." >&2
+if ! command -v arm-none-eabi-nm >/dev/null 2>&1 || ! command -v arm-none-eabi-readelf >/dev/null 2>&1 || ! command -v arm-none-eabi-objdump >/dev/null 2>&1; then
+  echo "[renode] ERROR: arm-none-eabi-nm/readelf/objdump are missing; install binutils-arm-none-eabi." >&2
   exit 1
 fi
 # The linker owns the Cortex-M vector table location. Read __vector_table
@@ -32,7 +32,20 @@ if [[ -z "$VECTOR_TABLE_ADDRESS" ]]; then
   printf '%s\n' "$NM_OUTPUT" | grep -iE 'vector|reset|HELMET|boot' >&2 || true
   exit 1
 fi
+VECTOR_TABLE_RESET_ADDRESS="$(printf '0x%08x' "$((VECTOR_TABLE_ADDRESS + 4))")"
 echo "[renode] linker-defined vector table address: $VECTOR_TABLE_ADDRESS"
+echo "[renode] linker-defined reset-vector word address: $VECTOR_TABLE_RESET_ADDRESS"
+VECTOR_TABLE_DUMP="$(arm-none-eabi-objdump -s -j .vector_table "$ELF" 2>&1)" || {
+  echo "[renode] ERROR: unable to inspect the linked .vector_table section." >&2
+  printf '%s\n' "$VECTOR_TABLE_DUMP" >&2
+  exit 1
+}
+echo "[renode] ELF .vector_table section dump:"
+while IFS= read -r line; do echo "[renode] $line"; done <<< "$VECTOR_TABLE_DUMP"
+if ! grep -Eq '^[[:space:]]*[[:xdigit:]]+[[:space:]]+[[:xdigit:]]{8}' <<< "$VECTOR_TABLE_DUMP"; then
+  echo "[renode] ERROR: linked .vector_table section contains no emitted words." >&2
+  exit 1
+fi
 ADDRESS="$(awk '$NF == "HELMET_BOOT_TICKS" { print "0x" $1; exit }' <<< "$NM_OUTPUT")"
 if [[ -z "$ADDRESS" ]]; then
   echo "[renode] ERROR: HELMET_BOOT_TICKS was not found in the firmware ELF." >&2
@@ -42,7 +55,7 @@ fi
 echo "[renode] boot counter symbol address: $ADDRESS"
 SCRIPT="$(mktemp)"
 trap 'rm -f "$SCRIPT"' EXIT
-sed -e "s/__BOOT_COUNTER_ADDRESS__/$ADDRESS/" -e "s/__VECTOR_TABLE_ADDRESS__/$VECTOR_TABLE_ADDRESS/" "$TEMPLATE" > "$SCRIPT"
+sed -e "s/__BOOT_COUNTER_ADDRESS__/$ADDRESS/" -e "s/__VECTOR_TABLE_ADDRESS__/$VECTOR_TABLE_ADDRESS/" -e "s/__VECTOR_TABLE_RESET_ADDRESS__/$VECTOR_TABLE_RESET_ADDRESS/" "$TEMPLATE" > "$SCRIPT"
 echo "[renode] starting pinned Renode container."
 docker run --rm \
   -v "$ROOT:/workspace" \
