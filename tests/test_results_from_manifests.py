@@ -21,6 +21,7 @@ class ResultsFromManifestsTests(unittest.TestCase):
         return {
             "experiment": {
                 "id": "baseline-hr",
+                "protocol_id": "baseline-hr",
                 "protocol_tag": "protocol/baseline-hr-v1",
                 "validation_level": level,
                 "metrics": [{
