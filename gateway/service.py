@@ -9,6 +9,7 @@ from typing import Any, Mapping
 from .store import ConflictError, DeviceDeletedError, Event, GatewayError, SQLiteStore
 
 DEVICE_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")
+MAX_SQLITE_INTEGER = (1 << 63) - 1
 EVENT_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$")
 STATES = {"current", "stale", "unavailable", "invalid", "fault", "danger"}
 FAULT_CODES = {
@@ -86,8 +87,11 @@ class GatewayService:
         if not isinstance(device_id, str) or not DEVICE_ID.fullmatch(device_id):
             raise GatewayError("invalid pseudonymous device scope")
         sequence, timestamp = data["sequence"], data["device_timestamp_ms"]
-        if type(sequence) is not int or sequence <= 0 or type(timestamp) is not int or timestamp < 0:
-            raise GatewayError("sequence must be positive and device timestamp non-negative")
+        if (
+            type(sequence) is not int or sequence <= 0 or sequence > MAX_SQLITE_INTEGER
+            or type(timestamp) is not int or timestamp < 0 or timestamp > MAX_SQLITE_INTEGER
+        ):
+            raise GatewayError("sequence and device timestamp must fit SQLite signed 64-bit integers")
         state = data["state"]
         if not isinstance(state, str) or state not in STATES:
             raise GatewayError("unknown operational state")
