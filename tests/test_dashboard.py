@@ -23,6 +23,12 @@ class DashboardStateVisibilityTests(unittest.TestCase):
         self.assertNotIn("health_payload", script)
         self.assertNotIn("raw_ppg", script)
 
+    def test_operator_token_is_restricted_to_loopback_origin(self) -> None:
+        script = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('new Set(["127.0.0.1", "localhost", "[::1]"])', script)
+        self.assertIn('candidate.protocol !== "http:"', script)
+        self.assertIn('Authorization: "Bearer " + session.token', script)
+
     def test_current_telemetry_is_not_labelled_healthy(self) -> None:
         script = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("CURRENT TELEMETRY", script)
