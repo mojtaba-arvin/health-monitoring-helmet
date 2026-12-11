@@ -14,6 +14,7 @@ M2_REPORT = ROOT / "evidence" / "runs" / "m2-firmware-renode-tier2" / "488246174
 DEVICE = "renode-nrf52840dk-01"
 DEVICE_TOKEN = "renode-device-token"
 OPERATOR_TOKEN = "renode-operator-token"
+OTHER_TENANT_TOKEN = "other-tenant-operator-token"
 
 
 class RenodeGatewayDashboardE2ETests(unittest.TestCase):
@@ -35,6 +36,8 @@ class RenodeGatewayDashboardE2ETests(unittest.TestCase):
                                         frozenset({"operational_telemetry"})),
                 OPERATOR_TOKEN: Principal("synthetic-renode", "operator",
                                           frozenset({"view_operational_state", "replay_operational_state"})),
+                OTHER_TENANT_TOKEN: Principal("other-tenant", "operator",
+                                              frozenset({"view_operational_state", "replay_operational_state"})),
             })
             app = create_app(service)
 
@@ -74,6 +77,9 @@ class RenodeGatewayDashboardE2ETests(unittest.TestCase):
             status, current, _ = request(f"/v1/devices/{DEVICE}/state", token=OPERATOR_TOKEN)
             self.assertEqual(status, "200 OK")
             self.assertEqual(current["state"], "current")
+            status, isolated, _ = request(f"/v1/devices/{DEVICE}/state", token=OTHER_TENANT_TOKEN)
+            self.assertEqual(status, "200 OK")
+            self.assertEqual(isolated["state"], "unavailable")
 
             now[0] += 31
             status, stale, _ = request(f"/v1/devices/{DEVICE}/state", token=OPERATOR_TOKEN)
