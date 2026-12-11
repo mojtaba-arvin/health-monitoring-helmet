@@ -1,0 +1,85 @@
+{
+  "schema_version": 2,
+  "run": {
+    "repository": "mojtaba-arvin/health-monitoring-helmet",
+    "workflow": "ci-tier2",
+    "run_id": 48839746524,
+    "commit_sha": "8368d2407b969cb2f06d33b89e7180a6b84d4a5d",
+    "started_at": "2026-12-11T17:45:16Z",
+    "completed_at": "2026-12-11T17:46:48Z",
+    "conclusion": "success"
+  },
+  "experiment": {
+    "id": "m3-gateway-dashboard-e2e-tier2",
+    "protocol_id": "m3-gateway-dashboard-e2e",
+    "protocol_path": "evidence/protocols/m3-gateway-dashboard-e2e.md",
+    "protocol_sha256": "d2bebf3951bab11ac7ede64a1ebdb2278fcb21fa2f1524104d3a014fdf15f117",
+    "config_path": ".github/workflows/ci-tier2.yml",
+    "config_sha256": "2d5deef03ad8ebfe4329c5e3eb3b39caf2e3f5e8d70e379cab4e38fa8052fee6",
+    "lockfiles": [
+      {
+        "path": "Cargo.lock",
+        "sha256": "71b162fe8142f34131341953e49d9f3aa7aa5e1e4c45bb380396267f9794c0cb"
+      },
+      {
+        "path": "firmware/Cargo.lock",
+        "sha256": "eafa639793a38f0eb96abef054b0bec0f4eb1b5aedf91c18afd6f1df302c6999"
+      },
+      {
+        "path": "requirements-trace.txt",
+        "sha256": "53fdf62215306f2de0c2a9235ed1a7aa52eecdfb06c35a30cc94957be68bc36a"
+      }
+    ],
+    "tools": [
+      {
+        "name": "rustc",
+        "version": "1.83.0 (90b35a623 2024-11-26)"
+      },
+      {
+        "name": "cargo",
+        "version": "1.83.0"
+      },
+      {
+        "name": "Renode",
+        "version": "1.17.1"
+      },
+      {
+        "name": "binutils-arm-none-eabi",
+        "version": "2.42-1ubuntu1+23"
+      },
+      {
+        "name": "python3",
+        "version": "runner-provided; exact patch version not emitted in workflow log"
+      },
+      {
+        "name": "pyarrow",
+        "version": "20.0.0"
+      },
+      {
+        "name": "GitHub Actions runner",
+        "version": "2.338.2"
+      },
+      {
+        "name": "Runner image provisioner",
+        "version": "20261111.635"
+      }
+    ],
+    "runner": {
+      "image": "ubuntu-24.04; image release 20261129.29.1",
+      "os": "Ubuntu 24.04.5 LTS",
+      "architecture": "x86_64",
+      "cpu": "GitHub-hosted AWS runner; exact CPU model not reported",
+      "memory_mb": null
+    },
+    "duration_seconds": 92,
+    "validation_level": "implementation"
+  },
+  "artifacts": [
+    {
+      "path": "evidence/runs/m3-gateway-dashboard-e2e-tier2/48839746524/report.json",
+      "classification": "test-report",
+      "sha256": "bbe4a87fde9acb55d41c5c3caf4fd0638871f7c044a874b66758bcadd5460e2c",
+      "bytes": 7862
+    }
+  ]
+}
