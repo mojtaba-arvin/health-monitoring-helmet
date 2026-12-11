@@ -2,28 +2,28 @@ mach create "helmet"
 machine LoadPlatformDescription @platforms/boards/nrf52840dk_nrf52840.repl
 sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware
 sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__
-echo "VECTOR_TABLE_SP_BEGIN"
-echo `sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__`
-echo "VECTOR_TABLE_SP_END"
-echo "VECTOR_TABLE_RESET_BEGIN"
-echo `sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__`
-echo "VECTOR_TABLE_RESET_END"
+python "print('VECTOR_TABLE_SP_BEGIN')"
+python "print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__VECTOR_TABLE_ADDRESS__))))"
+python "print('VECTOR_TABLE_SP_END')"
+python "print('VECTOR_TABLE_RESET_BEGIN')"
+python "print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__VECTOR_TABLE_RESET_ADDRESS__))))"
+python "print('VECTOR_TABLE_RESET_END')"
 machine Reset
 emulation RunFor "0.001"
-echo "CPU_SP_AFTER_START"
-echo `sysbus.cpu GetRegister "SP"`
-echo "CPU_PC_AFTER_START"
-echo `sysbus.cpu GetRegister "PC"`
-echo "BOOT_COUNTER_AFTER_START_BEGIN"
-echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`
-echo "BOOT_COUNTER_AFTER_START_END"
+python "print('CPU_SP_AFTER_START')"
+python "print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('SP'))))"
+python "print('CPU_PC_AFTER_START')"
+python "print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('PC'))))"
+python "print('BOOT_COUNTER_AFTER_START_BEGIN')"
+python "print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__BOOT_COUNTER_ADDRESS__))))"
+python "print('BOOT_COUNTER_AFTER_START_END')"
 emulation RunFor "1"
-echo "CPU_SP_AFTER_RUN"
-echo `sysbus.cpu GetRegister "SP"`
-echo "CPU_PC_AFTER_RUN"
-echo `sysbus.cpu GetRegister "PC"`
-echo "BOOT_COUNTER_BEGIN"
-echo `sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__`
-echo "BOOT_COUNTER_END"
+python "print('CPU_SP_AFTER_RUN')"
+python "print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('SP'))))"
+python "print('CPU_PC_AFTER_RUN')"
+python "print(hex(int(monitor.Machine['sysbus.cpu'].GetRegister('PC'))))"
+python "print('BOOT_COUNTER_BEGIN')"
+python "print(hex(int(monitor.Machine['sysbus'].ReadDoubleWord(__BOOT_COUNTER_ADDRESS__))))"
+python "print('BOOT_COUNTER_END')"
 echo "RENODE_BOOT_OK"
 quit
