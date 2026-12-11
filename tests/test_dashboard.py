@@ -15,10 +15,8 @@ class DashboardStateVisibilityTests(unittest.TestCase):
         for marker in ("UNAVAILABLE", "FAULT", "STALE", "INVALID", "DANGER"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, html + script)
-        self.assertIn('state === "stale"', script)
-        self.assertIn('state === "unavailable"', script)
-        self.assertIn('state === "fault"', script)
-        self.assertIn('state === "danger"', script)
+        for state in ("stale", "unavailable", "invalid", "fault", "danger"):
+            self.assertIn(state + ":", script)
         self.assertIn('stateNode.textContent = "UNAVAILABLE', script)
         self.assertNotIn("localStorage", script)
         self.assertNotIn("innerHTML", script)
