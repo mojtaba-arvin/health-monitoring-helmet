@@ -1137,7 +1137,8 @@
       "paths": [
         "gateway/",
         "tests/test_gateway.py",
-        "dashboard/server.py"
+        "dashboard/server.py",
+        "evidence/protocols/m3-local-first-gateway.md"
       ],
       "depends_on": [
         "M3-ENTRY",
@@ -1180,7 +1181,7 @@
       "human_gate": false,
       "research": false,
       "issue": 75,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "C",
       "issue_title": "feat(dashboard): expose live replay stale and fault states"
     },
