@@ -64,6 +64,11 @@ The workflow performs the following repository-owned checks on the admitted sour
 
    The Renode script loads the ELF, sets `VectorTableOffset`, reads the linked vector-table initial-SP and reset-vector words from Renode memory, then issues `machine Reset`. It runs a bounded 1 ms initialization interval to transition the Cortex-M CPU into `Running`, samples CPU SP/PC and the boot counter, then runs a bounded 1 second observation interval and samples SP/PC and the boot counter again.
 
+| Window | Command | Captured values | Required checks |
+|---|---|---|---|
+| Initialization | `emulation RunFor "0.001"` | CPU SP/PC and boot counter | SP is in RAM and 8-byte aligned; PC is in flash and advanced beyond the ELF reset vector |
+| Observation | `emulation RunFor "1"` | CPU SP/PC and boot counter | SP remains valid; PC remains in flash; boot counter increases and is greater than 2 |
+
 Renode is pinned by the workflow to version 1.17.1 and its downloaded archive is checked against the committed SHA-256 digest. The runner is GitHub-hosted `ubuntu-24.04`; record the exact tool versions and run duration from the successful workflow logs in the evidence report.
 
 ## Required pass conditions
