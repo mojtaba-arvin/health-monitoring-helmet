@@ -21,6 +21,7 @@ class ResultsFromManifestsTests(unittest.TestCase):
         return {
             "experiment": {
                 "id": "baseline-hr",
+                "protocol_id": "baseline-hr",
                 "protocol_tag": "protocol/baseline-hr-v1",
                 "validation_level": level,
                 "metrics": [{
@@ -38,6 +39,20 @@ class ResultsFromManifestsTests(unittest.TestCase):
         self.assertIn("0.9123456789", rendered)
         self.assertIn("protocol/baseline-hr-v1", rendered)
 
+    def test_implementation_table_handles_absent_metrics_and_protocol_tag(self):
+        data = self.manifest("implementation")
+        data["experiment"].pop("metrics")
+        data["experiment"].pop("protocol_tag")
+        rendered = render_claim(self.claim(), self.record(), data)
+        self.assertIn("Protocol: baseline-hr (hash-bound; no tag supplied)", rendered)
+        self.assertIn("No quantitative metrics reported; this is an implementation-verification claim.", rendered)
+        self.assertNotIn("| Metric | Value |", rendered)
+
+    def test_simulation_claim_cannot_omit_metrics(self):
+        data = self.manifest("simulation")
+        data["experiment"].pop("metrics")
+        with self.assertRaisesRegex(ResultsError, "only implementation-verification claims"):
+            render_claim(self.claim(), self.record(), data)
     def test_physiological_table_has_distinct_label(self):
         rendered = render_claim(self.claim("physiological-validation"), self.record(), self.manifest("physiological"))
         self.assertIn("LABEL: physiological-validation", rendered)

@@ -205,6 +205,15 @@ class EvidenceManifestTests(unittest.TestCase):
         experiment["runner"]["memory_mb"] = None
         validate_manifest(data)
 
+    def test_schema_allows_implementation_without_metrics_or_measured_runner_memory(self):
+        root = Path(__file__).resolve().parents[1]
+        schema = json.loads((root / "evidence/manifest.schema.json").read_text(encoding="utf-8"))
+        experiment = schema["definitions"]["experiment"]
+        self.assertNotIn("minItems", experiment["properties"]["metrics"])
+        self.assertEqual(["integer", "null"], schema["definitions"]["runner"]["properties"]["memory_mb"]["type"])
+        simulation = next(item for item in experiment["allOf"] if "simulation" in item.get("if", {}).get("properties", {}).get("validation_level", {}).get("enum", []))
+        self.assertIn("metrics", simulation["then"]["required"])
+        self.assertEqual("integer", simulation["then"]["properties"]["runner"]["properties"]["memory_mb"]["type"])
     def test_v2_simulation_still_requires_dataset_provenance(self):
         data = manifest_v2()
         data["experiment"].pop("dataset")

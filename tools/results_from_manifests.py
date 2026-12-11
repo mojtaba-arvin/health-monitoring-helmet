@@ -41,24 +41,29 @@ def render_claim(claim: dict[str, Any], record: dict[str, Any], manifest: dict[s
     label = claim["label"]
     if label not in {"implementation-verification", "physiological-validation"}:
         raise ResultsError(f"claim {claim_id} has an unsupported result label")
+    protocol_label = experiment.get("protocol_tag") or f"{experiment['protocol_id']} (hash-bound; no tag supplied)"
     lines = [
         f"# {claim_id}: {_cell(claim['statement'])}",
         "",
         f"LABEL: {label}",
         "",
         f"- Experiment: {_cell(experiment['id'])}",
-        f"- Protocol: {_cell(experiment['protocol_tag'])}",
+        f"- Protocol: {_cell(protocol_label)}",
         f"- Validation level: {_cell(experiment['validation_level'])}",
         f"- Code SHA: {record['code_sha']}",
         f"- Manifest SHA-256: {record['manifest_sha256']}",
-        "",
-        "| Metric | Value | Unit | Confidence interval |",
-        "|---|---:|---|---|",
     ]
-    for metric in sorted(experiment["metrics"], key=lambda item: item["name"]):
-        interval = metric.get("confidence_interval")
-        ci = "not reported" if interval is None else f"[{_number(interval['lower'])}, {_number(interval['upper'])}]"
-        lines.append(f"| {_cell(metric['name'])} | {_number(metric['value'])} | {_cell(metric['unit'])} | {ci} |")
+    metrics = experiment.get("metrics") or []
+    if not metrics:
+        if experiment["validation_level"] != "implementation" or label != "implementation-verification":
+            raise ResultsError("only implementation-verification claims may omit quantitative metrics")
+        lines.extend(["", "No quantitative metrics reported; this is an implementation-verification claim."])
+    else:
+        lines.extend(["", "| Metric | Value | Unit | Confidence interval |", "|---|---:|---|---|"])
+        for metric in sorted(metrics, key=lambda item: item["name"]):
+            interval = metric.get("confidence_interval")
+            ci = "not reported" if interval is None else f"[{_number(interval['lower'])}, {_number(interval['upper'])}]"
+            lines.append(f"| {_cell(metric['name'])} | {_number(metric['value'])} | {_cell(metric['unit'])} | {ci} |")
     return "\n".join(lines) + "\n"
 
 
