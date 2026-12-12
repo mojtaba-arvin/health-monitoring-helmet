@@ -114,8 +114,8 @@ impl PowerJournal {
             (Some(a), None) => Some((0, a, &slot0)),
             (None, Some(b)) => Some((1, b, &slot1)),
             (None, None) => {
-                if parsed0 == Err(SlotParse::UnknownVersion)
-                    || parsed1 == Err(SlotParse::UnknownVersion)
+                if matches!(parsed0, Err(SlotParse::UnknownVersion))
+                    || matches!(parsed1, Err(SlotParse::UnknownVersion))
                 {
                     return Err(JournalError::UnknownVersion);
                 }
