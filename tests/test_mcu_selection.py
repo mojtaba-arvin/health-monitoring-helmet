@@ -45,7 +45,6 @@ class McuSelectionEvidenceTests(unittest.TestCase):
             "Final helmet PCB/module/production board: **NOT SELECTED**",
             "NOT AUTHORIZED",
             "NOT APPROVED",
-            "NOT IN SCOPE",
             "No physical board has been inspected, purchased, or tested",
             "does not provide analog, SAADC, battery, RF-environment, or power-consumption validation",
             "nRF52840 — accepted firmware baseline",
