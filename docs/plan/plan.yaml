@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "mojtaba-arvin/health-monitoring-helmet",
   "source_of_truth": "docs/spec/ENGINEERING.md",
-  "generated_at": "2026-12-01",
+  "generated_at": "2026-12-12",
   "epics": [
     {
       "id": "M0",
@@ -1320,13 +1320,45 @@
       "issue_title": "research(proto): assess irda sir controller and signal compatibility"
     },
     {
-      "id": "M4-IRDA-SIR-ADAPTER",
-      "title": "Implement bounded IrDA SIR adapter on selected hardware",
+      "id": "M4-IRDA-SIR-SOFTWARE",
+      "title": "Implement deterministic software IrDA SIR pulse engine and bounded adapter",
+      "milestone": "M4",
+      "area": "proto",
+      "tier": "T1",
+      "paths": [
+        "firmware/irda_sir/",
+        "tests/test_irda_sir.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M2-PROTO",
+        "M2-FIRMWARE",
+        "M4-IRDA-SIR-CONTROLLER"
+      ],
+      "acceptance": [
+        "test_sir_tx_tick_schedule_is_deterministic_and_bounded",
+        "test_sir_rx_decode_accepts_declared_jitter_and_rejects_invalid_edges",
+        "test_sir_capture_and_frame_buffers_are_bounded_and_fail_closed",
+        "test_sir_timeout_reset_echo_and_resynchronization_are_deterministic",
+        "test_sir_handoff_emits_only_complete_protocol_frames"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 528,
+      "status": "planned",
+      "parallel_group": "B",
+      "description": "Implement the hardware-independent software SIR pulse engine, bounded framing adapter, and deterministic fault tests before physical hardware is available. Parameterize timing; do not treat TFBS4711 as selected. Physical signal/electrical conformance remains in #196.",
+      "issue_title": "feat(protocol): implement deterministic software IrDA SIR adapter"
+    },
+    {
+      "id": "M4-IRDA-SIR-HIL",
+      "title": "Verify selected physical IrDA SIR hardware conformance",
       "milestone": "M4",
       "area": "proto",
       "tier": "T2",
       "paths": [
-        "firmware/irda_sir/"
+        "hil/irda_sir/"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -1334,16 +1366,15 @@
         "M2-PROTO-DECISION",
         "M2-FIRMWARE",
         "M4-HIL",
-        "M4-IRDA-SIR-CONTROLLER"
+        "M4-IRDA-SIR-CONTROLLER",
+        "M4-IRDA-SIR-SOFTWARE"
       ],
       "acceptance": [
-        "test_selected_controller_tx_sir_pulse_position_width_and_bit_cell",
-        "test_rx_edge_capture_and_decode_full_transceiver_pulse_jitter_envelope",
-        "test_interrupt_wcet_capture_register_and_ring_buffer_overrun_bounds",
-        "test_timeout_malformed_pulse_frame_loss_echo_suppression_and_resynchronization",
-        "test_reset_shutdown_brownout_partial_power_and_logic_translation",
-        "test_higher_layer_framing_integrity_authentication_and_retry_align_with_m2_protocol",
-        "test_hardware_conformance_evidence_binds_exact_components_firmware_and_instrumentation",
+        "test_exact_irda_assembly_identity_and_electrical_compatibility",
+        "test_physical_sir_tx_timing_and_rx_jitter_envelope",
+        "test_capture_interrupt_and_buffer_bounds_under_concurrent_load",
+        "test_reset_partial_power_echo_and_resynchronization_on_hardware",
+        "test_irda_physical_hil_manifest_binds_exact_components_and_instruments",
         "test_no_range_ber_latency_safety_or_deployment_claim_without_separate_evidence"
       ],
       "evidence_required": true,
@@ -1352,8 +1383,8 @@
       "issue": 196,
       "status": "planned",
       "parallel_group": "B",
-      "description": "Implement the bounded SIR adapter selected by ADR 0011 only after the exact hardware, M2 protocol and HIL dependencies are resolved. Direct UARTE-to-TFBS pulse misuse is prohibited. Provide deterministic TX/RX, bounded buffers and errors, echo suppression, reset/partial-power handling, and schema-valid hardware conformance evidence.",
-      "issue_title": "feat(protocol): implement bounded irda sir adapter"
+      "description": "Verify the exact selected physical IrDA SIR assembly and its electrical/timing conformance. The hardware-independent software pulse engine and deterministic tests are owned by M4-IRDA-SIR-SOFTWARE (#528); this task is physical HIL only.",
+      "issue_title": "test(hil): verify selected IrDA SIR hardware conformance"
     },
     {
       "id": "M4-HIL-SOFTWARE",
@@ -1812,8 +1843,40 @@
       "issue_title": "research(hil): research power budget brownout behavior and safe energy"
     },
     {
+      "id": "M4-POWER-RECOVERY-SOFTWARE",
+      "title": "Implement power-fail-safe journal and deterministic boot recovery",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-hal/src/power_storage.rs",
+        "firmware/src/power_journal.rs",
+        "tests/test_power_journal.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M2-FIRMWARE",
+        "M4-POWER-LIFECYCLE"
+      ],
+      "acceptance": [
+        "test_power_journal_preserves_last_committed_record_at_every_interruption_point",
+        "test_power_journal_rejects_torn_corrupt_and_unknown_records",
+        "test_power_journal_sequence_ordering_and_exhaustion_fail_closed",
+        "test_power_warning_blocks_persistent_writes_without_final_flush",
+        "test_power_recovery_emits_interrupted_session_boundary"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 529,
+      "status": "planned",
+      "parallel_group": "C",
+      "description": "Implement an abstract, no_std-compatible persistence contract and deterministic journal/recovery algorithm with fault-injected storage. Do not select flash geometry or claim physical atomicity; selected-device power-loss validation remains in #195.",
+      "issue_title": "feat(firmware): implement power-fail-safe journal and boot recovery"
+    },
+    {
       "id": "M4-POWER-HIL",
-      "title": "Verify power budget and brownout recovery on selected hardware",
+      "title": "Verify selected hardware power, brownout, charging and recovery behavior",
       "milestone": "M4",
       "area": "hil",
       "tier": "T2",
@@ -1830,7 +1893,8 @@
         "M4-HIL",
         "M4-POWER-LIFECYCLE",
         "M1-PLAN-ISSUE-RECONCILIATION",
-        "M1-ISSUE-SEEDER-HARDENING"
+        "M1-ISSUE-SEEDER-HARDENING",
+        "M4-POWER-RECOVERY-SOFTWARE"
       ],
       "acceptance": [
         "test_hardware_power_instrumentation_captures_synchronized_rail_profiles",
@@ -1849,8 +1913,8 @@
       "issue": 195,
       "status": "planned",
       "parallel_group": "B",
-      "description": "Implement and execute ADR 0022's hardware-dependent power and brownout verification plan only after M4 hardware selection and HIL prerequisites. Capture synchronized rail/current profiles, verify POF/BOR and interrupted-write recovery, test charging/USB/reverse-current behavior, and publish schema-valid sanitized evidence. No battery runtime or safety claim without complete evidence.",
-      "issue_title": "test(power): verify power budget and brownout recovery"
+      "description": "Execute instrumented physical power/brownout/charging verification on the exact selected assembly. Software journal/recovery is owned by M4-POWER-RECOVERY-SOFTWARE (#529); this task validates the implementation against actual flash, rails, battery and power-path hardware.",
+      "issue_title": "test(power): verify selected hardware power and brownout behavior"
     },
     {
       "id": "M1-SYNTHETIC-PIPELINE",
