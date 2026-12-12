@@ -8,6 +8,9 @@
 /// Non-numeric alert state machine and its typed transition contract.
 pub mod alert;
 
+/// Hardware-independent energy degradation, power-fail and recovery policy.
+pub mod power;
+
 /// Monotonic device timestamp in microseconds.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub struct TimestampMicros(pub u64);
