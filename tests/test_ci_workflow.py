@@ -198,6 +198,7 @@ class CiWorkflowTests(unittest.TestCase):
             dispatch,
         )
         self.assertIn("environment: tier3-acceptance", workflow)
+        self.assertIn("permissions:\n  contents: read\n  issues: read\n  pull-requests: read", workflow)
         self.assertIn("accepted scope and applicable authorization context", workflow)
         self.assertNotIn("human/release authorization", workflow)
         self.assertNotIn("requires the configured tier3-acceptance environment approval", workflow)
