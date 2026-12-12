@@ -53,3 +53,13 @@ The example is a template; substitute the actual PR number and current full SHAs
 - For mixed PRs, documentation integrity/traceability has one canonical execution in `ci-docs`; the T1 implementation step skips only those two duplicated documentation commands while retaining evidence validation.
 - Tier 2 and Tier 3 have separate non-cancelling repository-wide concurrency groups. They cannot cancel T1 or another PR's slot.
 - Runner-allocation failures are infrastructure failures, not test results. Do not retry whole workflows blindly or reinterpret a zero-step failure as success.
+
+
+### Operational proof for cross-run reuse
+
+- A successful check is reusable only when a later, distinct GitHub Actions workflow-run ID belongs to the same PR number, exact head SHA, exact base SHA, and check identity.
+- The first run must execute the applicable validation path. The second run must log the exact-head reuse decision and skip the validation steps; a rerun of the same workflow-run ID is not sufficient evidence.
+- Reopening the same PR without changing its head or base is an acceptable way to produce a second eligible event for this qualification. Record both run IDs and compare their PR/head/base identity.
+- Evidence-required PRs must execute their evidence gate and are not eligible for T1 result reuse.
+- Per-PR concurrency cancellation, successful-check reuse, and duplicate webhook-delivery suppression are separate behaviors. Evidence for one must not be used to claim another. Duplicate-delivery suppression remains unverified unless the same event delivery is independently correlated and shown not to create a second run.
+- Do not infer Actions-minute savings from a skipped validation step; report only durations or usage that GitHub exposes directly.
