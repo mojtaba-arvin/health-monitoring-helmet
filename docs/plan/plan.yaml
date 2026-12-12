@@ -1354,7 +1354,8 @@
       "paths": [
         "hil/README.md",
         "hil/bring-up-checklist.md",
-        "hil/tests/conformance.rs"
+        "hil/tests/conformance.rs",
+        "docs/plan/plan.yaml"
       ],
       "depends_on": [
         "M4-HARDWARE",
@@ -1393,8 +1394,11 @@
         "M4-HIL-SOFTWARE"
       ],
       "acceptance": [
-        "test_hil_checklist_complete",
-        "test_driver_conformance"
+        "test_physical_hil_manifest_binds_exact_assembly_identity",
+        "test_physical_hil_manifest_requires_instrument_calibration_and_environment",
+        "test_physical_hil_manifest_rejects_software_or_renode_evidence",
+        "test_physical_driver_conformance_records_typed_samples_and_fault_recovery",
+        "test_physical_hil_failures_are_preserved"
       ],
       "evidence_required": true,
       "human_gate": false,
