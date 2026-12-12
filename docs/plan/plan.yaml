@@ -1261,7 +1261,8 @@
       "area": "hil",
       "tier": "T0",
       "paths": [
-        "docs/adr/0010-hardware-selection.md"
+        "docs/adr/0010-hardware-selection.md",
+        "tests/test_hardware_selection.py"
       ],
       "depends_on": [
         "M4-ENTRY"
