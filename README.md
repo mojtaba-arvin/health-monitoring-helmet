@@ -25,7 +25,7 @@ The intended system is designed to:
 | Simulation — `sim/` | Seeded synthetic fixtures and repeatable fault scenarios | Software fixtures only; not a physiological or hardware-accuracy model |
 | Python integration — `crates/helmet-py` | Python access to the shared Rust core | Batch/offline integration, not a per-sample real-time path |
 | Evaluation — `eval/` | Reproducible software metrics and evaluation harnesses | Synthetic results are not scientific or clinical validation |
-| Gateway and dashboard — `gateway/`, `dashboard/` | Local-first telemetry handling, session access, and operator visibility | M3 local-first software slice implemented; no deployed production data plane, clinical/physiological validity, or safety acceptance is claimed |
+| Gateway and dashboard — `gateway/`, `dashboard/` | Local-first telemetry handling, session access, and operator visibility | M3 local-first software slice (M3-GATE #77) implemented; no deployed production data plane, clinical/physiological validity, or safety acceptance is claimed |
 | Hardware-in-the-loop — `hil/` | Physical-board integration and conformance testing | Requires real hardware evidence; simulator results are not HIL results |
 
 The architecture is intended to keep hardware, transport, storage, and user-interface concerns outside the deterministic processing core. Detailed requirements, interfaces, safety constraints, and design decisions are maintained in [the engineering specification](docs/spec/ENGINEERING.md) and [architecture decision records](docs/adr/).
