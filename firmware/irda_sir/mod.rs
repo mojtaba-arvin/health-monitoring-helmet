@@ -559,7 +559,7 @@ mod tests {
         adapter.begin_receive().unwrap();
         let (pulses, count) = encoded(0x12);
         for pulse in pulses.iter().take(count - 1) { let mut rx = *pulse; rx.width_ticks = 35; adapter.capture_rx(rx).unwrap(); }
-        assert_eq!(adapter.finish_receive(1, 2000, SIR_115200_16MHZ), Err(SirError::MalformedFrame));
+        assert_eq!(adapter.finish_receive(1, 1000, SIR_115200_16MHZ), Err(SirError::MalformedFrame));
         assert!(adapter.frame.as_slice().is_empty());
     }
 
