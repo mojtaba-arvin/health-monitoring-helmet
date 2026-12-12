@@ -1405,11 +1405,12 @@
       "tier": "T1",
       "paths": [
         "hil/physical-evidence.schema.json",
-        "hil/tests/physical_evidence.rs",
         "tools/validate_hil_evidence.py",
         "tests/test_hil_evidence.py",
         "docs/plan/plan.yaml",
-        "tests/test_seed_plan.py"
+        "tests/test_seed_plan.py",
+        "hil/README.md",
+        "hil/bring-up-checklist.md"
       ],
       "depends_on": [
         "M4-HIL-SOFTWARE",
@@ -1423,7 +1424,8 @@
         "test_physical_hil_manifest_rejects_software_or_renode_evidence",
         "test_physical_hil_manifest_rejects_incomplete_or_failed_runs",
         "test_physical_hil_manifest_hashes_only_sanitized_artifacts",
-        "test_physical_hil_manifest_never_claims_physiological_or_safety_validation"
+        "test_physical_hil_manifest_never_claims_physiological_or_safety_validation",
+        "test_schema_declares_fail_closed_physical_contract"
       ],
       "evidence_required": false,
       "human_gate": false,
