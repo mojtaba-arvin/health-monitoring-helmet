@@ -98,7 +98,9 @@
         "mcu",
         "ppg",
         "imu",
-        "optical_link"
+        "optical_link",
+        "bom_path",
+        "bom_sha256"
       ],
       "properties": {
         "assembly_id": {
@@ -179,6 +181,20 @@
         },
         "optical_link": {
           "$ref": "#/$defs/component"
+        },
+        "bom_path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^hil/assemblies/"
+        },
+        "bom_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
         }
       }
     },
@@ -190,7 +206,8 @@
         "source_sha",
         "target",
         "build_id",
-        "configuration_sha256"
+        "configuration_sha256",
+        "binary_sha256"
       ],
       "properties": {
         "repository": {
@@ -210,6 +227,10 @@
           "minLength": 1
         },
         "configuration_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "binary_sha256": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
         }
