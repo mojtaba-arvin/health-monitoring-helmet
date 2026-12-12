@@ -1517,7 +1517,9 @@
       "tier": "T3",
       "paths": [],
       "depends_on": [
-        "M4-HIL"
+        "M4-HIL",
+        "M4-POWER-HIL",
+        "M4-IRDA-SIR-HIL"
       ],
       "acceptance": [
         "test_m4_acceptance_reconciliation"
