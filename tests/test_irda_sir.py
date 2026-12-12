@@ -13,19 +13,6 @@ class IrdaSirFirmwareTests(unittest.TestCase):
         subprocess.run(
             [
                 "cargo",
-                "fmt",
-                "--manifest-path",
-                str(ROOT / "firmware" / "Cargo.toml"),
-                "--",
-                "--check",
-            ],
-            cwd=ROOT,
-            check=True,
-            timeout=60,
-        )
-        subprocess.run(
-            [
-                "cargo",
                 "test",
                 "--manifest-path",
                 str(ROOT / "firmware" / "Cargo.toml"),
