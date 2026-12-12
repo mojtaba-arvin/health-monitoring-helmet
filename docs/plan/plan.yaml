@@ -1346,8 +1346,40 @@
       "issue_title": "feat(protocol): implement bounded irda sir adapter"
     },
     {
+      "id": "M4-HIL-SOFTWARE",
+      "title": "Reconcile HIL preparation and harden simulator conformance coverage",
+      "milestone": "M4",
+      "area": "hil",
+      "tier": "T1",
+      "paths": [
+        "hil/README.md",
+        "hil/bring-up-checklist.md",
+        "hil/tests/conformance.rs"
+      ],
+      "depends_on": [
+        "M4-HARDWARE",
+        "M1-HAL",
+        "M2-FIRMWARE"
+      ],
+      "acceptance": [
+        "test_hil_checklist_complete",
+        "test_driver_conformance",
+        "stream_exhaustion_fails_closed_for_both_sensor_ports",
+        "fault_recovery_never_replays_pre_fault_buffered_samples",
+        "fault_checks_reject_a_usable_expected_status"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 491,
+      "status": "planned",
+      "parallel_group": "B",
+      "description": "Keep the HIL preparation artifacts synchronized with live M2/M4 gates and harden the host/simulator conformance harness. This is software-only evidence; it does not satisfy physical HIL or close M4-HIL.",
+      "issue_title": "test(hil): harden simulator conformance recovery coverage"
+    },
+    {
       "id": "M4-HIL",
-      "title": "Implement bring-up checklist and driver conformance harness",
+      "title": "Execute physical hardware bring-up and driver conformance",
       "milestone": "M4",
       "area": "hil",
       "tier": "T2",
@@ -1357,7 +1389,8 @@
       "depends_on": [
         "M4-HARDWARE",
         "M1-HAL",
-        "M2-FIRMWARE"
+        "M2-FIRMWARE",
+        "M4-HIL-SOFTWARE"
       ],
       "acceptance": [
         "test_hil_checklist_complete",
