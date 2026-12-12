@@ -512,8 +512,10 @@ class TaskGraphTests(unittest.TestCase):
         expected = {
             "M1-EVAL": (64, 296),
             "M1-GATE": (65, 296),
+            "M2-MCU": (67, 308),
             "M2-PROTO-DECISION": (68, 310),
             "M2-PROTO": (69, 319),
+            "M2-GATE-AUTOMATION": (314, 315),
             "M1-EVAL-RUNTIME-FIX": (269, 274),
             "M1-WORKER-EXECUTION": (140, 341),
             "M3-GATEWAY": (74, 488),
