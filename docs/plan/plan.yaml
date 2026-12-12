@@ -1349,7 +1349,7 @@
       "status": "planned",
       "parallel_group": "B",
       "description": "Implement the hardware-independent software SIR pulse engine, bounded framing adapter, and deterministic fault tests before physical hardware is available. Parameterize timing; do not treat TFBS4711 as selected. Physical signal/electrical conformance remains in #196.",
-      "issue_title": "feat(protocol): implement deterministic software IrDA SIR adapter"
+      "issue_title": "feat(protocol): implement deterministic software irda sir adapter"
     },
     {
       "id": "M4-IRDA-SIR-HIL",
