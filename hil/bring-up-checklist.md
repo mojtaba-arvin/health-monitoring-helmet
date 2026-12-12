@@ -4,6 +4,8 @@
 
 This is a record template, not authorization to procure, power, mount, calibrate or test hardware. Before any physical activity, identify the exact assembly, verify the reviewed electrical design and procedure, and satisfy any applicable external procurement/payment, safety, legal or site prerequisites. Engineering decisions are recorded in ADRs; a separate owner-attestation step is not required. Record unknowns as UNVERIFIED and stop dependent steps.
 
+Before recording physical identity, use [the M4 physical assembly intake](assemblies/README.md). It distinguishes ADR 0010 candidates from observed installed parts and lists the minimum identity, design, power and lab evidence needed to unblock Issue #80.
+
 ## 0. Authorization and identity — mandatory before power-on
 
 - [x] M4 entry gate #78 is accepted (verified live).
