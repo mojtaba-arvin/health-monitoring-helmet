@@ -1346,8 +1346,59 @@
       "issue_title": "feat(protocol): implement bounded irda sir adapter"
     },
     {
+      "id": "M4-HIL-SOFTWARE",
+      "title": "Reconcile HIL preparation and harden simulator conformance coverage",
+      "milestone": "M4",
+      "area": "hil",
+      "tier": "T1",
+      "paths": [
+        "hil/README.md",
+        "hil/bring-up-checklist.md",
+        "hil/tests/conformance.rs",
+        "docs/plan/plan.yaml",
+        "tests/test_seed_plan.py"
+      ],
+      "depends_on": [
+        "M4-HARDWARE",
+        "M1-HAL",
+        "M2-FIRMWARE",
+        "M0-PLAN",
+        "M1-APPROVAL",
+        "M1-DATASETS",
+        "M1-PROTOCOL",
+        "M1-METRICS",
+        "M1-EVAL-GUARD",
+        "M1-PHASE-INDEPENDENT-INFRA",
+        "M1-EDGE-RESEARCH-SKILL",
+        "M4-POWER-LIFECYCLE",
+        "M1-SYNTHETIC-PIPELINE",
+        "M1-PLAN-RECONCILIATION",
+        "M1-PLAN-ISSUE-RECONCILIATION",
+        "M1-ISSUE-SEEDER-HARDENING",
+        "M2-PROTO"
+      ],
+      "acceptance": [
+        "test_hil_checklist_complete",
+        "test_driver_conformance",
+        "stream_exhaustion_fails_closed_for_both_sensor_ports",
+        "fault_recovery_never_replays_pre_fault_buffered_samples",
+        "fault_checks_reject_a_usable_expected_status",
+        "test_seed_plan_task_count_matches_canonical_plan",
+        "test_plan_parallel_groups_preserve_path_ownership",
+        "test_repository_plan_has_unique_issue_mapping_or_explicit_disposition"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 491,
+      "status": "planned",
+      "parallel_group": "B",
+      "description": "Keep the HIL preparation artifacts synchronized with live M2/M4 gates and harden the host/simulator conformance harness. This is software-only evidence; it does not satisfy physical HIL or close M4-HIL.",
+      "issue_title": "test(hil): harden simulator conformance recovery coverage"
+    },
+    {
       "id": "M4-HIL",
-      "title": "Implement bring-up checklist and driver conformance harness",
+      "title": "Execute physical hardware bring-up and driver conformance",
       "milestone": "M4",
       "area": "hil",
       "tier": "T2",
@@ -1357,11 +1408,15 @@
       "depends_on": [
         "M4-HARDWARE",
         "M1-HAL",
-        "M2-FIRMWARE"
+        "M2-FIRMWARE",
+        "M4-HIL-SOFTWARE"
       ],
       "acceptance": [
-        "test_hil_checklist_complete",
-        "test_driver_conformance"
+        "test_physical_hil_manifest_binds_exact_assembly_identity",
+        "test_physical_hil_manifest_requires_instrument_calibration_and_environment",
+        "test_physical_hil_manifest_rejects_software_or_renode_evidence",
+        "test_physical_driver_conformance_records_typed_samples_and_fault_recovery",
+        "test_physical_hil_failures_are_preserved"
       ],
       "evidence_required": true,
       "human_gate": false,

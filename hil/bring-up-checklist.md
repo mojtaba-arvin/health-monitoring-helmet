@@ -2,20 +2,21 @@
 
 **Status: PREPARATION ONLY — NO PHYSICAL HARDWARE RESULT RECORDED**
 
-This is a record template, not authorization to procure, power, mount, calibrate or test hardware. Complete approval and identity fields before physical activity. Record unknowns as UNVERIFIED and stop dependent steps.
+This is a record template, not authorization to procure, power, mount, calibrate or test hardware. Before any physical activity, identify the exact assembly, verify the reviewed electrical design and procedure, and satisfy any applicable external procurement/payment, safety, legal or site prerequisites. Engineering decisions are recorded in ADRs; a separate owner-attestation step is not required. Record unknowns as UNVERIFIED and stop dependent steps.
 
 ## 0. Authorization and identity — mandatory before power-on
 
-- [ ] M4 entry gate #78 closed with M3-GATE #77 evidence.
-- [ ] M4 hardware decision #79 closed with explicit owner approval and procurement/identity evidence.
-- [ ] M1 exit and M2 firmware prerequisites verified from live gate records; do not infer completion from merged code.
+- [x] M4 entry gate #78 is accepted (verified live).
+- [x] M4 hardware research #79 is accepted by ADR 0010 / PR #490; this is a candidate recommendation only, not evidence of physical possession or an installed assembly.
+- [x] M1 HAL #60 and M2 firmware #70 prerequisites are closed in live GitHub state; software/emulator evidence is not physical HIL evidence.
+- [ ] Exact physical board/MCU/sensor/link assembly is identified and matched to a reviewed schematic/BOM before any power-on.
 - [ ] Board manufacturer, exact part number, PCB revision and serial/asset identifier recorded.
 - [ ] MCU exact part number, silicon revision and package recorded.
 - [ ] Each sensor manufacturer, full part number, silicon/package revision and lot/marking recorded.
 - [ ] Each link component (transceiver/optical emitter/receiver, connector, cable) exact part number and revision recorded.
 - [ ] Approved schematic, BOM, PCB layout, assembly and wiring revisions recorded.
 - [ ] Datasheet revision and official URL recorded for every fitted component.
-- [ ] Owner-approved power, mounting, optical geometry, sample configuration and calibration decisions linked.
+- [ ] Reviewed power, mounting, optical geometry, sample configuration and calibration decisions linked to the exact physical assembly; any applicable external authorization is evidenced separately.
 - [ ] Test operator, observer, date/time, environment and equipment identities recorded.
 - [ ] No participant or health data is collected under this software bring-up checklist.
 
@@ -96,8 +97,9 @@ For each PPG and IMU independently:
 | Field | Value |
 |---|---|
 | Evidence class | SOFTWARE / RENODE / PHYSICAL-HIL |
-| Approval / Issue #79 record | UNVERIFIED |
-| M4 entry / Issue #78 | UNVERIFIED |
+| Hardware research / Issue #79 / ADR 0010 | ACCEPTED — CANDIDATE RECOMMENDATION ONLY |
+| M4 entry / Issue #78 | ACCEPTED |
+| Exact physical assembly selection / identity | UNVERIFIED |
 | Board manufacturer / exact part / revision | UNVERIFIED |
 | MCU exact part / silicon revision | UNVERIFIED |
 | PPG exact part / revision / lot | UNVERIFIED |
@@ -112,4 +114,4 @@ For each PPG and IMU independently:
 | Test outcomes and deviations | NOT RUN |
 | Raw health data collected | NO — unless separately approved |
 
-**Current recorded outcome:** NOT RUN. No physical board, sensor, link component, calibration or HIL operator evidence is available in this repository state.
+**Current recorded outcome:** NOT RUN. ADR 0010 is a source-backed candidate recommendation only. No exact physical board, fitted sensor/link component, assembly, calibration or HIL operator/instrument evidence is available in this repository state. Do not mark any physical checklist item PASS until its actual observation and provenance are recorded.
