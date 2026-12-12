@@ -191,6 +191,12 @@ class CiWorkflowTests(unittest.TestCase):
         workflow = (WORKFLOWS / "ci-tier3.yml").read_text(encoding="utf-8")
         docs = (ROOT / "docs" / "ci-three-tier.md").read_text(encoding="utf-8")
         slots = (ROOT / ".orchestrator" / "ci_slots.json").read_text(encoding="utf-8")
+        self.assertIn("run-name: Tier 3 / ${{ inputs.gateway_request_id }} / ${{ github.sha }}", workflow)
+        dispatch = workflow.split("workflow_dispatch:", 1)[1]
+        self.assertIn(
+            "gateway_request_id:\n        description: Correlation ID injected by the configured GitHub Agent Gateway\n        required: true\n        type: string",
+            dispatch,
+        )
         self.assertIn("environment: tier3-acceptance", workflow)
         self.assertIn("accepted scope and applicable authorization context", workflow)
         self.assertNotIn("human/release authorization", workflow)
