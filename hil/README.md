@@ -43,3 +43,18 @@ Do not add sensor-specific register values, sample rates, gains, LED currents, f
 Simulator output is SOFTWARE evidence. Renode output is EMULATOR evidence. Physical results require exact part numbers, board and sensor revisions, link-component identities, firmware/driver SHAs, calibration/procedure revision, environment, outcomes, operator and observer. No health recordings, participant identifiers, credentials or raw sensor recordings belong in Git, CI artifacts or Releases.
 
 Do not claim sensor performance, physiological accuracy, power/runtime, EMI immunity, alert timing, safety or hardware support from this software harness.
+
+
+## Physical HIL evidence manifest contract
+
+The schema and validator are preparation only; no physical manifest is currently accepted or stored.
+
+- Schema: \`hil/physical-evidence.schema.json\`
+- Validator: \`tools/validate_hil_evidence.py\`
+- Validation command: \`python3 tools/validate_hil_evidence.py PATH_TO_MANIFEST.json --require-physical-pass\`
+
+A \`planned\` record with \`not_run\` is a valid planning record but never acceptance evidence. An \`executed\` record is accepted as a passing HIL result only when exact board/MCU/PPG/IMU/link identity, assembly BOM, firmware source/build/image hashes, measured rails, calibrated instruments, versioned procedure, environment, test outcomes and sanitized artifact hashes are present and internally consistent. Failed executed runs validate as preserved failures but do not pass the M4 gate.
+
+The validator rejects simulator/Renode origin, missing calibration, stale calibration, unbound artifacts, raw recording paths, incomplete runs and physiological/medical/safety/production claim scopes. It does not infer a physical result from a test fixture.
+
+The Python tests use synthetic in-memory/temp-directory fixtures only. They are schema/validator unit tests, not evidence that any physical board or sensor has been tested. Do not commit raw traces, participant data, photographs containing identifiers, instrument exports or unredacted logs.
