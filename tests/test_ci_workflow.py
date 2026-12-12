@@ -183,8 +183,18 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn('git merge-base --is-ancestor "$MANIFEST_COMMIT_SHA" FETCH_HEAD', workflow)
         self.assertIn('git merge-base --is-ancestor "$SOURCE_SHA" "$MANIFEST_COMMIT_SHA"', workflow)
         self.assertIn('run.get("commit_sha") != source_sha', workflow)
-        self.assertIn('echo "- Manifest publication SHA: `$MANIFEST_COMMIT_SHA`"', workflow)
+        self.assertIn("printf -- '- Manifest publication SHA: `%s`\\n' \"$MANIFEST_COMMIT_SHA\"", workflow)
         self.assertNotIn("ref: ${{ github.event.inputs.source_sha }}", workflow)
+
+
+    def test_tier3_summary_renders_backtick_wrapped_values_literally(self):
+        workflow = (WORKFLOWS / "ci-tier3.yml").read_text(encoding="utf-8")
+        summary = workflow.split("name: Record Tier 3 boundary and provenance", 1)[1]
+        self.assertIn("printf -- '- Source SHA: `%s`\\n' \"$SOURCE_SHA\"", summary)
+        self.assertIn("printf -- '- Manifest publication SHA: `%s`\\n' \"$MANIFEST_COMMIT_SHA\"", summary)
+        self.assertIn("printf -- '- Manifest: `%s`\\n' \"$MANIFEST_PATH\"", summary)
+        self.assertNotIn('echo "- Source SHA: `$SOURCE_SHA`"', summary)
+        self.assertNotIn('echo "- Manifest: `$MANIFEST_PATH`"', summary)
 
 
     def test_tier3_environment_is_not_misrepresented_as_approval_gate(self):
