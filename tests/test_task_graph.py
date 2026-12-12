@@ -525,7 +525,12 @@ class TaskGraphTests(unittest.TestCase):
         self.assertTrue(tasks["M4-HARDWARE"]["research"])
         self.assertEqual(tasks["M4-HIL"]["status"], "planned")
         self.assertEqual(tasks["M4-GATE"]["status"], "planned")
+        self.assertEqual(tasks["M4-IRDA-SIR-ADAPTER"]["status"], "planned")
+        self.assertEqual(tasks["M4-POWER-HIL"]["status"], "planned")
+        self.assertTrue(tasks["M4-HIL"]["evidence_required"])
         self.assertEqual(tasks["M5-ENTRY"]["status"], "planned")
+        for task_id in ("M5-ETHICS", "M5-PREREG", "M5-EXPERIMENT", "M5-PAPER", "M5-GATE"):
+            self.assertEqual(tasks[task_id]["status"], "planned")
         self.assertIn("M4-HIL", tasks["M4-GATE"]["depends_on"])
         self.assertIn("M4-GATE", tasks["M5-ENTRY"]["depends_on"])
         validate_plan(plan)
