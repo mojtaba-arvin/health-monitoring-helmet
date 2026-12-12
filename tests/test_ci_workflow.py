@@ -162,9 +162,14 @@ class CiWorkflowTests(unittest.TestCase):
             workflow,
         )
         dispatch = workflow.split("workflow_dispatch:", 1)[1]
-        self.assertIn("before_sha:", dispatch)
-        self.assertIn("gateway_request_id:", dispatch)
-        self.assertIn("required: true", dispatch)
+        self.assertIn(
+            "before_sha:\n        description: Exact previous main commit SHA to validate the range from\n        required: true\n        type: string",
+            dispatch,
+        )
+        self.assertIn(
+            "gateway_request_id:\n        description: Correlation ID injected by the configured GitHub Agent Gateway\n        required: true\n        type: string",
+            dispatch,
+        )
         self.assertIn("branches: [main]", workflow)
 
     def test_tier3_reads_published_manifest_commit_not_originating_source_commit(self):
