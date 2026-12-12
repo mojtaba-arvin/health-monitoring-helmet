@@ -1250,9 +1250,10 @@
       "human_gate": false,
       "research": false,
       "issue": 78,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "I",
-      "issue_title": "chore(milestone): admit m4 hardware readiness work"
+      "issue_title": "chore(milestone): admit m4 hardware readiness work",
+      "completed_by_pr": 489
     },
     {
       "id": "M4-HARDWARE",
@@ -1275,9 +1276,10 @@
       "human_gate": false,
       "research": true,
       "issue": 79,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "A",
-      "issue_title": "research(hardware): identify compatible board sensors and link"
+      "issue_title": "research(hardware): identify compatible board sensors and link",
+      "completed_by_pr": 490
     },
     {
       "id": "M4-IRDA-SIR-CONTROLLER",
@@ -1985,10 +1987,11 @@
       "human_gate": false,
       "research": false,
       "issue": 271,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "A",
       "description": "Keep the task DAG and GitHub Issues bijective for active work, record explicit reasons for completed/internal tasks without dedicated Issues, and let the existing plan seeder reconcile native blockedBy edges. Remove frequently stale status duplication in favour of live GitHub Issues, PRs and Actions.",
-      "issue_title": "chore(governance): reconcile active plan tasks github issues native"
+      "issue_title": "chore(governance): reconcile active plan tasks github issues native",
+      "completed_by_pr": 273
     },
     {
       "id": "M1-WORKER-EXECUTION",
