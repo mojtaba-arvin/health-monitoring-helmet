@@ -193,6 +193,9 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("printf -- '- Source SHA: `%s`\\n' \"$SOURCE_SHA\"", summary)
         self.assertIn("printf -- '- Manifest publication SHA: `%s`\\n' \"$MANIFEST_COMMIT_SHA\"", summary)
         self.assertIn("printf -- '- Manifest: `%s`\\n' \"$MANIFEST_PATH\"", summary)
+        self.assertIn("printf -- '- Scope: %s\\n' \"$ACCEPTANCE_SCOPE\"", summary)
+        self.assertIn("printf -- '- Authorization record: %s\\n' \"$AUTHORIZATION_REFERENCE\"", summary)
+        self.assertIn("printf -- '- Workflow run: %s/%s/actions/runs/%s\\n' \"$GITHUB_SERVER_URL\" \"$GITHUB_REPOSITORY\" \"$GITHUB_RUN_ID\"", summary)
         self.assertNotIn('echo "- Source SHA: `$SOURCE_SHA`"', summary)
         self.assertNotIn('echo "- Manifest: `$MANIFEST_PATH`"', summary)
 
