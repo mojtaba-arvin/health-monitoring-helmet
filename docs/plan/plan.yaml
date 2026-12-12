@@ -849,10 +849,11 @@
       "human_gate": false,
       "research": false,
       "issue": 64,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "I",
       "description": "Run only the registered deterministic software verification command `just check` on the exact main SHA through the dedicated manual workflow. Produce a schema-v2 manifest, exact test inventory and pass/fail totals, toolchain/lockfile provenance, deterministic replay/fault-injection results, evaluation report, and claims-gate validation. No cryptographic signature, external timestamp, owner attestation, datasets, human data, physical hardware, or scientific/physiological/clinical/safety/medical claims are in scope. Failed and incomplete runs remain indexed.",
-      "issue_title": "test(eval): run the evidence governed implementation verification"
+      "issue_title": "test(eval): run the evidence governed implementation verification",
+      "completed_by_pr": 296
     },
     {
       "id": "M1-GATE",
@@ -877,9 +878,10 @@
       "human_gate": false,
       "research": false,
       "issue": 65,
-      "status": "blocked",
+      "status": "verified",
       "parallel_group": "I",
-      "issue_title": "chore(governance): accept m1 core and simulator milestone"
+      "issue_title": "chore(governance): accept m1 core and simulator milestone",
+      "completed_by_pr": 296
     },
     {
       "id": "M2-ENTRY",
@@ -898,7 +900,7 @@
       "human_gate": false,
       "research": false,
       "issue": 66,
-      "status": "blocked",
+      "status": "verified",
       "parallel_group": "I",
       "issue_title": "chore(governance): open m2 protocol and firmware work"
     },
@@ -956,9 +958,10 @@
       "human_gate": false,
       "research": true,
       "issue": 67,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "A",
-      "issue_title": "research(firmware): research mcu board options and verify embassy renode"
+      "issue_title": "research(firmware): research mcu board options and verify embassy renode",
+      "completed_by_pr": 308
     },
     {
       "id": "M2-PROTO-DECISION",
@@ -989,9 +992,10 @@
       "human_gate": false,
       "research": true,
       "issue": 68,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "B",
-      "issue_title": "research(protocol): specify bytes crc authentication replay and compatibility"
+      "issue_title": "research(protocol): specify bytes crc authentication replay and compatibility",
+      "completed_by_pr": 310
     },
     {
       "id": "M2-PROTO",
@@ -1029,10 +1033,11 @@
       "evidence_required": true,
       "human_gate": false,
       "issue": 69,
-      "status": "planned",
+      "status": "verified",
       "research": false,
       "parallel_group": "C",
-      "issue_title": "feat(proto): implement rust python codecs and versioned golden vectors"
+      "issue_title": "feat(proto): implement rust python codecs and versioned golden vectors",
+      "completed_by_pr": 319
     },
     {
       "id": "M2-FIRMWARE",
@@ -1153,9 +1158,10 @@
       "human_gate": false,
       "research": false,
       "issue": 74,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "B",
-      "issue_title": "feat(gateway): implement local-first persistence api and replay"
+      "issue_title": "feat(gateway): implement local-first persistence api and replay",
+      "completed_by_pr": 488
     },
     {
       "id": "M3-DASHBOARD",
@@ -1206,9 +1212,10 @@
       "human_gate": false,
       "research": false,
       "issue": 76,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "D",
-      "issue_title": "test(e2e): verify renode gateway dashboard replay"
+      "issue_title": "test(e2e): verify renode gateway dashboard replay",
+      "completed_by_pr": 489
     },
     {
       "id": "M3-GATE",
@@ -1229,9 +1236,10 @@
       "human_gate": false,
       "research": false,
       "issue": 77,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "I",
-      "issue_title": "test(milestone): reconcile m3 gateway and dashboard acceptance"
+      "issue_title": "test(milestone): reconcile m3 gateway and dashboard acceptance",
+      "completed_by_pr": 489
     },
     {
       "id": "M4-ENTRY",
@@ -1936,10 +1944,11 @@
       "human_gate": false,
       "research": false,
       "issue": 269,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "B",
       "description": "Repair the exact container checkout's Git trust/index visibility and explicitly use Bash for PIPESTATUS capture. This is runner correctness, not evaluation evidence; M1-EVAL remains blocked until this issue is merged and a fresh exact-main evaluation succeeds.",
-      "issue_title": "fix(eval): repair the m1 verification runner s container git metadata"
+      "issue_title": "fix(eval): repair the m1 verification runner s container git metadata",
+      "completed_by_pr": 274
     },
     {
       "id": "M1-PLAN-ISSUE-RECONCILIATION",
@@ -2021,10 +2030,11 @@
       "human_gate": false,
       "research": false,
       "issue": 140,
-      "status": "blocked",
+      "status": "verified",
       "parallel_group": "C",
       "description": "Paused work from closed stale Draft PR #141. Preserve its branch for diff salvage; do not resume until M1-GATE passes and the current-main diff is re-scoped. The issue is intentionally not an active CI-cost task.",
-      "issue_title": "feat(tools): resume sustained worker execution policy after m1"
+      "issue_title": "feat(tools): resume sustained worker execution policy after m1",
+      "completed_by_pr": 341
     },
     {
       "id": "M2-GATE-AUTOMATION",
@@ -2048,9 +2058,10 @@
       "human_gate": false,
       "research": false,
       "issue": 314,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "I",
-      "issue_title": "chore(governance): automate m2 gate closure after accepted m2 evidence"
+      "issue_title": "chore(governance): automate m2 gate closure after accepted m2 evidence",
+      "completed_by_pr": 315
     },
     {
       "id": "M1-ISSUE-SEEDER-HARDENING",

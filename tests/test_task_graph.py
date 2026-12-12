@@ -135,7 +135,8 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(tasks[task_id]["issue"], issue_number)
         self.assertIn("M1-EVAL-RUNTIME-FIX", tasks["M1-EVAL"]["depends_on"])
         self.assertEqual(tasks["M5-RELEASE-WORKFLOW"]["completed_by_pr"], 262)
-        self.assertEqual(tasks["M1-WORKER-EXECUTION"]["status"], "blocked")
+        self.assertEqual(tasks["M1-WORKER-EXECUTION"]["status"], "verified")
+        self.assertEqual(tasks["M1-WORKER-EXECUTION"]["completed_by_pr"], 341)
 
     def test_plan_mutation_and_scheduling_entrypoints_require_strict_issue_mapping(self):
         repo_root = Path(__file__).resolve().parents[1]
@@ -510,6 +511,17 @@ class TaskGraphTests(unittest.TestCase):
         tasks = {item["id"]: item for item in plan["tasks"]}
 
         expected = {
+            "M1-EVAL": (64, 296),
+            "M1-GATE": (65, 296),
+            "M2-MCU": (67, 308),
+            "M2-PROTO-DECISION": (68, 310),
+            "M2-PROTO": (69, 319),
+            "M2-GATE-AUTOMATION": (314, 315),
+            "M1-EVAL-RUNTIME-FIX": (269, 274),
+            "M1-WORKER-EXECUTION": (140, 341),
+            "M3-GATEWAY": (74, 488),
+            "M3-E2E": (76, 489),
+            "M3-GATE": (77, 489),
             "M4-ENTRY": (78, 489),
             "M4-HARDWARE": (79, 490),
             "M1-PLAN-ISSUE-RECONCILIATION": (271, 273),
@@ -520,6 +532,12 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(task["issue"], issue_number)
                 self.assertEqual(task["status"], "verified")
                 self.assertEqual(task["completed_by_pr"], pr_number)
+
+        # M2 entry is a pathless gate accepted by the canonical gate workflow,
+        # so it has no implementation PR provenance.
+        self.assertEqual(tasks["M2-ENTRY"]["issue"], 66)
+        self.assertEqual(tasks["M2-ENTRY"]["status"], "verified")
+        self.assertNotIn("completed_by_pr", tasks["M2-ENTRY"])
 
         # Research acceptance is not physical hardware acceptance.
         self.assertTrue(tasks["M4-HARDWARE"]["research"])

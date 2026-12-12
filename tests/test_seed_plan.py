@@ -164,8 +164,10 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(by_id["M1-PY"]["completed_by_pr"], 127)
         self.assertEqual(by_id["M1-METRICS"]["status"], "verified")
         self.assertEqual(by_id["M1-METRICS"]["completed_by_pr"], 130)
-        self.assertEqual(by_id["M1-EVAL"]["status"], "planned")
-        self.assertEqual(by_id["M1-GATE"]["status"], "blocked")
+        self.assertEqual(by_id["M1-EVAL"]["status"], "verified")
+        self.assertEqual(by_id["M1-EVAL"]["completed_by_pr"], 296)
+        self.assertEqual(by_id["M1-GATE"]["status"], "verified")
+        self.assertEqual(by_id["M1-GATE"]["completed_by_pr"], 296)
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertFalse({"M0-BUDGET-RESEARCH", "M0-BUDGET", "M0-BUDGET-OWNER", "M0-ARCHIVE"} & tasks.keys())
         self.assertEqual(set(tasks["M0-CLOSEOUT"]["depends_on"]), {"M0-ENTRY", "M0-BOOTSTRAP", "M0-ONBOARDING"})
@@ -239,8 +241,10 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(tasks["M1-PY"]["completed_by_pr"], 127)
         self.assertEqual(tasks["M1-METRICS"]["status"], "verified")
         self.assertEqual(tasks["M1-METRICS"]["completed_by_pr"], 130)
-        self.assertEqual(tasks["M1-EVAL"]["status"], "planned")
-        self.assertEqual(tasks["M1-GATE"]["status"], "blocked")
+        self.assertEqual(tasks["M1-EVAL"]["status"], "verified")
+        self.assertEqual(tasks["M1-EVAL"]["completed_by_pr"], 296)
+        self.assertEqual(tasks["M1-GATE"]["status"], "verified")
+        self.assertEqual(tasks["M1-GATE"]["completed_by_pr"], 296)
 
 
     def test_task_issue_body_preserves_additional_acceptance_and_current_status_sections(self):
