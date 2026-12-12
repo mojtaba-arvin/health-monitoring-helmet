@@ -178,7 +178,7 @@ Qualitative fit is not a weighted score and does not approve any criterion as a 
 ## 6. Evidence gaps and required follow-up
 
 1. **Exact silicon/package:** establish exact order code, package and silicon revision only after a physical assembly is available for inspection; then use matching product specification and errata. PCA10056 is selected only as a laboratory reference board; no final helmet board is selected.
-2. **Embassy build proof:** create a minimal, isolated firmware build only after M2 entry is open; pin Embassy and all dependencies; verify Rust 1.83.0 or propose a separately reviewed toolchain update; compile the exact target and test each required peripheral API.
+2. **Embassy build proof:** the current embassy-nrf 0.8.0 / Rust 1.83.0 scaffold has a passing exact-source nRF52840 release cross-build and Renode startup run (#70, Tier 2 #48824617469). Each newly used peripheral API, DMA arrangement, timing path, and sensor adapter still requires its own locked build and executable tests; an Embassy upgrade requires a separate reviewed lockfile/toolchain change.
 3. **Peripheral/resource map:** after the exact candidate package and board-level constraints are established, map required sensor buses, ADC channels, DMA, timers, PPI/interrupts, GPIO, outputs and radio resources against package pins and simultaneous-use constraints. No pinout or sensor sampling choice is made here.
 4. **Renode verification:** pin a Renode release and platform description; enumerate supported registers/interrupts for every peripheral used; add tests only for modeled behavior. Explicitly classify absent ADC/analog/power functions as mock-only or HIL-required.
 5. **Power characterization:** only after explicit hardware/protocol authorization, create a separately approved measurement plan using exact silicon revision, regulator, board, sensors, radio configuration and firmware build. Record instrument, calibration, supply, temperature, firmware SHA, peripheral states, measurement windows and uncertainty. This ADR approves no experiment or numerical power threshold.
@@ -214,10 +214,10 @@ Reopen the MCU choice only if a measured resource limit, required peripheral gap
 - Procurement/assembly/installation: **NOT AUTHORIZED**
 - Sensor pin mapping and sampling: **NOT APPROVED**
 - Power/current/duty-cycle/battery assumptions: **NOT APPROVED**
-- Firmware target implementation: **nRF52840 is the selected target family; Embassy/Rust 1.83 locked-build compatibility and peripheral-specific build/test proof remain required before claiming target support**
+- Firmware target implementation: **nRF52840 is the selected target family; the Embassy 0.8.0 / Rust 1.83.0 simulator scaffold has exact-source Tier 2 build/boot evidence (#48824617469); peripheral-specific and physical support remain unverified**
 - Research decision basis: official revision-pinned sources, Embassy feature evidence, Rust target support, Renode model coverage, errata, and explicit uncertainty.
 
-This ADR does not authorize procurement, assembly, installation, sensor placement, sampling, power-budget assumptions, or physical testing. Those actions require their own exact scope, qualified safety controls, and applicable purchasing/owner authorization. This ADR resolves the M2-MCU family decision. Protocol-specific firmware work remains governed by the M2-PROTO decision and its dependencies. The exact target build and peripheral integration still require executable CI proof.
+This ADR does not authorize procurement, assembly, installation, sensor placement, sampling, power-budget assumptions, or physical testing. Those actions require their own exact scope, qualified safety controls, and applicable purchasing/owner authorization. This ADR resolves the M2-MCU family decision. Protocol-specific firmware work remains governed by the M2-PROTO decision and its dependencies. The base target cross-build and Renode startup are evidenced by #70 / run #48824617469; newly added peripheral integration still requires its own executable CI proof.
 
 ## 10. Source register
 
