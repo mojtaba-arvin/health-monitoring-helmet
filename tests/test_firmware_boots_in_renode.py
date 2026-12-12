@@ -178,6 +178,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         for name, command in expected.items():
             self.assertIn(f"${name}=`{command}`", template)
             self.assertIn(f"echo ${name}", template)
+        self.assertNotIn(" = `", template)
 
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
