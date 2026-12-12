@@ -314,10 +314,7 @@ mod tests {
             ..PPG
         };
         let devices = &[PPG, second_ppg, IMU];
-        let profile = HardwareProfile {
-            devices,
-            ..PROFILE
-        };
+        let profile = HardwareProfile { devices, ..PROFILE };
         assert_eq!(validate_profile(&profile, &REQUIREMENTS), Ok(()));
     }
 
