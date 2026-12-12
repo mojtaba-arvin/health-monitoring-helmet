@@ -1431,10 +1431,11 @@
       "human_gate": false,
       "research": false,
       "issue": 494,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "B",
       "description": "Define a strict physical HIL evidence schema and validator before hardware is available. Planned/not-run records and synthetic test fixtures must never be treated as physical acceptance evidence.",
-      "issue_title": "feat(hil): define physical evidence manifest contract"
+      "issue_title": "feat(hil): define physical evidence manifest contract",
+      "completed_by_pr": 496
     },
     {
       "id": "M4-HIL",
