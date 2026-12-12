@@ -1384,7 +1384,7 @@
       "status": "planned",
       "parallel_group": "B",
       "description": "Verify the exact selected physical IrDA SIR assembly and its electrical/timing conformance. The hardware-independent software pulse engine and deterministic tests are owned by M4-IRDA-SIR-SOFTWARE (#528); this task is physical HIL only.",
-      "issue_title": "test(hil): verify selected IrDA SIR hardware conformance"
+      "issue_title": "test(hil): verify selected irda sir hardware conformance"
     },
     {
       "id": "M4-HIL-SOFTWARE",
