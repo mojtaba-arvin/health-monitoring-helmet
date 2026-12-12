@@ -183,8 +183,21 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn('git merge-base --is-ancestor "$MANIFEST_COMMIT_SHA" FETCH_HEAD', workflow)
         self.assertIn('git merge-base --is-ancestor "$SOURCE_SHA" "$MANIFEST_COMMIT_SHA"', workflow)
         self.assertIn('run.get("commit_sha") != source_sha', workflow)
-        self.assertIn('echo "- Manifest publication SHA: `$MANIFEST_COMMIT_SHA`"', workflow)
+        self.assertIn("printf -- '- Manifest publication SHA: `%s`\\n' \"$MANIFEST_COMMIT_SHA\"", workflow)
         self.assertNotIn("ref: ${{ github.event.inputs.source_sha }}", workflow)
+
+
+    def test_tier3_summary_renders_backtick_wrapped_values_literally(self):
+        workflow = (WORKFLOWS / "ci-tier3.yml").read_text(encoding="utf-8")
+        summary = workflow.split("name: Record Tier 3 boundary and provenance", 1)[1]
+        self.assertIn("printf -- '- Source SHA: `%s`\\n' \"$SOURCE_SHA\"", summary)
+        self.assertIn("printf -- '- Manifest publication SHA: `%s`\\n' \"$MANIFEST_COMMIT_SHA\"", summary)
+        self.assertIn("printf -- '- Manifest: `%s`\\n' \"$MANIFEST_PATH\"", summary)
+        self.assertIn("printf -- '- Scope: %s\\n' \"$ACCEPTANCE_SCOPE\"", summary)
+        self.assertIn("printf -- '- Authorization record: %s\\n' \"$AUTHORIZATION_REFERENCE\"", summary)
+        self.assertIn("printf -- '- Workflow run: %s/%s/actions/runs/%s\\n' \"$GITHUB_SERVER_URL\" \"$GITHUB_REPOSITORY\" \"$GITHUB_RUN_ID\"", summary)
+        self.assertNotIn('echo "- Source SHA: `$SOURCE_SHA`"', summary)
+        self.assertNotIn('echo "- Manifest: `$MANIFEST_PATH`"', summary)
 
 
     def test_tier3_environment_is_not_misrepresented_as_approval_gate(self):
@@ -202,8 +215,10 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("accepted scope and applicable authorization context", workflow)
         self.assertNotIn("human/release authorization", workflow)
         self.assertNotIn("requires the configured tier3-acceptance environment approval", workflow)
-        self.assertIn("automatically creates a missing Environment", docs)
-        self.assertIn("no protection rules or secrets by default", docs)
+        self.assertIn("first Tier 3 dispatch on 2026-12-12", docs)
+        self.assertIn("protection_rules: []", docs)
+        self.assertIn("deployment_branch_policy: null", docs)
+        self.assertIn("can_admins_bypass: true", docs)
         self.assertNotIn("must be configured with required reviewers", docs)
         self.assertIn("tier3-acceptance Environment scope", slots)
         self.assertNotIn("tier3-acceptance environment approval", slots)

@@ -141,14 +141,14 @@ jobs:
           ACCEPTANCE_SCOPE: ${{ github.event.inputs.acceptance_scope }}
         run: |
           {
-            echo "## Tier 3 provenance review"
-            echo "- Scope: $ACCEPTANCE_SCOPE"
-            echo "- Source SHA: `$SOURCE_SHA`"
-            echo "- Manifest publication SHA: `$MANIFEST_COMMIT_SHA`"
-            echo "- Manifest: `$MANIFEST_PATH`"
-            echo "- Authorization record: $AUTHORIZATION_REFERENCE"
-            echo "- Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-            echo ""
-            echo "This workflow validates provenance within the tier3-acceptance Environment execution boundary; it does not require a generic reviewer approval."
-            echo "It does not execute HIL, operate physical hardware, or establish scientific, medical, physiological, or safety validity."
+            printf '%s\n' "## Tier 3 provenance review"
+            printf -- '- Scope: %s\n' "$ACCEPTANCE_SCOPE"
+            printf -- '- Source SHA: `%s`\n' "$SOURCE_SHA"
+            printf -- '- Manifest publication SHA: `%s`\n' "$MANIFEST_COMMIT_SHA"
+            printf -- '- Manifest: `%s`\n' "$MANIFEST_PATH"
+            printf -- '- Authorization record: %s\n' "$AUTHORIZATION_REFERENCE"
+            printf -- '- Workflow run: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            printf '\n'
+            printf '%s\n' "This workflow validates provenance within the tier3-acceptance Environment execution boundary; it does not require a generic reviewer approval."
+            printf '%s\n' "It does not execute HIL, operate physical hardware, or establish scientific, medical, physiological, or safety validity."
           } >> "$GITHUB_STEP_SUMMARY"
