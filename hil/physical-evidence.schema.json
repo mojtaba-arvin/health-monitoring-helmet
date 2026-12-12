@@ -289,7 +289,8 @@
           "calibration_due_at",
           "uncertainty",
           "uncertainty_unit",
-          "certificate_sha256"
+          "certificate_sha256",
+          "certificate_path"
         ],
         "properties": {
           "role": {
@@ -331,6 +332,10 @@
           "certificate_sha256": {
             "type": "string",
             "pattern": "^[0-9a-f]{64}$"
+          },
+          "certificate_path": {
+            "type": "string",
+            "pattern": "^(evidence/runs/|docs/results/)"
           }
         }
       }
