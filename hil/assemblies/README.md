@@ -103,6 +103,8 @@ A concise reply with the following is enough to start the identity review:
 
 Do not purchase parts or energize an unknown assembly to fill this intake. If the only available item is an unmodified nRF52840 DK, report that explicitly; it can support a separate board-only inventory/design review, but it does not satisfy the full physical HIL acceptance in Issue #80.
 
+Intake records may contain non-sensitive hardware asset identifiers and design references only. Do not attach raw sensor output, participant/health data, credentials, or unredacted photos/logs; sanitized evidence handling is governed by the physical manifest contract.
+
 ## Transition to accepted HIL evidence
 
 After identity and design review, create a versioned assembly BOM under hil/assemblies/, record its SHA-256 in the executed manifest, and follow hil/bring-up-checklist.md. A physical run must use hil/physical-evidence.schema.json and pass:
