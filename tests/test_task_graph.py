@@ -158,16 +158,23 @@ class TaskGraphTests(unittest.TestCase):
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         tasks = {item["id"]: item for item in plan["tasks"]}
         controller = tasks["M4-IRDA-SIR-CONTROLLER"]
-        adapter = tasks["M4-IRDA-SIR-ADAPTER"]
+        software = tasks["M4-IRDA-SIR-SOFTWARE"]
+        physical = tasks["M4-IRDA-SIR-HIL"]
         self.assertEqual(controller["issue"], 256)
         self.assertIn("M4-HARDWARE", controller["depends_on"])
         self.assertIn("M2-PROTO-DECISION", controller["depends_on"])
         self.assertEqual(controller["paths"], ["docs/adr/0011-irda-sir-controller.md"])
-        self.assertEqual(adapter["issue"], 196)
-        self.assertIn("M4-IRDA-SIR-CONTROLLER", adapter["depends_on"])
-        self.assertIn("M4-HIL", adapter["depends_on"])
-        self.assertTrue(adapter["evidence_required"])
-        self.assertEqual(adapter["paths"], ["firmware/irda_sir/"])
+        self.assertEqual(software["issue"], 528)
+        self.assertIn("M4-IRDA-SIR-CONTROLLER", software["depends_on"])
+        self.assertNotIn("M4-HIL", software["depends_on"])
+        self.assertFalse(software["evidence_required"])
+        self.assertEqual(software["paths"], ["firmware/irda_sir/", "tests/test_irda_sir.py"])
+        self.assertEqual(physical["issue"], 196)
+        self.assertIn("M4-IRDA-SIR-CONTROLLER", physical["depends_on"])
+        self.assertIn("M4-HIL", physical["depends_on"])
+        self.assertIn("M4-IRDA-SIR-SOFTWARE", physical["depends_on"])
+        self.assertTrue(physical["evidence_required"])
+        self.assertEqual(physical["paths"], ["hil/irda_sir/"])
 
 
 
@@ -543,7 +550,9 @@ class TaskGraphTests(unittest.TestCase):
         self.assertTrue(tasks["M4-HARDWARE"]["research"])
         self.assertEqual(tasks["M4-HIL"]["status"], "planned")
         self.assertEqual(tasks["M4-GATE"]["status"], "planned")
-        self.assertEqual(tasks["M4-IRDA-SIR-ADAPTER"]["status"], "planned")
+        self.assertEqual(tasks["M4-IRDA-SIR-SOFTWARE"]["status"], "planned")
+        self.assertEqual(tasks["M4-IRDA-SIR-HIL"]["status"], "planned")
+        self.assertEqual(tasks["M4-POWER-RECOVERY-SOFTWARE"]["status"], "planned")
         self.assertEqual(tasks["M4-POWER-HIL"]["status"], "planned")
         self.assertTrue(tasks["M4-HIL"]["evidence_required"])
         self.assertEqual(tasks["M5-ENTRY"]["status"], "planned")
