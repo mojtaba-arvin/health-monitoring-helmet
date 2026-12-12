@@ -162,7 +162,8 @@ class M1EvaluationGateTests(unittest.TestCase):
         self.assertEqual(tasks["M1-EVAL-GUARD"]["completed_by_pr"], 154)
         self.assertEqual(tasks["M1-APPROVAL"]["status"], "verified")
         self.assertEqual(tasks["M1-APPROVAL"]["completed_by_pr"], 154)
-        self.assertEqual(tasks["M1-EVAL"]["status"], "planned")
+        self.assertEqual(tasks["M1-EVAL"]["status"], "verified")
+        self.assertEqual(tasks["M1-EVAL"]["completed_by_pr"], 296)
         self.assertFalse(tasks["M1-EVAL"]["human_gate"])
         self.assertIn("evidence/runs/m1-eval/", tasks["M1-EVAL"]["paths"])
 
