@@ -51,6 +51,10 @@ fn test_hil_checklist_complete() {
         "Link, fault and resilience checks",
         "Recording and closeout",
         "Evidence class",
+        "M4 entry gate #78 is accepted",
+        "M4 hardware research #79 is accepted",
+        "ADR 0010",
+        "candidate recommendation only",
         "UNVERIFIED",
         "NOT RUN",
     ] {
@@ -59,7 +63,8 @@ fn test_hil_checklist_complete() {
             "missing checklist section: {required}"
         );
     }
-    assert!(checklist.contains("No physical board"));
+    assert!(checklist.contains("No exact physical board"));
+    assert!(!checklist.contains("explicit owner approval"));
 }
 
 /// Self-tests the generic checks against the HAL simulator, not a physical driver.
@@ -162,4 +167,63 @@ fn typed_raw_fields_are_preserved_by_the_hal_port() {
     simulator.push_imu(inertial).unwrap();
     assert_eq!(PpgPort::read(&mut simulator), SampleRead::Sample(optical));
     assert_eq!(ImuPort::read(&mut simulator), SampleRead::Sample(inertial));
+}
+
+
+#[test]
+fn stream_exhaustion_fails_closed_for_both_sensor_ports() {
+    let mut simulator = SimulatorBackend::<2>::new();
+    assert_eq!(
+        simulator.push_ppg(ppg(1, 100, InputStatus::Valid)),
+        Ok(())
+    );
+    assert_eq!(
+        simulator.push_imu(imu(1, 110, InputStatus::Valid)),
+        Ok(())
+    );
+
+    assert_eq!(
+        check_ppg_stream(&mut simulator, 2),
+        Err(ConformanceError::SampleUnavailable(InputStatus::Missing))
+    );
+    assert_eq!(
+        check_imu_stream(&mut simulator, 2),
+        Err(ConformanceError::SampleUnavailable(InputStatus::Missing))
+    );
+}
+
+#[test]
+fn fault_recovery_never_replays_pre_fault_buffered_samples() {
+    let mut simulator = SimulatorBackend::<2>::new();
+    let optical = ppg(1, 100, InputStatus::Valid);
+    let inertial = imu(1, 110, InputStatus::Valid);
+    assert_eq!(simulator.push_ppg(optical), Ok(()));
+    assert_eq!(simulator.push_imu(inertial), Ok(()));
+
+    simulator.set_optical_status(InputStatus::TransportFault);
+    simulator.set_imu_status(InputStatus::FifoOverrun);
+    simulator.set_optical_status(InputStatus::Valid);
+    simulator.set_imu_status(InputStatus::Valid);
+
+    assert_eq!(
+        PpgPort::read(&mut simulator),
+        SampleRead::Unavailable(InputStatus::Missing)
+    );
+    assert_eq!(
+        ImuPort::read(&mut simulator),
+        SampleRead::Unavailable(InputStatus::Missing)
+    );
+}
+
+#[test]
+fn fault_checks_reject_a_usable_expected_status() {
+    let mut simulator = SimulatorBackend::<1>::new();
+    assert_eq!(
+        check_ppg_fault(&mut simulator, InputStatus::Valid),
+        Err(ConformanceError::ExpectedStatusWasUsable)
+    );
+    assert_eq!(
+        check_imu_fault(&mut simulator, InputStatus::Valid),
+        Err(ConformanceError::ExpectedStatusWasUsable)
+    );
 }
