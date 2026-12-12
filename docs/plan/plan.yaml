@@ -1391,10 +1391,11 @@
       "human_gate": false,
       "research": false,
       "issue": 491,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "B",
       "description": "Keep the HIL preparation artifacts synchronized with live M2/M4 gates and harden the host/simulator conformance harness. This is software-only evidence; it does not satisfy physical HIL or close M4-HIL.",
-      "issue_title": "test(hil): harden simulator conformance recovery coverage"
+      "issue_title": "test(hil): harden simulator conformance recovery coverage",
+      "completed_by_pr": 492
     },
     {
       "id": "M4-HIL",
