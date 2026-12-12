@@ -1,9 +1,15 @@
 name: ci-tier3
 
+run-name: Tier 3 / ${{ inputs.gateway_request_id }} / ${{ github.sha }}
+
 on:
   # Tier 3 never runs for ordinary PR, push, or workflow_run events.
   workflow_dispatch:
     inputs:
+      gateway_request_id:
+        description: Correlation ID injected by the configured GitHub Agent Gateway
+        required: true
+        type: string
       source_sha:
         description: Exact originating source commit already present in main
         required: true
@@ -17,7 +23,7 @@ on:
         required: true
         type: string
       authorization_reference:
-        description: GitHub issue or PR documenting the human/release authorization
+        description: GitHub Issue or PR recording the accepted scope and applicable authorization context; a traceability reference, not a new generic owner-approval request
         required: true
         type: string
       acceptance_scope:
@@ -143,6 +149,6 @@ jobs:
             echo "- Authorization record: $AUTHORIZATION_REFERENCE"
             echo "- Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo ""
-            echo "This workflow validates provenance and requires the configured tier3-acceptance environment approval."
+            echo "This workflow validates provenance within the tier3-acceptance Environment execution boundary; it does not require a generic reviewer approval."
             echo "It does not execute HIL, operate physical hardware, or establish scientific, medical, physiological, or safety validity."
           } >> "$GITHUB_STEP_SUMMARY"
