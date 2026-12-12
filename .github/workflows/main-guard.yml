@@ -1,6 +1,6 @@
 name: main-guard
 
-run-name: Main guard / ${{ github.event_name == 'workflow_dispatch' && inputs.gateway_request_id || github.sha }}
+run-name: Main guard / ${{ inputs.gateway_request_id }} / ${{ github.sha }}
 
 on:
   push:
