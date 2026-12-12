@@ -75,6 +75,8 @@ M4 is the final engineering milestone. Complete the software-only work that does
 
 ## M5 — Scientific evidence
 
+M5 is the scientific research/validation phase and MUST NOT enter until M4-GATE #81 accepts the completed engineering and physical HIL evidence. ADRs and engineering design research used to implement M0–M4 are not M5 participant research.
+
 - [ ] Hypotheses, endpoints, exclusions, statistical analysis and confirmatory claims are preregistered.
 - [ ] Ethics approval, consent, data rights, dataset licences and publication permissions are recorded.
 - [ ] Confirmatory evaluation uses approved real data and identified reference instruments.
