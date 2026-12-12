@@ -4,6 +4,10 @@
 //! recovery implementation. It does not sample rails, infer thresholds, write
 //! persistent storage, or manufacture hardware events.
 
+/// Bounded persistent journal and deterministic boot recovery.
+#[path = "power_journal.rs"]
+pub mod journal;
+
 use helmet_core::power::{
     PowerEvent, PowerLifecycle, PowerLifecycleError, PowerState, PowerTransition,
 };
