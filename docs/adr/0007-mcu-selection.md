@@ -25,7 +25,7 @@ This decision MUST NOT be interpreted as:
 
 The canonical engineering specification requires Embassy firmware, timer/DMA-capable acquisition, monotonic timestamps, bounded queues, watchdog/power supervision, and local outputs, while keeping hardware-specific code behind typed HAL contracts. The research recommendation and engineering trade-offs are agent-owned decisions under ADR 0017; no separate owner yes/no or mechanical human gate is required for this T0 research deliverable. Exact physical BOM, package/revision, pin mapping, sensor placement, sampling, procurement, and physical test scope remain outside this ADR and require the applicable owner/purchasing/safety decisions before those external actions. Numeric power/performance targets remain unset.
 
-As of 2026-12-02, canonical M1/M2 gate workflow Run #46882831102 accepted M1-GATE and M2-ENTRY. Issue #67 is admitted as T0 research. This ADR does not authorize firmware implementation until the M2-MCU and M2-PROTO decisions are complete; physical integration remains inadmissible until exact hardware, safety, and purchasing prerequisites are satisfied.
+M1-GATE and M2-ENTRY were accepted by canonical workflow Run #46882831102. M2-MCU research #67 and M2-PROTO #69 are closed; firmware implementation #70 was accepted after exact post-merge Tier 2 run #48824617469 and evidence publication PR #476. This ADR records the explicit MCU-family baseline for future target-specific work. Physical integration remains inadmissible until exact hardware identity, safe procedure, and applicable purchasing/site prerequisites are satisfied.
 
 ## 3. Selected MCU family — Nordic nRF52840 (exact physical variant unresolved)
 
@@ -89,7 +89,7 @@ These are silicon-level capabilities only. Exact peripheral instance counts, pin
   - https://doc.rust-lang.org/rustc/platform-support/thumbv7em-none-eabihf.html
   - https://doc.rust-lang.org/rustc/platform-support.html
 - Repository toolchain currently pins **Rust 1.83.0** in rust-toolchain.toml; workspace rust-version is 1.83.
-- **UNVERIFIED:** compatibility of the exact Embassy 0.11.0 dependency graph with the repository's Rust 1.83.0 pin. The existence of a Rust target does not prove that the selected Embassy crate and transitive dependencies build under that compiler. No firmware crate currently exists in the inspected workspace and no target build was run. Before implementation admission, pin a compatible Embassy release and demonstrate a locked build for the exact target in CI; if the pin must change, record and review that toolchain change separately.
+- The current firmware scaffold is pinned to **embassy-nrf 0.8.0** with the repository's Rust 1.83.0 toolchain. Issue #70 records a successful exact post-merge Tier 2 run #48824617469, including the nRF52840 release cross-build and Renode boot assertions; evidence publication PR #476 is merged. This proves the bounded simulator startup contract for that pinned scaffold, not full peripheral, sensor, analog, power, or physical support. The separately researched Embassy 0.11.0 API is not the selected dependency and must not be substituted without a reviewed lockfile/toolchain update and exact-target CI proof.
 - A soft-float target (thumbv7em-none-eabi) is technically available, but this ADR does not choose ABI or target flags.
 
 ### 3.5 Renode model availability and limits
@@ -177,8 +177,8 @@ Qualitative fit is not a weighted score and does not approve any criterion as a 
 
 ## 6. Evidence gaps and required follow-up
 
-1. **Exact silicon/package:** establish exact order code, package and silicon revision only after owner selects a candidate; then use matching product specification and errata. No board is selected.
-2. **Embassy build proof:** create a minimal, isolated firmware build only after M2 entry is open; pin Embassy and all dependencies; verify Rust 1.83.0 or propose a separately reviewed toolchain update; compile the exact target and test each required peripheral API.
+1. **Exact silicon/package:** establish exact order code, package and silicon revision only after a physical assembly is available for inspection; then use matching product specification and errata. PCA10056 is selected only as a laboratory reference board; no final helmet board is selected.
+2. **Embassy build proof:** the current embassy-nrf 0.8.0 / Rust 1.83.0 scaffold has a passing exact-source nRF52840 release cross-build and Renode startup run (#70, Tier 2 #48824617469). Each newly used peripheral API, DMA arrangement, timing path, and sensor adapter still requires its own locked build and executable tests; an Embassy upgrade requires a separate reviewed lockfile/toolchain change.
 3. **Peripheral/resource map:** after the exact candidate package and board-level constraints are established, map required sensor buses, ADC channels, DMA, timers, PPI/interrupts, GPIO, outputs and radio resources against package pins and simultaneous-use constraints. No pinout or sensor sampling choice is made here.
 4. **Renode verification:** pin a Renode release and platform description; enumerate supported registers/interrupts for every peripheral used; add tests only for modeled behavior. Explicitly classify absent ADC/analog/power functions as mock-only or HIL-required.
 5. **Power characterization:** only after explicit hardware/protocol authorization, create a separately approved measurement plan using exact silicon revision, regulator, board, sensors, radio configuration and firmware build. Record instrument, calibration, supply, temperature, firmware SHA, peripheral states, measurement windows and uncertainty. This ADR approves no experiment or numerical power threshold.
@@ -194,7 +194,7 @@ Qualitative fit is not a weighted score and does not approve any criterion as a 
 - Datasheet current values are condition-specific; nRF52840 Revision 3 errata contains additional static-current failure modes.
 - Actual silicon revision and package are unknown; errata applicability remains conditional.
 - No physical board has been inspected, purchased, or tested.
-- M1-GATE and M2-ENTRY were accepted by canonical workflow Run #46882831102. Firmware implementation still depends on accepted M2-MCU and M2-PROTO decisions.
+- M1-GATE and M2-ENTRY were accepted by canonical workflow Run #46882831102. M2-MCU #67 and M2-PROTO #69 are closed; M2 firmware #70 has a passing exact post-merge Tier 2 run #48824617469 and evidence publication PR #476.
 - No approved sampling, power, latency, memory, battery-life, or performance assumptions exist.
 
 ## 8. Accepted engineering decision
@@ -214,10 +214,10 @@ Reopen the MCU choice only if a measured resource limit, required peripheral gap
 - Procurement/assembly/installation: **NOT AUTHORIZED**
 - Sensor pin mapping and sampling: **NOT APPROVED**
 - Power/current/duty-cycle/battery assumptions: **NOT APPROVED**
-- Firmware target implementation: **nRF52840 is the selected target family; Embassy/Rust 1.83 locked-build compatibility and peripheral-specific build/test proof remain required before claiming target support**
+- Firmware target implementation: **nRF52840 is the selected target family; the Embassy 0.8.0 / Rust 1.83.0 simulator scaffold has exact-source Tier 2 build/boot evidence (#48824617469); peripheral-specific and physical support remain unverified**
 - Research decision basis: official revision-pinned sources, Embassy feature evidence, Rust target support, Renode model coverage, errata, and explicit uncertainty.
 
-This ADR does not authorize procurement, assembly, installation, sensor placement, sampling, power-budget assumptions, or physical testing. Those actions require their own exact scope, qualified safety controls, and applicable purchasing/owner authorization. This ADR resolves the M2-MCU family decision. Protocol-specific firmware work remains governed by the M2-PROTO decision and its dependencies. The exact target build and peripheral integration still require executable CI proof.
+This ADR does not authorize procurement, assembly, installation, sensor placement, sampling, power-budget assumptions, or physical testing. Those actions require their own exact scope, qualified safety controls, and applicable purchasing/owner authorization. This ADR resolves the M2-MCU family decision. Protocol-specific firmware work remains governed by the M2-PROTO decision and its dependencies. The base target cross-build and Renode startup are evidenced by #70 / run #48824617469; newly added peripheral integration still requires its own executable CI proof.
 
 ## 10. Source register
 
@@ -243,8 +243,8 @@ All sources below were accessed on **2026-11-30**. The source refresh in §3.1.1
 
 - Repository default branch observed at 29669b623e99f3b549c628584a4b52b086d18ff0 (2026-12-02), after the M1 evidence PR and canonical M1/M2 entry-gate workflow succeeded (Run #46882831102).
 - rust-toolchain.toml: Rust 1.83.0, minimal profile, rustfmt and clippy.
-- Workspace: Rust edition 2021, rust-version = 1.83; the M2 research packet remains separate from any firmware implementation or physical board selection.
-- M1-GATE and M2-ENTRY are accepted; M2-MCU is now an admitted T0 research task.
+- Workspace: Rust edition 2021, rust-version = 1.83. The firmware scaffold currently pins `embassy-nrf = 0.8.0`; its exact-source Renode/Tier 2 acceptance is recorded under #70 / run #48824617469. Embassy 0.11.0 in this ADR is comparative API research only and is not the selected firmware dependency.
+- M1-GATE, M2-ENTRY, M2-MCU #67, M2-PROTO #69, and M2 firmware #70 are accepted in live GitHub state.
 - Issue #67 is a T0 research task. ADR 0017 removes mechanical owner yes/no and human-gate labels for engineering research; the M2-ENTRY dependency is satisfied and no physical selection, procurement, or hardware validation is implied.
 
 
