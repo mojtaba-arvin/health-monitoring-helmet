@@ -47,7 +47,7 @@ Do not claim sensor performance, physiological accuracy, power/runtime, EMI immu
 
 ## Physical HIL evidence manifest contract
 
-The schema and validator are preparation only; no physical manifest is currently accepted or stored.
+The schema and validator are merged as PR #496 at `34d32b2c7d0fce6862724e234c8c455e2ff2c646`. Exact-head T1/Supervisor T0 run [#48942013745](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/48942013745) passed 11 HIL Rust tests, 472 Python tests (one skipped), and all seven physical-manifest schema/validator tests. Documentation integrity/traceability run #48942013844, Commit identity run #48942046447, and Authorized merge gate run #48942046465 passed. This remains SOFTWARE/CI evidence only; no physical manifest or physical HIL result is accepted or stored.
 
 - Schema: \`hil/physical-evidence.schema.json\`
 - Validator: \`tools/validate_hil_evidence.py\`
