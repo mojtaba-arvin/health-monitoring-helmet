@@ -1,8 +1,8 @@
 # Laboratory evaluation-kit procurement baseline
 
-**Status: SELECTED DESIGN-STAGE BASELINE — NOT PURCHASED OR PHYSICALLY VERIFIED**
+**Status: REFERENCE EVALUATION PROFILE — NOT EXCLUSIVE, NOT PURCHASED, NOT PHYSICALLY VERIFIED**
 
-This document turns ADR 0010's component candidates into a practical staged evaluation-kit recommendation. It is not a production BOM, a unified assembly drawing, a purchase order, or evidence that any item is in the project's possession.
+This document describes one practical staged evaluation-kit profile based on ADR 0010's candidates. It is not the project's only supported hardware, not a whitelist, not a production BOM, not a unified assembly drawing, not a purchase order, and not evidence that any item is in the project's possession. Compatible hardware from other manufacturers or MCU families may be added or substituted through the vendor-neutral contracts in [the hardware platform architecture](../architecture/hardware-platforms.md).
 
 ## 1. Selected evaluation platforms
 
