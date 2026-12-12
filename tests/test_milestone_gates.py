@@ -115,7 +115,12 @@ class MilestoneAcceptanceTests(unittest.TestCase):
         self.assertIn("M3-GATE", tasks()["M4-ENTRY"]["depends_on"])
 
     def test_m4_acceptance_reconciliation(self):
-        self.assertIn("M4-HIL", tasks()["M4-GATE"]["depends_on"])
+        dependencies = set(tasks()["M4-GATE"]["depends_on"])
+        self.assertTrue({"M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL"} <= dependencies)
+        for task_id in ("M4-POWER-HIL", "M4-IRDA-SIR-HIL"):
+            self.assertIn("M4-HIL", tasks()[task_id]["depends_on"])
+            self.assertTrue(tasks()[task_id]["evidence_required"])
+        self.assertIn("M4-GATE", tasks()["M5-ENTRY"]["depends_on"])
 
     def test_m5_entry_gate_check(self):
         self.assertIn("M4-GATE", tasks()["M5-ENTRY"]["depends_on"])
