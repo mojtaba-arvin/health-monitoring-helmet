@@ -153,7 +153,7 @@ class SeedPlanTests(unittest.TestCase):
     def test_superseded_budget_and_private_backup_tasks_are_absent(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(plan["tasks"]), 65)
+        self.assertEqual(len(plan["tasks"]), 67)
         self.assertIn("M1-PHASE-INDEPENDENT-INFRA", {task["id"] for task in plan["tasks"]})
         self.assertIn("M1-METRICS", {task["id"] for task in plan["tasks"]})
         self.assertIn("M1-EVAL-GUARD", {task["id"] for task in plan["tasks"]})
@@ -380,7 +380,7 @@ class SeedPlanTests(unittest.TestCase):
     def test_seed_plan_task_count_matches_canonical_plan(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(plan["tasks"]), 65)
+        self.assertEqual(len(plan["tasks"]), 67)
         self.assertIn("M1-PLAN-RECONCILIATION", {task["id"] for task in plan["tasks"]})
 
     def test_seed_job_is_restricted_to_main_push_and_manual_dispatch(self):

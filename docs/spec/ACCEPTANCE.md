@@ -63,6 +63,10 @@ A checked box means the evidence exists and is traceable to the stated verificat
 
 ## M4 — Hardware-ready
 
+M4 is the final engineering milestone. Complete the software-only work that does not require physical access before the physical acceptance run:
+- [ ] Deterministic software IrDA SIR pulse engine and bounded adapter pass host/fault-injection tests (Issue #528); this does not select or verify a physical transceiver.
+- [ ] Power-fail-safe journal and boot-recovery algorithm pass storage fault-injection tests (Issue #529); this does not prove a specific flash device's atomicity.
+
 - [ ] Board, sensor and optical/link components are physically identified and approved.
 - [ ] Simulator and real-driver conformance suites are defined and run.
 - [ ] Bring-up/calibration procedures documented; synthetic recording round-trips.
@@ -70,6 +74,8 @@ A checked box means the evidence exists and is traceable to the stated verificat
 - [ ] Physical test evidence identifies board/sensor revision, calibration, environment, procedure, result, and test operator/observer.
 
 ## M5 — Scientific evidence
+
+M5 is the scientific research/validation phase and MUST NOT enter until M4-GATE #81 accepts the completed engineering and physical HIL evidence. ADRs and engineering design research used to implement M0–M4 are not M5 participant research.
 
 - [ ] Hypotheses, endpoints, exclusions, statistical analysis and confirmatory claims are preregistered.
 - [ ] Ethics approval, consent, data rights, dataset licences and publication permissions are recorded.
