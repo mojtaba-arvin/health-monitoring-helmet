@@ -97,7 +97,7 @@ def _verified_file(root: Path | None, path: str, digest: str, field: str) -> Non
         raise ManifestError(f"{field} digest does not match the referenced file")
 
 
-def _component(value: object, field: str, *, executed: bool) -> dict[str, Any]:
+def _component(value: object, field: str, *, executed: bool, required_installed: bool) -> dict[str, Any]:
     item = _object(
         value,
         field,
@@ -128,7 +128,7 @@ def _artifact(value: object, index: int, root: Path | None) -> dict[str, Any]:
     lowered = path.lower()
     if PurePosixPath(path).suffix.lower() in FORBIDDEN_SUFFIXES or any(word in lowered for word in FORBIDDEN_PATH_WORDS):
         raise ManifestError(f"{field}.path appears to contain raw or human data")
-    if item["classification"] not in ALLOWED_CLASSES:
+    if not isinstance(item["classification"], str) or item["classification"] not in ALLOWED_CLASSES:
         raise ManifestError(f"{field}.classification is not an approved sanitized class")
     digest = _sha(item["sha256"], f"{field}.sha256")
     if type(item["bytes"]) is not int or item["bytes"] < 0:
@@ -167,7 +167,7 @@ def validate_manifest(data: object, root: Path | None = None) -> bool:
         raise ManifestError("physical HIL cannot claim physiological, medical, safety or production validation")
     state = manifest["record_state"]
     outcome = manifest["overall_outcome"]
-    if state not in {"planned", "executed"}:
+    if not isinstance(state, str) or state not in {"planned", "executed"}:
         raise ManifestError("record_state must be planned or executed")
     if state == "planned" and outcome != "not_run":
         raise ManifestError("planned records must have overall_outcome=not_run")
@@ -186,8 +186,17 @@ def validate_manifest(data: object, root: Path | None = None) -> bool:
     if not executed and completed is not None:
         raise ManifestError("planned records cannot have completed_at")
 
-    hardware = _object(manifest["hardware"], "hardware", {"assembly_id", "board", "mcu", "ppg", "imu", "optical_link"})
+    hardware = _object(manifest["hardware"], "hardware", {"assembly_id", "bom_path", "bom_sha256", "board", "mcu", "ppg", "imu", "optical_link"})
     _text(hardware["assembly_id"], "hardware.assembly_id")
+    bom_path = _text(hardware["bom_path"], "hardware.bom_path", nullable=True)
+    bom_sha = _text(hardware["bom_sha256"], "hardware.bom_sha256", nullable=True)
+    if executed:
+        if not bom_path or not bom_path.startswith("hil/assemblies/"):
+            raise ManifestError("executed hardware requires a versioned assembly BOM under hil/assemblies/")
+        bom_digest = _sha(bom_sha, "hardware.bom_sha256")
+        _verified_file(root, bom_path, bom_digest, "hardware.bom_path")
+    elif bom_path is not None or bom_sha is not None:
+        raise ManifestError("planned records cannot claim a physical assembly BOM")
     board = _object(hardware["board"], "hardware.board", {"manufacturer", "model", "part_number", "pcb_revision", "serial_number", "installed"})
     for key in ("manufacturer", "model", "part_number", "pcb_revision"):
         _text(board[key], f"hardware.board.{key}")
@@ -203,10 +212,11 @@ def validate_manifest(data: object, root: Path | None = None) -> bool:
     _text(mcu["part_number"], "hardware.mcu.part_number")
     for key in ("silicon_revision", "build_code"):
         _text(mcu[key], f"hardware.mcu.{key}", nullable=not executed)
-    for name in ("ppg", "imu", "optical_link"):
-        _component(hardware[name], f"hardware.{name}", executed=executed)
+    _component(hardware["ppg"], "hardware.ppg", executed=executed, required_installed=True)
+    _component(hardware["imu"], "hardware.imu", executed=executed, required_installed=True)
+    _component(hardware["optical_link"], "hardware.optical_link", executed=executed, required_installed=False)
 
-    firmware = _object(manifest["firmware"], "firmware", {"repository", "source_sha", "target", "build_id", "configuration_sha256"})
+    firmware = _object(manifest["firmware"], "firmware", {"repository", "source_sha", "target", "build_id", "configuration_sha256", "binary_sha256"})
     _text(firmware["repository"], "firmware.repository")
     _sha(firmware["source_sha"], "firmware.source_sha", COMMIT)
     if firmware["source_sha"] != run["source_commit_sha"]:
@@ -216,9 +226,10 @@ def validate_manifest(data: object, root: Path | None = None) -> bool:
     if firmware["build_id"] != run["firmware_build_id"]:
         raise ManifestError("firmware.build_id must match run.firmware_build_id")
     _sha(firmware["configuration_sha256"], "firmware.configuration_sha256")
+    _sha(firmware["binary_sha256"], "firmware.binary_sha256")
 
     power = _object(manifest["power"], "power", {"source_type", "source_model", "serial_number", "rails"})
-    if power["source_type"] not in {"bench_supply", "battery_pack"}:
+    if not isinstance(power["source_type"], str) or power["source_type"] not in {"bench_supply", "battery_pack"}:
         raise ManifestError("power.source_type must be bench_supply or battery_pack")
     _text(power["source_model"], "power.source_model")
     _text(power["serial_number"], "power.serial_number", nullable=True)
@@ -307,7 +318,7 @@ def validate_manifest(data: object, root: Path | None = None) -> bool:
         test_ids.add(test_id)
         for key in ("expected", "actual", "unit"):
             _text(test[key], f"tests[{index}].{key}")
-        if test["outcome"] not in {"pass", "fail"}:
+        if not isinstance(test["outcome"], str) or test["outcome"] not in {"pass", "fail"}:
             raise ManifestError("executed test outcomes must be pass or fail")
         failed = failed or test["outcome"] == "fail"
         artifact_path = _relative(test["artifact_path"], f"tests[{index}].artifact_path").as_posix()
