@@ -135,7 +135,8 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(tasks[task_id]["issue"], issue_number)
         self.assertIn("M1-EVAL-RUNTIME-FIX", tasks["M1-EVAL"]["depends_on"])
         self.assertEqual(tasks["M5-RELEASE-WORKFLOW"]["completed_by_pr"], 262)
-        self.assertEqual(tasks["M1-WORKER-EXECUTION"]["status"], "blocked")
+        self.assertEqual(tasks["M1-WORKER-EXECUTION"]["status"], "verified")
+        self.assertEqual(tasks["M1-WORKER-EXECUTION"]["completed_by_pr"], 341)
 
     def test_plan_mutation_and_scheduling_entrypoints_require_strict_issue_mapping(self):
         repo_root = Path(__file__).resolve().parents[1]
