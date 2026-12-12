@@ -958,9 +958,10 @@
       "human_gate": false,
       "research": true,
       "issue": 67,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "A",
-      "issue_title": "research(firmware): research mcu board options and verify embassy renode"
+      "issue_title": "research(firmware): research mcu board options and verify embassy renode",
+      "completed_by_pr": 308
     },
     {
       "id": "M2-PROTO-DECISION",
@@ -2057,9 +2058,10 @@
       "human_gate": false,
       "research": false,
       "issue": 314,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "I",
-      "issue_title": "chore(governance): automate m2 gate closure after accepted m2 evidence"
+      "issue_title": "chore(governance): automate m2 gate closure after accepted m2 evidence",
+      "completed_by_pr": 315
     },
     {
       "id": "M1-ISSUE-SEEDER-HARDENING",
