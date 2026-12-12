@@ -338,8 +338,10 @@ mod tests {
 
         fn erase_slot(&mut self, slot: u8) -> Result<(), Self::Error> {
             if self.read_only { return Err(FakeError::ReadOnly); }
-            let target = self.slots.get_mut(slot as usize).ok_or(FakeError::InvalidSlot)?;
-            if self.should_fail() {
+            if slot >= POWER_JOURNAL_SLOT_COUNT { return Err(FakeError::InvalidSlot); }
+            let fail = self.should_fail();
+            let target = &mut self.slots[slot as usize];
+            if fail {
                 target[..POWER_JOURNAL_SLOT_BYTES / 2].fill(0xff);
                 return Err(FakeError::Io);
             }
@@ -353,8 +355,10 @@ mod tests {
             let start = offset as usize;
             let end = start.checked_add(bytes.len()).ok_or(FakeError::InvalidSlot)?;
             if end > POWER_JOURNAL_SLOT_BYTES { return Err(FakeError::InvalidSlot); }
-            let target = self.slots.get_mut(slot as usize).ok_or(FakeError::InvalidSlot)?;
-            if self.should_fail() {
+            if slot >= POWER_JOURNAL_SLOT_COUNT { return Err(FakeError::InvalidSlot); }
+            let fail = self.should_fail();
+            let target = &mut self.slots[slot as usize];
+            if fail {
                 let partial = bytes.len() / 2;
                 target[start..start + partial].copy_from_slice(&bytes[..partial]);
                 return Err(FakeError::Io);
@@ -401,7 +405,8 @@ mod tests {
         journal.append(&mut storage, &power, b"good").unwrap();
 
         let mut torn = storage.clone();
-        torn.slots[1][..12].copy_from_slice(b"HPJ1\x01\x00\x00\x04\x00\x00\x00\x00");
+        torn.slots[1][..4].copy_from_slice(&MAGIC);
+        torn.slots[1][4] = VERSION;
         assert_eq!(PowerJournal::new().recover(&torn).unwrap().payload, b"good");
 
         let mut corrupt = storage.clone();
