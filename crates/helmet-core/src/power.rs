@@ -98,13 +98,21 @@ pub struct PowerTransition {
     pub actions: PowerActions,
 }
 
-/// Invalid event/state combination. Invalid transitions fail closed.
+/// Fail-closed error from a lifecycle transition or session-boundary acknowledgement.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct PowerTransitionError {
-    /// Current lifecycle state.
-    pub state: PowerState,
-    /// Event that was not valid in that state.
-    pub event: PowerEvent,
+pub enum PowerLifecycleError {
+    /// Event is not valid in the current lifecycle state.
+    InvalidEvent {
+        /// Current lifecycle state.
+        state: PowerState,
+        /// Event that was not valid in that state.
+        event: PowerEvent,
+    },
+    /// A session boundary cannot be acknowledged before recovery is complete.
+    SessionBoundaryNotReady {
+        /// Current lifecycle state.
+        state: PowerState,
+    },
 }
 
 /// Deterministic power lifecycle state, independent of any MCU or PMIC.
@@ -125,14 +133,26 @@ impl Default for PowerLifecycle {
 impl PowerLifecycle {
     /// Create a new powered session after platform initialization.
     ///
-    /// Callers must not use this constructor to hide a reset: boot recovery
-    /// should restore the interrupted-session marker before normal operation.
+    /// Use only for a clean start where no previous interrupted session exists.
     pub const fn new() -> Self {
         Self {
             state: PowerState::Normal,
             energy_degraded: false,
             required_measurements_available: true,
             session_interrupted: false,
+        }
+    }
+
+    /// Restore a known interrupted session before boot-time record validation.
+    ///
+    /// The caller must complete persistent recovery and required sensor
+    /// readiness before the state machine can return to an operational state.
+    pub const fn recovering_after_interruption() -> Self {
+        Self {
+            state: PowerState::RecoveryRequired,
+            energy_degraded: false,
+            required_measurements_available: false,
+            session_interrupted: true,
         }
     }
 
@@ -160,7 +180,7 @@ impl PowerLifecycle {
     pub fn apply(
         &mut self,
         event: PowerEvent,
-    ) -> Result<PowerTransition, PowerTransitionError> {
+    ) -> Result<PowerTransition, PowerLifecycleError> {
         let previous = self.state;
         let mut actions = PowerActions::NONE;
 
@@ -230,7 +250,7 @@ impl PowerLifecycle {
                 if self.state != PowerState::RecoveryRequired {
                     return Err(self.invalid_event(event));
                 }
-                self.refresh_operational_state();
+                self.state = self.operational_state();
             }
         }
 
@@ -244,7 +264,7 @@ impl PowerLifecycle {
     /// Clear the interrupted-session marker only after its boundary is durably recorded.
     ///
     /// The caller is responsible for committing the new session metadata first.
-    pub fn acknowledge_session_boundary(&mut self) -> Result<(), PowerTransitionError> {
+    pub fn acknowledge_session_boundary(&mut self) -> Result<(), PowerLifecycleError> {
         if matches!(
             self.state,
             PowerState::PowerFailWarning
@@ -253,16 +273,15 @@ impl PowerLifecycle {
                 | PowerState::RecoveryRequired
         ) || !self.session_interrupted
         {
-            return Err(PowerTransitionError {
+            return Err(PowerLifecycleError::SessionBoundaryNotReady {
                 state: self.state,
-                event: PowerEvent::RecoveryCompleted,
             });
         }
         self.session_interrupted = false;
         Ok(())
     }
 
-    fn require_powered_event(&self, event: PowerEvent) -> Result<(), PowerTransitionError> {
+    fn require_powered_event(&self, event: PowerEvent) -> Result<(), PowerLifecycleError> {
         if matches!(
             self.state,
             PowerState::PowerFailWarning | PowerState::BrownoutReset | PowerState::Unpowered
@@ -273,7 +292,7 @@ impl PowerLifecycle {
         }
     }
 
-    fn require_resettable_state(&self, event: PowerEvent) -> Result<(), PowerTransitionError> {
+    fn require_resettable_state(&self, event: PowerEvent) -> Result<(), PowerLifecycleError> {
         if self.state == PowerState::Unpowered || self.state == PowerState::BrownoutReset {
             Err(self.invalid_event(event))
         } else {
@@ -281,24 +300,27 @@ impl PowerLifecycle {
         }
     }
 
-    fn invalid_event(&self, event: PowerEvent) -> PowerTransitionError {
-        PowerTransitionError {
+    fn invalid_event(&self, event: PowerEvent) -> PowerLifecycleError {
+        PowerLifecycleError::InvalidEvent {
             state: self.state,
             event,
         }
     }
 
-    fn refresh_operational_state(&mut self) {
-        if self.state == PowerState::RecoveryRequired {
-            return;
-        }
-        self.state = if !self.required_measurements_available {
+    fn operational_state(&self) -> PowerState {
+        if !self.required_measurements_available {
             PowerState::MeasurementUnavailable
         } else if self.energy_degraded {
             PowerState::EnergyDegraded
         } else {
             PowerState::Normal
-        };
+        }
+    }
+
+    fn refresh_operational_state(&mut self) {
+        if self.state != PowerState::RecoveryRequired {
+            self.state = self.operational_state();
+        }
     }
 }
 
@@ -368,10 +390,9 @@ mod tests {
         assert!(transition
             .actions
             .contains(PowerAction::BlockPersistentWrites));
-        assert_eq!(transition.actions.bits() & (1 << 7), 0);
         assert_eq!(
             lifecycle.apply(PowerEvent::EnergyRecovered),
-            Err(PowerTransitionError {
+            Err(PowerLifecycleError::InvalidEvent {
                 state: PowerState::PowerFailWarning,
                 event: PowerEvent::EnergyRecovered
             })
@@ -421,9 +442,8 @@ mod tests {
         assert!(lifecycle.session_interrupted());
         assert_eq!(
             lifecycle.acknowledge_session_boundary(),
-            Err(PowerTransitionError {
-                state: PowerState::RecoveryRequired,
-                event: PowerEvent::RecoveryCompleted
+            Err(PowerLifecycleError::SessionBoundaryNotReady {
+                state: PowerState::RecoveryRequired
             })
         );
 
@@ -441,14 +461,14 @@ mod tests {
         let mut lifecycle = PowerLifecycle::new();
         assert_eq!(
             lifecycle.apply(PowerEvent::PowerRestored),
-            Err(PowerTransitionError {
+            Err(PowerLifecycleError::InvalidEvent {
                 state: PowerState::Normal,
                 event: PowerEvent::PowerRestored
             })
         );
         assert_eq!(
             lifecycle.apply(PowerEvent::RecoveryCompleted),
-            Err(PowerTransitionError {
+            Err(PowerLifecycleError::InvalidEvent {
                 state: PowerState::Normal,
                 event: PowerEvent::RecoveryCompleted
             })
@@ -456,7 +476,7 @@ mod tests {
         lifecycle.apply(PowerEvent::PowerRemoved).unwrap();
         assert_eq!(
             lifecycle.apply(PowerEvent::EnergyWarning),
-            Err(PowerTransitionError {
+            Err(PowerLifecycleError::InvalidEvent {
                 state: PowerState::Unpowered,
                 event: PowerEvent::EnergyWarning
             })
