@@ -176,10 +176,7 @@ impl PowerLifecycle {
     }
 
     /// Apply one qualified event and return the actions required by the caller.
-    pub fn apply(
-        &mut self,
-        event: PowerEvent,
-    ) -> Result<PowerTransition, PowerLifecycleError> {
+    pub fn apply(&mut self, event: PowerEvent) -> Result<PowerTransition, PowerLifecycleError> {
         let previous = self.state;
         let mut actions = PowerActions::NONE;
 
@@ -234,7 +231,9 @@ impl PowerLifecycle {
             PowerEvent::PowerRestored => {
                 if !matches!(
                     self.state,
-                    PowerState::PowerFailWarning | PowerState::BrownoutReset | PowerState::Unpowered
+                    PowerState::PowerFailWarning
+                        | PowerState::BrownoutReset
+                        | PowerState::Unpowered
                 ) {
                     return Err(self.invalid_event(event));
                 }
@@ -272,9 +271,7 @@ impl PowerLifecycle {
                 | PowerState::RecoveryRequired
         ) || !self.session_interrupted
         {
-            return Err(PowerLifecycleError::SessionBoundaryNotReady {
-                state: self.state,
-            });
+            return Err(PowerLifecycleError::SessionBoundaryNotReady { state: self.state });
         }
         self.session_interrupted = false;
         Ok(())
@@ -336,7 +333,9 @@ mod tests {
         let transition = lifecycle.apply(PowerEvent::EnergyWarning).unwrap();
 
         assert_eq!(transition.current, PowerState::EnergyDegraded);
-        assert!(transition.actions.contains(PowerAction::ShedOptionalDisplay));
+        assert!(transition
+            .actions
+            .contains(PowerAction::ShedOptionalDisplay));
         assert!(transition
             .actions
             .contains(PowerAction::ShedNonessentialTelemetry));
