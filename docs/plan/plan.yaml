@@ -1850,6 +1850,7 @@
       "tier": "T1",
       "paths": [
         "crates/helmet-hal/src/power_storage.rs",
+        "firmware/src/power.rs",
         "firmware/src/power_journal.rs",
         "tests/test_power_journal.py"
       ],
