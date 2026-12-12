@@ -168,7 +168,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M4-IRDA-SIR-CONTROLLER", software["depends_on"])
         self.assertNotIn("M4-HIL", software["depends_on"])
         self.assertFalse(software["evidence_required"])
-        self.assertEqual(software["paths"], ["firmware/irda_sir/", "tests/test_irda_sir.py"])
+        self.assertEqual(software["paths"], ["firmware/irda_sir/", "tests/test_irda_sir.py", "firmware/src/lib.rs"])
         self.assertEqual(physical["issue"], 196)
         self.assertIn("M4-IRDA-SIR-CONTROLLER", physical["depends_on"])
         self.assertIn("M4-HIL", physical["depends_on"])
@@ -532,6 +532,8 @@ class TaskGraphTests(unittest.TestCase):
             "M4-ENTRY": (78, 489),
             "M4-HARDWARE": (79, 490),
             "M1-PLAN-ISSUE-RECONCILIATION": (271, 273),
+            "M4-IRDA-SIR-SOFTWARE": (528, 532),
+            "M4-POWER-RECOVERY-SOFTWARE": (529, 533),
         }
         for task_id, (issue_number, pr_number) in expected.items():
             with self.subTest(task=task_id):
@@ -550,9 +552,11 @@ class TaskGraphTests(unittest.TestCase):
         self.assertTrue(tasks["M4-HARDWARE"]["research"])
         self.assertEqual(tasks["M4-HIL"]["status"], "planned")
         self.assertEqual(tasks["M4-GATE"]["status"], "planned")
-        self.assertEqual(tasks["M4-IRDA-SIR-SOFTWARE"]["status"], "planned")
+        self.assertEqual(tasks["M4-IRDA-SIR-SOFTWARE"]["status"], "verified")
+        self.assertEqual(tasks["M4-IRDA-SIR-SOFTWARE"]["completed_by_pr"], 532)
         self.assertEqual(tasks["M4-IRDA-SIR-HIL"]["status"], "planned")
-        self.assertEqual(tasks["M4-POWER-RECOVERY-SOFTWARE"]["status"], "planned")
+        self.assertEqual(tasks["M4-POWER-RECOVERY-SOFTWARE"]["status"], "verified")
+        self.assertEqual(tasks["M4-POWER-RECOVERY-SOFTWARE"]["completed_by_pr"], 533)
         self.assertEqual(tasks["M4-POWER-HIL"]["status"], "planned")
         self.assertTrue(tasks["M4-HIL"]["evidence_required"])
         self.assertEqual(tasks["M5-ENTRY"]["status"], "planned")
