@@ -155,6 +155,18 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertFalse((WORKFLOWS / "budget-guard.yml").exists())
 
 
+    def test_main_guard_supports_gateway_dispatch_request_correlation(self):
+        workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
+        self.assertIn(
+            "run-name: Main guard / ${{ inputs.gateway_request_id }} / ${{ github.sha }}",
+            workflow,
+        )
+        dispatch = workflow.split("workflow_dispatch:", 1)[1]
+        self.assertIn("before_sha:", dispatch)
+        self.assertIn("gateway_request_id:", dispatch)
+        self.assertIn("required: true", dispatch)
+        self.assertIn("branches: [main]", workflow)
+
     def test_tier3_reads_published_manifest_commit_not_originating_source_commit(self):
         workflow = (WORKFLOWS / "ci-tier3.yml").read_text(encoding="utf-8")
         self.assertIn("manifest_commit_sha:", workflow)
