@@ -1,5 +1,14 @@
 #![no_std]
-//! Software-only local alert state machine. No sensor thresholds or medical claims.
+//! Software-only firmware contracts. No sensor thresholds or medical claims.
+
+/// Validated, vendor-neutral profile for the current simulator target.
+pub mod platform;
+
+/// Firmware adapter for the shared hardware-independent power lifecycle.
+pub mod power;
+
+pub use platform::validate_selected_profile;
+pub use power::FirmwarePowerCoordinator;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AlertLevel { Clear, Advisory, Critical }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
