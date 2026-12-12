@@ -1382,7 +1382,10 @@
         "test_driver_conformance",
         "stream_exhaustion_fails_closed_for_both_sensor_ports",
         "fault_recovery_never_replays_pre_fault_buffered_samples",
-        "fault_checks_reject_a_usable_expected_status"
+        "fault_checks_reject_a_usable_expected_status",
+        "test_seed_plan_task_count_matches_canonical_plan",
+        "test_plan_parallel_groups_preserve_path_ownership",
+        "test_repository_plan_has_unique_issue_mapping_or_explicit_disposition"
       ],
       "evidence_required": false,
       "human_gate": false,
