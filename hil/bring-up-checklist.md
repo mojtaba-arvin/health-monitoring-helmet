@@ -115,3 +115,16 @@ For each PPG and IMU independently:
 | Raw health data collected | NO — unless separately approved |
 
 **Current recorded outcome:** NOT RUN. ADR 0010 is a source-backed candidate recommendation only. No exact physical board, fitted sensor/link component, assembly, calibration or HIL operator/instrument evidence is available in this repository state. Do not mark any physical checklist item PASS until its actual observation and provenance are recorded.
+
+
+## Physical evidence manifest
+
+Before a physical run, create a record conforming to \`hil/physical-evidence.schema.json\`. The record must identify the exact assembly BOM, board/MCU and fitted PPG/IMU/link parts, firmware source/build/image, measured power rails, calibrated instruments and certificate hashes, procedure revision, environment, test outcomes and sanitized artifacts.
+
+Validate the record with:
+
+\`\`\`sh
+python3 tools/validate_hil_evidence.py PATH_TO_MANIFEST.json --require-physical-pass
+\`\`\`
+
+A \`planned/not_run\` record is not a test result. An executed failure is valid failure evidence and must be retained, but it does not pass M4. Host/simulator/Renode output cannot be relabeled as PHYSICAL-HIL. No physical manifest is currently present; the physical outcome remains NOT RUN.
