@@ -1355,12 +1355,27 @@
         "hil/README.md",
         "hil/bring-up-checklist.md",
         "hil/tests/conformance.rs",
-        "docs/plan/plan.yaml"
+        "docs/plan/plan.yaml",
+        "tests/test_seed_plan.py"
       ],
       "depends_on": [
         "M4-HARDWARE",
         "M1-HAL",
-        "M2-FIRMWARE"
+        "M2-FIRMWARE",
+        "M0-PLAN",
+        "M1-APPROVAL",
+        "M1-DATASETS",
+        "M1-PROTOCOL",
+        "M1-METRICS",
+        "M1-EVAL-GUARD",
+        "M1-PHASE-INDEPENDENT-INFRA",
+        "M1-EDGE-RESEARCH-SKILL",
+        "M4-POWER-LIFECYCLE",
+        "M1-SYNTHETIC-PIPELINE",
+        "M1-PLAN-RECONCILIATION",
+        "M1-PLAN-ISSUE-RECONCILIATION",
+        "M1-ISSUE-SEEDER-HARDENING",
+        "M2-PROTO"
       ],
       "acceptance": [
         "test_hil_checklist_complete",
