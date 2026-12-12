@@ -326,10 +326,7 @@ mod tests {
             ..IMU
         };
         let devices = &[PPG, duplicate];
-        let profile = HardwareProfile {
-            devices,
-            ..PROFILE
-        };
+        let profile = HardwareProfile { devices, ..PROFILE };
         assert_eq!(
             validate_profile(&profile, &REQUIREMENTS),
             Err(ProfileValidationError::DuplicateDeviceInstanceId)
