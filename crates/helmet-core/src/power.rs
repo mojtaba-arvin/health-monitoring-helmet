@@ -132,14 +132,12 @@ impl Default for PowerLifecycle {
 }
 
 impl PowerLifecycle {
-    /// Create a new powered session after platform initialization.
-    ///
-    /// Use only for a clean start where no previous interrupted session exists.
+    /// Create a clean-start state; required sensors must report readiness explicitly.
     pub const fn new() -> Self {
         Self {
-            state: PowerState::Normal,
+            state: PowerState::MeasurementUnavailable,
             energy_degraded: false,
-            required_measurements_available: true,
+            required_measurements_available: false,
             session_interrupted: false,
         }
     }
@@ -332,6 +330,9 @@ mod tests {
     #[test]
     fn energy_warning_sheds_optional_work_without_changing_measurement_semantics() {
         let mut lifecycle = PowerLifecycle::new();
+        lifecycle
+            .apply(PowerEvent::RequiredMeasurementsRestored)
+            .unwrap();
         let transition = lifecycle.apply(PowerEvent::EnergyWarning).unwrap();
 
         assert_eq!(transition.current, PowerState::EnergyDegraded);
@@ -346,6 +347,9 @@ mod tests {
     #[test]
     fn required_measurement_loss_is_explicit_and_recovers_to_prior_energy_state() {
         let mut lifecycle = PowerLifecycle::new();
+        lifecycle
+            .apply(PowerEvent::RequiredMeasurementsRestored)
+            .unwrap();
         lifecycle.apply(PowerEvent::EnergyWarning).unwrap();
         let lost = lifecycle
             .apply(PowerEvent::RequiredMeasurementsLost)
@@ -381,6 +385,9 @@ mod tests {
     #[test]
     fn power_fail_warning_blocks_writes_and_never_requests_a_final_flush() {
         let mut lifecycle = PowerLifecycle::new();
+        lifecycle
+            .apply(PowerEvent::RequiredMeasurementsRestored)
+            .unwrap();
         lifecycle.apply(PowerEvent::EnergyWarning).unwrap();
         let transition = lifecycle.apply(PowerEvent::PowerFailWarning).unwrap();
 
@@ -478,14 +485,14 @@ mod tests {
         assert_eq!(
             lifecycle.apply(PowerEvent::PowerRestored),
             Err(PowerLifecycleError::InvalidEvent {
-                state: PowerState::Normal,
+                state: PowerState::MeasurementUnavailable,
                 event: PowerEvent::PowerRestored
             })
         );
         assert_eq!(
             lifecycle.apply(PowerEvent::RecoveryCompleted),
             Err(PowerLifecycleError::InvalidEvent {
-                state: PowerState::Normal,
+                state: PowerState::MeasurementUnavailable,
                 event: PowerEvent::RecoveryCompleted
             })
         );
