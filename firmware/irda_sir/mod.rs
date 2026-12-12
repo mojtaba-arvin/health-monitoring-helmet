@@ -470,7 +470,7 @@ impl<const CAPTURE: usize, const FRAME: usize> IrdaSirAdapter<CAPTURE, FRAME> {
             }
             Err(error) => {
                 self.counters.malformed_frames = self.counters.malformed_frames.saturating_add(1);
-                self.frame.clear();
+                // decode_frame clears the output on every failure before returning.
                 Err(error)
             }
         }
