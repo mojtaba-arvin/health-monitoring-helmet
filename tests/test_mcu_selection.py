@@ -35,19 +35,23 @@ class McuSelectionEvidenceTests(unittest.TestCase):
 
     def test_board_choice_evidence_review(self) -> None:
         required_decision_boundaries = (
-            "No MCU or board is selected",
+            "select the Nordic nRF52840 SoC family as the initial firmware MCU baseline",
+            "Nordic nRF52840 DK PCA10056 only as the laboratory development/reference board",
             "nRF52840",
             "nRF52833",
             "nRF5340",
             "STM32WB55",
             "UNVERIFIED",
-            "No board is recommended or named",
+            "Final helmet PCB/module/production board: **NOT SELECTED**",
             "NOT AUTHORIZED",
             "NOT APPROVED",
             "NOT IN SCOPE",
             "No physical board has been inspected, purchased, or tested",
             "does not provide analog, SAADC, battery, RF-environment, or power-consumption validation",
-            "BLOCKED until M2-MCU and M2-PROTO decisions are accepted",
+            "nRF52840 — accepted firmware baseline",
+            "PCA10056 — development/debug reference only",
+            "embassy-nrf 0.8.0",
+            "run #48824617469",
         )
         for phrase in required_decision_boundaries:
             with self.subTest(phrase=phrase):
@@ -55,8 +59,10 @@ class McuSelectionEvidenceTests(unittest.TestCase):
 
     def test_research_does_not_authorize_hardware_or_firmware(self) -> None:
         self.assertIn("M2-ENTRY were accepted", self.content)
-        self.assertIn("BLOCKED until M2-MCU and M2-PROTO decisions are accepted", self.content)
-        self.assertIn("procurement", self.content.lower())
+        self.assertIn("M2-MCU #67 and M2-PROTO #69 are closed", self.content)
+        self.assertIn("does not authorize procurement", self.content.lower())
+        self.assertIn("not a helmet-ready product", self.content.lower())
+        self.assertIn("embassy-nrf 0.8.0", self.content)
         self.assertIn("physical testing", self.content.lower())
 
 
