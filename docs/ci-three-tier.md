@@ -38,8 +38,10 @@ The example is a template; substitute the actual PR number and current full SHAs
 
 - `ci-tier3.yml` is workflow_dispatch-only and runs from `main`; it is not attached to PR, push, or workflow_run events.
 - It checks that the source SHA is reachable from `main`, the schema-v2 manifest exists at that source SHA, the manifest names this repository and exact source SHA, the originating run concluded successfully, and the requested review scope is compatible with the evidence level.
-- A GitHub Environment named `tier3-acceptance` must be configured with required reviewers before using this workflow. The environment approval is the human authorization gate; do not treat an unprotected environment as approval.
-- The authorization reference must identify the Issue or PR documenting the decision.
+- The workflow references a GitHub Environment named `tier3-acceptance` as an execution boundary. A read-only Gateway inventory on 2026-12-12 found no Environment resource at that name. GitHub automatically creates a missing Environment when a workflow first references it; an Environment created this way has no protection rules or secrets by default. Therefore the workflow does not establish or require a generic reviewer/owner approval gate.
+- If an Environment is later configured, its actual protection rules must be read back through the authorized GitHub Environment API before claiming that any reviewer approval or other protection applies. Do not infer protection from the workflow YAML or Environment name.
+- `authorization_reference` must identify the Issue or PR recording the accepted scope and applicable authorization context. It is a durable traceability record, not a request for a new generic owner-approval ceremony.
+- GitHub behavior reference: https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments
 - This workflow is a provenance/review gate only. It does not execute HIL, control hardware, or establish scientific, medical, physiological, or safety validity. Those claims require their own authorized physical/scientific process and evidence.
 
 ## Trigger and result deduplication
