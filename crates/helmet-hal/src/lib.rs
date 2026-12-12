@@ -4,6 +4,9 @@
 //! This crate transports raw, timestamped observations. It does not estimate
 //! physiological values, classify falls, choose sample rates, or activate alerts.
 
+/// Vendor-neutral board, processor, device and capability profile contracts.
+pub mod platform;
+
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
 
 /// Metadata shared by all raw sensor observations.
