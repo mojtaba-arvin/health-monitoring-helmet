@@ -7,6 +7,10 @@ pub mod platform;
 /// Firmware adapter for the shared hardware-independent power lifecycle.
 pub mod power;
 
+/// Hardware-independent bounded IrDA SIR pulse engine.
+#[path = "../irda_sir/mod.rs"]
+pub mod irda_sir;
+
 pub use platform::validate_selected_profile;
 pub use power::FirmwarePowerCoordinator;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
