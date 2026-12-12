@@ -1327,7 +1327,8 @@
       "tier": "T1",
       "paths": [
         "firmware/irda_sir/",
-        "tests/test_irda_sir.py"
+        "tests/test_irda_sir.py",
+        "firmware/src/lib.rs"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -1346,10 +1347,11 @@
       "human_gate": false,
       "research": false,
       "issue": 528,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "B",
       "description": "Implement the hardware-independent software SIR pulse engine, bounded framing adapter, and deterministic fault tests before physical hardware is available. Parameterize timing; do not treat TFBS4711 as selected. Physical signal/electrical conformance remains in #196.",
-      "issue_title": "feat(protocol): implement deterministic software irda sir adapter"
+      "issue_title": "feat(protocol): implement deterministic software irda sir adapter",
+      "completed_by_pr": 532
     },
     {
       "id": "M4-IRDA-SIR-HIL",
@@ -1871,10 +1873,11 @@
       "human_gate": false,
       "research": false,
       "issue": 529,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "C",
       "description": "Implement an abstract, no_std-compatible persistence contract and deterministic journal/recovery algorithm with fault-injected storage. Do not select flash geometry or claim physical atomicity; selected-device power-loss validation remains in #195.",
-      "issue_title": "feat(firmware): implement power-fail-safe journal and boot recovery"
+      "issue_title": "feat(firmware): implement power-fail-safe journal and boot recovery",
+      "completed_by_pr": 533
     },
     {
       "id": "M4-POWER-HIL",
