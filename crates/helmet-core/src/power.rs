@@ -47,6 +47,7 @@ pub enum PowerEvent {
 
 /// Work the caller must perform after a lifecycle transition.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u8)]
 pub enum PowerAction {
     /// Stop optional display refresh and animation.
     ShedOptionalDisplay,
@@ -454,6 +455,21 @@ mod tests {
         assert!(lifecycle.session_interrupted());
         lifecycle.acknowledge_session_boundary().unwrap();
         assert!(!lifecycle.session_interrupted());
+    }
+
+    #[test]
+    fn boot_can_restore_an_interrupted_session_without_fabricating_power_state() {
+        let mut lifecycle = PowerLifecycle::recovering_after_interruption();
+        assert_eq!(lifecycle.state(), PowerState::RecoveryRequired);
+        assert!(lifecycle.session_interrupted());
+        assert!(!lifecycle.required_measurements_available());
+
+        lifecycle
+            .apply(PowerEvent::RequiredMeasurementsRestored)
+            .unwrap();
+        lifecycle.apply(PowerEvent::RecoveryCompleted).unwrap();
+        assert_eq!(lifecycle.state(), PowerState::Normal);
+        assert!(lifecycle.session_interrupted());
     }
 
     #[test]
