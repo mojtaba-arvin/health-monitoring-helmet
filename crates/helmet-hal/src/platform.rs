@@ -324,6 +324,7 @@ mod tests {
     #[test]
     fn rejects_duplicate_instance_ids_without_rejecting_duplicate_roles() {
         let duplicate = DeviceDescriptor {
+            instance_id: "ppg-front",
             role: "ppg",
             ..IMU
         };
@@ -378,7 +379,7 @@ mod tests {
     fn rejects_unknown_capability_bits() {
         assert_eq!(CapabilitySet::from_bits(1 << 31), None);
         assert_eq!(
-            CapabilitySet::from_bits(PlatformCapability::Spi as u32),
+            CapabilitySet::from_bits(1),
             Some(CapabilitySet::EMPTY.with(PlatformCapability::Spi))
         );
     }
