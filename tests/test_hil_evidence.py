@@ -1,5 +1,6 @@
 import copy
 import hashlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -166,6 +167,18 @@ def fixture(root: Path) -> dict:
 
 
 class PhysicalHilManifestTests(unittest.TestCase):
+    def test_schema_declares_fail_closed_physical_contract(self):
+        schema_path = Path(__file__).resolve().parents[1] / "hil" / "physical-evidence.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        self.assertIs(schema["additionalProperties"], False)
+        self.assertEqual(schema["properties"]["evidence_class"]["const"], "PHYSICAL-HIL")
+        self.assertEqual(schema["properties"]["evidence_origin"]["const"], "physical-lab")
+        self.assertEqual(schema["properties"]["record_state"]["enum"], ["planned", "executed"])
+        self.assertEqual(schema["properties"]["claim_scope"]["const"], "software-hardware-integration")
+        self.assertIn("bom_path", schema["properties"]["hardware"]["required"])
+        self.assertIn("binary_sha256", schema["properties"]["firmware"]["required"])
+        self.assertIn("certificate_path", schema["properties"]["instruments"]["items"]["required"])
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
