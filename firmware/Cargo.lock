@@ -469,9 +469,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "helmet-core"
+version = "0.1.0"
+
+[[package]]
 name = "helmet-firmware"
 version = "0.1.0"
 dependencies = [
+ "helmet-core",
+ "helmet-hal",
  "cortex-m",
  "cortex-m-rt",
  "defmt",
@@ -483,6 +489,13 @@ dependencies = [
  "embassy-time-queue-utils",
  "embassy-usb-driver",
  "panic-probe",
+]
+
+[[package]]
+name = "helmet-hal"
+version = "0.1.0"
+dependencies = [
+ "helmet-core",
 ]
 
 [[package]]
