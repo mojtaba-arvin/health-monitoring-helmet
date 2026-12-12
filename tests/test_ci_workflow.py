@@ -104,6 +104,7 @@ class CiWorkflowTests(unittest.TestCase):
     def test_plan_seeder_runs_only_on_main_with_least_privilege(self):
         workflow = (WORKFLOWS / "seed-plan.yml").read_text(encoding="utf-8")
         self.assertIn("branches: [main]", workflow)
+        self.assertIn("permissions:\n  contents: read", workflow)
         self.assertIn("issues: write", workflow)
         self.assertIn("pull-requests: read", workflow)
         self.assertIn("python3 tools/seed-plan.py", workflow)
@@ -154,6 +155,23 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("CI_MODE:", main_guard)
         self.assertFalse((WORKFLOWS / "budget-guard.yml").exists())
 
+
+    def test_main_guard_supports_gateway_dispatch_request_correlation(self):
+        workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
+        self.assertIn(
+            "run-name: Main guard / ${{ inputs.gateway_request_id }} / ${{ github.sha }}",
+            workflow,
+        )
+        dispatch = workflow.split("workflow_dispatch:", 1)[1]
+        self.assertIn(
+            "before_sha:\n        description: Exact previous main commit SHA to validate the range from\n        required: true\n        type: string",
+            dispatch,
+        )
+        self.assertIn(
+            "gateway_request_id:\n        description: Correlation ID injected by the configured GitHub Agent Gateway\n        required: true\n        type: string",
+            dispatch,
+        )
+        self.assertIn("branches: [main]", workflow)
 
     def test_tier3_reads_published_manifest_commit_not_originating_source_commit(self):
         workflow = (WORKFLOWS / "ci-tier3.yml").read_text(encoding="utf-8")

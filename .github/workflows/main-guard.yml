@@ -1,5 +1,7 @@
 name: main-guard
 
+run-name: Main guard / ${{ inputs.gateway_request_id }} / ${{ github.sha }}
+
 on:
   push:
     branches: [main]
@@ -7,6 +9,10 @@ on:
     inputs:
       before_sha:
         description: Exact previous main commit SHA to validate the range from
+        required: true
+        type: string
+      gateway_request_id:
+        description: Correlation ID injected by the configured GitHub Agent Gateway
         required: true
         type: string
 
