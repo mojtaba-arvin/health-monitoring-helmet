@@ -14,6 +14,14 @@ This ADR recommends a **prototype candidate set**, not a physically selected or 
 
 M4-ENTRY #78 is accepted. This permits the Issue #79 research decision. Physical activity remains behind the accepted hardware decision, exact assembly identity, and the M4-HIL procedure in #80.
 
+## 1.1 Vendor-neutrality and replacement policy
+
+The candidates below are a reversible reference profile, not exclusive project requirements. This ADR does not mandate Nordic, Analog Devices, TDK, Vishay, or any specific MCU, sensor, transceiver, board, or supplier. Any open implementation may add or replace hardware from another vendor or family if it satisfies the project-owned role contracts, electrical/power/mechanical constraints, licensing policy, and shared conformance/HIL evidence requirements.
+
+Application and algorithm code must consume the vendor-neutral contracts in `crates/helmet-hal`; vendor register maps, SDKs, board pin maps, and device-specific quirks belong in optional driver/BSP implementations. Multiple implementations may coexist, including mixed-vendor assemblies. Replacements must expose their actual ranges, units, timing, noise, power, calibration and fault semantics rather than impersonating the reference component. See [Hardware platform and replaceability contract](../architecture/hardware-platforms.md).
+
+The selected candidate set is therefore a convenient evaluation starting point only. It must never become a hard-coded whitelist or an architectural dependency.
+
 ## 2. Decision drivers
 
 1. Preserve the existing nRF52840 firmware target and HAL boundary.
