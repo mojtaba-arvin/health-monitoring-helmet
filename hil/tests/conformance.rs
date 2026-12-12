@@ -169,18 +169,11 @@ fn typed_raw_fields_are_preserved_by_the_hal_port() {
     assert_eq!(ImuPort::read(&mut simulator), SampleRead::Sample(inertial));
 }
 
-
 #[test]
 fn stream_exhaustion_fails_closed_for_both_sensor_ports() {
     let mut simulator = SimulatorBackend::<2>::new();
-    assert_eq!(
-        simulator.push_ppg(ppg(1, 100, InputStatus::Valid)),
-        Ok(())
-    );
-    assert_eq!(
-        simulator.push_imu(imu(1, 110, InputStatus::Valid)),
-        Ok(())
-    );
+    assert_eq!(simulator.push_ppg(ppg(1, 100, InputStatus::Valid)), Ok(()));
+    assert_eq!(simulator.push_imu(imu(1, 110, InputStatus::Valid)), Ok(()));
 
     assert_eq!(
         check_ppg_stream(&mut simulator, 2),
