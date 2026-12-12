@@ -8,6 +8,10 @@ edition = "2021"
 rust-version = "1.83"
 license = "Apache-2.0"
 
+[dependencies]
+helmet-core = { path = "../crates/helmet-core" }
+helmet-hal = { path = "../crates/helmet-hal" }
+
 [features]
 default = []
 nrf52840 = []
