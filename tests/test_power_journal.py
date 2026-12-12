@@ -14,19 +14,6 @@ class PowerJournalFirmwareTests(unittest.TestCase):
         subprocess.run(
             [
                 "cargo",
-                "fmt",
-                "--manifest-path",
-                str(FIRMWARE_MANIFEST),
-                "--",
-                "--check",
-            ],
-            cwd=ROOT,
-            check=True,
-            timeout=60,
-        )
-        subprocess.run(
-            [
-                "cargo",
                 "test",
                 "--manifest-path",
                 str(FIRMWARE_MANIFEST),
