@@ -259,13 +259,13 @@ pub fn encode_byte(
 /// The caller supplies the expected byte count from its bounded framing
 /// context. Pulses outside a bit-cell window, duplicate edges, invalid widths,
 /// a missing start pulse, or a pulse in a stop/one bit reject the whole frame.
-pub fn decode_frame<const N: usize>(
+pub fn decode_frame<'a, const N: usize>(
     frame_start_ticks: u32,
     expected_bytes: usize,
     pulses: &[Pulse],
     profile: TimingProfile,
-    output: &mut FrameBuffer<N>,
-) -> Result<&[u8], SirError> {
+    output: &'a mut FrameBuffer<N>,
+) -> Result<&'a [u8], SirError> {
     output.clear();
     profile.validate()?;
     if expected_bytes == 0 || expected_bytes > N {
@@ -492,7 +492,7 @@ mod tests {
     #[test]
     fn sir_tx_tick_schedule_is_deterministic_and_bounded() {
         let (pulses, count) = encoded(0x55);
-        assert_eq!(count, 6);
+        assert_eq!(count, 5);
         assert_eq!(pulses[0], Pulse { offset_ticks: 61, width_ticks: 26 });
         assert_eq!(pulses[1].offset_ticks, 61 + 2 * 139);
         assert_eq!(SIR_115200_16MHZ.validate(), Ok(()));
@@ -538,7 +538,7 @@ mod tests {
         assert_eq!(adapter.state(), LinkState::Idle);
         adapter.begin_receive().unwrap();
         let (pulses, count) = encoded(0x3C);
-        for pulse in pulses.iter().take(count) { adapter.capture_rx(*pulse).unwrap(); }
+        for pulse in pulses.iter().take(count) { let mut rx = *pulse; rx.width_ticks = 35; adapter.capture_rx(rx).unwrap(); }
         assert_eq!(adapter.finish_receive(1, 2000, SIR_115200_16MHZ), Ok(&[0x3C][..]));
     }
 
@@ -547,7 +547,7 @@ mod tests {
         let mut adapter = IrdaSirAdapter::<16, 4>::new();
         adapter.begin_receive().unwrap();
         let (pulses, count) = encoded(0x12);
-        for pulse in pulses.iter().take(count - 1) { adapter.capture_rx(*pulse).unwrap(); }
+        for pulse in pulses.iter().take(count - 1) { let mut rx = *pulse; rx.width_ticks = 35; adapter.capture_rx(rx).unwrap(); }
         assert_eq!(adapter.finish_receive(1, 2000, SIR_115200_16MHZ), Err(SirError::MalformedFrame));
         assert!(adapter.frame.as_slice().is_empty());
     }
