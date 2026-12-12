@@ -17,9 +17,9 @@ pub const SIR_115200_16MHZ: TimingProfile = TimingProfile {
     tx_pulse_width_ticks: 26,
     rx_window_early_ticks: 6,
     rx_window_late_ticks: 6,
-    rx_pulse_min_ticks: 27,
+    rx_pulse_min_ticks: 28,
     rx_pulse_max_ticks: 48,
-    frame_timeout_ticks: 100_000,
+    frame_timeout_ticks: 1_000_000,
 };
 
 /// Explicit integer timing parameters for one SIR profile.
@@ -442,6 +442,17 @@ impl<const CAPTURE: usize, const FRAME: usize> IrdaSirAdapter<CAPTURE, FRAME> {
             self.frame.clear();
             self.state = LinkState::Idle;
             return Err(SirError::Timeout);
+        }
+        let minimum_frame_ticks = (expected_bytes as u32)
+            .checked_mul(10)
+            .and_then(|bits| bits.checked_mul(profile.bit_ticks as u32))
+            .ok_or(SirError::InvalidFrameLength)?;
+        if elapsed_ticks < minimum_frame_ticks {
+            self.counters.malformed_frames = self.counters.malformed_frames.saturating_add(1);
+            self.capture.clear();
+            self.frame.clear();
+            self.state = LinkState::Idle;
+            return Err(SirError::MalformedFrame);
         }
         let mut pulses = [Pulse { offset_ticks: 0, width_ticks: 0 }; CAPTURE];
         let count = self.capture.len();
