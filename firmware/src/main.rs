@@ -9,7 +9,7 @@ use embassy_nrf::gpio::{Level, Output, OutputDrive};
 #[cfg(target_arch = "arm")]
 use embassy_time::Timer;
 #[cfg(target_arch = "arm")]
-use helmet_firmware::{local_alert_on, AlertLevel};
+use helmet_firmware::{local_alert_on, validate_selected_profile, AlertLevel, FirmwarePowerCoordinator};
 #[cfg(target_arch = "arm")]
 use {defmt_rtt as _, panic_probe as _};
 #[cfg(target_arch = "arm")]
@@ -26,6 +26,10 @@ async fn main(_spawner: Spawner) {
     // Record entry before peripheral initialization so Renode can distinguish
     // reset/exception progress from an Embassy main task that actually starts.
     HELMET_BOOT_TICKS.fetch_add(1, Ordering::SeqCst);
+    // Reject a mismatched simulator profile before initializing peripherals.
+    assert!(validate_selected_profile().is_ok());
+    // No power events are synthesized; real monitors/recovery paths must supply them.
+    let _power_lifecycle = FirmwarePowerCoordinator::new();
     let peripherals = embassy_nrf::init(Default::default());
     // A second increment proves peripheral initialization returned; loop increments
     // below prove the firmware continues scheduling its local alert task.
