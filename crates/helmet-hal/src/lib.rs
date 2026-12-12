@@ -7,6 +7,9 @@
 /// Vendor-neutral board, processor, device and capability profile contracts.
 pub mod platform;
 
+/// Hardware-neutral bounded storage contract for power-fail-safe persistence.
+pub mod power_storage;
+
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
 
 /// Metadata shared by all raw sensor observations.
