@@ -187,5 +187,20 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("ref: ${{ github.event.inputs.source_sha }}", workflow)
 
 
+    def test_tier3_environment_is_not_misrepresented_as_approval_gate(self):
+        workflow = (WORKFLOWS / "ci-tier3.yml").read_text(encoding="utf-8")
+        docs = (ROOT / "docs" / "ci-three-tier.md").read_text(encoding="utf-8")
+        slots = (ROOT / ".orchestrator" / "ci_slots.json").read_text(encoding="utf-8")
+        self.assertIn("environment: tier3-acceptance", workflow)
+        self.assertIn("accepted scope and applicable authorization context", workflow)
+        self.assertNotIn("human/release authorization", workflow)
+        self.assertNotIn("requires the configured tier3-acceptance environment approval", workflow)
+        self.assertIn("automatically creates a missing Environment", docs)
+        self.assertIn("no protection rules or secrets by default", docs)
+        self.assertNotIn("must be configured with required reviewers", docs)
+        self.assertIn("tier3-acceptance Environment scope", slots)
+        self.assertNotIn("tier3-acceptance environment approval", slots)
+
+
 if __name__ == "__main__":
     unittest.main()
