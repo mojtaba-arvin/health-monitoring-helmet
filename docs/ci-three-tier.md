@@ -63,3 +63,6 @@ The example is a template; substitute the actual PR number and current full SHAs
 - Evidence-required PRs must execute their evidence gate and are not eligible for T1 result reuse.
 - Per-PR concurrency cancellation, successful-check reuse, and duplicate webhook-delivery suppression are separate behaviors. Evidence for one must not be used to claim another. Duplicate-delivery suppression remains unverified unless the same event delivery is independently correlated and shown not to create a second run.
 - Do not infer Actions-minute savings from a skipped validation step; report only durations or usage that GitHub exposes directly.
+
+
+The docs-only probe exercises the shared T1 exact-result lookup and docs workflow. It does not execute the code-bearing `Supervisor T0: just check` path. A separate code-bearing qualification must demonstrate that the first run executes T0 and that a later distinct run reuses that successful result; the merge gate also requires the prior T0 evidence before accepting reuse for code changes.
