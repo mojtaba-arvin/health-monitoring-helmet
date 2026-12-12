@@ -283,6 +283,22 @@ mod tests {
         driver_version: "0.1.0",
         required_capabilities: CapabilitySet::EMPTY.with(PlatformCapability::Spi),
     };
+    const SECOND_PPG: DeviceDescriptor = DeviceDescriptor {
+        instance_id: "ppg-rear",
+        ..PPG
+    };
+    const DUPLICATE_PPG: DeviceDescriptor = DeviceDescriptor {
+        instance_id: "ppg-front",
+        role: "ppg",
+        ..IMU
+    };
+    const INVALID_DRIVER: DeviceDescriptor = DeviceDescriptor {
+        driver_version: "",
+        ..PPG
+    };
+    const MULTI_DEVICES: &[DeviceDescriptor] = &[PPG, SECOND_PPG, IMU];
+    const DUPLICATE_DEVICES: &[DeviceDescriptor] = &[PPG, DUPLICATE_PPG];
+    const INVALID_DRIVER_DEVICES: &[DeviceDescriptor] = &[INVALID_DRIVER, IMU];
     const DEVICES: &[DeviceDescriptor] = &[PPG, IMU];
     const PROFILE: HardwareProfile = HardwareProfile {
         schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
@@ -309,24 +325,19 @@ mod tests {
 
     #[test]
     fn accepts_multiple_instances_for_one_role() {
-        let second_ppg = DeviceDescriptor {
-            instance_id: "ppg-rear",
-            ..PPG
+        let profile = HardwareProfile {
+            devices: MULTI_DEVICES,
+            ..PROFILE
         };
-        let devices = &[PPG, second_ppg, IMU];
-        let profile = HardwareProfile { devices, ..PROFILE };
         assert_eq!(validate_profile(&profile, &REQUIREMENTS), Ok(()));
     }
 
     #[test]
     fn rejects_duplicate_instance_ids_without_rejecting_duplicate_roles() {
-        let duplicate = DeviceDescriptor {
-            instance_id: "ppg-front",
-            role: "ppg",
-            ..IMU
+        let profile = HardwareProfile {
+            devices: DUPLICATE_DEVICES,
+            ..PROFILE
         };
-        let devices = &[PPG, duplicate];
-        let profile = HardwareProfile { devices, ..PROFILE };
         assert_eq!(
             validate_profile(&profile, &REQUIREMENTS),
             Err(ProfileValidationError::DuplicateDeviceInstanceId)
@@ -405,12 +416,8 @@ mod tests {
 
     #[test]
     fn rejects_empty_driver_identity() {
-        let device = DeviceDescriptor {
-            driver_version: "",
-            ..PPG
-        };
         let profile = HardwareProfile {
-            devices: &[device, IMU],
+            devices: INVALID_DRIVER_DEVICES,
             ..PROFILE
         };
         assert_eq!(
