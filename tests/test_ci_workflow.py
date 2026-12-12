@@ -104,6 +104,7 @@ class CiWorkflowTests(unittest.TestCase):
     def test_plan_seeder_runs_only_on_main_with_least_privilege(self):
         workflow = (WORKFLOWS / "seed-plan.yml").read_text(encoding="utf-8")
         self.assertIn("branches: [main]", workflow)
+        self.assertIn("permissions:\n  contents: read", workflow)
         self.assertIn("issues: write", workflow)
         self.assertIn("pull-requests: read", workflow)
         self.assertIn("python3 tools/seed-plan.py", workflow)
