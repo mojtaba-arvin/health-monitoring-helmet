@@ -1451,12 +1451,9 @@
         "M4-HIL-EVIDENCE"
       ],
       "acceptance": [
-        "test_physical_hil_manifest_binds_exact_assembly_identity",
-        "test_physical_hil_manifest_requires_instrument_calibration_and_environment",
-        "test_physical_hil_manifest_rejects_software_or_renode_evidence",
-        "test_physical_hil_manifest_rejects_incomplete_or_failed_runs",
-        "test_physical_hil_manifest_hashes_only_sanitized_artifacts",
-        "test_physical_hil_manifest_never_claims_physiological_or_safety_validation"
+        "test_physical_hil_acceptance_manifest_present_and_passes",
+        "test_physical_driver_conformance_run_passes_on_selected_assembly",
+        "test_physical_hil_failures_are_preserved"
       ],
       "evidence_required": true,
       "human_gate": false,
