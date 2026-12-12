@@ -29,10 +29,5 @@ pub trait PowerStorage {
     fn erase_slot(&mut self, slot: u8) -> Result<(), Self::Error>;
 
     /// Program a bounded byte range within one logical slot.
-    fn program(
-        &mut self,
-        slot: u8,
-        offset: u16,
-        bytes: &[u8],
-    ) -> Result<(), Self::Error>;
+    fn program(&mut self, slot: u8, offset: u16, bytes: &[u8]) -> Result<(), Self::Error>;
 }
