@@ -1,18 +1,21 @@
-# ADR 0007 — MCU candidate evaluation (decision pending)
+# ADR 0007 — MCU baseline selection
 
-- **Status:** PROPOSED — evidence-backed research recommendation; no separate owner yes/no required
-- **Date:** 2026-12-02
-- **Issue:** https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/67
-- **Evidence access date:** 2026-12-02
+- **Status:** ACCEPTED — nRF52840 MCU-family baseline; PCA10056 laboratory reference board only
+- **Decision date:** 2026-12-12
+- **Decision Issue:** https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/511
+- **Research source:** https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/67
+- **Evidence basis:** revision-pinned research and source refresh recorded below; no physical possession or hardware verification is claimed.
 
 ## 1. Decision statement
 
-**No MCU or board is selected.** The nRF52840 is evaluated as the leading candidate because it has an official Nordic specification, explicit Embassy chip support, a Rust Cortex-M4F target, and an existing Renode nRF52840 CPU/Development Kit model. These facts make it a comparatively low-friction candidate for software preparation and implementation simulation. They do not establish that it is the correct physical design.
+**Decision: select the Nordic nRF52840 SoC family as the initial firmware MCU baseline. Select the Nordic nRF52840 DK PCA10056 only as the laboratory development/reference board for firmware bring-up, debugging, and alignment with the available Renode model.** This is an engineering platform decision grounded in the documented Embassy chip support, Rust Cortex-M4F target, 1 MiB Flash / 256 KiB RAM capacity, and existing Renode DK/CPU model. It gives the project the lowest-friction path across its Rust-first firmware and simulation workflow without introducing a second core before a demonstrated need exists.
 
-The nRF52833 and nRF5340 remain credible alternatives. Current evidence favors nRF52840 for simulation coverage and integration simplicity; nRF5340 offers substantially more compute/memory at the cost of dual-core complexity; nRF52833 is a smaller-memory single-core alternative. None is approved.
+This does not select a final helmet PCB, production module, exact order code/package, fitted silicon revision, or physical assembly. The PCA10056 is a development board, not a helmet-ready product or PPE component. Its use as the reference platform does not establish that one is physically available to the project.
 
-This ADR is research only. It MUST NOT be interpreted as:
-- an MCU, package, silicon revision, module, development kit, or board selection;
+The nRF52833 remains a smaller single-core alternative if later measured resource requirements permit it. The nRF5340 remains a future alternative only if measured compute/memory needs or a justified application/network-core separation outweigh dual-core, power-domain, debug, and build complexity. Neither is selected as the initial baseline.
+
+This decision MUST NOT be interpreted as:
+- selection of an exact MCU order code, package, silicon revision, production module, or final helmet board;
 - procurement, assembly, installation, or sampling authorization;
 - approval of sensor interface assignment, pin mapping, ADC configuration, DMA schedule, task priorities, clock configuration, or watchdog period;
 - approval of any current, duty-cycle, battery-life, radio-activity, sampling-rate, latency, memory, or WCET assumption;
@@ -24,7 +27,7 @@ The canonical engineering specification requires Embassy firmware, timer/DMA-cap
 
 As of 2026-12-02, canonical M1/M2 gate workflow Run #46882831102 accepted M1-GATE and M2-ENTRY. Issue #67 is admitted as T0 research. This ADR does not authorize firmware implementation until the M2-MCU and M2-PROTO decisions are complete; physical integration remains inadmissible until exact hardware, safety, and purchasing prerequisites are satisfied.
 
-## 3. Candidate A — Nordic nRF52840 (leading candidate, not selected)
+## 3. Selected MCU family — Nordic nRF52840 (exact physical variant unresolved)
 
 ### 3.1 Silicon and datasheet evidence
 
@@ -194,24 +197,27 @@ Qualitative fit is not a weighted score and does not approve any criterion as a 
 - M1-GATE and M2-ENTRY were accepted by canonical workflow Run #46882831102. Firmware implementation still depends on accepted M2-MCU and M2-PROTO decisions.
 - No approved sampling, power, latency, memory, battery-life, or performance assumptions exist.
 
-## 8. Evidence-backed engineering recommendation (research scope only)
+## 8. Accepted engineering decision
 
-For the currently documented software/firmware research constraints, **nRF52840 is the strongest candidate for the initial candidate baseline**, principally because it combines explicit Embassy support with an existing Renode nRF52840 DK/CPU model and more memory than nRF52833. This is a technical research recommendation only; it does not select a physical board, package, order code, or silicon revision. The Renode model's missing SAADC and other peripheral models mean it cannot provide complete firmware-system verification; physical HIL will still be required for analog and power behavior.
+The initial firmware MCU baseline is **Nordic nRF52840**. The laboratory reference/development board is **Nordic nRF52840 DK PCA10056**. This selection is for firmware development, debugging, and the currently supported Renode model only. It is not a production or helmet-board selection and is not evidence that the hardware is physically available.
 
-nRF5340 should remain in consideration if a demonstrated application/network separation or resource requirement justifies dual-core complexity. nRF52833 remains a reasonable smaller alternative if the eventual memory/resource budget fits and a simulation strategy is accepted. No board is recommended or named.
+The decision prioritizes one well-supported single-core target across Embassy, Rust Cortex-M4F, and Renode. The available model is partial: SAADC/analog, full power behavior, sensor physics, RF environment, and physical electrical behavior remain outside its evidence boundary. These gaps must be covered by mocks or explicit physical HIL, never relabelled as simulation success.
+
+Reopen the MCU choice only if a measured resource limit, required peripheral gap, supply/lifecycle issue, or a validated system requirement makes nRF52840 unsuitable. nRF5340 is not justified merely by having more capacity; nRF52833 is a fallback if a measured memory/resource budget supports it.
 
 ## 9. Scope and external-action boundary
 
-- MCU family research recommendation: **nRF52840 — documented candidate baseline; not a purchased or fitted part**
-- Exact MCU order code/package/silicon revision: **UNRESOLVED until a physical BOM is assembled**
-- Physical board/module selection: **NOT IN SCOPE — no selection**
+- Selected MCU family: **Nordic nRF52840 — accepted firmware baseline**
+- Selected laboratory reference board: **Nordic nRF52840 DK PCA10056 — development/debug reference only**
+- Exact MCU order code/package/silicon revision and physical possession: **UNVERIFIED until physically inspected**
+- Final helmet PCB/module/production board: **NOT SELECTED**
 - Procurement/assembly/installation: **NOT AUTHORIZED**
 - Sensor pin mapping and sampling: **NOT APPROVED**
 - Power/current/duty-cycle/battery assumptions: **NOT APPROVED**
-- Firmware implementation admission: **BLOCKED until M2-MCU and M2-PROTO decisions are accepted; M2-ENTRY is already accepted**
+- Firmware target implementation: **nRF52840 is the selected target family; Embassy/Rust 1.83 locked-build compatibility and peripheral-specific build/test proof remain required before claiming target support**
 - Research decision basis: official revision-pinned sources, Embassy feature evidence, Rust target support, Renode model coverage, errata, and explicit uncertainty.
 
-This ADR does not authorize procurement, assembly, installation, sensor placement, sampling, power-budget assumptions, or physical testing. Those actions require their own exact scope, qualified safety controls, and applicable purchasing/owner authorization. M2 firmware implementation remains blocked until M2-MCU and M2-PROTO decisions are accepted.
+This ADR does not authorize procurement, assembly, installation, sensor placement, sampling, power-budget assumptions, or physical testing. Those actions require their own exact scope, qualified safety controls, and applicable purchasing/owner authorization. This ADR resolves the M2-MCU family decision. Protocol-specific firmware work remains governed by the M2-PROTO decision and its dependencies. The exact target build and peripheral integration still require executable CI proof.
 
 ## 10. Source register
 
@@ -258,4 +264,4 @@ Primary sources, accessed 2026-12-02:
 - https://docs.rs/embassy-nrf/0.11.0/embassy_nrf/
 - https://renode.readthedocs.io/en/latest/introduction/supported-boards.html
 
-No candidate is selected by this refresh. nRF52840 remains the leading software-preparation candidate, not an approved board or procurement decision.
+The 2026-12-12 decision selects the nRF52840 SoC family as the initial firmware baseline and PCA10056 as the laboratory reference board only. This refresh does not change the unresolved exact order code, silicon revision, physical possession, production-board, or procurement status.
