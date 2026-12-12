@@ -18,7 +18,7 @@
     "t3": {
       "max_concurrent_runs": 1,
       "concurrency_group": "helmet-ci-tier3-global",
-      "admission": "workflow_dispatch from main with exact source SHA, schema-v2 evidence manifest, authorization reference, and tier3-acceptance environment approval"
+      "admission": "workflow_dispatch from main with exact source SHA, schema-v2 evidence manifest, authorization reference, and tier3-acceptance Environment scope; no generic reviewer approval is assumed; any later protection rules are independently read back"
     }
   }
 }
