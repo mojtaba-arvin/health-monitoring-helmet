@@ -7,6 +7,9 @@ pub mod platform;
 /// Firmware adapter for the shared hardware-independent power lifecycle.
 pub mod power;
 
+/// Bounded power-fail-safe persistence and deterministic boot recovery.
+pub mod power_journal;
+
 pub use platform::validate_selected_profile;
 pub use power::FirmwarePowerCoordinator;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
