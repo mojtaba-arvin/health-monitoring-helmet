@@ -218,7 +218,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("first Tier 3 dispatch on 2026-12-12", docs)
         self.assertIn("protection_rules: []", docs)
         self.assertIn("deployment_branch_policy: null", docs)
-        self.assertIn("no protection rules or secrets by default", docs)
+        self.assertIn("can_admins_bypass: true", docs)
         self.assertNotIn("must be configured with required reviewers", docs)
         self.assertIn("tier3-acceptance Environment scope", slots)
         self.assertNotIn("tier3-acceptance environment approval", slots)
