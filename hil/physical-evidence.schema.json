@@ -1,0 +1,544 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/main/hil/physical-evidence.schema.json",
+  "title": "Physical HIL evidence manifest",
+  "description": "Sanitized, provenance-bound record for physical hardware-in-the-loop verification. Planned records are never acceptance evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "evidence_class",
+    "evidence_origin",
+    "record_state",
+    "overall_outcome",
+    "validation_level",
+    "claim_scope",
+    "run",
+    "hardware",
+    "firmware",
+    "power",
+    "instruments",
+    "procedure",
+    "environment",
+    "tests",
+    "artifacts"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "evidence_class": {
+      "const": "PHYSICAL-HIL"
+    },
+    "evidence_origin": {
+      "const": "physical-lab"
+    },
+    "record_state": {
+      "enum": [
+        "planned",
+        "executed"
+      ]
+    },
+    "overall_outcome": {
+      "enum": [
+        "not_run",
+        "pass",
+        "fail"
+      ]
+    },
+    "validation_level": {
+      "const": "physical_hil"
+    },
+    "claim_scope": {
+      "const": "software-hardware-integration"
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source_commit_sha",
+        "firmware_build_id",
+        "started_at",
+        "completed_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "source_commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "firmware_build_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assembly_id",
+        "board",
+        "mcu",
+        "ppg",
+        "imu",
+        "optical_link"
+      ],
+      "properties": {
+        "assembly_id": {
+          "type": "string",
+          "minLength": 3
+        },
+        "board": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "manufacturer",
+            "model",
+            "part_number",
+            "pcb_revision",
+            "serial_number",
+            "installed"
+          ],
+          "properties": {
+            "manufacturer": {
+              "type": "string",
+              "minLength": 1
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1
+            },
+            "part_number": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pcb_revision": {
+              "type": "string",
+              "minLength": 1
+            },
+            "serial_number": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "installed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "mcu": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "part_number",
+            "silicon_revision",
+            "build_code"
+          ],
+          "properties": {
+            "part_number": {
+              "type": "string",
+              "minLength": 1
+            },
+            "silicon_revision": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "build_code": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "ppg": {
+          "$ref": "#/$defs/component"
+        },
+        "imu": {
+          "$ref": "#/$defs/component"
+        },
+        "optical_link": {
+          "$ref": "#/$defs/component"
+        }
+      }
+    },
+    "firmware": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "source_sha",
+        "target",
+        "build_id",
+        "configuration_sha256"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "source_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "build_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "configuration_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "power": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_type",
+        "source_model",
+        "serial_number",
+        "rails"
+      ],
+      "properties": {
+        "source_type": {
+          "enum": [
+            "bench_supply",
+            "battery_pack"
+          ]
+        },
+        "source_model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "serial_number": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rails": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "nominal_v",
+              "measured_min_v",
+              "measured_max_v"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "nominal_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "measured_min_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "measured_max_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "instruments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "manufacturer",
+          "model",
+          "serial_number",
+          "calibration_certificate_id",
+          "calibrated_at",
+          "calibration_due_at",
+          "uncertainty",
+          "uncertainty_unit",
+          "certificate_sha256"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manufacturer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "serial_number": {
+            "type": "string",
+            "minLength": 1
+          },
+          "calibration_certificate_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "calibrated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "calibration_due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uncertainty": {
+            "type": "number",
+            "minimum": 0
+          },
+          "uncertainty_unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "certificate_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "procedure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "revision",
+        "sha256",
+        "operator_role",
+        "observer_role"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^hil/"
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "operator_role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observer_role": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_id",
+        "ambient_temperature_c",
+        "relative_humidity_pct"
+      ],
+      "properties": {
+        "site_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ambient_temperature_c": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "relative_humidity_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "test_id",
+          "expected",
+          "actual",
+          "unit",
+          "outcome",
+          "artifact_path",
+          "artifact_sha256"
+        ],
+        "properties": {
+          "test_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expected": {
+            "type": "string",
+            "minLength": 1
+          },
+          "actual": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "enum": [
+              "pass",
+              "fail"
+            ]
+          },
+          "artifact_path": {
+            "type": "string",
+            "pattern": "^(evidence/runs/|docs/results/)"
+          },
+          "artifact_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "classification",
+          "sha256",
+          "bytes"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(evidence/runs/|docs/results/)"
+          },
+          "classification": {
+            "enum": [
+              "sanitized-metadata",
+              "derived-summary",
+              "test-report"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manufacturer",
+        "part_number",
+        "package",
+        "revision",
+        "lot",
+        "serial_number",
+        "installed",
+        "interface",
+        "rails"
+      ],
+      "properties": {
+        "manufacturer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "part_number": {
+          "type": "string",
+          "minLength": 1
+        },
+        "package": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lot": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "serial_number": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "installed": {
+          "type": "boolean"
+        },
+        "interface": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rails": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
