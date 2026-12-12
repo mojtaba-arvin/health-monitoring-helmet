@@ -504,6 +504,32 @@ class TaskGraphTests(unittest.TestCase):
                     self.assertEqual(task[field], value)
         validate_plan(plan)
 
+    def test_live_closed_task_status_matches_merged_pr_provenance(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {item["id"]: item for item in plan["tasks"]}
+
+        expected = {
+            "M4-ENTRY": (78, 489),
+            "M4-HARDWARE": (79, 490),
+            "M1-PLAN-ISSUE-RECONCILIATION": (271, 273),
+        }
+        for task_id, (issue_number, pr_number) in expected.items():
+            with self.subTest(task=task_id):
+                task = tasks[task_id]
+                self.assertEqual(task["issue"], issue_number)
+                self.assertEqual(task["status"], "verified")
+                self.assertEqual(task["completed_by_pr"], pr_number)
+
+        # Research acceptance is not physical hardware acceptance.
+        self.assertTrue(tasks["M4-HARDWARE"]["research"])
+        self.assertEqual(tasks["M4-HIL"]["status"], "planned")
+        self.assertEqual(tasks["M4-GATE"]["status"], "planned")
+        self.assertEqual(tasks["M5-ENTRY"]["status"], "planned")
+        self.assertIn("M4-HIL", tasks["M4-GATE"]["depends_on"])
+        self.assertIn("M4-GATE", tasks["M5-ENTRY"]["depends_on"])
+        validate_plan(plan)
+
 
 if __name__ == "__main__":
     unittest.main()
