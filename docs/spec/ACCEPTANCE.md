@@ -63,6 +63,10 @@ A checked box means the evidence exists and is traceable to the stated verificat
 
 ## M4 — Hardware-ready
 
+M4 is the final engineering milestone. Complete the software-only work that does not require physical access before the physical acceptance run:
+- [ ] Deterministic software IrDA SIR pulse engine and bounded adapter pass host/fault-injection tests (Issue #528); this does not select or verify a physical transceiver.
+- [ ] Power-fail-safe journal and boot-recovery algorithm pass storage fault-injection tests (Issue #529); this does not prove a specific flash device's atomicity.
+
 - [ ] Board, sensor and optical/link components are physically identified and approved.
 - [ ] Simulator and real-driver conformance suites are defined and run.
 - [ ] Bring-up/calibration procedures documented; synthetic recording round-trips.
