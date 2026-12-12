@@ -1398,6 +1398,43 @@
       "completed_by_pr": 492
     },
     {
+      "id": "M4-HIL-EVIDENCE",
+      "title": "Define physical HIL evidence manifest and fail-closed validator",
+      "milestone": "M4",
+      "area": "hil",
+      "tier": "T1",
+      "paths": [
+        "hil/physical-evidence.schema.json",
+        "hil/tests/physical_evidence.rs",
+        "tools/validate_hil_evidence.py",
+        "tests/test_hil_evidence.py",
+        "docs/plan/plan.yaml",
+        "tests/test_seed_plan.py"
+      ],
+      "depends_on": [
+        "M4-HIL-SOFTWARE",
+        "M4-HARDWARE",
+        "M1-HAL",
+        "M2-FIRMWARE"
+      ],
+      "acceptance": [
+        "test_physical_hil_manifest_binds_exact_assembly_identity",
+        "test_physical_hil_manifest_requires_instrument_calibration_and_environment",
+        "test_physical_hil_manifest_rejects_software_or_renode_evidence",
+        "test_physical_hil_manifest_rejects_incomplete_or_failed_runs",
+        "test_physical_hil_manifest_hashes_only_sanitized_artifacts",
+        "test_physical_hil_manifest_never_claims_physiological_or_safety_validation"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 494,
+      "status": "planned",
+      "parallel_group": "B",
+      "description": "Define a strict physical HIL evidence schema and validator before hardware is available. Planned/not-run records and synthetic test fixtures must never be treated as physical acceptance evidence.",
+      "issue_title": "feat(hil): define physical evidence manifest contract"
+    },
+    {
       "id": "M4-HIL",
       "title": "Execute physical hardware bring-up and driver conformance",
       "milestone": "M4",
@@ -1410,14 +1447,16 @@
         "M4-HARDWARE",
         "M1-HAL",
         "M2-FIRMWARE",
-        "M4-HIL-SOFTWARE"
+        "M4-HIL-SOFTWARE",
+        "M4-HIL-EVIDENCE"
       ],
       "acceptance": [
         "test_physical_hil_manifest_binds_exact_assembly_identity",
         "test_physical_hil_manifest_requires_instrument_calibration_and_environment",
         "test_physical_hil_manifest_rejects_software_or_renode_evidence",
-        "test_physical_driver_conformance_records_typed_samples_and_fault_recovery",
-        "test_physical_hil_failures_are_preserved"
+        "test_physical_hil_manifest_rejects_incomplete_or_failed_runs",
+        "test_physical_hil_manifest_hashes_only_sanitized_artifacts",
+        "test_physical_hil_manifest_never_claims_physiological_or_safety_validation"
       ],
       "evidence_required": true,
       "human_gate": false,
