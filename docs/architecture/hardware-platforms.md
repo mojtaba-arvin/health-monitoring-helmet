@@ -91,3 +91,14 @@ New hardware support must not require permission from the original component ven
 Hardware neutrality does not mean all parts are interchangeable or electrically safe. Connector shape, nominal voltage, bus name, or marketing compatibility is not sufficient. Every new profile still requires pin-level electrical analysis, power integrity, isolation/back-power review, thermal/mechanical review, security analysis, and evidence appropriate to its intended use.
 
 No hardware profile or simulator result alone establishes physiological accuracy, clinical validity, PPE compliance, impact protection, eye safety, or production readiness.
+
+## 9. Milestone and task dependency contract
+
+Hardware neutrality applies to planning and execution dependencies as well as source-code imports:
+
+- Candidate hardware research is informative unless a task explicitly requires a fact unique to that candidate. A reference candidate recommendation is never a substitute for an identified physical profile and is not a project-wide prerequisite.
+- Hardware-neutral deliverables—including role contracts, HAL implementations, simulators, deterministic conformance suites, profile validators, evidence schemas, protocol engines, and conditional architecture research—MUST NOT depend on procurement, physical possession, a selected BOM, or physical HIL acceptance.
+- A physical acceptance task MUST bind its results to one exact, reviewed profile and assembled instance. It MAY depend on generic software and evidence-contract tasks, but it MUST NOT impose a hardware dependency on unrelated software work.
+- A new vendor, MCU, board, sensor, storage device, or link implementation is added as a separate driver/BSP/profile task that implements the existing role contract and passes shared conformance tests. It does not replace or silently redefine the project-wide contract.
+- In the canonical task graph, `depends_on` represents a necessary deliverable prerequisite, not chronological ordering, convenience, or a recommendation. Keep physical acceptance gates downstream of their required software/evidence foundations and isolated from independent software tasks.
+- If a product profile excludes an optional role or transport, record a profile-scoped not-applicable disposition with rationale; never claim that the excluded hardware was physically verified.
