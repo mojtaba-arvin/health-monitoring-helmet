@@ -66,9 +66,9 @@ REQUIRED = {
         "test_rejects_rewritten_history",
     ),
     "tools/main_guard.py": (
-        "def validate_push(",
+        "def validate_main_range(",
         "no merged pull request into main",
-        "This workflow detects violations after a push; it cannot prevent them.",
+        "This workflow detects violations after a main-branch change; it cannot prevent them.",
     ),
     ".github/workflows/main-guard.yml": (
         "pull-requests: read",
