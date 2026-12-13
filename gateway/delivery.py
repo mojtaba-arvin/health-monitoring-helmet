@@ -71,7 +71,8 @@ class DeliveryEngine:
         if (
             not isinstance(outcome, BatchOutcome)
             or outcome.authenticated is not True
-            or outcome.acknowledgement != "durable-commit"
+            or outcome.acknowledgement not in {"durable-commit", "http-response"}
+            or (outcome.acknowledgement != "durable-commit" and outcome.durable_accepted)
         ):
             self.store.mark_delivery_retryable(tenant_id, event_ids, "untrusted_ack")
             return {"status": "retry_scheduled", "attempted": len(batch), "accepted": 0,
