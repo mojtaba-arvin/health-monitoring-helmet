@@ -2251,7 +2251,8 @@
         "tests/test_gateway_delivery.py",
         "tests/test_offline_delivery_adr.py",
         "docs/adr/0021-offline-delivery-and-recovery.md",
-        "tests/test_seed_plan.py"
+        "tests/test_seed_plan.py",
+        "docs/spec/COVERAGE-MATRIX.md"
       ],
       "depends_on": [
         "M0-PLAN",
