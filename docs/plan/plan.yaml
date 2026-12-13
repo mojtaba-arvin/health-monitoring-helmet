@@ -2416,7 +2416,9 @@
       ],
       "research": false,
       "evidence_required": false,
-      "human_gate": false
+      "human_gate": false,
+      "title": "Run the main-branch detective guard after merged pull requests",
+      "description": "Extend the existing main guard to run on merged pull-request close events, independent of GITHUB_TOKEN push-event suppression. Derive the exact audit range from the squash merge first parent and merge commit, reuse the latest successful guard baseline when ancestral, preserve Gateway workflow_dispatch compatibility, and keep the detector read-only and explicitly non-preventive."
     }
   ]
 }
