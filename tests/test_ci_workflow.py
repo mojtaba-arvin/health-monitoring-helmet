@@ -190,6 +190,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("HEAD_SHA: ${{ github.event.workflow_run.head_sha }}", workflow)
         self.assertIn('CLOSED_PRS="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&per_page=100")"', workflow)
         self.assertIn(".head.sha == $sha and .head.ref == $branch", workflow)
+        self.assertIn(".head.repo.full_name == $repository", workflow)
         self.assertIn("MERGE_SHA=\"$(jq -r '.merge_commit_sha // empty' <<<\"$PR\")\"", workflow)
         self.assertIn('PARENT_LINE="$(git rev-list --parents -n 1 "$MERGE_SHA")"', workflow)
         self.assertIn('[[ "$(wc -w <<<"$PARENT_LINE")" -eq 2 ]]', workflow)
