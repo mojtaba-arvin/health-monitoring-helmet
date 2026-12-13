@@ -198,6 +198,28 @@ class HttpsTransportTests(unittest.TestCase):
         self.assertEqual(malformed.durable_accepted, frozenset())
         self.assertIn("event-1", malformed.retryable)
 
+        malformed_payloads = [
+            b'{"protocol_version":2,"acknowledgement":"durable-commit","accepted_event_ids":["event-1"],"retryable":{},"permanent":{}}',
+            b'{"protocol_version":1,"acknowledgement":"durable-commit","accepted_event_ids":["other-event"],"retryable":{},"permanent":{}}',
+            b'{"protocol_version":1,"acknowledgement":"durable-commit","accepted_event_ids":["event-1"],"retryable":{},"permanent":{},"extra":true}',
+            b'\xff',
+        ]
+        for body in malformed_payloads:
+            self.opener.result = FakeResponse(body)
+            with self.subTest(body=body):
+                rejected = self.transport.send_batch(TENANT, [event()])
+                self.assertEqual(rejected.durable_accepted, frozenset())
+                self.assertIn("event-1", rejected.retryable)
+
+        self.opener.result = FakeResponse(response_body(["event-1"]), content_type="text/html")
+        wrong_type = self.transport.send_batch(TENANT, [event()])
+        self.assertIn("event-1", wrong_type.retryable)
+
+        with self.assertRaises(GatewayError):
+            self.transport.send_batch(TENANT, [{**event(), "human_data": True}])
+        with self.assertRaises(GatewayError):
+            self.transport.send_batch(TENANT, [{**event(), "extra": "not-allowed"}])
+
         small_config = HttpsTransportConfig(
             endpoint_url=self.config.endpoint_url,
             tenant_id=TENANT,
