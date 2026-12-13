@@ -4,6 +4,7 @@ import json
 import ssl
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, ProxyHandler
@@ -79,6 +80,21 @@ class FakeOpener:
         return self.result
 
 
+def make_transport(config, result):
+    context = FakeContext()
+    opener = FakeOpener(result)
+    handlers = []
+
+    def opener_factory(*items):
+        handlers.extend(items)
+        return opener
+
+    with patch("gateway.transport_https.ssl.create_default_context", return_value=context), \
+         patch("gateway.transport_https.build_opener", side_effect=opener_factory):
+        transport = HttpsUpstreamTransport(config)
+    return transport, context, opener, handlers
+
+
 class HttpsTransportTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -88,14 +104,6 @@ class HttpsTransportTests(unittest.TestCase):
         self.key = root / "client.key"
         for path in (self.ca, self.cert, self.key):
             path.write_text("test-only-placeholder", encoding="ascii")
-        self.context = FakeContext()
-        self.opener = FakeOpener(FakeResponse(response_body(["event-1"])))
-        self.handlers = []
-
-        def opener_factory(*handlers):
-            self.handlers = list(handlers)
-            return self.opener
-
         self.config = HttpsTransportConfig(
             endpoint_url="https://upstream.example/v1/events",
             tenant_id=TENANT,
@@ -106,10 +114,8 @@ class HttpsTransportTests(unittest.TestCase):
             max_request_bytes=4096,
             max_response_bytes=2048,
         )
-        self.transport = HttpsUpstreamTransport(
-            self.config,
-            ssl_context_factory=lambda **kwargs: self.context,
-            opener_factory=opener_factory,
+        self.transport, self.context, self.opener, self.handlers = make_transport(
+            self.config, FakeResponse(response_body(["event-1"]))
         )
 
     def tearDown(self):
@@ -196,11 +202,7 @@ class HttpsTransportTests(unittest.TestCase):
             max_request_bytes=10,
             max_response_bytes=20,
         )
-        small_transport = HttpsUpstreamTransport(
-            small_config,
-            ssl_context_factory=lambda **kwargs: FakeContext(),
-            opener_factory=lambda *handlers: self.opener,
-        )
+        small_transport, _, _, _ = make_transport(small_config, self.opener.result)
         with self.assertRaises(GatewayError):
             small_transport.send_batch([event()])
         response_limited_config = HttpsTransportConfig(
@@ -213,12 +215,10 @@ class HttpsTransportTests(unittest.TestCase):
             max_request_bytes=4096,
             max_response_bytes=20,
         )
-        response_limited_transport = HttpsUpstreamTransport(
-            response_limited_config,
-            ssl_context_factory=lambda **kwargs: FakeContext(),
-            opener_factory=lambda *handlers: self.opener,
-        )
         self.opener.result = FakeResponse(b"x" * 21)
+        response_limited_transport, _, _, _ = make_transport(
+            response_limited_config, self.opener.result
+        )
         oversized = response_limited_transport.send_batch([event()])
         self.assertEqual(oversized.retryable["event-1"], "response_too_large")
 
