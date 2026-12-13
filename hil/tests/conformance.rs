@@ -52,7 +52,7 @@ fn test_hil_checklist_complete() {
         "Recording and closeout",
         "Evidence class",
         "M4 entry gate #78 is accepted",
-        "M4 hardware research #79 is accepted",
+        "Optional M4 candidate research #79",
         "ADR 0010",
         "candidate recommendation only",
         "UNVERIFIED",
