@@ -1596,7 +1596,8 @@
         "agent-customizations/skills/branch-lifecycle.md"
       ],
       "depends_on": [
-        "M4-ENTRY"
+        "M4-ENTRY",
+        "M4-GOVERNANCE-RECONCILE"
       ],
       "acceptance": [
         "test_agent_readiness_matches_current_contract_and_branch_lifecycle",
