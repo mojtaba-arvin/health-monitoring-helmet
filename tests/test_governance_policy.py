@@ -73,7 +73,7 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertIn("do not collect human data", agents)
 
     def test_agent_readiness_matches_current_contract_and_branch_lifecycle(self):
-        readiness = self.docs["docs/spec/agent-readiness.md"]
+        readiness = self.docs["docs/spec/AGENT-READINESS.md"]
         contract = (ROOT / "AGENT-CONTRACT.md").read_text(encoding="utf-8").lower()
         lifecycle = (
             ROOT / "skills/branch-lifecycle-governance/SKILL.md"
