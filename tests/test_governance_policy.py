@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 from pathlib import Path
 
@@ -79,6 +80,128 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertIn("dependency closure", contract)
         self.assertIn("no owner yes/no", contract)
         self.assertIn("no owner-attestation or delegated-approval comment is required", self.docs["docs/spec/ENGINEERING.md"])
+
+
+    def test_milestone_acceptance_authority_is_consistent(self):
+        engineering = self.docs["docs/spec/ENGINEERING.md"]
+        acceptance = self.docs["docs/spec/ACCEPTANCE.md"]
+        adr = (
+            ROOT / "docs/adr/0024-milestone-acceptance-and-evidence-authority.md"
+        ).read_text(encoding="utf-8").lower()
+        plan = json.loads(
+            (ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8")
+        )
+        self.assertIn("not a second or hidden milestone gate", acceptance)
+        self.assertIn("explicit gate task in", engineering)
+        self.assertIn("m0 acceptance reconciliation is explicitly not an m0 exit gate", engineering)
+        self.assertIn("m0 remains accepted and must not be reopened", adr)
+        self.assertIn("remains an archived historical snapshot", adr)
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        self.assertEqual(tasks["M0-CLOSEOUT"]["status"], "verified")
+        self.assertEqual(tasks["M1-GATE"]["status"], "verified")
+        self.assertEqual(tasks["M2-GATE"]["status"], "verified")
+        self.assertEqual(tasks["M3-GATE"]["status"], "verified")
+
+    def test_live_repository_governance_facts_are_not_stale(self):
+        engineering = self.docs["docs/spec/ENGINEERING.md"]
+        matrix = self.docs["docs/spec/COVERAGE-MATRIX.md"]
+        self.assertNotIn("repository remains private", engineering)
+        self.assertNotIn("private github free plan", matrix)
+        self.assertIn("repository is public", engineering)
+        self.assertIn("protection.enabled=false", engineering)
+        self.assertIn("required_status_checks.enforcement_level=off", engineering)
+        self.assertIn("rulesets are therefore unverified", engineering)
+        self.assertIn("rulesets are unverified", matrix)
+        self.assertIn("main-guard is detective only", matrix)
+        self.assertIn("native github milestone objects m0–m3 still have `state=open`", matrix)
+        self.assertIn("issues:read", matrix)
+        self.assertIn("issues:write", matrix)
+
+    def test_m1_evaluation_coverage_matches_indexed_evidence(self):
+        index_path = ROOT / "evidence/index.jsonl"
+        entries = [
+            json.loads(line)
+            for line in index_path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        indexed = {entry["run_id"]: entry for entry in entries}
+        first_id = 46863264729
+        second_id = 47263788501
+        self.assertEqual(indexed[first_id]["status"], "success")
+        self.assertEqual(indexed[second_id]["status"], "success")
+        first = json.loads(
+            (ROOT / "evidence/runs/m1-eval/46863264729/manifest.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        second = json.loads(
+            (ROOT / "evidence/runs/m1-eval/47263788501/manifest.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertEqual(first["experiment"]["metrics"][0]["value"], 368)
+        self.assertEqual(first["experiment"]["metrics"][1]["value"], 0)
+        self.assertEqual(first["experiment"]["metrics"][2]["value"], 0)
+        self.assertEqual(second["experiment"]["metrics"][0]["value"], 404)
+        self.assertEqual(second["experiment"]["metrics"][1]["value"], 0)
+        self.assertEqual(second["experiment"]["metrics"][2]["value"], 1)
+        self.assertEqual(first["experiment"]["validation_level"], "implementation")
+        self.assertEqual(second["experiment"]["validation_level"], "implementation")
+        matrix = self.docs["docs/spec/COVERAGE-MATRIX.md"]
+        self.assertIn(str(first_id), matrix)
+        self.assertIn(str(second_id), matrix)
+        self.assertNotIn("no m1 evaluation run", matrix)
+        self.assertIn("t4 experiment #64 remains unrun", matrix)
+
+    def test_m5_ethics_adr_path_is_unique(self):
+        plan = json.loads(
+            (ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8")
+        )
+        task = next(task for task in plan["tasks"] if task["id"] == "M5-ETHICS")
+        expected = "docs/adr/0026-ethics-and-data-rights.md"
+        self.assertEqual(task["paths"], [expected])
+        adr_paths = {
+            path.relative_to(ROOT).as_posix()
+            for path in (ROOT / "docs/adr").glob("*.md")
+        }
+        self.assertIn("docs/adr/0011-irda-sir-controller.md", adr_paths)
+        self.assertIn("docs/adr/0025-shared-plan-registry-paths.md", adr_paths)
+        self.assertNotIn("docs/adr/0011-ethics-and-data-rights.md", adr_paths)
+        self.assertNotIn("docs/adr/0025-ethics-and-data-rights.md", adr_paths)
+        self.assertNotIn(expected, adr_paths)
+
+    def test_shared_registry_path_policy_is_documented_without_hardware_dependency(self):
+        contract = (ROOT / "AGENT-CONTRACT.md").read_text(encoding="utf-8").lower()
+        plan = json.loads(
+            (ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8")
+        )
+        task = next(
+            task for task in plan["tasks"] if task["id"] == "M4-GOVERNANCE-RECONCILE"
+        )
+        self.assertIn("shared registry paths", contract)
+        self.assertIn("docs/plan/plan.yaml", contract)
+        self.assertIn("tests/test_seed_plan.py", contract)
+        self.assertNotIn("M4-POWER-HIL", task["depends_on"])
+        self.assertNotIn("M4-HIL", task["depends_on"])
+        self.assertIn("docs/plan/plan.yaml", task["paths"])
+        self.assertIn("tests/test_seed_plan.py", task["paths"])
+
+    def test_m4_software_acceptance_rows_have_merged_prs(self):
+        plan = json.loads(
+            (ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8")
+        )
+        tasks = {task["issue"]: task for task in plan["tasks"]}
+        self.assertEqual(tasks[528]["status"], "verified")
+        self.assertEqual(tasks[528]["completed_by_pr"], 532)
+        self.assertEqual(tasks[529]["status"], "verified")
+        self.assertEqual(tasks[529]["completed_by_pr"], 533)
+        self.assertEqual(tasks[80]["status"], "planned")
+        self.assertEqual(tasks[195]["status"], "planned")
+        self.assertEqual(tasks[196]["status"], "planned")
+        self.assertEqual(tasks[81]["status"], "planned")
+        acceptance = self.docs["docs/spec/ACCEPTANCE.md"]
+        self.assertIn("issue #528, pr #532", acceptance)
+        self.assertIn("issue #529, pr #533", acceptance)
 
 
 if __name__ == "__main__":

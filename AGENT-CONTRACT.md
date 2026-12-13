@@ -90,7 +90,11 @@ Done means acceptance criteria pass, relevant tests and required CI are green on
 - Blind onboarding is a one-time quality check; do not self-certify a fresh-session evaluation. Its absence must not become a generic blocker for unrelated engineering.
 
 ## Sequential path ownership
-A later task may reuse files owned by an earlier task only when the plan has a transitive dependency path from the later task to the earlier owner. Parallel or unrelated tasks must have disjoint owned paths. Never remove dependencies merely to silence a path-overlap validation error.
+A later task may reuse an exclusive file owned by an earlier task only when the plan has a transitive dependency path from the later task to the earlier owner. Parallel or unrelated tasks must have disjoint exclusive paths.
+
+The exact shared registry paths `docs/plan/plan.yaml` and `tests/test_seed_plan.py` are coordination surfaces, not exclusive task-owned paths. The task-graph validator excludes only these exact files from the exclusive path-overlap graph; their contents remain governed by plan-schema validation, seed-plan tests, and exact-head CI. Do not add dependency edges solely because independent tasks update these shared registry files. Do not claim their parent directories (`docs/plan/` or `tests/`) as exclusive task paths.
+
+All other paths remain exclusive. Their overlaps require a transitive dependency path, and the validator rejects parent-directory claims that subsume a shared registry path. Never remove dependencies merely to silence a genuine source/implementation path-overlap validation error. This exception is limited to ADR 0025's exact shared registry paths.
 
 ## GitHub Issue title convention
 Every Issue title must use `<type>(<scope>): <short, clear description>`. Use a lowercase Conventional Commit type and concise kebab-case scope. Keep priority, milestone, feature identifiers, dates, and run metadata in labels, milestones, or the Issue body.
