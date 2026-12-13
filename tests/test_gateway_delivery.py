@@ -56,7 +56,7 @@ class FakeTransport:
         self.outcomes = list(outcomes)
         self.calls = []
 
-    def send_batch(self, events):
+    def send_batch(self, tenant_id, events):
         self.calls.append([item["event_id"] for item in events])
         result = self.outcomes.pop(0)
         if isinstance(result, Exception):
