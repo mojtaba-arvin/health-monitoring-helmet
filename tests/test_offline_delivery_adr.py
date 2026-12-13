@@ -45,7 +45,7 @@ class OfflineDeliveryAdrStatusTests(unittest.TestCase):
             "durable loss accounting",
             "actual remote gateway-to-ingestion adapter",
             "exponential backoff/jitter",
-            "monotonic expiry",
+            "Monotonic expiry",
             "physical power-cut test",
             "remote TLS/authentication",
         ):
