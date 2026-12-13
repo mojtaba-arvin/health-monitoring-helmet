@@ -16,7 +16,7 @@ PR #551 demonstrated the gap: it merged through the canonical gate at `a6f18be9a
 
 1. **Add a merged-PR event to the existing main guard.** `.github/workflows/main-guard.yml` also handles `pull_request_target` with `types: [closed]` and `branches: [main]`. The job runs only when `github.event.pull_request.merged == true`.
 
-2. **Use exact merge boundaries.** For a merged PR, `BEFORE_SHA` starts from the event's `pull_request.base.sha` and `AFTER_SHA` is `pull_request.merge_commit_sha`. The workflow verifies both are full SHAs, the merge commit has exactly the expected base as its parent, and the merge commit is an ancestor of current `origin/main`.
+2. **Use exact merge boundaries.** `AFTER_SHA` is `pull_request.merge_commit_sha`; the exact previous-main `BEFORE_SHA` is derived from the merge commit's sole first parent. This avoids ambiguity in the mutable PR base ref at closed-event time. The workflow verifies the merge SHA and parent are full SHAs, the commit has exactly one parent, and the merge commit is an ancestor of current `origin/main`.
 
 3. **Cover any gap since the last successful guard.** The workflow looks up the latest successful `main-guard.yml` run on `main`. If its `head_sha` is an ancestor of the PR base, that SHA becomes the audit baseline so commits missed by the suppressed push event are included. If no prior successful run exists, the workflow starts at the PR base and emits an explicit warning.
 
@@ -35,7 +35,8 @@ PR #551 demonstrated the gap: it merged through the canonical gate at `a6f18be9a
 ## Alternatives considered
 
 - **Grant `actions:write` to the authorized merge workflow and dispatch another workflow.** Rejected: the merged-PR event already supplies exact base/merge metadata and avoids adding write permission to the merge token.
-- **Use a `workflow_run` trigger on the authorized merge workflow.** Rejected: the pull-request closed event directly carries the merged PR's base and merge commit SHAs.
+- **Use a `workflow_run` trigger on the authorized merge workflow.** Rejected: the pull-request closed event provides the merged PR context without relying on workflow-run payload association.
+- **Trust `pull_request.base.sha` as the previous main SHA.** Rejected: the base ref can reflect the post-merge main head at close-event time; the merge commit's first parent is the unambiguous previous-main SHA.
 - **Rely on `push` only.** Rejected: `GITHUB_TOKEN` suppresses the event that would trigger the detector.
 - **Treat this as a preventive control.** Rejected: the main guard is detective and cannot replace server-side branch protection.
 
