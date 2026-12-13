@@ -78,6 +78,9 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         lifecycle = (
             ROOT / "skills/branch-lifecycle-governance/SKILL.md"
         ).read_text(encoding="utf-8").lower()
+        customization = (
+            ROOT / "agent-customizations/skills/branch-lifecycle.md"
+        ).read_text(encoding="utf-8").lower()
         self.assertIn("<type>/issue-<number>-<slug>", readiness)
         self.assertIn("never create new `agent/*` branches", readiness)
         self.assertNotIn("create `agent/<issue>-<slug>`", readiness)
@@ -92,6 +95,11 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertIn("never create agent/* branches", contract)
         self.assertIn("new branch format: <type>/issue-<number>-<slug>", lifecycle)
         self.assertIn("draft pr early", lifecycle)
+        self.assertIn("do not archive branches", customization)
+        self.assertIn("wanted but incomplete", customization)
+        self.assertIn("unused, superseded, duplicate", customization)
+        self.assertIn("never bulk-delete", customization)
+        self.assertIn("no numerical branch or pr capacity limit", customization)
 
     def test_merge_remains_evidence_and_dependency_gated_not_owner_gated(self):
         readiness = self.docs["docs/spec/AGENT-READINESS.md"]
