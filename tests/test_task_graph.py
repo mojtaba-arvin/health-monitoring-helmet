@@ -497,7 +497,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(reconciliation["completed_by_pr"], 241)
 
 
-    def test_power_lifecycle_and_hil_tasks_preserve_plan_and_hardware_gates(self):
+    def test_power_lifecycle_and_hil_tasks_preserve_plan_and_profile_gates(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         tasks = {item["id"]: item for item in plan["tasks"]}
