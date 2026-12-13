@@ -657,6 +657,14 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(remaining["M5-ETHICS"]["depends_on"], ["M5-ENTRY"])
         self.assertEqual(remaining["M5-PREREG"]["depends_on"], ["M5-ETHICS"])
         self.assertIn("M5-PREREG", remaining["M5-EXPERIMENT"]["depends_on"])
+        self.assertEqual(
+            remaining["M5-PREREG"]["acceptance"],
+            [
+                "test_protocol_required_sections",
+                "test_protocol_decisions_trace_to_m4_profile_and_ethics_record",
+                "test_protocol_integrity_manifest",
+            ],
+        )
         self.assertEqual(remaining["M5-PAPER"]["depends_on"], ["M5-EXPERIMENT"])
         self.assertEqual(remaining["M5-GATE"]["depends_on"], ["M5-PAPER"])
 
