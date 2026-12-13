@@ -161,7 +161,7 @@ class TaskGraphTests(unittest.TestCase):
         software = tasks["M4-IRDA-SIR-SOFTWARE"]
         physical = tasks["M4-IRDA-SIR-HIL"]
         self.assertEqual(controller["issue"], 256)
-        self.assertIn("M4-HARDWARE", controller["depends_on"])
+        self.assertNotIn("M4-HARDWARE", controller["depends_on"])
         self.assertIn("M2-PROTO-DECISION", controller["depends_on"])
         self.assertEqual(controller["paths"], ["docs/adr/0011-irda-sir-controller.md"])
         self.assertEqual(software["issue"], 528)
@@ -176,6 +176,31 @@ class TaskGraphTests(unittest.TestCase):
         self.assertTrue(physical["evidence_required"])
         self.assertEqual(physical["paths"], ["hil/irda_sir/"])
 
+
+    def test_m4_candidate_hardware_research_does_not_gate_software_or_profile_acceptance(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        independent = [
+            "M4-IRDA-SIR-CONTROLLER",
+            "M4-HIL-SOFTWARE",
+            "M4-HIL-EVIDENCE",
+            "M4-POWER-LIFECYCLE",
+            "M4-HIL",
+            "M4-POWER-HIL",
+            "M4-IRDA-SIR-HIL",
+        ]
+        for task_id in independent:
+            with self.subTest(task=task_id):
+                self.assertNotIn("M4-HARDWARE", tasks[task_id]["depends_on"])
+        self.assertNotIn("M4-HIL", tasks["M4-HIL-SOFTWARE"]["depends_on"])
+        self.assertNotIn("M4-HIL", tasks["M4-HIL-EVIDENCE"]["depends_on"])
+        self.assertIn("M4-HIL-SOFTWARE", tasks["M4-HIL"]["depends_on"])
+        self.assertIn("M4-HIL-EVIDENCE", tasks["M4-HIL"]["depends_on"])
+        self.assertIn("M4-HIL", tasks["M4-POWER-HIL"]["depends_on"])
+        self.assertIn("M4-HIL", tasks["M4-IRDA-SIR-HIL"]["depends_on"])
+        self.assertTrue(tasks["M4-POWER-HIL"]["evidence_required"])
+        self.assertTrue(tasks["M4-IRDA-SIR-HIL"]["evidence_required"])
 
 
     def test_synthetic_event_pipeline_has_independent_ground_truth_and_path_owners(self):
