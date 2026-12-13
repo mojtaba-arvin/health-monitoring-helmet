@@ -10,6 +10,10 @@ from pathlib import Path, PurePosixPath
 
 TASK_ID = re.compile(r"^[A-Z][A-Z0-9_-]{1,31}$")
 STATUSES = {"planned", "ready", "in_progress", "blocked", "implemented", "verified"}
+WORK_CLASSES = {"CORE_IMPLEMENTATION", "AGENT_SOLVABLE_INVESTIGATION", "AUTOMATED_ACCEPTANCE", "OWNER_ONLY_ACTION", "THIRD_PARTY_ACTION", "POST_COMPLETION_REAL_WORLD_ACCEPTANCE", "FUTURE_CONTINGENCY_OR_HYPOTHETICAL"}
+ACTORS = {"agent_contributor", "agent_or_ci", "owner", "operator", "third_party"}
+LIFECYCLE_BOUNDARIES = {"software_completion", "release_deployment", "post_completion", "precondition_research", "pre_experiment_preparation", "authorized_experiment", "post_experiment_reporting", "milestone_acceptance", "milestone_entry"}
+READINESS = {"agent_ready", "external_evidence_required", "conditional_external_acceptance", "waiting_for_physical_evidence", "waiting_for_m4_gate", "waiting_for_m5_entry_and_study_context", "waiting_for_m5_entry_and_ethics_record", "waiting_for_approval_and_preregistration", "waiting_for_accepted_experiment_evidence", "waiting_for_m5_evidence"}
 
 
 class GraphError(ValueError):
@@ -123,6 +127,25 @@ def validate_plan(document: object, *, require_issue_mapping: bool = False) -> l
             raise GraphError(f"{task_id}: runtime_gate must be a non-empty task ID")
         if "status" in task and (not isinstance(task["status"], str) or task["status"] not in STATUSES):
             raise GraphError(f"{task_id}: invalid status")
+        if task.get("status") == "planned":
+            classification = ("work_class", "responsible_actor", "agent_executable", "lifecycle_boundary", "readiness")
+            missing_classification = [field for field in classification if field not in task]
+            if missing_classification:
+                raise GraphError(f"{task_id}: planned task missing actionability fields {missing_classification}")
+            if task["work_class"] not in WORK_CLASSES:
+                raise GraphError(f"{task_id}: invalid work_class")
+            if task["responsible_actor"] not in ACTORS:
+                raise GraphError(f"{task_id}: invalid responsible_actor")
+            if type(task["agent_executable"]) is not bool:
+                raise GraphError(f"{task_id}: agent_executable must be boolean")
+            if task["lifecycle_boundary"] not in LIFECYCLE_BOUNDARIES:
+                raise GraphError(f"{task_id}: invalid lifecycle_boundary")
+            if task["readiness"] not in READINESS:
+                raise GraphError(f"{task_id}: invalid readiness")
+            if task["agent_executable"] and task["readiness"] != "agent_ready":
+                raise GraphError(f"{task_id}: agent-executable tasks must be agent_ready")
+            if not task["agent_executable"] and task["readiness"] == "agent_ready":
+                raise GraphError(f"{task_id}: non-executable task cannot be agent_ready")
         if "issue" in task and task["issue"] is not None:
             if type(task["issue"]) is not int or task["issue"] < 1:
                 raise GraphError(f"{task_id}: issue must be a positive integer or null")
