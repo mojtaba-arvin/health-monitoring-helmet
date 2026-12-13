@@ -2238,6 +2238,46 @@
       "parallel_group": "J",
       "issue_title": "docs(spec): reconcile m4 software coverage rows",
       "completed_by_pr": 542
+    },
+    {
+      "id": "M4-UPSTREAM-DELIVERY-SOFTWARE",
+      "title": "Implement bounded durable gateway outbox and provider-neutral delivery scheduler",
+      "description": "Implement an opt-in SQLite outbox atomically coupled to accepted synthetic operational events, bounded event/byte admission with reserved fault/alert capacity, provider-neutral bounded batch delivery, durable-ack-only removal, retry/backoff, quarantine and payload-free metrics. No real upstream endpoint, credentials, human-data export, device-side queue, physical HIL, or monotonic expiry claim is included.",
+      "milestone": "M4",
+      "area": "gateway",
+      "tier": "T2",
+      "paths": [
+        "gateway/",
+        "tests/test_gateway_delivery.py",
+        "tests/test_offline_delivery_adr.py",
+        "docs/adr/0021-offline-delivery-and-recovery.md",
+        "tests/test_seed_plan.py",
+        "docs/spec/COVERAGE-MATRIX.md"
+      ],
+      "depends_on": [
+        "M0-PLAN",
+        "M2-PROTO-DECISION",
+        "M3-PRIVACY",
+        "M3-GATEWAY",
+        "M3-OFFLINE-DELIVERY",
+        "M4-ENTRY",
+        "M4-ADR-0021-RECONCILE",
+        "M4-COVERAGE-MATRIX-RECONCILE"
+      ],
+      "acceptance": [
+        "test_outbox_commit_is_atomic_with_local_event_ack",
+        "test_outbox_admission_is_bounded_and_reserves_priority_capacity",
+        "test_delivery_removes_only_authenticated_durable_acknowledgements",
+        "test_delivery_retry_and_quarantine_are_bounded_and_payload_free",
+        "test_delivery_restarts_without_losing_pending_events"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 544,
+      "status": "in_progress",
+      "parallel_group": "C",
+      "issue_title": "feat(gateway): add bounded durable upstream delivery outbox"
     }
   ]
 }

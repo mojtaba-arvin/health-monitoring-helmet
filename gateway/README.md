@@ -64,6 +64,16 @@ repository. Configure each device/role scope narrowly. The same configured
 device set is used for the three local roles by this single-tenant bootstrap;
 multi-tenant deployments require a separate reviewed policy/configuration.
 
+## Optional durable delivery outbox
+
+An opt-in SQLite outbox is available for the existing synthetic, non-human operational metadata events. It is disabled unless an explicit `DeliveryPolicy` is supplied when constructing `SQLiteStore`. Enabling it requires finite event/byte limits, reserved priority capacity, a bounded batch size, and explicit retry/backoff parameters; the repository does not select production capacity or retention values.
+
+Local event and outbox rows commit in the same transaction. A full queue returns `503 delivery_backpressure` before local acceptance, and existing queued/quarantined events are never silently displaced. Fault, invalid, unavailable and danger events use reserved priority capacity. Pending records survive process restart and are not purged by the ordinary event TTL while awaiting a delivery result.
+
+`DeliveryEngine` accepts a provider-neutral `UpstreamTransport` adapter. An adapter may report an event as accepted only after authenticating the upstream application-level durable-commit acknowledgement. Transport acknowledgements, timeouts, malformed/partial responses, and unauthenticated results never remove queued events. Retries reuse the immutable event identity; permanent rejections remain quarantined as payload-free reason codes. Metrics expose queue counts/bytes, age and attempt totals without returning event contents.
+
+No network adapter, cloud endpoint, TLS deployment, credential, device-side offline queue, monotonic expiry guarantee, or real upstream ingestion service is included or enabled. The current gateway remains loopback-only and synthetic-only. This software outbox is not end-to-end delivery or physical storage/power-loss evidence.
+
 ## API contract
 
 - GET /healthz: non-sensitive liveness and SQLite WAL integrity status.

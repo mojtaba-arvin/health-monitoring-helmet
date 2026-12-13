@@ -13,7 +13,7 @@ from urllib.parse import parse_qs
 from wsgiref.simple_server import make_server
 
 from .service import GatewayService
-from .store import ConflictError, DeviceDeletedError, GatewayError
+from .store import ConflictError, DeviceDeletedError, GatewayError, QueueFullError
 
 MAX_BODY_BYTES = 4096
 
@@ -124,6 +124,8 @@ def create_app(
             return _respond(start_response, HTTPStatus.NOT_FOUND, {"error": "not_found"})
         except PermissionError:
             return _respond(start_response, HTTPStatus.FORBIDDEN, {"error": "access_denied"})
+        except QueueFullError:
+            return _respond(start_response, HTTPStatus.SERVICE_UNAVAILABLE, {"error": "delivery_backpressure"})
         except DeviceDeletedError as exc:
             return _respond(start_response, HTTPStatus.GONE, {"error": str(exc)})
         except ConflictError as exc:

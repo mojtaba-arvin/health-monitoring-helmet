@@ -161,16 +161,30 @@ The M3 implementation delivers a **local-first gateway slice**, not the complete
 - Event and deletion-tombstone retention use explicit finite configuration. Tenant, role, purpose, and device scopes are checked; stale and fault states remain visible.
 - The dashboard and the Renode-to-gateway-to-dashboard replay path are covered by `tests/test_gateway.py` and `tests/e2e/test_renode_gateway_dashboard_replay.py`. The process-exit/reopen test demonstrates SQLite WAL process-crash recovery, not physical power-loss durability.
 
+### Implemented bounded software outbox slice (Issue #544)
+
+The following hardware-independent software slice is implemented for the gateway's existing synthetic, non-human operational metadata events only:
+
+- An opt-in SQLite outbox is created only when the caller supplies an explicit `DeliveryPolicy`. Event-count, serialized-byte, priority-reserve, batch, retry-cap and jitter parameters are validated; no production capacities or retention durations are selected by this repository.
+- The accepted event and its outbox row commit in the same SQLite transaction. A full queue rejects local acceptance before ACK; existing pending or quarantined records are not silently displaced.
+- Fault, invalid, unavailable and danger events use reserved priority capacity and are selected ahead of routine events. The outbox is bounded by both event count and serialized bytes.
+- A provider-neutral `UpstreamTransport` interface accepts bounded batches. The adapter contract requires an authenticated application-level durable-commit acknowledgement before an event can be reported accepted. Socket writes, transport ACKs, unauthenticated responses, malformed outcomes and timeouts never remove an outbox row.
+- Retry attempts, next-attempt times and reason codes are persisted. Exponential backoff is capped and jittered using explicit policy parameters. Partial batch outcomes are handled per event; permanent rejections remain quarantined as payload-free reason codes.
+- Payload-free metrics expose pending/quarantined counts and bytes by priority, oldest age, attempts and last successful durable-commit time.
+- Pending and quarantined outbox records are retained across process restart and excluded from the ordinary event TTL purge. This preserves delivery work but does not establish a monotonic expiry or deletion schedule.
+
+This is a software outbox and scheduler only. The transport is injectable; deterministic tests use a fake receiver. No real network adapter or upstream service is selected, configured, or enabled.
+
 ### Not implemented or not established
 
-- Device-side durable offline queues and remote gateway-to-ingestion delivery are not implemented. There is no upstream ingestion service, authenticated upstream durable-commit acknowledgement, or end-to-end sender-retention/deletion protocol.
-- The implementation does not provide the ADR's byte-and-event bounded, priority-class queue, class-specific overflow policy, durable loss accounting, or reserved recovery capacity.
-- There is no delivery retry scheduler with exponential backoff/jitter, bounded batch/concurrency policy, partial-batch acknowledgement handling, reconnect-stage state machine, or quarantine/dead-letter workflow.
-- Retention currently uses configured wall-clock TTLs; monotonic expiry and clock-rollback guarantees required by this ADR are not established.
+- Device-side durable offline queues and an actual remote gateway-to-ingestion adapter are not implemented. There is no upstream ingestion service, production authentication/key integration, or end-to-end sender-retention/deletion protocol.
+- The software outbox has one priority reserve and backpressure admission; production multi-class quotas, class-specific expiry/drop policy, durable loss accounting, and reserved recovery/control capacity remain unresolved.
+- The provider-neutral scheduler supports bounded batches, partial outcomes, capped exponential backoff/jitter and quarantine, but there is no real adapter, reconnect-stage state machine, operator remediation workflow, or production concurrency/deployment policy.
+- Retention for pending/quarantined outbox rows is not time-bounded in this slice. Monotonic expiry and clock-rollback guarantees required by this ADR are not established; pending rows remain bounded by configured count/byte capacity and are not silently purged.
 - The local gateway is loopback-only; remote TLS/authentication deployment and cloud delivery are not implemented.
 - No selected physical storage medium, filesystem/controller behavior, physical power-cut test, or hardware durability result is established. Process-crash tests and Renode/host CI are not substitutes for physical HIL.
 
-Accordingly, M3's local gateway and dashboard slice is IMPLEMENTED and its named software tests are recorded in the M3 evidence. This does **not** mark this ADR's full end-to-end delivery contract IMPLEMENTED, TESTED, or HARDWARE_VERIFIED. The upstream, queue/overflow, retry, and physical-storage requirements remain open implementation or verification work; unresolved parameters below remain unresolved.
+Accordingly, M3's local gateway/dashboard and the M4 opt-in synthetic-event outbox/scheduler have software implementation and regression coverage. This does **not** mark this ADR's full end-to-end delivery contract IMPLEMENTED, TESTED, or HARDWARE_VERIFIED. Actual upstream ingestion, device-side queues, production security/deployment, bounded retention/expiry, and physical-storage guarantees remain open implementation or verification work; unresolved parameters below remain unresolved.
  
 ## Evidence boundary
 
