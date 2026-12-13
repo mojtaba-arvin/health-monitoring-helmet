@@ -83,6 +83,8 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         ).read_text(encoding="utf-8").lower()
         self.assertIn("<type>/issue-<number>-<slug>", readiness)
         self.assertIn("never create new `agent/*` branches", readiness)
+        self.assertIn("agent-customizations/skills/branch-lifecycle.md", readiness)
+        self.assertIn("do not archive branch refs/tags", readiness)
         self.assertNotIn("create `agent/<issue>-<slug>`", readiness)
         self.assertIn("archived historical snapshot", readiness)
         self.assertIn("must not be updated for routine", readiness)
