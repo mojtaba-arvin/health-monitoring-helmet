@@ -2465,7 +2465,8 @@
         "docs/spec/COVERAGE-MATRIX.md",
         "tests/test_task_graph.py",
         "hil/README.md",
-        "hil/bring-up-checklist.md"
+        "hil/bring-up-checklist.md",
+        "hil/tests/conformance.rs"
       ],
       "depends_on": [
         "M4-HIL-SOFTWARE",
