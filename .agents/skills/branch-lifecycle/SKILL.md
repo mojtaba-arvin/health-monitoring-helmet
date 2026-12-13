@@ -45,22 +45,23 @@ Do not load merely to rename a branch or inspect one known ref when no lifecycle
 
 ## Reconciliation contract
 
-The Skill separates three responsibilities:
+The consumer package does not install a GitHub inventory collector or a reconciliation library. Do not invoke an unavailable script or assume an external schema exists. Collect observations with the authenticated GitHub integration and apply this deterministic, read-only contract.
 
-1. **Branch Inventory** collects all remote branch refs and records pagination completion, page errors, truncation, repository identity, ref, and SHA.
-2. **PR Inventory and Reconciliation** independently collects PR metadata and direct-ref observations in each PR's head repository. The pure reconciler at scripts/github-repository-bootstrap/branch_reconciliation.py consumes those observations; it does not call GitHub or mutate refs.
-3. **Branch Lifecycle** consumes reconciled evidence and classifies work, chooses dispositions, and executes authorized actions.
+The snapshot contains:
+- `branch_inventory_complete` and `pr_inventory_complete`: booleans set true only after all pages are read.
+- `branches`: observations with `repository`, `ref`, and `sha`.
+- `pull_requests`: observations with `number`, `head_repository`, `head_ref`, and `head_sha`.
+- `direct_refs`: observations with `repository`, `ref`, `status` (`RESOLVED`, `NOT_FOUND`, or `ERROR`), and `sha` when resolved.
+- `errors`: any pagination, permission, rate-limit, truncation, or lookup errors.
 
-The input contract is schemas/branch-inventory-reconciliation-v1.schema.json. Run the deterministic pure function reconcile_inventory(snapshot) after collecting both inventories and direct-ref observations.
+Reconcile each PR head independently by exact `(head_repository, head_ref)`:
+1. If either inventory-complete flag is false or any required observation is unavailable, emit `INVENTORY_INCOMPLETE`; do not infer absence.
+2. Find the direct-ref observation in the PR's head repository. If absent or `ERROR`, emit `UNRESOLVED`. If `NOT_FOUND`, emit `REF_ABSENT` (an unresolved lifecycle result, not deletion authorization).
+3. If the direct ref SHA differs from the PR head SHA, emit `STALE`.
+4. If the direct ref SHA equals the PR head SHA and the branch inventory contains the same repository/ref/SHA, emit `MATCHED`.
+5. If the direct ref SHA equals the PR head SHA but the complete branch inventory omits it, emit `PR_HEAD_RESOLVED`.
 
-Reconciliation states are:
-- MATCHED: branch inventory and direct ref agree with the PR head.
-- PR_HEAD_RESOLVED: branch-list entry is absent, but direct lookup in the head repository resolves the exact PR head SHA.
-- UNRESOLVED: direct lookup is missing, failed, or authoritatively not-found; only explicit not-found is reported as REF_ABSENT.
-- STALE: observed SHA values disagree.
-- INVENTORY_INCOMPLETE: either paginated inventory is incomplete; absence cannot be inferred.
-
-These are reconciliation states, not lifecycle states or cleanup authorization. Preserve observations and reasons. Inventory collection remains external; this repository does not claim to include a live GitHub API collector.
+Preserve the source observations and reason for every result. Sort output deterministically by repository, ref, and PR number; never mutate refs during reconciliation. Branch inventory collection, direct-ref lookups, and PR inventory remain separate read operations. These reconciliation states do not authorize lifecycle actions.
 
 ## Lifecycle classification
 
@@ -136,7 +137,7 @@ Decide whether it is active work needing a PR, reusable work needing a new PR, s
 - Delete a branch only when cleanup is explicitly authorized, the exact ref and expected SHA are verified, it is not the default/protected branch, no open PR or active workflow/checkpoint depends on it, and target policy permits deletion.
 - If evidence is unique, archive and verify it before deleting the branch.
 - Re-read the ref immediately before deletion. If the SHA changed, stop and re-evaluate.
-- Use an exact expected-SHA guard (expected_sha_guard=true where Gateway GH-005 is used). An expected-SHA guard may not be atomic in every execution surface; report its actual semantics.
+- Never describe an expected-SHA guard as atomic unless the exact live operation contract proves atomic compare-and-delete. Gateway GH-005 explicitly documents a non-atomic preflight SHA comparison because GitHub's delete-ref endpoint has no atomic compare-and-delete. Before a GH-005 deletion, obtain explicit operator confirmation for the exact repository, ref, expected SHA, and acknowledged race window. General cleanup authorization is not acknowledgement of this non-atomic limitation. If that confirmation, the exact live contract, or the expected SHA is unavailable or changes, stop and preserve the branch; never substitute raw REST/GraphQL/CLI deletion.
 - Re-read the exact ref after deletion and verify authoritative absence. A dispatch or preview is not proof of success.
 - Re-enumerate the full branch and open-PR inventories after cleanup and verify pagination completion.
 - Prefer GitHub's automatic deletion after a merged PR when configured; do not manually delete an unmerged or advanced branch.
