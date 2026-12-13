@@ -12,6 +12,8 @@ def task(task_id, *, milestone="M0", paths=None, depends_on=None, **extra):
         "depends_on": [] if depends_on is None else depends_on,
         "acceptance": ["test_placeholder"], "evidence_required": False,
         "human_gate": False, "research": False, "parallel_group": "A",
+        "work_class": "CORE_IMPLEMENTATION", "responsible_actor": "agent_contributor",
+        "agent_executable": True, "lifecycle_boundary": "software_completion", "readiness": "agent_ready",
         "issue": None, "status": "planned",
     }
     value.update(extra)
@@ -35,6 +37,25 @@ class TaskGraphTests(unittest.TestCase):
     def test_accepts_complete_plan_with_disjoint_paths(self):
         plan = valid_plan()
         self.assertEqual(validate_plan(plan), ["M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"])
+
+    def test_planned_tasks_require_actionability_classification(self):
+        plan = valid_plan()
+        del plan["tasks"][1]["work_class"]
+        with self.assertRaisesRegex(GraphError, "missing actionability fields"):
+            validate_plan(plan)
+
+    def test_non_executable_planned_task_cannot_be_marked_agent_ready(self):
+        plan = valid_plan()
+        plan["tasks"][1]["agent_executable"] = False
+        plan["tasks"][1]["readiness"] = "agent_ready"
+        with self.assertRaisesRegex(GraphError, "non-executable task cannot be agent_ready"):
+            validate_plan(plan)
+
+    def test_agent_executable_task_must_be_ready(self):
+        plan = valid_plan()
+        plan["tasks"][1]["readiness"] = "waiting_for_m4_gate"
+        with self.assertRaisesRegex(GraphError, "agent-executable tasks must be agent_ready"):
+            validate_plan(plan)
 
 
     def test_rejects_missing_issue_title(self):
