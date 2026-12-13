@@ -72,6 +72,41 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertIn("privacy/legal", agents)
         self.assertIn("do not collect human data", agents)
 
+    def test_agent_readiness_matches_current_contract_and_branch_lifecycle(self):
+        readiness = self.docs["docs/spec/AGENT-READINESS.md"]
+        contract = (ROOT / "AGENT-CONTRACT.md").read_text(encoding="utf-8").lower()
+        lifecycle = (
+            ROOT / "skills/branch-lifecycle-governance/SKILL.md"
+        ).read_text(encoding="utf-8").lower()
+        customization = (
+            ROOT / "agent-customizations/skills/branch-lifecycle.md"
+        ).read_text(encoding="utf-8").lower()
+        self.assertIn("<type>/issue-<number>-<slug>", readiness)
+        self.assertIn("never create new `agent/*` branches", readiness)
+        self.assertIn("agent-customizations/skills/branch-lifecycle.md", readiness)
+        self.assertIn("do not archive branch refs/tags", readiness)
+        self.assertNotIn("create `agent/<issue>-<slug>`", readiness)
+        self.assertIn("archived historical snapshot", readiness)
+        self.assertIn("must not be updated for routine", readiness)
+        self.assertIn("draft pr early", readiness)
+        self.assertIn("mark it ready for review when the change set is coherent", readiness)
+        self.assertIn("do not merge until exact-head ci and all required gates pass", readiness)
+        self.assertIn("m0 foundation closeout is complete", readiness)
+        self.assertNotIn("m0 foundation closeout remains the immediate bootstrap gate", readiness)
+        self.assertIn("no repository-wide or per-agent numerical branch/pr capacity limit", contract)
+        self.assertIn("never create agent/* branches", contract)
+        self.assertIn("new branch format: <type>/issue-<number>-<slug>", lifecycle)
+        self.assertIn("draft pr early", lifecycle)
+        self.assertIn("do not archive branches", customization)
+        self.assertIn("wanted but incomplete", customization)
+        self.assertIn("unused, superseded, duplicate", customization)
+        self.assertIn("never bulk-delete", customization)
+        self.assertIn("no numerical branch or pr capacity limit", customization)
+        plan = json.loads((ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8"))
+        task = next(item for item in plan["tasks"] if item["id"] == "M4-AGENT-READINESS-RECONCILE")
+        self.assertEqual(task["issue"], 557)
+        self.assertIn("agent-customizations/skills/branch-lifecycle.md", task["paths"])
+
     def test_merge_remains_evidence_and_dependency_gated_not_owner_gated(self):
         readiness = self.docs["docs/spec/AGENT-READINESS.md"]
         contract = self.docs["docs/spec/ENGINEERING-CONTRACT.md"]

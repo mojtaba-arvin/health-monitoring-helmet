@@ -4,7 +4,7 @@
 
 Before changing anything, read:
 1. `AGENTS.md` — non-negotiable agent and Git rules.
-2. `docs/STATUS.md` — dated implementation snapshot and known blockers; verify live GitHub state separately.
+2. `docs/STATUS.md` — archived historical context only; verify live GitHub state separately.
 3. `docs/spec/ENGINEERING.md` — canonical system specification and phase boundary.
 4. `docs/spec/ENGINEERING-CONTRACT.md` — concise implementation invariants.
 5. This document — onboarding sequence, evidence vocabulary, and task protocol.
@@ -36,7 +36,8 @@ Before selecting work, the agent MUST:
 - Read the canonical specification and listed companion documents; inspect actual implementation and tests.
 - Classify work and identify requirements, hazards, ownership, acceptance criteria, dependencies, ADRs, and external prerequisites.
 - Select an existing Issue or create a narrowly scoped Issue before implementation. Never invent an Issue number.
-- Create `agent/<issue>-<slug>` from the latest `main`; never write directly to `main`.
+- Create `<type>/issue-<number>-<slug>` from the latest `main`, using the allowed types in `skills/branch-lifecycle-governance/SKILL.md`; never create new `agent/*` branches and never write directly to `main`. Existing `agent/*` refs are legacy cleanup candidates; classify them under the branch lifecycle skill and never rename them silently.
+- Apply `agent-customizations/skills/branch-lifecycle.md`: do not archive branch refs/tags; merge wanted work, repair incomplete wanted work to mergeable, or delete unused/superseded work after exact-SHA, open-PR, and active-workflow checks.
 - Produce a short task plan with files, validation, risks, and stop conditions in the Issue/PR description.
 - Run or inspect `just check`, `just test <area>`, `just sim`, and `just exp <id>` only when authorized and appropriate; report exact commands and exit status.
 - Distinguish the date/SHA recorded in STATUS from current live GitHub metadata. Never infer that a PR is still open or a run is still current from a stale status entry.
@@ -69,8 +70,8 @@ For every task:
 4. Follow the M0–M5 authorization recorded in Issue #4 and ADR 0014, but do not bypass sequential milestone entry/exit gates, external prerequisites, or scientific evidence requirements.
 5. Make the smallest coherent change; preserve requirement IDs and decision history.
 6. Validate links, required sections, consistency, privacy and confidentiality.
-7. Update `docs/STATUS.md`, acceptance checklist and coverage matrix in the same change whenever reality changes. Record the status audit date and SHA; state explicitly that live GitHub is authoritative after the snapshot.
-8. Open a reviewable PR and link the Issue, requirements, hazards, ADRs, evidence, assumptions, and applicable external prerequisites.
+7. Update the canonical plan only when task scope, dependencies, ownership, or acceptance changes; update the coverage matrix only when implementation/evidence coverage changes. `docs/STATUS.md` is an archived historical snapshot and MUST NOT be updated for routine branch, Issue, PR, milestone, or workflow status.
+8. Open/update a Draft PR early and link the Issue, requirements, hazards, ADRs, evidence, assumptions, and applicable external prerequisites. Mark it ready for review when the change set is coherent and exact-head validation should begin; do not merge until exact-head CI and all required gates pass.
 9. The owner authorized agent merges through `tools/merge.sh` after all gates pass. No owner-attestation or peer-review workflow is required. This does not waive CI, safety, data-rights, privacy, ethics, or scientific validation requirements.
 
 ## 6. Mandatory safety and privacy invariants
@@ -95,7 +96,7 @@ Stop only the affected objective and record its exact blocker when a normative p
 
 ## Current authorization clarification
 
-M0 foundation closeout remains the immediate bootstrap gate. The owner authorized M0–M5 planning and implementation on 2026-11-24, as recorded in Issue #4 and ADR 0014. This expands the permitted planning/implementation horizon but does not make later milestones ready automatically.
+M0 foundation closeout is complete. Determine the current phase and next executable work from live GitHub Issues and the canonical plan DAG; do not treat M0 completion as M1–M5 acceptance. The owner authorized M0–M5 planning and implementation on 2026-11-24, as recorded in Issue #4 and ADR 0014. This expands the permitted planning/implementation horizon but does not make later milestones ready automatically.
 
 M1–M5 require their explicit milestone entry dependencies, acceptance evidence, and applicable external prerequisites. Agents make engineering and research decisions through sourced ADRs, tests, and exact-head CI; no decision is selected merely by appearing in the plan. External legal, ethics, consent, data-rights, procurement, physical-safety, and scientific-validation requirements remain mandatory for the activities they govern.
 
