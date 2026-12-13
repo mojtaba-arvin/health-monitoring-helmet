@@ -7,6 +7,8 @@ import unittest
 from pathlib import Path
 
 from gateway.delivery import BatchOutcome, DeliveryEngine
+from gateway.http import create_app
+from gateway.service import GatewayService, Principal
 from gateway.store import (
     DeliveryPolicy,
     Event,
@@ -232,6 +234,49 @@ class DeliveryOutboxTests(unittest.TestCase):
         self.assertEqual(metrics["pending"]["routine"]["events"], 0)
         self.assertNotIn("event-1", json.dumps(metrics))
         self.assertNotIn(DEVICE, json.dumps(metrics))
+
+    def test_http_backpressure_does_not_return_a_local_ack(self):
+        token = "device-secret-" + "d" * 40
+        self.store = SQLiteStore(
+            self.path,
+            retention_seconds=60,
+            tombstone_retention_seconds=120,
+            clock=lambda: self.now[0],
+            delivery_policy=policy(max_events=2, reserved_priority_events=1,
+                                   reserved_priority_bytes=1024),
+        )
+        service = GatewayService(self.store, {
+            token: Principal(TENANT, "device", frozenset({"operational_telemetry"}),
+                             frozenset({DEVICE}))
+        })
+        app = create_app(service)
+
+        def post(sequence):
+            payload = event(sequence).as_dict()
+            raw = json.dumps(payload).encode("utf-8")
+            environ = {
+                "REQUEST_METHOD": "POST",
+                "PATH_INFO": "/v1/events",
+                "QUERY_STRING": "",
+                "CONTENT_TYPE": "application/json",
+                "CONTENT_LENGTH": str(len(raw)),
+                "wsgi.input": __import__("io").BytesIO(raw),
+                "REMOTE_ADDR": "127.0.0.1",
+                "HTTP_AUTHORIZATION": "Bearer " + token,
+            }
+            response = {}
+
+            def start_response(status, headers):
+                response["status"] = int(status.split(" ", 1)[0])
+
+            response["body"] = json.loads(b"".join(app(environ, start_response)))
+            return response
+
+        self.assertEqual(post(1)["status"], 201)
+        rejected = post(2)
+        self.assertEqual(rejected["status"], 503)
+        self.assertEqual(rejected["body"], {"error": "delivery_backpressure"})
+        self.assertEqual(len(self.store.replay(TENANT, DEVICE)), 1)
 
     def test_delivery_engine_requires_explicit_opt_in_policy(self):
         disabled = SQLiteStore(
