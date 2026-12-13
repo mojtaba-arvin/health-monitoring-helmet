@@ -18,11 +18,6 @@ WORK_CLASSES = {
     "THIRD_PARTY_ACTION",
     "POST_COMPLETION_REAL_WORLD_ACCEPTANCE",
 }
-AGENT_WORK_CLASSES = {
-    "CORE_IMPLEMENTATION",
-    "AGENT_SOLVABLE_INVESTIGATION",
-    "AUTOMATED_ACCEPTANCE",
-}
 EXECUTION_READINESS = {"READY", "WAITING_DEPENDENCY", "BLOCKED"}
 
 
@@ -153,10 +148,10 @@ def validate_plan(document: object, *, require_issue_mapping: bool = False) -> l
                 raise GraphError(f"{task_id}: invalid work_class {work_class!r}")
             if type(task["agent_executable"]) is not bool:
                 raise GraphError(f"{task_id}: agent_executable must be boolean")
-            if task["agent_executable"] != (work_class in AGENT_WORK_CLASSES):
-                raise GraphError(f"{task_id}: agent_executable conflicts with work_class")
             if task["execution_readiness"] not in EXECUTION_READINESS:
                 raise GraphError(f"{task_id}: invalid execution_readiness")
+            if task["agent_executable"] != (task["execution_readiness"] == "READY"):
+                raise GraphError(f"{task_id}: agent_executable must reflect current execution readiness")
             for field in ("responsible_actor", "lifecycle_boundary", "next_action"):
                 if not isinstance(task[field], str) or not task[field].strip():
                     raise GraphError(f"{task_id}: {field} must be non-empty text")
