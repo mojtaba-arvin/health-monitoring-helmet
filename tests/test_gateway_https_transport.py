@@ -150,6 +150,11 @@ class HttpsTransportTests(unittest.TestCase):
                 max_response_bytes=2048,
             )
 
+    def test_https_adapter_rejects_tenant_scope_mismatch(self):
+        with self.assertRaises(GatewayError):
+            self.transport.send_batch("another-tenant", [event()])
+        self.assertIsNone(self.opener.request)
+
     def test_https_adapter_rejects_redirects_proxies_and_unsafe_urls(self):
         proxy = next(handler for handler in self.handlers if isinstance(handler, ProxyHandler))
         redirect = next(handler for handler in self.handlers if isinstance(handler, HTTPRedirectHandler))
