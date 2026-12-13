@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import random
 import re
-from collections.abc import Mapping, Protocol, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol
 
 from .store import GatewayError, SQLiteStore
 
