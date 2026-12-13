@@ -2409,8 +2409,8 @@
         "tools/docs_check.py"
       ],
       "acceptance": [
-        "test_main_guard_runs_after_merged_pr_without_push_event",
-        "test_main_guard_uses_merge_first_parent_and_merge_commit_sha",
+        "test_main_guard_runs_after_successful_authorized_merge_workflow",
+        "test_main_guard_resolves_merged_pr_by_workflow_run_head_and_merge_parent",
         "test_main_guard_uses_last_successful_main_guard_baseline",
         "test_main_guard_supports_gateway_dispatch_request_correlation"
       ],
