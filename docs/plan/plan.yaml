@@ -2400,7 +2400,8 @@
         "docs/spec/COVERAGE-MATRIX.md",
         "tests/test_ci_workflow.py",
         "docs/plan/plan.yaml",
-        "tests/test_seed_plan.py"
+        "tests/test_seed_plan.py",
+        "tools/main_guard.py"
       ],
       "acceptance": [
         "test_main_guard_runs_after_merged_pr_without_push_event",
