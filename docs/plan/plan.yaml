@@ -2294,7 +2294,8 @@
         "docs/adr/0021-offline-delivery-and-recovery.md",
         "docs/spec/COVERAGE-MATRIX.md",
         "tests/test_offline_delivery_adr.py",
-        "tests/test_seed_plan.py"
+        "tests/test_seed_plan.py",
+        "gateway/delivery.py"
       ],
       "depends_on": [
         "M0-PLAN",
@@ -2312,7 +2313,8 @@
         "test_https_adapter_rejects_redirects_proxies_and_unsafe_urls",
         "test_https_adapter_bounds_and_strictly_parses_request_response",
         "test_https_adapter_only_accepts_authenticated_durable_commit",
-        "test_https_adapter_maps_partial_and_failure_outcomes_without_payload_leaks"
+        "test_https_adapter_maps_partial_and_failure_outcomes_without_payload_leaks",
+        "test_delivery_engine_never_removes_on_non_durable_http_ack"
       ],
       "evidence_required": false,
       "human_gate": false,
