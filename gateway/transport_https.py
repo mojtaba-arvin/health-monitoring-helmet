@@ -23,6 +23,14 @@ from .delivery import BatchOutcome
 from .store import GatewayError
 
 _REASON = re.compile(r"^[a-z][a-z0-9_]{0,47}$")
+_EVENT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
+_DEVICE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+_STATES = {"current", "stale", "unavailable", "invalid", "fault", "danger"}
+_FAULT_CODES = {
+    "sensor_disconnected", "link_lost", "clock_invalid", "frame_invalid",
+    "storage_fault", "watchdog_reset", "brownout",
+}
+_MAX_SQLITE_INTEGER = (1 << 63) - 1
 _EVENT_FIELDS = {
     "event_id", "device_id", "sequence", "device_timestamp_ms",
     "state", "fault_code", "source_class", "human_data",
@@ -133,17 +141,27 @@ class HttpsUpstreamTransport:
             if not isinstance(event, Mapping) or set(event) != _EVENT_FIELDS:
                 raise GatewayError("upstream event contains missing or unknown fields")
             event_id = event.get("event_id")
+            device_id = event.get("device_id")
+            sequence = event.get("sequence")
+            timestamp = event.get("device_timestamp_ms")
+            state = event.get("state")
+            fault = event.get("fault_code")
             if (
                 not isinstance(event_id, str)
-                or not event_id
+                or not _EVENT_ID.fullmatch(event_id)
                 or event_id in event_ids
+                or not isinstance(device_id, str)
+                or not _DEVICE_ID.fullmatch(device_id)
+                or type(sequence) is not int or sequence <= 0 or sequence > _MAX_SQLITE_INTEGER
+                or type(timestamp) is not int or timestamp < 0 or timestamp > _MAX_SQLITE_INTEGER
+                or state not in _STATES
+                or (fault is not None and fault not in _FAULT_CODES)
+                or (state in {"unavailable", "invalid", "fault"} and fault is None)
+                or (state not in {"unavailable", "invalid", "fault"} and fault is not None)
                 or event.get("source_class") != "synthetic"
                 or event.get("human_data") is not False
-                or not isinstance(event.get("device_id"), str)
-                or type(event.get("sequence")) is not int
-                or type(event.get("device_timestamp_ms")) is not int
             ):
-                raise GatewayError("only unique, explicitly synthetic non-human events may be exported")
+                raise GatewayError("only unique, validated synthetic non-human events may be exported")
             event_ids.add(event_id)
             normalized.append(dict(event))
 
