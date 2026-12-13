@@ -2322,9 +2322,10 @@
       "human_gate": false,
       "research": false,
       "issue": 547,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "C",
-      "issue_title": "feat(gateway): add explicit mtls https upstream transport adapter"
+      "issue_title": "feat(gateway): add explicit mtls https upstream transport adapter",
+      "completed_by_pr": 548
     }
   ]
 }
