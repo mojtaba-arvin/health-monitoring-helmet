@@ -1569,7 +1569,8 @@
         "test_m1_evaluation_coverage_matches_indexed_evidence",
         "test_m5_ethics_adr_path_is_unique",
         "test_m4_software_acceptance_rows_have_merged_prs",
-        "test_shared_registry_paths_do_not_require_dependency_edges"
+        "test_shared_registry_paths_do_not_require_dependency_edges",
+        "test_parent_directory_cannot_claim_shared_registry_path"
       ],
       "evidence_required": false,
       "human_gate": false,
