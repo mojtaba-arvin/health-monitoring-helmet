@@ -203,8 +203,23 @@ class HttpsTransportTests(unittest.TestCase):
         )
         with self.assertRaises(GatewayError):
             small_transport.send_batch([event()])
+        response_limited_config = HttpsTransportConfig(
+            endpoint_url=self.config.endpoint_url,
+            tenant_id=TENANT,
+            ca_bundle=self.ca,
+            client_certificate=self.cert,
+            client_key=self.key,
+            timeout_seconds=3.0,
+            max_request_bytes=4096,
+            max_response_bytes=20,
+        )
+        response_limited_transport = HttpsUpstreamTransport(
+            response_limited_config,
+            ssl_context_factory=lambda **kwargs: FakeContext(),
+            opener_factory=lambda *handlers: self.opener,
+        )
         self.opener.result = FakeResponse(b"x" * 21)
-        oversized = self.transport.send_batch([event()])
+        oversized = response_limited_transport.send_batch([event()])
         self.assertEqual(oversized.retryable["event-1"], "response_too_large")
 
     def test_https_adapter_only_accepts_authenticated_durable_commit(self):
@@ -259,14 +274,10 @@ class HttpsTransportTests(unittest.TestCase):
             state="current", fault_code=None, source_class="synthetic", human_data=False,
         ), actor_role="device")
         self.opener.result = FakeResponse(response_body([], acknowledgement="received"))
-        engine = DeliveryEngine(self.store_with_policy(store), self.transport, jitter_source=lambda: 0.5)
+        engine = DeliveryEngine(store, self.transport, jitter_source=lambda: 0.5)
         result = engine.deliver_once(TENANT)
         self.assertEqual(result["accepted"], 0)
         self.assertEqual(store.delivery_metrics(TENANT)["pending"]["routine"]["events"], 1)
-
-    @staticmethod
-    def store_with_policy(store):
-        return store
 
 
 if __name__ == "__main__":
