@@ -15,7 +15,8 @@ CONVENTIONAL_COMMIT = re.compile(
     r"(?:\([a-z0-9][a-z0-9._/-]*\))?!?: .+"
 )
 ISSUE_REFERENCE = re.compile(
-    r"(?:Issue\s*:\s*#\d+|Issue\s+#\d+|(?:Closes|Fixes|Resolves)\s+#\d+)",
+    r"\b(?:Issues?\s*:?\s*(?:[\w.-]+/[\w.-]+)?#\d+|"
+    r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+(?:[\w.-]+/[\w.-]+)?#\d+)\b",
     re.IGNORECASE,
 )
 
