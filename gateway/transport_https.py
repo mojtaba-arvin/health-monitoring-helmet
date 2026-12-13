@@ -124,7 +124,9 @@ class HttpsUpstreamTransport:
         permanent = {event_id: "upstream_rejected" for event_id in event_ids}
         return BatchOutcome(frozenset(), {}, permanent, True, "http-response")
 
-    def send_batch(self, events: Sequence[Mapping[str, Any]]) -> BatchOutcome:
+    def send_batch(self, tenant_id: str, events: Sequence[Mapping[str, Any]]) -> BatchOutcome:
+        if tenant_id != self.config.tenant_id:
+            raise GatewayError("HTTPS transport tenant scope does not match the delivery worker")
         if not isinstance(events, Sequence) or isinstance(events, (str, bytes)) or not events:
             raise GatewayError("HTTPS delivery requires a non-empty event batch")
         event_ids: set[str] = set()
@@ -159,7 +161,7 @@ class HttpsUpstreamTransport:
 
         envelope = {
             "protocol_version": 1,
-            "tenant_id": self.config.tenant_id,
+            "tenant_id": tenant_id,
             "events": normalized,
         }
         raw = json.dumps(envelope, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
