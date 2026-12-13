@@ -1546,7 +1546,11 @@
         "docs/spec/COVERAGE-MATRIX.md",
         "docs/plan/plan.yaml",
         "tests/test_governance_policy.py",
-        "tests/test_seed_plan.py"
+        "tests/test_seed_plan.py",
+        "docs/adr/0025-shared-plan-registry-paths.md",
+        "AGENT-CONTRACT.md",
+        "tools/task_graph.py",
+        "tests/test_task_graph.py"
       ],
       "depends_on": [
         "M0-PLAN",
@@ -1564,7 +1568,8 @@
         "test_live_repository_governance_facts_are_not_stale",
         "test_m1_evaluation_coverage_matches_indexed_evidence",
         "test_m5_ethics_adr_path_is_unique",
-        "test_m4_software_acceptance_rows_have_merged_prs"
+        "test_m4_software_acceptance_rows_have_merged_prs",
+        "test_shared_registry_paths_do_not_require_dependency_edges"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -1603,7 +1608,7 @@
       "area": "evidence",
       "tier": "T0",
       "paths": [
-        "docs/adr/0025-ethics-and-data-rights.md"
+        "docs/adr/0026-ethics-and-data-rights.md"
       ],
       "depends_on": [
         "M5-ENTRY"
