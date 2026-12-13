@@ -158,15 +158,33 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
             (ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8")
         )
         task = next(task for task in plan["tasks"] if task["id"] == "M5-ETHICS")
-        expected = "docs/adr/0025-ethics-and-data-rights.md"
+        expected = "docs/adr/0026-ethics-and-data-rights.md"
         self.assertEqual(task["paths"], [expected])
         adr_paths = {
             path.relative_to(ROOT).as_posix()
             for path in (ROOT / "docs/adr").glob("*.md")
         }
         self.assertIn("docs/adr/0011-irda-sir-controller.md", adr_paths)
+        self.assertIn("docs/adr/0025-shared-plan-registry-paths.md", adr_paths)
         self.assertNotIn("docs/adr/0011-ethics-and-data-rights.md", adr_paths)
+        self.assertNotIn("docs/adr/0025-ethics-and-data-rights.md", adr_paths)
         self.assertNotIn(expected, adr_paths)
+
+    def test_shared_registry_path_policy_is_documented_without_hardware_dependency(self):
+        contract = (ROOT / "AGENT-CONTRACT.md").read_text(encoding="utf-8").lower()
+        plan = json.loads(
+            (ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8")
+        )
+        task = next(
+            task for task in plan["tasks"] if task["id"] == "M4-GOVERNANCE-RECONCILE"
+        )
+        self.assertIn("shared registry paths", contract)
+        self.assertIn("docs/plan/plan.yaml", contract)
+        self.assertIn("tests/test_seed_plan.py", contract)
+        self.assertNotIn("M4-POWER-HIL", task["depends_on"])
+        self.assertNotIn("M4-HIL", task["depends_on"])
+        self.assertIn("docs/plan/plan.yaml", task["paths"])
+        self.assertIn("tests/test_seed_plan.py", task["paths"])
 
     def test_m4_software_acceptance_rows_have_merged_prs(self):
         plan = json.loads(
