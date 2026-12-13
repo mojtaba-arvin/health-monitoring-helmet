@@ -52,9 +52,10 @@ class FakeContext:
 
 
 class FakeResponse:
-    def __init__(self, body, status=200):
+    def __init__(self, body, status=200, content_type="application/json"):
         self.body = body
         self.status = status
+        self.headers = {"Content-Type": content_type}
 
     def __enter__(self):
         return self
