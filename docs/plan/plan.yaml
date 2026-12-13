@@ -2314,7 +2314,8 @@
         "test_https_adapter_bounds_and_strictly_parses_request_response",
         "test_https_adapter_only_accepts_authenticated_durable_commit",
         "test_https_adapter_maps_partial_and_failure_outcomes_without_payload_leaks",
-        "test_delivery_engine_never_removes_on_non_durable_http_ack"
+        "test_delivery_engine_never_removes_on_non_durable_http_ack",
+        "test_https_adapter_rejects_tenant_scope_mismatch"
       ],
       "evidence_required": false,
       "human_gate": false,
