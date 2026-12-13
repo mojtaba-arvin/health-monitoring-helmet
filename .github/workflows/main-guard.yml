@@ -1,9 +1,12 @@
 name: main-guard
 
-run-name: Main guard / ${{ inputs.gateway_request_id }} / ${{ github.sha }}
+run-name: Main guard / ${{ inputs.gateway_request_id || (github.event_name == 'pull_request_target' && format('pr-{0}', github.event.pull_request.number)) || github.event_name }} / ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merge_commit_sha || github.sha }}
 
 on:
   push:
+    branches: [main]
+  pull_request_target:
+    types: [closed]
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -17,12 +20,15 @@ on:
         type: string
 
 permissions:
+  actions: read
   contents: read
   pull-requests: read
 
 jobs:
   detect:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'pull_request_target' || github.event.pull_request.merged == true)
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -40,11 +46,55 @@ jobs:
             echo "before_sha must be a full lowercase 40-character commit SHA." >&2
             exit 1
           }
+      - name: Resolve last successful main-guard baseline for merged PR
+        id: baseline
+        if: github.event_name == 'pull_request_target'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          set -euo pipefail
+          for sha in "$PR_BASE_SHA" "$MERGE_SHA"; do
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || {
+              echo "PR base and merge commit must be full lowercase 40-character SHAs." >&2
+              exit 1
+            }
+          done
+
+          PARENT_SHA="$(git rev-list --parents -n 1 "$MERGE_SHA" | awk '{print $2}')"
+          [[ "$PARENT_SHA" == "$PR_BASE_SHA" ]] || {
+            echo "Merged PR commit does not have the event base SHA as its single parent." >&2
+            exit 1
+          }
+          git merge-base --is-ancestor "$MERGE_SHA" origin/main || {
+            echo "Merged PR commit is not present on current main." >&2
+            exit 1
+          }
+
+          RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/main-guard.yml/runs?branch=main&status=success&per_page=100")"
+          LAST_GUARD_SHA="$(jq -r '[.workflow_runs[]?] | sort_by(.run_number) | last | .head_sha // empty' <<<"$RUNS")"
+          if [[ -n "$LAST_GUARD_SHA" ]]; then
+            [[ "$LAST_GUARD_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+              echo "Latest successful main-guard run has an invalid head SHA." >&2
+              exit 1
+            }
+            git merge-base --is-ancestor "$LAST_GUARD_SHA" "$PR_BASE_SHA" || {
+              echo "Latest successful main-guard baseline is not an ancestor of the merged PR base." >&2
+              exit 1
+            }
+            BEFORE_SHA="$LAST_GUARD_SHA"
+          else
+            BEFORE_SHA="$PR_BASE_SHA"
+            echo "::warning::No prior successful main-guard run; audit starts at the merged PR base."
+          fi
+          echo "before_sha=$BEFORE_SHA" >> "$GITHUB_OUTPUT"
       - name: Detect main-branch policy violations
         env:
           CI_MODE: ${{ vars.CI_MODE }}
-          BEFORE_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.before_sha || github.event.before }}
-          AFTER_SHA: ${{ github.sha }}
+          BEFORE_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.before_sha || github.event_name == 'pull_request_target' && steps.baseline.outputs.before_sha || github.event.before }}
+          AFTER_SHA: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merge_commit_sha || github.sha }}
           EVENT_CREATED: ${{ github.event.created || false }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
