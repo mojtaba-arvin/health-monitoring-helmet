@@ -173,7 +173,7 @@ class HttpsTransportTests(unittest.TestCase):
                 )
 
     def test_https_adapter_bounds_and_strictly_parses_request_response(self):
-        result = self.transport.send_batch([event()])
+        result = self.transport.send_batch(TENANT, [event()])
         self.assertEqual(result.durable_accepted, frozenset({"event-1"}))
         self.assertTrue(result.authenticated)
         self.assertEqual(result.acknowledgement, "durable-commit")
@@ -189,7 +189,7 @@ class HttpsTransportTests(unittest.TestCase):
             b'{"protocol_version":1,"protocol_version":1,"acknowledgement":"durable-commit",'
             b'"accepted_event_ids":["event-1"],"retryable":{},"permanent":{}}'
         )
-        malformed = self.transport.send_batch([event()])
+        malformed = self.transport.send_batch(TENANT, [event()])
         self.assertEqual(malformed.durable_accepted, frozenset())
         self.assertIn("event-1", malformed.retryable)
 
@@ -205,7 +205,7 @@ class HttpsTransportTests(unittest.TestCase):
         )
         small_transport, _, _, _ = make_transport(small_config, self.opener.result)
         with self.assertRaises(GatewayError):
-            small_transport.send_batch([event()])
+            small_transport.send_batch(TENANT, [event()])
         response_limited_config = HttpsTransportConfig(
             endpoint_url=self.config.endpoint_url,
             tenant_id=TENANT,
@@ -220,12 +220,12 @@ class HttpsTransportTests(unittest.TestCase):
         response_limited_transport, _, _, _ = make_transport(
             response_limited_config, self.opener.result
         )
-        oversized = response_limited_transport.send_batch([event()])
+        oversized = response_limited_transport.send_batch(TENANT, [event()])
         self.assertEqual(oversized.retryable["event-1"], "response_too_large")
 
     def test_https_adapter_only_accepts_authenticated_durable_commit(self):
         self.opener.result = FakeResponse(response_body([], acknowledgement="received"))
-        outcome = self.transport.send_batch([event()])
+        outcome = self.transport.send_batch(TENANT, [event()])
         self.assertTrue(outcome.authenticated)
         self.assertEqual(outcome.acknowledgement, "http-response")
         self.assertEqual(outcome.durable_accepted, frozenset())
@@ -235,20 +235,20 @@ class HttpsTransportTests(unittest.TestCase):
         self.opener.result = FakeResponse(response_body(
             ["event-1"], {"event-2": "upstream_busy"}, {}
         ))
-        partial = self.transport.send_batch([event("event-1", 1), event("event-2", 2)])
+        partial = self.transport.send_batch(TENANT, [event("event-1", 1), event("event-2", 2)])
         self.assertEqual(partial.durable_accepted, frozenset({"event-1"}))
         self.assertEqual(partial.retryable, {"event-2": "upstream_busy"})
 
         self.opener.result = HTTPError(
             self.config.endpoint_url, 503, "unavailable", {}, None
         )
-        unavailable = self.transport.send_batch([event()])
+        unavailable = self.transport.send_batch(TENANT, [event()])
         self.assertEqual(unavailable.retryable["event-1"], "upstream_unavailable")
 
         self.opener.result = HTTPError(
             self.config.endpoint_url, 422, "rejected-secret-body", {}, None
         )
-        rejected = self.transport.send_batch([event()])
+        rejected = self.transport.send_batch(TENANT, [event()])
         self.assertEqual(rejected.permanent["event-1"], "upstream_rejected")
         self.assertNotIn("rejected-secret-body", str(rejected))
 
@@ -276,7 +276,7 @@ class HttpsTransportTests(unittest.TestCase):
         ), actor_role="device")
 
         class RejectedTransport:
-            def send_batch(self, events):
+            def send_batch(self, tenant_id, events):
                 raise GatewayError("secret response or request contents")
 
         result = DeliveryEngine(store, RejectedTransport(), jitter_source=lambda: 0.5).deliver_once(TENANT)
