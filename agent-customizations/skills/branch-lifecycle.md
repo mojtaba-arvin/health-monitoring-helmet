@@ -1,0 +1,25 @@
+# Branch Lifecycle Customization
+
+This repository follows `skills/branch-lifecycle-governance/SKILL.md` for inventory completeness, exact-SHA checks, PR/workflow safety, authorized merge, and safe deletion. This file records the repository owner's explicit disposition preference; it does not weaken those safeguards.
+
+## Disposition preference
+
+Do not archive branches or create archive tags merely to retain branch history or reduce branch count.
+
+For every non-default branch, choose one outcome:
+
+1. **Wanted and mergeable:** complete the authorized PR merge, verify the merge SHA is reachable from `main`, then rely on GitHub's automatic head-branch deletion.
+2. **Wanted but incomplete:** keep the work active and repair/update it until it is mergeable. Do not abandon useful work merely because it is incomplete or old.
+3. **Unused, superseded, duplicate, or no longer wanted:** close the associated PR with the reason, verify the exact branch SHA, confirm no open PR, active workflow, release, or required checkpoint depends on it, then delete the exact ref.
+4. **Unresolved:** retain the branch and stop destructive actions until ownership, purpose, or dependencies are clear.
+
+Preserve evidence that is required for an acceptance claim in accepted repository artifacts (merged PRs, manifests, reports, and the evidence registry). Do not preserve an unused branch or create an archive ref/tag solely as a historical container.
+
+## Non-negotiable safeguards
+
+- New branches use `<type>/issue-<number>-<slug>`; never create new `agent/*` branches.
+- No numerical branch or PR capacity limit exists. Continue independent work when dependencies and paths permit.
+- Never bulk-delete, force-push, rewrite history, or push directly to `main`.
+- Before deletion, verify the exact expected SHA, no open PR head, no active workflow/checkpoint dependency, and target policy; re-read the ref after deletion.
+- Do not reopen branch protection/Rulesets as an active workstream. Those decisions remain closed/non-blocking.
+- A merged PR is not considered complete until its merge SHA is on `main`; branch cleanup follows that verification.
