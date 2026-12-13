@@ -1609,7 +1609,7 @@
       "area": "evidence",
       "tier": "T0",
       "paths": [
-        "docs/adr/0026-ethics-and-data-rights.md"
+        "docs/adr/0027-ethics-and-data-rights.md"
       ],
       "depends_on": [
         "M5-ENTRY"
@@ -2375,6 +2375,50 @@
       "parallel_group": "C",
       "issue_title": "feat(gateway): add explicit mtls https upstream transport adapter",
       "completed_by_pr": 548
+    },
+    {
+      "id": "M4-MAIN-GUARD-POST-MERGE",
+      "issue": 552,
+      "issue_title": "fix(governance): run main guard after merged pull requests",
+      "milestone": "M4",
+      "tier": "T1",
+      "area": "governance",
+      "parallel_group": "J",
+      "status": "in_progress",
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-GOVERNANCE-RECONCILE",
+        "M4-ADR-0021-RECONCILE",
+        "M4-COVERAGE-MATRIX-RECONCILE",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE",
+        "M4-UPSTREAM-HTTPS-TRANSPORT"
+      ],
+      "paths": [
+        ".github/workflows/main-guard.yml",
+        "docs/adr/0026-post-merge-main-guard.md",
+        "docs/spec/ENGINEERING.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "tests/test_ci_workflow.py",
+        "docs/plan/plan.yaml",
+        "tests/test_seed_plan.py",
+        "tools/main_guard.py",
+        "docs/adr/0024-milestone-acceptance-and-evidence-authority.md",
+        "docs/adr/0025-shared-plan-registry-paths.md",
+        "docs/spec/ACCEPTANCE.md",
+        "tests/test_governance_policy.py",
+        "tools/docs_check.py"
+      ],
+      "acceptance": [
+        "test_main_guard_runs_after_merged_pr_without_push_event",
+        "test_main_guard_uses_merge_first_parent_and_merge_commit_sha",
+        "test_main_guard_uses_last_successful_main_guard_baseline",
+        "test_main_guard_supports_gateway_dispatch_request_correlation"
+      ],
+      "research": false,
+      "evidence_required": false,
+      "human_gate": false,
+      "title": "Run the main-branch detective guard after merged pull requests",
+      "description": "Extend the existing main guard to run on merged pull-request close events, independent of GITHUB_TOKEN push-event suppression. Derive the exact audit range from the squash merge first parent and merge commit, reuse the latest successful guard baseline when ancestral, preserve Gateway workflow_dispatch compatibility, and keep the detector read-only and explicitly non-preventive."
     }
   ]
 }

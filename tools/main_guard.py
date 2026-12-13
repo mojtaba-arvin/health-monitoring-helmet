@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Detect policy violations after a push to main; this is not preventive protection."""
+"""Detect policy violations across a main-branch commit range; this is not preventive protection."""
 from __future__ import annotations
 
 import json
@@ -47,7 +47,7 @@ def associated_pull_requests(repository: str, commit_sha: str) -> list[dict[str,
     return [item for item in parsed if isinstance(item, dict)]
 
 
-def validate_push(
+def validate_main_range(
     root: Path,
     *,
     before_sha: str,
@@ -62,7 +62,7 @@ def validate_push(
         fail(errors, "main was created or recreated unexpectedly")
         return 1
     if not before_sha or not after_sha:
-        fail(errors, "push event is missing before/after SHA")
+        fail(errors, "main-guard event is missing before/after SHA")
         return 1
 
     try:
@@ -80,7 +80,7 @@ def validate_push(
         return 1
 
     if not commits:
-        print("main-guard: no new commits in push")
+        print("main-guard: no new commits in audited range")
         return 0
 
     for commit_sha in commits:
@@ -132,17 +132,17 @@ def validate_push(
             fail(errors, f"{commit_sha}: could not verify associated PR metadata: {exc}")
 
     if errors:
-        print(f"main-guard: {len(errors)} violation(s) detected after push", file=sys.stderr)
+        print(f"main-guard: {len(errors)} violation(s) detected in audited main range", file=sys.stderr)
         return 1
 
-    print(f"main-guard: verified {len(commits)} linear Conventional Commit(s), each linked to a merged PR and Issue")
-    print("::warning::This workflow detects violations after a push; it cannot prevent them.")
+    print(f"main-guard: verified {len(commits)} linear Conventional Commit(s) in audited main range, each linked to a merged PR and Issue")
+    print("::warning::This workflow detects violations after a main-branch change; it cannot prevent them.")
     return 0
 
 
 def main() -> int:
     root = Path(os.environ.get("MAIN_GUARD_ROOT", str(ROOT))).resolve()
-    return validate_push(
+    return validate_main_range(
         root,
         before_sha=os.environ.get("BEFORE_SHA", ""),
         after_sha=os.environ.get("AFTER_SHA", ""),

@@ -46,7 +46,7 @@ The later milestone gates also distinguish implementation verification from broa
 
 - ENGINEERING.md and ACCEPTANCE.md must describe the gate/inventory distinction consistently.
 - COVERAGE-MATRIX.md must report current evidence and distinguish implementation, hardware, and scientific validation.
-- The M5-ETHICS task path must not collide with the existing ADR 0011 IrDA SIR decision; its future ADR path is reserved as `docs/adr/0026-ethics-and-data-rights.md`.
+- The M5-ETHICS task path must not collide with the existing ADR 0011 IrDA SIR decision; its future ADR path is reserved as `docs/adr/0027-ethics-and-data-rights.md`.
 - Tests must prevent the known stale gate, visibility, evidence, and ADR-path statements from returning.
 - No M0, M1, M2, or M3 gate is reopened; no M4 or M5 gate is bypassed.
 

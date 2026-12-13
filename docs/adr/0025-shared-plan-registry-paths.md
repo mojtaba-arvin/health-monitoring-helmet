@@ -40,7 +40,7 @@ Treating these two registry files as exclusive task-owned paths creates artifici
 - Independent software, documentation, and governance work is not blocked by a pending physical task solely because both update the central plan registry.
 - Source/implementation path conflicts remain fail-closed.
 - No M4 hardware gate, M5 ethics gate, or scientific prerequisite is weakened or bypassed.
-- The M5-ETHICS ADR path is reserved as `docs/adr/0026-ethics-and-data-rights.md`; ADR 0025 is this path-ownership decision.
+- The M5-ETHICS ADR path is reserved as `docs/adr/0027-ethics-and-data-rights.md`; ADR 0025 is this path-ownership decision.
 
 ## Alternatives considered
 

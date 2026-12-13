@@ -158,7 +158,7 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
             (ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8")
         )
         task = next(task for task in plan["tasks"] if task["id"] == "M5-ETHICS")
-        expected = "docs/adr/0026-ethics-and-data-rights.md"
+        expected = "docs/adr/0027-ethics-and-data-rights.md"
         self.assertEqual(task["paths"], [expected])
         adr_paths = {
             path.relative_to(ROOT).as_posix()
@@ -166,8 +166,10 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         }
         self.assertIn("docs/adr/0011-irda-sir-controller.md", adr_paths)
         self.assertIn("docs/adr/0025-shared-plan-registry-paths.md", adr_paths)
+        self.assertIn("docs/adr/0026-post-merge-main-guard.md", adr_paths)
         self.assertNotIn("docs/adr/0011-ethics-and-data-rights.md", adr_paths)
         self.assertNotIn("docs/adr/0025-ethics-and-data-rights.md", adr_paths)
+        self.assertNotIn("docs/adr/0026-ethics-and-data-rights.md", adr_paths)
         self.assertNotIn(expected, adr_paths)
 
     def test_shared_registry_path_policy_is_documented_without_hardware_dependency(self):
