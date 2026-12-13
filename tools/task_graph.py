@@ -132,7 +132,7 @@ def validate_plan(document: object, *, require_issue_mapping: bool = False) -> l
             raise GraphError(f"{task_id}: runtime_gate must be a non-empty task ID")
         if "status" in task and (not isinstance(task["status"], str) or task["status"] not in STATUSES):
             raise GraphError(f"{task_id}: invalid status")
-        if task.get("status") != "verified":
+        if task.get("status") != "verified" and task.get("issue") is not None:
             classification_fields = (
                 "work_class", "responsible_actor", "agent_executable",
                 "execution_readiness", "lifecycle_boundary", "mandatory_gate",
