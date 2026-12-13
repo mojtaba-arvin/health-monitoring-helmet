@@ -26,7 +26,7 @@ class BatchOutcome:
 class UpstreamTransport(Protocol):
     """Provider adapter; must authenticate and verify the durable-commit response."""
 
-    def send_batch(self, events: Sequence[Mapping[str, Any]]) -> BatchOutcome:
+    def send_batch(self, tenant_id: str, events: Sequence[Mapping[str, Any]]) -> BatchOutcome:
         """Send one bounded batch; never label a socket/transport ACK as durable commit."""
         ...
 
@@ -62,7 +62,7 @@ class DeliveryEngine:
 
         event_ids = {str(event["event_id"]) for event in batch}
         try:
-            outcome = self.transport.send_batch(batch)
+            outcome = self.transport.send_batch(tenant_id, batch)
         except GatewayError:
             self.store.apply_delivery_outcome(
                 tenant_id, set(), {}, {event_id: "transport_rejected" for event_id in event_ids}
