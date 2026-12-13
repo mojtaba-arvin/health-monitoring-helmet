@@ -70,7 +70,7 @@ For every task:
 5. Make the smallest coherent change; preserve requirement IDs and decision history.
 6. Validate links, required sections, consistency, privacy and confidentiality.
 7. Update the canonical plan only when task scope, dependencies, ownership, or acceptance changes; update the coverage matrix only when implementation/evidence coverage changes. `docs/STATUS.md` is an archived historical snapshot and MUST NOT be updated for routine branch, Issue, PR, milestone, or workflow status.
-8. Open/update a Draft PR early and link the Issue, requirements, hazards, ADRs, evidence, assumptions, and applicable external prerequisites. Mark it ready for authorized merge only after exact-head CI and all required gates pass.
+8. Open/update a Draft PR early and link the Issue, requirements, hazards, ADRs, evidence, assumptions, and applicable external prerequisites. Mark it ready for review when the change set is coherent and exact-head validation should begin; do not merge until exact-head CI and all required gates pass.
 9. The owner authorized agent merges through `tools/merge.sh` after all gates pass. No owner-attestation or peer-review workflow is required. This does not waive CI, safety, data-rights, privacy, ethics, or scientific validation requirements.
 
 ## 6. Mandatory safety and privacy invariants
