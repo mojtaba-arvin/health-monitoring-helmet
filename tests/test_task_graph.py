@@ -201,6 +201,10 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M4-HIL", tasks["M4-IRDA-SIR-HIL"]["depends_on"])
         self.assertTrue(tasks["M4-POWER-HIL"]["evidence_required"])
         self.assertTrue(tasks["M4-IRDA-SIR-HIL"]["evidence_required"])
+        reconciliation = tasks["M4-HARDWARE-NEUTRALITY-RECONCILE"]
+        self.assertEqual(reconciliation["issue"], 564)
+        self.assertNotIn("M4-HARDWARE", reconciliation["depends_on"])
+        self.assertIn("M4-HIL-SOFTWARE", reconciliation["depends_on"])
 
 
     def test_synthetic_event_pipeline_has_independent_ground_truth_and_path_owners(self):
