@@ -181,7 +181,38 @@ The bounded outbox now has an optional provider-neutral HTTPS client adapter. It
 
 - Construction requires an explicit HTTPS URL, pseudonymous tenant scope, CA trust bundle, client certificate/key, finite timeout, and request/response byte limits. URL userinfo, query strings, and fragments are rejected.
 - The adapter uses certificate and hostname verification, requires TLS 1.2 or newer, loads the explicitly supplied client identity, disables ambient proxy configuration, and rejects redirects.
-- The v1 request is strict bounded UTF-8 JSON containing only the tenant scope and the already validated synthetic, non-human operational event fields.
+- The v1 request is strict bounded UTF-8 JSON containing only the tenant scope and the already validated synthetic, non-human operational event fields. Its exact envelope is:
+
+```json
+{
+  "protocol_version": 1,
+  "tenant_id": "synthetic-lab",
+  "events": [{
+    "event_id": "event-1",
+    "device_id": "bench-device-01",
+    "sequence": 1,
+    "device_timestamp_ms": 10,
+    "state": "current",
+    "fault_code": null,
+    "source_class": "synthetic",
+    "human_data": false
+  }]
+}
+```
+
+The exact response envelope is:
+
+```json
+{
+  "protocol_version": 1,
+  "acknowledgement": "durable-commit",
+  "accepted_event_ids": ["event-1"],
+  "retryable": {},
+  "permanent": {}
+}
+```
+
+The response partitions every submitted event ID exactly once across `accepted_event_ids`, `retryable`, and `permanent`. Reason values are bounded machine codes, never arbitrary upstream text. HTTP 401/403, 408/425/429 and 5xx are retryable; other non-2xx responses are permanent rejections; redirects are rejected. A 2xx response without the exact durable-commit acknowledgement is retryable and never accepted.
 - The v1 response parser rejects duplicate keys, unknown/missing fields, unsupported versions, oversized bodies, invalid UTF-8, and event-ID partitions that do not exactly match the submitted batch.
 - A per-event accepted result is returned only for a 2xx response whose authenticated TLS peer returns the exact application acknowledgement `durable-commit`. Authenticated HTTP rejection responses may classify events as retryable or permanent but cannot acknowledge them as accepted.
 - The adapter does not prove that a remote server actually persisted data; the upstream service must independently implement commit-before-ACK. No such service, endpoint, trust bundle, certificate, or deployment has been selected or configured.
