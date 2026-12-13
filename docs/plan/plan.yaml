@@ -1608,9 +1608,10 @@
       "human_gate": false,
       "research": false,
       "issue": 557,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "J",
-      "issue_title": "docs(governance): reconcile agent readiness with current contract"
+      "issue_title": "docs(governance): reconcile agent readiness with current contract",
+      "completed_by_pr": 558
     },
     {
       "id": "M5-ENTRY",
