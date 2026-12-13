@@ -24,7 +24,7 @@ class BatchOutcome:
 
 
 class UpstreamTransport(Protocol):
-    """Provider adapter; must authenticate and verify the durable-commit response."""
+    """Provider adapter; accepted IDs require authenticated application-level durable commit."""
 
     def send_batch(self, tenant_id: str, events: Sequence[Mapping[str, Any]]) -> BatchOutcome:
         """Send one bounded batch; never label a socket/transport ACK as durable commit."""
