@@ -71,7 +71,8 @@ class HttpsTransportConfig:
         if not isinstance(self.tenant_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", self.tenant_id):
             raise GatewayError("an explicit bounded tenant identifier is required")
         if (
-            not math.isfinite(self.timeout_seconds)
+            type(self.timeout_seconds) not in (int, float)
+            or not math.isfinite(self.timeout_seconds)
             or self.timeout_seconds <= 0
             or type(self.max_request_bytes) is not int
             or self.max_request_bytes <= 0
