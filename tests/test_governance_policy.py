@@ -72,6 +72,25 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertIn("privacy/legal", agents)
         self.assertIn("do not collect human data", agents)
 
+    def test_agent_readiness_matches_current_contract_and_branch_lifecycle(self):
+        readiness = self.docs["docs/spec/agent-readiness.md"]
+        contract = (ROOT / "AGENT-CONTRACT.md").read_text(encoding="utf-8").lower()
+        lifecycle = (
+            ROOT / "skills/branch-lifecycle-governance/SKILL.md"
+        ).read_text(encoding="utf-8").lower()
+        self.assertIn("<type>/issue-<number>-<slug>", readiness)
+        self.assertIn("never create new `agent/*` branches", readiness)
+        self.assertNotIn("create `agent/<issue>-<slug>`", readiness)
+        self.assertIn("archived historical snapshot", readiness)
+        self.assertIn("must not be updated for routine", readiness)
+        self.assertIn("draft pr early", readiness)
+        self.assertIn("m0 foundation closeout is complete", readiness)
+        self.assertNotIn("m0 foundation closeout remains the immediate bootstrap gate", readiness)
+        self.assertIn("no repository-wide or per-agent numerical branch/pr capacity limit", contract)
+        self.assertIn("never create agent/* branches", contract)
+        self.assertIn("new branch format: <type>/issue-<number>-<slug>", lifecycle)
+        self.assertIn("draft pr early", lifecycle)
+
     def test_merge_remains_evidence_and_dependency_gated_not_owner_gated(self):
         readiness = self.docs["docs/spec/AGENT-READINESS.md"]
         contract = self.docs["docs/spec/ENGINEERING-CONTRACT.md"]
