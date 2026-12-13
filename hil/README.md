@@ -13,10 +13,10 @@ Evidence classes remain separate:
 - M1 HAL: Issue #60 closed; typed raw PPG/IMU ports and deterministic simulator are merged.
 - M2 firmware: Issue #70 closed with Tier 2 Renode and implementation evidence. This does not provide physical sensor drivers.
 - M4 entry: Issue #78 closed.
-- M4 hardware research: Issue #79 closed by PR #490 / merge `4c4e2148acf042f69d359a83c3bd6451eabef0ee`. ADR 0010 recommends revision-pinned prototype candidates only: nRF52840 DK PCA10056, MAX86141ENP+, ICM-42686-P, and conditional TFBS4711. It does **not** identify hardware physically present, authorize procurement, or select an installed assembly.
-- M4 HIL: Issue #80 remains open. Exact board serial/PCB revision, MCU silicon revision, fitted sensor/link part and lot, wiring, power rails, translator, assembly, calibration and instruments remain UNVERIFIED.
+- Optional hardware candidate research: Issue #79 / ADR 0010 is closed and provides one reversible reference candidate set (nRF52840 DK PCA10056, MAX86141ENP+, ICM-42686-P, conditional TFBS4711). It is **not** a prerequisite, whitelist, BOM, procurement authorization, or evidence of installed hardware. Any compatible profile is admissible under `docs/architecture/hardware-platforms.md`.
+- Physical M4 HIL: Issue #80 remains open only for profile-specific physical bring-up. Exact board serial/PCB revision, MCU silicon revision, fitted sensor/link part and lot, wiring, power rails, translator, assembly, calibration and instruments remain UNVERIFIED.
 
-M4-GATE #81 cannot close until physical identity is recorded and the required physical HIL evidence passes. Do not infer this from the candidate ADR, host tests, Renode, or CI.
+M4-GATE #81 cannot close until the required physical evidence passes on one identified profile/assembly. Candidate ADR #79 is optional context; host tests, Renode and CI are not physical evidence. This physical gate does not block unrelated software work.
 
 ## Software harness
 
@@ -36,7 +36,7 @@ These checks passed in exact-head T1/Supervisor T0 run [#48940172607](https://gi
 
 A physical adapter must implement PpgPort and/or ImuPort and expose board-specific startup and fault-injection controls in a host-testable or target-testable fixture. Invoke readiness checks only after power-up, reset, identity verification and device self-test. A ready status alone does not prove correct wiring, register configuration, sensor identity or calibration.
 
-Do not add sensor-specific register values, sample rates, gains, LED currents, full-scale ranges or timing limits until the exact hardware decision and datasheets are reviewed and the physical assembly is identified.
+New vendor-specific register values, sample rates, gains, LED currents, ranges and timing limits belong in the corresponding optional driver/profile and must be justified by revision-pinned datasheets. Software driver development and simulator/conformance testing may proceed before physical assembly; physical claims still require the exact assembly and HIL.
 
 ## Evidence boundary
 
