@@ -509,7 +509,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M1-EDGE-RESEARCH-SKILL", lifecycle["depends_on"])
         self.assertIn("M1-SYNTHETIC-PIPELINE", lifecycle["depends_on"])
         self.assertIn("M1-PLAN-RECONCILIATION", lifecycle["depends_on"])
-        self.assertIn("M4-HARDWARE", lifecycle["depends_on"])
+        self.assertNotIn("M4-HARDWARE", lifecycle["depends_on"])
         self.assertIn("docs/plan/plan.yaml", lifecycle["paths"])
         self.assertEqual(hil["issue"], 195)
         self.assertIn("M4-POWER-LIFECYCLE", hil["depends_on"])
@@ -532,13 +532,13 @@ class TaskGraphTests(unittest.TestCase):
             "M4-IRDA-SIR-CONTROLLER": {
                 "issue": 256,
                 "completed_by_pr": 212,
-                "depends_on": ["M4-ENTRY", "M4-HARDWARE", "M2-PROTO-DECISION"],
+                "depends_on": ["M4-ENTRY", "M2-PROTO-DECISION"],
             },
             "M4-POWER-LIFECYCLE": {
                 "issue": 189,
                 "completed_by_pr": 245,
                 "depends_on": [
-                    "M1-EDGE-RESEARCH-SKILL", "M0-PLAN", "M4-ENTRY", "M4-HARDWARE",
+                    "M1-EDGE-RESEARCH-SKILL", "M0-PLAN", "M4-ENTRY",
                     "M1-PHASE-INDEPENDENT-INFRA", "M1-SYNTHETIC-PIPELINE",
                     "M1-PLAN-RECONCILIATION",
                 ],
