@@ -1582,6 +1582,34 @@
       "completed_by_pr": 551
     },
     {
+      "id": "M4-AGENT-READINESS-RECONCILE",
+      "title": "Reconcile agent readiness instructions with the current governance contract",
+      "description": "Align docs/spec/AGENT-READINESS.md with AGENT-CONTRACT.md and skills/branch-lifecycle-governance/SKILL.md. Correct the stale agent/<issue>-<slug> branch instruction, routine STATUS.md update instruction, non-draft PR wording, and M0 closeout statement. Preserve the current no-numeric-branch-cap and public-repository decisions; do not reopen branch protection/Rulesets.",
+      "milestone": "M4",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        "docs/spec/AGENT-READINESS.md",
+        "tests/test_governance_policy.py",
+        "docs/plan/plan.yaml",
+        "tests/test_seed_plan.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY"
+      ],
+      "acceptance": [
+        "test_agent_readiness_matches_current_contract_and_branch_lifecycle",
+        "test_seed_plan_task_count_matches_canonical_plan"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 557,
+      "status": "in_progress",
+      "parallel_group": "J",
+      "issue_title": "docs(governance): reconcile agent readiness with current contract"
+    },
+    {
       "id": "M5-ENTRY",
       "title": "Open M5 scientific evidence work",
       "milestone": "M5",
