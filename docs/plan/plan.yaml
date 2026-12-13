@@ -2384,7 +2384,7 @@
       "tier": "T1",
       "area": "governance",
       "parallel_group": "J",
-      "status": "in_progress",
+      "status": "verified",
       "depends_on": [
         "M4-ENTRY",
         "M4-GOVERNANCE-RECONCILE",
@@ -2420,7 +2420,8 @@
       "evidence_required": false,
       "human_gate": false,
       "title": "Run the main-branch detective guard after merged pull requests",
-      "description": "Extend the existing main guard to run after successful Authorized merge gate workflow_run completions, independent of GITHUB_TOKEN push/close-event suppression. Resolve the merged PR by exact workflow-run head branch and SHA, derive the audit range from the squash merge first parent and merge commit, reuse the latest successful guard baseline when ancestral, preserve Gateway workflow_dispatch compatibility, and keep the detector read-only and explicitly non-preventive. Recognize valid GitHub-qualified closing references such as `Fixes owner/repo#123` so existing linked issues do not produce false positives."
+      "description": "Extend the existing main guard to run after successful Authorized merge gate workflow_run completions, independent of GITHUB_TOKEN push/close-event suppression. Resolve the merged PR by exact workflow-run head branch and SHA, derive the audit range from the squash merge first parent and merge commit, reuse the latest successful guard baseline when ancestral, preserve Gateway workflow_dispatch compatibility, and keep the detector read-only and explicitly non-preventive. Recognize valid GitHub-qualified closing references such as `Fixes owner/repo#123` so existing linked issues do not produce false positives.",
+      "completed_by_pr": 555
     }
   ]
 }
