@@ -63,6 +63,12 @@ class DeliveryEngine:
         event_ids = {str(event["event_id"]) for event in batch}
         try:
             outcome = self.transport.send_batch(batch)
+        except GatewayError:
+            self.store.apply_delivery_outcome(
+                tenant_id, set(), {}, {event_id: "transport_rejected" for event_id in event_ids}
+            )
+            return {"status": "completed", "attempted": len(batch), "accepted": 0,
+                    "retryable": 0, "quarantined": len(batch)}
         except Exception:
             self.store.mark_delivery_retryable(tenant_id, event_ids, "transport_error")
             return {"status": "retry_scheduled", "attempted": len(batch), "accepted": 0,
