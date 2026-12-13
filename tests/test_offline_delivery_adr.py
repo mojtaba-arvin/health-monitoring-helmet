@@ -22,6 +22,11 @@ class OfflineDeliveryAdrStatusTests(unittest.TestCase):
         self.assertIn("only after the event transaction commits", adr)
         self.assertIn("process-crash recovery", adr)
 
+        gateway = (ROOT / "gateway" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("binds to localhost only", gateway)
+        self.assertIn("SQLite uses WAL, synchronous=FULL", gateway)
+        self.assertIn("There is no CORS allow-list, cloud upload", gateway)
+
     def test_offline_delivery_adr_keeps_upstream_and_physical_guarantees_unimplemented(self):
         adr = ADR.read_text(encoding="utf-8")
         section = adr.split("### Not implemented or not established", 1)[1].split(
