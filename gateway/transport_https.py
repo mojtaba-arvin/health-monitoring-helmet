@@ -119,7 +119,7 @@ class HttpsUpstreamTransport:
             reason = "redirect_rejected"
             permanent = {event_id: reason for event_id in event_ids}
             return BatchOutcome(frozenset(), {}, permanent, True, "http-response")
-        if status in {408, 425, 429} or status >= 500:
+        if status in {401, 403, 408, 425, 429} or status >= 500:
             return HttpsUpstreamTransport._retry_all(event_ids, "upstream_unavailable")
         permanent = {event_id: "upstream_rejected" for event_id in event_ids}
         return BatchOutcome(frozenset(), {}, permanent, True, "http-response")
@@ -181,6 +181,9 @@ class HttpsUpstreamTransport:
                 status = int(response.status)
                 if not 200 <= status < 300:
                     return self._http_failure(status, event_ids)
+                content_type = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+                if content_type != "application/json":
+                    return self._retry_all(event_ids, "invalid_upstream_response")
                 response_bytes = response.read(self.config.max_response_bytes + 1)
         except HTTPError as exc:
             return self._http_failure(int(exc.code), event_ids)
