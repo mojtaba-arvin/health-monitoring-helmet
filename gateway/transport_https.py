@@ -92,17 +92,9 @@ class _NoRedirect(HTTPRedirectHandler):
 class HttpsUpstreamTransport:
     """mTLS client; no endpoint or credentials are loaded implicitly."""
 
-    def __init__(
-        self,
-        config: HttpsTransportConfig,
-        *,
-        ssl_context_factory=None,
-        opener_factory=None,
-    ) -> None:
+    def __init__(self, config: HttpsTransportConfig) -> None:
         self.config = config
-        context_factory = ssl_context_factory or ssl.create_default_context
-        make_opener = opener_factory or build_opener
-        context = context_factory(cafile=str(config.ca_bundle))
+        context = ssl.create_default_context(cafile=str(config.ca_bundle))
         context.verify_mode = ssl.CERT_REQUIRED
         context.check_hostname = True
         context.minimum_version = ssl.TLSVersion.TLSv1_2
@@ -110,7 +102,7 @@ class HttpsUpstreamTransport:
             certfile=str(config.client_certificate),
             keyfile=str(config.client_key),
         )
-        self._opener = make_opener(
+        self._opener = build_opener(
             ProxyHandler({}),
             HTTPSHandler(context=context),
             _NoRedirect(),
