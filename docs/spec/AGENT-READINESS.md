@@ -37,6 +37,7 @@ Before selecting work, the agent MUST:
 - Classify work and identify requirements, hazards, ownership, acceptance criteria, dependencies, ADRs, and external prerequisites.
 - Select an existing Issue or create a narrowly scoped Issue before implementation. Never invent an Issue number.
 - Create `<type>/issue-<number>-<slug>` from the latest `main`, using the allowed types in `skills/branch-lifecycle-governance/SKILL.md`; never create new `agent/*` branches and never write directly to `main`. Existing `agent/*` refs are legacy cleanup candidates; classify them under the branch lifecycle skill and never rename them silently.
+- Apply `agent-customizations/skills/branch-lifecycle.md`: do not archive branch refs/tags; merge wanted work, repair incomplete wanted work to mergeable, or delete unused/superseded work after exact-SHA, open-PR, and active-workflow checks.
 - Produce a short task plan with files, validation, risks, and stop conditions in the Issue/PR description.
 - Run or inspect `just check`, `just test <area>`, `just sim`, and `just exp <id>` only when authorized and appropriate; report exact commands and exit status.
 - Distinguish the date/SHA recorded in STATUS from current live GitHub metadata. Never infer that a PR is still open or a run is still current from a stale status entry.
