@@ -1560,7 +1560,7 @@
       "area": "evidence",
       "tier": "T0",
       "paths": [
-        "docs/adr/0011-ethics-and-data-rights.md"
+        "docs/adr/0025-ethics-and-data-rights.md"
       ],
       "depends_on": [
         "M5-ENTRY"
@@ -2326,6 +2326,45 @@
       "parallel_group": "C",
       "issue_title": "feat(gateway): add explicit mtls https upstream transport adapter",
       "completed_by_pr": 548
+    },
+    {
+      "id": "M4-GOVERNANCE-RECONCILE",
+      "title": "Reconcile live milestone acceptance evidence and repository governance",
+      "description": "Resolve the canonical gate-versus-checklist conflict with ADR 0024; align ENGINEERING.md, ACCEPTANCE.md and COVERAGE-MATRIX.md with live gate evidence and repository visibility/protection state; correct the M5-ETHICS ADR path collision; add regression tests. This is documentation/plan integrity work only and does not reopen M0, accept M4, enter M5, or change external gates.",
+      "milestone": "M4",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        "docs/adr/0024-milestone-acceptance-and-evidence-authority.md",
+        "docs/spec/ENGINEERING.md",
+        "docs/spec/ACCEPTANCE.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "docs/plan/plan.yaml",
+        "tests/test_governance_policy.py",
+        "tests/test_seed_plan.py"
+      ],
+      "depends_on": [
+        "M0-PLAN",
+        "M1-GATE",
+        "M2-GATE",
+        "M3-GATE",
+        "M4-ENTRY",
+        "M4-COVERAGE-MATRIX-RECONCILE"
+      ],
+      "acceptance": [
+        "test_milestone_acceptance_authority_is_consistent",
+        "test_live_repository_governance_facts_are_not_stale",
+        "test_m1_evaluation_coverage_matches_indexed_evidence",
+        "test_m5_ethics_adr_path_is_unique",
+        "test_m4_software_acceptance_rows_have_merged_prs"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 550,
+      "status": "in_progress",
+      "parallel_group": "J",
+      "issue_title": "docs(governance): reconcile live milestone evidence and policy"
     }
   ]
 }
