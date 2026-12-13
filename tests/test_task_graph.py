@@ -627,10 +627,7 @@ class TaskGraphTests(unittest.TestCase):
         remaining = {task["id"]: task for task in plan["tasks"] if task.get("status") != "verified"}
 
         expected_external = {"M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL"}
-        expected_agent = {
-            "M4-GATE", "M5-ENTRY", "M5-ETHICS", "M5-PREREG",
-            "M5-EXPERIMENT", "M5-PAPER", "M5-GATE",
-        }
+        expected_agent = set()
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"]},
             expected_external,
@@ -645,6 +642,8 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("only when", remaining["M4-IRDA-SIR-HIL"]["conditional_applicability"])
         self.assertEqual(remaining["M4-HIL"]["execution_readiness"], "BLOCKED")
         self.assertTrue(all(task["mandatory_gate"] for task in remaining.values()))
+        self.assertTrue(all(not task["agent_executable"] for task in remaining.values()))
+        self.assertTrue(all(task["execution_readiness"] != "READY" for task in remaining.values()))
         self.assertTrue(all(task["responsible_actor"].strip() for task in remaining.values()))
         self.assertTrue(all(task["next_action"].strip() for task in remaining.values()))
 
