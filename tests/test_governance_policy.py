@@ -84,6 +84,8 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertIn("archived historical snapshot", readiness)
         self.assertIn("must not be updated for routine", readiness)
         self.assertIn("draft pr early", readiness)
+        self.assertIn("mark it ready for review when the change set is coherent", readiness)
+        self.assertIn("do not merge until exact-head ci and all required gates pass", readiness)
         self.assertIn("m0 foundation closeout is complete", readiness)
         self.assertNotIn("m0 foundation closeout remains the immediate bootstrap gate", readiness)
         self.assertIn("no repository-wide or per-agent numerical branch/pr capacity limit", contract)
