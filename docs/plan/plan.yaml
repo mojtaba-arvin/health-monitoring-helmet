@@ -1609,7 +1609,7 @@
       "area": "evidence",
       "tier": "T0",
       "paths": [
-        "docs/adr/0026-ethics-and-data-rights.md"
+        "docs/adr/0027-ethics-and-data-rights.md"
       ],
       "depends_on": [
         "M5-ENTRY"
@@ -2375,6 +2375,42 @@
       "parallel_group": "C",
       "issue_title": "feat(gateway): add explicit mtls https upstream transport adapter",
       "completed_by_pr": 548
+    },
+    {
+      "id": "M4-MAIN-GUARD-POST-MERGE",
+      "issue": 552,
+      "issue_title": "fix(governance): dispatch main guard after authorized merges",
+      "milestone": "M4",
+      "tier": "T1",
+      "area": "governance",
+      "parallel_group": "J",
+      "status": "in_progress",
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-GOVERNANCE-RECONCILE",
+        "M4-ADR-0021-RECONCILE",
+        "M4-COVERAGE-MATRIX-RECONCILE",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE",
+        "M4-UPSTREAM-HTTPS-TRANSPORT"
+      ],
+      "paths": [
+        ".github/workflows/main-guard.yml",
+        "docs/adr/0026-post-merge-main-guard.md",
+        "docs/spec/ENGINEERING.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "tests/test_ci_workflow.py",
+        "docs/plan/plan.yaml",
+        "tests/test_seed_plan.py"
+      ],
+      "acceptance": [
+        "test_main_guard_runs_after_merged_pr_without_push_event",
+        "test_main_guard_uses_exact_pr_base_and_merge_commit_shas",
+        "test_main_guard_uses_last_successful_main_guard_baseline",
+        "test_main_guard_supports_gateway_dispatch_request_correlation"
+      ],
+      "research": false,
+      "evidence_required": false,
+      "human_gate": false
     }
   ]
 }
