@@ -2207,6 +2207,36 @@
       "parallel_group": "J",
       "issue_title": "docs(gateway): reconcile offline delivery adr with implemented m3 scope",
       "completed_by_pr": 539
+    },
+    {
+      "id": "M4-COVERAGE-MATRIX-RECONCILE",
+      "title": "Reconcile M4 software coverage rows with merged implementation and physical HIL boundaries",
+      "description": "Update the M4 power-recovery and IrDA SIR coverage rows to reflect verified software implementations while retaining physical HIL blockers. Add regression tests for both status boundaries. Plan registry changes are administrative metadata; owned task artifacts are listed below.",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T0",
+      "paths": [
+        "docs/spec/COVERAGE-MATRIX.md",
+        "tests/test_coverage_matrix.py",
+        "tests/test_seed_plan.py"
+      ],
+      "depends_on": [
+        "M0-PLAN",
+        "M4-ADR-0021-RECONCILE",
+        "M4-IRDA-SIR-SOFTWARE",
+        "M4-POWER-RECOVERY-SOFTWARE"
+      ],
+      "acceptance": [
+        "test_m4_power_software_recovery_coverage_matches_merged_pr",
+        "test_m4_irda_sir_software_coverage_matches_merged_pr"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 541,
+      "status": "in_progress",
+      "parallel_group": "J",
+      "issue_title": "docs(spec): reconcile m4 software coverage rows"
     }
   ]
 }
