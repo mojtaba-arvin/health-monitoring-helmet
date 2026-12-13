@@ -84,6 +84,13 @@ class MainGuardTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("verified 1 linear Conventional Commit", result.stdout)
 
+    def test_accepts_fully_qualified_github_issue_reference(self) -> None:
+        pr = self.valid_pr()
+        pr[0]["body"] = "Fixes mojtaba-arvin/health-monitoring-helmet#520"
+        result = self.run_guard(pr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("verified 1 linear Conventional Commit", result.stdout)
+
     def test_rejects_unassociated_direct_push(self) -> None:
         result = self.run_guard([])
         self.assertEqual(result.returncode, 1)
