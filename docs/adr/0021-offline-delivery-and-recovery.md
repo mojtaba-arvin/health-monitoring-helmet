@@ -1,6 +1,6 @@
 # ADR 0021: Offline-first telemetry delivery and recovery
 
-- Status: Proposed engineering contract; implementation not started
+- Status: PARTIALLY IMPLEMENTED — local-first gateway slice; end-to-end upstream delivery remains NOT IMPLEMENTED
 - Date: 2026-11-30
 - Issue: #188
 - Milestone: M3
@@ -11,7 +11,7 @@
 
 The architecture requires local alerting to remain independent of connectivity and describes gateway persistence/replay. Connectivity can fail independently at the radio, DNS, TLS, gateway process, storage, and upstream service layers. A transport acknowledgement is not proof that an application has durably accepted an event. Retries can duplicate deliveries; clocks can regress; queues can fill; and power loss can interrupt a write or acknowledgement.
 
-This ADR defines a bounded, observable store-and-forward contract. It does not choose protocol bytes or assert that the current repository implements this behavior.
+This ADR defines a bounded, observable store-and-forward contract. It does not choose protocol bytes. The implementation status and conformance boundary below distinguish the delivered local gateway slice from the still-unimplemented end-to-end upstream delivery contract.
 
 ## Evidence and source boundary
 
@@ -147,6 +147,31 @@ Power-loss tests on the actual gateway storage, filesystem, and hardware are a s
 - Cloud ingestion API, durable transaction boundary, and deduplication retention.
 - Clock synchronization and uncertainty representation.
 
+## Implementation status and conformance boundary
+
+The M3 implementation delivers a **local-first gateway slice**, not the complete device-to-gateway-to-upstream store-and-forward system described by this ADR. M3 gateway/dashboard acceptance (Issues #74–#77; PRs #488–#489) and the corresponding tests establish the following software behavior only.
+
+### Implemented and tested locally
+
+- The standard-library WSGI gateway binds to loopback only. A physical gateway deployment and remote network exposure are not implemented.
+- The accepted event schema is an allow-listed, synthetic/non-human operational-status record. Raw PPG/IMU payloads and human-subject data are not accepted or stored.
+- SQLite is configured for WAL, `synchronous=FULL`, foreign keys, and secure deletion. The local ingest acknowledgement is returned only after the event transaction commits; storage errors do not return a successful acknowledgement.
+- Event identity is immutable. A retry with the same identity and canonical content returns the prior accepted result; conflicting identity reuse and non-increasing per-device sequence values are rejected.
+- Capture/device time, gateway receive time, commit marker, and acknowledgement time are represented separately. Local replay is read-only and ordered by per-device sequence.
+- Event and deletion-tombstone retention use explicit finite configuration. Tenant, role, purpose, and device scopes are checked; stale and fault states remain visible.
+- The dashboard and the Renode-to-gateway-to-dashboard replay path are covered by `tests/test_gateway.py` and `tests/e2e/test_renode_gateway_dashboard_replay.py`. The process-exit/reopen test demonstrates SQLite WAL process-crash recovery, not physical power-loss durability.
+
+### Not implemented or not established
+
+- Device-side durable offline queues and remote gateway-to-ingestion delivery are not implemented. There is no upstream ingestion service, authenticated upstream durable-commit acknowledgement, or end-to-end sender-retention/deletion protocol.
+- The implementation does not provide the ADR's byte-and-event bounded, priority-class queue, class-specific overflow policy, durable loss accounting, or reserved recovery capacity.
+- There is no delivery retry scheduler with exponential backoff/jitter, bounded batch/concurrency policy, partial-batch acknowledgement handling, reconnect-stage state machine, or quarantine/dead-letter workflow.
+- Retention currently uses configured wall-clock TTLs; monotonic expiry and clock-rollback guarantees required by this ADR are not established.
+- The local gateway is loopback-only; remote TLS/authentication deployment and cloud delivery are not implemented.
+- No selected physical storage medium, filesystem/controller behavior, physical power-cut test, or hardware durability result is established. Process-crash tests and Renode/host CI are not substitutes for physical HIL.
+
+Accordingly, M3's local gateway and dashboard slice is IMPLEMENTED and its named software tests are recorded in the M3 evidence. This does **not** mark this ADR's full end-to-end delivery contract IMPLEMENTED, TESTED, or HARDWARE_VERIFIED. The upstream, queue/overflow, retry, and physical-storage requirements remain open implementation or verification work; unresolved parameters below remain unresolved.
+ 
 ## Evidence boundary
 
 DOCUMENTED is not IMPLEMENTED. Process-level tests are not physical power-loss verification. Synthetic tests are not field reliability measurements. This ADR makes no emergency-delivery, availability, latency, clinical, worker-safety, or exactly-once claim.
