@@ -108,6 +108,32 @@ class SeedPlanTests(unittest.TestCase):
         self.assertIn("M1-ENTRY", body)
 
 
+    def test_blocked_external_gate_is_not_labeled_as_active_task(self):
+        task = {"id":"M4-HIL","title":"Physical HIL","area":"hil","tier":"T2",
+                "parallel_group":"B","research":False,"evidence_required":True,
+                "agent_executable":False}
+        self.assertNotIn("task", labels_for(task, "task"))
+        self.assertIn("area:hil", labels_for(task, "task"))
+
+    def test_actionability_classification_is_rendered_and_preserved_by_seeder(self):
+        task = {"id":"M5-ETHICS","title":"Ethics research","description":"Prepare requirements record",
+                "acceptance":["ethics_requirements_record"],"paths":["docs/adr/0027-ethics-and-data-rights.md"],
+                "milestone":"M5","area":"evidence","tier":"T0","parallel_group":"A",
+                "evidence_required":False,"human_gate":False,"research":True,
+                "depends_on":["M5-ENTRY"],"work_class":"AGENT_SOLVABLE_INVESTIGATION",
+                "responsible_actor":"Repository agent","agent_executable":False,
+                "execution_readiness":"WAITING_DEPENDENCY","lifecycle_boundary":"M5_RESEARCH_PREPARATION",
+                "mandatory_gate":True,"next_action":"Wait for accepted M5 entry",
+                "external_prerequisites":["Accepted M5-ENTRY"]}
+        body = body_for(task, "task")
+        self.assertIn("Agent executable now: false", body)
+        self.assertIn("Execution readiness: WAITING_DEPENDENCY", body)
+        self.assertIn("External prerequisite: Accepted M5-ENTRY", body)
+        preserved = SEED_PLAN.preserve_task_body(body + "\n\n## Historical notes\nKeep this history.\n",
+                                                  body, "<!-- helmet-plan:task:M5-ETHICS -->")
+        self.assertIn("## Historical notes", preserved)
+        self.assertIn("Keep this history.", preserved)
+
     def test_phase_independent_task_body_discloses_runtime_gate(self):
         task = {"id":"M5-RELEASE-WORKFLOW","title":"Release workflow","description":"Safe infrastructure",
                 "acceptance":["release_tests"],"paths":[".github/workflows/evidence.yml"],
