@@ -1385,7 +1385,12 @@
       "status": "planned",
       "parallel_group": "B",
       "description": "Run physical electrical/timing conformance only for an identified profile that includes IrDA SIR. Accept any implementation satisfying the project-owned link contract; TFBS4711/nRF52840 are examples only. If the profile uses another transport, record a documented not-applicable disposition rather than asserting physical IrDA conformance.",
-      "issue_title": "test(hil): verify identified irda sir profile conformance"
+      "issue_title": "test(hil): verify identified irda sir profile conformance",
+      "work_class": "POST_COMPLETION_REAL_WORLD_ACCEPTANCE",
+      "responsible_actor": "operator",
+      "agent_executable": false,
+      "lifecycle_boundary": "post_completion",
+      "readiness": "conditional_external_acceptance"
     },
     {
       "id": "M4-HIL-SOFTWARE",
@@ -1504,7 +1509,12 @@
       "status": "planned",
       "parallel_group": "B",
       "issue_title": "test(hil): verify identified hardware profile bring-up and driver conformance",
-      "description": "Execute physical bring-up for one reviewed, identified hardware profile and its actual assembly. Accept any compatible vendor/MCU/board/sensor/link combination satisfying the project-owned contracts. ADR 0010 is optional reference research, not a required dependency or whitelist. This physical task depends on completed generic HAL/firmware, simulator conformance, and evidence-contract work; it does not block unrelated software engineering."
+      "description": "Execute physical bring-up for one reviewed, identified hardware profile and its actual assembly. Accept any compatible vendor/MCU/board/sensor/link combination satisfying the project-owned contracts. ADR 0010 is optional reference research, not a required dependency or whitelist. This physical task depends on completed generic HAL/firmware, simulator conformance, and evidence-contract work; it does not block unrelated software engineering.",
+      "work_class": "POST_COMPLETION_REAL_WORLD_ACCEPTANCE",
+      "responsible_actor": "operator",
+      "agent_executable": false,
+      "lifecycle_boundary": "post_completion",
+      "readiness": "external_evidence_required"
     },
     {
       "id": "M4-GATE",
@@ -1527,7 +1537,12 @@
       "issue": 81,
       "status": "planned",
       "parallel_group": "I",
-      "issue_title": "test(milestone): reconcile m4 hardware readiness evidence"
+      "issue_title": "test(milestone): reconcile m4 hardware readiness evidence",
+      "work_class": "AUTOMATED_ACCEPTANCE",
+      "responsible_actor": "agent_or_ci",
+      "agent_executable": false,
+      "lifecycle_boundary": "milestone_acceptance",
+      "readiness": "waiting_for_physical_evidence"
     },
     {
       "id": "M4-GOVERNANCE-RECONCILE",
@@ -1629,7 +1644,12 @@
       "issue": 82,
       "status": "planned",
       "parallel_group": "I",
-      "issue_title": "chore(milestone): admit m5 scientific evidence work"
+      "issue_title": "chore(milestone): admit m5 scientific evidence work",
+      "work_class": "AUTOMATED_ACCEPTANCE",
+      "responsible_actor": "agent_or_ci",
+      "agent_executable": false,
+      "lifecycle_boundary": "milestone_entry",
+      "readiness": "waiting_for_m4_gate"
     },
     {
       "id": "M5-ETHICS",
@@ -1652,7 +1672,12 @@
       "issue": 83,
       "status": "planned",
       "parallel_group": "A",
-      "issue_title": "research(ethics): document human-data approval prerequisites"
+      "issue_title": "research(ethics): document human-data approval prerequisites",
+      "work_class": "AGENT_SOLVABLE_INVESTIGATION",
+      "responsible_actor": "agent_contributor",
+      "agent_executable": false,
+      "lifecycle_boundary": "precondition_research",
+      "readiness": "waiting_for_m5_entry_and_study_context"
     },
     {
       "id": "M5-PREREG",
@@ -1678,7 +1703,12 @@
       "issue": 84,
       "status": "planned",
       "parallel_group": "B",
-      "issue_title": "research(preregistration): prepare timestamped confirmatory protocol"
+      "issue_title": "research(preregistration): prepare timestamped confirmatory protocol",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "agent_contributor",
+      "agent_executable": false,
+      "lifecycle_boundary": "pre_experiment_preparation",
+      "readiness": "waiting_for_m5_entry_and_ethics_record"
     },
     {
       "id": "M5-RELEASE-WORKFLOW",
@@ -1740,7 +1770,12 @@
       "research": false,
       "parallel_group": "D",
       "description": "Run reproducible T4 experiments only after ethics, consent, data rights, and the timestamped protocol are approved. Publish allow-listed sanitized derived outputs through the separately implemented Release workflow. No raw human data, identifiers, recordings, restricted datasets, credentials, or private keys may be uploaded.",
-      "issue_title": "test(evidence): run reproducible authorized t4 experiments"
+      "issue_title": "test(evidence): run reproducible authorized t4 experiments",
+      "work_class": "AUTOMATED_ACCEPTANCE",
+      "responsible_actor": "agent_or_ci",
+      "agent_executable": false,
+      "lifecycle_boundary": "authorized_experiment",
+      "readiness": "waiting_for_approval_and_preregistration"
     },
     {
       "id": "M5-PAPER",
@@ -1768,7 +1803,12 @@
       "status": "planned",
       "research": false,
       "parallel_group": "D",
-      "issue_title": "docs(paper): freeze claims figures and publication package"
+      "issue_title": "docs(paper): freeze claims figures and publication package",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "agent_contributor",
+      "agent_executable": false,
+      "lifecycle_boundary": "post_experiment_reporting",
+      "readiness": "waiting_for_accepted_experiment_evidence"
     },
     {
       "id": "M5-GATE",
@@ -1789,7 +1829,12 @@
       "issue": 88,
       "status": "planned",
       "parallel_group": "I",
-      "issue_title": "test(milestone): reconcile m5 scientific evidence acceptance"
+      "issue_title": "test(milestone): reconcile m5 scientific evidence acceptance",
+      "work_class": "AUTOMATED_ACCEPTANCE",
+      "responsible_actor": "agent_or_ci",
+      "agent_executable": false,
+      "lifecycle_boundary": "milestone_acceptance",
+      "readiness": "waiting_for_m5_evidence"
     },
     {
       "id": "M1-PHASE-INDEPENDENT-INFRA",
@@ -1997,7 +2042,12 @@
       "status": "planned",
       "parallel_group": "B",
       "description": "Run instrumented physical power, brownout, charging and storage validation for the exact identified profile/assembly. ADR 0022 is conditional architecture; all cited parts are examples. The abstract journal/recovery implementation is separately verified in #529. Do not require ADR 0010's candidate hardware.",
-      "issue_title": "test(power): verify identified profile power and brownout behavior"
+      "issue_title": "test(power): verify identified profile power and brownout behavior",
+      "work_class": "POST_COMPLETION_REAL_WORLD_ACCEPTANCE",
+      "responsible_actor": "operator",
+      "agent_executable": false,
+      "lifecycle_boundary": "post_completion",
+      "readiness": "external_evidence_required"
     },
     {
       "id": "M1-SYNTHETIC-PIPELINE",
