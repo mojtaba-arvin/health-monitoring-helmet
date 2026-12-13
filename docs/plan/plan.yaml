@@ -2482,9 +2482,10 @@
       "human_gate": false,
       "research": false,
       "issue": 564,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "J",
-      "issue_title": "docs(plan): reconcile m4 hardware-neutral dependencies and acceptance"
+      "issue_title": "docs(plan): reconcile m4 hardware-neutral dependencies and acceptance",
+      "completed_by_pr": 563
     }
   ]
 }

@@ -205,7 +205,17 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(reconciliation["issue"], 564)
         self.assertNotIn("M4-HARDWARE", reconciliation["depends_on"])
         self.assertIn("M4-HIL-SOFTWARE", reconciliation["depends_on"])
+        self.assertEqual(reconciliation["status"], "verified")
+        self.assertEqual(reconciliation["completed_by_pr"], 563)
 
+
+    def test_m4_hardware_neutrality_task_completion_is_bound_to_merged_pr(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        task = {item["id"]: item for item in plan["tasks"]}["M4-HARDWARE-NEUTRALITY-RECONCILE"]
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["completed_by_pr"], 563)
+        self.assertNotIn("M4-HARDWARE", task["depends_on"])
 
     def test_synthetic_event_pipeline_has_independent_ground_truth_and_path_owners(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
