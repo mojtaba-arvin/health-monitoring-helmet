@@ -12,6 +12,10 @@ def task(task_id, *, milestone="M0", paths=None, depends_on=None, **extra):
         "depends_on": [] if depends_on is None else depends_on,
         "acceptance": ["test_placeholder"], "evidence_required": False,
         "human_gate": False, "research": False, "parallel_group": "A",
+        "work_class": "CORE_IMPLEMENTATION", "responsible_actor": "Repository agent",
+        "agent_executable": True, "execution_readiness": "READY",
+        "lifecycle_boundary": "SOFTWARE_COMPLETION", "mandatory_gate": False,
+        "next_action": "Implement the repository-owned deliverable", "external_prerequisites": [],
         "issue": None, "status": "planned",
     }
     value.update(extra)
@@ -626,7 +630,11 @@ class TaskGraphTests(unittest.TestCase):
         validate_plan(plan, require_issue_mapping=True)
         remaining = {task["id"]: task for task in plan["tasks"] if task.get("status") != "verified"}
 
-        expected_external = {"M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL"}
+        expected_external = {
+            "M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL", "M4-GATE",
+            "M5-ENTRY", "M5-ETHICS", "M5-PREREG", "M5-EXPERIMENT",
+            "M5-PAPER", "M5-GATE",
+        }
         expected_agent = set()
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"]},
