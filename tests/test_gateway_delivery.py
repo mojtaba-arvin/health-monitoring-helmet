@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 import sqlite3
 import tempfile
@@ -260,7 +261,7 @@ class DeliveryOutboxTests(unittest.TestCase):
                 "QUERY_STRING": "",
                 "CONTENT_TYPE": "application/json",
                 "CONTENT_LENGTH": str(len(raw)),
-                "wsgi.input": __import__("io").BytesIO(raw),
+                "wsgi.input": io.BytesIO(raw),
                 "REMOTE_ADDR": "127.0.0.1",
                 "HTTP_AUTHORIZATION": "Bearer " + token,
             }
