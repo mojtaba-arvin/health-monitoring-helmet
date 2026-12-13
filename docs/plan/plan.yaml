@@ -2279,6 +2279,52 @@
       "parallel_group": "C",
       "issue_title": "feat(gateway): add bounded durable upstream delivery outbox",
       "completed_by_pr": 545
+    },
+    {
+      "id": "M4-UPSTREAM-HTTPS-TRANSPORT",
+      "title": "Implement explicit mTLS HTTPS adapter for the synthetic-only gateway outbox",
+      "description": "Add an opt-in provider-neutral HTTPS/mTLS client adapter with strict bounded request/response parsing, redirect/proxy denial, authenticated durable-commit acknowledgement handling, and deterministic tests. No endpoint, credentials, deployment, human-data export, or actual upstream service is selected.",
+      "milestone": "M4",
+      "area": "gateway",
+      "tier": "T2",
+      "paths": [
+        "gateway/transport_https.py",
+        "tests/test_gateway_https_transport.py",
+        "gateway/README.md",
+        "docs/adr/0021-offline-delivery-and-recovery.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "tests/test_offline_delivery_adr.py",
+        "tests/test_seed_plan.py",
+        "gateway/delivery.py",
+        "tests/test_gateway_delivery.py"
+      ],
+      "depends_on": [
+        "M0-PLAN",
+        "M2-PROTO-DECISION",
+        "M3-PRIVACY",
+        "M3-GATEWAY",
+        "M3-OFFLINE-DELIVERY",
+        "M4-ENTRY",
+        "M4-ADR-0021-RECONCILE",
+        "M4-COVERAGE-MATRIX-RECONCILE",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "acceptance": [
+        "test_https_adapter_requires_explicit_mtls_configuration",
+        "test_https_adapter_rejects_redirects_proxies_and_unsafe_urls",
+        "test_https_adapter_bounds_and_strictly_parses_request_response",
+        "test_https_adapter_only_accepts_authenticated_durable_commit",
+        "test_https_adapter_maps_partial_and_failure_outcomes_without_payload_leaks",
+        "test_delivery_engine_never_removes_on_non_durable_http_ack",
+        "test_https_adapter_rejects_tenant_scope_mismatch"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 547,
+      "status": "in_progress",
+      "parallel_group": "C",
+      "issue_title": "feat(gateway): add explicit mtls https upstream transport adapter"
     }
   ]
 }

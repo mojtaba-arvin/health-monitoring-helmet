@@ -24,9 +24,9 @@ class BatchOutcome:
 
 
 class UpstreamTransport(Protocol):
-    """Provider adapter; must authenticate and verify the durable-commit response."""
+    """Provider adapter; accepted IDs require authenticated application-level durable commit."""
 
-    def send_batch(self, events: Sequence[Mapping[str, Any]]) -> BatchOutcome:
+    def send_batch(self, tenant_id: str, events: Sequence[Mapping[str, Any]]) -> BatchOutcome:
         """Send one bounded batch; never label a socket/transport ACK as durable commit."""
         ...
 
@@ -62,7 +62,13 @@ class DeliveryEngine:
 
         event_ids = {str(event["event_id"]) for event in batch}
         try:
-            outcome = self.transport.send_batch(batch)
+            outcome = self.transport.send_batch(tenant_id, batch)
+        except GatewayError:
+            self.store.apply_delivery_outcome(
+                tenant_id, set(), {}, {event_id: "transport_rejected" for event_id in event_ids}
+            )
+            return {"status": "completed", "attempted": len(batch), "accepted": 0,
+                    "retryable": 0, "quarantined": len(batch)}
         except Exception:
             self.store.mark_delivery_retryable(tenant_id, event_ids, "transport_error")
             return {"status": "retry_scheduled", "attempted": len(batch), "accepted": 0,
@@ -71,7 +77,8 @@ class DeliveryEngine:
         if (
             not isinstance(outcome, BatchOutcome)
             or outcome.authenticated is not True
-            or outcome.acknowledgement != "durable-commit"
+            or outcome.acknowledgement not in {"durable-commit", "http-response"}
+            or (outcome.acknowledgement != "durable-commit" and outcome.durable_accepted)
         ):
             self.store.mark_delivery_retryable(tenant_id, event_ids, "untrusted_ack")
             return {"status": "retry_scheduled", "attempted": len(batch), "accepted": 0,

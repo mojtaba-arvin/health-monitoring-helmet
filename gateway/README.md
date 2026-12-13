@@ -72,7 +72,7 @@ Local event and outbox rows commit in the same transaction. A full queue returns
 
 `DeliveryEngine` accepts a provider-neutral `UpstreamTransport` adapter. An adapter may report an event as accepted only after authenticating the upstream application-level durable-commit acknowledgement. Transport acknowledgements, timeouts, malformed/partial responses, and unauthenticated results never remove queued events. Retries reuse the immutable event identity; permanent rejections remain quarantined as payload-free reason codes. Metrics expose queue counts/bytes, age and attempt totals without returning event contents.
 
-No network adapter, cloud endpoint, TLS deployment, credential, device-side offline queue, monotonic expiry guarantee, or real upstream ingestion service is included or enabled. The current gateway remains loopback-only and synthetic-only. This software outbox is not end-to-end delivery or physical storage/power-loss evidence.
+An opt-in `HttpsUpstreamTransport` client is available, but no endpoint, CA trust bundle, client identity, or upstream service is selected or configured. It requires explicit HTTPS/mTLS settings, validates the peer and hostname, disables ambient proxies and redirects, and accepts only strict bounded JSON with an application-level `durable-commit` acknowledgement. It is never constructed by default. The current gateway remains loopback-only and synthetic-only. This software outbox/client adapter is not end-to-end delivery or physical storage/power-loss evidence.
 
 ## API contract
 
