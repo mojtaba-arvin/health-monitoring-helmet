@@ -10,7 +10,7 @@ A checked box means the stated evidence exists and is traceable to the named ver
 
 - [x] Canonical `docs/spec/ENGINEERING.md` covers the source-document domains and is linked from README and agent instructions.
 - [x] Every canonical section maps to at least one detailed repository artifact and a row in COVERAGE-MATRIX.md.
-- [x] Authority order, normative language, unresolved engineering decisions, external prerequisites, confidentiality, change control, and shared plan-registry path ownership are reconciled by ENGINEERING.md, ADR 0024, and ADR 0025.
+- [x] Authority order, normative language, unresolved engineering decisions, external prerequisites, confidentiality, change control, shared plan-registry path ownership, and post-merge main-guard behavior are reconciled by ENGINEERING.md and ADRs 0024–0026.
 - [x] All 12 components have purpose, boundary, repository path, dependencies, and hardware status documented.
 - [x] Requirements, hazards, sensor contracts, protocol, recording, alert FSM, privacy/security, test strategy, CI tiers, Git policy, scientific evidence, roadmap, and agent workflow are represented.
 - [x] Unknown/proposed parameters remain explicitly pending; no inferred hardware, sensor, threshold, protocol, regulatory, or scientific decision is presented as selected or verified.
