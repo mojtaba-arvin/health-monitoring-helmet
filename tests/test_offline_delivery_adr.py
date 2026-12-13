@@ -27,6 +27,9 @@ class OfflineDeliveryAdrStatusTests(unittest.TestCase):
         self.assertIn("### Implemented opt-in HTTPS/mTLS client adapter slice (Issue #547)", adr)
         self.assertIn("requires an explicit HTTPS URL", adr)
         self.assertIn("exact application acknowledgement", adr)
+        self.assertIn('"protocol_version": 1', adr)
+        self.assertIn('"acknowledgement": "durable-commit"', adr)
+        self.assertIn("HTTP 401/403, 408/425/429 and 5xx are retryable", adr)
         self.assertIn("No such service, endpoint, trust bundle, certificate, or deployment has been selected", adr)
 
         gateway = (ROOT / "gateway" / "README.md").read_text(encoding="utf-8")
