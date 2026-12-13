@@ -12,6 +12,10 @@ def task(task_id, *, milestone="M0", paths=None, depends_on=None, **extra):
         "depends_on": [] if depends_on is None else depends_on,
         "acceptance": ["test_placeholder"], "evidence_required": False,
         "human_gate": False, "research": False, "parallel_group": "A",
+        "work_class": "CORE_IMPLEMENTATION", "responsible_actor": "Repository agent",
+        "agent_executable": True, "execution_readiness": "READY",
+        "lifecycle_boundary": "SOFTWARE_COMPLETION", "mandatory_gate": False,
+        "next_action": "Implement the repository-owned deliverable", "external_prerequisites": [],
         "issue": None, "status": "planned",
     }
     value.update(extra)
@@ -618,6 +622,58 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M4-HIL", tasks["M4-GATE"]["depends_on"])
         self.assertIn("M4-GATE", tasks["M5-ENTRY"]["depends_on"])
         validate_plan(plan)
+
+
+    def test_unverified_tasks_follow_issue_creation_decision_classification(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        validate_plan(plan, require_issue_mapping=True)
+        remaining = {task["id"]: task for task in plan["tasks"] if task.get("status") != "verified"}
+
+        expected_external = {
+            "M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL", "M4-GATE",
+            "M5-ENTRY", "M5-ETHICS", "M5-PREREG", "M5-EXPERIMENT",
+            "M5-PAPER", "M5-GATE",
+        }
+        expected_agent = set()
+        self.assertEqual(
+            {task_id for task_id, task in remaining.items() if not task["agent_executable"]},
+            expected_external,
+        )
+        self.assertEqual(
+            {task_id for task_id, task in remaining.items() if task["agent_executable"]},
+            expected_agent,
+        )
+        self.assertEqual(remaining["M4-HIL"]["work_class"], "POST_COMPLETION_REAL_WORLD_ACCEPTANCE")
+        self.assertEqual(remaining["M4-POWER-HIL"]["work_class"], "POST_COMPLETION_REAL_WORLD_ACCEPTANCE")
+        self.assertEqual(remaining["M4-IRDA-SIR-HIL"]["execution_readiness"], "WAITING_DEPENDENCY")
+        self.assertIn("only when", remaining["M4-IRDA-SIR-HIL"]["conditional_applicability"])
+        self.assertEqual(remaining["M4-HIL"]["execution_readiness"], "BLOCKED")
+        self.assertTrue(all(task["mandatory_gate"] for task in remaining.values()))
+        self.assertTrue(all(not task["agent_executable"] for task in remaining.values()))
+        self.assertTrue(all(task["execution_readiness"] != "READY" for task in remaining.values()))
+        self.assertTrue(all(task["responsible_actor"].strip() for task in remaining.values()))
+        self.assertTrue(all(task["next_action"].strip() for task in remaining.values()))
+
+        # Classification must not weaken the accepted milestone dependency order.
+        self.assertEqual(
+            remaining["M4-GATE"]["depends_on"],
+            ["M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL"],
+        )
+        self.assertEqual(remaining["M5-ENTRY"]["depends_on"], ["M4-GATE"])
+        self.assertEqual(remaining["M5-ETHICS"]["depends_on"], ["M5-ENTRY"])
+        self.assertEqual(remaining["M5-PREREG"]["depends_on"], ["M5-ETHICS"])
+        self.assertIn("M5-PREREG", remaining["M5-EXPERIMENT"]["depends_on"])
+        self.assertEqual(
+            remaining["M5-PREREG"]["acceptance"],
+            [
+                "test_protocol_required_sections",
+                "test_protocol_decisions_trace_to_m4_profile_and_ethics_record",
+                "test_protocol_integrity_manifest",
+            ],
+        )
+        self.assertEqual(remaining["M5-PAPER"]["depends_on"], ["M5-EXPERIMENT"])
+        self.assertEqual(remaining["M5-GATE"]["depends_on"], ["M5-PAPER"])
 
 
 if __name__ == "__main__":

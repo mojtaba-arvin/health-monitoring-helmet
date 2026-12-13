@@ -79,6 +79,18 @@ def body_for(item: dict[str, Any], kind: str) -> str:
         lines += [f"- [ ] {name}" for name in item["acceptance"]]
         lines += ["", "## Paths owned"]
         lines += [f"- {path}" for path in item["paths"]] or ["- No repository paths; external approval or milestone gate."]
+        if item.get("work_class"):
+            lines += ["", "## Actionability",
+                      f"- Work class: {item['work_class']}",
+                      f"- Responsible actor: {item['responsible_actor']}",
+                      f"- Agent executable now: {str(item['agent_executable']).lower()}",
+                      f"- Execution readiness: {item['execution_readiness']}",
+                      f"- Lifecycle boundary: {item['lifecycle_boundary']}",
+                      f"- Mandatory gate: {str(item['mandatory_gate']).lower()}",
+                      f"- Next action: {item['next_action']}"]
+            lines += [f"- External prerequisite: {value}" for value in item["external_prerequisites"]]
+            if item.get("conditional_applicability"):
+                lines += [f"- Conditional applicability: {item['conditional_applicability']}"]
         lines += ["", f"Milestone: {item['milestone']}",
                   f"Area: {item['area']} | Tier: {item['tier']} | Parallel group: {item['parallel_group']}",
                   f"Evidence manifest required: {str(item['evidence_required']).lower()}",
@@ -111,7 +123,7 @@ def preserve_task_body(current_body: str, managed_body: str, marker: str) -> str
             return refreshed + "\n"
         return current_body.rstrip() + "\n\n" + marker + "\n"
 
-    managed_headings = {"## Goal", "## Acceptance criteria", "## Paths owned", "## Research contract"}
+    managed_headings = {"## Goal", "## Acceptance criteria", "## Paths owned", "## Research contract", "## Actionability"}
     lines = current_body.splitlines()
     preserved_sections = []
     index = 0
@@ -299,7 +311,7 @@ def marker_index(repo: str) -> dict[tuple[str, str], int]:
 def labels_for(item: dict[str, Any], kind: str) -> list[str]:
     if kind == "epic":
         return ["epic", f"milestone:{item['id']}"]
-    labels = ["task", f"area:{item['area']}", f"tier:{item['tier']}", f"parallel-group:{item['parallel_group']}"]
+    labels = ([ "task" ] if item.get("agent_executable", True) else []) + [f"area:{item['area']}", f"tier:{item['tier']}", f"parallel-group:{item['parallel_group']}"]
     if item["research"]:
         labels.append("research")
     if item["evidence_required"]:

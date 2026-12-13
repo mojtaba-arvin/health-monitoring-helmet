@@ -1355,7 +1355,7 @@
     },
     {
       "id": "M4-IRDA-SIR-HIL",
-      "title": "Verify physical IrDA SIR conformance for an identified profile",
+      "title": "Verify conditional physical IrDA SIR conformance for an identified profile",
       "milestone": "M4",
       "area": "proto",
       "tier": "T2",
@@ -1384,8 +1384,21 @@
       "issue": 196,
       "status": "planned",
       "parallel_group": "B",
-      "description": "Run physical electrical/timing conformance only for an identified profile that includes IrDA SIR. Accept any implementation satisfying the project-owned link contract; TFBS4711/nRF52840 are examples only. If the profile uses another transport, record a documented not-applicable disposition rather than asserting physical IrDA conformance.",
-      "issue_title": "test(hil): verify identified irda sir profile conformance"
+      "description": "Conditional external physical acceptance only when the selected profile includes IrDA SIR. Otherwise record an explicit profile-scoped NOT_APPLICABLE disposition; do not claim physical conformance.",
+      "issue_title": "chore(irda): track conditional physical sir acceptance",
+      "work_class": "POST_COMPLETION_REAL_WORLD_ACCEPTANCE",
+      "responsible_actor": "Physical operator with access to an identified IrDA SIR profile and calibrated electrical/timing instruments",
+      "agent_executable": false,
+      "execution_readiness": "WAITING_DEPENDENCY",
+      "lifecycle_boundary": "M4_PHYSICAL_ACCEPTANCE",
+      "mandatory_gate": true,
+      "next_action": "Resolve the selected product profile's transport scope; run physical SIR conformance only for an IrDA profile, otherwise record a profile-scoped not-applicable disposition.",
+      "external_prerequisites": [
+        "A product profile that includes IrDA SIR, or an evidence-backed profile-scope decision excluding it",
+        "Accepted #80 assembly identity when IrDA applies",
+        "Calibrated electrical and timing instruments"
+      ],
+      "conditional_applicability": "Physical conformance is required only when the selected product profile includes IrDA SIR; otherwise record a documented profile-scoped NOT_APPLICABLE disposition."
     },
     {
       "id": "M4-HIL-SOFTWARE",
@@ -1479,7 +1492,7 @@
     },
     {
       "id": "M4-HIL",
-      "title": "Execute physical bring-up and driver conformance for an identified hardware profile",
+      "title": "Complete physical bring-up and driver conformance for an identified profile",
       "milestone": "M4",
       "area": "hil",
       "tier": "T2",
@@ -1503,8 +1516,20 @@
       "issue": 80,
       "status": "planned",
       "parallel_group": "B",
-      "issue_title": "test(hil): verify identified hardware profile bring-up and driver conformance",
-      "description": "Execute physical bring-up for one reviewed, identified hardware profile and its actual assembly. Accept any compatible vendor/MCU/board/sensor/link combination satisfying the project-owned contracts. ADR 0010 is optional reference research, not a required dependency or whitelist. This physical task depends on completed generic HAL/firmware, simulator conformance, and evidence-contract work; it does not block unrelated software engineering."
+      "issue_title": "chore(hardware): track physical profile acceptance",
+      "description": "Mandatory external physical acceptance on an actually identified, reviewed assembly. The agent cannot perform the physical operation; generic HAL, simulator conformance, and evidence-contract work are already complete. Any compatible profile is acceptable; ADR 0010 candidates are not mandatory.",
+      "work_class": "POST_COMPLETION_REAL_WORLD_ACCEPTANCE",
+      "responsible_actor": "Physical operator with access to the exact reviewed assembly and calibrated instruments",
+      "agent_executable": false,
+      "execution_readiness": "BLOCKED",
+      "lifecycle_boundary": "M4_PHYSICAL_ACCEPTANCE",
+      "mandatory_gate": true,
+      "next_action": "Confirm physical assembly availability, record exact board/device identity and controlled design records, and verify calibrated lab access; do not infer, procure, or power unknown hardware.",
+      "external_prerequisites": [
+        "Exact physical assembly and controlled design records",
+        "Operator/site authorization for the planned physical procedure",
+        "Calibrated instruments with current certificates"
+      ]
     },
     {
       "id": "M4-GATE",
@@ -1527,7 +1552,19 @@
       "issue": 81,
       "status": "planned",
       "parallel_group": "I",
-      "issue_title": "test(milestone): reconcile m4 hardware readiness evidence"
+      "issue_title": "test(milestone): reconcile m4 hardware readiness evidence",
+      "work_class": "AUTOMATED_ACCEPTANCE",
+      "responsible_actor": "Repository agent executing the canonical M4 reconciliation and acceptance tests",
+      "agent_executable": false,
+      "execution_readiness": "WAITING_DEPENDENCY",
+      "lifecycle_boundary": "M4_MILESTONE_ACCEPTANCE",
+      "mandatory_gate": true,
+      "next_action": "After #80 and #195 pass and #196 is either physically accepted or documented NOT_APPLICABLE, run the M4 reconciliation against evidence bound to one profile.",
+      "external_prerequisites": [
+        "Passing #80 physical HIL manifest",
+        "Passing #195 physical power manifest",
+        "#196 passing manifest or documented profile-scoped NOT_APPLICABLE decision"
+      ]
     },
     {
       "id": "M4-GOVERNANCE-RECONCILE",
@@ -1629,11 +1666,21 @@
       "issue": 82,
       "status": "planned",
       "parallel_group": "I",
-      "issue_title": "chore(milestone): admit m5 scientific evidence work"
+      "issue_title": "chore(milestone): admit m5 scientific evidence work",
+      "work_class": "AUTOMATED_ACCEPTANCE",
+      "responsible_actor": "Repository agent executing the canonical M5 entry-gate check",
+      "agent_executable": false,
+      "execution_readiness": "WAITING_DEPENDENCY",
+      "lifecycle_boundary": "M5_ENTRY",
+      "mandatory_gate": true,
+      "next_action": "After M4-GATE #81 is accepted, run the canonical M5 entry check and record the gate result.",
+      "external_prerequisites": [
+        "Accepted M4-GATE #81"
+      ]
     },
     {
       "id": "M5-ETHICS",
-      "title": "Obtain ethics, consent, legal basis, and data-access approvals",
+      "title": "Document human-data approval requirements and current evidence status",
       "milestone": "M5",
       "area": "evidence",
       "tier": "T0",
@@ -1652,11 +1699,23 @@
       "issue": 83,
       "status": "planned",
       "parallel_group": "A",
-      "issue_title": "research(ethics): document human-data approval prerequisites"
+      "issue_title": "research(ethics): document human-data approval prerequisites",
+      "work_class": "AGENT_SOLVABLE_INVESTIGATION",
+      "responsible_actor": "Repository agent conducting source-backed ethics, consent and data-rights research",
+      "agent_executable": false,
+      "execution_readiness": "WAITING_DEPENDENCY",
+      "lifecycle_boundary": "M5_RESEARCH_PREPARATION",
+      "mandatory_gate": true,
+      "next_action": "After #82, derive the project's data flows and data categories from repository evidence, prepare ADR 0027, and mark unknown study/jurisdiction facts UNVERIFIED.",
+      "external_prerequisites": [
+        "Accepted M5-ENTRY #82",
+        "Actual study population, sponsor/controller/processor, study jurisdiction and hosting/transfer context for jurisdiction-specific conclusions"
+      ],
+      "description": "Agent-solvable, source-backed investigation after M5 entry. Produce ADR 0027 with project data flows, data categories, approval requirements, current evidence status, and unresolved study/jurisdiction facts. Do not claim or obtain external approvals."
     },
     {
       "id": "M5-PREREG",
-      "title": "Approve and timestamp confirmatory protocol before data collection",
+      "title": "Draft and validate the confirmatory protocol before data collection",
       "milestone": "M5",
       "area": "evidence",
       "tier": "T0",
@@ -1668,9 +1727,9 @@
         "M5-ETHICS"
       ],
       "acceptance": [
-        "test_signed_protocol_tag",
-        "test_opentimestamps_proof",
-        "test_preregistration_integrity"
+        "test_protocol_required_sections",
+        "test_protocol_decisions_trace_to_m4_profile_and_ethics_record",
+        "test_protocol_integrity_manifest"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -1678,7 +1737,20 @@
       "issue": 84,
       "status": "planned",
       "parallel_group": "B",
-      "issue_title": "research(preregistration): prepare timestamped confirmatory protocol"
+      "issue_title": "research(preregistration): draft confirmatory protocol",
+      "work_class": "AGENT_SOLVABLE_INVESTIGATION",
+      "responsible_actor": "Repository agent drafting and validating the confirmatory protocol",
+      "agent_executable": false,
+      "execution_readiness": "WAITING_DEPENDENCY",
+      "lifecycle_boundary": "M5_PROTOCOL_PREPARATION",
+      "mandatory_gate": true,
+      "next_action": "After #83, draft the confirmatory protocol and its integrity checks; keep unsupported values unset and do not claim a signature or timestamp.",
+      "external_prerequisites": [
+        "Accepted ethics/data-rights requirements record #83",
+        "Identified M4 profile, firmware, algorithm and reference-method configuration",
+        "Authorized signing and timestamp proof must exist before #86 can execute"
+      ],
+      "description": "Agent-solvable protocol preparation after #83. Draft the complete protocol and integrity checks; unsupported values remain UNSET. A genuine authorized signature and timestamp are external prerequisites before #86, not an action to fabricate."
     },
     {
       "id": "M5-RELEASE-WORKFLOW",
@@ -1714,7 +1786,7 @@
     },
     {
       "id": "M5-EXPERIMENT",
-      "title": "Run reproducible T4 experiments and publish sanitized evidence",
+      "title": "Run reproducible authorized T4 experiments and publish sanitized evidence",
       "milestone": "M5",
       "area": "eval",
       "tier": "T4",
@@ -1739,12 +1811,26 @@
       "status": "planned",
       "research": false,
       "parallel_group": "D",
-      "description": "Run reproducible T4 experiments only after ethics, consent, data rights, and the timestamped protocol are approved. Publish allow-listed sanitized derived outputs through the separately implemented Release workflow. No raw human data, identifiers, recordings, restricted datasets, credentials, or private keys may be uploaded.",
-      "issue_title": "test(evidence): run reproducible authorized t4 experiments"
+      "description": "Agent-executable T4 workflow only after M5 entry, applicable external ethics/consent/data-rights approvals, authorized data access, a frozen signed/timestamped protocol, and the sanitized Release workflow.",
+      "issue_title": "test(evidence): run reproducible authorized t4 experiments",
+      "work_class": "AUTOMATED_ACCEPTANCE",
+      "responsible_actor": "Repository agent executing the authorized reproducible T4 workflow",
+      "agent_executable": false,
+      "execution_readiness": "WAITING_DEPENDENCY",
+      "lifecycle_boundary": "M5_AUTHORIZED_EXPERIMENT",
+      "mandatory_gate": true,
+      "next_action": "After #84 and #85, and only when applicable approvals, authorized data access and signed/timestamped protocol evidence exist, execute reproducible T4 runs.",
+      "external_prerequisites": [
+        "Accepted M5-ENTRY #82",
+        "Applicable ethics, consent, privacy/legal and data-rights approvals",
+        "Authorized dataset and documented data access",
+        "Frozen signed/timestamped confirmatory protocol",
+        "Completed sanitized Release workflow #85"
+      ]
     },
     {
       "id": "M5-PAPER",
-      "title": "Finalize claims, figures, DOI archive, and paper freeze",
+      "title": "Prepare the evidence-backed scientific paper package",
       "milestone": "M5",
       "area": "evidence",
       "tier": "T4",
@@ -1768,7 +1854,18 @@
       "status": "planned",
       "research": false,
       "parallel_group": "D",
-      "issue_title": "docs(paper): freeze claims figures and publication package"
+      "issue_title": "docs(paper): prepare evidence-backed publication package",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent preparing the evidence-backed manuscript and reproducibility package",
+      "agent_executable": false,
+      "execution_readiness": "WAITING_DEPENDENCY",
+      "lifecycle_boundary": "M5_EVIDENCE_PACKAGE",
+      "mandatory_gate": true,
+      "next_action": "After #86 produces accepted manifests, prepare claims, figures, results, methods, reproducibility instructions and archive-ready metadata from those manifests.",
+      "external_prerequisites": [
+        "Accepted reproducible experiment manifests and derived outputs from #86"
+      ],
+      "description": "Agent-solvable preparation of claims, figures, results, reproducibility instructions, and archive-ready metadata from accepted #86 manifests. External submission, DOI minting/deposit, and publication are outside this task unless separately authorized."
     },
     {
       "id": "M5-GATE",
@@ -1789,7 +1886,19 @@
       "issue": 88,
       "status": "planned",
       "parallel_group": "I",
-      "issue_title": "test(milestone): reconcile m5 scientific evidence acceptance"
+      "issue_title": "test(milestone): reconcile m5 scientific evidence acceptance",
+      "work_class": "AUTOMATED_ACCEPTANCE",
+      "responsible_actor": "Repository agent executing the canonical M5 acceptance reconciliation",
+      "agent_executable": false,
+      "execution_readiness": "WAITING_DEPENDENCY",
+      "lifecycle_boundary": "M5_MILESTONE_ACCEPTANCE",
+      "mandatory_gate": true,
+      "next_action": "After #87, run the final M5 reconciliation over accepted manifests, protocol provenance, applicable permissions and claim traceability.",
+      "external_prerequisites": [
+        "Accepted evidence-backed paper package #87",
+        "Applicable ethics/data-rights and preregistration evidence",
+        "Passing canonical M5 reconciliation test"
+      ]
     },
     {
       "id": "M1-PHASE-INDEPENDENT-INFRA",
@@ -1996,8 +2105,20 @@
       "issue": 195,
       "status": "planned",
       "parallel_group": "B",
-      "description": "Run instrumented physical power, brownout, charging and storage validation for the exact identified profile/assembly. ADR 0022 is conditional architecture; all cited parts are examples. The abstract journal/recovery implementation is separately verified in #529. Do not require ADR 0010's candidate hardware.",
-      "issue_title": "test(power): verify identified profile power and brownout behavior"
+      "description": "Mandatory external physical power/brownout/storage acceptance on the same profile identified by #80. The abstract journal/recovery software is already complete and must not be repeated.",
+      "issue_title": "chore(power): track physical power acceptance",
+      "work_class": "POST_COMPLETION_REAL_WORLD_ACCEPTANCE",
+      "responsible_actor": "Physical operator with access to the same reviewed assembly and calibrated power instruments",
+      "agent_executable": false,
+      "execution_readiness": "WAITING_DEPENDENCY",
+      "lifecycle_boundary": "M4_PHYSICAL_ACCEPTANCE",
+      "mandatory_gate": true,
+      "next_action": "After #80 identifies and reviews the exact assembly, execute the instrumented power, brownout, charging, storage and recovery matrix.",
+      "external_prerequisites": [
+        "Accepted #80 profile and assembly identity",
+        "Calibrated synchronized voltage/current/temperature instruments",
+        "Approved safe power-test procedure and operator access"
+      ]
     },
     {
       "id": "M1-SYNTHETIC-PIPELINE",
