@@ -2275,9 +2275,10 @@
       "human_gate": false,
       "research": false,
       "issue": 544,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "C",
-      "issue_title": "feat(gateway): add bounded durable upstream delivery outbox"
+      "issue_title": "feat(gateway): add bounded durable upstream delivery outbox",
+      "completed_by_pr": 545
     }
   ]
 }
