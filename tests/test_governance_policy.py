@@ -113,6 +113,9 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertIn("rulesets are unverified", engineering)
         self.assertIn("rulesets are unverified", matrix)
         self.assertIn("main-guard is detective only", matrix)
+        self.assertIn("native github milestone objects m0–m3 still have `state=open`", matrix)
+        self.assertIn("issues:read", matrix)
+        self.assertIn("issues:write", matrix)
 
     def test_m1_evaluation_coverage_matches_indexed_evidence(self):
         index_path = ROOT / "evidence/index.jsonl"
