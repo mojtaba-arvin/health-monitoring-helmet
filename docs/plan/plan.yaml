@@ -2203,7 +2203,7 @@
       "issue": 538,
       "status": "in_progress",
       "parallel_group": "J",
-      "issue_title": "docs(gateway): reconcile offline delivery ADR with implemented M3 scope"
+      "issue_title": "docs(gateway): reconcile offline delivery adr with implemented m3 scope"
     }
   ]
 }
