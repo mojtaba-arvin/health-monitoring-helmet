@@ -1,13 +1,13 @@
 name: main-guard
 
-run-name: Main guard / ${{ inputs.gateway_request_id || (github.event_name == 'pull_request_target' && format('pr-{0}', github.event.pull_request.number)) || github.event_name }} / ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merge_commit_sha || github.sha }}
+run-name: Main guard / ${{ inputs.gateway_request_id || (github.event_name == 'workflow_run' && format('pr-{0}', github.event.workflow_run.head_branch)) || github.event_name }} / ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
 on:
   push:
     branches: [main]
-  pull_request_target:
-    types: [closed]
-    branches: [main]
+  workflow_run:
+    workflows: ["Authorized merge gate"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       before_sha:
@@ -28,7 +28,10 @@ jobs:
   detect:
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name != 'pull_request_target' || github.event.pull_request.merged == true)
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.name == 'Authorized merge gate' &&
+         github.event.workflow_run.event == 'pull_request_target' &&
+         github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -46,17 +49,39 @@ jobs:
             echo "before_sha must be a full lowercase 40-character commit SHA." >&2
             exit 1
           }
-      - name: Resolve last successful main-guard baseline for merged PR
+      - name: Resolve merged PR and last successful main-guard baseline
         id: baseline
-        if: github.event_name == 'pull_request_target'
+        if: github.event_name == 'workflow_run'
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          [[ "$MERGE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
-            echo "Merge commit must be a full lowercase 40-character SHA." >&2
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "Authorized merge workflow run has no full PR head SHA." >&2
+            exit 1
+          }
+          [[ -n "$HEAD_BRANCH" ]] || {
+            echo "Authorized merge workflow run has no PR head branch." >&2
+            exit 1
+          }
+
+          CLOSED_PRS="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&per_page=100")"
+          PR="$(jq -c --arg sha "$HEAD_SHA" --arg branch "$HEAD_BRANCH" --arg repository "$GITHUB_REPOSITORY" '
+            [.[] | select(.head.sha == $sha and .head.ref == $branch and
+              .head.repo.full_name == $repository and .merged_at != null and .base.ref == "main")] |
+            sort_by(.updated_at) | last // empty
+          ' <<<"$CLOSED_PRS")"
+          [[ -n "$PR" ]] || {
+            echo "No merged PR on main matches the authorized merge run head branch and SHA." >&2
+            exit 1
+          }
+          PR_NUMBER="$(jq -r '.number' <<<"$PR")"
+          MERGE_SHA="$(jq -r '.merge_commit_sha // empty' <<<"$PR")"
+          [[ -n "$MERGE_SHA" && "$MERGE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "Merged PR #$PR_NUMBER has no full merge commit SHA." >&2
             exit 1
           }
 
@@ -83,7 +108,7 @@ jobs:
               exit 1
             }
             git merge-base --is-ancestor "$LAST_GUARD_SHA" "$PARENT_SHA" || {
-              echo "Latest successful main-guard baseline is not an ancestor of the merged PR base." >&2
+              echo "Latest successful main-guard baseline is not an ancestor of the merged PR first parent." >&2
               exit 1
             }
             BEFORE_SHA="$LAST_GUARD_SHA"
@@ -92,11 +117,13 @@ jobs:
             echo "::warning::No prior successful main-guard run; audit starts at the merged commit first parent."
           fi
           echo "before_sha=$BEFORE_SHA" >> "$GITHUB_OUTPUT"
+          echo "after_sha=$MERGE_SHA" >> "$GITHUB_OUTPUT"
+          echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
       - name: Detect main-branch policy violations
         env:
           CI_MODE: ${{ vars.CI_MODE }}
-          BEFORE_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.before_sha || github.event_name == 'pull_request_target' && steps.baseline.outputs.before_sha || github.event.before }}
-          AFTER_SHA: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merge_commit_sha || github.sha }}
+          BEFORE_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.before_sha || github.event_name == 'workflow_run' && steps.baseline.outputs.before_sha || github.event.before }}
+          AFTER_SHA: ${{ github.event_name == 'workflow_run' && steps.baseline.outputs.after_sha || github.sha }}
           EVENT_CREATED: ${{ github.event.created || false }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}

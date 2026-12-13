@@ -103,6 +103,8 @@ class CiWorkflowTests(unittest.TestCase):
 
     def test_plan_seeder_runs_only_on_main_with_least_privilege(self):
         workflow = (WORKFLOWS / "seed-plan.yml").read_text(encoding="utf-8")
+        self.assertIn("push:\n    branches: [main]", workflow)
+        self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("branches: [main]", workflow)
         self.assertIn("permissions:\n  contents: read", workflow)
         self.assertIn("issues: write", workflow)
@@ -159,7 +161,7 @@ class CiWorkflowTests(unittest.TestCase):
     def test_main_guard_supports_gateway_dispatch_request_correlation(self):
         workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
         self.assertIn(
-            "run-name: Main guard / ${{ inputs.gateway_request_id || (github.event_name == 'pull_request_target' && format('pr-{0}', github.event.pull_request.number)) || github.event_name }} / ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merge_commit_sha || github.sha }}",
+            "run-name: Main guard / ${{ inputs.gateway_request_id || (github.event_name == 'workflow_run' && format('pr-{0}', github.event.workflow_run.head_branch)) || github.event_name }} / ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}",
             workflow,
         )
         dispatch = workflow.split("workflow_dispatch:", 1)[1]
@@ -173,23 +175,29 @@ class CiWorkflowTests(unittest.TestCase):
         )
         self.assertIn("branches: [main]", workflow)
 
-    def test_main_guard_runs_after_merged_pr_without_push_event(self):
+    def test_main_guard_runs_after_successful_authorized_merge_workflow(self):
         workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
-        self.assertIn("pull_request_target:\n    types: [closed]\n    branches: [main]", workflow)
-        self.assertIn("github.event.pull_request.merged == true", workflow)
+        self.assertIn('workflow_run:\n    workflows: ["Authorized merge gate"]\n    types: [completed]', workflow)
+        self.assertIn("github.event.workflow_run.name == 'Authorized merge gate'", workflow)
+        self.assertIn("github.event.workflow_run.event == 'pull_request_target'", workflow)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", workflow)
         self.assertIn("python3 tools/main_guard.py", workflow)
-        self.assertIn("github.event_name == 'pull_request_target'", workflow)
-        self.assertIn("github.event.pull_request.merge_commit_sha", workflow)
+        self.assertNotIn("\n  pull_request_target:\n", workflow)
         self.assertIn("permissions:\n  actions: read\n  contents: read\n  pull-requests: read", workflow)
         self.assertNotIn("actions: write", workflow)
 
-    def test_main_guard_uses_merge_first_parent_and_merge_commit_sha(self):
+    def test_main_guard_resolves_merged_pr_by_workflow_run_head_and_merge_parent(self):
         workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
-        self.assertIn("MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}", workflow)
+        self.assertIn("HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}", workflow)
+        self.assertIn("HEAD_SHA: ${{ github.event.workflow_run.head_sha }}", workflow)
+        self.assertIn('CLOSED_PRS="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&per_page=100")"', workflow)
+        self.assertIn(".head.sha == $sha and .head.ref == $branch", workflow)
+        self.assertIn(".head.repo.full_name == $repository", workflow)
+        self.assertIn("MERGE_SHA=\"$(jq -r '.merge_commit_sha // empty' <<<\"$PR\")\"", workflow)
         self.assertIn('PARENT_LINE="$(git rev-list --parents -n 1 "$MERGE_SHA")"', workflow)
         self.assertIn('[[ "$(wc -w <<<"$PARENT_LINE")" -eq 2 ]]', workflow)
         self.assertIn('git merge-base --is-ancestor "$MERGE_SHA" origin/main', workflow)
-        self.assertIn("AFTER_SHA: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merge_commit_sha || github.sha }}", workflow)
+        self.assertIn("AFTER_SHA: ${{ github.event_name == 'workflow_run' && steps.baseline.outputs.after_sha || github.sha }}", workflow)
 
     def test_main_guard_uses_last_successful_main_guard_baseline(self):
         workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
