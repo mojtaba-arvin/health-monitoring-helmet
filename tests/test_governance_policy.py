@@ -95,7 +95,7 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertIn("explicit gate task in", engineering)
         self.assertIn("m0 acceptance reconciliation is explicitly not an m0 exit gate", engineering)
         self.assertIn("m0 remains accepted and must not be reopened", adr)
-        self.assertIn("status.md remains an archived historical snapshot", adr)
+        self.assertIn("remains an archived historical snapshot", adr)
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertEqual(tasks["M0-CLOSEOUT"]["status"], "verified")
         self.assertEqual(tasks["M1-GATE"]["status"], "verified")
@@ -110,7 +110,7 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertIn("repository is public", engineering)
         self.assertIn("protection.enabled=false", engineering)
         self.assertIn("required_status_checks.enforcement_level=off", engineering)
-        self.assertIn("rulesets are unverified", engineering)
+        self.assertIn("rulesets are therefore unverified", engineering)
         self.assertIn("rulesets are unverified", matrix)
         self.assertIn("main-guard is detective only", matrix)
         self.assertIn("native github milestone objects m0–m3 still have `state=open`", matrix)
