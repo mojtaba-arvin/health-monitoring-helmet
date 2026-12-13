@@ -2384,7 +2384,7 @@
       "tier": "T1",
       "area": "governance",
       "parallel_group": "J",
-      "status": "in_progress",
+      "status": "verified",
       "depends_on": [
         "M4-ENTRY",
         "M4-GOVERNANCE-RECONCILE",
@@ -2406,19 +2406,22 @@
         "docs/adr/0025-shared-plan-registry-paths.md",
         "docs/spec/ACCEPTANCE.md",
         "tests/test_governance_policy.py",
-        "tools/docs_check.py"
+        "tools/docs_check.py",
+        "tests/test_main_guard.py"
       ],
       "acceptance": [
         "test_main_guard_runs_after_successful_authorized_merge_workflow",
         "test_main_guard_resolves_merged_pr_by_workflow_run_head_and_merge_parent",
         "test_main_guard_uses_last_successful_main_guard_baseline",
-        "test_main_guard_supports_gateway_dispatch_request_correlation"
+        "test_main_guard_supports_gateway_dispatch_request_correlation",
+        "test_accepts_fully_qualified_github_issue_reference"
       ],
       "research": false,
       "evidence_required": false,
       "human_gate": false,
       "title": "Run the main-branch detective guard after merged pull requests",
-      "description": "Extend the existing main guard to run on merged pull-request close events, independent of GITHUB_TOKEN push-event suppression. Derive the exact audit range from the squash merge first parent and merge commit, reuse the latest successful guard baseline when ancestral, preserve Gateway workflow_dispatch compatibility, and keep the detector read-only and explicitly non-preventive."
+      "description": "Extend the existing main guard to run after successful Authorized merge gate workflow_run completions, independent of GITHUB_TOKEN push/close-event suppression. Resolve the merged PR by exact workflow-run head branch and SHA, derive the audit range from the squash merge first parent and merge commit, reuse the latest successful guard baseline when ancestral, preserve Gateway workflow_dispatch compatibility, and keep the detector read-only and explicitly non-preventive. Recognize valid GitHub-qualified closing references such as `Fixes owner/repo#123` so existing linked issues do not produce false positives.",
+      "completed_by_pr": 555
     }
   ]
 }
