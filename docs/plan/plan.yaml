@@ -2463,10 +2463,7 @@
         "docs/adr/0011-irda-sir-controller.md",
         "docs/adr/0022-power-and-brownout-lifecycle.md",
         "docs/spec/COVERAGE-MATRIX.md",
-        "tests/test_task_graph.py",
-        "hil/README.md",
-        "hil/bring-up-checklist.md",
-        "hil/tests/conformance.rs"
+        "tests/test_task_graph.py"
       ],
       "depends_on": [
         "M4-HIL-SOFTWARE",
