@@ -154,8 +154,8 @@ class HttpsUpstreamTransport:
                 or not _DEVICE_ID.fullmatch(device_id)
                 or type(sequence) is not int or sequence <= 0 or sequence > _MAX_SQLITE_INTEGER
                 or type(timestamp) is not int or timestamp < 0 or timestamp > _MAX_SQLITE_INTEGER
-                or state not in _STATES
-                or (fault is not None and fault not in _FAULT_CODES)
+                or not isinstance(state, str) or state not in _STATES
+                or (fault is not None and (not isinstance(fault, str) or fault not in _FAULT_CODES))
                 or (state in {"unavailable", "invalid", "fault"} and fault is None)
                 or (state not in {"unavailable", "invalid", "fault"} and fault is not None)
                 or event.get("source_class") != "synthetic"
