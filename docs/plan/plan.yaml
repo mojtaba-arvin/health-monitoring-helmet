@@ -2176,22 +2176,24 @@
       "completed_by_pr": 437
     },
     {
-      "id": "M3-OFFLINE-DELIVERY-RECONCILE",
-      "title": "Reconcile offline delivery ADR status with the implemented local gateway boundary",
-      "description": "Correct ADR 0021 and the coverage matrix to distinguish verified local gateway behavior from unimplemented upstream store-and-forward, priority overflow, retry scheduling, and physical storage guarantees. Add regression tests so the full ADR is never overstated.",
-      "milestone": "M3",
+      "id": "M4-ADR-0021-RECONCILE",
+      "title": "Reconcile M3 offline delivery ADR status with the implemented local gateway boundary",
+      "description": "Correct ADR 0021 and the coverage matrix to distinguish verified M3 local gateway behavior from unimplemented upstream store-and-forward, priority overflow, retry scheduling, and physical storage guarantees. Add regression tests so the full ADR is never overstated. The plan registry edit is administrative metadata; owned task artifacts are listed below.",
+      "milestone": "M4",
       "area": "gateway",
       "tier": "T0",
       "paths": [
-        "docs/plan/plan.yaml",
         "docs/adr/0021-offline-delivery-and-recovery.md",
         "docs/spec/COVERAGE-MATRIX.md",
-        "tests/test_offline_delivery_adr.py"
+        "tests/test_offline_delivery_adr.py",
+        "tests/test_seed_plan.py"
       ],
       "depends_on": [
         "M0-PLAN",
         "M3-GATE",
-        "M3-OFFLINE-DELIVERY"
+        "M3-OFFLINE-DELIVERY",
+        "M4-ENTRY",
+        "M4-HIL-EVIDENCE"
       ],
       "acceptance": [
         "test_offline_delivery_adr_distinguishes_local_gateway_from_end_to_end_delivery",
