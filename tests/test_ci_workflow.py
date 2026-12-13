@@ -175,12 +175,12 @@ class CiWorkflowTests(unittest.TestCase):
 
     def test_main_guard_runs_after_merged_pr_without_push_event(self):
         workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
-        self.assertIn("pull_request_target:\\n    types: [closed]\\n    branches: [main]", workflow)
+        self.assertIn("pull_request_target:\n    types: [closed]\n    branches: [main]", workflow)
         self.assertIn("github.event.pull_request.merged == true", workflow)
         self.assertIn("python3 tools/main_guard.py", workflow)
         self.assertIn("github.event_name == 'pull_request_target'", workflow)
         self.assertIn("github.event.pull_request.merge_commit_sha", workflow)
-        self.assertIn("permissions:\\n  actions: read\\n  contents: read\\n  pull-requests: read", workflow)
+        self.assertIn("permissions:\n  actions: read\n  contents: read\n  pull-requests: read", workflow)
         self.assertNotIn("actions: write", workflow)
 
     def test_main_guard_uses_merge_first_parent_and_merge_commit_sha(self):
