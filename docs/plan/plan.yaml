@@ -2324,7 +2324,7 @@
       "issue": 547,
       "status": "in_progress",
       "parallel_group": "C",
-      "issue_title": "feat(gateway): add explicit mTLS HTTPS upstream transport adapter"
+      "issue_title": "feat(gateway): add explicit mtls https upstream transport adapter"
     }
   ]
 }
