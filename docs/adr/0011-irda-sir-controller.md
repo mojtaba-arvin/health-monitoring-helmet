@@ -10,7 +10,7 @@
 
 Issue #79 identified the TFBS4711 as a possible optical transceiver. It is an IrDA SIR 115.2 kbit/s transceiver module, not a UART-to-IrDA encoder/decoder. Its TXD and RXD pins carry pulse-shaped physical-layer signals. Connecting them directly to an ordinary UART is not a valid SIR implementation.
 
-This ADR decides the candidate controller architecture and records its electrical/timing constraints. It does not select the TFBS4711, establish a physical link, claim optical range/BER/latency, define the higher-layer wire protocol, authorize procurement, or claim firmware implementation. The decision remains conditional on Issues #79 and #68.
+This ADR records one conditional controller execution path and its electrical/timing constraints. It does not select the TFBS4711, establish a physical link, claim optical range/BER/latency, define the higher-layer wire protocol, authorize procurement, or claim firmware implementation. The M2 protocol contract in #68 is a required software input; candidate research #79 is informative only and is not a dependency. This ADR is not a project-wide MCU, controller, transceiver, or link mandate; alternative profiles may use different implementations behind the same project-owned link contract.
 
 ## 2. Source-pinned device facts
 

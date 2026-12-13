@@ -125,7 +125,7 @@ class TaskGraphTests(unittest.TestCase):
             "M1-PHASE-INDEPENDENT-INFRA": 174, "M1-SYNTHETIC-PIPELINE": 258,
             "M2-SENSOR-DEGRADATION": 187, "M3-OFFLINE-DELIVERY": 188,
             "M4-POWER-LIFECYCLE": 189, "M4-POWER-HIL": 195,
-            "M4-IRDA-SIR-CONTROLLER": 256, "M4-IRDA-SIR-SOFTWARE": 528, "M4-IRDA-SIR-HIL": 196, "M4-POWER-RECOVERY-SOFTWARE": 529,
+            "M4-IRDA-SIR-CONTROLLER": 256, "M4-IRDA-SIR-SOFTWARE": 528, "M4-IRDA-SIR-HIL": 196, "M4-POWER-RECOVERY-SOFTWARE": 529, "M4-HARDWARE-NEUTRALITY-RECONCILE": 564,
             "M1-EDGE-RESEARCH-SKILL": 257, "M1-PLAN-RECONCILIATION": 259,
             "M1-EVAL-RUNTIME-FIX": 269, "M1-PLAN-ISSUE-RECONCILIATION": 271,
             "M1-WORKER-EXECUTION": 140, "M1-ISSUE-SEEDER-HARDENING": 435,
@@ -161,7 +161,7 @@ class TaskGraphTests(unittest.TestCase):
         software = tasks["M4-IRDA-SIR-SOFTWARE"]
         physical = tasks["M4-IRDA-SIR-HIL"]
         self.assertEqual(controller["issue"], 256)
-        self.assertIn("M4-HARDWARE", controller["depends_on"])
+        self.assertNotIn("M4-HARDWARE", controller["depends_on"])
         self.assertIn("M2-PROTO-DECISION", controller["depends_on"])
         self.assertEqual(controller["paths"], ["docs/adr/0011-irda-sir-controller.md"])
         self.assertEqual(software["issue"], 528)
@@ -176,6 +176,35 @@ class TaskGraphTests(unittest.TestCase):
         self.assertTrue(physical["evidence_required"])
         self.assertEqual(physical["paths"], ["hil/irda_sir/"])
 
+
+    def test_m4_candidate_hardware_research_does_not_gate_software_or_profile_acceptance(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        independent = [
+            "M4-IRDA-SIR-CONTROLLER",
+            "M4-HIL-SOFTWARE",
+            "M4-HIL-EVIDENCE",
+            "M4-POWER-LIFECYCLE",
+            "M4-HIL",
+            "M4-POWER-HIL",
+            "M4-IRDA-SIR-HIL",
+        ]
+        for task_id in independent:
+            with self.subTest(task=task_id):
+                self.assertNotIn("M4-HARDWARE", tasks[task_id]["depends_on"])
+        self.assertNotIn("M4-HIL", tasks["M4-HIL-SOFTWARE"]["depends_on"])
+        self.assertNotIn("M4-HIL", tasks["M4-HIL-EVIDENCE"]["depends_on"])
+        self.assertIn("M4-HIL-SOFTWARE", tasks["M4-HIL"]["depends_on"])
+        self.assertIn("M4-HIL-EVIDENCE", tasks["M4-HIL"]["depends_on"])
+        self.assertIn("M4-HIL", tasks["M4-POWER-HIL"]["depends_on"])
+        self.assertIn("M4-HIL", tasks["M4-IRDA-SIR-HIL"]["depends_on"])
+        self.assertTrue(tasks["M4-POWER-HIL"]["evidence_required"])
+        self.assertTrue(tasks["M4-IRDA-SIR-HIL"]["evidence_required"])
+        reconciliation = tasks["M4-HARDWARE-NEUTRALITY-RECONCILE"]
+        self.assertEqual(reconciliation["issue"], 564)
+        self.assertNotIn("M4-HARDWARE", reconciliation["depends_on"])
+        self.assertIn("M4-HIL-SOFTWARE", reconciliation["depends_on"])
 
 
     def test_synthetic_event_pipeline_has_independent_ground_truth_and_path_owners(self):
@@ -468,7 +497,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(reconciliation["completed_by_pr"], 241)
 
 
-    def test_power_lifecycle_and_hil_tasks_preserve_plan_and_hardware_gates(self):
+    def test_power_lifecycle_and_hil_tasks_preserve_plan_and_profile_gates(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         tasks = {item["id"]: item for item in plan["tasks"]}
@@ -480,7 +509,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M1-EDGE-RESEARCH-SKILL", lifecycle["depends_on"])
         self.assertIn("M1-SYNTHETIC-PIPELINE", lifecycle["depends_on"])
         self.assertIn("M1-PLAN-RECONCILIATION", lifecycle["depends_on"])
-        self.assertIn("M4-HARDWARE", lifecycle["depends_on"])
+        self.assertNotIn("M4-HARDWARE", lifecycle["depends_on"])
         self.assertIn("docs/plan/plan.yaml", lifecycle["paths"])
         self.assertEqual(hil["issue"], 195)
         self.assertIn("M4-POWER-LIFECYCLE", hil["depends_on"])
@@ -503,13 +532,13 @@ class TaskGraphTests(unittest.TestCase):
             "M4-IRDA-SIR-CONTROLLER": {
                 "issue": 256,
                 "completed_by_pr": 212,
-                "depends_on": ["M4-ENTRY", "M4-HARDWARE", "M2-PROTO-DECISION"],
+                "depends_on": ["M4-ENTRY", "M2-PROTO-DECISION"],
             },
             "M4-POWER-LIFECYCLE": {
                 "issue": 189,
                 "completed_by_pr": 245,
                 "depends_on": [
-                    "M1-EDGE-RESEARCH-SKILL", "M0-PLAN", "M4-ENTRY", "M4-HARDWARE",
+                    "M1-EDGE-RESEARCH-SKILL", "M0-PLAN", "M4-ENTRY",
                     "M1-PHASE-INDEPENDENT-INFRA", "M1-SYNTHETIC-PIPELINE",
                     "M1-PLAN-RECONCILIATION",
                 ],

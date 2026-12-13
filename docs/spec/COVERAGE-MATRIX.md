@@ -56,7 +56,7 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 | Simulator and deterministic fault injection | ENGINEERING.md §10 | sim/ | IMPLEMENTED, TESTED, CI_VERIFIED in PR #128 | Seeded opaque raw-count replay and explicit fault injection; software-only, not physiological or hardware simulation. |
 | Gateway, local-first SQLite WAL, API and replay | ENGINEERING.md §9 | gateway/ | NOT_STARTED | Service, recovery, authentication, replay and E2E tests. |
 | Dashboard, stale/fault visibility and replay | ENGINEERING.md §9 | dashboard/ | NOT_STARTED | UI and accessibility/E2E acceptance. |
-| HIL and driver conformance | ENGINEERING.md §10 | hil/ | NOT_STARTED; HARDWARE BLOCKED | Physical board, sensors, probe, calibration and test evidence. |
+| HIL and driver conformance | ENGINEERING.md §10 | hil/ | GENERIC SOFTWARE CONFORMANCE IMPLEMENTED / PHYSICAL-HIL NOT RUN | Simulator-backed role-contract conformance (#491) and the profile-neutral physical evidence schema/validator (#494) are CI-verified. Physical bring-up and device-driver conformance remain pending an identified, reviewed profile/assembly, calibrated instruments and an approved procedure. ADR 0010/#79 is optional candidate research, not a required hardware selection. |
 
 ## Sensor, signal-processing, alert, and protocol contracts
 

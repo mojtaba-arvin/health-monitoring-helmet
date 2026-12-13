@@ -9,7 +9,7 @@ Before recording physical identity, use [the M4 physical assembly intake](assemb
 ## 0. Authorization and identity — mandatory before power-on
 
 - [x] M4 entry gate #78 is accepted (verified live).
-- [x] M4 hardware research #79 is accepted by ADR 0010 / PR #490; this is a candidate recommendation only, not evidence of physical possession or an installed assembly.
+- [x] Optional M4 candidate research #79 / ADR 0010 is available as reference only; it is not a prerequisite, selected BOM, or evidence of physical possession or an installed assembly.
 - [x] M1 HAL #60 and M2 firmware #70 prerequisites are closed in live GitHub state; software/emulator evidence is not physical HIL evidence.
 - [ ] Exact physical board/MCU/sensor/link assembly is identified and matched to a reviewed schematic/BOM before any power-on.
 - [ ] Board manufacturer, exact part number, PCB revision and serial/asset identifier recorded.

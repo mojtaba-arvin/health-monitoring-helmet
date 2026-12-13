@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "mojtaba-arvin/health-monitoring-helmet",
   "source_of_truth": "docs/spec/ENGINEERING.md",
-  "generated_at": "2026-12-12",
+  "generated_at": "2026-12-13",
   "epics": [
     {
       "id": "M0",
@@ -1287,7 +1287,8 @@
       "status": "verified",
       "parallel_group": "A",
       "issue_title": "research(hardware): identify compatible board sensors and link",
-      "completed_by_pr": 490
+      "completed_by_pr": 490,
+      "description": "Record a revision-pinned, reversible reference candidate comparison only. This research is informative input, not a hardware selection, BOM, whitelist, procurement authorization, or hard dependency for hardware-neutral software, architecture, simulator, profile-validation, or generic conformance work. Any compatible alternative or mixed-vendor profile remains admissible under docs/architecture/hardware-platforms.md."
     },
     {
       "id": "M4-IRDA-SIR-CONTROLLER",
@@ -1300,7 +1301,6 @@
       ],
       "depends_on": [
         "M4-ENTRY",
-        "M4-HARDWARE",
         "M2-PROTO-DECISION"
       ],
       "acceptance": [
@@ -1315,7 +1315,7 @@
       "issue": 256,
       "status": "verified",
       "parallel_group": "B",
-      "description": "Research whether the candidate IrDA SIR transceiver can be driven by the selected MCU, including pulse timing, timer/GPIOTE/PPI feasibility, voltage translation, power sequencing, bounded buffering, error and resynchronization behavior. This is conditional on M4 hardware candidate selection and M2 protocol decisions; no physical link or implementation claim is implied.",
+      "description": "Research one conditional IrDA SIR controller execution path using public device specifications and the project-owned link contract. Treat nRF52840/TIMER/GPIOTE/PPI and TFBS4711 as reference candidates only; do not make them mandatory. This reusable architecture research does not depend on ADR 0010 candidate selection and does not select a physical link.",
       "completed_by_pr": 212,
       "issue_title": "research(proto): assess irda sir controller and signal compatibility"
     },
@@ -1349,13 +1349,13 @@
       "issue": 528,
       "status": "verified",
       "parallel_group": "B",
-      "description": "Implement the hardware-independent software SIR pulse engine, bounded framing adapter, and deterministic fault tests before physical hardware is available. Parameterize timing; do not treat TFBS4711 as selected. Physical signal/electrical conformance remains in #196.",
+      "description": "Implement the deterministic, bounded, hardware-independent SIR pulse engine and adapter behind a project-owned link contract. Use ADR 0011 only as one candidate execution model; do not bind the application contract to nRF52840, TFBS4711, or one physical controller.",
       "issue_title": "feat(protocol): implement deterministic software irda sir adapter",
       "completed_by_pr": 532
     },
     {
       "id": "M4-IRDA-SIR-HIL",
-      "title": "Verify selected physical IrDA SIR hardware conformance",
+      "title": "Verify physical IrDA SIR conformance for an identified profile",
       "milestone": "M4",
       "area": "proto",
       "tier": "T2",
@@ -1364,7 +1364,6 @@
       ],
       "depends_on": [
         "M4-ENTRY",
-        "M4-HARDWARE",
         "M2-PROTO-DECISION",
         "M2-FIRMWARE",
         "M4-HIL",
@@ -1385,8 +1384,8 @@
       "issue": 196,
       "status": "planned",
       "parallel_group": "B",
-      "description": "Verify the exact selected physical IrDA SIR assembly and its electrical/timing conformance. The hardware-independent software pulse engine and deterministic tests are owned by M4-IRDA-SIR-SOFTWARE (#528); this task is physical HIL only.",
-      "issue_title": "test(hil): verify selected irda sir hardware conformance"
+      "description": "Run physical electrical/timing conformance only for an identified profile that includes IrDA SIR. Accept any implementation satisfying the project-owned link contract; TFBS4711/nRF52840 are examples only. If the profile uses another transport, record a documented not-applicable disposition rather than asserting physical IrDA conformance.",
+      "issue_title": "test(hil): verify identified irda sir profile conformance"
     },
     {
       "id": "M4-HIL-SOFTWARE",
@@ -1402,7 +1401,6 @@
         "tests/test_seed_plan.py"
       ],
       "depends_on": [
-        "M4-HARDWARE",
         "M1-HAL",
         "M2-FIRMWARE",
         "M0-PLAN",
@@ -1436,7 +1434,7 @@
       "issue": 491,
       "status": "verified",
       "parallel_group": "B",
-      "description": "Keep the HIL preparation artifacts synchronized with live M2/M4 gates and harden the host/simulator conformance harness. This is software-only evidence; it does not satisfy physical HIL or close M4-HIL.",
+      "description": "Complete generic simulator-backed HIL conformance and recovery coverage against the vendor-neutral HAL ports. This is software-only and must remain independent of physical hardware selection, vendor/part numbers, and physical HIL.",
       "issue_title": "test(hil): harden simulator conformance recovery coverage",
       "completed_by_pr": 492
     },
@@ -1457,7 +1455,6 @@
       ],
       "depends_on": [
         "M4-HIL-SOFTWARE",
-        "M4-HARDWARE",
         "M1-HAL",
         "M2-FIRMWARE"
       ],
@@ -1476,13 +1473,13 @@
       "issue": 494,
       "status": "verified",
       "parallel_group": "B",
-      "description": "Define a strict physical HIL evidence schema and validator before hardware is available. Planned/not-run records and synthetic test fixtures must never be treated as physical acceptance evidence.",
+      "description": "Define and validate the profile-neutral schema and fail-closed validator for future physical HIL evidence. The schema must support any compliant hardware profile and must not depend on candidate selection or physical hardware availability.",
       "issue_title": "feat(hil): define physical evidence manifest contract",
       "completed_by_pr": 496
     },
     {
       "id": "M4-HIL",
-      "title": "Execute physical hardware bring-up and driver conformance",
+      "title": "Execute physical bring-up and driver conformance for an identified hardware profile",
       "milestone": "M4",
       "area": "hil",
       "tier": "T2",
@@ -1490,7 +1487,6 @@
         "hil/"
       ],
       "depends_on": [
-        "M4-HARDWARE",
         "M1-HAL",
         "M2-FIRMWARE",
         "M4-HIL-SOFTWARE",
@@ -1507,7 +1503,8 @@
       "issue": 80,
       "status": "planned",
       "parallel_group": "B",
-      "issue_title": "test(hil): verify selected hardware bring-up and driver conformance"
+      "issue_title": "test(hil): verify identified hardware profile bring-up and driver conformance",
+      "description": "Execute physical bring-up for one reviewed, identified hardware profile and its actual assembly. Accept any compatible vendor/MCU/board/sensor/link combination satisfying the project-owned contracts. ADR 0010 is optional reference research, not a required dependency or whitelist. This physical task depends on completed generic HAL/firmware, simulator conformance, and evidence-contract work; it does not block unrelated software engineering."
     },
     {
       "id": "M4-GATE",
@@ -1903,7 +1900,6 @@
         "M1-EDGE-RESEARCH-SKILL",
         "M0-PLAN",
         "M4-ENTRY",
-        "M4-HARDWARE",
         "M1-PHASE-INDEPENDENT-INFRA",
         "M1-SYNTHETIC-PIPELINE",
         "M1-PLAN-RECONCILIATION"
@@ -1923,7 +1919,7 @@
       "issue": 189,
       "status": "verified",
       "parallel_group": "C",
-      "description": "Produce an evidence-backed, candidate-conditional power and brownout architecture. Separate vendor specifications from board measurements; keep battery chemistry, thresholds, runtime, thermal limits, and hardware behavior UNVERIFIED until exact components and physical tests exist. Define safe energy shedding, interrupted-persistence recovery, helmet integration constraints, and a reproducible future measurement/HIL plan.",
+      "description": "Research a conditional, vendor-neutral power lifecycle architecture and reproducible physical measurement method. Datasheet examples are illustrative only; the research is not gated by ADR 0010 and does not select components, thresholds, or a BOM.",
       "completed_by_pr": 245,
       "issue_title": "research(hil): research power budget brownout behavior and safe energy"
     },
@@ -1964,7 +1960,7 @@
     },
     {
       "id": "M4-POWER-HIL",
-      "title": "Verify selected hardware power, brownout, charging and recovery behavior",
+      "title": "Verify physical power and brownout behavior for an identified profile",
       "milestone": "M4",
       "area": "hil",
       "tier": "T2",
@@ -1977,7 +1973,6 @@
         "M0-PLAN",
         "M1-PHASE-INDEPENDENT-INFRA",
         "M4-ENTRY",
-        "M4-HARDWARE",
         "M4-HIL",
         "M4-POWER-LIFECYCLE",
         "M1-PLAN-ISSUE-RECONCILIATION",
@@ -2001,8 +1996,8 @@
       "issue": 195,
       "status": "planned",
       "parallel_group": "B",
-      "description": "Execute instrumented physical power/brownout/charging verification on the exact selected assembly. Software journal/recovery is owned by M4-POWER-RECOVERY-SOFTWARE (#529); this task validates the implementation against actual flash, rails, battery and power-path hardware.",
-      "issue_title": "test(power): verify selected hardware power and brownout behavior"
+      "description": "Run instrumented physical power, brownout, charging and storage validation for the exact identified profile/assembly. ADR 0022 is conditional architecture; all cited parts are examples. The abstract journal/recovery implementation is separately verified in #529. Do not require ADR 0010's candidate hardware.",
+      "issue_title": "test(power): verify identified profile power and brownout behavior"
     },
     {
       "id": "M1-SYNTHETIC-PIPELINE",
@@ -2454,6 +2449,42 @@
       "title": "Run the main-branch detective guard after merged pull requests",
       "description": "Extend the existing main guard to run after successful Authorized merge gate workflow_run completions, independent of GITHUB_TOKEN push/close-event suppression. Resolve the merged PR by exact workflow-run head branch and SHA, derive the audit range from the squash merge first parent and merge commit, reuse the latest successful guard baseline when ancestral, preserve Gateway workflow_dispatch compatibility, and keep the detector read-only and explicitly non-preventive. Recognize valid GitHub-qualified closing references such as `Fixes owner/repo#123` so existing linked issues do not produce false positives.",
       "completed_by_pr": 555
+    },
+    {
+      "id": "M4-HARDWARE-NEUTRALITY-RECONCILE",
+      "title": "Reconcile M4 hardware-neutral dependencies and acceptance",
+      "description": "Correct the M4 task graph and supporting documentation so candidate hardware research is informative rather than a hard prerequisite for hardware-neutral software and profile-specific physical acceptance. Preserve the actual physical M4 gates. Remove ADR 0010/#79 as a hard dependency from generic controller research, simulator-backed HIL software, physical evidence schema, conditional power architecture, and physical profile-specific acceptance tasks. Keep physical acceptance dependent on shared software/evidence foundations and an identified reviewed profile/assembly. Clarify optional reference candidates, update Issue bodies, ADRs, HIL docs and coverage, and add regression tests.",
+      "milestone": "M4",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "docs/architecture/hardware-platforms.md",
+        "docs/adr/0011-irda-sir-controller.md",
+        "docs/adr/0022-power-and-brownout-lifecycle.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "tests/test_task_graph.py"
+      ],
+      "depends_on": [
+        "M4-HIL-SOFTWARE",
+        "M4-HIL-EVIDENCE",
+        "M4-POWER-LIFECYCLE",
+        "M4-IRDA-SIR-CONTROLLER",
+        "M4-MAIN-GUARD-POST-MERGE"
+      ],
+      "acceptance": [
+        "test_m4_candidate_hardware_research_does_not_gate_software_or_profile_acceptance",
+        "test_irda_controller_and_adapter_tasks_preserve_native_gates",
+        "test_repository_plan_has_unique_issue_mapping_or_explicit_disposition",
+        "test_plan_parallel_groups_preserve_path_ownership"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 564,
+      "status": "planned",
+      "parallel_group": "J",
+      "issue_title": "docs(plan): reconcile m4 hardware-neutral dependencies and acceptance"
     }
   ]
 }
