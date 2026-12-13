@@ -2405,7 +2405,8 @@
         "docs/adr/0024-milestone-acceptance-and-evidence-authority.md",
         "docs/adr/0025-shared-plan-registry-paths.md",
         "docs/spec/ACCEPTANCE.md",
-        "tests/test_governance_policy.py"
+        "tests/test_governance_policy.py",
+        "tools/docs_check.py"
       ],
       "acceptance": [
         "test_main_guard_runs_after_merged_pr_without_push_event",
