@@ -2295,7 +2295,8 @@
         "docs/spec/COVERAGE-MATRIX.md",
         "tests/test_offline_delivery_adr.py",
         "tests/test_seed_plan.py",
-        "gateway/delivery.py"
+        "gateway/delivery.py",
+        "tests/test_gateway_delivery.py"
       ],
       "depends_on": [
         "M0-PLAN",
