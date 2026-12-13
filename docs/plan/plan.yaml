@@ -2234,9 +2234,10 @@
       "human_gate": false,
       "research": false,
       "issue": 541,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "J",
-      "issue_title": "docs(spec): reconcile m4 software coverage rows"
+      "issue_title": "docs(spec): reconcile m4 software coverage rows",
+      "completed_by_pr": 542
     }
   ]
 }
