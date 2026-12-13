@@ -2379,7 +2379,7 @@
     {
       "id": "M4-MAIN-GUARD-POST-MERGE",
       "issue": 552,
-      "issue_title": "fix(governance): run main guard after merged PRs",
+      "issue_title": "fix(governance): run main guard after merged pull requests",
       "milestone": "M4",
       "tier": "T1",
       "area": "governance",
