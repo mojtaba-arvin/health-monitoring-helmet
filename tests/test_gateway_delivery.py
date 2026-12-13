@@ -7,7 +7,6 @@ import unittest
 from pathlib import Path
 
 from gateway.delivery import BatchOutcome, DeliveryEngine
-from gateway.service import GatewayService, Principal
 from gateway.store import (
     DeliveryPolicy,
     Event,
@@ -95,7 +94,7 @@ class DeliveryOutboxTests(unittest.TestCase):
         self.assertEqual(self.store.replay(TENANT, DEVICE), [])
         self.assertEqual(self.metrics()["pending"]["routine"]["events"], 0)
 
-    def test_pending_outbox_survives_restart_and_is_not_ttl_purged(self):
+    def test_delivery_restarts_without_losing_pending_events(self):
         self.append(event(1))
         self.now[0] = 5000.0
         self.store.purge_expired()
@@ -217,6 +216,22 @@ class DeliveryOutboxTests(unittest.TestCase):
             self.assertNotIn(forbidden, serialized)
         with self.assertRaises(GatewayError):
             self.store.delivery_metrics("")
+
+    def test_delivery_retry_and_quarantine_are_bounded_and_payload_free(self):
+        with self.assertRaises(GatewayError):
+            policy(max_events=0)
+        self.append(event(1))
+        transport = FakeTransport([
+            BatchOutcome(frozenset(), {}, {"event-1": "permanent_reject"}, True, "durable-commit")
+        ])
+        engine = DeliveryEngine(self.store, transport, jitter_source=lambda: 0.5)
+        result = engine.deliver_once(TENANT)
+        self.assertEqual(result["quarantined"], 1)
+        metrics = self.metrics()
+        self.assertEqual(metrics["quarantined"]["routine"]["events"], 1)
+        self.assertEqual(metrics["pending"]["routine"]["events"], 0)
+        self.assertNotIn("event-1", json.dumps(metrics))
+        self.assertNotIn(DEVICE, json.dumps(metrics))
 
     def test_delivery_engine_requires_explicit_opt_in_policy(self):
         disabled = SQLiteStore(
