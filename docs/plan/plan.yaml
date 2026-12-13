@@ -1554,7 +1554,8 @@
         "M2-GATE",
         "M3-GATE",
         "M4-ENTRY",
-        "M4-COVERAGE-MATRIX-RECONCILE"
+        "M4-COVERAGE-MATRIX-RECONCILE",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
       ],
       "acceptance": [
         "test_milestone_acceptance_authority_is_consistent",
