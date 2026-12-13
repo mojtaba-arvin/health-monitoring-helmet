@@ -252,6 +252,39 @@ class HttpsTransportTests(unittest.TestCase):
         self.assertEqual(rejected.permanent["event-1"], "upstream_rejected")
         self.assertNotIn("rejected-secret-body", str(rejected))
 
+    def test_delivery_engine_quarantines_deterministic_transport_rejection_without_leaking_details(self):
+        now = [1000.0]
+        store = SQLiteStore(
+            Path(self.temp.name) / "rejected.sqlite3",
+            retention_seconds=60,
+            tombstone_retention_seconds=120,
+            clock=lambda: now[0],
+            delivery_policy=DeliveryPolicy(
+                max_events=4,
+                max_bytes=4096,
+                reserved_priority_events=1,
+                reserved_priority_bytes=512,
+                batch_max_events=2,
+                retry_base_seconds=2.0,
+                retry_max_seconds=8.0,
+                jitter_ratio=0.25,
+            ),
+        )
+        store.append(TENANT, Event(
+            event_id="event-1", device_id=DEVICE, sequence=1, device_timestamp_ms=10,
+            state="current", fault_code=None, source_class="synthetic", human_data=False,
+        ), actor_role="device")
+
+        class RejectedTransport:
+            def send_batch(self, events):
+                raise GatewayError("secret response or request contents")
+
+        result = DeliveryEngine(store, RejectedTransport(), jitter_source=lambda: 0.5).deliver_once(TENANT)
+        self.assertEqual(result["quarantined"], 1)
+        metrics = store.delivery_metrics(TENANT)
+        self.assertEqual(metrics["quarantined"]["routine"]["events"], 1)
+        self.assertNotIn("secret response or request contents", str(metrics))
+
     def test_delivery_engine_never_removes_on_non_durable_http_ack(self):
         now = [1000.0]
         store = SQLiteStore(
