@@ -2174,6 +2174,36 @@
       "status": "verified",
       "parallel_group": "J",
       "completed_by_pr": 437
+    },
+    {
+      "id": "M3-OFFLINE-DELIVERY-RECONCILE",
+      "title": "Reconcile offline delivery ADR status with the implemented local gateway boundary",
+      "description": "Correct ADR 0021 and the coverage matrix to distinguish verified local gateway behavior from unimplemented upstream store-and-forward, priority overflow, retry scheduling, and physical storage guarantees. Add regression tests so the full ADR is never overstated.",
+      "milestone": "M3",
+      "area": "gateway",
+      "tier": "T0",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "docs/adr/0021-offline-delivery-and-recovery.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "tests/test_offline_delivery_adr.py"
+      ],
+      "depends_on": [
+        "M0-PLAN",
+        "M3-GATE",
+        "M3-OFFLINE-DELIVERY"
+      ],
+      "acceptance": [
+        "test_offline_delivery_adr_distinguishes_local_gateway_from_end_to_end_delivery",
+        "test_offline_delivery_adr_keeps_upstream_and_physical_guarantees_unimplemented"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 538,
+      "status": "in_progress",
+      "parallel_group": "J",
+      "issue_title": "docs(gateway): reconcile offline delivery ADR with implemented M3 scope"
     }
   ]
 }
