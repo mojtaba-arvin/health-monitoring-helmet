@@ -1567,9 +1567,10 @@
       "human_gate": false,
       "research": false,
       "issue": 550,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "J",
-      "issue_title": "docs(governance): reconcile live milestone evidence and policy"
+      "issue_title": "docs(governance): reconcile live milestone evidence and policy",
+      "completed_by_pr": 551
     },
     {
       "id": "M5-ENTRY",
