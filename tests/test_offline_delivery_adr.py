@@ -21,11 +21,18 @@ class OfflineDeliveryAdrStatusTests(unittest.TestCase):
         self.assertIn("tests/e2e/test_renode_gateway_dashboard_replay.py", adr)
         self.assertIn("only after the event transaction commits", adr)
         self.assertIn("process-crash recovery", adr)
+        self.assertIn("### Implemented bounded software outbox slice (Issue #544)", adr)
+        self.assertIn("same SQLite transaction", adr)
+        self.assertIn("authenticated application-level durable-commit acknowledgement", adr)
+        self.assertIn("No real network adapter or upstream service is selected", adr)
 
         gateway = (ROOT / "gateway" / "README.md").read_text(encoding="utf-8")
         self.assertIn("binds to localhost only", gateway)
         self.assertIn("SQLite uses WAL, synchronous=FULL", gateway)
         self.assertIn("There is no CORS allow-list, cloud upload", gateway)
+        self.assertIn("An opt-in SQLite outbox", gateway)
+        self.assertIn("503 delivery_backpressure", gateway)
+        self.assertIn("No network adapter, cloud endpoint", gateway)
 
     def test_offline_delivery_adr_keeps_upstream_and_physical_guarantees_unimplemented(self):
         adr = ADR.read_text(encoding="utf-8")
@@ -34,8 +41,10 @@ class OfflineDeliveryAdrStatusTests(unittest.TestCase):
         )[0]
         for requirement in (
             "upstream ingestion service",
-            "priority-class queue",
-            "exponential backoff",
+            "production multi-class quotas",
+            "durable loss accounting",
+            "actual remote gateway-to-ingestion adapter",
+            "exponential backoff/jitter",
             "monotonic expiry",
             "physical power-cut test",
             "remote TLS/authentication",
@@ -46,6 +55,8 @@ class OfflineDeliveryAdrStatusTests(unittest.TestCase):
         matrix = MATRIX.read_text(encoding="utf-8")
         self.assertIn("ADR 0021 is PARTIALLY IMPLEMENTED", matrix)
         self.assertIn("physical power-loss guarantees remain NOT IMPLEMENTED or UNVERIFIED", matrix)
+        self.assertIn("opt-in bounded SQLite outbox", matrix)
+        self.assertIn("real authenticated upstream adapter/deployment", matrix)
 
 
 if __name__ == "__main__":
