@@ -30,6 +30,10 @@ def validate_issue_title(value: object, context: str) -> None:
 EXIT_GATES = {"M0": "M0-CLOSEOUT", "M1": "M1-GATE", "M2": "M2-GATE",
               "M3": "M3-GATE", "M4": "M4-GATE", "M5": "M5-GATE"}
 
+# These exact files are shared registries, not exclusive task-owned paths.
+# Their contents remain validated by the plan schema and seed-plan test suite.
+SHARED_REGISTRY_PATHS = frozenset({"docs/plan/plan.yaml", "tests/test_seed_plan.py"})
+
 
 def validate_plan(document: object, *, require_issue_mapping: bool = False) -> list[str]:
     """Validate plan structure; optionally enforce canonical GitHub Issue mapping."""
@@ -146,7 +150,12 @@ def validate_plan(document: object, *, require_issue_mapping: bool = False) -> l
                     or path.count("//") or path.rstrip("/") != candidate.as_posix()):
                 raise GraphError(f"{task_id}: unsafe or noncanonical owned path {path!r}")
             normalized = candidate.as_posix()
-            path_owners.append((normalized, task_id))
+            if any(shared.startswith(normalized + "/") for shared in SHARED_REGISTRY_PATHS):
+                raise GraphError(
+                    f"{task_id}: cannot claim parent directory of shared registry path {normalized!r}"
+                )
+            if normalized not in SHARED_REGISTRY_PATHS:
+                path_owners.append((normalized, task_id))
         by_id[task_id] = task
 
     if require_issue_mapping:
