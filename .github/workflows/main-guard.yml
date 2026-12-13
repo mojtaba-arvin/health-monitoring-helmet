@@ -69,9 +69,9 @@ jobs:
           }
 
           CLOSED_PRS="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&per_page=100")"
-          PR="$(jq -c --arg sha "$HEAD_SHA" --arg branch "$HEAD_BRANCH" '
+          PR="$(jq -c --arg sha "$HEAD_SHA" --arg branch "$HEAD_BRANCH" --arg repository "$GITHUB_REPOSITORY" '
             [.[] | select(.head.sha == $sha and .head.ref == $branch and
-              .merged_at != null and .base.ref == "main")] |
+              .head.repo.full_name == $repository and .merged_at != null and .base.ref == "main")] |
             sort_by(.updated_at) | last // empty
           ' <<<"$CLOSED_PRS")"
           [[ -n "$PR" ]] || {
