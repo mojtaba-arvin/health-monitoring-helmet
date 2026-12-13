@@ -106,6 +106,12 @@ class SeedPlanTests(unittest.TestCase):
         self.assertIn("core_contract_tests", body)
         self.assertIn("crates/helmet-core/", body)
         self.assertIn("M1-ENTRY", body)
+        classified = {**task, "work_class": "CORE_IMPLEMENTATION",
+                      "responsible_actor": "agent_contributor", "agent_executable": True,
+                      "lifecycle_boundary": "software_completion", "readiness": "agent_ready"}
+        classified_body = body_for(classified, "task")
+        self.assertIn("Agent executable now: true", classified_body)
+        self.assertIn("Work class: CORE_IMPLEMENTATION", classified_body)
 
 
     def test_phase_independent_task_body_discloses_runtime_gate(self):
