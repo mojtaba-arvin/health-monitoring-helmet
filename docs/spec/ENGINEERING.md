@@ -441,6 +441,7 @@ A new agent MUST:
 9. Update status, acceptance and coverage in the same PR when project truth changes.
 10. Stop only the affected scope when a missing hardware, permission, data right, ethics approval, credential, required evidence destination or unresolved conflict blocks it; continue independent safe documentation work.
 11. Apply the shared registry path exception in [AGENT-CONTRACT.md](../../AGENT-CONTRACT.md) and ADR 0025: `docs/plan/plan.yaml` and `tests/test_seed_plan.py` do not create exclusive path conflicts or dependency edges; all other source/implementation paths remain exclusive.
+12. Run the detective main guard for merged PRs through the `pull_request_target` closed event, using the merge commit's first parent and the last successful main-guard baseline; do not rely on `GITHUB_TOKEN` push events or claim this prevents direct pushes.
 
 Evidence states are defined in [AGENT-READINESS.md](AGENT-READINESS.md): NOT_STARTED, DOCUMENTED, IMPLEMENTED, TESTED, CI_VERIFIED, HARDWARE_VERIFIED, SCIENTIFICALLY_VALIDATED, BLOCKED, UNVERIFIED and NOT_APPLICABLE. Never collapse them into “done”.
 
