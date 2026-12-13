@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 import time
 from contextlib import closing
@@ -12,6 +13,43 @@ from typing import Any
 
 class GatewayError(ValueError):
     """A rejected gateway operation."""
+
+
+class QueueFullError(GatewayError):
+    """Bounded delivery capacity is exhausted; the event was not accepted."""
+
+
+@dataclass(frozen=True)
+class DeliveryPolicy:
+    """Explicit deployment/test parameters; no product capacity is invented."""
+
+    max_events: int
+    max_bytes: int
+    reserved_priority_events: int
+    reserved_priority_bytes: int
+    batch_max_events: int
+    retry_base_seconds: float
+    retry_max_seconds: float
+    jitter_ratio: float
+
+    def __post_init__(self) -> None:
+        integer_values = (
+            self.max_events, self.max_bytes, self.reserved_priority_events,
+            self.reserved_priority_bytes, self.batch_max_events,
+        )
+        if any(type(value) is not int or value <= 0 for value in integer_values):
+            raise GatewayError("delivery count, byte, reserve, and batch limits must be positive integers")
+        if self.reserved_priority_events >= self.max_events or self.reserved_priority_bytes >= self.max_bytes:
+            raise GatewayError("priority reserve must be smaller than total queue capacity")
+        if self.batch_max_events > self.max_events:
+            raise GatewayError("delivery batch limit cannot exceed total queue event capacity")
+        if (
+            not math.isfinite(self.retry_base_seconds) or not math.isfinite(self.retry_max_seconds)
+            or self.retry_base_seconds <= 0 or self.retry_max_seconds < self.retry_base_seconds
+        ):
+            raise GatewayError("retry base and cap must be finite, positive, and ordered")
+        if not math.isfinite(self.jitter_ratio) or not 0 <= self.jitter_ratio < 1:
+            raise GatewayError("jitter ratio must be finite and in [0, 1)")
 
 
 class ConflictError(GatewayError):
@@ -51,7 +89,7 @@ class Event:
 class SQLiteStore:
     """Durable event store with explicit event and tombstone retention lifetimes."""
 
-    SCHEMA_VERSION = 2
+    SCHEMA_VERSION = 3
 
     def __init__(
         self,
@@ -60,6 +98,7 @@ class SQLiteStore:
         retention_seconds: int,
         tombstone_retention_seconds: int,
         clock=time.time,
+        delivery_policy: DeliveryPolicy | None = None,
     ) -> None:
         if type(retention_seconds) is not int or retention_seconds <= 0:
             raise GatewayError("a positive finite operational-metadata retention TTL is required")
@@ -71,6 +110,7 @@ class SQLiteStore:
         self.retention_seconds = retention_seconds
         self.tombstone_retention_seconds = tombstone_retention_seconds
         self._clock = clock
+        self.delivery_policy = delivery_policy
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
@@ -108,7 +148,7 @@ class SQLiteStore:
                     )
                 for table in sorted(legacy):
                     db.execute(f"DROP TABLE {table}")
-            elif version not in {0, self.SCHEMA_VERSION}:
+            elif version not in {0, 2, self.SCHEMA_VERSION}:
                 raise GatewayError(f"unsupported gateway database schema version: {version}")
 
             db.executescript("""
@@ -160,6 +200,27 @@ class SQLiteStore:
                     occurred_at REAL NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS audit_occurred_at ON audit(occurred_at);
+                CREATE TABLE IF NOT EXISTS delivery_outbox (
+                    tenant_id TEXT NOT NULL,
+                    event_id TEXT NOT NULL,
+                    priority TEXT NOT NULL CHECK (priority IN ('priority', 'routine')),
+                    enqueued_at REAL NOT NULL,
+                    attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+                    last_attempt_at REAL,
+                    next_attempt_at REAL NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'quarantined')),
+                    last_error_code TEXT,
+                    PRIMARY KEY (tenant_id, event_id),
+                    FOREIGN KEY (tenant_id, event_id)
+                        REFERENCES events(tenant_id, event_id) ON DELETE CASCADE
+                );
+                CREATE INDEX IF NOT EXISTS delivery_outbox_due
+                    ON delivery_outbox(tenant_id, status, next_attempt_at, priority, enqueued_at);
+                CREATE TABLE IF NOT EXISTS delivery_state (
+                    tenant_id TEXT PRIMARY KEY,
+                    last_successful_commit_at REAL,
+                    acknowledged_events_total INTEGER NOT NULL DEFAULT 0
+                );
             """)
             db.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
 
@@ -174,8 +235,13 @@ class SQLiteStore:
     def _purge(self, db: sqlite3.Connection, now: float) -> dict[str, int]:
         cutoff = now - self.retention_seconds
         expired = db.execute("""
-            SELECT tenant_id, device_id FROM device_cursors
-            WHERE last_received_at <= ?
+            SELECT c.tenant_id, c.device_id FROM device_cursors c
+            WHERE c.last_received_at <= ?
+              AND NOT EXISTS (
+                  SELECT 1 FROM events e JOIN delivery_outbox o
+                    ON o.tenant_id=e.tenant_id AND o.event_id=e.event_id
+                  WHERE e.tenant_id=c.tenant_id AND e.device_id=c.device_id
+              )
         """, (cutoff,)).fetchall()
         for row in expired:
             db.execute("""
@@ -188,7 +254,13 @@ class SQLiteStore:
                 "DELETE FROM device_cursors WHERE tenant_id=? AND device_id=?",
                 (row["tenant_id"], row["device_id"]),
             )
-        old_events = db.execute("DELETE FROM events WHERE received_at <= ?", (cutoff,)).rowcount
+        old_events = db.execute("""
+            DELETE FROM events WHERE received_at <= ?
+              AND NOT EXISTS (
+                  SELECT 1 FROM delivery_outbox o
+                  WHERE o.tenant_id=events.tenant_id AND o.event_id=events.event_id
+              )
+        """, (cutoff,)).rowcount
         old_audit = db.execute("DELETE FROM audit WHERE occurred_at <= ?", (cutoff,)).rowcount
         old_tombstones = db.execute(
             "DELETE FROM deletion_ledger WHERE expires_at <= ?", (now,)
@@ -243,6 +315,24 @@ class SQLiteStore:
                     })
                     return result, True
 
+                priority = "priority" if event.state in {"danger", "fault", "unavailable", "invalid"} else "routine"
+                if self.delivery_policy is not None:
+                    queued = db.execute("""
+                        SELECT COUNT(*) AS events,
+                            COALESCE(SUM(LENGTH(e.canonical_json)), 0) AS bytes
+                        FROM delivery_outbox o JOIN events e
+                          ON e.tenant_id=o.tenant_id AND e.event_id=o.event_id
+                        WHERE o.tenant_id=?
+                    """, (tenant_id,)).fetchone()
+                    max_events = self.delivery_policy.max_events
+                    max_bytes = self.delivery_policy.max_bytes
+                    if priority == "routine":
+                        max_events -= self.delivery_policy.reserved_priority_events
+                        max_bytes -= self.delivery_policy.reserved_priority_bytes
+                    event_bytes = len(canonical.encode("utf-8"))
+                    if int(queued["events"]) + 1 > max_events or int(queued["bytes"]) + event_bytes > max_bytes:
+                        raise QueueFullError("delivery outbox capacity exhausted; event was not durably accepted")
+
                 cursor = db.execute("""
                     SELECT last_sequence FROM device_cursors
                     WHERE tenant_id=? AND device_id=?
@@ -271,6 +361,12 @@ class SQLiteStore:
                     event.device_timestamp_ms, received_at, commit_marker_at, event.state,
                     event.fault_code, event.source_class, canonical,
                 ))
+                if self.delivery_policy is not None:
+                    db.execute("""
+                        INSERT INTO delivery_outbox(
+                            tenant_id, event_id, priority, enqueued_at, next_attempt_at
+                        ) VALUES (?, ?, ?, ?, ?)
+                    """, (tenant_id, event.event_id, priority, received_at, received_at))
                 db.execute("""
                     UPDATE device_cursors SET last_sequence=?, last_event_id=?,
                         last_received_at=?, last_state=?, last_fault_code=?
@@ -294,6 +390,144 @@ class SQLiteStore:
             except Exception:
                 db.rollback()
                 raise
+
+    def claim_delivery_batch(
+        self, tenant_id: str, *, jitter_value: float
+    ) -> list[dict[str, Any]]:
+        policy = self.delivery_policy
+        if policy is None:
+            raise GatewayError("delivery outbox is disabled")
+        if not tenant_id or not math.isfinite(jitter_value) or not 0 <= jitter_value <= 1:
+            raise GatewayError("delivery requires a tenant and jitter value in [0, 1]")
+        now = self._clock()
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                rows = db.execute("""
+                    SELECT o.event_id, o.attempts, e.canonical_json
+                    FROM delivery_outbox o JOIN events e
+                      ON e.tenant_id=o.tenant_id AND e.event_id=o.event_id
+                    WHERE o.tenant_id=? AND o.status='pending' AND o.next_attempt_at <= ?
+                    ORDER BY CASE o.priority WHEN 'priority' THEN 0 ELSE 1 END,
+                        o.enqueued_at ASC, o.event_id ASC
+                    LIMIT ?
+                """, (tenant_id, now, policy.batch_max_events)).fetchall()
+                result = []
+                for row in rows:
+                    attempts = int(row["attempts"]) + 1
+                    exponent = min(attempts - 1, 60)
+                    base = min(policy.retry_max_seconds, policy.retry_base_seconds * (2 ** exponent))
+                    factor = 1 + ((2 * jitter_value) - 1) * policy.jitter_ratio
+                    delay = min(policy.retry_max_seconds, max(0.001, base * factor))
+                    db.execute("""
+                        UPDATE delivery_outbox SET attempts=?, last_attempt_at=?, next_attempt_at=?
+                        WHERE tenant_id=? AND event_id=? AND status='pending'
+                    """, (attempts, now, now + delay, tenant_id, row["event_id"]))
+                    result.append(json.loads(row["canonical_json"]))
+                db.commit()
+                return result
+            except Exception:
+                db.rollback()
+                raise
+
+    def mark_delivery_retryable(
+        self, tenant_id: str, event_ids: set[str], reason_code: str
+    ) -> None:
+        if not reason_code or not reason_code.replace("_", "").isalnum() or len(reason_code) > 48:
+            raise GatewayError("delivery error must be a bounded reason code")
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                for event_id in event_ids:
+                    db.execute("""
+                        UPDATE delivery_outbox SET last_error_code=?
+                        WHERE tenant_id=? AND event_id=? AND status='pending'
+                    """, (reason_code, tenant_id, event_id))
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+
+    def apply_delivery_outcome(
+        self,
+        tenant_id: str,
+        durable_accepted: set[str],
+        retryable: Mapping[str, str],
+        permanent: Mapping[str, str],
+    ) -> None:
+        now = self._clock()
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                for event_id in durable_accepted:
+                    db.execute("""
+                        DELETE FROM delivery_outbox
+                        WHERE tenant_id=? AND event_id=? AND status='pending'
+                    """, (tenant_id, event_id))
+                if durable_accepted:
+                    db.execute("""
+                        INSERT INTO delivery_state(tenant_id, last_successful_commit_at, acknowledged_events_total)
+                        VALUES (?, ?, ?)
+                        ON CONFLICT(tenant_id) DO UPDATE SET
+                            last_successful_commit_at=excluded.last_successful_commit_at,
+                            acknowledged_events_total=delivery_state.acknowledged_events_total + excluded.acknowledged_events_total
+                    """, (tenant_id, now, len(durable_accepted)))
+                for event_id, reason in retryable.items():
+                    db.execute("""
+                        UPDATE delivery_outbox SET last_error_code=?
+                        WHERE tenant_id=? AND event_id=? AND status='pending'
+                    """, (reason, tenant_id, event_id))
+                for event_id, reason in permanent.items():
+                    db.execute("""
+                        UPDATE delivery_outbox SET status='quarantined', last_error_code=?
+                        WHERE tenant_id=? AND event_id=? AND status='pending'
+                    """, (reason, tenant_id, event_id))
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+
+    def delivery_metrics(self, tenant_id: str) -> dict[str, Any]:
+        if not tenant_id:
+            raise GatewayError("delivery metrics require one explicit tenant scope")
+        now = self._clock()
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT o.status, o.priority, COUNT(*) AS events,
+                    COALESCE(SUM(LENGTH(e.canonical_json)), 0) AS bytes,
+                    MIN(o.enqueued_at) AS oldest_enqueued_at,
+                    COALESCE(SUM(o.attempts), 0) AS attempts
+                FROM delivery_outbox o JOIN events e
+                  ON e.tenant_id=o.tenant_id AND e.event_id=o.event_id
+                WHERE o.tenant_id=?
+                GROUP BY o.status, o.priority
+            """, (tenant_id,)).fetchall()
+            state = db.execute("""
+                SELECT last_successful_commit_at, acknowledged_events_total
+                FROM delivery_state WHERE tenant_id=?
+            """, (tenant_id,)).fetchone()
+        result = {
+            "pending": {"priority": {"events": 0, "bytes": 0}, "routine": {"events": 0, "bytes": 0}},
+            "quarantined": {"priority": {"events": 0, "bytes": 0}, "routine": {"events": 0, "bytes": 0}},
+            "oldest_age_seconds": 0.0,
+            "attempts_total": 0,
+            "last_successful_commit_at": None,
+            "acknowledged_events_total": 0,
+        }
+        oldest = None
+        for row in rows:
+            bucket = result[row["status"]][row["priority"]]
+            bucket["events"] = int(row["events"])
+            bucket["bytes"] = int(row["bytes"])
+            result["attempts_total"] += int(row["attempts"])
+            if row["oldest_enqueued_at"] is not None:
+                oldest = row["oldest_enqueued_at"] if oldest is None else min(oldest, row["oldest_enqueued_at"])
+        if oldest is not None:
+            result["oldest_age_seconds"] = max(0.0, now - oldest)
+        if state is not None:
+            result["last_successful_commit_at"] = state["last_successful_commit_at"]
+            result["acknowledged_events_total"] = int(state["acknowledged_events_total"])
+        return result
 
     def latest(
         self, tenant_id: str, device_id: str, *, stale_after_seconds: int | None
