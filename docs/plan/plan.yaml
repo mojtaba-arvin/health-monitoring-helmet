@@ -2404,7 +2404,7 @@
       ],
       "acceptance": [
         "test_main_guard_runs_after_merged_pr_without_push_event",
-        "test_main_guard_uses_exact_pr_base_and_merge_commit_shas",
+        "test_main_guard_uses_merge_first_parent_and_merge_commit_sha",
         "test_main_guard_uses_last_successful_main_guard_baseline",
         "test_main_guard_supports_gateway_dispatch_request_correlation"
       ],
