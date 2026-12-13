@@ -27,9 +27,9 @@ PR #551 merged at `a6f18be9a689bde8f0219ef9e086347b95ae64d8` without a main-guar
 ## Consequences
 
 - Every successful Authorized merge gate completion for a merged PR targeting `main` receives a post-merge detective audit, including merges performed with `GITHUB_TOKEN`.
-- The first audit after this change can include earlier commits since the last successful main-guard run, including PRs #551, #553, and #554.
+- The first audit after this change can include earlier commits since the last successful main-guard run, including PRs #551, #553, #554, and #555.
 - The `pull_request_target` closed-event approach is explicitly rejected by live evidence from PR #553; the `workflow_run` completion event is the verified trigger.
-- The first live workflow_run audit identified a parser false positive on PR #521, whose `Fixes mojtaba-arvin/health-monitoring-helmet#520` reference is valid GitHub syntax. The parser is corrected and regression-tested; PR #521 is not rewritten.
+- The first live workflow_run audit identified a parser false positive on PR #521, whose `Fixes mojtaba-arvin/health-monitoring-helmet#520` reference is valid GitHub syntax. PR #555 corrected the parser and added regression coverage without rewriting PR #521. The next live run #49066343695 succeeded and verified all 28 commits in the audited range.
 - Direct pushes by write-authorized actors remain detectable only when the `push` event is delivered; this workflow does not provide preventive branch protection.
 - Exact-head T1/Supervisor T0, docs CI, Commit Identity, and the authorized merge gate remain independent required controls.
 - The M5-ETHICS ADR path is reserved as `docs/adr/0027-ethics-and-data-rights.md`; ADR 0026 records this post-merge guard decision.
@@ -52,6 +52,7 @@ PR #551 merged at `a6f18be9a689bde8f0219ef9e086347b95ae64d8` without a main-guar
 - PR #554 — implementation of the workflow_run trigger.
 - M1/M2 gate acceptance run #49065379661 — proof that the Authorized merge gate `workflow_run` completion event was delivered.
 - Main-guard run #49065979671 — resolved PR #554 and exact audit range; exposed the PR #521 qualified-reference parser gap.
+- Main-guard run #49066343695 — successful post-PR #555 audit; verified 28 linear Conventional Commits from the latest successful baseline through merge SHA `f02358615753b279fd689ccf210520347cc0e756`.
 - ADR 0014 — CI admission and exact-head validation policy.
 - ADR 0025 — shared plan-registry path ownership.
 - `.github/workflows/main-guard.yml`, `tools/main_guard.py`, and `tests/test_ci_workflow.py` — executable implementation and contract tests.
