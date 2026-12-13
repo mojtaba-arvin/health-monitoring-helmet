@@ -1385,7 +1385,7 @@
       "status": "planned",
       "parallel_group": "B",
       "description": "Run physical electrical/timing conformance only for an identified profile that includes IrDA SIR. Accept any implementation satisfying the project-owned link contract; TFBS4711/nRF52840 are examples only. If the profile uses another transport, record a documented not-applicable disposition rather than asserting physical IrDA conformance.",
-      "issue_title": "test(hil): verify identified IrDA SIR profile conformance"
+      "issue_title": "test(hil): verify identified irda sir profile conformance"
     },
     {
       "id": "M4-HIL-SOFTWARE",
