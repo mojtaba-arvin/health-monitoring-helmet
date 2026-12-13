@@ -10,6 +10,20 @@ from pathlib import Path, PurePosixPath
 
 TASK_ID = re.compile(r"^[A-Z][A-Z0-9_-]{1,31}$")
 STATUSES = {"planned", "ready", "in_progress", "blocked", "implemented", "verified"}
+WORK_CLASSES = {
+    "CORE_IMPLEMENTATION",
+    "AGENT_SOLVABLE_INVESTIGATION",
+    "AUTOMATED_ACCEPTANCE",
+    "OWNER_ONLY_ACTION",
+    "THIRD_PARTY_ACTION",
+    "POST_COMPLETION_REAL_WORLD_ACCEPTANCE",
+}
+AGENT_WORK_CLASSES = {
+    "CORE_IMPLEMENTATION",
+    "AGENT_SOLVABLE_INVESTIGATION",
+    "AUTOMATED_ACCEPTANCE",
+}
+EXECUTION_READINESS = {"READY", "WAITING_DEPENDENCY", "BLOCKED"}
 
 
 class GraphError(ValueError):
@@ -123,6 +137,41 @@ def validate_plan(document: object, *, require_issue_mapping: bool = False) -> l
             raise GraphError(f"{task_id}: runtime_gate must be a non-empty task ID")
         if "status" in task and (not isinstance(task["status"], str) or task["status"] not in STATUSES):
             raise GraphError(f"{task_id}: invalid status")
+        if task.get("status") != "verified":
+            classification_fields = (
+                "work_class", "responsible_actor", "agent_executable",
+                "execution_readiness", "lifecycle_boundary", "mandatory_gate",
+                "next_action", "external_prerequisites",
+            )
+            missing_classification = [field for field in classification_fields if field not in task]
+            if missing_classification:
+                raise GraphError(
+                    f"{task_id}: missing Issue-lifecycle classification fields {missing_classification}"
+                )
+            work_class = task["work_class"]
+            if work_class not in WORK_CLASSES:
+                raise GraphError(f"{task_id}: invalid work_class {work_class!r}")
+            if type(task["agent_executable"]) is not bool:
+                raise GraphError(f"{task_id}: agent_executable must be boolean")
+            if task["agent_executable"] != (work_class in AGENT_WORK_CLASSES):
+                raise GraphError(f"{task_id}: agent_executable conflicts with work_class")
+            if task["execution_readiness"] not in EXECUTION_READINESS:
+                raise GraphError(f"{task_id}: invalid execution_readiness")
+            for field in ("responsible_actor", "lifecycle_boundary", "next_action"):
+                if not isinstance(task[field], str) or not task[field].strip():
+                    raise GraphError(f"{task_id}: {field} must be non-empty text")
+            if type(task["mandatory_gate"]) is not bool:
+                raise GraphError(f"{task_id}: mandatory_gate must be boolean")
+            if not isinstance(task["external_prerequisites"], list) or any(
+                not isinstance(item, str) or not item.strip()
+                for item in task["external_prerequisites"]
+            ):
+                raise GraphError(f"{task_id}: external_prerequisites must be a list of non-empty strings")
+            if task.get("conditional_applicability") is not None and (
+                not isinstance(task["conditional_applicability"], str)
+                or not task["conditional_applicability"].strip()
+            ):
+                raise GraphError(f"{task_id}: conditional_applicability must be non-empty text when supplied")
         if "issue" in task and task["issue"] is not None:
             if type(task["issue"]) is not int or task["issue"] < 1:
                 raise GraphError(f"{task_id}: issue must be a positive integer or null")
