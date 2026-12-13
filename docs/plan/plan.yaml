@@ -2203,9 +2203,10 @@
       "human_gate": false,
       "research": false,
       "issue": 538,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "J",
-      "issue_title": "docs(gateway): reconcile offline delivery adr with implemented m3 scope"
+      "issue_title": "docs(gateway): reconcile offline delivery adr with implemented m3 scope",
+      "completed_by_pr": 539
     }
   ]
 }
