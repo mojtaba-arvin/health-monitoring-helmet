@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HAL_POWER = ROOT / "crates" / "helmet-hal" / "src" / "power_management.rs"
 FIRMWARE_POWER = ROOT / "firmware" / "src" / "power_management" / "mod.rs"
 HAL_LIB = ROOT / "crates" / "helmet-hal" / "src" / "lib.rs"
+CORE_POWER = ROOT / "crates" / "helmet-core" / "src" / "power.rs"
 FIRMWARE_LIB = ROOT / "firmware" / "src" / "lib.rs"
 
 
@@ -15,6 +16,7 @@ class PowerManagementProfileTests(unittest.TestCase):
         cls.hal = HAL_POWER.read_text(encoding="utf-8")
         cls.firmware = FIRMWARE_POWER.read_text(encoding="utf-8")
         cls.hal_lib = HAL_LIB.read_text(encoding="utf-8")
+        cls.core = CORE_POWER.read_text(encoding="utf-8")
         cls.firmware_lib = FIRMWARE_LIB.read_text(encoding="utf-8")
 
     def test_profile_driven_power_state_machine(self):
@@ -36,6 +38,8 @@ class PowerManagementProfileTests(unittest.TestCase):
         self.assertIn("PowerState::MeasurementUnavailable", self.firmware)
         self.assertIn("PowerEvent::RequiredMeasurementsRestored", self.firmware)
         self.assertIn("PowerAction::StartNewSession", self.firmware)
+        self.assertIn("PowerAction::InvalidateRequiredMeasurements", self.firmware)
+        self.assertIn("PowerAction::InvalidateRequiredMeasurements", self.core)
         self.assertIn("pub const fn coordinator(&self)", self.firmware)
 
 
