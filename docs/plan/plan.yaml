@@ -2615,7 +2615,7 @@
     {
       "id": "M5-DATA-FLOW-PREP",
       "title": "Inventory project data flows and data categories",
-      "milestone": "M5",
+      "milestone": "M4",
       "area": "evidence",
       "tier": "T0",
       "paths": [
@@ -2648,7 +2648,7 @@
     {
       "id": "M5-PRIVACY-MATRIX-PREP",
       "title": "Map preliminary privacy, ethics and data-rights requirements",
-      "milestone": "M5",
+      "milestone": "M4",
       "area": "evidence",
       "tier": "T0",
       "paths": [
@@ -2680,7 +2680,7 @@
     {
       "id": "M5-PROTOCOL-DRAFT-PREP",
       "title": "Draft the confirmatory protocol with unresolved decisions explicitly unset",
-      "milestone": "M5",
+      "milestone": "M4",
       "area": "evidence",
       "tier": "T0",
       "paths": [
@@ -2715,7 +2715,7 @@
     {
       "id": "M5-PROTOCOL-INTEGRITY-PREP",
       "title": "Validate protocol structure and local integrity",
-      "milestone": "M5",
+      "milestone": "M4",
       "area": "evidence",
       "tier": "T1",
       "paths": [
