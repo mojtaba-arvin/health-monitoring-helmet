@@ -7,6 +7,9 @@ pub mod platform;
 /// Firmware adapter for the shared hardware-independent power lifecycle.
 pub mod power;
 
+/// Profile-driven power monitor orchestration and fresh-session recovery.
+pub mod power_management;
+
 /// Hardware-independent bounded IrDA SIR pulse engine.
 #[path = "../irda_sir/mod.rs"]
 pub mod irda_sir;
