@@ -1,5 +1,5 @@
 name: Seed milestone plan
-run-name: Seed milestone plan · ${{ inputs.gateway_request_id }}
+run-name: Seed milestone plan · ${{ inputs.gateway_request_id }} · attempt ${{ inputs.gateway_reconcile_attempt }}
 
 on:
   push:
@@ -19,6 +19,11 @@ on:
         required: false
         type: string
         default: ""
+      gateway_reconcile_attempt:
+        description: Unique non-secret identifier for a deliberate Gateway retry; required when Gateway correlation is present.
+        required: true
+        type: string
+        default: "manual-run"
       gateway_source_issue_number:
         description: Authenticated Gateway source Issue number.
         required: false
@@ -61,17 +66,20 @@ jobs:
         if: inputs.gateway_request_id != ''
         env:
           GATEWAY_REQUEST_ID: ${{ inputs.gateway_request_id }}
+          GATEWAY_RECONCILE_ATTEMPT: ${{ inputs.gateway_reconcile_attempt }}
           GATEWAY_SOURCE_ISSUE_NUMBER: ${{ inputs.gateway_source_issue_number }}
           GATEWAY_ACTOR_ID: ${{ inputs.gateway_actor_id }}
           GATEWAY_ACTOR_LOGIN: ${{ inputs.gateway_actor_login }}
         run: |
           set -euo pipefail
           [[ "$GATEWAY_REQUEST_ID" =~ ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$ ]]
+          [[ "$GATEWAY_RECONCILE_ATTEMPT" =~ ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$ ]]
           [[ "$GATEWAY_SOURCE_ISSUE_NUMBER" =~ ^[1-9][0-9]*$ ]]
           [[ "$GATEWAY_ACTOR_ID" =~ ^[1-9][0-9]*$ ]]
           [[ "$GATEWAY_ACTOR_LOGIN" =~ ^[A-Za-z0-9-]+$ ]]
           {
             echo "Gateway request ID: $GATEWAY_REQUEST_ID"
+            echo "Gateway reconcile attempt: $GATEWAY_RECONCILE_ATTEMPT"
             echo "Gateway source Issue: #$GATEWAY_SOURCE_ISSUE_NUMBER"
             echo "Gateway actor: $GATEWAY_ACTOR_LOGIN ($GATEWAY_ACTOR_ID)"
           } >> "$GITHUB_STEP_SUMMARY"

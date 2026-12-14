@@ -124,6 +124,22 @@ class SeedPlanTests(unittest.TestCase):
             {("task", "M4-HIL-SOFTWARE"): 491},
         )
 
+    def test_seed_workflow_declares_and_validates_unique_gateway_retry_nonce(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
+        self.assertIn("gateway_reconcile_attempt:", workflow)
+        self.assertIn("required: true", workflow[workflow.index("gateway_reconcile_attempt:"):workflow.index("gateway_source_issue_number:")])
+        self.assertIn('default: "manual-run"', workflow)
+        self.assertIn('run-name: Seed milestone plan · ${{ inputs.gateway_request_id }} · attempt ${{ inputs.gateway_reconcile_attempt }}', workflow)
+        self.assertIn("GATEWAY_RECONCILE_ATTEMPT: ${{ inputs.gateway_reconcile_attempt }}", workflow)
+        self.assertIn('[[ "$GATEWAY_RECONCILE_ATTEMPT" =~ ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$ ]]', workflow)
+        self.assertIn("GATEWAY_SOURCE_ISSUE_NUMBER: ${{ inputs.gateway_source_issue_number }}", workflow)
+        self.assertIn("GATEWAY_ACTOR_ID: ${{ inputs.gateway_actor_id }}", workflow)
+        self.assertIn("GATEWAY_ACTOR_LOGIN: ${{ inputs.gateway_actor_login }}", workflow)
+        self.assertRegex("manual-run", r"^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$")
+        permissions = workflow.split("permissions:", 1)[1].split("concurrency:", 1)[0]
+        self.assertNotIn("GATEWAY_RECONCILE_ATTEMPT", permissions)
+        self.assertNotIn("GH_TOKEN: ${{ inputs.gateway_reconcile_attempt }}", workflow)
+
     def test_explicit_parent_issue_overrides_milestone_epic(self):
         self.assertEqual(parent_issue_for(
             {"id": "M4-PROFILE-SCHEMA", "milestone": "M4", "parent_issue": 580},
@@ -244,7 +260,7 @@ class SeedPlanTests(unittest.TestCase):
     def test_superseded_budget_and_private_backup_tasks_are_absent(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(plan["tasks"]), 128)
+        self.assertEqual(len(plan["tasks"]), 129)
         self.assertIn("M1-PHASE-INDEPENDENT-INFRA", {task["id"] for task in plan["tasks"]})
         self.assertIn("M1-METRICS", {task["id"] for task in plan["tasks"]})
         self.assertIn("M1-EVAL-GUARD", {task["id"] for task in plan["tasks"]})
@@ -471,7 +487,7 @@ class SeedPlanTests(unittest.TestCase):
     def test_seed_plan_task_count_matches_canonical_plan(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(plan["tasks"]), 128)
+        self.assertEqual(len(plan["tasks"]), 129)
         self.assertIn("M1-PLAN-RECONCILIATION", {task["id"] for task in plan["tasks"]})
 
     def test_seed_job_is_restricted_to_main_push_and_manual_dispatch(self):
