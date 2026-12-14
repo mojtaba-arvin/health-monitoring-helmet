@@ -4203,7 +4203,7 @@
       "human_gate": false,
       "research": false,
       "issue": 616,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW2-16",
       "issue_title": "feat(power): implement profile-driven battery and power manager",
       "work_class": "CORE_IMPLEMENTATION",
@@ -4212,10 +4212,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and verify: implement the profile-driven battery and power manager..",
+      "next_action": "Completed by PR #652; exact-head T1, Rust host tests, Python acceptance tests and documentation CI passed.",
       "external_prerequisites": [],
       "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
-      "parent_issue": 611
+      "parent_issue": 611,
+      "completed_by_pr": 652
     },
     {
       "id": "M4-ALERT-OUTPUTS",
