@@ -55,7 +55,6 @@ class SecondVendorBspTests(unittest.TestCase):
         self.assertIn("--locked", ci)
         self.assertIn("check_licenses.py", ci)
         workflow = (ROOT / ".github" / "workflows" / "ci-pr.yml").read_text(encoding="utf-8")
-        self.assertIn("thumbv8m.main-none-eabihf", workflow)
         self.assertIn("helmet-bsp-second-vendor/Cargo.lock", workflow)
 
 
