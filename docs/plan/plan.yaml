@@ -2632,7 +2632,7 @@
       "human_gate": false,
       "research": true,
       "issue": 569,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "A",
       "issue_title": "docs(ethics): inventory project data flows and categories",
       "work_class": "AGENT_SOLVABLE_INVESTIGATION",
@@ -2643,7 +2643,8 @@
       "mandatory_gate": false,
       "next_action": "Derive current and proposed data flows from repository evidence and record unresolved facts in ADR 0027.",
       "external_prerequisites": [],
-      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence.",
+      "completed_by_pr": 576
     },
     {
       "id": "M5-PRIVACY-MATRIX-PREP",
@@ -2664,7 +2665,7 @@
       "human_gate": false,
       "research": true,
       "issue": 570,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "A",
       "issue_title": "research(ethics): map privacy and data-rights requirements",
       "work_class": "AGENT_SOLVABLE_INVESTIGATION",
@@ -2675,7 +2676,8 @@
       "mandatory_gate": false,
       "next_action": "Add sourced conditional requirements and a jurisdiction-unknowns matrix to ADR 0027.",
       "external_prerequisites": [],
-      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence.",
+      "completed_by_pr": 576
     },
     {
       "id": "M5-PROTOCOL-DRAFT-PREP",
@@ -2699,7 +2701,7 @@
       "human_gate": false,
       "research": true,
       "issue": 571,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "B",
       "issue_title": "docs(research): draft confirmatory protocol with unset decisions",
       "work_class": "AGENT_SOLVABLE_INVESTIGATION",
@@ -2710,7 +2712,8 @@
       "mandatory_gate": false,
       "next_action": "Prepare the protocol skeleton; keep all unsupported decisions UNSET and execution unauthorized.",
       "external_prerequisites": [],
-      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence.",
+      "completed_by_pr": 576
     },
     {
       "id": "M5-PROTOCOL-INTEGRITY-PREP",
@@ -2731,7 +2734,7 @@
       "human_gate": false,
       "research": true,
       "issue": 572,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "B",
       "issue_title": "test(research): validate confirmatory protocol structure and integrity",
       "work_class": "AGENT_SOLVABLE_INVESTIGATION",
@@ -2742,7 +2745,8 @@
       "mandatory_gate": false,
       "next_action": "Add structural, consistency, UNSET and SHA-256 regression tests; do not create signatures or timestamps.",
       "external_prerequisites": [],
-      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence.",
+      "completed_by_pr": 576
     },
     {
       "id": "M4-PHYSICAL-EVIDENCE-TEMPLATES",
@@ -2763,7 +2767,7 @@
       "human_gate": false,
       "research": false,
       "issue": 573,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "C",
       "issue_title": "docs(hil): add standard physical evidence record templates",
       "work_class": "AGENT_SOLVABLE_INVESTIGATION",
@@ -2774,7 +2778,8 @@
       "mandatory_gate": false,
       "next_action": "Publish empty, fail-closed templates for #80 and #195 without implying physical execution.",
       "external_prerequisites": [],
-      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence.",
+      "completed_by_pr": 576
     },
     {
       "id": "M4-PHYSICAL-COVERAGE-PREP",
@@ -2799,7 +2804,7 @@
       "human_gate": false,
       "research": false,
       "issue": 574,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "C",
       "issue_title": "test(hil): map physical test coverage and acceptance criteria",
       "work_class": "AGENT_SOLVABLE_INVESTIGATION",
@@ -2810,7 +2815,8 @@
       "mandatory_gate": false,
       "next_action": "Map physical criteria to procedures, observables and evidence fields while leaving hardware-specific limits unset.",
       "external_prerequisites": [],
-      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence.",
+      "completed_by_pr": 576
     },
     {
       "id": "M4-IRDA-APPLICABILITY-PREP",
@@ -2834,7 +2840,7 @@
       "human_gate": false,
       "research": false,
       "issue": 575,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "D",
       "issue_title": "docs(proto): define conditional irda sir applicability decision",
       "work_class": "AGENT_SOLVABLE_INVESTIGATION",
@@ -2845,7 +2851,8 @@
       "mandatory_gate": false,
       "next_action": "Document the profile-scoped APPLICABLE/NOT_APPLICABLE/UNRESOLVED decision without assuming installed hardware.",
       "external_prerequisites": [],
-      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence.",
+      "completed_by_pr": 576
     }
   ]
 }
