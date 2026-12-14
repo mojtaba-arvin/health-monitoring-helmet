@@ -4657,7 +4657,8 @@
         "docs/plan/plan.yaml",
         "tests/test_universal_hardware_plan.py",
         "tests/test_task_graph.py",
-        "tests/test_seed_plan.py"
+        "tests/test_seed_plan.py",
+        "tools/seed-plan.py"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -4668,7 +4669,9 @@
       "acceptance": [
         "test_canonical_plan_maps_all_device_integration_issues",
         "test_device_integration_epic_parent_and_dependency_graph",
-        "test_physical_m4_and_scientific_m5_gates_remain_independent"
+        "test_physical_m4_and_scientific_m5_gates_remain_independent",
+        "test_seed_plan_resolves_closed_duplicate_markers",
+        "test_seed_plan_fails_on_open_duplicate_markers"
       ],
       "evidence_required": false,
       "human_gate": false,
