@@ -247,6 +247,27 @@ class _ProfileSchemaValidator:
         return target, target_root, target_path
 
     @staticmethod
+    def _json_equal(left: Any, right: Any) -> bool:
+        """Compare JSON values without Python's bool/int equality ambiguity."""
+        if isinstance(left, bool) or isinstance(right, bool):
+            return type(left) is type(right) and left == right
+        if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+            return left == right
+        if type(left) is not type(right):
+            return False
+        if isinstance(left, dict):
+            return left.keys() == right.keys() and all(
+                _ProfileSchemaValidator._json_equal(left[key], right[key])
+                for key in left
+            )
+        if isinstance(left, list):
+            return len(left) == len(right) and all(
+                _ProfileSchemaValidator._json_equal(a, b)
+                for a, b in zip(left, right)
+            )
+        return left == right
+
+    @staticmethod
     def _matches_type(value: Any, expected: str) -> bool:
         if expected == "object":
             return isinstance(value, dict)
@@ -298,9 +319,11 @@ class _ProfileSchemaValidator:
             if not any(self._matches_type(value, item) for item in types):
                 raise ProfileValidationError(f"{path} must have type {expected}")
 
-        if "const" in schema and value != schema["const"]:
+        if "const" in schema and not self._json_equal(value, schema["const"]):
             raise ProfileValidationError(f"{path} must equal {schema['const']!r}")
-        if "enum" in schema and value not in schema["enum"]:
+        if "enum" in schema and not any(
+            self._json_equal(value, choice) for choice in schema["enum"]
+        ):
             raise ProfileValidationError(f"{path} is not an allowed value")
 
         if isinstance(value, dict):
