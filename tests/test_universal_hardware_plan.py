@@ -54,6 +54,10 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         self.assertEqual({key: self.tasks[key]["issue"] for key in expected}, expected)
         self.assertEqual(len(self.plan["tasks"]), 130)
 
+    def test_bounded_seeder_completion_provenance_is_exact(self):
+        task = self.tasks["M0-PLAN-SEED-BOUNDED-EXECUTION"]
+        self.assertEqual((task["status"], task["completed_by_pr"], task["parent_issue"]), ("verified", 635, 4))
+
     def test_bounded_seeder_task_is_owned_by_m0_plan_epic(self):
         task = self.tasks["M0-PLAN-SEED-BOUNDED-EXECUTION"]
         self.assertEqual((task["issue"], task["parent_issue"], task["milestone"]), (634, 4, "M0"))
