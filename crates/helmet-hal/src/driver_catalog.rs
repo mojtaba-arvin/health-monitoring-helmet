@@ -153,6 +153,10 @@ pub struct DriverManifest {
     pub known_limitations: &'static [&'static str],
 }
 
+/// Built-in production catalog. It remains empty until a driver release has
+/// reviewed source, licensing, compatibility, and conformance evidence.
+pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[];
+
 /// Exact inputs used for deterministic driver resolution.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DriverQuery {
@@ -466,6 +470,12 @@ mod tests {
         minimum_conformance: DriverConformance::InterfaceContract,
         require_redistributable: true,
     };
+
+    #[test]
+    fn built_in_catalog_does_not_advertise_unverified_drivers() {
+        assert!(BUILTIN_DRIVER_CATALOG.is_empty());
+        assert!(DriverCatalog::new(BUILTIN_DRIVER_CATALOG).validate().is_ok());
+    }
 
     #[test]
     fn exact_version_is_selected_without_latest_fallback() {
