@@ -77,6 +77,7 @@
       .split(/[,\n]/)
       .map((item) => item.trim())
       .filter(Boolean);
+    return Array.from(new Set(items));
   }
 
   function optionalText(value) {
@@ -91,6 +92,14 @@
     if (!Number.isFinite(parsed) || parsed <= 0 || (integer && !Number.isInteger(parsed))) {
       throw new Error(label + " must be a positive " + (integer ? "integer" : "number") + ".");
     }
+    return parsed;
+  }
+
+  function finiteNumber(value, label) {
+    const trimmed = String(value || "").trim();
+    if (!trimmed) return undefined;
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed)) throw new Error(label + " must be a finite number.");
     return parsed;
   }
 
@@ -206,7 +215,7 @@
     return addRow("device-rows", "Sensor / device instance", "device", [
       { name: "device_id", label: "Instance ID", value: "sensor-" + (rows("device-rows", "device").length + 1), required: true },
       { name: "role", label: "Device role", type: "select", options: ["ppg", "imu", "temperature", "pressure", "proximity", "irda_link", "ble_link", "storage", "power", "other"] },
-      { name: "role_extension", label: "Role extension (only for other)" },
+      { name: "role_extension", label: "Role extension (only for other)", value: "custom-device" },
       { name: "vendor", label: "Vendor", value: "UNSPECIFIED" },
       { name: "model", label: "Model", value: "Unspecified sensor" },
       { name: "hardware_revision", label: "Hardware revision (blank = unverified)" },
@@ -348,6 +357,14 @@
         "driver.implementation",
         "Driver metadata is recorded only; no driver code is loaded, installed, or executed."
       ));
+      const calibrationRequired = field(row, "calibration_required");
+      const calibrationReferences = csv(field(row, "calibration_references"));
+      if (calibrationRequired && calibrationReferences.length === 0) {
+        unknowns.push(addUnknown(
+          "calibration.references",
+          "Calibration is required but no calibration reference has been supplied."
+        ));
+      }
       if (!busId) {
         unknowns.push(addUnknown(
           "interfaces[0].bus_id",
@@ -376,8 +393,8 @@
         }],
         capabilities: deviceCapabilities,
         calibration: {
-          required: field(row, "calibration_required"),
-          references: csv(field(row, "calibration_references"))
+          required: calibrationRequired,
+          references: calibrationReferences
         },
         unknowns,
         provenance: { created_by: PROFILE_ACTOR, sources: [] },
@@ -389,8 +406,8 @@
 
       const quantity = optionalText(field(row, "measurement_quantity"));
       const unit = optionalText(field(row, "measurement_unit"));
-      const rangeMin = positiveNumber(field(row, "measurement_range_min"), "Measurement range minimum");
-      const rangeMax = positiveNumber(field(row, "measurement_range_max"), "Measurement range maximum");
+      const rangeMin = finiteNumber(field(row, "measurement_range_min"), "Measurement range minimum");
+      const rangeMax = finiteNumber(field(row, "measurement_range_max"), "Measurement range maximum");
       const sampleMin = positiveNumber(field(row, "sample_rate_min"), "Minimum sample rate", true);
       const sampleMax = positiveNumber(field(row, "sample_rate_max"), "Maximum sample rate", true);
       const resolution = positiveNumber(field(row, "resolution_bits"), "Resolution bits", true);
@@ -498,6 +515,13 @@
         ...(levelDomain ? { level_domain: levelDomain } : {})
       };
     });
+
+    if (devices.length === 0) {
+      rootUnknowns.push(addUnknown("devices", "No sensor or device instances have been declared."));
+    }
+    if (powerRails.length === 0) {
+      rootUnknowns.push(addUnknown("power_rails", "Power rail values have not been declared."));
+    }
 
     const calibrationReferences = readRows("calibration-rows", "calibration", (row) => {
       const calibrationId = field(row, "calibration_id");
