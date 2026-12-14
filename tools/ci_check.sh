@@ -9,11 +9,12 @@ python3 tools/size_guard.py
 check_second_vendor_bsp() {
   local manifest="crates/helmet-bsp-second-vendor/Cargo.toml"
   local target="thumbv8m.main-none-eabihf"
-  rustup target add "$target"
-  cargo fmt --manifest-path "$manifest" -- --check
-  cargo clippy --manifest-path "$manifest" --target "$target" --features stm32u585ci --locked -- -D warnings
-  cargo check --manifest-path "$manifest" --target "$target" --features stm32u585ci --locked
-  cargo test --manifest-path "$manifest" --locked
+  rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
+  rustup target add --toolchain 1.88.0 "$target"
+  cargo +1.88.0 fmt --manifest-path "$manifest" -- --check
+  cargo +1.88.0 clippy --manifest-path "$manifest" --target "$target" --features stm32u585ci --locked -- -D warnings
+  cargo +1.88.0 check --manifest-path "$manifest" --target "$target" --features stm32u585ci --locked
+  cargo +1.88.0 test --manifest-path "$manifest" --locked
   python3 crates/helmet-bsp-second-vendor/check_licenses.py --manifest-path "$manifest" --locked
 }
 
