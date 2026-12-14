@@ -332,6 +332,13 @@ os._exit(0)
         with self.assertRaises(ProfileValidationError):
             self.registry.import_profile(bundle, actor_id="import-agent")
 
+    def test_import_rejects_schema_hash_mismatch(self) -> None:
+        self.registry.create(make_profile(), actor_id="test-agent")
+        bundle = json.loads(self.registry.export_profile("test-profile"))
+        bundle["schema_sha256"] = "0" * 64
+        with self.assertRaises(ProfileValidationError):
+            self.registry.import_profile(bundle, actor_id="import-agent")
+
     def test_privacy_boundary_rejects_secrets_and_personal_data(self) -> None:
         secret = make_profile()
         secret["extensions"] = {"api_token": "do-not-store"}
