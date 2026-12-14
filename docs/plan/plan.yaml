@@ -3138,6 +3138,7 @@
       "tier": "T1",
       "paths": [
         "crates/helmet-hal/src/bus.rs",
+        "crates/helmet-hal/src/lib.rs",
         "crates/helmet-hal/src/peripherals.rs",
         "tests/test_platform_bus_contracts.py"
       ],
@@ -3154,7 +3155,7 @@
       "human_gate": false,
       "research": false,
       "issue": 587,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-87",
       "issue_title": "feat(hal): expand portable bus and peripheral capability interfaces",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3163,10 +3164,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: expand portable bus and peripheral capability interfaces..",
+      "next_action": "Completed and merged in PR #640; this verifies software interfaces only and does not claim a physical BSP or HIL result.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 640
     },
     {
       "id": "M4-PPG-MAX86141",
