@@ -81,7 +81,7 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         self.assertNotIn("M4-ADR-0029", second_adr["depends_on"])
         self.assertIn("M4-ADR-0028", second_adr["depends_on"])
         plan_extension = self.tasks["M4-PLAN-EXTENSION"]
-        self.assertEqual((plan_extension["issue"], plan_extension["parent_issue"], plan_extension["status"]), (629, 611, "ready"))
+        self.assertEqual((plan_extension["issue"], plan_extension["parent_issue"], plan_extension["status"], plan_extension["completed_by_pr"]), (629, 611, "verified", 630))
 
     def test_new_software_backlogs_do_not_change_physical_m4_exit_gate(self):
         gate = self.tasks["M4-GATE"]
