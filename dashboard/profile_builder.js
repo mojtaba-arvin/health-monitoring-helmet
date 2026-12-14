@@ -10,7 +10,6 @@
   ]);
   let operatorToken = null;
   let lastSavedProfileId = null;
-  let rowSequence = 0;
 
   const byId = (id) => document.getElementById(id);
   const connectForm = byId("profile-connect-form");
@@ -64,6 +63,12 @@
       payload = {};
     }
     if (!response.ok) {
+      if (response.status === 401) {
+        operatorToken = null;
+        tokenInput.value = "";
+        builderPanel.hidden = true;
+        showStatus(connectionStatus, "Operator session expired. Reconnect to continue.", "error");
+      }
       const error = new Error(payload.error || payload.reason || ("HTTP " + response.status));
       error.status = response.status;
       error.payload = payload;
@@ -196,7 +201,6 @@
     actions.append(remove);
     row.append(actions);
     container.append(row);
-    rowSequence += 1;
     return row;
   }
 
@@ -743,7 +747,7 @@
       document.body.append(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       showStatus(builderStatus, "Exported " + lastSavedProfileId + ".", "success");
     } catch (error) {
       showError(error.message);
