@@ -1688,7 +1688,9 @@
         "docs/adr/0027-ethics-and-data-rights.md"
       ],
       "depends_on": [
-        "M5-ENTRY"
+        "M5-ENTRY",
+        "M5-DATA-FLOW-PREP",
+        "M5-PRIVACY-MATRIX-PREP"
       ],
       "acceptance": [
         "test_ethics_and_data_permission_records"
@@ -1706,12 +1708,12 @@
       "execution_readiness": "WAITING_DEPENDENCY",
       "lifecycle_boundary": "M5_RESEARCH_PREPARATION",
       "mandatory_gate": true,
-      "next_action": "After #82, derive the project's data flows and data categories from repository evidence, prepare ADR 0027, and mark unknown study/jurisdiction facts UNVERIFIED.",
+      "next_action": "After M5-ENTRY #82, resolve study-specific applicability and complete remaining ethics/data-rights determinations using preparatory ADR 0027.",
       "external_prerequisites": [
         "Accepted M5-ENTRY #82",
         "Actual study population, sponsor/controller/processor, study jurisdiction and hosting/transfer context for jurisdiction-specific conclusions"
       ],
-      "description": "Agent-solvable, source-backed investigation after M5 entry. Produce ADR 0027 with project data flows, data categories, approval requirements, current evidence status, and unresolved study/jurisdiction facts. Do not claim or obtain external approvals."
+      "description": "Final M5 applicability and approval-requirements task. Reconcile study-specific jurisdiction, controller/processor, participant and institutional context after M5 entry; retain external approvals as NOT_GRANTED until genuine evidence exists. Consumes preparatory ADR 0027 from #569/#570."
     },
     {
       "id": "M5-PREREG",
@@ -1724,7 +1726,9 @@
         "evidence/protocols/confirmatory-v1.md"
       ],
       "depends_on": [
-        "M5-ETHICS"
+        "M5-ETHICS",
+        "M5-PROTOCOL-DRAFT-PREP",
+        "M5-PROTOCOL-INTEGRITY-PREP"
       ],
       "acceptance": [
         "test_protocol_required_sections",
@@ -1744,13 +1748,13 @@
       "execution_readiness": "WAITING_DEPENDENCY",
       "lifecycle_boundary": "M5_PROTOCOL_PREPARATION",
       "mandatory_gate": true,
-      "next_action": "After #83, draft the confirmatory protocol and its integrity checks; keep unsupported values unset and do not claim a signature or timestamp.",
+      "next_action": "After #83, reconcile the provisional draft with final ethics/data-rights requirements and accepted M4 profile; freeze/sign/timestamp only through authorized mechanisms.",
       "external_prerequisites": [
         "Accepted ethics/data-rights requirements record #83",
         "Identified M4 profile, firmware, algorithm and reference-method configuration",
         "Authorized signing and timestamp proof must exist before #86 can execute"
       ],
-      "description": "Agent-solvable protocol preparation after #83. Draft the complete protocol and integrity checks; unsupported values remain UNSET. A genuine authorized signature and timestamp are external prerequisites before #86, not an action to fabricate."
+      "description": "Final M5 protocol task. Consumes provisional protocol and local integrity checks from #571/#572, then reconciles decisions with #83 and accepted M4 profile. Signature/timestamp and experiment authorization remain separate requirements."
     },
     {
       "id": "M5-RELEASE-WORKFLOW",
@@ -2607,6 +2611,241 @@
       "parallel_group": "J",
       "issue_title": "docs(plan): reconcile m4 hardware-neutral dependencies and acceptance",
       "completed_by_pr": 563
+    },
+    {
+      "id": "M5-DATA-FLOW-PREP",
+      "title": "Inventory project data flows and data categories",
+      "milestone": "M4",
+      "area": "evidence",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0027-ethics-and-data-rights.md"
+      ],
+      "depends_on": [
+        "M3-PRIVACY",
+        "M4-ENTRY"
+      ],
+      "acceptance": [
+        "test_adr_0027_is_explicitly_preparatory_and_has_source_register"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 569,
+      "status": "planned",
+      "parallel_group": "A",
+      "issue_title": "docs(ethics): inventory project data flows and categories",
+      "work_class": "AGENT_SOLVABLE_INVESTIGATION",
+      "responsible_actor": "Repository agent",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "M5_PREPARATION",
+      "mandatory_gate": false,
+      "next_action": "Derive current and proposed data flows from repository evidence and record unresolved facts in ADR 0027.",
+      "external_prerequisites": [],
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
+    },
+    {
+      "id": "M5-PRIVACY-MATRIX-PREP",
+      "title": "Map preliminary privacy, ethics and data-rights requirements",
+      "milestone": "M4",
+      "area": "evidence",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0027-ethics-and-data-rights.md"
+      ],
+      "depends_on": [
+        "M5-DATA-FLOW-PREP"
+      ],
+      "acceptance": [
+        "test_adr_0027_is_explicitly_preparatory_and_has_source_register"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 570,
+      "status": "planned",
+      "parallel_group": "A",
+      "issue_title": "research(ethics): map privacy and data-rights requirements",
+      "work_class": "AGENT_SOLVABLE_INVESTIGATION",
+      "responsible_actor": "Repository agent",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "M5_PREPARATION",
+      "mandatory_gate": false,
+      "next_action": "Add sourced conditional requirements and a jurisdiction-unknowns matrix to ADR 0027.",
+      "external_prerequisites": [],
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
+    },
+    {
+      "id": "M5-PROTOCOL-DRAFT-PREP",
+      "title": "Draft the confirmatory protocol with unresolved decisions explicitly unset",
+      "milestone": "M4",
+      "area": "evidence",
+      "tier": "T0",
+      "paths": [
+        "docs/proposals/M5-PREREG.md",
+        "evidence/protocols/confirmatory-v1.md"
+      ],
+      "depends_on": [
+        "M5-DATA-FLOW-PREP",
+        "M5-PRIVACY-MATRIX-PREP"
+      ],
+      "acceptance": [
+        "test_protocol_contains_all_required_sections_and_unset_values",
+        "test_protocol_copy_matches_proposal"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 571,
+      "status": "planned",
+      "parallel_group": "B",
+      "issue_title": "docs(research): draft confirmatory protocol with unset decisions",
+      "work_class": "AGENT_SOLVABLE_INVESTIGATION",
+      "responsible_actor": "Repository agent",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "M5_PREPARATION",
+      "mandatory_gate": false,
+      "next_action": "Prepare the protocol skeleton; keep all unsupported decisions UNSET and execution unauthorized.",
+      "external_prerequisites": [],
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
+    },
+    {
+      "id": "M5-PROTOCOL-INTEGRITY-PREP",
+      "title": "Validate protocol structure and local integrity",
+      "milestone": "M4",
+      "area": "evidence",
+      "tier": "T1",
+      "paths": [
+        "tests/test_research_preparation.py"
+      ],
+      "depends_on": [
+        "M5-PROTOCOL-DRAFT-PREP"
+      ],
+      "acceptance": [
+        "test_protocol_integrity_manifest_matches_source"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 572,
+      "status": "planned",
+      "parallel_group": "B",
+      "issue_title": "test(research): validate confirmatory protocol structure and integrity",
+      "work_class": "AGENT_SOLVABLE_INVESTIGATION",
+      "responsible_actor": "Repository agent",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "M5_PREPARATION",
+      "mandatory_gate": false,
+      "next_action": "Add structural, consistency, UNSET and SHA-256 regression tests; do not create signatures or timestamps.",
+      "external_prerequisites": [],
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
+    },
+    {
+      "id": "M4-PHYSICAL-EVIDENCE-TEMPLATES",
+      "title": "Prepare physical HIL and power evidence templates",
+      "milestone": "M4",
+      "area": "hil",
+      "tier": "T1",
+      "paths": [
+        "docs/hil-templates/physical-evidence-record.md"
+      ],
+      "depends_on": [
+        "M4-HIL-EVIDENCE"
+      ],
+      "acceptance": [
+        "test_physical_templates_remain_not_run_and_do_not_claim_pass"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 573,
+      "status": "planned",
+      "parallel_group": "C",
+      "issue_title": "docs(hil): add standard physical evidence record templates",
+      "work_class": "AGENT_SOLVABLE_INVESTIGATION",
+      "responsible_actor": "Repository agent",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "M4_SOFTWARE_PREPARATION",
+      "mandatory_gate": false,
+      "next_action": "Publish empty, fail-closed templates for #80 and #195 without implying physical execution.",
+      "external_prerequisites": [],
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
+    },
+    {
+      "id": "M4-PHYSICAL-COVERAGE-PREP",
+      "title": "Map physical M4 test coverage and acceptance criteria",
+      "milestone": "M4",
+      "area": "hil",
+      "tier": "T1",
+      "paths": [
+        "docs/hil/physical-test-coverage.md",
+        "tests/test_hil_preparation.py"
+      ],
+      "depends_on": [
+        "M4-PHYSICAL-EVIDENCE-TEMPLATES",
+        "M4-POWER-LIFECYCLE",
+        "M4-HIL-SOFTWARE",
+        "M4-IRDA-SIR-CONTROLLER"
+      ],
+      "acceptance": [
+        "test_physical_coverage_keeps_profile_specific_limits_unset"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 574,
+      "status": "planned",
+      "parallel_group": "C",
+      "issue_title": "test(hil): map physical test coverage and acceptance criteria",
+      "work_class": "AGENT_SOLVABLE_INVESTIGATION",
+      "responsible_actor": "Repository agent",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "M4_SOFTWARE_PREPARATION",
+      "mandatory_gate": false,
+      "next_action": "Map physical criteria to procedures, observables and evidence fields while leaving hardware-specific limits unset.",
+      "external_prerequisites": [],
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
+    },
+    {
+      "id": "M4-IRDA-APPLICABILITY-PREP",
+      "title": "Define conditional IrDA SIR profile applicability",
+      "milestone": "M4",
+      "area": "proto",
+      "tier": "T1",
+      "paths": [
+        "docs/proposals/irda-sir-applicability.md",
+        "tests/test_irda_applicability.py"
+      ],
+      "depends_on": [
+        "M4-IRDA-SIR-CONTROLLER",
+        "M4-IRDA-SIR-SOFTWARE"
+      ],
+      "acceptance": [
+        "test_irda_applicability_is_unresolved_without_selected_profile",
+        "test_irda_physical_acceptance_is_not_inferred_from_software"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 575,
+      "status": "planned",
+      "parallel_group": "D",
+      "issue_title": "docs(proto): define conditional irda sir applicability decision",
+      "work_class": "AGENT_SOLVABLE_INVESTIGATION",
+      "responsible_actor": "Repository agent",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "M4_SOFTWARE_PREPARATION",
+      "mandatory_gate": false,
+      "next_action": "Document the profile-scoped APPLICABLE/NOT_APPLICABLE/UNRESOLVED decision without assuming installed hardware.",
+      "external_prerequisites": [],
+      "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence."
     }
   ]
 }

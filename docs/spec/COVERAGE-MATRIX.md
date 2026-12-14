@@ -137,3 +137,19 @@ The canonical specification is a sanitized technical specification, not a verbat
 | Milestones, risks, evidence and external prerequisites | §§16–18; ACCEPTANCE.md; HUMAN-GATES.md | DOCUMENTED; milestone completion remains evidence-gated |
 
 A source obligation is not considered satisfied merely because it is mentioned: its implementation, test, CI, hardware, scientific and external-authorization states remain separate. The canonical specification deliberately replaces uncertain or account-dependent claims with explicit verification gates rather than presenting assumptions as facts.
+
+## M4/M5 preparation deliverables — 2026-12-14
+
+The following repository-only preparation work is now represented as executable plan tasks and GitHub Issues. These artifacts are not physical, legal, ethics, regulatory or scientific acceptance evidence.
+
+| Deliverable | Issue | Artifact | Evidence boundary |
+|---|---:|---|---|
+| Repository data-flow and category inventory | #569 | [ADR 0027](../adr/0027-ethics-and-data-rights.md) | Preparatory draft; implemented, documented, proposed and unknown flows are separated. |
+| Preliminary privacy, ethics and data-rights requirements | #570 | [ADR 0027](../adr/0027-ethics-and-data-rights.md) | Conditional source register; study jurisdiction and applicability remain UNVERIFIED. |
+| Confirmatory protocol skeleton | #571 | [M5 protocol draft](../proposals/M5-PREREG.md); [protocol copy](../../evidence/protocols/confirmatory-v1.md) | Unsupported decisions are UNSET; no signature, timestamp or execution authorization. |
+| Protocol structure and integrity checks | #572 | [protocol SHA-256 record](../../evidence/protocols/confirmatory-v1.sha256); tests/test_research_preparation.py | Local content integrity only; not a cryptographic signature or external timestamp. |
+| Physical HIL evidence templates | #573 | [physical evidence record template](../hil-templates/physical-evidence-record.md) | Empty template remains NOT_RUN; no physical observation is claimed. |
+| Physical M4 coverage map | #574 | [physical test coverage](../hil/physical-test-coverage.md) | Profile-specific limits remain UNSET; software/simulator evidence is not HIL. |
+| Conditional IrDA SIR applicability | #575 | [IrDA applicability decision](../proposals/irda-sir-applicability.md) | Current disposition UNRESOLVED pending an identified profile; #196 remains conditional. |
+
+The final M5 ethics task #83 still depends on M5-ENTRY #82 and consumes #569/#570. Final protocol task #84 still depends on #83 and consumes #571/#572. M5-ENTRY #82 remains gated by M4-GATE #81. None of these preparatory artifacts closes #80, #195, #196, #81, #82, #83 or #84, and no human-data collection is authorized.
