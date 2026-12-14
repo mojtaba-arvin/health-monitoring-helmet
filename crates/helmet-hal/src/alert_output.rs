@@ -171,6 +171,7 @@ pub trait AlertOutput {
         &mut self,
         role: AlertOutputRole,
         pattern: AlertOutputPattern,
+        limits: OutputSafetyLimits,
         bounds: OperationBounds,
     ) -> Result<(), AlertOutputError<Self::Error>>;
 
