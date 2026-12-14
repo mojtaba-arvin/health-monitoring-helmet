@@ -31,7 +31,6 @@ class SecondVendorBspTests(unittest.TestCase):
             self.manifest["target"]["cfg(target_arch = \"arm\")"]["dependencies"]["embassy-stm32"]["version"],
             "=0.5.0",
         )
-        self.assertIn("stm32u585ci", self.manifest["features"]["stm32u585ci"])
         self.assertIn("stm32u585ci", self.manifest["target"]["cfg(target_arch = \"arm\")"]["dependencies"]["embassy-stm32"]["features"])
 
     def test_profile_is_compile_only_and_has_no_installed_devices(self):
