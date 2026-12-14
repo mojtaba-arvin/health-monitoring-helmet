@@ -659,7 +659,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-DEVICE-INVENTORY", "M4-TELEMETRY-VIEW", "M4-DIAGNOSTICS",
             "M4-CONFIG-ROLLOUT", "M4-IDENTITY-AUDIT", "M4-REMOTE-DEPLOYMENT",
             "M4-FLEET-REPORTING", "M4-DATA-LIFECYCLE", "M4-COMPATIBILITY-MATRIX",
-            "M4-CONTRIBUTOR-DOCS", "M4-HW-THREAT-MODEL", "M4-PLAN-GRAPH-CI",
+            "M4-CONTRIBUTOR-DOCS", "M4-HW-THREAT-MODEL",
         }
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"]},
