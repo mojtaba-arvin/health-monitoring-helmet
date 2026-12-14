@@ -3939,7 +3939,7 @@
       "human_gate": false,
       "research": false,
       "issue": 609,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-09",
       "issue_title": "test(plan): validate hardware backlog and task graph in docs ci",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3951,7 +3951,8 @@
       "next_action": "Implement explicit parent Epic support in the plan seeder and validate the canonical task graph in documentation CI.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository workflow integrity only; does not change physical M4 or scientific M5 acceptance.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 610
     }
   ]
 }
