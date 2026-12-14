@@ -66,6 +66,19 @@ class UniversalHardwarePlanTests(unittest.TestCase):
             "M0-PLAN-SEED-BOUNDED-EXECUTION",
         }.issubset(set(task["depends_on"])))
 
+    def test_driver_catalog_completion_provenance_is_exact(self):
+        task = self.tasks["M4-DRIVER-CATALOG"]
+        self.assertEqual(
+            (task["status"], task["completed_by_pr"], task["parent_issue"]),
+            ("verified", 645, 580),
+        )
+        self.assertTrue({
+            "M4-PROFILE-RESOLVER",
+            "M4-PLAN-GRAPH-CI",
+            "M4-PLAN-EXTENSION",
+            "M0-PLAN-SEED-BOUNDED-EXECUTION",
+        }.issubset(set(task["depends_on"])))
+
     def test_bounded_seeder_is_software_only_and_not_a_physical_gate(self):
         task = self.tasks["M0-PLAN-SEED-BOUNDED-EXECUTION"]
         self.assertEqual(task["work_class"], "CORE_IMPLEMENTATION")
