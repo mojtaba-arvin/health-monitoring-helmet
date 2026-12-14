@@ -62,7 +62,7 @@
       "type": "array",
       "uniqueItems": true,
       "items": {
-        "enum": ["spi", "i2c", "i3c", "uart", "usb", "ble_radio", "timer_capture", "dma", "gpio_output"]
+        "enum": ["spi", "i2c", "i3c", "uart", "gpio_input", "gpio_output", "timer_capture", "timer_output", "dma", "watchdog", "nonvolatile_storage", "power_control", "adc", "pwm", "usb", "ble_radio"]
       }
     },
     "minimum_bus_frequency_hz": {
