@@ -595,6 +595,7 @@ class TaskGraphTests(unittest.TestCase):
             "M3-E2E": (76, 489),
             "M3-GATE": (77, 489),
             "M4-ENTRY": (78, 489),
+            "M4-PROFILE-REGISTRY": (583, 663),
             "M4-HARDWARE": (79, 490),
             "M1-PLAN-ISSUE-RECONCILIATION": (271, 273),
             "M4-IRDA-SIR-SOFTWARE": (528, 532),
@@ -651,7 +652,6 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-PROFILE-REGISTRY",
             "M4-PROFILE-ONBOARDING", "M4-DRIVER-TRUST",
             "M4-PPG-MAX86141", "M4-PPG-MAX30102",
             "M4-IMU-ICM42686", "M4-IMU-ALTERNATIVES", "M4-ACQUISITION",
