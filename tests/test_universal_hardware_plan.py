@@ -62,6 +62,14 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         self.assertTrue(task["execution_readiness"] == "READY")
         self.assertTrue({"M4-HIL", "M4-POWER-HIL", "M4-GATE", "M5-ENTRY"}.isdisjoint(set(task["depends_on"])))
 
+    def test_bounded_seeder_task_owns_runtime_and_workflow_controls(self):
+        task = self.tasks["M0-PLAN-SEED-BOUNDED-EXECUTION"]
+        required_paths = {
+            "tools/seed-plan.py", ".github/workflows/seed-plan.yml",
+            "tests/test_seed_plan_runtime.py", "tests/test_seed_plan.py",
+        }
+        self.assertTrue(required_paths.issubset(set(task["paths"])))
+
     def test_bounded_seeder_completion_provenance_is_exact(self):
         task = self.tasks["M0-PLAN-SEED-BOUNDED-EXECUTION"]
         self.assertEqual((task["status"], task["completed_by_pr"], task["parent_issue"]), ("verified", 635, 4))
