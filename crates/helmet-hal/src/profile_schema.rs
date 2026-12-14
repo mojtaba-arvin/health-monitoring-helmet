@@ -209,16 +209,13 @@ mod tests {
     }
 
     #[test]
-    fn software_support_states_do_not_claim_physical_acceptance() {
-        assert_eq!(PROFILE_SCHEMA_VERSION, crate::platform::HARDWARE_PROFILE_SCHEMA_VERSION);
+    fn schema_versions_are_explicit() {
+        assert_eq!(
+            PROFILE_SCHEMA_VERSION,
+            crate::platform::HARDWARE_PROFILE_SCHEMA_VERSION
+        );
         assert_eq!(DEVICE_DESCRIPTOR_SCHEMA_VERSION, 1);
         assert_eq!(HARDWARE_INSTANCE_SCHEMA_VERSION, 1);
         assert_eq!(PHYSICAL_EVIDENCE_SCHEMA_VERSION, 1);
-        assert_eq!(ProfileSupportState::Draft, ProfileSupportState::Draft);
-        assert_eq!(UnknownValueState::Unset, UnknownValueState::Unset);
-        assert_eq!(
-            PhysicalEvidenceReview::Pending,
-            PhysicalEvidenceReview::Pending
-        );
     }
 }
