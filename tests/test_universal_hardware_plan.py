@@ -12,6 +12,17 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         cls.plan = json.loads((root / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
         cls.tasks = {task["id"]: task for task in cls.plan["tasks"]}
 
+    def ancestors(self, task_id):
+        pending = list(self.tasks[task_id]["depends_on"])
+        found = set()
+        while pending:
+            dependency = pending.pop()
+            if dependency in found:
+                continue
+            found.add(dependency)
+            pending.extend(self.tasks[dependency]["depends_on"])
+        return found
+
     def test_canonical_plan_maps_all_hardware_issues_once(self):
         validate_plan(self.plan, require_issue_mapping=True)
         expected = {
@@ -29,9 +40,18 @@ class UniversalHardwarePlanTests(unittest.TestCase):
             "M4-FLEET-REPORTING": 602, "M4-DATA-LIFECYCLE": 603,
             "M4-COMPATIBILITY-MATRIX": 604, "M4-CONTRIBUTOR-DOCS": 605,
             "M4-HW-THREAT-MODEL": 607, "M4-PLAN-GRAPH-CI": 609,
+            "M4-ADR-0029": 612, "M4-SECOND-MCU-BSP": 613,
+            "M4-BLE-TRANSPORT": 614, "M4-IRDA-TRANSPORT": 615,
+            "M4-POWER-MANAGER": 616, "M4-ALERT-OUTPUTS": 617,
+            "M4-MECHANICAL-INTEGRATION": 618, "M4-DEVICE-PROVISIONING": 619,
+            "M4-FIRMWARE-UPDATE": 620, "M4-FIRMWARE-MATRIX": 621,
+            "M4-PPG-QUALITY": 622, "M4-HR-ESTIMATOR": 623,
+            "M4-SPO2-ESTIMATOR": 624, "M4-IMU-FALL-CANDIDATE": 625,
+            "M4-SENSOR-FUSION": 626, "M4-PROFILE-BUDGETS": 627,
+            "M4-DASHBOARD-ACCESSIBILITY": 628, "M4-PLAN-EXTENSION": 629,
         }
         self.assertEqual({key: self.tasks[key]["issue"] for key in expected}, expected)
-        self.assertEqual(len(self.plan["tasks"]), 110)
+        self.assertEqual(len(self.plan["tasks"]), 128)
 
     def test_invalid_parent_issue_is_rejected_by_plan_validator(self):
         candidate = json.loads(json.dumps(self.plan))
@@ -39,40 +59,50 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         with self.assertRaisesRegex(GraphError, "parent_issue must be a positive integer"):
             validate_plan(candidate, require_issue_mapping=True)
 
-    def test_product_epic_parent_is_explicit_and_milestone_is_preserved(self):
-        product_tasks = [task for task in self.plan["tasks"] if task.get("parent_issue") == 580]
-        self.assertEqual(len(product_tasks), 28)
-        self.assertEqual({task["milestone"] for task in product_tasks}, {"M4"})
-        self.assertTrue(all(task["issue"] in set(range(581, 608)) | {609} for task in product_tasks))
+    def test_universal_hardware_epic_has_28_m4_children(self):
+        tasks = [task for task in self.plan["tasks"] if task.get("parent_issue") == 580]
+        self.assertEqual(len(tasks), 28)
+        self.assertEqual({task["milestone"] for task in tasks}, {"M4"})
+        self.assertTrue(all(task["issue"] in set(range(581, 608)) | {609} for task in tasks))
 
-    def test_adr_completion_provenance_is_bound_to_merged_pr_608(self):
+    def test_device_integration_epic_has_18_m4_children(self):
+        tasks = [task for task in self.plan["tasks"] if task.get("parent_issue") == 611]
+        self.assertEqual(len(tasks), 18)
+        self.assertEqual({task["milestone"] for task in tasks}, {"M4"})
+        self.assertTrue(all(task["issue"] in set(range(612, 630)) for task in tasks))
+
+    def test_merged_architecture_and_plan_ci_provenance_is_exact(self):
         adr = self.tasks["M4-ADR-0028"]
-        self.assertEqual(adr["status"], "verified")
-        self.assertEqual(adr["completed_by_pr"], 608)
-        self.assertEqual(adr["parent_issue"], 580)
+        self.assertEqual((adr["status"], adr["completed_by_pr"], adr["parent_issue"]), ("verified", 608, 580))
         plan_ci = self.tasks["M4-PLAN-GRAPH-CI"]
-        self.assertEqual(plan_ci["status"], "verified")
-        self.assertEqual(plan_ci["completed_by_pr"], 610)
+        self.assertEqual((plan_ci["status"], plan_ci["completed_by_pr"]), ("verified", 610))
+        second_adr = self.tasks["M4-ADR-0029"]
+        self.assertEqual((second_adr["issue"], second_adr["parent_issue"], second_adr["status"]), (612, 611, "ready"))
+        plan_extension = self.tasks["M4-PLAN-EXTENSION"]
+        self.assertEqual((plan_extension["issue"], plan_extension["parent_issue"], plan_extension["status"]), (629, 611, "ready"))
 
-    def test_new_software_backlog_does_not_change_physical_m4_exit_gate(self):
+    def test_new_software_backlogs_do_not_change_physical_m4_exit_gate(self):
         gate = self.tasks["M4-GATE"]
         self.assertEqual(gate["depends_on"], ["M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL"])
-        product_task_ids = {task["id"] for task in self.plan["tasks"] if task.get("parent_issue") == 580}
+        product_task_ids = {
+            task["id"] for task in self.plan["tasks"]
+            if task.get("parent_issue") in {580, 611}
+        }
+        self.assertEqual(len(product_task_ids), 46)
         self.assertTrue(product_task_ids.isdisjoint(set(gate["depends_on"])))
 
-    def test_every_product_task_waits_for_the_accepted_architecture_decision(self):
+    def test_universal_hardware_tasks_wait_for_adr_0028(self):
         for task in self.plan["tasks"]:
-            if task.get("parent_issue") != 580 or task["id"] == "M4-ADR-0028":
+            if task.get("parent_issue") == 580 and task["id"] != "M4-ADR-0028":
+                self.assertIn("M4-ADR-0028", self.ancestors(task["id"]))
+
+    def test_device_integration_tasks_wait_for_adr_0029_and_0028(self):
+        for task in self.plan["tasks"]:
+            if task.get("parent_issue") != 611 or task["id"] == "M4-ADR-0029":
                 continue
-            pending = list(task["depends_on"])
-            ancestors = set()
-            while pending:
-                dependency = pending.pop()
-                if dependency in ancestors:
-                    continue
-                ancestors.add(dependency)
-                pending.extend(self.tasks[dependency]["depends_on"])
-            self.assertIn("M4-ADR-0028", ancestors)
+            self.assertIn("M4-ADR-0028", self.ancestors(task["id"]))
+            if task["id"] != "M4-PLAN-EXTENSION":
+                self.assertIn("M4-ADR-0029", self.ancestors(task["id"]))
 
 
 if __name__ == "__main__":
