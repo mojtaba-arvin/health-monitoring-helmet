@@ -191,8 +191,8 @@ Produce or update only the artifacts the project needs:
 - release record/evidence with exact immutable identities.
 
 Prefer the existing repository documents. For GitHub Repository Bootstrap, follow:
-- [Component versioning and compatibility policy](../../../docs/versioning-policy.md)
-- [Release lifecycle](../../../docs/release-lifecycle.md)
+- [Bootstrap component versioning and compatibility policy](https://github.com/mojtaba-arvin/github-repository-bootstrap/blob/537eb3b35929b50f100d617149b301c7ba2368df/docs/versioning-policy.md) (immutable example; not a consumer product policy)
+- [Bootstrap release lifecycle](https://github.com/mojtaba-arvin/github-repository-bootstrap/blob/537eb3b35929b50f100d617149b301c7ba2368df/docs/release-lifecycle.md) (immutable example; consumer release procedures remain repository-owned)
 
 ## Consumer customization
 
