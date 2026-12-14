@@ -4011,7 +4011,6 @@
         "docs/plan/plan.yaml",
         "firmware/platforms/second_vendor/",
         "tests/test_second_vendor_bsp.py",
-        "tests/test_task_graph.py",
         "tools/ci_check.sh"
       ],
       "depends_on": [
@@ -4020,7 +4019,6 @@
         "M4-BUS-ABSTRACTIONS",
         "M4-DRIVER-CONFORMANCE",
         "M4-ENTRY",
-        "M4-PLAN-GRAPH-CI",
         "M4-PROFILE-RESOLVER",
         "M4-PROFILE-SCHEMA"
       ],
