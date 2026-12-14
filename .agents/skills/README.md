@@ -125,3 +125,5 @@ GitHub itself must continue to enforce required status checks, reviews, branch r
 - Put deep references, examples, and templates beside the owning Skill and link them from SKILL.md.
 - Do not split a Skill merely because it is long; split only when a distinct task can be independently triggered and evaluated.
 - Update manifest digests and tests in the same reviewed change as package content.
+
+Consumer repositories retain ownership of their product-specific version source, compatibility guarantees, artifact channels, and release gates. The Bootstrap documents above are examples only; adopt a rule only after validating it against this repository's actual components and acceptance boundaries.
