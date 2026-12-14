@@ -178,3 +178,16 @@ This decision demonstrates an implementation path across Nordic and ST MCU famil
 - The support state for this target remains planned until the target build and profile tests pass; it remains physically unverified until an exact board and assembly pass the relevant HIL procedures.
 
 Source and decision record: [ADR 0029](../adr/0029-device-integration-and-signal-processing.md).
+
+## 11. Device integration, optional transports and signal-processing contract
+
+[ADR 0029](../adr/0029-device-integration-and-signal-processing.md) is normative for the second-stage MCU/BSP, BLE/IrDA, power, local outputs, mechanical/electrical assembly, device identity, firmware updates, signal processing and per-profile resource evidence.
+
+- nRF52840 remains the current software reference. STM32U585CI is only a second-vendor compile-only candidate until Issue #613 proves the exact pinned Rust toolchain, Embassy HAL/peripheral feature set, target build and dependency licensing. No physical board or production MCU is selected by the candidate record.
+- BLE and IrDA are optional profile capabilities. Neither is required by every profile; an excluded transport is recorded as profile-scoped NOT_APPLICABLE rather than silently simulated.
+- MCU BOR/PVD events are power-supervision inputs, not a battery charger, pack-protection circuit or fuel gauge. The external power path and cell lifecycle remain separate profile components with explicit unresolved values.
+- LED, buzzer and haptic outputs are optional, local and fail-safe adapters. They do not prove that an operator perceived an alert or provide a certified emergency-alarm function.
+- Drivers preserve raw observations and explicit faults. Signal quality, preprocessing, estimators, motion/fall candidates, fusion and alert policy are separate versioned stages with uncertainty and provenance.
+- Resource values are labeled STATIC_BOUND, HOST_MEASURED, TARGET_MEASURED, SIMULATED or UNSET. Host/simulator evidence cannot be promoted to physical target evidence.
+- Mechanical, optical, electrical, power, thermal, calibration, key-provisioning and update facts remain profile-specific. Unknown values stay UNSET until reviewed or measured on an identified assembly.
+- These M4 software work packages do not modify physical M4 gates #80/#195/#196/#81 or M5 gates #82 onward.
