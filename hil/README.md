@@ -30,7 +30,7 @@ cargo clippy --manifest-path hil/Cargo.toml --all-targets --locked -- -D warning
 cargo test --manifest-path hil/Cargo.toml --locked
 ```
 
-These checks passed in exact-head T1/Supervisor T0 run [#48940172607](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/48940172607) for PR #490 head `7ffd169db29f0882fc29b8ee8b4726876a6db264`; the HIL crate reported 8 passed, 0 failed, including `test_hil_checklist_complete` and `test_driver_conformance`. This is SOFTWARE/CI evidence only. The current Issue #80 PR adds regression coverage for mid-stream exhaustion and fault-recovery buffer discard; its own exact-head CI must pass before this statement is refreshed.
+These checks passed in exact-head T1/Supervisor T0 run [#48940172607](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/48940172607) for PR #490 head `7ffd169db29f0882fc29b8ee8b4726876a6db264`; the HIL crate reported 8 passed, 0 failed, including `test_hil_checklist_complete` and `test_driver_conformance`. This is historical SOFTWARE/CI evidence only. The physical acceptance work tracked by #80 is a separate, real-assembly activity; software harness changes, host tests, and CI runs do not satisfy or advance that physical acceptance.
 
 ## Adapter integration
 
