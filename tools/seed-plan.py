@@ -285,6 +285,25 @@ def sub_issue_numbers(repo: str, parent_number: int) -> set[int]:
     return numbers
 
 
+
+def parent_issue_for(task: dict[str, Any], epic_ids: dict[str, int]) -> int:
+    """Use an explicit product Epic when configured; otherwise preserve milestone parenting."""
+    parent = task.get("parent_issue", epic_ids.get(task.get("milestone")))
+    if type(parent) is not int or parent < 1:
+        raise SeedError("task parent Issue must be a positive integer")
+    return parent
+
+
+def validate_parent_issue_snapshot(snapshot: Any, parent_number: int) -> None:
+    """Require a custom parent to be an existing open Epic Issue."""
+    if not isinstance(snapshot, dict) or snapshot.get("state") != "OPEN":
+        raise SeedError(f"custom parent Issue #{parent_number} must exist and be open")
+    labels = snapshot.get("labels")
+    if not isinstance(labels, list) or not any(
+        isinstance(label, dict) and label.get("name") == "epic" for label in labels
+    ):
+        raise SeedError(f"custom parent Issue #{parent_number} must carry the epic label")
+
 def reconcile_labels(existing: set[str], desired: list[str]) -> tuple[list[str], list[str]]:
     """Reconcile plan-owned labels while preserving unrelated operational labels."""
     managed = {"epic", "task", "research", "human-gate", "blocked-human", "evidence-required"}
@@ -408,15 +427,26 @@ def main() -> int:
             validate_plan(plan, require_issue_mapping=True)
             epic_ids = {e["id"]: e["issue"] for e in plan["epics"]}
             task_ids = {t["id"]: t["issue"] for t in plan["tasks"] if t.get("issue") is not None}
+            custom_parent_numbers = {
+                task["parent_issue"] for task in plan["tasks"]
+                if task.get("parent_issue") is not None
+            }
+            for parent_number in sorted(custom_parent_numbers):
+                snapshot = gh_json([
+                    "issue", "view", str(parent_number), "--repo", args.repo,
+                    "--json", "state,labels",
+                ])
+                validate_parent_issue_snapshot(snapshot, parent_number)
+            all_parent_numbers = set(epic_ids.values()) | custom_parent_numbers
             parent_children = {
                 parent_number: sub_issue_numbers(args.repo, parent_number)
-                for parent_number in set(epic_ids.values())
+                for parent_number in all_parent_numbers
             }
             for task in plan["tasks"]:
                 if task["id"] not in task_ids:
                     continue
                 number = str(task_ids[task["id"]])
-                parent_number = epic_ids[task["milestone"]]
+                parent_number = parent_issue_for(task, epic_ids)
                 if int(number) not in parent_children[parent_number]:
                     gh(["issue", "edit", number, "--repo", args.repo, "--parent", str(parent_number)])
                     parent_children[parent_number].add(int(number))

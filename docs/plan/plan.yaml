@@ -2876,7 +2876,7 @@
       "human_gate": false,
       "research": false,
       "issue": 606,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-06",
       "issue_title": "docs(architecture): record universal hardware platform product decisions",
       "work_class": "CORE_IMPLEMENTATION",
@@ -2887,7 +2887,9 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: record and validate the universal hardware platform and fleet-operations architecture decision..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580,
+      "completed_by_pr": 608
     },
     {
       "id": "M4-PROFILE-SCHEMA",
@@ -2925,7 +2927,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement the versioned hardware profile and device descriptor schemas..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-PROFILE-RESOLVER",
@@ -2962,7 +2965,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement deterministic compatibility and capability resolution..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-PROFILE-REGISTRY",
@@ -3000,7 +3004,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement the local durable versioned hardware profile registry..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-PROFILE-ONBOARDING",
@@ -3039,7 +3044,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement the user-facing hardware profile onboarding wizard..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-DRIVER-CATALOG",
@@ -3077,7 +3083,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: define driver catalog metadata and deterministic driver discovery..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-DRIVER-TRUST",
@@ -3116,7 +3123,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement trusted driver activation and package integrity policy..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-BUS-ABSTRACTIONS",
@@ -3153,7 +3161,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: expand portable bus and peripheral capability interfaces..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-PPG-MAX86141",
@@ -3189,7 +3198,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement the max86141 ppg driver behind the existing raw sensor port..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-PPG-MAX30102",
@@ -3225,7 +3235,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement the max30102 alternative ppg driver..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-IMU-ICM42686",
@@ -3261,7 +3272,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement the icm-42686-p imu driver..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-IMU-ALTERNATIVES",
@@ -3298,7 +3310,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement bmi270 and lsm6dsox as separate imu alternatives..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-ACQUISITION",
@@ -3339,7 +3352,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement profile-driven multi-sensor acquisition and timebase orchestration..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-CALIBRATION",
@@ -3376,7 +3390,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement the versioned calibration artifact lifecycle and traceability..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-VIRTUAL-HARDWARE",
@@ -3415,7 +3430,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement profile-driven virtual hardware and deterministic multi-device fixtures..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-DRIVER-CONFORMANCE",
@@ -3453,7 +3469,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: build a reusable automated driver conformance suite..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-DEVICE-INVENTORY",
@@ -3493,7 +3510,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement multi-device inventory and enrollment..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-TELEMETRY-VIEW",
@@ -3531,7 +3549,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement bounded telemetry charts and authorized trace inspection..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-DIAGNOSTICS",
@@ -3571,7 +3590,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement device diagnostics and maintenance workflows..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-CONFIG-ROLLOUT",
@@ -3609,7 +3629,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement versioned device configuration rollout and rollback..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-IDENTITY-AUDIT",
@@ -3647,7 +3668,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement scoped multi-user identities, authorization and audit..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-REMOTE-DEPLOYMENT",
@@ -3686,7 +3708,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement opt-in hardened remote gateway deployment..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-FLEET-REPORTING",
@@ -3725,7 +3748,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement operational fleet events, alerts and reporting..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-DATA-LIFECYCLE",
@@ -3763,7 +3787,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: implement privacy-aware retention, export, deletion and recovery..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-COMPATIBILITY-MATRIX",
@@ -3801,7 +3826,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: publish an automated hardware compatibility and support maturity matrix..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-CONTRIBUTOR-DOCS",
@@ -3841,7 +3867,8 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: publish the user guide, contributor sdk and hardware integration documentation..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
     },
     {
       "id": "M4-HW-THREAT-MODEL",
@@ -3879,7 +3906,53 @@
       "mandatory_gate": false,
       "next_action": "Implement and test: threat-model configurable hardware, drivers and device lifecycle..",
       "external_prerequisites": [],
-      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580
+    },
+    {
+      "id": "M4-PLAN-GRAPH-CI",
+      "title": "Validate canonical hardware backlog hierarchy and plan graph in documentation CI.",
+      "milestone": "M4",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "tools/docs_check.py",
+        "tools/task_graph.py",
+        "tools/seed-plan.py",
+        "tests/test_universal_hardware_plan.py",
+        "tests/test_task_graph.py",
+        "tests/test_seed_plan.py",
+        "docs/plan/plan.yaml"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0028",
+        "M4-HARDWARE-NEUTRALITY-RECONCILE"
+      ],
+      "acceptance": [
+        "test_docs_check_validates_canonical_plan_graph",
+        "test_seed_plan_honors_explicit_parent_issue",
+        "test_universal_hardware_tasks_map_to_product_epic",
+        "test_physical_m4_exit_gate_remains_independent"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 609,
+      "status": "verified",
+      "parallel_group": "HW-09",
+      "issue_title": "test(plan): validate hardware backlog and task graph in docs ci",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement explicit parent Epic support in the plan seeder and validate the canonical task graph in documentation CI.",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository workflow integrity only; does not change physical M4 or scientific M5 acceptance.",
+      "parent_issue": 580,
+      "completed_by_pr": 610
     }
   ]
 }

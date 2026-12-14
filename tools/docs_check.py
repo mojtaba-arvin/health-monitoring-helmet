@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -155,9 +156,28 @@ def check_markdown_links() -> tuple[int, int]:
     return errors, len(markdown_files)
 
 
+def check_canonical_plan_graph() -> int:
+    """Fail documentation CI when the canonical task DAG is invalid."""
+    plan = ROOT / "docs" / "plan" / "plan.yaml"
+    validator = ROOT / "tools" / "task_graph.py"
+    result = subprocess.run(
+        [sys.executable, str(validator), str(plan)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode:
+        detail = (result.stderr or result.stdout).strip()
+        fail(f"canonical plan graph validation failed: {detail}")
+        return 1
+    print(result.stdout.strip())
+    return 0
+
 def main() -> int:
     errors = check_required_files(REQUIRED)
     errors += check_required_files(REQUIRED_COMPONENT_DOCS)
+    errors += check_canonical_plan_graph()
     link_errors, markdown_count = check_markdown_links()
     errors += link_errors
 

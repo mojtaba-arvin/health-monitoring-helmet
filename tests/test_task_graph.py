@@ -650,7 +650,17 @@ class TaskGraphTests(unittest.TestCase):
             "M5-ENTRY", "M5-ETHICS", "M5-PREREG", "M5-EXPERIMENT",
             "M5-PAPER", "M5-GATE",
         }
-        expected_agent = set()
+        expected_agent = {
+            "M4-PROFILE-SCHEMA", "M4-PROFILE-RESOLVER", "M4-PROFILE-REGISTRY",
+            "M4-PROFILE-ONBOARDING", "M4-DRIVER-CATALOG", "M4-DRIVER-TRUST",
+            "M4-BUS-ABSTRACTIONS", "M4-PPG-MAX86141", "M4-PPG-MAX30102",
+            "M4-IMU-ICM42686", "M4-IMU-ALTERNATIVES", "M4-ACQUISITION",
+            "M4-CALIBRATION", "M4-VIRTUAL-HARDWARE", "M4-DRIVER-CONFORMANCE",
+            "M4-DEVICE-INVENTORY", "M4-TELEMETRY-VIEW", "M4-DIAGNOSTICS",
+            "M4-CONFIG-ROLLOUT", "M4-IDENTITY-AUDIT", "M4-REMOTE-DEPLOYMENT",
+            "M4-FLEET-REPORTING", "M4-DATA-LIFECYCLE", "M4-COMPATIBILITY-MATRIX",
+            "M4-CONTRIBUTOR-DOCS", "M4-HW-THREAT-MODEL",
+        }
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"]},
             expected_external,

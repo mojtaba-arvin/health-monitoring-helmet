@@ -167,6 +167,9 @@ def validate_plan(document: object, *, require_issue_mapping: bool = False) -> l
                 or not task["conditional_applicability"].strip()
             ):
                 raise GraphError(f"{task_id}: conditional_applicability must be non-empty text when supplied")
+        parent_issue = task.get("parent_issue")
+        if parent_issue is not None and (type(parent_issue) is not int or parent_issue < 1):
+            raise GraphError(f"{task_id}: parent_issue must be a positive integer or null")
         if "issue" in task and task["issue"] is not None:
             if type(task["issue"]) is not int or task["issue"] < 1:
                 raise GraphError(f"{task_id}: issue must be a positive integer or null")
