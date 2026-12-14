@@ -102,3 +102,64 @@ Hardware neutrality applies to planning and execution dependencies as well as so
 - A new vendor, MCU, board, sensor, storage device, or link implementation is added as a separate driver/BSP/profile task that implements the existing role contract and passes shared conformance tests. It does not replace or silently redefine the project-wide contract.
 - In the canonical task graph, `depends_on` represents a necessary deliverable prerequisite, not chronological ordering, convenience, or a recommendation. Keep physical acceptance gates downstream of their required software/evidence foundations and isolated from independent software tasks.
 - If a product profile excludes an optional role or transport, record a profile-scoped not-applicable disposition with rationale; never claim that the excluded hardware was physically verified.
+
+
+## 10. User-configurable profiles and support maturity
+
+The product-level decisions and Dashboard/Gateway consequences are recorded in [ADR 0028](../adr/0028-universal-hardware-platform-and-fleet-operations.md). This section is the concise normative contract for hardware onboarding.
+
+### 10.1 Separate design profiles from physical instances
+
+A reusable hardware profile is not a physical device. Keep separate versioned records for:
+
+- **Profile:** board/BSP, MCU constraints, component roles and instances, buses, pins, clocks, rails, capabilities, driver versions, limitations and explicit unknowns.
+- **Device instance:** a logical or physical device enrolled against one immutable profile revision.
+- **Assembly identity:** exact inspected board/component revisions, lots, serials and interconnect; populate only from real inspection.
+- **Calibration artifact:** immutable procedure/result record bound to the exact component, profile, configuration and instrument.
+- **Evidence manifest:** exact source/profile/firmware/instrument/procedure and observed test result.
+
+Do not infer a physical identity, calibration, or verification state from a valid profile.
+
+### 10.2 Compatibility maturity is multidimensional
+
+The supported-hardware matrix must distinguish:
+
+- CANDIDATE
+- DESCRIPTOR_VALID
+- CAPABILITY_COMPATIBLE
+- DRIVER_IMPLEMENTED
+- HOST_CONFORMANT
+- TARGET_BUILD_VERIFIED
+- SIMULATOR_VERIFIED
+- PHYSICALLY_VERIFIED
+- DEPRECATED
+
+These are evidence dimensions, not interchangeable synonyms or an automatic linear promotion. In particular, a schema-valid profile is not electrically safe; a simulator pass is not physical HIL; and physical verification of one assembly does not generalize to every unit or profile revision.
+
+### 10.3 User onboarding and activation
+
+A user may create a custom profile even when no driver is available. The system must:
+
+1. validate its versioned schema and report field-level errors;
+2. resolve required device roles and BSP capabilities;
+3. identify missing, incompatible, untrusted or unimplemented drivers;
+4. check declared bus, pin, clock, rail, sequencing and isolation constraints;
+5. show the exact support/evidence level and unresolved facts;
+6. permit draft save and deterministic import/export; and
+7. prevent activation when required safety, electrical, driver or trust constraints are unsatisfied.
+
+Entering a part number does not create driver support. A new sensor role requires a new versioned role contract and conformance suite; do not coerce it into PPG or IMU.
+
+### 10.4 Driver trust and platform interfaces
+
+Driver catalogs are declarative and version-pinned. Embedded executable drivers are statically linked or explicitly build-time selected by default. The Gateway must not dynamically execute arbitrary user-uploaded driver code. Vendor SDKs, register maps and board constants stay in isolated driver/BSP packages. Shared interfaces expose only the required bounded bus/peripheral capabilities and typed fault semantics.
+
+### 10.5 Dashboard and Gateway product boundary
+
+The Dashboard evolves as the operator control plane for profile authoring, device inventory, compatibility, telemetry/trace inspection, diagnostics, maintenance/calibration records, configuration rollout/rollback, fleet events and reports. The local-first same-origin mode remains the default. Remote mode is opt-in and requires explicit transport security, identity scopes, audit, rate limits and secret handling.
+
+The current Gateway remains synthetic/non-human operational data only. Implementing charts or device enrollment does not authorize raw physiological-data ingestion, participant activity, clinical interpretation, or emergency dispatch.
+
+### 10.6 Replacement and evidence invalidation
+
+A component replacement creates a new profile/driver revision. Compare role semantics, units, range, noise, timing, FIFO, saturation, calibration, power, logic levels, mechanical constraints and lifecycle. Invalidate or rerun only the evidence that depends on the changed component; preserve unrelated evidence only when the dependency graph proves independence. Never silently carry PHYSICALLY_VERIFIED or calibration status into a materially changed profile.
