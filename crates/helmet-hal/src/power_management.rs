@@ -157,9 +157,7 @@ pub trait PowerMonitor {
 }
 
 /// Validate bounds before handing them to a monitor implementation.
-pub const fn validate_power_monitor_bounds(
-    bounds: OperationBounds,
-) -> Result<(), BoundsError> {
+pub const fn validate_power_monitor_bounds(bounds: OperationBounds) -> Result<(), BoundsError> {
     bounds.validate_transfer(0, 0)
 }
 
