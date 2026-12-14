@@ -3,11 +3,72 @@ import tomllib
 import unittest
 from pathlib import Path
 
+from support.driver_conformance import (
+    ConformanceLevel,
+    DriverConfiguration,
+    DriverContract,
+    InjectedFault,
+    RawSample,
+    SampleStatus,
+    run_driver_conformance,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 BSP = ROOT / "crates" / "helmet-bsp-second-vendor"
 MANIFEST = BSP / "Cargo.toml"
 SOURCE = BSP / "src" / "lib.rs"
 PROFILE = ROOT / "firmware" / "platforms" / "second_vendor" / "profile.json"
+
+
+class SecondVendorBspHostAdapter:
+    """Synthetic host fixture; it is not a physical sensor or target driver."""
+
+    def __init__(self):
+        self._queue = [
+            RawSample(100, 1, 613, SampleStatus.VALID, (100,), "raw-counts", 1, 1),
+            RawSample(200, 2, 613, SampleStatus.SATURATED, (0,), "raw-counts", 1, 1),
+        ]
+        self._recovery = RawSample(300, 3, 613, SampleStatus.VALID, (200,), "raw-counts", 1, 1)
+        self._status = SampleStatus.MISSING
+        self._fault = None
+
+    def configure(self, configuration):
+        self._configuration = configuration
+        self._status = SampleStatus.VALID
+
+    def read(self, timeout_ms):
+        if self._fault is not None:
+            self._status = self._fault
+            self._fault = None
+            return None
+        if not self._queue:
+            self._status = SampleStatus.MISSING
+            return None
+        sample = self._queue.pop(0)
+        self._status = sample.status
+        return sample
+
+    def status(self):
+        return self._status
+
+    def reset(self):
+        self._queue = [self._recovery]
+        self._status = SampleStatus.VALID
+        self._fault = None
+
+    def queue_depth(self):
+        return len(self._queue)
+
+    def queue_capacity(self):
+        return 2
+
+    def inject_fault(self, fault):
+        self._queue.clear()
+        self._fault = (
+            SampleStatus.BUS_ERROR
+            if fault == InjectedFault.BUS_ERROR
+            else SampleStatus.FIFO_OVERFLOW
+        )
 
 
 class SecondVendorBspTests(unittest.TestCase):
@@ -40,7 +101,7 @@ class SecondVendorBspTests(unittest.TestCase):
         )
         self.assertIn("stm32u585ci", self.manifest["target"]["cfg(target_arch = \"arm\")"]["dependencies"]["embassy-stm32"]["features"])
 
-    def test_profile_is_compile_only_and_has_no_installed_devices(self):
+    def test_second_vendor_profile_does_not_claim_physical_support(self):
         self.assertEqual(self.profile["support_maturity"], "TARGET_BUILD_VERIFIED")
         self.assertIn("Rust 1.88.0", self.profile["target"]["toolchain"])
         self.assertIn("Rust 1.83.0", self.profile["target"]["base_firmware_toolchain"])
@@ -56,7 +117,7 @@ class SecondVendorBspTests(unittest.TestCase):
         self.assertNotIn("power_control", self.profile["capabilities"])
         self.assertNotIn("nonvolatile_storage", self.profile["capabilities"])
 
-    def test_vendor_types_are_confined_to_the_bsp_crate(self):
+    def test_second_vendor_bsp_builds_without_core_vendor_leakage(self):
         self.assertIn("embassy_stm32::peripherals::SPI1", self.source)
         self.assertIn("embassy_stm32::peripherals::I2C1", self.source)
         self.assertIn("embassy_stm32::peripherals::USART1", self.source)
@@ -68,6 +129,41 @@ class SecondVendorBspTests(unittest.TestCase):
         self.assertIn("MissingRequiredPlatformCapability", self.source)
         self.assertIn("MissingRequiredDeviceRole", self.source)
         self.assertIn("devices: &[]", self.source)
+
+    def test_second_vendor_bsp_uses_shared_driver_conformance_suite(self):
+        configuration = DriverConfiguration(
+            configuration_id=613,
+            units="raw-counts",
+            scale_numerator=1,
+            scale_denominator=1,
+            raw_minimum=0,
+            raw_maximum=4095,
+            queue_capacity=2,
+        )
+        contract = DriverContract(
+            role="second-vendor-synthetic-adapter",
+            units="raw-counts",
+            scale_numerator=1,
+            scale_denominator=1,
+            raw_minimum=0,
+            raw_maximum=4095,
+            channel_count=1,
+            maximum_queue_capacity=2,
+            minimum_samples=1,
+            sample_window_size=4,
+        )
+        report = run_driver_conformance(
+            SecondVendorBspHostAdapter(),
+            contract,
+            configuration,
+            level=ConformanceLevel.HOST_FAKE,
+        )
+        self.assertTrue(report.passed, [check for check in report.checks if not check.passed])
+        self.assertEqual(report.level, ConformanceLevel.HOST_FAKE)
+        self.assertEqual(report.physical_status, "UNVERIFIED")
+        self.assertFalse(report.may_claim_physical_support)
+        self.assertEqual(self.profile["devices"], [])
+        self.assertEqual(self.profile["physical_status"], "UNVERIFIED")
 
     def test_ci_runs_locked_cross_build_and_dependency_license_audit(self):
         ci = (ROOT / "tools" / "ci_check.sh").read_text(encoding="utf-8")
