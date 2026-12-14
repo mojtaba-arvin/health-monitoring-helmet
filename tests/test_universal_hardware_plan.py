@@ -49,9 +49,10 @@ class UniversalHardwarePlanTests(unittest.TestCase):
             "M4-SPO2-ESTIMATOR": 624, "M4-IMU-FALL-CANDIDATE": 625,
             "M4-SENSOR-FUSION": 626, "M4-PROFILE-BUDGETS": 627,
             "M4-DASHBOARD-ACCESSIBILITY": 628, "M4-PLAN-EXTENSION": 629,
+            "M4-PLAN-SEED-RETRY": 631,
         }
         self.assertEqual({key: self.tasks[key]["issue"] for key in expected}, expected)
-        self.assertEqual(len(self.plan["tasks"]), 128)
+        self.assertEqual(len(self.plan["tasks"]), 129)
 
     def test_m4_epic_links_both_product_epics(self):
         m4 = next(epic for epic in self.plan["epics"] if epic["id"] == "M4")
@@ -65,9 +66,9 @@ class UniversalHardwarePlanTests(unittest.TestCase):
 
     def test_universal_hardware_epic_has_28_m4_children(self):
         tasks = [task for task in self.plan["tasks"] if task.get("parent_issue") == 580]
-        self.assertEqual(len(tasks), 28)
+        self.assertEqual(len(tasks), 29)
         self.assertEqual({task["milestone"] for task in tasks}, {"M4"})
-        self.assertTrue(all(task["issue"] in set(range(581, 608)) | {609} for task in tasks))
+        self.assertTrue(all(task["issue"] in set(range(581, 608)) | {609, 631} for task in tasks))
 
     def test_device_integration_epic_has_18_m4_children(self):
         tasks = [task for task in self.plan["tasks"] if task.get("parent_issue") == 611]
@@ -86,6 +87,8 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         self.assertIn("M4-ADR-0028", second_adr["depends_on"])
         plan_extension = self.tasks["M4-PLAN-EXTENSION"]
         self.assertEqual((plan_extension["issue"], plan_extension["parent_issue"], plan_extension["status"], plan_extension["completed_by_pr"]), (629, 611, "verified", 630))
+        retry_task = self.tasks["M4-PLAN-SEED-RETRY"]
+        self.assertEqual((retry_task["issue"], retry_task["parent_issue"], retry_task["status"]), (631, 580, "ready"))
 
     def test_new_software_backlogs_do_not_change_physical_m4_exit_gate(self):
         gate = self.tasks["M4-GATE"]
@@ -94,7 +97,7 @@ class UniversalHardwarePlanTests(unittest.TestCase):
             task["id"] for task in self.plan["tasks"]
             if task.get("parent_issue") in {580, 611}
         }
-        self.assertEqual(len(product_task_ids), 46)
+        self.assertEqual(len(product_task_ids), 47)
         self.assertTrue(product_task_ids.isdisjoint(set(gate["depends_on"])))
 
     def test_universal_hardware_tasks_wait_for_adr_0028(self):
