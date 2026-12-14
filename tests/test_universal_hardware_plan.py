@@ -146,7 +146,7 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         with self.assertRaisesRegex(GraphError, "parent_issue must be a positive integer"):
             validate_plan(candidate, require_issue_mapping=True)
 
-    def test_universal_hardware_epic_has_29_m4_children(self):
+    def test_universal_hardware_epic_has_expected_m4_child_task_set(self):
         tasks = [task for task in self.plan["tasks"] if task.get("parent_issue") == 580]
         self.assertEqual(len(tasks), 30)
         self.assertEqual({task["milestone"] for task in tasks}, {"M4"})
