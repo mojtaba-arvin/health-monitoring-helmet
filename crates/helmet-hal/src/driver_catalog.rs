@@ -21,7 +21,11 @@ pub struct DriverVersion {
 impl DriverVersion {
     /// Construct a stable three-component version.
     pub const fn new(major: u16, minor: u16, patch: u16) -> Self {
-        Self { major, minor, patch }
+        Self {
+            major,
+            minor,
+            patch,
+        }
     }
 }
 
@@ -255,7 +259,8 @@ impl<'a> DriverCatalog<'a> {
                 || manifest.license_spdx.is_empty()
                 || manifest.profile_schema.minimum > manifest.profile_schema.maximum
                 || manifest.firmware_compatibility.minimum > manifest.firmware_compatibility.maximum
-                || manifest.toolchain_compatibility.minimum > manifest.toolchain_compatibility.maximum
+                || manifest.toolchain_compatibility.minimum
+                    > manifest.toolchain_compatibility.maximum
                 || manifest.minimum_bus_frequency_hz == Some(0)
                 || manifest.firmware_blobs.iter().any(|blob| {
                     blob.name.is_empty()
@@ -298,7 +303,11 @@ impl<'a> DriverCatalog<'a> {
         let Some(manifest) = self.manifests.iter().find(|candidate| {
             candidate.driver_id == query.driver_id && candidate.version == query.version
         }) else {
-            return if self.manifests.iter().any(|candidate| candidate.driver_id == query.driver_id) {
+            return if self
+                .manifests
+                .iter()
+                .any(|candidate| candidate.driver_id == query.driver_id)
+            {
                 Err(DriverResolutionError::VersionNotFound)
             } else {
                 Err(DriverResolutionError::DriverNotFound)
@@ -312,14 +321,22 @@ impl<'a> DriverCatalog<'a> {
             return Err(DriverResolutionError::UnsupportedInterface);
         }
         if query.profile_schema_version != profile.hardware.schema_version
-            || !manifest.profile_schema.contains(query.profile_schema_version)
+            || !manifest
+                .profile_schema
+                .contains(query.profile_schema_version)
         {
             return Err(DriverResolutionError::ProfileSchemaIncompatible);
         }
-        if !manifest.firmware_compatibility.contains(query.firmware_version) {
+        if !manifest
+            .firmware_compatibility
+            .contains(query.firmware_version)
+        {
             return Err(DriverResolutionError::FirmwareIncompatible);
         }
-        if !manifest.toolchain_compatibility.contains(query.rust_toolchain_version) {
+        if !manifest
+            .toolchain_compatibility
+            .contains(query.rust_toolchain_version)
+        {
             return Err(DriverResolutionError::ToolchainIncompatible);
         }
         if manifest.conformance < query.minimum_conformance {
@@ -328,20 +345,32 @@ impl<'a> DriverCatalog<'a> {
         if query.require_redistributable
             && (!manifest.source_redistribution_allowed
                 || !manifest.firmware_redistribution_allowed
-                || manifest.firmware_blobs.iter().any(|blob| !blob.redistribution_allowed))
+                || manifest
+                    .firmware_blobs
+                    .iter()
+                    .any(|blob| !blob.redistribution_allowed))
         {
             return Err(DriverResolutionError::RedistributionRestricted);
         }
-        if !profile.hardware.capabilities.contains(manifest.required_capabilities) {
+        if !profile
+            .hardware
+            .capabilities
+            .contains(manifest.required_capabilities)
+        {
             return Err(DriverResolutionError::MissingRequiredCapability);
         }
 
         for dependency in manifest.dependencies {
-            if !self.manifests.iter().any(|candidate| candidate.driver_id == dependency.driver_id) {
+            if !self
+                .manifests
+                .iter()
+                .any(|candidate| candidate.driver_id == dependency.driver_id)
+            {
                 return Err(DriverResolutionError::MissingDependency);
             }
             if !self.manifests.iter().any(|candidate| {
-                candidate.driver_id == dependency.driver_id && candidate.version == dependency.version
+                candidate.driver_id == dependency.driver_id
+                    && candidate.version == dependency.version
             }) {
                 return Err(DriverResolutionError::DependencyVersionMismatch);
             }
@@ -357,13 +386,19 @@ impl<'a> DriverCatalog<'a> {
             if let Some(minimum) = manifest.minimum_bus_frequency_hz {
                 match bus.max_frequency_hz {
                     Some(available) if available >= minimum => {
-                        return Ok(DriverResolution { manifest, bus_id: bus.id });
+                        return Ok(DriverResolution {
+                            manifest,
+                            bus_id: bus.id,
+                        });
                     }
                     Some(_) => {}
                     None => saw_unknown_frequency = true,
                 }
             } else {
-                return Ok(DriverResolution { manifest, bus_id: bus.id });
+                return Ok(DriverResolution {
+                    manifest,
+                    bus_id: bus.id,
+                });
             }
         }
 
@@ -377,7 +412,6 @@ impl<'a> DriverCatalog<'a> {
     }
 }
 
-
 fn is_lowercase_sha256(value: &str) -> bool {
     value.len() == 64
         && value
@@ -387,15 +421,23 @@ fn is_lowercase_sha256(value: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::compatibility::{BusDescriptor, CompatibilityProfile};
     use super::super::{ComponentIdentity, HardwareProfile, HARDWARE_PROFILE_SCHEMA_VERSION};
+    use super::*;
 
     const HARDWARE: HardwareProfile = HardwareProfile {
         schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
         profile_id: "catalog-test-profile",
-        board: ComponentIdentity { vendor: "Example", model: "Reference Board", revision: None },
-        processor: ComponentIdentity { vendor: "Example", model: "Reference MCU", revision: None },
+        board: ComponentIdentity {
+            vendor: "Example",
+            model: "Reference Board",
+            revision: None,
+        },
+        processor: ComponentIdentity {
+            vendor: "Example",
+            model: "Reference MCU",
+            revision: None,
+        },
         capabilities: CapabilitySet::EMPTY.with(PlatformCapability::Spi),
         devices: &[],
     };
@@ -433,7 +475,10 @@ mod tests {
         supported_interfaces: &[Interface::Spi],
         required_capabilities: CapabilitySet::EMPTY.with(PlatformCapability::Spi),
         minimum_bus_frequency_hz: Some(4_000_000),
-        profile_schema: ProfileSchemaRange { minimum: 1, maximum: 1 },
+        profile_schema: ProfileSchemaRange {
+            minimum: 1,
+            maximum: 1,
+        },
         firmware_compatibility: VersionRange {
             minimum: DriverVersion::new(1, 0, 0),
             maximum: DriverVersion::new(1, 5, 0),
@@ -474,7 +519,9 @@ mod tests {
     #[test]
     fn built_in_catalog_does_not_advertise_unverified_drivers() {
         assert!(BUILTIN_DRIVER_CATALOG.is_empty());
-        assert!(DriverCatalog::new(BUILTIN_DRIVER_CATALOG).validate().is_ok());
+        assert!(DriverCatalog::new(BUILTIN_DRIVER_CATALOG)
+            .validate()
+            .is_ok());
     }
 
     #[test]
@@ -499,7 +546,10 @@ mod tests {
         let repeated = CATALOG.resolve(&QUERY, &PROFILE).unwrap();
         assert_eq!(result, repeated);
 
-        let unpinned = DriverQuery { version: DriverVersion::new(1, 2, 0), ..QUERY };
+        let unpinned = DriverQuery {
+            version: DriverVersion::new(1, 2, 0),
+            ..QUERY
+        };
         assert_eq!(
             CATALOG.resolve(&unpinned, &PROFILE),
             Err(DriverResolutionError::VersionNotFound)
@@ -527,7 +577,10 @@ mod tests {
             capabilities: CapabilitySet::EMPTY,
             ..HARDWARE
         };
-        let profile = CompatibilityProfile { hardware: &no_capabilities, ..PROFILE };
+        let profile = CompatibilityProfile {
+            hardware: &no_capabilities,
+            ..PROFILE
+        };
         assert_eq!(
             CATALOG.resolve(&QUERY, &profile),
             Err(DriverResolutionError::MissingRequiredCapability)
@@ -536,19 +589,28 @@ mod tests {
 
     #[test]
     fn unsupported_role_interface_and_schema_are_rejected() {
-        let wrong_role = DriverQuery { device_role: "imu", ..QUERY };
+        let wrong_role = DriverQuery {
+            device_role: "imu",
+            ..QUERY
+        };
         assert_eq!(
             CATALOG.resolve(&wrong_role, &PROFILE),
             Err(DriverResolutionError::UnsupportedRole)
         );
 
-        let wrong_interface = DriverQuery { interface: Interface::I2c, ..QUERY };
+        let wrong_interface = DriverQuery {
+            interface: Interface::I2c,
+            ..QUERY
+        };
         assert_eq!(
             CATALOG.resolve(&wrong_interface, &PROFILE),
             Err(DriverResolutionError::UnsupportedInterface)
         );
 
-        let wrong_schema = DriverQuery { profile_schema_version: 2, ..QUERY };
+        let wrong_schema = DriverQuery {
+            profile_schema_version: 2,
+            ..QUERY
+        };
         assert_eq!(
             CATALOG.resolve(&wrong_schema, &PROFILE),
             Err(DriverResolutionError::ProfileSchemaIncompatible)
@@ -557,15 +619,27 @@ mod tests {
 
     #[test]
     fn bus_frequency_unknown_and_insufficient_are_not_accepted() {
-        let slow_bus = [BusDescriptor { max_frequency_hz: Some(100_000), ..BUSES[0] }];
-        let slow_profile = CompatibilityProfile { buses: &slow_bus, ..PROFILE };
+        let slow_bus = [BusDescriptor {
+            max_frequency_hz: Some(100_000),
+            ..BUSES[0]
+        }];
+        let slow_profile = CompatibilityProfile {
+            buses: &slow_bus,
+            ..PROFILE
+        };
         assert_eq!(
             CATALOG.resolve(&QUERY, &slow_profile),
             Err(DriverResolutionError::BusFrequencyInsufficient)
         );
 
-        let unknown_bus = [BusDescriptor { max_frequency_hz: None, ..BUSES[0] }];
-        let unknown_profile = CompatibilityProfile { buses: &unknown_bus, ..PROFILE };
+        let unknown_bus = [BusDescriptor {
+            max_frequency_hz: None,
+            ..BUSES[0]
+        }];
+        let unknown_profile = CompatibilityProfile {
+            buses: &unknown_bus,
+            ..PROFILE
+        };
         assert_eq!(
             CATALOG.resolve(&QUERY, &unknown_profile),
             Err(DriverResolutionError::BusFrequencyUnknown)
@@ -601,8 +675,14 @@ mod tests {
             Err(DriverResolutionError::ConformanceInsufficient)
         );
 
-        let restricted = [FirmwareBlob { redistribution_allowed: false, ..BLOB }];
-        let manifest = [DriverManifest { firmware_blobs: &restricted, ..MANIFEST_V1 }];
+        let restricted = [FirmwareBlob {
+            redistribution_allowed: false,
+            ..BLOB
+        }];
+        let manifest = [DriverManifest {
+            firmware_blobs: &restricted,
+            ..MANIFEST_V1
+        }];
         assert_eq!(
             DriverCatalog::new(&manifest).resolve(&QUERY, &PROFILE),
             Err(DriverResolutionError::RedistributionRestricted)
@@ -623,7 +703,10 @@ mod tests {
             Err(DriverResolutionError::InvalidManifest)
         );
 
-        let invalid_blob = [FirmwareBlob { sha256: "not-a-digest", ..BLOB }];
+        let invalid_blob = [FirmwareBlob {
+            sha256: "not-a-digest",
+            ..BLOB
+        }];
         let invalid_digest = DriverManifest {
             firmware_blobs: &invalid_blob,
             ..MANIFEST_V1
