@@ -21,9 +21,9 @@ on:
         default: ""
       gateway_reconcile_attempt:
         description: Unique non-secret identifier for a deliberate Gateway retry; required when Gateway correlation is present.
-        required: false
+        required: true
         type: string
-        default: "manual"
+        default: "manual-run"
       gateway_source_issue_number:
         description: Authenticated Gateway source Issue number.
         required: false
