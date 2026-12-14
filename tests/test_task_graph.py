@@ -705,6 +705,8 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertFalse(tasks[task_id]["mandatory_gate"])
         self.assertNotIn("M5-ENTRY", tasks["M5-DATA-FLOW-PREP"]["depends_on"])
         self.assertNotIn("M5-ENTRY", tasks["M5-PROTOCOL-DRAFT-PREP"]["depends_on"])
+        for task_id in ("M5-DATA-FLOW-PREP", "M5-PRIVACY-MATRIX-PREP", "M5-PROTOCOL-DRAFT-PREP", "M5-PROTOCOL-INTEGRITY-PREP"):
+            self.assertEqual(tasks[task_id]["milestone"], "M4")
         self.assertIn("M5-DATA-FLOW-PREP", tasks["M5-ETHICS"]["depends_on"])
         self.assertIn("M5-PROTOCOL-INTEGRITY-PREP", tasks["M5-PREREG"]["depends_on"])
         self.assertEqual(tasks["M5-ENTRY"]["depends_on"], ["M4-GATE"])
