@@ -19,6 +19,9 @@ pub mod profile_schema;
 /// Hardware-neutral bounded storage contract for power-fail-safe persistence.
 pub mod power_storage;
 
+/// Profile-driven, bounded power-monitor event contract.
+pub mod power_management;
+
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
 
 /// Metadata shared by all raw sensor observations.
