@@ -2902,9 +2902,13 @@
       "area": "hal",
       "tier": "T1",
       "paths": [
-        "schemas/hardware-profile.schema.json",
-        "schemas/device-descriptor.schema.json",
+        "crates/helmet-hal/src/lib.rs",
         "crates/helmet-hal/src/profile_schema.rs",
+        "requirements-trace.txt",
+        "schemas/device-descriptor.schema.json",
+        "schemas/hardware-instance.schema.json",
+        "schemas/hardware-profile.schema.json",
+        "schemas/physical-evidence.schema.json",
         "tests/test_hardware_profile_schema.py"
       ],
       "depends_on": [
@@ -2920,7 +2924,7 @@
       "human_gate": false,
       "research": false,
       "issue": 581,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-81",
       "issue_title": "feat(hardware): version the complete hardware profile schema",
       "work_class": "CORE_IMPLEMENTATION",
@@ -2929,10 +2933,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement the versioned hardware profile and device descriptor schemas..",
+      "next_action": "Completed in PR #642; schema validation is software evidence only and does not establish physical support.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 642
     },
     {
       "id": "M4-PROFILE-RESOLVER",

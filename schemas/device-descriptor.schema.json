@@ -1,0 +1,475 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/health-monitoring-helmet/schemas/device-descriptor.schema.json",
+  "title": "Hardware device descriptor v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "device_id",
+    "role",
+    "vendor",
+    "model",
+    "hardware_revision",
+    "driver",
+    "interfaces",
+    "capabilities",
+    "calibration",
+    "unknowns",
+    "provenance",
+    "extensions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "device_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "role": {
+      "enum": [
+        "ppg",
+        "imu",
+        "temperature",
+        "pressure",
+        "proximity",
+        "irda_link",
+        "ble_link",
+        "storage",
+        "power",
+        "other"
+      ]
+    },
+    "role_extension": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "vendor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "hardware_revision": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "state",
+            "value"
+          ],
+          "properties": {
+            "state": {
+              "const": "KNOWN"
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "format": "uri-reference"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "state",
+            "reason"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "UNSET",
+                "UNVERIFIED"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "source": {
+              "type": "string",
+              "format": "uri-reference"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "driver": {
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "source",
+        "license"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "format": "uri-reference"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "interfaces": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "interface_id",
+          "kind"
+        ],
+        "properties": {
+          "interface_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "spi",
+              "i2c",
+              "i3c",
+              "uart",
+              "gpio",
+              "usb",
+              "ble",
+              "irda_sir",
+              "other"
+            ]
+          },
+          "bus_id": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "chip_select": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "clock_hz": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_payload_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "direction": {
+            "enum": [
+              "input",
+              "output",
+              "bidirectional"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "spi",
+          "i2c",
+          "i3c",
+          "uart",
+          "gpio_input",
+          "gpio_output",
+          "interrupt",
+          "timer_capture",
+          "timer_compare",
+          "dma",
+          "monotonic_clock",
+          "watchdog",
+          "nonvolatile_storage",
+          "power_control",
+          "adc",
+          "pwm",
+          "usb",
+          "ble_radio",
+          "irda_sir"
+        ]
+      }
+    },
+    "electrical": {
+      "type": "object",
+      "properties": {
+        "supply_voltage_v": {
+          "type": "object",
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "max": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "io_voltage_v": {
+          "type": "object",
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "max": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "max_current_ma": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "level_shifting_required": {
+          "type": "boolean"
+        },
+        "isolation_required": {
+          "type": "boolean"
+        },
+        "power_rail_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "measurement": {
+      "type": "object",
+      "properties": {
+        "quantity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "range": {
+          "type": "object",
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "sample_rate_hz": {
+          "type": "object",
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "max": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "resolution_bits": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "timestamp_semantics": {
+          "enum": [
+            "sample_time",
+            "interrupt_time",
+            "batch_time",
+            "unknown"
+          ]
+        },
+        "saturation_behavior": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "calibration": {
+      "type": "object",
+      "required": [
+        "required",
+        "references"
+      ],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "state",
+          "reason"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "enum": [
+              "UNSET",
+              "UNVERIFIED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "source": {
+            "type": "string",
+            "format": "uri-reference"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "created_by",
+        "sources"
+      ],
+      "properties": {
+        "created_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "uri"
+            ],
+            "properties": {
+              "uri": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "revision": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "retrieved_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "reviewed_by": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "extensions": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "other"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "then": {
+        "required": [
+          "role_extension"
+        ]
+      }
+    }
+  ]
+}
