@@ -2836,7 +2836,7 @@
       "issue": 575,
       "status": "planned",
       "parallel_group": "D",
-      "issue_title": "docs(proto): define conditional IrDA SIR applicability decision",
+      "issue_title": "docs(proto): define conditional irda sir applicability decision",
       "work_class": "AGENT_SOLVABLE_INVESTIGATION",
       "responsible_actor": "Repository agent",
       "agent_executable": true,
