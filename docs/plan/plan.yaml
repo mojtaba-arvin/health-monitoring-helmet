@@ -4111,7 +4111,8 @@
       "next_action": "Implement and verify: implement the conditional irda sir hardware adapter..",
       "external_prerequisites": [],
       "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
-      "parent_issue": 611
+      "parent_issue": 611,
+      "conditional_applicability": "Only for profiles declaring IrDA SIR; otherwise record NOT_APPLICABLE for that profile."
     },
     {
       "id": "M4-POWER-MANAGER",
