@@ -158,6 +158,8 @@ impl<M: PowerMonitor> PowerManager<M> {
 mod tests {
     use super::*;
     use helmet_core::power::{PowerAction, PowerEvent};
+    use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
+    use helmet_hal::{PpgPort, PpgSample, SampleMetadata, SampleRead, SimulatorBackend};
     use helmet_hal::power_management::{
         PowerManagementProfile, PowerMonitorEvent, PowerMonitorProfile,
         EVENT_BROWNOUT_RESET, EVENT_MEASUREMENTS_RESTORED, EVENT_POWER_FAIL_WARNING,
@@ -244,6 +246,20 @@ mod tests {
             }),
         )
         .unwrap();
+        let mut samples = SimulatorBackend::<2>::new();
+        samples
+            .push_ppg(PpgSample {
+                metadata: SampleMetadata {
+                    timestamp: TimestampMicros(10),
+                    sequence: SequenceNumber(1),
+                    status: InputStatus::Valid,
+                },
+                channel_id: 0,
+                led_slot_id: 0,
+                raw_count: 42,
+                configuration_id: 1,
+            })
+            .unwrap();
 
         let brownout = manager.poll(BOUNDS).unwrap().unwrap();
         assert_eq!(brownout.current, PowerState::BrownoutReset);
@@ -253,6 +269,16 @@ mod tests {
         assert!(brownout
             .actions
             .contains(PowerAction::InvalidateRequiredMeasurements));
+        if brownout
+            .actions
+            .contains(PowerAction::InvalidateRequiredMeasurements)
+        {
+            samples.set_optical_status(InputStatus::TransportFault);
+        }
+        assert_eq!(
+            samples.read(),
+            SampleRead::Unavailable(InputStatus::TransportFault)
+        );
         assert!(manager.session_interrupted());
 
         let restored = manager.poll(BOUNDS).unwrap().unwrap();
@@ -266,6 +292,24 @@ mod tests {
         let fresh_measurements = manager.poll(BOUNDS).unwrap().unwrap();
         assert_eq!(fresh_measurements.current, PowerState::Normal);
         assert_eq!(manager.state(), PowerState::Normal);
+        samples.set_optical_status(InputStatus::Valid);
+        samples
+            .push_ppg(PpgSample {
+                metadata: SampleMetadata {
+                    timestamp: TimestampMicros(20),
+                    sequence: SequenceNumber(2),
+                    status: InputStatus::Valid,
+                },
+                channel_id: 0,
+                led_slot_id: 0,
+                raw_count: 84,
+                configuration_id: 1,
+            })
+            .unwrap();
+        match samples.read() {
+            SampleRead::Sample(sample) => assert_eq!(sample.metadata.sequence, SequenceNumber(2)),
+            other => panic!("expected only the fresh sample after recovery, got {other:?}"),
+        }
     }
 
     #[test]
