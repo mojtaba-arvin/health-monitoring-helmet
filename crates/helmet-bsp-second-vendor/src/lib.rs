@@ -93,7 +93,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn compile_only_profile_passes_shared_fail_closed_validation() {
+    fn target_build_verified_profile_passes_shared_fail_closed_validation() {
         assert_eq!(validate_compile_profile(), Ok(()));
         assert!(PROFILE.devices.is_empty());
         assert_eq!(SUPPORT_MATURITY, "TARGET_BUILD_VERIFIED");
