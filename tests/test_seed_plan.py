@@ -32,7 +32,7 @@ class SeedPlanTests(unittest.TestCase):
         ]
         with patch.object(SEED_PLAN.subprocess, "run", side_effect=failures) as run, \
              patch.object(SEED_PLAN.time, "sleep") as sleep:
-            self.assertEqual(SEED_PLAN.gh(["label", "create", "area:tools"]), "label-created")
+            self.assertEqual(SEED_PLAN.gh(["api", "repos/owner/repo/issues?per_page=1"]), "label-created")
         self.assertEqual(run.call_count, 3)
         self.assertEqual([call.args[0] for call in sleep.call_args_list], [1, 2])
 
