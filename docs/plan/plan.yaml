@@ -4247,7 +4247,7 @@
       "human_gate": false,
       "research": false,
       "issue": 617,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW2-17",
       "issue_title": "feat(firmware): add safe local alert output adapters",
       "work_class": "CORE_IMPLEMENTATION",
@@ -4256,10 +4256,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and verify: implement safe local led, buzzer and haptic output adapters..",
+      "next_action": "Completed by PR #654; exact-head T1, Rust host tests, Python acceptance tests and documentation CI passed.",
       "external_prerequisites": [],
       "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
-      "parent_issue": 611
+      "parent_issue": 611,
+      "completed_by_pr": 654
     },
     {
       "id": "M4-MECHANICAL-INTEGRATION",
