@@ -90,6 +90,15 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         retry_task = self.tasks["M4-PLAN-SEED-RETRY"]
         self.assertEqual((retry_task["issue"], retry_task["parent_issue"], retry_task["status"], retry_task["completed_by_pr"]), (631, 580, "verified", 632))
 
+    def test_retry_task_depends_on_plan_graph_and_retryable_workflow_contract(self):
+        retry_task = self.tasks["M4-PLAN-SEED-RETRY"]
+        self.assertTrue({
+            "M4-PLAN-GRAPH-CI",
+            "M4-PLAN-EXTENSION",
+            "M0-CI",
+            "M1-ISSUE-SEEDER-HARDENING",
+        }.issubset(set(retry_task["depends_on"])))
+
     def test_new_software_backlogs_do_not_change_physical_m4_exit_gate(self):
         gate = self.tasks["M4-GATE"]
         self.assertEqual(gate["depends_on"], ["M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL"])
