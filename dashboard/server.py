@@ -316,6 +316,9 @@ def _profile_api(
                 start_response, "200 OK", _compatibility_preview(registry.get(profile_id)),
             )
         if len(parts) == 2 and parts[1] == "selection-check" and method == "POST":
+            request_body = _read_json_object(environ)
+            if request_body:
+                raise ProfileApiError("400 Bad Request", "selection-check does not accept request fields")
             record = registry.get(profile_id)
             if record.status != "TARGET_BUILD_VERIFIED":
                 return _json_response(
@@ -345,6 +348,9 @@ def _profile_api(
                 },
             )
         if len(parts) == 2 and parts[1] == "activate" and method == "POST":
+            request_body = _read_json_object(environ)
+            if request_body:
+                raise ProfileApiError("400 Bad Request", "activation request does not accept request fields")
             record = registry.get(profile_id)
             if record.status != "TARGET_BUILD_VERIFIED":
                 return _json_response(
@@ -375,6 +381,8 @@ def _profile_api(
             start_response, "405 Method Not Allowed", {"error": "method not allowed"},
             [("Allow", allowed)],
         )
+    except ProfileApiError as exc:
+        return _json_response(start_response, exc.status, {"error": exc.message})
     except ProfileNotFoundError as exc:
         return _json_response(start_response, "404 Not Found", {"error": str(exc)})
     except ProfileConflictError as exc:
