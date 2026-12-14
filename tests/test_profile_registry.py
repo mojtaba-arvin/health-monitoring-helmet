@@ -212,6 +212,18 @@ os._exit(0)
         with self.assertRaises(ProfileValidationError):
             self.registry.create(future, actor_id="test-agent")
 
+        boolean_version = make_profile("boolean-schema-version")
+        boolean_version["schema_version"] = True
+        with self.assertRaises(ProfileValidationError):
+            self.registry.create(boolean_version, actor_id="test-agent")
+
+        boolean_device = make_device()
+        boolean_device["schema_version"] = True
+        profile_with_boolean_device_version = make_profile("boolean-device-version")
+        profile_with_boolean_device_version["devices"] = [boolean_device]
+        with self.assertRaises(ProfileValidationError):
+            self.registry.create(profile_with_boolean_device_version, actor_id="test-agent")
+
     def test_external_device_schema_and_conditional_role_validation(self) -> None:
         profile = make_profile()
         device = make_device()
