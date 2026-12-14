@@ -17,6 +17,14 @@ class SecondVendorBspTests(unittest.TestCase):
         cls.source = SOURCE.read_text(encoding="utf-8")
         cls.profile = json.loads(PROFILE.read_text(encoding="utf-8"))
 
+    def test_plan_task_links_profile_resolver_and_driver_conformance(self):
+        plan = json.loads((ROOT / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
+        task = next(item for item in plan["tasks"] if item["issue"] == 613)
+        for dependency in ("M4-ADR-0029", "M4-PROFILE-SCHEMA", "M4-PROFILE-RESOLVER", "M4-DRIVER-CONFORMANCE"):
+            self.assertIn(dependency, task["depends_on"])
+        self.assertIn("tools/ci_check.sh", task["paths"])
+        self.assertIn(".github/workflows/ci-pr.yml", task["paths"])
+
     def test_candidate_hal_and_toolchain_are_exactly_pinned(self):
         self.assertEqual(self.manifest["package"]["rust-version"], "1.83")
         self.assertEqual(
