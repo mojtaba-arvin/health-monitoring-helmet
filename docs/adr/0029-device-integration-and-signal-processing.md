@@ -33,7 +33,7 @@ Accordingly, the current project does **not** have a production MCU/BSP matrix, 
 
 | Area | Decision | Status / boundary |
 |---|---|---|
-| Second MCU/BSP | Retain nRF52840 as the existing firmware reference; accept STM32U585CI as a second-vendor **compile-only BSP target**. | **Target build verified; physical board not selected.** The STM32U585CI chip feature, pinned Embassy HAL, Rust 1.88.0 BSP-only toolchain, locked target build and dependency license audit passed in PR #637. No board/BOM/procurement, installed sensors, HIL or production support is implied. |
+| Second MCU/BSP | Retain nRF52840 as the existing firmware reference; accept STM32U585CI as a second-vendor **compile-only BSP target**. | **Target build verified; production MCU/board not selected yet.** The STM32U585CI chip feature, pinned Embassy HAL, Rust 1.88.0 BSP-only toolchain, locked target build and dependency license audit passed in PR #637. No board/BOM/procurement, installed sensors, HIL or production support is implied. |
 | BLE | Optional transport capability, implemented behind the common link interface. | No MCU or radio is required to provide BLE. Security, pairing, privacy, reconnection and bounded queues are part of adapter acceptance. |
 | IrDA SIR | Conditional optional transport, enabled only by a profile that declares a compatible controller/transceiver and timing/electrical contract. | Never a universal product dependency. If absent from the accepted profile, record profile-scoped NOT_APPLICABLE; do not claim physical SIR support. |
 | Power / charging | Separate battery/charger/fuel-gauge subsystem from MCU power supervision and the domain power lifecycle. | No chemistry, cell, charge current, thresholds, runtime, temperature limit or PMIC is selected. |
