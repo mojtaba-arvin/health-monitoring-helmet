@@ -154,6 +154,15 @@ jobs:
           echo "Documentation-only change: full implementation validation is not applicable."
           echo "The separate ci-docs workflow performs documentation integrity and requirements/hazard traceability."
 
+      - name: Upload second-vendor BSP dependency lock
+        if: always() && steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: second-vendor-bsp-lock
+          path: crates/helmet-bsp-second-vendor/Cargo.lock
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Evidence manifest and claims gate
         if: steps.reuse.outputs.reuse != 'true' && contains(github.event.pull_request.labels.*.name, 'evidence-required')
         env:

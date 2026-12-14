@@ -3159,7 +3159,7 @@
       "human_gate": false,
       "research": false,
       "issue": 587,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-87",
       "issue_title": "feat(hal): expand portable bus and peripheral capability interfaces",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3168,10 +3168,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: expand portable bus and peripheral capability interfaces..",
+      "next_action": "Completed and merged in PR #640; this verifies software interfaces only and does not claim a physical BSP or HIL result.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 640
     },
     {
       "id": "M4-PPG-MAX86141",
@@ -4008,19 +4009,37 @@
       "area": "firmware",
       "tier": "T1",
       "paths": [
+        ".github/workflows/ci-pr.yml",
         "crates/helmet-bsp-second-vendor/",
+        "docs/adr/0029-device-integration-and-signal-processing.md",
+        "docs/plan/plan.yaml",
         "firmware/platforms/second_vendor/",
-        "tests/test_second_vendor_bsp.py"
+        "tests/test_second_vendor_bsp.py",
+        "tools/ci_check.sh",
+        "crates/helmet-hal/src/lib.rs"
       ],
       "depends_on": [
-        "M4-ENTRY",
+        "M2-FIRMWARE",
         "M4-ADR-0029",
         "M4-BUS-ABSTRACTIONS",
-        "M2-FIRMWARE"
+        "M4-DRIVER-CONFORMANCE",
+        "M4-ENTRY",
+        "M4-PROFILE-RESOLVER",
+        "M4-PROFILE-SCHEMA"
       ],
       "acceptance": [
-        "test_second_vendor_bsp_builds_without_core_vendor_leakage",
-        "test_second_vendor_profile_does_not_claim_physical_support"
+        "test_candidate_hal_and_toolchain_are_exactly_pinned",
+        "test_profile_is_compile_only_and_has_no_installed_devices",
+        "test_vendor_types_are_confined_to_the_bsp_crate",
+        "test_profile_uses_shared_fail_closed_validation_and_rejects_missing_roles",
+        "test_ci_runs_locked_cross_build_and_dependency_license_audit",
+        "STM32U585CI target cargo check passes on Rust 1.88.0 BSP-only toolchain and thumbv8m.main-none-eabihf",
+        "dependency license audit passes against the checked-in lockfile",
+        "profile support maturity is TARGET_BUILD_VERIFIED while physical status remains UNVERIFIED",
+        "test_plan_task_links_profile_resolver_and_driver_conformance",
+        "existing nRF firmware toolchain remains Rust 1.83.0 without a global upgrade",
+        "ADR 0029 records the Rust 1.88.0 BSP-only toolchain split and compile-only target acceptance",
+        "test_adr_records_the_isolated_toolchain_and_build_only_acceptance"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -4035,7 +4054,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and verify: add a second-vendor mcu/bsp compile-only reference target..",
+      "next_action": "Exact-head target build and license audit passed on the committed Embassy lockfile; record PR #637 completion provenance after merge. Physical board/HIL remains separate.",
       "external_prerequisites": [],
       "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
       "parent_issue": 611
