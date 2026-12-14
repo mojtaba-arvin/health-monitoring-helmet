@@ -4,9 +4,7 @@
 //! current, battery-capacity, or charging thresholds. Target monitors own their
 //! electrical interpretation; the shared core owns lifecycle transitions.
 
-use helmet_core::power::{
-    PowerEvent, PowerLifecycleError, PowerState, PowerTransition,
-};
+use helmet_core::power::{PowerLifecycleError, PowerState, PowerTransition};
 use helmet_hal::bus::{BoundsError, OperationBounds};
 use helmet_hal::power_management::{
     PowerManagementProfile, PowerManagementProfileError, PowerMonitor,
@@ -159,17 +157,12 @@ impl<M: PowerMonitor> PowerManager<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use helmet_core::power::PowerAction;
+    use helmet_core::power::{PowerAction, PowerEvent};
     use helmet_hal::power_management::{
         PowerManagementProfile, PowerMonitorEvent, PowerMonitorProfile,
         EVENT_BROWNOUT_RESET, EVENT_MEASUREMENTS_RESTORED, EVENT_POWER_FAIL_WARNING,
         EVENT_POWER_REMOVED, EVENT_POWER_RESTORED, EVENT_RECOVERY_COMPLETED,
     };
-
-    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-    enum FakeError {
-        Io,
-    }
 
     struct FakeMonitor<'a> {
         events: &'a [PowerMonitorEvent],
@@ -177,7 +170,7 @@ mod tests {
     }
 
     impl PowerMonitor for FakeMonitor<'_> {
-        type Error = FakeError;
+        type Error = ();
 
         fn poll_event(
             &mut self,
@@ -220,7 +213,7 @@ mod tests {
     #[test]
     fn profile_driven_power_state_machine_requires_declared_monitor() {
         assert!(matches!(
-            PowerManager::<FakeMonitor>::new(PROFILE, None),
+            PowerManager::<FakeMonitor<'_>>::new(PROFILE, None),
             Err(PowerManagerError::RequiredMonitorMissing)
         ));
         assert!(matches!(
@@ -257,6 +250,9 @@ mod tests {
         assert!(brownout
             .actions
             .contains(PowerAction::MarkPreviousSessionInterrupted));
+        assert!(brownout
+            .actions
+            .contains(PowerAction::InvalidateRequiredMeasurements));
         assert!(manager.session_interrupted());
 
         let restored = manager.poll(BOUNDS).unwrap().unwrap();
