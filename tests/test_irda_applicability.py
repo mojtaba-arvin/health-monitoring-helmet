@@ -16,7 +16,7 @@ class IrdaApplicabilityTests(unittest.TestCase):
         text = (ROOT / "docs/proposals/irda-sir-applicability.md").read_text()
         self.assertIn("#528", text)
         self.assertIn("#196", text)
-        self.assertIn("no physical conformance", text.lower())
+        self.assertIn("does not claim physical conformance", text.lower())
 
 
 if __name__ == "__main__":
