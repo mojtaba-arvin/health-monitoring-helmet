@@ -4005,7 +4005,9 @@
       "paths": [
         "crates/helmet-bsp-second-vendor/",
         "firmware/platforms/second_vendor/",
-        "tests/test_second_vendor_bsp.py"
+        "tests/test_second_vendor_bsp.py",
+        "tools/ci_check.sh",
+        ".github/workflows/ci-pr.yml"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -4014,8 +4016,14 @@
         "M2-FIRMWARE"
       ],
       "acceptance": [
-        "test_second_vendor_bsp_builds_without_core_vendor_leakage",
-        "test_second_vendor_profile_does_not_claim_physical_support"
+        "test_candidate_hal_and_toolchain_are_exactly_pinned",
+        "test_profile_is_compile_only_and_has_no_installed_devices",
+        "test_vendor_types_are_confined_to_the_bsp_crate",
+        "test_profile_uses_shared_fail_closed_validation_and_rejects_missing_roles",
+        "test_ci_runs_locked_cross_build_and_dependency_license_audit",
+        "STM32U585CI target cargo check passes on Rust 1.83.0 and thumbv8m.main-none-eabihf",
+        "dependency license audit passes against the checked-in lockfile",
+        "profile support maturity is TARGET_BUILD_VERIFIED while physical status remains UNVERIFIED"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -4030,7 +4038,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and verify: add a second-vendor mcu/bsp compile-only reference target..",
+      "next_action": "Generate and commit the exact dependency lockfile, then pass the pinned target build, profile tests and license audit.",
       "external_prerequisites": [],
       "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
       "parent_issue": 611
