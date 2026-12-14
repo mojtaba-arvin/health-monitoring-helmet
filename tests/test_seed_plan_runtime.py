@@ -17,6 +17,9 @@ class SeedPlanRuntimeTests(unittest.TestCase):
         self.assertTrue(SEED_PLAN.gh_command_is_retry_safe(["api", "--method", "GET", "repos/owner/repo/issues"]))
         self.assertTrue(SEED_PLAN.gh_command_is_retry_safe(["issue", "view", "12"]))
         self.assertFalse(SEED_PLAN.gh_command_is_retry_safe(["api", "--method", "POST", "repos/owner/repo/issues"]))
+        self.assertFalse(SEED_PLAN.gh_command_is_retry_safe(["api", "--method", "PATCH", "repos/owner/repo/issues/12"]))
+        self.assertFalse(SEED_PLAN.gh_command_is_retry_safe(["api", "--method", "DELETE", "repos/owner/repo/issues/12"]))
+        self.assertFalse(SEED_PLAN.gh_command_is_retry_safe(["issue", "close", "12"]))
         self.assertFalse(SEED_PLAN.gh_command_is_retry_safe(["issue", "create", "--title", "x"]))
         self.assertFalse(SEED_PLAN.gh_command_is_retry_safe(["issue", "edit", "12"]))
 
