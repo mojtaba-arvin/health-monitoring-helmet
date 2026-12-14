@@ -187,8 +187,12 @@ pub fn resolve_compatibility<const N: usize>(
 
     if let Err(error) = validate_profile(profile.hardware, &requirements.base) {
         let code = match error {
-            ProfileValidationError::MissingRequiredPlatformCapability => DiagnosticCode::MissingRequiredCapability,
-            ProfileValidationError::MissingRequiredDeviceRole => DiagnosticCode::MissingRequiredRole,
+            ProfileValidationError::MissingRequiredPlatformCapability => {
+                DiagnosticCode::MissingRequiredCapability
+            }
+            ProfileValidationError::MissingRequiredDeviceRole => {
+                DiagnosticCode::MissingRequiredRole
+            }
             _ => DiagnosticCode::InvalidBaseProfile,
         };
         report.push(Diagnostic::new(code, DiagnosticSeverity::Error, None, None));
@@ -201,11 +205,23 @@ pub fn resolve_compatibility<const N: usize>(
     check_pin_conflicts(profile, &mut report);
 
     for device in requirements.devices {
-        let present = profile.hardware.devices.iter().any(|item| item.role == device.role);
+        let present = profile
+            .hardware
+            .devices
+            .iter()
+            .any(|item| item.role == device.role);
         if !present {
             report.push(Diagnostic::new(
-                if device.optional { DiagnosticCode::OptionalRoleUnavailable } else { DiagnosticCode::MissingRequiredRole },
-                if device.optional { DiagnosticSeverity::Warning } else { DiagnosticSeverity::Error },
+                if device.optional {
+                    DiagnosticCode::OptionalRoleUnavailable
+                } else {
+                    DiagnosticCode::MissingRequiredRole
+                },
+                if device.optional {
+                    DiagnosticSeverity::Warning
+                } else {
+                    DiagnosticSeverity::Error
+                },
                 Some(device.role),
                 None,
             ));
@@ -221,8 +237,16 @@ pub fn resolve_compatibility<const N: usize>(
         let required = CapabilitySet::EMPTY.with(feature.capability);
         if !profile.hardware.capabilities.contains(required) {
             report.push(Diagnostic::new(
-                if feature.optional { DiagnosticCode::OptionalFeatureUnavailable } else { DiagnosticCode::MissingRequiredFeature },
-                if feature.optional { DiagnosticSeverity::Warning } else { DiagnosticSeverity::Error },
+                if feature.optional {
+                    DiagnosticCode::OptionalFeatureUnavailable
+                } else {
+                    DiagnosticCode::MissingRequiredFeature
+                },
+                if feature.optional {
+                    DiagnosticSeverity::Warning
+                } else {
+                    DiagnosticSeverity::Error
+                },
                 None,
                 Some(feature.name),
             ));
@@ -240,95 +264,250 @@ pub fn startup_gate<const N: usize>(
     super::profile_validation::require_compatible(report)
 }
 
-fn check_duplicate_buses<const N: usize>(profile: &CompatibilityProfile<'_>, report: &mut CompatibilityReport<N>) {
+fn check_duplicate_buses<const N: usize>(
+    profile: &CompatibilityProfile<'_>,
+    report: &mut CompatibilityReport<N>,
+) {
     for (index, bus) in profile.buses.iter().enumerate() {
-        if profile.buses[..index].iter().any(|previous| previous.id == bus.id) {
-            report.push(Diagnostic::new(DiagnosticCode::DuplicateBusId, DiagnosticSeverity::Error, None, Some(bus.id)));
+        if profile.buses[..index]
+            .iter()
+            .any(|previous| previous.id == bus.id)
+        {
+            report.push(Diagnostic::new(
+                DiagnosticCode::DuplicateBusId,
+                DiagnosticSeverity::Error,
+                None,
+                Some(bus.id),
+            ));
         }
     }
 }
 
-fn check_duplicate_clocks<const N: usize>(profile: &CompatibilityProfile<'_>, report: &mut CompatibilityReport<N>) {
+fn check_duplicate_clocks<const N: usize>(
+    profile: &CompatibilityProfile<'_>,
+    report: &mut CompatibilityReport<N>,
+) {
     for (index, clock) in profile.clocks.iter().enumerate() {
-        if profile.clocks[..index].iter().any(|previous| previous.id == clock.id) {
-            report.push(Diagnostic::new(DiagnosticCode::DuplicateClockId, DiagnosticSeverity::Error, None, Some(clock.id)));
+        if profile.clocks[..index]
+            .iter()
+            .any(|previous| previous.id == clock.id)
+        {
+            report.push(Diagnostic::new(
+                DiagnosticCode::DuplicateClockId,
+                DiagnosticSeverity::Error,
+                None,
+                Some(clock.id),
+            ));
         }
     }
 }
 
-fn check_duplicate_rails<const N: usize>(profile: &CompatibilityProfile<'_>, report: &mut CompatibilityReport<N>) {
+fn check_duplicate_rails<const N: usize>(
+    profile: &CompatibilityProfile<'_>,
+    report: &mut CompatibilityReport<N>,
+) {
     for (index, rail) in profile.rails.iter().enumerate() {
-        if profile.rails[..index].iter().any(|previous| previous.id == rail.id) {
-            report.push(Diagnostic::new(DiagnosticCode::DuplicatePowerRailId, DiagnosticSeverity::Error, None, Some(rail.id)));
+        if profile.rails[..index]
+            .iter()
+            .any(|previous| previous.id == rail.id)
+        {
+            report.push(Diagnostic::new(
+                DiagnosticCode::DuplicatePowerRailId,
+                DiagnosticSeverity::Error,
+                None,
+                Some(rail.id),
+            ));
         }
     }
 }
 
-fn check_pin_conflicts<const N: usize>(profile: &CompatibilityProfile<'_>, report: &mut CompatibilityReport<N>) {
+fn check_pin_conflicts<const N: usize>(
+    profile: &CompatibilityProfile<'_>,
+    report: &mut CompatibilityReport<N>,
+) {
     for (index, pin) in profile.pins.iter().enumerate() {
-        if profile.pins[..index].iter().any(|previous| previous.pin_id == pin.pin_id) {
-            report.push(Diagnostic::new(DiagnosticCode::PinConflict, DiagnosticSeverity::Error, Some(pin.owner_role), Some(pin.pin_id)));
+        if profile.pins[..index]
+            .iter()
+            .any(|previous| previous.pin_id == pin.pin_id)
+        {
+            report.push(Diagnostic::new(
+                DiagnosticCode::PinConflict,
+                DiagnosticSeverity::Error,
+                Some(pin.owner_role),
+                Some(pin.pin_id),
+            ));
         }
     }
 }
 
-fn check_device_bus<const N: usize>(profile: &CompatibilityProfile<'_>, device: &DeviceRequirement, report: &mut CompatibilityReport<N>) {
-    let Some(bus_id) = device.bus_id else { return; };
-    let Some(bus) = profile.buses.iter().find(|candidate| candidate.id == bus_id) else {
-        report.push(Diagnostic::new(DiagnosticCode::MissingBus, DiagnosticSeverity::Error, Some(device.role), Some(bus_id)));
+fn check_device_bus<const N: usize>(
+    profile: &CompatibilityProfile<'_>,
+    device: &DeviceRequirement,
+    report: &mut CompatibilityReport<N>,
+) {
+    let Some(bus_id) = device.bus_id else {
+        return;
+    };
+    let Some(bus) = profile
+        .buses
+        .iter()
+        .find(|candidate| candidate.id == bus_id)
+    else {
+        report.push(Diagnostic::new(
+            DiagnosticCode::MissingBus,
+            DiagnosticSeverity::Error,
+            Some(device.role),
+            Some(bus_id),
+        ));
         return;
     };
     if let Some(interface) = device.interface {
         if bus.interface != interface {
-            report.push(Diagnostic::new(DiagnosticCode::UnsupportedBusInterface, DiagnosticSeverity::Error, Some(device.role), Some(bus_id)));
+            report.push(Diagnostic::new(
+                DiagnosticCode::UnsupportedBusInterface,
+                DiagnosticSeverity::Error,
+                Some(device.role),
+                Some(bus_id),
+            ));
         }
     }
     if let Some(minimum) = device.min_bus_frequency_hz {
         match bus.max_frequency_hz {
-            Some(available) if available < minimum => report.push(Diagnostic::new(DiagnosticCode::BusFrequencyInsufficient, DiagnosticSeverity::Error, Some(device.role), Some(bus_id))),
-            None => report.push(Diagnostic::new(DiagnosticCode::BusFrequencyUnknown, DiagnosticSeverity::Indeterminate, Some(device.role), Some(bus_id))),
+            Some(available) if available < minimum => report.push(Diagnostic::new(
+                DiagnosticCode::BusFrequencyInsufficient,
+                DiagnosticSeverity::Error,
+                Some(device.role),
+                Some(bus_id),
+            )),
+            None => report.push(Diagnostic::new(
+                DiagnosticCode::BusFrequencyUnknown,
+                DiagnosticSeverity::Indeterminate,
+                Some(device.role),
+                Some(bus_id),
+            )),
             _ => {}
         }
     }
 }
 
-fn check_device_clock<const N: usize>(profile: &CompatibilityProfile<'_>, device: &DeviceRequirement, report: &mut CompatibilityReport<N>) {
-    let Some(clock_id) = device.clock_id else { return; };
-    let Some(clock) = profile.clocks.iter().find(|candidate| candidate.id == clock_id) else {
-        report.push(Diagnostic::new(DiagnosticCode::MissingClock, DiagnosticSeverity::Error, Some(device.role), Some(clock_id)));
+fn check_device_clock<const N: usize>(
+    profile: &CompatibilityProfile<'_>,
+    device: &DeviceRequirement,
+    report: &mut CompatibilityReport<N>,
+) {
+    let Some(clock_id) = device.clock_id else {
+        return;
+    };
+    let Some(clock) = profile
+        .clocks
+        .iter()
+        .find(|candidate| candidate.id == clock_id)
+    else {
+        report.push(Diagnostic::new(
+            DiagnosticCode::MissingClock,
+            DiagnosticSeverity::Error,
+            Some(device.role),
+            Some(clock_id),
+        ));
         return;
     };
     if let Some(minimum) = device.min_clock_frequency_hz {
         match clock.frequency_hz {
-            Some(available) if available < minimum => report.push(Diagnostic::new(DiagnosticCode::ClockFrequencyInsufficient, DiagnosticSeverity::Error, Some(device.role), Some(clock_id))),
-            None => report.push(Diagnostic::new(DiagnosticCode::ClockFrequencyUnknown, DiagnosticSeverity::Indeterminate, Some(device.role), Some(clock_id))),
+            Some(available) if available < minimum => report.push(Diagnostic::new(
+                DiagnosticCode::ClockFrequencyInsufficient,
+                DiagnosticSeverity::Error,
+                Some(device.role),
+                Some(clock_id),
+            )),
+            None => report.push(Diagnostic::new(
+                DiagnosticCode::ClockFrequencyUnknown,
+                DiagnosticSeverity::Indeterminate,
+                Some(device.role),
+                Some(clock_id),
+            )),
             _ => {}
         }
     }
 }
 
-fn check_device_capabilities<const N: usize>(profile: &CompatibilityProfile<'_>, device: &DeviceRequirement, report: &mut CompatibilityReport<N>) {
-    if device.requires_timer_capture && !profile.hardware.capabilities.contains(CapabilitySet::EMPTY.with(PlatformCapability::TimerCapture)) {
-        report.push(Diagnostic::new(DiagnosticCode::MissingTimerCapture, DiagnosticSeverity::Error, Some(device.role), None));
+fn check_device_capabilities<const N: usize>(
+    profile: &CompatibilityProfile<'_>,
+    device: &DeviceRequirement,
+    report: &mut CompatibilityReport<N>,
+) {
+    if device.requires_timer_capture
+        && !profile
+            .hardware
+            .capabilities
+            .contains(CapabilitySet::EMPTY.with(PlatformCapability::TimerCapture))
+    {
+        report.push(Diagnostic::new(
+            DiagnosticCode::MissingTimerCapture,
+            DiagnosticSeverity::Error,
+            Some(device.role),
+            None,
+        ));
     }
-    if device.requires_dma && !profile.hardware.capabilities.contains(CapabilitySet::EMPTY.with(PlatformCapability::Dma)) {
-        report.push(Diagnostic::new(DiagnosticCode::MissingDma, DiagnosticSeverity::Error, Some(device.role), None));
+    if device.requires_dma
+        && !profile
+            .hardware
+            .capabilities
+            .contains(CapabilitySet::EMPTY.with(PlatformCapability::Dma))
+    {
+        report.push(Diagnostic::new(
+            DiagnosticCode::MissingDma,
+            DiagnosticSeverity::Error,
+            Some(device.role),
+            None,
+        ));
     }
 }
 
-fn check_device_power<const N: usize>(profile: &CompatibilityProfile<'_>, device: &DeviceRequirement, report: &mut CompatibilityReport<N>) {
-    let Some(rail_id) = device.rail_id else { return; };
-    let Some(rail) = profile.rails.iter().find(|candidate| candidate.id == rail_id) else {
-        report.push(Diagnostic::new(DiagnosticCode::MissingPowerRail, DiagnosticSeverity::Error, Some(device.role), Some(rail_id)));
+fn check_device_power<const N: usize>(
+    profile: &CompatibilityProfile<'_>,
+    device: &DeviceRequirement,
+    report: &mut CompatibilityReport<N>,
+) {
+    let Some(rail_id) = device.rail_id else {
+        return;
+    };
+    let Some(rail) = profile
+        .rails
+        .iter()
+        .find(|candidate| candidate.id == rail_id)
+    else {
+        report.push(Diagnostic::new(
+            DiagnosticCode::MissingPowerRail,
+            DiagnosticSeverity::Error,
+            Some(device.role),
+            Some(rail_id),
+        ));
         return;
     };
 
     if device.min_rail_voltage_mv.is_some() || device.max_rail_voltage_mv.is_some() {
         match rail.voltage_mv {
-            Some(voltage) if device.min_rail_voltage_mv.is_some_and(|minimum| voltage < minimum)
-                || device.max_rail_voltage_mv.is_some_and(|maximum| voltage > maximum) =>
-                report.push(Diagnostic::new(DiagnosticCode::RailVoltageOutOfRange, DiagnosticSeverity::Error, Some(device.role), Some(rail_id))),
-            None => report.push(Diagnostic::new(DiagnosticCode::RailVoltageUnknown, DiagnosticSeverity::Indeterminate, Some(device.role), Some(rail_id))),
+            Some(voltage)
+                if device
+                    .min_rail_voltage_mv
+                    .is_some_and(|minimum| voltage < minimum)
+                    || device
+                        .max_rail_voltage_mv
+                        .is_some_and(|maximum| voltage > maximum) =>
+            {
+                report.push(Diagnostic::new(
+                    DiagnosticCode::RailVoltageOutOfRange,
+                    DiagnosticSeverity::Error,
+                    Some(device.role),
+                    Some(rail_id),
+                ))
+            }
+            None => report.push(Diagnostic::new(
+                DiagnosticCode::RailVoltageUnknown,
+                DiagnosticSeverity::Indeterminate,
+                Some(device.role),
+                Some(rail_id),
+            )),
             _ => {}
         }
     }
@@ -336,27 +515,64 @@ fn check_device_power<const N: usize>(profile: &CompatibilityProfile<'_>, device
     if device.min_logic_voltage_mv.is_some() || device.max_logic_voltage_mv.is_some() {
         match (rail.logic_min_mv, rail.logic_max_mv) {
             (Some(available_min), Some(available_max))
-                if device.min_logic_voltage_mv.is_some_and(|required_min| available_min < required_min)
-                    || device.max_logic_voltage_mv.is_some_and(|required_max| available_max > required_max) =>
-                report.push(Diagnostic::new(DiagnosticCode::LogicLevelIncompatible, DiagnosticSeverity::Error, Some(device.role), Some(rail_id))),
-            _ if rail.logic_min_mv.is_none() || rail.logic_max_mv.is_none() =>
-                report.push(Diagnostic::new(DiagnosticCode::LogicLevelUnknown, DiagnosticSeverity::Indeterminate, Some(device.role), Some(rail_id))),
+                if device
+                    .min_logic_voltage_mv
+                    .is_some_and(|required_min| available_min < required_min)
+                    || device
+                        .max_logic_voltage_mv
+                        .is_some_and(|required_max| available_max > required_max) =>
+            {
+                report.push(Diagnostic::new(
+                    DiagnosticCode::LogicLevelIncompatible,
+                    DiagnosticSeverity::Error,
+                    Some(device.role),
+                    Some(rail_id),
+                ))
+            }
+            _ if rail.logic_min_mv.is_none() || rail.logic_max_mv.is_none() => {
+                report.push(Diagnostic::new(
+                    DiagnosticCode::LogicLevelUnknown,
+                    DiagnosticSeverity::Indeterminate,
+                    Some(device.role),
+                    Some(rail_id),
+                ))
+            }
             _ => {}
         }
     }
 
     if let Some(minimum_order) = device.minimum_power_sequence {
         match rail.sequence_order {
-            Some(actual) if actual < minimum_order => report.push(Diagnostic::new(DiagnosticCode::PowerSequenceInsufficient, DiagnosticSeverity::Error, Some(device.role), Some(rail_id))),
-            None => report.push(Diagnostic::new(DiagnosticCode::PowerSequenceUnknown, DiagnosticSeverity::Indeterminate, Some(device.role), Some(rail_id))),
+            Some(actual) if actual < minimum_order => report.push(Diagnostic::new(
+                DiagnosticCode::PowerSequenceInsufficient,
+                DiagnosticSeverity::Error,
+                Some(device.role),
+                Some(rail_id),
+            )),
+            None => report.push(Diagnostic::new(
+                DiagnosticCode::PowerSequenceUnknown,
+                DiagnosticSeverity::Indeterminate,
+                Some(device.role),
+                Some(rail_id),
+            )),
             _ => {}
         }
     }
 
     if device.requires_isolation {
         match rail.isolated {
-            Some(false) => report.push(Diagnostic::new(DiagnosticCode::IsolationMissing, DiagnosticSeverity::Error, Some(device.role), Some(rail_id))),
-            None => report.push(Diagnostic::new(DiagnosticCode::IsolationUnknown, DiagnosticSeverity::Indeterminate, Some(device.role), Some(rail_id))),
+            Some(false) => report.push(Diagnostic::new(
+                DiagnosticCode::IsolationMissing,
+                DiagnosticSeverity::Error,
+                Some(device.role),
+                Some(rail_id),
+            )),
+            None => report.push(Diagnostic::new(
+                DiagnosticCode::IsolationUnknown,
+                DiagnosticSeverity::Indeterminate,
+                Some(device.role),
+                Some(rail_id),
+            )),
             Some(true) => {}
         }
     }
@@ -367,32 +583,61 @@ fn check_resource_budget<const N: usize>(
     required: Option<ResourceBudget>,
     report: &mut CompatibilityReport<N>,
 ) {
-    let Some(required) = required else { return; };
+    let Some(required) = required else {
+        return;
+    };
     let available = available.unwrap_or_default();
-    compare_resource(required.required_ram_bytes, available.available_ram_bytes, "ram_bytes", report);
-    compare_resource(required.required_flash_bytes, available.available_flash_bytes, "flash_bytes", report);
+    compare_resource(
+        required.required_ram_bytes,
+        available.available_ram_bytes,
+        "ram_bytes",
+        report,
+    );
+    compare_resource(
+        required.required_flash_bytes,
+        available.available_flash_bytes,
+        "flash_bytes",
+        report,
+    );
 }
 
-fn compare_resource<const N: usize>(required: Option<u32>, available: Option<u32>, name: &'static str, report: &mut CompatibilityReport<N>) {
+fn compare_resource<const N: usize>(
+    required: Option<u32>,
+    available: Option<u32>,
+    name: &'static str,
+    report: &mut CompatibilityReport<N>,
+) {
     match (required, available) {
-        (Some(required), Some(available)) if required > available =>
-            report.push(Diagnostic::new(DiagnosticCode::ResourceBudgetExceeded, DiagnosticSeverity::Error, None, Some(name))),
-        (Some(_), None) =>
-            report.push(Diagnostic::new(DiagnosticCode::ResourceBudgetUnknown, DiagnosticSeverity::Indeterminate, None, Some(name))),
+        (Some(required), Some(available)) if required > available => report.push(Diagnostic::new(
+            DiagnosticCode::ResourceBudgetExceeded,
+            DiagnosticSeverity::Error,
+            None,
+            Some(name),
+        )),
+        (Some(_), None) => report.push(Diagnostic::new(
+            DiagnosticCode::ResourceBudgetUnknown,
+            DiagnosticSeverity::Indeterminate,
+            None,
+            Some(name),
+        )),
         _ => {}
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::profile_validation::require_compatible;
     use super::super::{ComponentIdentity, DeviceDescriptor, HARDWARE_PROFILE_SCHEMA_VERSION};
+    use super::*;
 
     const DEVICE: DeviceDescriptor = DeviceDescriptor {
         instance_id: "ppg-front",
         role: "ppg",
-        identity: ComponentIdentity { vendor: "Example Vendor", model: "Optical Sensor", revision: None },
+        identity: ComponentIdentity {
+            vendor: "Example Vendor",
+            model: "Optical Sensor",
+            revision: None,
+        },
         driver_id: "example-ppg",
         driver_version: "0.1.0",
         required_capabilities: CapabilitySet::EMPTY.with(PlatformCapability::Spi),
@@ -406,18 +651,42 @@ mod tests {
     const HARDWARE: HardwareProfile = HardwareProfile {
         schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
         profile_id: "test-profile",
-        board: ComponentIdentity { vendor: "Example", model: "Reference Board", revision: None },
-        processor: ComponentIdentity { vendor: "Example", model: "MCU", revision: None },
+        board: ComponentIdentity {
+            vendor: "Example",
+            model: "Reference Board",
+            revision: None,
+        },
+        processor: ComponentIdentity {
+            vendor: "Example",
+            model: "MCU",
+            revision: None,
+        },
         capabilities: HARDWARE_CAPABILITIES,
         devices: &[DEVICE],
     };
 
-    const BUSES: [BusDescriptor; 1] = [BusDescriptor { id: "spi1", interface: Interface::Spi, max_frequency_hz: Some(8_000_000) }];
-    const PINS: [PinAssignment; 1] = [PinAssignment { pin_id: "PA0", owner_role: "ppg", signal: "chip-select", voltage_domain: "1v8" }];
-    const CLOCKS: [ClockDomain; 1] = [ClockDomain { id: "sensor-clock", frequency_hz: Some(32_000_000) }];
+    const BUSES: [BusDescriptor; 1] = [BusDescriptor {
+        id: "spi1",
+        interface: Interface::Spi,
+        max_frequency_hz: Some(8_000_000),
+    }];
+    const PINS: [PinAssignment; 1] = [PinAssignment {
+        pin_id: "PA0",
+        owner_role: "ppg",
+        signal: "chip-select",
+        voltage_domain: "1v8",
+    }];
+    const CLOCKS: [ClockDomain; 1] = [ClockDomain {
+        id: "sensor-clock",
+        frequency_hz: Some(32_000_000),
+    }];
     const RAILS: [PowerRail; 1] = [PowerRail {
-        id: "sensor-rail", voltage_mv: Some(1800), logic_min_mv: Some(1700),
-        logic_max_mv: Some(1900), sequence_order: Some(2), isolated: Some(true),
+        id: "sensor-rail",
+        voltage_mv: Some(1800),
+        logic_min_mv: Some(1700),
+        logic_max_mv: Some(1900),
+        sequence_order: Some(2),
+        isolated: Some(true),
     }];
 
     const PROFILE: CompatibilityProfile<'static> = CompatibilityProfile {
@@ -427,8 +696,10 @@ mod tests {
         clocks: &CLOCKS,
         rails: &RAILS,
         resources: Some(ResourceBudget {
-            required_ram_bytes: None, available_ram_bytes: Some(32_768),
-            required_flash_bytes: None, available_flash_bytes: Some(262_144),
+            required_ram_bytes: None,
+            available_ram_bytes: Some(32_768),
+            required_flash_bytes: None,
+            available_flash_bytes: Some(262_144),
         }),
     };
 
@@ -438,17 +709,29 @@ mod tests {
     };
 
     const DEVICE_REQUIREMENTS: [DeviceRequirement; 1] = [DeviceRequirement {
-        role: "ppg", optional: false, bus_id: Some("spi1"), interface: Some(Interface::Spi),
-        min_bus_frequency_hz: Some(4_000_000), clock_id: Some("sensor-clock"),
-        min_clock_frequency_hz: Some(16_000_000), requires_timer_capture: true,
-        requires_dma: true, rail_id: Some("sensor-rail"), min_rail_voltage_mv: Some(1700),
-        max_rail_voltage_mv: Some(1900), min_logic_voltage_mv: Some(1700),
-        max_logic_voltage_mv: Some(1900), minimum_power_sequence: Some(1),
+        role: "ppg",
+        optional: false,
+        bus_id: Some("spi1"),
+        interface: Some(Interface::Spi),
+        min_bus_frequency_hz: Some(4_000_000),
+        clock_id: Some("sensor-clock"),
+        min_clock_frequency_hz: Some(16_000_000),
+        requires_timer_capture: true,
+        requires_dma: true,
+        rail_id: Some("sensor-rail"),
+        min_rail_voltage_mv: Some(1700),
+        max_rail_voltage_mv: Some(1900),
+        min_logic_voltage_mv: Some(1700),
+        max_logic_voltage_mv: Some(1900),
+        minimum_power_sequence: Some(1),
         requires_isolation: true,
     }];
 
     const REQUIREMENTS: ApplicationRequirements<'static> = ApplicationRequirements {
-        base: BASE_REQUIREMENTS, devices: &DEVICE_REQUIREMENTS, features: &[], resources: None,
+        base: BASE_REQUIREMENTS,
+        devices: &DEVICE_REQUIREMENTS,
+        features: &[],
+        resources: None,
     };
 
     #[test]
@@ -467,7 +750,10 @@ mod tests {
             platform_capabilities: CapabilitySet::EMPTY.with(PlatformCapability::BleRadio),
             ..BASE_REQUIREMENTS
         };
-        let requirements = ApplicationRequirements { base, ..REQUIREMENTS };
+        let requirements = ApplicationRequirements {
+            base,
+            ..REQUIREMENTS
+        };
         let report = resolve_compatibility::<8>(&PROFILE, &requirements);
         assert!(report.contains_code(DiagnosticCode::MissingRequiredCapability));
         assert_eq!(report.status(), CompatibilityStatus::Incompatible);
@@ -479,7 +765,10 @@ mod tests {
             schema_version: HARDWARE_PROFILE_SCHEMA_VERSION + 1,
             ..HARDWARE
         };
-        let invalid_profile = CompatibilityProfile { hardware: &invalid_hardware, ..PROFILE };
+        let invalid_profile = CompatibilityProfile {
+            hardware: &invalid_hardware,
+            ..PROFILE
+        };
         let report = resolve_compatibility::<8>(&invalid_profile, &REQUIREMENTS);
         assert_eq!(report.status(), CompatibilityStatus::Incompatible);
         assert!(require_compatible(&report).is_err());
@@ -487,8 +776,14 @@ mod tests {
 
     #[test]
     fn missing_required_role_is_not_treated_as_optional() {
-        let base = ProfileRequirements { device_roles: &["imu"], ..BASE_REQUIREMENTS };
-        let requirements = ApplicationRequirements { base, ..REQUIREMENTS };
+        let base = ProfileRequirements {
+            device_roles: &["imu"],
+            ..BASE_REQUIREMENTS
+        };
+        let requirements = ApplicationRequirements {
+            base,
+            ..REQUIREMENTS
+        };
         let report = resolve_compatibility::<8>(&PROFILE, &requirements);
         assert!(report.contains_code(DiagnosticCode::MissingRequiredRole));
     }
@@ -496,15 +791,33 @@ mod tests {
     #[test]
     fn optional_role_and_feature_absence_only_warn() {
         let optional_device = [DeviceRequirement {
-            role: "ble-link", optional: true, bus_id: None, interface: None,
-            min_bus_frequency_hz: None, clock_id: None, min_clock_frequency_hz: None,
-            requires_timer_capture: false, requires_dma: false, rail_id: None,
-            min_rail_voltage_mv: None, max_rail_voltage_mv: None,
-            min_logic_voltage_mv: None, max_logic_voltage_mv: None,
-            minimum_power_sequence: None, requires_isolation: false,
+            role: "ble-link",
+            optional: true,
+            bus_id: None,
+            interface: None,
+            min_bus_frequency_hz: None,
+            clock_id: None,
+            min_clock_frequency_hz: None,
+            requires_timer_capture: false,
+            requires_dma: false,
+            rail_id: None,
+            min_rail_voltage_mv: None,
+            max_rail_voltage_mv: None,
+            min_logic_voltage_mv: None,
+            max_logic_voltage_mv: None,
+            minimum_power_sequence: None,
+            requires_isolation: false,
         }];
-        let features = [FeatureRequirement { name: "ble-radio", capability: PlatformCapability::BleRadio, optional: true }];
-        let requirements = ApplicationRequirements { devices: &optional_device, features: &features, ..REQUIREMENTS };
+        let features = [FeatureRequirement {
+            name: "ble-radio",
+            capability: PlatformCapability::BleRadio,
+            optional: true,
+        }];
+        let requirements = ApplicationRequirements {
+            devices: &optional_device,
+            features: &features,
+            ..REQUIREMENTS
+        };
         let report = resolve_compatibility::<8>(&PROFILE, &requirements);
         assert_eq!(report.status(), CompatibilityStatus::Compatible);
         assert_eq!(report.warning_count(), 2);
@@ -512,12 +825,24 @@ mod tests {
 
     #[test]
     fn bus_speed_and_pin_conflicts_are_rejected() {
-        let slow_buses = [BusDescriptor { max_frequency_hz: Some(100_000), ..BUSES[0] }];
+        let slow_buses = [BusDescriptor {
+            max_frequency_hz: Some(100_000),
+            ..BUSES[0]
+        }];
         let conflicting_pins = [
             PINS[0],
-            PinAssignment { pin_id: "PA0", owner_role: "imu", signal: "interrupt", voltage_domain: "1v8" },
+            PinAssignment {
+                pin_id: "PA0",
+                owner_role: "imu",
+                signal: "interrupt",
+                voltage_domain: "1v8",
+            },
         ];
-        let profile = CompatibilityProfile { buses: &slow_buses, pins: &conflicting_pins, ..PROFILE };
+        let profile = CompatibilityProfile {
+            buses: &slow_buses,
+            pins: &conflicting_pins,
+            ..PROFILE
+        };
         let report = resolve_compatibility::<16>(&profile, &REQUIREMENTS);
         assert!(report.contains_code(DiagnosticCode::BusFrequencyInsufficient));
         assert!(report.contains_code(DiagnosticCode::PinConflict));
@@ -527,10 +852,17 @@ mod tests {
     #[test]
     fn unknown_required_rail_facts_are_indeterminate() {
         let unknown_rails = [PowerRail {
-            voltage_mv: None, logic_min_mv: None, logic_max_mv: None,
-            sequence_order: None, isolated: None, ..RAILS[0]
+            voltage_mv: None,
+            logic_min_mv: None,
+            logic_max_mv: None,
+            sequence_order: None,
+            isolated: None,
+            ..RAILS[0]
         }];
-        let profile = CompatibilityProfile { rails: &unknown_rails, ..PROFILE };
+        let profile = CompatibilityProfile {
+            rails: &unknown_rails,
+            ..PROFILE
+        };
         let report = resolve_compatibility::<16>(&profile, &REQUIREMENTS);
         assert_eq!(report.status(), CompatibilityStatus::Indeterminate);
         assert!(report.contains_code(DiagnosticCode::RailVoltageUnknown));
@@ -542,15 +874,19 @@ mod tests {
     fn resource_budget_overrun_is_rejected() {
         let profile = CompatibilityProfile {
             resources: Some(ResourceBudget {
-                required_ram_bytes: None, available_ram_bytes: Some(32_768),
-                required_flash_bytes: None, available_flash_bytes: Some(262_144),
+                required_ram_bytes: None,
+                available_ram_bytes: Some(32_768),
+                required_flash_bytes: None,
+                available_flash_bytes: Some(262_144),
             }),
             ..PROFILE
         };
         let requirements = ApplicationRequirements {
             resources: Some(ResourceBudget {
-                required_ram_bytes: Some(65_536), available_ram_bytes: None,
-                required_flash_bytes: None, available_flash_bytes: None,
+                required_ram_bytes: Some(65_536),
+                available_ram_bytes: None,
+                required_flash_bytes: None,
+                available_flash_bytes: None,
             }),
             ..REQUIREMENTS
         };
@@ -564,7 +900,10 @@ mod tests {
             capabilities: CapabilitySet::EMPTY.with(PlatformCapability::Spi),
             ..HARDWARE
         };
-        let slow_clocks = [ClockDomain { frequency_hz: Some(1_000_000), ..CLOCKS[0] }];
+        let slow_clocks = [ClockDomain {
+            frequency_hz: Some(1_000_000),
+            ..CLOCKS[0]
+        }];
         let profile = CompatibilityProfile {
             hardware: &reduced_hardware,
             clocks: &slow_clocks,
@@ -587,7 +926,10 @@ mod tests {
             isolated: Some(false),
             ..RAILS[0]
         }];
-        let profile = CompatibilityProfile { rails: &unsafe_rail, ..PROFILE };
+        let profile = CompatibilityProfile {
+            rails: &unsafe_rail,
+            ..PROFILE
+        };
         let report = resolve_compatibility::<16>(&profile, &REQUIREMENTS);
         assert!(report.contains_code(DiagnosticCode::RailVoltageOutOfRange));
         assert!(report.contains_code(DiagnosticCode::LogicLevelIncompatible));
@@ -603,7 +945,10 @@ mod tests {
             capability: PlatformCapability::BleRadio,
             optional: false,
         }];
-        let requirements = ApplicationRequirements { features: &features, ..REQUIREMENTS };
+        let requirements = ApplicationRequirements {
+            features: &features,
+            ..REQUIREMENTS
+        };
         let report = resolve_compatibility::<0>(&PROFILE, &requirements);
         assert!(report.overflowed());
         assert_eq!(report.status(), CompatibilityStatus::Incompatible);
@@ -631,10 +976,12 @@ mod tests {
             interface: Interface::I2c,
             ..BUSES[0]
         }];
-        let profile = CompatibilityProfile { buses: &wrong_bus, ..PROFILE };
+        let profile = CompatibilityProfile {
+            buses: &wrong_bus,
+            ..PROFILE
+        };
         let report = resolve_compatibility::<8>(&profile, &REQUIREMENTS);
         assert!(report.contains_code(DiagnosticCode::UnsupportedBusInterface));
         assert_eq!(report.status(), CompatibilityStatus::Incompatible);
     }
-
 }
