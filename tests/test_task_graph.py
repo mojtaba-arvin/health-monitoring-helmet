@@ -639,7 +639,12 @@ class TaskGraphTests(unittest.TestCase):
             "M5-ENTRY", "M5-ETHICS", "M5-PREREG", "M5-EXPERIMENT",
             "M5-PAPER", "M5-GATE",
         }
-        expected_agent = set()
+        expected_agent = {
+            "M5-DATA-FLOW-PREP", "M5-PRIVACY-MATRIX-PREP",
+            "M5-PROTOCOL-DRAFT-PREP", "M5-PROTOCOL-INTEGRITY-PREP",
+            "M4-PHYSICAL-EVIDENCE-TEMPLATES", "M4-PHYSICAL-COVERAGE-PREP",
+            "M4-IRDA-APPLICABILITY-PREP",
+        }
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"]},
             expected_external,
@@ -653,9 +658,12 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(remaining["M4-IRDA-SIR-HIL"]["execution_readiness"], "WAITING_DEPENDENCY")
         self.assertIn("only when", remaining["M4-IRDA-SIR-HIL"]["conditional_applicability"])
         self.assertEqual(remaining["M4-HIL"]["execution_readiness"], "BLOCKED")
-        self.assertTrue(all(task["mandatory_gate"] for task in remaining.values()))
-        self.assertTrue(all(not task["agent_executable"] for task in remaining.values()))
-        self.assertTrue(all(task["execution_readiness"] != "READY" for task in remaining.values()))
+        self.assertTrue(all(remaining[task_id]["mandatory_gate"] for task_id in expected_external))
+        self.assertTrue(all(not remaining[task_id]["agent_executable"] for task_id in expected_external))
+        self.assertTrue(all(remaining[task_id]["execution_readiness"] != "READY" for task_id in expected_external))
+        self.assertTrue(all(not remaining[task_id]["mandatory_gate"] for task_id in expected_agent))
+        self.assertTrue(all(remaining[task_id]["agent_executable"] for task_id in expected_agent))
+        self.assertTrue(all(remaining[task_id]["execution_readiness"] == "READY" for task_id in expected_agent))
         self.assertTrue(all(task["responsible_actor"].strip() for task in remaining.values()))
         self.assertTrue(all(task["next_action"].strip() for task in remaining.values()))
 
