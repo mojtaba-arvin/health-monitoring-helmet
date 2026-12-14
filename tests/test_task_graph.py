@@ -665,6 +665,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FIRMWARE-UPDATE", "M4-FIRMWARE-MATRIX", "M4-PPG-QUALITY",
             "M4-HR-ESTIMATOR", "M4-SPO2-ESTIMATOR", "M4-IMU-FALL-CANDIDATE",
             "M4-SENSOR-FUSION", "M4-PROFILE-BUDGETS", "M4-DASHBOARD-ACCESSIBILITY",
+            "M4-PLAN-SEED-RETRY",
         }
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"]},
