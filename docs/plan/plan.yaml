@@ -2949,22 +2949,28 @@
         "crates/helmet-hal/src/profile_validation.rs",
         "crates/helmet-hal/src/compatibility.rs",
         "tests/test_profile_compatibility.py",
-        "crates/helmet-hal/src/platform.rs"
+        "crates/helmet-hal/src/platform.rs",
+        "tests/test_task_graph.py",
+        "tests/test_universal_hardware_plan.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-PROFILE-SCHEMA",
-        "M1-HAL"
+        "M1-HAL",
+        "M4-PLAN-GRAPH-CI",
+        "M4-PLAN-EXTENSION",
+        "M0-PLAN-SEED-BOUNDED-EXECUTION"
       ],
       "acceptance": [
         "test_profile_resolver_reports_missing_capabilities",
-        "test_incompatible_profile_fails_before_initialization"
+        "test_incompatible_profile_fails_before_initialization",
+        "test_profile_resolver_completion_provenance_is_exact"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "issue": 582,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-82",
       "issue_title": "feat(hal): implement profile compatibility and capability resolution",
       "work_class": "CORE_IMPLEMENTATION",
@@ -2973,10 +2979,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement deterministic compatibility and capability resolution..",
+      "next_action": "Completed and merged in PR #643; declarative compatibility is software evidence only and does not establish physical support.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 643
     },
     {
       "id": "M4-PROFILE-REGISTRY",
