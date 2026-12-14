@@ -128,6 +128,7 @@ class DriverConformanceTests(unittest.TestCase):
         self.assertEqual(
             {check.name for check in report.checks},
             {
+                "contract_valid",
                 "sample_fidelity",
                 "units_and_scale",
                 "timestamp_sequence_monotonic",
@@ -192,6 +193,20 @@ class DriverConformanceTests(unittest.TestCase):
                 if check.name in {"bus_failure", "fifo_overflow", "reset_recovery", "no_stale_replay"}
             )
         )
+
+    def test_invalid_contract_fails_closed(self):
+        configuration, contract, samples, recovery = fixture()
+        invalid_contract = DriverContract(
+            **{**contract.__dict__, "scale_denominator": 0}
+        )
+        report = run_driver_conformance(
+            FakeDriverAdapter(samples, recovery),
+            invalid_contract,
+            configuration,
+            level=ConformanceLevel.HOST_FAKE,
+        )
+        self.assertFalse(report.passed)
+        self.assertEqual([check.name for check in report.checks], ["contract_valid"])
 
     def test_slow_adapter_fails_read_timeout(self):
         configuration, contract, samples, recovery = fixture()
