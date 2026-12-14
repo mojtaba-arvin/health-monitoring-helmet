@@ -49,10 +49,17 @@ class UniversalHardwarePlanTests(unittest.TestCase):
             "M4-SPO2-ESTIMATOR": 624, "M4-IMU-FALL-CANDIDATE": 625,
             "M4-SENSOR-FUSION": 626, "M4-PROFILE-BUDGETS": 627,
             "M4-DASHBOARD-ACCESSIBILITY": 628, "M4-PLAN-EXTENSION": 629,
-            "M4-PLAN-SEED-RETRY": 631,
+            "M4-PLAN-SEED-RETRY": 631, "M0-PLAN-SEED-BOUNDED-EXECUTION": 634,
         }
         self.assertEqual({key: self.tasks[key]["issue"] for key in expected}, expected)
-        self.assertEqual(len(self.plan["tasks"]), 129)
+        self.assertEqual(len(self.plan["tasks"]), 130)
+
+    def test_bounded_seeder_task_is_owned_by_m0_plan_epic(self):
+        task = self.tasks["M0-PLAN-SEED-BOUNDED-EXECUTION"]
+        self.assertEqual((task["issue"], task["parent_issue"], task["milestone"]), (634, 4, "M0"))
+        self.assertEqual(task["status"], "ready")
+        self.assertIn("M0-PLAN", task["depends_on"])
+        self.assertIn("M4-PLAN-SEED-RETRY", task["depends_on"])
 
     def test_m4_epic_links_both_product_epics(self):
         m4 = next(epic for epic in self.plan["epics"] if epic["id"] == "M4")
