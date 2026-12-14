@@ -4024,10 +4024,11 @@
         "test_vendor_types_are_confined_to_the_bsp_crate",
         "test_profile_uses_shared_fail_closed_validation_and_rejects_missing_roles",
         "test_ci_runs_locked_cross_build_and_dependency_license_audit",
-        "STM32U585CI target cargo check passes on Rust 1.83.0 and thumbv8m.main-none-eabihf",
+        "STM32U585CI target cargo check passes on Rust 1.88.0 BSP-only toolchain and thumbv8m.main-none-eabihf",
         "dependency license audit passes against the checked-in lockfile",
         "profile support maturity is TARGET_BUILD_VERIFIED while physical status remains UNVERIFIED",
-        "test_plan_task_links_profile_resolver_and_driver_conformance"
+        "test_plan_task_links_profile_resolver_and_driver_conformance",
+        "existing nRF firmware toolchain remains Rust 1.83.0 without a global upgrade"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -4042,7 +4043,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Generate and commit the exact dependency lockfile, then pass the pinned target build, profile tests and license audit.",
+      "next_action": "Generate and commit the exact Embassy 0.5.0 dependency lockfile, then pass the isolated Rust 1.88.0 target build, profile tests and license audit; keep nRF firmware on Rust 1.83.0.",
       "external_prerequisites": [],
       "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
       "parent_issue": 611
