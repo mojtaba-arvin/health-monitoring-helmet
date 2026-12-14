@@ -3015,7 +3015,7 @@
       "human_gate": false,
       "research": false,
       "issue": 583,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "HW-83",
       "issue_title": "feat(gateway): add versioned local hardware profile registry",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3024,10 +3024,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete the schema-validated immutable registry, device-binding lifecycle, import/export, and crash-recovery tests in the active implementation branch.",
+      "next_action": "Completed and merged in PR #663; the local profile registry is software evidence only and does not establish physical hardware support.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 663
     },
     {
       "id": "M4-PROFILE-ONBOARDING",
