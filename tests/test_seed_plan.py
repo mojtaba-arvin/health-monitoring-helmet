@@ -19,6 +19,8 @@ blocked_by_numbers = SEED_PLAN.blocked_by_numbers
 sub_issue_numbers = SEED_PLAN.sub_issue_numbers
 reconcile_labels = SEED_PLAN.reconcile_labels
 preserve_epic_body = SEED_PLAN.preserve_epic_body
+parent_issue_for = SEED_PLAN.parent_issue_for
+validate_parent_issue_snapshot = SEED_PLAN.validate_parent_issue_snapshot
 
 class SeedPlanTests(unittest.TestCase):
     def test_gh_retries_transient_server_errors_with_bounded_backoff(self):
@@ -83,6 +85,27 @@ class SeedPlanTests(unittest.TestCase):
             gh_json.assert_called_once_with([
                 "api", "repos/owner/repo/issues/4/sub_issues?per_page=100"
             ])
+
+    def test_explicit_parent_issue_overrides_milestone_epic(self):
+        self.assertEqual(parent_issue_for(
+            {"id": "M4-PROFILE-SCHEMA", "milestone": "M4", "parent_issue": 580},
+            {"M4": 41},
+        ), 580)
+
+    def test_tasks_without_parent_issue_keep_milestone_epic(self):
+        self.assertEqual(parent_issue_for(
+            {"id": "M4-HIL", "milestone": "M4"},
+            {"M4": 41},
+        ), 41)
+
+    def test_custom_parent_must_be_open_and_labeled_epic(self):
+        validate_parent_issue_snapshot(
+            {"state": "OPEN", "labels": [{"name": "epic"}]}, 580
+        )
+        with self.assertRaisesRegex(SeedError, "must exist and be open"):
+            validate_parent_issue_snapshot({"state": "CLOSED", "labels": [{"name": "epic"}]}, 580)
+        with self.assertRaisesRegex(SeedError, "must carry the epic label"):
+            validate_parent_issue_snapshot({"state": "OPEN", "labels": [{"name": "task"}]}, 580)
 
     def test_plan_labels_reconcile_without_removing_manual_labels(self):
         existing = {"task", "area:old", "tier:T0", "parallel-group:A", "human-gate", "ci-allow"}
