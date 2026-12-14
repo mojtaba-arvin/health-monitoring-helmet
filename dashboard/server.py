@@ -217,10 +217,16 @@ def _profile_api(
     prefix = "/v1/profiles"
     if path == prefix:
         if method == "GET":
-            return _json_response(
-                start_response, "200 OK",
-                {"profiles": registry.list_profiles(include_deprecated=False)},
-            )
+            try:
+                return _json_response(
+                    start_response, "200 OK",
+                    {"profiles": registry.list_profiles(include_deprecated=False)},
+                )
+            except ProfileRegistryError:
+                return _json_response(
+                    start_response, "500 Internal Server Error",
+                    {"error": "profile registry operation failed"},
+                )
         if method == "POST":
             try:
                 profile = _read_json_object(environ)
@@ -247,6 +253,11 @@ def _profile_api(
                 return _json_response(start_response, "400 Bad Request", {"error": str(exc)})
             except ProfileConflictError as exc:
                 return _json_response(start_response, "409 Conflict", {"error": str(exc)})
+            except ProfileRegistryError:
+                return _json_response(
+                    start_response, "500 Internal Server Error",
+                    {"error": "profile registry operation failed"},
+                )
         return _json_response(
             start_response, "405 Method Not Allowed", {"error": "method not allowed"},
             [("Allow", "GET, POST")],
@@ -275,6 +286,11 @@ def _profile_api(
             return _json_response(start_response, "400 Bad Request", {"error": str(exc)})
         except ProfileConflictError as exc:
             return _json_response(start_response, "409 Conflict", {"error": str(exc)})
+        except ProfileRegistryError:
+            return _json_response(
+                start_response, "500 Internal Server Error",
+                {"error": "profile registry operation failed"},
+            )
 
     if not path.startswith(prefix + "/"):
         return _json_response(start_response, "404 Not Found", {"error": "profile route not found"})
@@ -350,6 +366,10 @@ def _profile_api(
                     ),
                 },
             )
+        if len(parts) == 2 and parts[1] not in {"export", "compatibility-preview", "selection-check", "activate"}:
+            return _json_response(
+                start_response, "404 Not Found", {"error": "profile route not found"},
+            )
         allowed = "GET" if len(parts) == 1 or parts[1] in {"export", "compatibility-preview"} else "POST"
         return _json_response(
             start_response, "405 Method Not Allowed", {"error": "method not allowed"},
@@ -377,6 +397,10 @@ def create_app(
     profile_registry: ProfileRegistry | None = None,
     profile_operator_token: str | None = None,
 ) -> Callable:
+    if rate_limit_per_minute < 1:
+        raise ValueError("rate_limit_per_minute must be positive")
+    if profile_operator_token is not None and len(profile_operator_token) < 32:
+        raise ValueError("profile operator token must contain at least 32 characters")
     gateway_app = create_gateway_app(service, rate_limit_per_minute=rate_limit_per_minute)
     request_times: dict[str, deque[float]] = {}
     request_lock = threading.Lock()
