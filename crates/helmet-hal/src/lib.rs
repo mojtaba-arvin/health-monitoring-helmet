@@ -22,6 +22,9 @@ pub mod power_storage;
 /// Profile-driven, bounded power-monitor event contract.
 pub mod power_management;
 
+/// Optional, profile-selected local alert output contracts.
+pub mod alert_output;
+
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
 
 /// Metadata shared by all raw sensor observations.
