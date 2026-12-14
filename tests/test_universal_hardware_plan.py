@@ -62,8 +62,17 @@ class UniversalHardwarePlanTests(unittest.TestCase):
 
     def test_every_product_task_waits_for_the_accepted_architecture_decision(self):
         for task in self.plan["tasks"]:
-            if task.get("parent_issue") == 580 and task["id"] != "M4-ADR-0028":
-                self.assertIn("M4-ADR-0028", task["depends_on"])
+            if task.get("parent_issue") != 580 or task["id"] == "M4-ADR-0028":
+                continue
+            pending = list(task["depends_on"])
+            ancestors = set()
+            while pending:
+                dependency = pending.pop()
+                if dependency in ancestors:
+                    continue
+                ancestors.add(dependency)
+                pending.extend(self.tasks[dependency]["depends_on"])
+            self.assertIn("M4-ADR-0028", ancestors)
 
 
 if __name__ == "__main__":
