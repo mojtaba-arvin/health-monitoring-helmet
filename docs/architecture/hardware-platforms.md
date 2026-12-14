@@ -188,6 +188,7 @@ Source and decision record: [ADR 0029](../adr/0029-device-integration-and-signal
 - MCU BOR/PVD events are power-supervision inputs, not a battery charger, pack-protection circuit or fuel gauge. The external power path and cell lifecycle remain separate profile components with explicit unresolved values.
 - LED, buzzer and haptic outputs are optional, local and fail-safe adapters. They do not prove that an operator perceived an alert or provide a certified emergency-alarm function.
 - Drivers preserve raw observations and explicit faults. Signal quality, preprocessing, estimators, motion/fall candidates, fusion and alert policy are separate versioned stages with uncertainty and provenance.
+- The operator Dashboard must preserve keyboard and screen-reader access, non-color status cues, English/Persian localization and right-to-left layout; RTL behavior is tested rather than inferred from translated strings.
 - Resource values are labeled STATIC_BOUND, HOST_MEASURED, TARGET_MEASURED, SIMULATED or UNSET. Host/simulator evidence cannot be promoted to physical target evidence.
 - Mechanical, optical, electrical, power, thermal, calibration, key-provisioning and update facts remain profile-specific. Unknown values stay UNSET until reviewed or measured on an identified assembly.
 - These M4 software work packages do not modify physical M4 gates #80/#195/#196/#81 or M5 gates #82 onward.
