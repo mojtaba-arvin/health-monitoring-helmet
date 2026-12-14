@@ -178,10 +178,8 @@ pub trait AlertOutput {
     ) -> Result<(), AlertOutputError<Self::Error>>;
 
     /// De-energize every output controlled by this adapter.
-    fn disable_all(
-        &mut self,
-        bounds: OperationBounds,
-    ) -> Result<(), AlertOutputError<Self::Error>>;
+    fn disable_all(&mut self, bounds: OperationBounds)
+        -> Result<(), AlertOutputError<Self::Error>>;
 }
 
 #[cfg(test)]
