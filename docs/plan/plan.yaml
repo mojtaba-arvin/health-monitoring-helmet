@@ -4236,6 +4236,7 @@
         "M4-ADR-0029",
         "M4-BUS-ABSTRACTIONS",
         "M4-PROFILE-SCHEMA",
+        "M4-SECOND-MCU-BSP",
         "M4-POWER-MANAGER",
         "M1-HAL",
         "M2-FIRMWARE"
