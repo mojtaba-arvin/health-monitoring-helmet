@@ -53,6 +53,10 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         self.assertEqual({key: self.tasks[key]["issue"] for key in expected}, expected)
         self.assertEqual(len(self.plan["tasks"]), 128)
 
+    def test_m4_epic_links_both_product_epics(self):
+        m4 = next(epic for epic in self.plan["epics"] if epic["id"] == "M4")
+        self.assertEqual(m4["related_epic_issues"], [580, 611])
+
     def test_invalid_parent_issue_is_rejected_by_plan_validator(self):
         candidate = json.loads(json.dumps(self.plan))
         candidate["tasks"][-1]["parent_issue"] = 0
