@@ -1,0 +1,63 @@
+import json
+import tomllib
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BSP = ROOT / "crates" / "helmet-bsp-second-vendor"
+MANIFEST = BSP / "Cargo.toml"
+SOURCE = BSP / "src" / "lib.rs"
+PROFILE = ROOT / "firmware" / "platforms" / "second_vendor" / "profile.json"
+
+
+class SecondVendorBspTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.manifest = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))
+        cls.source = SOURCE.read_text(encoding="utf-8")
+        cls.profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+
+    def test_candidate_hal_and_toolchain_are_exactly_pinned(self):
+        self.assertEqual(self.manifest["package"]["rust-version"], "1.83")
+        self.assertEqual(
+            self.manifest["target"]["cfg(target_arch = \"arm\")"]["dependencies"]["embassy-stm32"]["version"],
+            "=0.5.0",
+        )
+        self.assertIn("stm32u585ci", self.manifest["features"]["stm32u585ci"])
+        self.assertIn("stm32u585ci", self.manifest["target"]["cfg(target_arch = \"arm\")"]["dependencies"]["embassy-stm32"]["features"])
+
+    def test_profile_is_compile_only_and_has_no_installed_devices(self):
+        self.assertEqual(self.profile["support_maturity"], "CANDIDATE")
+        self.assertEqual(self.profile["physical_status"], "UNVERIFIED")
+        self.assertFalse(self.profile["board"]["selected"])
+        self.assertEqual(self.profile["devices"], [])
+        self.assertIn("installed_sensors", self.profile["explicitly_not_claimed"])
+        self.assertIn("ble_radio", self.profile["explicitly_not_claimed"])
+        self.assertNotIn("ble_radio", self.profile["capabilities"])
+
+    def test_vendor_types_are_confined_to_the_bsp_crate(self):
+        self.assertIn("embassy_stm32::peripherals::SPI1", self.source)
+        self.assertIn("embassy_stm32::peripherals::I2C1", self.source)
+        self.assertIn("embassy_stm32::peripherals::USART1", self.source)
+        core = (ROOT / "crates" / "helmet-core" / "src").rglob("*.rs")
+        self.assertFalse(any("embassy_stm32" in path.read_text(encoding="utf-8") for path in core))
+
+    def test_profile_uses_shared_fail_closed_validation_and_rejects_missing_roles(self):
+        self.assertIn("validate_profile(&PROFILE, &REQUIREMENTS)", self.source)
+        self.assertIn("MissingRequiredPlatformCapability", self.source)
+        self.assertIn("MissingRequiredDeviceRole", self.source)
+        self.assertIn("devices: &[]", self.source)
+
+    def test_ci_runs_locked_cross_build_and_dependency_license_audit(self):
+        ci = (ROOT / "tools" / "ci_check.sh").read_text(encoding="utf-8")
+        self.assertIn("thumbv8m.main-none-eabihf", ci)
+        self.assertIn("helmet-bsp-second-vendor/Cargo.toml", ci)
+        self.assertIn("--locked", ci)
+        self.assertIn("check_licenses.py", ci)
+        workflow = (ROOT / ".github" / "workflows" / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("thumbv8m.main-none-eabihf", workflow)
+        self.assertIn("helmet-bsp-second-vendor/Cargo.lock", workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()
