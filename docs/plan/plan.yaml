@@ -3184,7 +3184,8 @@
         "crates/helmet-hal/src/driver_activation.rs",
         "gateway/driver_policy.py",
         "tests/test_driver_activation.py",
-        "tests/test_driver_policy.py"
+        "tests/test_driver_policy.py",
+        "crates/helmet-hal/src/lib.rs"
       ],
       "depends_on": [
         "M4-ENTRY",
