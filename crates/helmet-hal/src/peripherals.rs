@@ -168,10 +168,7 @@ pub trait Watchdog {
     type Error;
 
     /// Feed or refresh the watchdog before its configured deadline.
-    fn feed(
-        &mut self,
-        bounds: OperationBounds,
-    ) -> Result<(), PeripheralError<Self::Error>>;
+    fn feed(&mut self, bounds: OperationBounds) -> Result<(), PeripheralError<Self::Error>>;
 }
 
 /// Nonvolatile storage access with explicit range and time bounds.
