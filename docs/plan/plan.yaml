@@ -4226,7 +4226,9 @@
       "tier": "T1",
       "paths": [
         "crates/helmet-hal/src/alert_output.rs",
+        "crates/helmet-hal/src/lib.rs",
         "firmware/src/outputs/",
+        "firmware/src/lib.rs",
         "tests/test_local_alert_outputs.py"
       ],
       "depends_on": [
