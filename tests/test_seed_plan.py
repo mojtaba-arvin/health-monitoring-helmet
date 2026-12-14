@@ -127,6 +127,8 @@ class SeedPlanTests(unittest.TestCase):
     def test_seed_workflow_declares_and_validates_unique_gateway_retry_nonce(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
         self.assertIn("gateway_reconcile_attempt:", workflow)
+        self.assertIn("required: true", workflow[workflow.index("gateway_reconcile_attempt:"):workflow.index("gateway_source_issue_number:")])
+        self.assertIn('default: "manual-run"', workflow)
         self.assertIn('run-name: Seed milestone plan · ${{ inputs.gateway_request_id }} · attempt ${{ inputs.gateway_reconcile_attempt }}', workflow)
         self.assertIn("GATEWAY_RECONCILE_ATTEMPT: ${{ inputs.gateway_reconcile_attempt }}", workflow)
         self.assertIn('[[ "$GATEWAY_RECONCILE_ATTEMPT" =~ ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$ ]]', workflow)
