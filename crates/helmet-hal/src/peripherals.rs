@@ -25,7 +25,10 @@ pub enum PeripheralError<E> {
 
 /// Stable identifier for a profile-local digital pin.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct PinId(pub u16);
+pub struct PinId(
+    /// Profile-local pin number from the selected hardware profile.
+    pub u16,
+);
 
 /// Logical digital level.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -91,11 +94,17 @@ pub trait InterruptRouter {
 
 /// Stable timer identifier.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct TimerId(pub u8);
+pub struct TimerId(
+    /// Profile-local hardware timer number.
+    pub u8,
+);
 
 /// Timer channel identifier.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct TimerChannel(pub u8);
+pub struct TimerChannel(
+    /// Channel number within the selected timer.
+    pub u8,
+);
 
 /// Captured timer edge with the source counter value.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -209,7 +218,10 @@ pub trait NonvolatileStorage {
 
 /// Stable identifier for a profile-local controllable power rail.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct PowerRailId(pub u8);
+pub struct PowerRailId(
+    /// Profile-local controllable rail number.
+    pub u8,
+);
 
 /// Power rail state requested by the domain/power manager.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
