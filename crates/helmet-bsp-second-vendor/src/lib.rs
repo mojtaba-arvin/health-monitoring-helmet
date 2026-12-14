@@ -7,9 +7,8 @@
 //! the selected chip feature on the pinned Rust toolchain.
 
 use helmet_hal::platform::{
-    CapabilitySet, ComponentIdentity, HardwareProfile, PlatformCapability,
+    validate_profile, CapabilitySet, ComponentIdentity, HardwareProfile, PlatformCapability,
     ProfileRequirements, ProfileValidationError, HARDWARE_PROFILE_SCHEMA_VERSION,
-    validate_profile,
 };
 
 /// Candidate profile ID. It does not identify a carrier board or assembly.
