@@ -1,0 +1,536 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/health-monitoring-helmet/schemas/hardware-profile.schema.json",
+  "title": "Reusable hardware design profile v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "profile_id",
+    "revision",
+    "status",
+    "board",
+    "processor",
+    "bsp",
+    "devices",
+    "bus_topology",
+    "pin_assignments",
+    "clock_domains",
+    "power_rails",
+    "capabilities",
+    "firmware_constraints",
+    "unknowns",
+    "provenance",
+    "extensions"
+  ],
+  "$defs": {
+    "component_identity": {
+      "type": "object",
+      "required": [
+        "vendor",
+        "model",
+        "revision"
+      ],
+      "properties": {
+        "vendor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "state",
+                "value"
+              ],
+              "properties": {
+                "state": {
+                  "const": "KNOWN"
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": [
+                "state",
+                "reason"
+              ],
+              "properties": {
+                "state": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "source": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "bus": {
+      "type": "object",
+      "required": [
+        "bus_id",
+        "kind",
+        "optional"
+      ],
+      "properties": {
+        "bus_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "spi",
+            "i2c",
+            "i3c",
+            "uart",
+            "usb",
+            "ble",
+            "irda_sir",
+            "other"
+          ]
+        },
+        "frequency_hz": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "addressing": {
+          "enum": [
+            "7_bit",
+            "10_bit",
+            "dynamic",
+            "chip_select",
+            "point_to_point",
+            "not_applicable"
+          ]
+        },
+        "optional": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pin": {
+      "type": "object",
+      "required": [
+        "pin_id",
+        "signal",
+        "direction",
+        "voltage_domain"
+      ],
+      "properties": {
+        "pin_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "direction": {
+          "enum": [
+            "input",
+            "output",
+            "bidirectional",
+            "analog",
+            "alternate"
+          ]
+        },
+        "voltage_domain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "active_low": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "clock": {
+      "type": "object",
+      "required": [
+        "clock_id",
+        "frequency_hz",
+        "source"
+      ],
+      "properties": {
+        "clock_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "frequency_hz": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tolerance_ppm": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "rail": {
+      "type": "object",
+      "required": [
+        "rail_id",
+        "voltage_v",
+        "max_current_ma",
+        "sequence_order",
+        "required"
+      ],
+      "properties": {
+        "rail_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "voltage_v": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_current_ma": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sequence_order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "startup_delay_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "level_domain": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "DRAFT",
+        "SCHEMA_VALID",
+        "CAPABILITY_COMPATIBLE",
+        "DRIVER_IMPLEMENTED",
+        "HOST_CONFORMANT",
+        "TARGET_BUILD_VERIFIED",
+        "SIMULATOR_VERIFIED",
+        "DEPRECATED"
+      ]
+    },
+    "board": {
+      "$ref": "#/$defs/component_identity"
+    },
+    "processor": {
+      "$ref": "#/$defs/component_identity"
+    },
+    "bsp": {
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "source",
+        "license"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "format": "uri-reference"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toolchain": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "devices": {
+      "type": "array",
+      "items": {
+        "$ref": "device-descriptor.schema.json"
+      }
+    },
+    "bus_topology": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/bus"
+      }
+    },
+    "pin_assignments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pin"
+      }
+    },
+    "clock_domains": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/clock"
+      }
+    },
+    "power_rails": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/rail"
+      }
+    },
+    "isolation_domains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "domain_id",
+          "members"
+        ],
+        "properties": {
+          "domain_id": {
+            "type": "string"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "isolation_required": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "required": [
+        "available",
+        "required",
+        "optional"
+      ],
+      "properties": {
+        "available": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "required": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "optional": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "firmware_constraints": {
+      "type": "object",
+      "required": [
+        "target_triples",
+        "required_features"
+      ],
+      "properties": {
+        "target_triples": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "min_toolchain": {
+          "type": "string"
+        },
+        "required_features": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "forbidden_features": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "calibration_references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "calibration_id",
+          "device_id"
+        ],
+        "properties": {
+          "calibration_id": {
+            "type": "string"
+          },
+          "device_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "state",
+          "reason"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "enum": [
+              "UNSET",
+              "UNVERIFIED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "source": {
+            "type": "string",
+            "format": "uri-reference"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "created_by",
+        "sources"
+      ],
+      "properties": {
+        "created_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "uri"
+            ],
+            "properties": {
+              "uri": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "revision": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "retrieved_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "reviewed_by": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "extensions": {
+      "type": "object"
+    }
+  }
+}
