@@ -814,6 +814,13 @@ class ProfileRegistry:
             supplied_digest = parsed.get("sha256")
             if supplied_digest is not None and supplied_digest != _sha256(_canonical_json(candidate)):
                 raise ProfileValidationError("profile export content hash does not match")
+            supplied_schema = parsed.get("schema_sha256")
+            if supplied_schema is not None:
+                self._assert_sha256(supplied_schema, "schema_sha256")
+                if supplied_schema != self._schema.schema_sha256:
+                    raise ProfileValidationError(
+                        "profile export schema hash differs; explicit migration is required"
+                    )
         else:
             candidate = _json_copy(parsed)
 
