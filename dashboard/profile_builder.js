@@ -79,7 +79,7 @@
 
   function csv(value) {
     const items = String(value || "")
-      .split(/[ ,\n]/)
+      .split(/[,\n]/)
       .map((item) => item.trim())
       .filter(Boolean);
     return Array.from(new Set(items));
