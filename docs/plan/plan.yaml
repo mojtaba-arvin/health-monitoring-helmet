@@ -4067,7 +4067,8 @@
         "test_plan_task_links_profile_resolver_and_driver_conformance",
         "existing nRF firmware toolchain remains Rust 1.83.0 without a global upgrade",
         "ADR 0029 records the Rust 1.88.0 BSP-only toolchain split and compile-only target acceptance",
-        "test_adr_records_the_isolated_toolchain_and_build_only_acceptance"
+        "test_adr_records_the_isolated_toolchain_and_build_only_acceptance",
+        "test_second_vendor_bsp_uses_shared_driver_conformance_suite"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -4082,7 +4083,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Exact-head target build and license audit passed on the committed Embassy lockfile; record PR #637 completion provenance after merge. Physical board/HIL remains separate.",
+      "next_action": "Run the shared driver conformance suite against a synthetic second-vendor adapter fixture; preserve physical status UNVERIFIED.",
       "external_prerequisites": [],
       "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
       "parent_issue": 611
