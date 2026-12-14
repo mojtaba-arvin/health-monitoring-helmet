@@ -54,7 +54,7 @@ pub struct OutputReport {
     /// Abstract pattern requested from each enabled output.
     pub pattern: AlertOutputPattern,
     /// Bit mask of roles enabled by the selected profile.
-    pub active_roles: u8,
+    pub supported_roles: u8,
     /// Whether the manager currently confirms a de-energized safe state.
     pub safe_state_confirmed: bool,
 }
@@ -67,6 +67,7 @@ pub struct OutputManager<O, W> {
     intent: AlertSnapshot,
     last_fault: Option<OutputFault>,
     safe_state_confirmed: bool,
+    watchdog_feed_count: u32,
 }
 
 impl<O: AlertOutput, W: Watchdog> OutputManager<O, W> {
@@ -102,9 +103,10 @@ impl<O: AlertOutput, W: Watchdog> OutputManager<O, W> {
             intent: AlertMachine::new().snapshot(),
             last_fault: None,
             safe_state_confirmed: profile.supported_roles == 0,
+            watchdog_feed_count: 0,
         };
 
-        manager.feed_watchdog(bounds)?;
+        let prefeed_result = manager.feed_watchdog(bounds);
         if let Some(driver) = manager.output.as_mut() {
             if let Err(error) = driver.initialize_safe(bounds) {
                 let _ = driver.disable_all(bounds);
@@ -116,6 +118,10 @@ impl<O: AlertOutput, W: Watchdog> OutputManager<O, W> {
                 return Err(OutputManagerError::Output(error));
             }
             manager.safe_state_confirmed = true;
+        }
+        if let Err(error) = prefeed_result {
+            manager.disable_outputs_best_effort(bounds);
+            return Err(error);
         }
         if let Err(error) = manager.feed_watchdog(bounds) {
             manager.disable_outputs_best_effort(bounds);
@@ -165,6 +171,11 @@ impl<O: AlertOutput, W: Watchdog> OutputManager<O, W> {
         self.profile
     }
 
+    /// Number of successful bounded watchdog feeds performed by this manager.
+    pub const fn watchdog_feed_count(&self) -> u32 {
+        self.watchdog_feed_count
+    }
+
     fn apply_current(
         &mut self,
         bounds: OperationBounds,
@@ -181,7 +192,7 @@ impl<O: AlertOutput, W: Watchdog> OutputManager<O, W> {
             return Ok(OutputReport {
                 intent: self.intent,
                 pattern,
-                active_roles: 0,
+                supported_roles: 0,
                 safe_state_confirmed: true,
             });
         }
@@ -234,7 +245,7 @@ impl<O: AlertOutput, W: Watchdog> OutputManager<O, W> {
         Ok(OutputReport {
             intent: self.intent,
             pattern,
-            active_roles: self.profile.supported_roles,
+            supported_roles: self.profile.supported_roles,
             safe_state_confirmed: self.safe_state_confirmed,
         })
     }
@@ -250,7 +261,9 @@ impl<O: AlertOutput, W: Watchdog> OutputManager<O, W> {
             .as_mut()
             .ok_or(OutputManagerError::RequiredWatchdogMissing)?
             .feed(bounds)
-            .map_err(OutputManagerError::Watchdog)
+            .map_err(OutputManagerError::Watchdog)?;
+        self.watchdog_feed_count = self.watchdog_feed_count.saturating_add(1);
+        Ok(())
     }
 
     fn disable_outputs_best_effort(&mut self, bounds: OperationBounds) {
@@ -406,7 +419,8 @@ mod tests {
 
         let report = manager.set_intent(danger_snapshot(), BOUNDS).unwrap();
         assert_eq!(report.pattern, AlertOutputPattern::Danger);
-        assert_eq!(report.active_roles, OUTPUT_LED | OUTPUT_BUZZER | OUTPUT_HAPTIC);
+        assert_eq!(report.supported_roles, OUTPUT_LED | OUTPUT_BUZZER | OUTPUT_HAPTIC);
+        assert!(manager.watchdog_feed_count() >= 4);
         assert_eq!(report.intent.state, AlertState::Danger);
         assert!(!report.safe_state_confirmed);
         assert_eq!(manager.last_fault(), None);
@@ -450,7 +464,7 @@ mod tests {
         .unwrap();
         let intent = danger_snapshot();
         let report = manager.set_intent(intent, BOUNDS).unwrap();
-        assert_eq!(report.active_roles, 0);
+        assert_eq!(report.supported_roles, 0);
         assert_eq!(report.intent, intent);
         assert!(report.safe_state_confirmed);
     }
