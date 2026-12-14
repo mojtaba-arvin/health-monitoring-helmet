@@ -2958,7 +2958,8 @@
         "M4-PROFILE-SCHEMA",
         "M1-HAL",
         "M4-PLAN-GRAPH-CI",
-        "M4-PLAN-EXTENSION"
+        "M4-PLAN-EXTENSION",
+        "M0-PLAN-SEED-BOUNDED-EXECUTION"
       ],
       "acceptance": [
         "test_profile_resolver_reports_missing_capabilities",
