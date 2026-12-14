@@ -21,6 +21,7 @@ reconcile_labels = SEED_PLAN.reconcile_labels
 preserve_epic_body = SEED_PLAN.preserve_epic_body
 parent_issue_for = SEED_PLAN.parent_issue_for
 validate_parent_issue_snapshot = SEED_PLAN.validate_parent_issue_snapshot
+index_issue_markers = SEED_PLAN.index_issue_markers
 
 class SeedPlanTests(unittest.TestCase):
     def test_gh_retries_transient_server_errors_with_bounded_backoff(self):
@@ -86,11 +87,52 @@ class SeedPlanTests(unittest.TestCase):
                 "api", "repos/owner/repo/issues/4/sub_issues?per_page=100"
             ])
 
+    def test_closed_duplicate_markers_resolve_to_configured_canonical_issue(self):
+        marker = "<!-- helmet-plan:task:M4-HIL-SOFTWARE -->"
+        issues = [
+            {"number": 384, "body": marker, "state": "CLOSED"},
+            {"number": 491, "body": marker, "state": "CLOSED"},
+        ]
+        self.assertEqual(
+            index_issue_markers(issues, {("task", "M4-HIL-SOFTWARE"): 491}),
+            {("task", "M4-HIL-SOFTWARE"): 491},
+        )
+
+    def test_open_noncanonical_duplicate_marker_fails_closed(self):
+        marker = "<!-- helmet-plan:task:M4-HIL-SOFTWARE -->"
+        issues = [
+            {"number": 384, "body": marker, "state": "OPEN"},
+            {"number": 491, "body": marker, "state": "CLOSED"},
+        ]
+        with self.assertRaisesRegex(SeedError, "ambiguous active duplicate marker"):
+            index_issue_markers(issues, {("task", "M4-HIL-SOFTWARE"): 491})
+
+    def test_duplicate_markers_without_configured_canonical_issue_fail_closed(self):
+        marker = "<!-- helmet-plan:task:M4-HIL-SOFTWARE -->"
+        issues = [
+            {"number": 384, "body": marker, "state": "CLOSED"},
+            {"number": 491, "body": marker, "state": "CLOSED"},
+        ]
+        with self.assertRaisesRegex(SeedError, "without a configured canonical Issue"):
+            index_issue_markers(issues)
+
+    def test_repeated_marker_on_same_issue_is_not_a_cross_issue_duplicate(self):
+        marker = "<!-- helmet-plan:task:M4-HIL-SOFTWARE -->"
+        issues = [{"number": 491, "body": marker + "\\n" + marker, "state": "CLOSED"}]
+        self.assertEqual(
+            index_issue_markers(issues, {("task", "M4-HIL-SOFTWARE"): 491}),
+            {("task", "M4-HIL-SOFTWARE"): 491},
+        )
+
     def test_explicit_parent_issue_overrides_milestone_epic(self):
         self.assertEqual(parent_issue_for(
             {"id": "M4-PROFILE-SCHEMA", "milestone": "M4", "parent_issue": 580},
             {"M4": 41},
         ), 580)
+        self.assertEqual(parent_issue_for(
+            {"id": "M4-SECOND-MCU-BSP", "milestone": "M4", "parent_issue": 611},
+            {"M4": 41},
+        ), 611)
 
     def test_tasks_without_parent_issue_keep_milestone_epic(self):
         self.assertEqual(parent_issue_for(
@@ -202,7 +244,7 @@ class SeedPlanTests(unittest.TestCase):
     def test_superseded_budget_and_private_backup_tasks_are_absent(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(plan["tasks"]), 110)
+        self.assertEqual(len(plan["tasks"]), 128)
         self.assertIn("M1-PHASE-INDEPENDENT-INFRA", {task["id"] for task in plan["tasks"]})
         self.assertIn("M1-METRICS", {task["id"] for task in plan["tasks"]})
         self.assertIn("M1-EVAL-GUARD", {task["id"] for task in plan["tasks"]})
@@ -429,7 +471,7 @@ class SeedPlanTests(unittest.TestCase):
     def test_seed_plan_task_count_matches_canonical_plan(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(plan["tasks"]), 110)
+        self.assertEqual(len(plan["tasks"]), 128)
         self.assertIn("M1-PLAN-RECONCILIATION", {task["id"] for task in plan["tasks"]})
 
     def test_seed_job_is_restricted_to_main_push_and_manual_dispatch(self):

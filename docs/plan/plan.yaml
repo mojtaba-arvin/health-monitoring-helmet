@@ -43,7 +43,11 @@
       "description": "M4 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md. Independent hardware-platform and fleet-operations software work is coordinated by Epic #580; it does not alter the physical M4 exit gate #81.",
       "acceptance": [],
       "issue_title": "chore(milestone): coordinate m4 hardware readiness",
-      "related_epic_issue": 580
+      "related_epic_issue": 580,
+      "related_epic_issues": [
+        580,
+        611
+      ]
     },
     {
       "id": "M5",
@@ -3953,6 +3957,740 @@
       "description": "Part of Epic #580. Repository workflow integrity only; does not change physical M4 or scientific M5 acceptance.",
       "parent_issue": 580,
       "completed_by_pr": 610
+    },
+    {
+      "id": "M4-ADR-0029",
+      "title": "Record the second-stage device integration, transport, power, signal-processing and evidence architecture.",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T2",
+      "paths": [
+        "docs/adr/0029-device-integration-and-signal-processing.md",
+        "docs/architecture/hardware-platforms.md"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0028",
+        "M4-HARDWARE-NEUTRALITY-RECONCILE"
+      ],
+      "acceptance": [
+        "test_adr_0029_records_device_integration_decisions"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 612,
+      "status": "ready",
+      "parallel_group": "HW2-12",
+      "issue_title": "docs(architecture): define device integration and signal processing architecture",
+      "work_class": "AGENT_SOLVABLE_INVESTIGATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: record the second-stage device integration, transport, power, signal-processing and evidence architecture..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-SECOND-MCU-BSP",
+      "title": "Add a second-vendor MCU/BSP compile-only reference target.",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-bsp-second-vendor/",
+        "firmware/platforms/second_vendor/",
+        "tests/test_second_vendor_bsp.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-BUS-ABSTRACTIONS",
+        "M2-FIRMWARE"
+      ],
+      "acceptance": [
+        "test_second_vendor_bsp_builds_without_core_vendor_leakage",
+        "test_second_vendor_profile_does_not_claim_physical_support"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 613,
+      "status": "ready",
+      "parallel_group": "HW2-13",
+      "issue_title": "feat(firmware): add second-vendor mcu bsp reference target",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: add a second-vendor mcu/bsp compile-only reference target..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-BLE-TRANSPORT",
+      "title": "Implement the optional BLE transport adapter.",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-transport-ble/",
+        "tests/test_ble_transport.py",
+        "docs/transport/ble-profile.md"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-BUS-ABSTRACTIONS",
+        "M4-DRIVER-CATALOG",
+        "M2-FIRMWARE"
+      ],
+      "acceptance": [
+        "test_ble_transport_fragmentation_and_reconnect",
+        "test_ble_profile_is_optional_and_authenticated"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 614,
+      "status": "ready",
+      "parallel_group": "HW2-14",
+      "issue_title": "feat(transport): implement optional ble link adapter",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: implement the optional ble transport adapter..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-IRDA-TRANSPORT",
+      "title": "Implement the conditional IrDA SIR hardware adapter.",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-transport-irda-sir/",
+        "tests/test_irda_sir_adapter.py",
+        "docs/transport/irda-sir-profile.md"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-BUS-ABSTRACTIONS",
+        "M4-DRIVER-CATALOG",
+        "M2-FIRMWARE"
+      ],
+      "acceptance": [
+        "test_irda_adapter_timing_and_fault_contract",
+        "test_irda_requires_explicit_profile_capability"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 615,
+      "status": "ready",
+      "parallel_group": "HW2-15",
+      "issue_title": "feat(transport): implement conditional irda sir hardware adapter",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: implement the conditional irda sir hardware adapter..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611,
+      "conditional_applicability": "Only for profiles declaring IrDA SIR; otherwise record NOT_APPLICABLE for that profile."
+    },
+    {
+      "id": "M4-POWER-MANAGER",
+      "title": "Implement the profile-driven battery and power manager.",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-hal/src/power_management.rs",
+        "firmware/src/power_management/",
+        "tests/test_power_management_profiles.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-BUS-ABSTRACTIONS",
+        "M1-HAL",
+        "M2-FIRMWARE"
+      ],
+      "acceptance": [
+        "test_profile_driven_power_state_machine",
+        "test_power_fault_recovery_never_replays_stale_samples"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 616,
+      "status": "ready",
+      "parallel_group": "HW2-16",
+      "issue_title": "feat(power): implement profile-driven battery and power manager",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: implement the profile-driven battery and power manager..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-ALERT-OUTPUTS",
+      "title": "Implement safe local LED, buzzer and haptic output adapters.",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-hal/src/alert_output.rs",
+        "firmware/src/outputs/",
+        "tests/test_local_alert_outputs.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-BUS-ABSTRACTIONS",
+        "M4-POWER-MANAGER",
+        "M1-HAL",
+        "M2-FIRMWARE"
+      ],
+      "acceptance": [
+        "test_local_alert_outputs_fail_safe",
+        "test_output_fault_does_not_clear_local_alert_intent"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 617,
+      "status": "ready",
+      "parallel_group": "HW2-17",
+      "issue_title": "feat(firmware): add safe local alert output adapters",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: implement safe local led, buzzer and haptic output adapters..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-MECHANICAL-INTEGRATION",
+      "title": "Define the mechanical, optical and electrical assembly contract.",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T1",
+      "paths": [
+        "docs/hardware/mechanical-electrical-interface.md",
+        "schemas/assembly-interface.schema.json",
+        "tests/test_assembly_interface_schema.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-PROFILE-SCHEMA",
+        "M4-CALIBRATION"
+      ],
+      "acceptance": [
+        "test_assembly_interface_schema_preserves_unknowns",
+        "test_profile_changes_invalidate_dependent_evidence"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 618,
+      "status": "ready",
+      "parallel_group": "HW2-18",
+      "issue_title": "docs(hardware): define mechanical optical and electrical assembly contract",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: define the mechanical, optical and electrical assembly contract..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-DEVICE-PROVISIONING",
+      "title": "Implement per-device identity provisioning and key lifecycle.",
+      "milestone": "M4",
+      "area": "security",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-hal/src/device_identity.rs",
+        "gateway/provisioning.py",
+        "schemas/device-identity.schema.json",
+        "tests/test_device_provisioning.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-IDENTITY-AUDIT",
+        "M4-DRIVER-TRUST",
+        "M1-HAL",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "acceptance": [
+        "test_device_identity_is_bound_and_secret_free",
+        "test_provisioning_rotation_and_revocation"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 619,
+      "status": "ready",
+      "parallel_group": "HW2-19",
+      "issue_title": "feat(security): provision per-device identity and key lifecycle",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: implement per-device identity provisioning and key lifecycle..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-FIRMWARE-UPDATE",
+      "title": "Implement signed firmware update, anti-rollback and recovery lifecycle.",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "firmware/src/update/",
+        "gateway/firmware_artifacts.py",
+        "schemas/firmware-update-manifest.schema.json",
+        "tests/test_firmware_update.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-DEVICE-PROVISIONING",
+        "M4-DRIVER-TRUST",
+        "M4-SECOND-MCU-BSP",
+        "M2-FIRMWARE",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "acceptance": [
+        "test_firmware_update_rejects_tamper_and_downgrade",
+        "test_update_power_loss_recovers_last_known_good"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 620,
+      "status": "ready",
+      "parallel_group": "HW2-20",
+      "issue_title": "feat(firmware): implement signed firmware update and rollback lifecycle",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: implement signed firmware update, anti-rollback and recovery lifecycle..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-FIRMWARE-MATRIX",
+      "title": "Generate profile-specific firmware builds and immutable artifacts.",
+      "milestone": "M4",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "tools/firmware_matrix.py",
+        ".github/workflows/firmware-matrix.yml",
+        "docs/release/firmware-artifacts.md",
+        "tests/test_firmware_matrix.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-PROFILE-SCHEMA",
+        "M4-DRIVER-CATALOG",
+        "M4-SECOND-MCU-BSP",
+        "M4-DRIVER-CONFORMANCE",
+        "M2-FIRMWARE"
+      ],
+      "acceptance": [
+        "test_profile_build_matrix_is_deterministic",
+        "test_firmware_artifacts_bind_profile_and_provenance"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 621,
+      "status": "ready",
+      "parallel_group": "HW2-21",
+      "issue_title": "feat(build): generate profile-specific firmware builds and artifacts",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: generate profile-specific firmware builds and immutable artifacts..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-PPG-QUALITY",
+      "title": "Implement PPG signal quality and preprocessing.",
+      "milestone": "M4",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-core/src/ppg/quality.rs",
+        "crates/helmet-core/src/ppg/preprocess.rs",
+        "tests/test_ppg_quality.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-ACQUISITION",
+        "M4-PPG-MAX86141",
+        "M4-PPG-MAX30102",
+        "M4-CALIBRATION",
+        "M4-DRIVER-CONFORMANCE"
+      ],
+      "acceptance": [
+        "test_ppg_quality_reports_invalid_and_saturated_windows",
+        "test_ppg_preprocessing_preserves_raw_provenance"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 622,
+      "status": "ready",
+      "parallel_group": "HW2-22",
+      "issue_title": "feat(signal): implement ppg signal quality and preprocessing",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: implement ppg signal quality and preprocessing..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-HR-ESTIMATOR",
+      "title": "Implement a candidate heart-rate estimator with uncertainty.",
+      "milestone": "M4",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-core/src/ppg/heart_rate.rs",
+        "tests/test_heart_rate_estimator.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-PPG-QUALITY",
+        "M4-CALIBRATION"
+      ],
+      "acceptance": [
+        "test_heart_rate_estimator_synthetic_reference_vectors",
+        "test_heart_rate_estimator_returns_uncertainty_or_unavailable"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 623,
+      "status": "ready",
+      "parallel_group": "HW2-23",
+      "issue_title": "feat(signal): implement heart rate estimator with uncertainty",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: implement a candidate heart-rate estimator with uncertainty..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-SPO2-ESTIMATOR",
+      "title": "Implement a constrained SpO2 estimator with explicit validity limits.",
+      "milestone": "M4",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-core/src/ppg/spo2.rs",
+        "tests/test_spo2_estimator.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-PPG-QUALITY",
+        "M4-CALIBRATION",
+        "M4-PPG-MAX86141"
+      ],
+      "acceptance": [
+        "test_spo2_requires_declared_channels_and_calibration",
+        "test_spo2_synthetic_reference_and_invalidity_cases"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 624,
+      "status": "ready",
+      "parallel_group": "HW2-24",
+      "issue_title": "feat(signal): implement spo2 estimator with explicit validity limits",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: implement a constrained spo2 estimator with explicit validity limits..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-IMU-FALL-CANDIDATE",
+      "title": "Implement an IMU motion and fall-candidate detector.",
+      "milestone": "M4",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-core/src/imu/motion.rs",
+        "crates/helmet-core/src/imu/fall_candidate.rs",
+        "tests/test_imu_motion_candidate.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-ACQUISITION",
+        "M4-IMU-ICM42686",
+        "M4-IMU-ALTERNATIVES"
+      ],
+      "acceptance": [
+        "test_imu_motion_candidate_synthetic_traces",
+        "test_fall_candidate_never_claims_confirmed_fall"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 625,
+      "status": "ready",
+      "parallel_group": "HW2-25",
+      "issue_title": "feat(signal): implement imu motion and fall candidate detector",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: implement an imu motion and fall-candidate detector..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-SENSOR-FUSION",
+      "title": "Implement multimodal fusion and a network-independent local alert policy.",
+      "milestone": "M4",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-core/src/fusion/",
+        "crates/helmet-core/src/alert_policy.rs",
+        "tests/test_multisensor_fusion.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-HR-ESTIMATOR",
+        "M4-SPO2-ESTIMATOR",
+        "M4-IMU-FALL-CANDIDATE",
+        "M4-ACQUISITION"
+      ],
+      "acceptance": [
+        "test_fusion_preserves_source_windows_and_uncertainty",
+        "test_local_alert_policy_survives_network_loss"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 626,
+      "status": "ready",
+      "parallel_group": "HW2-26",
+      "issue_title": "feat(core): implement multisensor fusion and local alert policy",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: implement multimodal fusion and a network-independent local alert policy..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-PROFILE-BUDGETS",
+      "title": "Enforce per-profile CPU, RAM, timing, queue and energy budgets.",
+      "milestone": "M4",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "schemas/profile-resource-budget.schema.json",
+        "tools/profile_budget.py",
+        "docs/hardware/resource-budgeting.md",
+        "tests/test_profile_resource_budgets.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-PROFILE-SCHEMA",
+        "M4-SECOND-MCU-BSP",
+        "M4-ACQUISITION",
+        "M4-POWER-MANAGER",
+        "M4-SENSOR-FUSION"
+      ],
+      "acceptance": [
+        "test_profile_budget_distinguishes_measured_and_unset",
+        "test_queue_and_memory_budgets_are_deterministic"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 627,
+      "status": "ready",
+      "parallel_group": "HW2-27",
+      "issue_title": "test(platform): enforce per-profile resource and energy budgets",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: enforce per-profile cpu, ram, timing, queue and energy budgets..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-DASHBOARD-ACCESSIBILITY",
+      "title": "Implement accessible and localized Dashboard workflows.",
+      "milestone": "M4",
+      "area": "dashboard",
+      "tier": "T1",
+      "paths": [
+        "dashboard/accessibility.js",
+        "dashboard/i18n/",
+        "dashboard/styles/accessibility.css",
+        "tests/test_dashboard_accessibility.py",
+        "docs/dashboard/accessibility-and-localization.md"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0029",
+        "M4-PROFILE-ONBOARDING",
+        "M4-TELEMETRY-VIEW",
+        "M4-DIAGNOSTICS"
+      ],
+      "acceptance": [
+        "test_dashboard_keyboard_and_screenreader_flows",
+        "test_dashboard_persian_rtl_and_locale_semantics"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 628,
+      "status": "ready",
+      "parallel_group": "HW2-28",
+      "issue_title": "feat(dashboard): add accessibility and localization support",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and verify: implement accessible and localized dashboard workflows..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
+      "parent_issue": 611
+    },
+    {
+      "id": "M4-PLAN-EXTENSION",
+      "title": "Map the device integration and signal-processing backlog into the canonical task graph.",
+      "milestone": "M4",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "tests/test_universal_hardware_plan.py",
+        "tests/test_task_graph.py",
+        "tests/test_seed_plan.py",
+        "tools/seed-plan.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0028",
+        "M4-HARDWARE-NEUTRALITY-RECONCILE",
+        "M4-PLAN-GRAPH-CI"
+      ],
+      "acceptance": [
+        "test_canonical_plan_maps_all_device_integration_issues",
+        "test_device_integration_epic_parent_and_dependency_graph",
+        "test_physical_m4_and_scientific_m5_gates_remain_independent",
+        "test_seed_plan_resolves_closed_duplicate_markers",
+        "test_seed_plan_fails_on_open_duplicate_markers"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 629,
+      "status": "verified",
+      "parallel_group": "HW2-29",
+      "issue_title": "test(plan): map device integration backlog and preserve milestone gates",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Map Issues #612–#628 to the M4 task DAG and extend regression tests for Epic #611.",
+      "external_prerequisites": [],
+      "description": "Plan/test integrity only; does not change physical M4 or scientific M5 acceptance.",
+      "parent_issue": 611,
+      "completed_by_pr": 630
     }
   ]
 }
