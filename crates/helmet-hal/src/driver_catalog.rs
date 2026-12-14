@@ -535,7 +535,7 @@ mod tests {
 
     #[test]
     fn built_in_catalog_does_not_advertise_unverified_drivers() {
-        assert!(BUILTIN_DRIVER_CATALOG.is_empty());
+        assert_eq!(BUILTIN_DRIVER_CATALOG, &[]);
         assert!(DriverCatalog::new(BUILTIN_DRIVER_CATALOG)
             .validate()
             .is_ok());
