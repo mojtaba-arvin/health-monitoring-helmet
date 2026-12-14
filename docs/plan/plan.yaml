@@ -3042,6 +3042,7 @@
         "dashboard/templates/profile_builder.html",
         "dashboard/index.html",
         "dashboard/server.py",
+        "dashboard/README.md",
         "tests/test_dashboard_profile_builder.py"
       ],
       "depends_on": [
