@@ -8,6 +8,14 @@
 /// Schema version understood by this HAL release.
 pub const HARDWARE_PROFILE_SCHEMA_VERSION: u16 = 1;
 
+/// Structured diagnostics for profile compatibility checks.
+#[path = "profile_validation.rs"]
+pub mod profile_validation;
+
+/// Deterministic compatibility resolution for declared hardware constraints.
+#[path = "compatibility.rs"]
+pub mod compatibility;
+
 /// A hardware facility exposed by a board-support package.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u8)]
