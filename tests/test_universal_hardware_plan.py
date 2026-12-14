@@ -82,7 +82,7 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         plan_ci = self.tasks["M4-PLAN-GRAPH-CI"]
         self.assertEqual((plan_ci["status"], plan_ci["completed_by_pr"]), ("verified", 610))
         second_adr = self.tasks["M4-ADR-0029"]
-        self.assertEqual((second_adr["issue"], second_adr["parent_issue"], second_adr["status"]), (612, 611, "ready"))
+        self.assertEqual((second_adr["issue"], second_adr["parent_issue"], second_adr["status"], second_adr["completed_by_pr"]), (612, 611, "verified", 633))
         self.assertNotIn("M4-ADR-0029", second_adr["depends_on"])
         self.assertIn("M4-ADR-0028", second_adr["depends_on"])
         plan_extension = self.tasks["M4-PLAN-EXTENSION"]

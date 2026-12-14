@@ -163,3 +163,32 @@ The current Gateway remains synthetic/non-human operational data only. Implement
 ### 10.6 Replacement and evidence invalidation
 
 A component replacement creates a new profile/driver revision. Compare role semantics, units, range, noise, timing, FIFO, saturation, calibration, power, logic levels, mechanical constraints and lifecycle. Invalidate or rerun only the evidence that depends on the changed component; preserve unrelated evidence only when the dependency graph proves independence. Never silently carry PHYSICALLY_VERIFIED or calibration status into a materially changed profile.
+
+
+## 10. Second-vendor compile-only reference
+
+ADR 0029 selects STMicroelectronics STM32U585CI, with STM32U585CIT6 (LQFP48) as the named order-code reference, for a second-vendor **compile-only BSP target**. The initial nRF52840 firmware baseline is retained.
+
+This decision demonstrates an implementation path across Nordic and ST MCU families; it does not select a production board, pin map, clock tree, sensor wiring, battery, radio module or final helmet BOM. The STM32 BSP is not implemented or physically verified merely because the chip feature exists in the published HAL.
+
+- Published Embassy STM32 HAL 0.5.0 documents the exact stm32u585ci chip feature. Issue #613 must prove the locked build against the repository's Rust toolchain and dependency graph.
+- Vendor SDK/PAC types remain isolated in the STM32 BSP. Shared domain and role contracts must not import ST types.
+- STM32U585CI does not provide an integrated BLE radio. BLE remains an optional external/integrated transport profile, not a mandatory MCU capability.
+- The STM32U585 family exposes USART IrDA functionality, but this does not automatically replace the conditional nRF52840 TIMER/GPIOTE/PPI path in ADR 0011. Any alternative requires exact peripheral/pin/timing review and the applicable physical test.
+- The support state for this target remains planned until the target build and profile tests pass; it remains physically unverified until an exact board and assembly pass the relevant HIL procedures.
+
+Source and decision record: [ADR 0029](../adr/0029-device-integration-and-signal-processing.md).
+
+## 11. Device integration, optional transports and signal-processing contract
+
+[ADR 0029](../adr/0029-device-integration-and-signal-processing.md) is normative for the second-stage MCU/BSP, BLE/IrDA, power, local outputs, mechanical/electrical assembly, device identity, firmware updates, signal processing and per-profile resource evidence.
+
+- nRF52840 remains the current software reference. STM32U585CI is only a second-vendor compile-only candidate until Issue #613 proves the exact pinned Rust toolchain, Embassy HAL/peripheral feature set, target build and dependency licensing. No physical board or production MCU is selected by the candidate record.
+- BLE and IrDA are optional profile capabilities. Neither is required by every profile; an excluded transport is recorded as profile-scoped NOT_APPLICABLE rather than silently simulated.
+- MCU BOR/PVD events are power-supervision inputs, not a battery charger, pack-protection circuit or fuel gauge. The external power path and cell lifecycle remain separate profile components with explicit unresolved values.
+- LED, buzzer and haptic outputs are optional, local and fail-safe adapters. They do not prove that an operator perceived an alert or provide a certified emergency-alarm function.
+- Drivers preserve raw observations and explicit faults. Signal quality, preprocessing, estimators, motion/fall candidates, fusion and alert policy are separate versioned stages with uncertainty and provenance.
+- The operator Dashboard must preserve keyboard and screen-reader access, non-color status cues, English/Persian localization and right-to-left layout; RTL behavior is tested rather than inferred from translated strings.
+- Resource values are labeled STATIC_BOUND, HOST_MEASURED, TARGET_MEASURED, SIMULATED or UNSET. Host/simulator evidence cannot be promoted to physical target evidence.
+- Mechanical, optical, electrical, power, thermal, calibration, key-provisioning and update facts remain profile-specific. Unknown values stay UNSET until reviewed or measured on an identified assembly.
+- These M4 software work packages do not modify physical M4 gates #80/#195/#196/#81 or M5 gates #82 onward.

@@ -3966,7 +3966,8 @@
       "tier": "T2",
       "paths": [
         "docs/adr/0029-device-integration-and-signal-processing.md",
-        "docs/architecture/hardware-platforms.md"
+        "docs/architecture/hardware-platforms.md",
+        "tests/test_hardware_replaceability.py"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -3980,7 +3981,7 @@
       "human_gate": false,
       "research": true,
       "issue": 612,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW2-12",
       "issue_title": "docs(architecture): define device integration and signal processing architecture",
       "work_class": "AGENT_SOLVABLE_INVESTIGATION",
@@ -3989,10 +3990,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and verify: record the second-stage device integration, transport, power, signal-processing and evidence architecture..",
+      "next_action": "Completed by PR #633; no second MCU is supported until #613 build proof passes.",
       "external_prerequisites": [],
       "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
-      "parent_issue": 611
+      "parent_issue": 611,
+      "completed_by_pr": 633
     },
     {
       "id": "M4-SECOND-MCU-BSP",
