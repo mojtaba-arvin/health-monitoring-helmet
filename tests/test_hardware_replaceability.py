@@ -30,7 +30,8 @@ class HardwareReplaceabilityTests(unittest.TestCase):
             self.assertIn(term, adr)
         architecture = ARCH.read_text(encoding="utf-8").lower()
         self.assertIn("## 11. device integration", architecture)
-        self.assertIn("persian rtl", architecture)
+        self.assertIn("persian localization", architecture)
+        self.assertIn("right-to-left layout", architecture)
         self.assertIn("profile-scoped not_applicable", architecture)
 
     def test_hal_guide_keeps_vendor_types_out_of_shared_contracts(self):
