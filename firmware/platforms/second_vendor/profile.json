@@ -8,10 +8,11 @@
     "mcu": "STM32U585CI",
     "order_code_example": "STM32U585CIT6",
     "order_code_is_bom": false,
-    "toolchain": "Rust 1.83.0",
+    "toolchain": "Rust 1.88.0 (BSP-only)",
     "hal": "embassy-stm32 0.5.0",
     "feature": "stm32u585ci",
-    "target_triple": "thumbv8m.main-none-eabihf"
+    "target_triple": "thumbv8m.main-none-eabihf",
+    "base_firmware_toolchain": "Rust 1.83.0 (unchanged)"
   },
   "board": {
     "selected": false,
