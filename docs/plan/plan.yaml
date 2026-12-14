@@ -4005,12 +4005,14 @@
       "area": "firmware",
       "tier": "T1",
       "paths": [
+        ".github/workflows/ci-pr.yml",
         "crates/helmet-bsp-second-vendor/",
+        "docs/adr/0029-device-integration-and-signal-processing.md",
+        "docs/plan/plan.yaml",
         "firmware/platforms/second_vendor/",
         "tests/test_second_vendor_bsp.py",
-        "tools/ci_check.sh",
-        ".github/workflows/ci-pr.yml",
-        "docs/adr/0029-device-integration-and-signal-processing.md"
+        "tests/test_task_graph.py",
+        "tools/ci_check.sh"
       ],
       "depends_on": [
         "M4-ENTRY",
