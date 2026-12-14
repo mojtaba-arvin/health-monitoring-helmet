@@ -70,7 +70,7 @@ Repository guidance contains the minimum always-on GitHub routing invariants. Th
 |---|---|---|
 | [Versioning and Release Engineering](versioning-and-release-engineering/SKILL.md) | Choose version semantics, determine the next version, prepare/publish a release, define artifact destinations, or manage compatibility and support. | Routine feature work, branch/PR lifecycle, general acceptance evidence, or deployment-only changes. |
 
-The canonical policies and end-to-end release procedure are in [versioning policy](../../docs/versioning-policy.md) and [release lifecycle](../../docs/release-lifecycle.md).
+The upstream Bootstrap release policy and lifecycle are published as immutable reference examples: [versioning policy](https://github.com/mojtaba-arvin/github-repository-bootstrap/blob/537eb3b35929b50f100d617149b301c7ba2368df/docs/versioning-policy.md) and [release lifecycle](https://github.com/mojtaba-arvin/github-repository-bootstrap/blob/537eb3b35929b50f100d617149b301c7ba2368df/docs/release-lifecycle.md). They describe Bootstrap/Gateway releases; consumer repositories must follow their own product-specific release contracts and must not copy Bootstrap component semantics blindly.
 
 ## Repository engineering governance
 
