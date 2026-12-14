@@ -397,6 +397,7 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         self.assertIsNotNone(csv_match)
         csv_body = csv_match.group(1)
         self.assertIn("const items", csv_body)
+        self.assertIn(r".split(/[ ,\\n]/)", csv_body) if False else self.assertIn(r".split(/[,\\n]/)", csv_body)
         self.assertIn("return Array.from(new Set(items));", csv_body)
         self.assertLess(csv_body.index(".filter(Boolean)"), csv_body.index("return Array.from"))
         self.assertIn("~/.health-monitoring-helmet/profile-registry.sqlite3", readme)
