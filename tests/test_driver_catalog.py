@@ -78,7 +78,7 @@ class DriverCatalogTests(unittest.TestCase):
         ):
             self.assertIn(token.lower(), self.rust.lower())
 
-        self.assertIn("exact pinned dependencies", self.rust.lower())
+        self.assertIn("exact pinned driver dependencies", self.rust.lower())
         self.assertIn("ascending version", self.rust.lower())
 
     def test_driver_resolution_rejects_incompatible_profiles(self):
