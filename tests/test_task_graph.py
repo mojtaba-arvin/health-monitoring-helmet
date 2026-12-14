@@ -561,6 +561,10 @@ class TaskGraphTests(unittest.TestCase):
                     "M1-PLAN-RECONCILIATION",
                 ],
             },
+            "M5-DATA-FLOW-PREP": {"issue": 569, "completed_by_pr": 576, "depends_on": ["M3-PRIVACY", "M4-ENTRY"]},
+            "M5-PRIVACY-MATRIX-PREP": {"issue": 570, "completed_by_pr": 576, "depends_on": ["M5-DATA-FLOW-PREP"]},
+            "M5-PROTOCOL-DRAFT-PREP": {"issue": 571, "completed_by_pr": 576, "depends_on": ["M5-DATA-FLOW-PREP", "M5-PRIVACY-MATRIX-PREP"]},
+            "M5-PROTOCOL-INTEGRITY-PREP": {"issue": 572, "completed_by_pr": 576, "depends_on": ["M5-PROTOCOL-DRAFT-PREP"]},
         }
         for task_id, fields in expected.items():
             with self.subTest(task=task_id):
@@ -595,6 +599,13 @@ class TaskGraphTests(unittest.TestCase):
             "M1-PLAN-ISSUE-RECONCILIATION": (271, 273),
             "M4-IRDA-SIR-SOFTWARE": (528, 532),
             "M4-POWER-RECOVERY-SOFTWARE": (529, 533),
+            "M5-DATA-FLOW-PREP": (569, 576),
+            "M5-PRIVACY-MATRIX-PREP": (570, 576),
+            "M5-PROTOCOL-DRAFT-PREP": (571, 576),
+            "M5-PROTOCOL-INTEGRITY-PREP": (572, 576),
+            "M4-PHYSICAL-EVIDENCE-TEMPLATES": (573, 576),
+            "M4-PHYSICAL-COVERAGE-PREP": (574, 576),
+            "M4-IRDA-APPLICABILITY-PREP": (575, 576),
         }
         for task_id, (issue_number, pr_number) in expected.items():
             with self.subTest(task=task_id):
@@ -639,12 +650,7 @@ class TaskGraphTests(unittest.TestCase):
             "M5-ENTRY", "M5-ETHICS", "M5-PREREG", "M5-EXPERIMENT",
             "M5-PAPER", "M5-GATE",
         }
-        expected_agent = {
-            "M5-DATA-FLOW-PREP", "M5-PRIVACY-MATRIX-PREP",
-            "M5-PROTOCOL-DRAFT-PREP", "M5-PROTOCOL-INTEGRITY-PREP",
-            "M4-PHYSICAL-EVIDENCE-TEMPLATES", "M4-PHYSICAL-COVERAGE-PREP",
-            "M4-IRDA-APPLICABILITY-PREP",
-        }
+        expected_agent = set()
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"]},
             expected_external,
