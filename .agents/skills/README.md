@@ -70,7 +70,7 @@ Repository guidance contains the minimum always-on GitHub routing invariants. Th
 |---|---|---|
 | [Versioning and Release Engineering](versioning-and-release-engineering/SKILL.md) | Choose version semantics, determine the next version, prepare/publish a release, define artifact destinations, or manage compatibility and support. | Routine feature work, branch/PR lifecycle, general acceptance evidence, or deployment-only changes. |
 
-The upstream Bootstrap release policy and lifecycle are published as immutable reference examples: [versioning policy](https://github.com/mojtaba-arvin/github-repository-bootstrap/blob/537eb3b35929b50f100d617149b301c7ba2368df/docs/versioning-policy.md) and [release lifecycle](https://github.com/mojtaba-arvin/github-repository-bootstrap/blob/537eb3b35929b50f100d617149b301c7ba2368df/docs/release-lifecycle.md). They describe Bootstrap/Gateway releases; consumer repositories must follow their own product-specific release contracts and must not copy Bootstrap component semantics blindly.
+The canonical policies and end-to-end release procedure are in [versioning policy](versioning-and-release-engineering/references/versioning-policy.md) and [release lifecycle](versioning-and-release-engineering/references/release-lifecycle.md).
 
 ## Repository engineering governance
 
@@ -125,5 +125,3 @@ GitHub itself must continue to enforce required status checks, reviews, branch r
 - Put deep references, examples, and templates beside the owning Skill and link them from SKILL.md.
 - Do not split a Skill merely because it is long; split only when a distinct task can be independently triggered and evaluated.
 - Update manifest digests and tests in the same reviewed change as package content.
-
-Consumer repositories retain ownership of their product-specific version source, compatibility guarantees, artifact channels, and release gates. The Bootstrap documents above are examples only; adopt a rule only after validating it against this repository's actual components and acceptance boundaries.
