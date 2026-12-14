@@ -7,7 +7,7 @@
 use helmet_core::alert::{AlertMachine, AlertSnapshot, AlertState};
 use helmet_hal::alert_output::{
     AlertOutput, AlertOutputError, AlertOutputPattern, AlertOutputProfile,
-    AlertOutputProfileError, AlertOutputRole, OutputSafetyLimits,
+    AlertOutputProfileError, AlertOutputRole,
 };
 use helmet_hal::bus::{BoundsError, OperationBounds};
 use helmet_hal::peripherals::{PeripheralError, Watchdog};
@@ -171,7 +171,6 @@ impl<O: AlertOutput, W: Watchdog> OutputManager<O, W> {
     ) -> Result<OutputReport, OutputManagerError<O::Error, W::Error>> {
         if let Err(error) = bounds.validate_transfer(0, 0) {
             self.last_fault = Some(OutputFault::InvalidBounds);
-            self.disable_outputs_best_effort(bounds);
             return Err(OutputManagerError::InvalidBounds(error));
         }
 
@@ -277,16 +276,13 @@ pub const fn pattern_for_state(state: AlertState) -> AlertOutputPattern {
     }
 }
 
-#[allow(dead_code)]
-const fn _limits_are_profile_owned(_limits: OutputSafetyLimits) {}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use helmet_core::alert::{AlertEvent, SensorChannel};
     use helmet_core::InputStatus;
     use helmet_hal::alert_output::{
-        AlertOutputRole, OUTPUT_BUZZER, OUTPUT_HAPTIC, OUTPUT_LED,
+        AlertOutputRole, OutputSafetyLimits, OUTPUT_BUZZER, OUTPUT_HAPTIC, OUTPUT_LED,
     };
 
     #[derive(Clone, Copy, Debug, Eq, PartialEq)]
