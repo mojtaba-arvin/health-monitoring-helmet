@@ -4044,7 +4044,9 @@
         "firmware/platforms/second_vendor/",
         "tests/test_second_vendor_bsp.py",
         "tools/ci_check.sh",
-        "crates/helmet-hal/src/lib.rs"
+        "crates/helmet-hal/src/lib.rs",
+        "tests/test_task_graph.py",
+        "tests/test_universal_hardware_plan.py"
       ],
       "depends_on": [
         "M2-FIRMWARE",
@@ -4053,7 +4055,10 @@
         "M4-DRIVER-CONFORMANCE",
         "M4-ENTRY",
         "M4-PROFILE-RESOLVER",
-        "M4-PROFILE-SCHEMA"
+        "M4-PROFILE-SCHEMA",
+        "M4-PLAN-GRAPH-CI",
+        "M4-PLAN-EXTENSION",
+        "M0-PLAN-SEED-BOUNDED-EXECUTION"
       ],
       "acceptance": [
         "test_candidate_hal_and_toolchain_are_exactly_pinned",
@@ -4068,13 +4073,14 @@
         "existing nRF firmware toolchain remains Rust 1.83.0 without a global upgrade",
         "ADR 0029 records the Rust 1.88.0 BSP-only toolchain split and compile-only target acceptance",
         "test_adr_records_the_isolated_toolchain_and_build_only_acceptance",
-        "test_second_vendor_bsp_uses_shared_driver_conformance_suite"
+        "test_second_vendor_bsp_uses_shared_driver_conformance_suite",
+        "test_second_vendor_bsp_completion_provenance_is_exact"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "issue": 613,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW2-13",
       "issue_title": "feat(firmware): add second-vendor mcu bsp reference target",
       "work_class": "CORE_IMPLEMENTATION",
@@ -4083,10 +4089,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run the shared driver conformance suite against a synthetic second-vendor adapter fixture; preserve physical status UNVERIFIED.",
+      "next_action": "Completed and merged in PR #650; target-build verification is software-only and physical status remains UNVERIFIED.",
       "external_prerequisites": [],
       "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
-      "parent_issue": 611
+      "parent_issue": 611,
+      "completed_by_pr": 650
     },
     {
       "id": "M4-BLE-TRANSPORT",
