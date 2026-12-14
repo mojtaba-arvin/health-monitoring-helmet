@@ -16,6 +16,10 @@ pub mod profile_validation;
 #[path = "compatibility.rs"]
 pub mod compatibility;
 
+/// Version-pinned, metadata-only driver catalog and discovery.
+#[path = "driver_catalog.rs"]
+pub mod driver_catalog;
+
 /// A hardware facility exposed by a board-support package.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u8)]
