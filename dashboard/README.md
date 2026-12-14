@@ -24,7 +24,7 @@ state as current. Replay is read-only and sequence-ordered.
 
 ## Hardware profile builder
 
-Open `/profile-builder` from the local Dashboard to create and review versioned hardware-profile drafts. The builder uses the existing `gateway.profile_registry.ProfileRegistry` and a separate SQLite database configured with `GATEWAY_PROFILE_DB_PATH`; the default is `profile-registry.sqlite3` in the repository root. Keep this database outside version control and back it up according to the local deployment policy.
+Open `/profile-builder` from the local Dashboard to create and review versioned hardware-profile drafts. The builder uses the existing `gateway.profile_registry.ProfileRegistry` and a separate SQLite database configured with `GATEWAY_PROFILE_DB_PATH`; the default is `~/.health-monitoring-helmet/profile-registry.sqlite3`, outside the repository. Set `GATEWAY_PROFILE_DB_PATH` to choose another location and back it up according to the local deployment policy.
 
 The profile API is same-origin and loopback-only:
 
