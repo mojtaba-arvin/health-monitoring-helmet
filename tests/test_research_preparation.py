@@ -61,6 +61,12 @@ class ResearchPreparationTests(unittest.TestCase):
     def test_protocol_integrity_manifest(self):
         self.test_protocol_integrity_manifest_matches_source()
 
+    def test_protocol_hash_record_is_well_formed(self):
+        manifest = (ROOT / "evidence/protocols/confirmatory-v1.sha256").read_text().strip()
+        digest, filename = manifest.split("  ", 1)
+        self.assertRegex(digest, r"^[0-9a-f]{64}$")
+        self.assertEqual(filename, "confirmatory-v1.md")
+
 
 if __name__ == "__main__":
     unittest.main()
