@@ -4,11 +4,12 @@ This directory records the compile-only reference profile for the STM32U585CI ca
 
 ## Reproducible target build
 
-The BSP crate pins `embassy-stm32 = 0.5.0`, feature `stm32u585ci`, and the repository's Rust 1.83.0 toolchain policy. The exact cross-build is:
+The BSP crate pins `embassy-stm32 = 0.5.0`, feature `stm32u585ci`, and the repository's Rust 1.88.0 BSP-only toolchain; the existing nRF firmware remains on Rust 1.83.0. The exact cross-build is:
 
 ```sh
-rustup target add thumbv8m.main-none-eabihf
-cargo check --manifest-path crates/helmet-bsp-second-vendor/Cargo.toml --target thumbv8m.main-none-eabihf --features stm32u585ci --locked
+rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
+rustup target add --toolchain 1.88.0 thumbv8m.main-none-eabihf
+cargo +1.88.0 check --manifest-path crates/helmet-bsp-second-vendor/Cargo.toml --target thumbv8m.main-none-eabihf --features stm32u585ci --locked
 ```
 
 The CI suite also runs the host profile-validation tests, target clippy, and the dependency license allowlist check.
