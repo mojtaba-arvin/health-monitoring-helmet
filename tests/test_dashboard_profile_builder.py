@@ -393,7 +393,7 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         script = (root / "profile_builder.js").read_text(encoding="utf-8")
         template = (root / "templates" / "profile_builder.html").read_text(encoding="utf-8")
         readme = (root / "README.md").read_text(encoding="utf-8")
-        csv_match = re.search(r"function csv\\(value\\)\\s*\\{(.*?)\\n  \\}", script, re.DOTALL)
+        csv_match = re.search(r"function csv\(value\)\s*\{(.*?)\n  \}", script, re.DOTALL)
         self.assertIsNotNone(csv_match)
         csv_body = csv_match.group(1)
         self.assertIn("const items", csv_body)
