@@ -25,6 +25,13 @@ class SecondVendorBspTests(unittest.TestCase):
         self.assertIn("tools/ci_check.sh", task["paths"])
         self.assertIn(".github/workflows/ci-pr.yml", task["paths"])
 
+    def test_adr_records_the_isolated_toolchain_and_build_only_acceptance(self):
+        adr = (ROOT / "docs" / "adr" / "0029-device-integration-and-signal-processing.md").read_text(encoding="utf-8")
+        self.assertIn("Rust 1.88.0 BSP-only toolchain", adr)
+        self.assertIn("TARGET_BUILD_VERIFIED", adr)
+        self.assertIn("Physical status remains UNVERIFIED", adr)
+        self.assertIn("not a selected BOM or procurement instruction", adr)
+
     def test_candidate_hal_and_toolchain_are_exactly_pinned(self):
         self.assertEqual(self.manifest["package"]["rust-version"], "1.88.0")
         self.assertEqual(
