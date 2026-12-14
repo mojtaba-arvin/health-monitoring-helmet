@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "mojtaba-arvin/health-monitoring-helmet",
   "source_of_truth": "docs/spec/ENGINEERING.md",
-  "generated_at": "2026-12-13",
+  "generated_at": "2026-12-14",
   "epics": [
     {
       "id": "M0",
@@ -40,9 +40,10 @@
       "id": "M4",
       "title": "Milestone M4",
       "existing_issue": 41,
-      "description": "M4 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md.",
+      "description": "M4 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md. Independent hardware-platform and fleet-operations software work is coordinated by Epic #580; it does not alter the physical M4 exit gate #81.",
       "acceptance": [],
-      "issue_title": "chore(milestone): coordinate m4 hardware readiness"
+      "issue_title": "chore(milestone): coordinate m4 hardware readiness",
+      "related_epic_issue": 580
     },
     {
       "id": "M5",
@@ -2853,6 +2854,1032 @@
       "external_prerequisites": [],
       "description": "Repository-only preparatory work. Does not authorize external activity or claim external evidence.",
       "completed_by_pr": 576
+    },
+    {
+      "id": "M4-ADR-0028",
+      "title": "Record and validate the universal hardware platform and fleet-operations architecture decision.",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T1",
+      "paths": [
+        "docs/adr/0028-universal-hardware-platform-and-fleet-operations.md",
+        "docs/architecture/hardware-platforms.md"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-HARDWARE-NEUTRALITY-RECONCILE"
+      ],
+      "acceptance": [
+        "test_adr_0028_decision_links_and_boundaries"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 606,
+      "status": "ready",
+      "parallel_group": "HW-06",
+      "issue_title": "docs(architecture): record universal hardware platform product decisions",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: record and validate the universal hardware platform and fleet-operations architecture decision..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-PROFILE-SCHEMA",
+      "title": "Implement the versioned hardware profile and device descriptor schemas.",
+      "milestone": "M4",
+      "area": "hal",
+      "tier": "T1",
+      "paths": [
+        "schemas/hardware-profile.schema.json",
+        "schemas/device-descriptor.schema.json",
+        "crates/helmet-hal/src/profile_schema.rs",
+        "tests/test_hardware_profile_schema.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0028",
+        "M1-HAL"
+      ],
+      "acceptance": [
+        "test_hardware_profile_schema_roundtrip",
+        "test_profile_instance_and_physical_evidence_are_separate"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 581,
+      "status": "ready",
+      "parallel_group": "HW-81",
+      "issue_title": "feat(hardware): version the complete hardware profile schema",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement the versioned hardware profile and device descriptor schemas..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-PROFILE-RESOLVER",
+      "title": "Implement deterministic compatibility and capability resolution.",
+      "milestone": "M4",
+      "area": "hal",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-hal/src/profile_validation.rs",
+        "crates/helmet-hal/src/compatibility.rs",
+        "tests/test_profile_compatibility.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PROFILE-SCHEMA",
+        "M1-HAL"
+      ],
+      "acceptance": [
+        "test_profile_resolver_reports_missing_capabilities",
+        "test_incompatible_profile_fails_before_initialization"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 582,
+      "status": "ready",
+      "parallel_group": "HW-82",
+      "issue_title": "feat(hal): implement profile compatibility and capability resolution",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement deterministic compatibility and capability resolution..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-PROFILE-REGISTRY",
+      "title": "Implement the local durable versioned hardware profile registry.",
+      "milestone": "M4",
+      "area": "gateway",
+      "tier": "T1",
+      "paths": [
+        "gateway/profile_registry.py",
+        "gateway/profile_store.py",
+        "tests/test_profile_registry.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PROFILE-SCHEMA",
+        "M4-PROFILE-RESOLVER",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "acceptance": [
+        "test_profile_registry_immutable_revisions",
+        "test_profile_registry_crash_recovery"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 583,
+      "status": "ready",
+      "parallel_group": "HW-83",
+      "issue_title": "feat(gateway): add versioned local hardware profile registry",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement the local durable versioned hardware profile registry..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-PROFILE-ONBOARDING",
+      "title": "Implement the user-facing hardware profile onboarding wizard.",
+      "milestone": "M4",
+      "area": "dashboard",
+      "tier": "T1",
+      "paths": [
+        "dashboard/profile_builder.js",
+        "dashboard/profile_builder.css",
+        "dashboard/templates/profile_builder.html",
+        "tests/test_dashboard_profile_builder.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PROFILE-SCHEMA",
+        "M4-PROFILE-RESOLVER",
+        "M4-PROFILE-REGISTRY"
+      ],
+      "acceptance": [
+        "test_profile_builder_creates_valid_draft",
+        "test_profile_builder_blocks_unsafe_activation"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 584,
+      "status": "ready",
+      "parallel_group": "HW-84",
+      "issue_title": "feat(dashboard): build user hardware profile onboarding wizard",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement the user-facing hardware profile onboarding wizard..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-DRIVER-CATALOG",
+      "title": "Define driver catalog metadata and deterministic driver discovery.",
+      "milestone": "M4",
+      "area": "hal",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-hal/src/driver_catalog.rs",
+        "schemas/driver-manifest.schema.json",
+        "drivers/catalog/README.md",
+        "tests/test_driver_catalog.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PROFILE-SCHEMA",
+        "M1-HAL"
+      ],
+      "acceptance": [
+        "test_driver_manifest_schema",
+        "test_driver_resolution_is_pinned_and_deterministic"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 585,
+      "status": "ready",
+      "parallel_group": "HW-85",
+      "issue_title": "feat(hal): define driver catalog metadata and discovery contract",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: define driver catalog metadata and deterministic driver discovery..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-DRIVER-TRUST",
+      "title": "Implement trusted driver activation and package integrity policy.",
+      "milestone": "M4",
+      "area": "security",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-hal/src/driver_activation.rs",
+        "gateway/driver_policy.py",
+        "tests/test_driver_activation.py",
+        "tests/test_driver_policy.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-DRIVER-CATALOG",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE",
+        "M1-HAL"
+      ],
+      "acceptance": [
+        "test_untrusted_driver_fails_closed",
+        "test_driver_artifact_hash_and_policy_are_enforced"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 586,
+      "status": "ready",
+      "parallel_group": "HW-86",
+      "issue_title": "feat(security): enforce trusted driver activation and isolation",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement trusted driver activation and package integrity policy..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-BUS-ABSTRACTIONS",
+      "title": "Expand portable bus and peripheral capability interfaces.",
+      "milestone": "M4",
+      "area": "hal",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-hal/src/bus.rs",
+        "crates/helmet-hal/src/peripherals.rs",
+        "tests/test_platform_bus_contracts.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0028",
+        "M1-HAL"
+      ],
+      "acceptance": [
+        "test_bus_interfaces_have_bounded_errors_and_timeouts",
+        "test_vendor_types_do_not_leak_into_core"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 587,
+      "status": "ready",
+      "parallel_group": "HW-87",
+      "issue_title": "feat(hal): expand portable bus and peripheral capability interfaces",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: expand portable bus and peripheral capability interfaces..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-PPG-MAX86141",
+      "title": "Implement the MAX86141 PPG driver behind the existing raw sensor port.",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-drivers-ppg-max86141/",
+        "tests/test_max86141_driver.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-BUS-ABSTRACTIONS",
+        "M4-DRIVER-CATALOG"
+      ],
+      "acceptance": [
+        "test_max86141_raw_fifo_and_status_contract",
+        "test_max86141_fault_recovery_conformance"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 588,
+      "status": "ready",
+      "parallel_group": "HW-88",
+      "issue_title": "feat(drivers): implement max86141 ppg driver adapter",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement the max86141 ppg driver behind the existing raw sensor port..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-PPG-MAX30102",
+      "title": "Implement the MAX30102 alternative PPG driver.",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-drivers-ppg-max30102/",
+        "tests/test_max30102_driver.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-BUS-ABSTRACTIONS",
+        "M4-DRIVER-CATALOG"
+      ],
+      "acceptance": [
+        "test_max30102_raw_fifo_and_status_contract",
+        "test_max30102_fault_recovery_conformance"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 589,
+      "status": "ready",
+      "parallel_group": "HW-89",
+      "issue_title": "feat(drivers): implement max30102 ppg alternative adapter",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement the max30102 alternative ppg driver..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-IMU-ICM42686",
+      "title": "Implement the ICM-42686-P IMU driver.",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-drivers-imu-icm42686/",
+        "tests/test_icm42686_driver.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-BUS-ABSTRACTIONS",
+        "M4-DRIVER-CATALOG"
+      ],
+      "acceptance": [
+        "test_icm42686_raw_fifo_and_status_contract",
+        "test_icm42686_fault_recovery_conformance"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 590,
+      "status": "ready",
+      "parallel_group": "HW-90",
+      "issue_title": "feat(drivers): implement icm-42686-p imu driver adapter",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement the icm-42686-p imu driver..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-IMU-ALTERNATIVES",
+      "title": "Implement BMI270 and LSM6DSOX as separate IMU alternatives.",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-drivers-imu-bmi270/",
+        "crates/helmet-drivers-imu-lsm6dsox/",
+        "tests/test_imu_alternative_drivers.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-BUS-ABSTRACTIONS",
+        "M4-DRIVER-CATALOG"
+      ],
+      "acceptance": [
+        "test_bmi270_and_lsm6dsox_role_conformance",
+        "test_alternative_imu_ranges_are_not_conflated"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 591,
+      "status": "ready",
+      "parallel_group": "HW-91",
+      "issue_title": "feat(drivers): add bmi270 and lsm6dsox imu alternatives",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement bmi270 and lsm6dsox as separate imu alternatives..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-ACQUISITION",
+      "title": "Implement profile-driven multi-sensor acquisition and timebase orchestration.",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "firmware/src/acquisition/",
+        "crates/helmet-hal/src/timebase.rs",
+        "tests/test_sensor_acquisition.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-BUS-ABSTRACTIONS",
+        "M4-PROFILE-RESOLVER",
+        "M4-PPG-MAX86141",
+        "M4-IMU-ICM42686",
+        "M2-FIRMWARE",
+        "M1-HAL"
+      ],
+      "acceptance": [
+        "test_multi_instance_sensor_acquisition",
+        "test_acquisition_timebase_and_overflow"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 592,
+      "status": "ready",
+      "parallel_group": "HW-92",
+      "issue_title": "feat(firmware): implement profile-driven sensor acquisition orchestration",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement profile-driven multi-sensor acquisition and timebase orchestration..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-CALIBRATION",
+      "title": "Implement the versioned calibration artifact lifecycle and traceability.",
+      "milestone": "M4",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-core/src/calibration.rs",
+        "schemas/calibration-record.schema.json",
+        "tests/test_calibration_lifecycle.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PROFILE-SCHEMA",
+        "M4-ADR-0028"
+      ],
+      "acceptance": [
+        "test_calibration_provenance_and_version_binding",
+        "test_expired_or_revoked_calibration_fails_closed"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 593,
+      "status": "ready",
+      "parallel_group": "HW-93",
+      "issue_title": "feat(core): add calibration artifact lifecycle and traceability",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement the versioned calibration artifact lifecycle and traceability..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-VIRTUAL-HARDWARE",
+      "title": "Implement profile-driven virtual hardware and deterministic multi-device fixtures.",
+      "milestone": "M4",
+      "area": "sim",
+      "tier": "T1",
+      "paths": [
+        "sim/profiles/",
+        "sim/devices/",
+        "tests/test_profile_simulation.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PROFILE-SCHEMA",
+        "M4-PROFILE-RESOLVER",
+        "M4-DRIVER-CATALOG",
+        "M1-SIM"
+      ],
+      "acceptance": [
+        "test_profile_driven_virtual_hardware_is_deterministic",
+        "test_simulation_cannot_satisfy_physical_hil"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 594,
+      "status": "ready",
+      "parallel_group": "HW-94",
+      "issue_title": "feat(sim): add profile-driven virtual hardware and multi-device fixtures",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement profile-driven virtual hardware and deterministic multi-device fixtures..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-DRIVER-CONFORMANCE",
+      "title": "Build a reusable automated driver conformance suite.",
+      "milestone": "M4",
+      "area": "hil",
+      "tier": "T1",
+      "paths": [
+        "docs/hardware/driver-conformance.md",
+        "tests/test_driver_conformance.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PROFILE-SCHEMA",
+        "M4-BUS-ABSTRACTIONS",
+        "M4-DRIVER-CATALOG",
+        "M1-HAL"
+      ],
+      "acceptance": [
+        "test_shared_driver_conformance_suite",
+        "test_conformance_cannot_promote_physical_support"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 595,
+      "status": "ready",
+      "parallel_group": "HW-95",
+      "issue_title": "test(hal): create reusable hardware driver conformance suite",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: build a reusable automated driver conformance suite..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-DEVICE-INVENTORY",
+      "title": "Implement multi-device inventory and enrollment.",
+      "milestone": "M4",
+      "area": "dashboard",
+      "tier": "T1",
+      "paths": [
+        "dashboard/device_inventory.js",
+        "dashboard/device_inventory.css",
+        "dashboard/templates/device_inventory.html",
+        "gateway/device_registry.py",
+        "tests/test_device_inventory.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PROFILE-REGISTRY",
+        "M4-IDENTITY-AUDIT",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "acceptance": [
+        "test_device_enrollment_and_profile_binding",
+        "test_device_scope_isolation"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 596,
+      "status": "ready",
+      "parallel_group": "HW-96",
+      "issue_title": "feat(dashboard): add multi-device inventory and enrollment",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement multi-device inventory and enrollment..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-TELEMETRY-VIEW",
+      "title": "Implement bounded telemetry charts and authorized trace inspection.",
+      "milestone": "M4",
+      "area": "dashboard",
+      "tier": "T1",
+      "paths": [
+        "dashboard/telemetry_view.js",
+        "dashboard/telemetry_view.css",
+        "dashboard/trace_inspector.js",
+        "tests/test_dashboard_telemetry.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-DEVICE-INVENTORY",
+        "M4-DATA-LIFECYCLE"
+      ],
+      "acceptance": [
+        "test_telemetry_view_distinguishes_live_stale_and_replay",
+        "test_trace_inspector_preserves_source_provenance"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 597,
+      "status": "ready",
+      "parallel_group": "HW-97",
+      "issue_title": "feat(dashboard): add live telemetry charts and trace inspection",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement bounded telemetry charts and authorized trace inspection..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-DIAGNOSTICS",
+      "title": "Implement device diagnostics and maintenance workflows.",
+      "milestone": "M4",
+      "area": "dashboard",
+      "tier": "T1",
+      "paths": [
+        "dashboard/diagnostics.js",
+        "dashboard/maintenance.js",
+        "gateway/diagnostics.py",
+        "tests/test_device_diagnostics.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-DEVICE-INVENTORY",
+        "M4-ACQUISITION",
+        "M4-IDENTITY-AUDIT",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "acceptance": [
+        "test_device_diagnostics_preserve_fault_codes",
+        "test_diagnostic_commands_are_scoped_and_audited"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 598,
+      "status": "ready",
+      "parallel_group": "HW-98",
+      "issue_title": "feat(dashboard): add device diagnostics and maintenance workflows",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement device diagnostics and maintenance workflows..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-CONFIG-ROLLOUT",
+      "title": "Implement versioned device configuration rollout and rollback.",
+      "milestone": "M4",
+      "area": "gateway",
+      "tier": "T1",
+      "paths": [
+        "gateway/device_configuration.py",
+        "schemas/device-configuration.schema.json",
+        "tests/test_device_configuration_rollout.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-DEVICE-INVENTORY",
+        "M4-IDENTITY-AUDIT",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "acceptance": [
+        "test_config_rollout_is_hash_bound_and_idempotent",
+        "test_config_rollback_and_partial_acknowledgement"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 599,
+      "status": "ready",
+      "parallel_group": "HW-99",
+      "issue_title": "feat(gateway): add versioned device configuration rollout and rollback",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement versioned device configuration rollout and rollback..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-IDENTITY-AUDIT",
+      "title": "Implement scoped multi-user identities, authorization and audit.",
+      "milestone": "M4",
+      "area": "security",
+      "tier": "T1",
+      "paths": [
+        "gateway/identity.py",
+        "gateway/authorization.py",
+        "gateway/audit.py",
+        "tests/test_gateway_multiuser_security.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ADR-0028",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "acceptance": [
+        "test_multiuser_scope_isolation",
+        "test_sensitive_actions_are_audited_without_secrets"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 600,
+      "status": "ready",
+      "parallel_group": "HW-00",
+      "issue_title": "feat(security): implement scoped identities and audit trail for multi-user operations",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement scoped multi-user identities, authorization and audit..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-REMOTE-DEPLOYMENT",
+      "title": "Implement opt-in hardened remote Gateway deployment.",
+      "milestone": "M4",
+      "area": "gateway",
+      "tier": "T1",
+      "paths": [
+        "gateway/transport_tls.py",
+        "gateway/deployment.py",
+        "docs/deployment/remote-gateway.md",
+        "tests/test_remote_gateway_security.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-IDENTITY-AUDIT",
+        "M4-HW-THREAT-MODEL",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "acceptance": [
+        "test_remote_mode_requires_tls_and_explicit_exposure",
+        "test_proxy_and_origin_trust_fail_closed"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 601,
+      "status": "ready",
+      "parallel_group": "HW-01",
+      "issue_title": "feat(gateway): add hardened remote deployment and transport profile",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement opt-in hardened remote gateway deployment..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-FLEET-REPORTING",
+      "title": "Implement operational fleet events, alerts and reporting.",
+      "milestone": "M4",
+      "area": "gateway",
+      "tier": "T1",
+      "paths": [
+        "gateway/notifications.py",
+        "gateway/reporting.py",
+        "dashboard/fleet_events.js",
+        "tests/test_fleet_reporting.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-IDENTITY-AUDIT",
+        "M4-DEVICE-INVENTORY",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "acceptance": [
+        "test_fleet_event_dedup_and_acknowledgement",
+        "test_reports_are_scoped_redacted_and_provenanced"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 602,
+      "status": "ready",
+      "parallel_group": "HW-02",
+      "issue_title": "feat(gateway): add fleet events alerts and operational reporting",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement operational fleet events, alerts and reporting..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-DATA-LIFECYCLE",
+      "title": "Implement privacy-aware retention, export, deletion and recovery.",
+      "milestone": "M4",
+      "area": "gateway",
+      "tier": "T1",
+      "paths": [
+        "gateway/data_lifecycle.py",
+        "docs/privacy/data-lifecycle.md",
+        "tests/test_data_lifecycle.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-IDENTITY-AUDIT",
+        "M4-HW-THREAT-MODEL",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "acceptance": [
+        "test_retention_export_and_deletion_policy",
+        "test_backup_restore_and_tombstone_reconciliation"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 603,
+      "status": "ready",
+      "parallel_group": "HW-03",
+      "issue_title": "feat(gateway): implement privacy-aware retention export and deletion lifecycle",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: implement privacy-aware retention, export, deletion and recovery..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-COMPATIBILITY-MATRIX",
+      "title": "Publish an automated hardware compatibility and support maturity matrix.",
+      "milestone": "M4",
+      "area": "hil",
+      "tier": "T1",
+      "paths": [
+        "docs/hardware/supported-matrix.yaml",
+        "tools/hardware_compatibility_report.py",
+        "tests/test_hardware_compatibility_matrix.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PROFILE-SCHEMA",
+        "M4-DRIVER-CATALOG",
+        "M4-DRIVER-CONFORMANCE"
+      ],
+      "acceptance": [
+        "test_hardware_matrix_maturity_levels_are_monotonic",
+        "test_candidate_and_simulator_do_not_claim_physical_support"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 604,
+      "status": "ready",
+      "parallel_group": "HW-04",
+      "issue_title": "test(platform): publish automated hardware compatibility matrix",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: publish an automated hardware compatibility and support maturity matrix..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-CONTRIBUTOR-DOCS",
+      "title": "Publish the user guide, contributor SDK and hardware integration documentation.",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T1",
+      "paths": [
+        "docs/hardware/CONTRIBUTING-HARDWARE.md",
+        "docs/hardware/PROFILE-USER-GUIDE.md",
+        "examples/hardware-profile/",
+        "docs/hardware/driver-authoring.md"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PROFILE-SCHEMA",
+        "M4-PROFILE-REGISTRY",
+        "M4-DRIVER-CATALOG",
+        "M4-DRIVER-CONFORMANCE"
+      ],
+      "acceptance": [
+        "test_hardware_profile_contributor_example",
+        "test_profile_guide_commands_are_executable"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 605,
+      "status": "ready",
+      "parallel_group": "HW-05",
+      "issue_title": "docs(platform): publish contributor sdk and hardware integration guide",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: publish the user guide, contributor sdk and hardware integration documentation..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
+    },
+    {
+      "id": "M4-HW-THREAT-MODEL",
+      "title": "Threat-model configurable hardware, drivers and device lifecycle.",
+      "milestone": "M4",
+      "area": "security",
+      "tier": "T1",
+      "paths": [
+        "docs/security/hardware-profile-threat-model.md",
+        "docs/safety/hardware-configuration-hazards.yaml",
+        "tests/test_hardware_profile_security.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PROFILE-SCHEMA",
+        "M4-DRIVER-TRUST",
+        "M4-IDENTITY-AUDIT"
+      ],
+      "acceptance": [
+        "test_hardware_profile_threats_have_mitigations",
+        "test_malicious_profiles_and_driver_tampering_fail_closed"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 607,
+      "status": "ready",
+      "parallel_group": "HW-07",
+      "issue_title": "test(security): threat model configurable hardware and device lifecycle",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement and test: threat-model configurable hardware, drivers and device lifecycle..",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements."
     }
   ]
 }
