@@ -27,11 +27,15 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest-path", type=Path, required=True)
     parser.add_argument("--locked", action="store_true")
+    parser.add_argument("--toolchain", default=None)
     args = parser.parse_args()
-    command = [
-        "cargo", "metadata", "--format-version", "1",
+    command = ["cargo"]
+    if args.toolchain:
+        command.append(f"+{args.toolchain}")
+    command.extend([
+        "metadata", "--format-version", "1",
         "--manifest-path", str(args.manifest_path),
-    ]
+    ])
     if args.locked:
         command.append("--locked")
     try:
