@@ -6,6 +6,17 @@ SUITE="${1:-full}"
 DOCS_CHECKED_SEPARATELY="${2:-false}"
 python3 tools/size_guard.py
 
+check_second_vendor_bsp() {
+  local manifest="crates/helmet-bsp-second-vendor/Cargo.toml"
+  local target="thumbv8m.main-none-eabihf"
+  rustup target add "$target"
+  cargo fmt --manifest-path "$manifest" -- --check
+  cargo clippy --manifest-path "$manifest" --target "$target" --features stm32u585ci --locked -- -D warnings
+  cargo check --manifest-path "$manifest" --target "$target" --features stm32u585ci --locked
+  cargo test --manifest-path "$manifest" --locked
+  python3 crates/helmet-bsp-second-vendor/check_licenses.py --manifest-path "$manifest" --locked
+}
+
 case "$SUITE" in
   full)
     cargo fmt --all -- --check
@@ -14,6 +25,7 @@ case "$SUITE" in
     cargo fmt --manifest-path hil/Cargo.toml -- --check
     cargo clippy --manifest-path hil/Cargo.toml --all-targets --locked -- -D warnings
     cargo test --manifest-path hil/Cargo.toml --locked
+    check_second_vendor_bsp
     python3 -m compileall -q tools tests
     python3 -m unittest discover -s tests -v
     ;;
@@ -24,6 +36,7 @@ case "$SUITE" in
     cargo fmt --manifest-path hil/Cargo.toml -- --check
     cargo clippy --manifest-path hil/Cargo.toml --all-targets --locked -- -D warnings
     cargo test --manifest-path hil/Cargo.toml --locked
+    check_second_vendor_bsp
     ;;
   python)
     python3 -m compileall -q tools tests
