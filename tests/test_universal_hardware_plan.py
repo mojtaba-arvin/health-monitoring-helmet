@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-from tools.task_graph import validate_plan
+from tools.task_graph import GraphError, validate_plan
 
 
 class UniversalHardwarePlanTests(unittest.TestCase):
@@ -32,6 +32,12 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         }
         self.assertEqual({key: self.tasks[key]["issue"] for key in expected}, expected)
         self.assertEqual(len(self.plan["tasks"]), 110)
+
+    def test_invalid_parent_issue_is_rejected_by_plan_validator(self):
+        candidate = json.loads(json.dumps(self.plan))
+        candidate["tasks"][-1]["parent_issue"] = 0
+        with self.assertRaisesRegex(GraphError, "parent_issue must be a positive integer"):
+            validate_plan(candidate, require_issue_mapping=True)
 
     def test_product_epic_parent_is_explicit_and_milestone_is_preserved(self):
         product_tasks = [task for task in self.plan["tasks"] if task.get("parent_issue") == 580]
