@@ -180,6 +180,7 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         payload: dict[str, Any] | None = None,
         raw_body: bytes | None = None,
         remote_addr: str = "127.0.0.1",
+        auth_scheme: str = "Bearer",
     ) -> tuple[int, dict[str, str], bytes]:
         body = raw_body
         if body is None and payload is not None:
@@ -205,7 +206,7 @@ class DashboardProfileBuilderTests(unittest.TestCase):
             "REMOTE_ADDR": remote_addr,
         }
         if token:
-            environ["HTTP_AUTHORIZATION"] = "Bearer " + token
+            environ["HTTP_AUTHORIZATION"] = auth_scheme + " " + token
         captured: dict[str, Any] = {}
 
         def start_response(status: str, headers: list[tuple[str, str]]) -> None:
@@ -280,6 +281,11 @@ class DashboardProfileBuilderTests(unittest.TestCase):
             "/v1/profiles", token=DEVICE_TOKEN,
         )
         self.assertEqual(status, 401)
+
+        status, _headers, _body = self.request(
+            "/v1/profiles", auth_scheme="bearer",
+        )
+        self.assertEqual(status, 200)
 
         status, _headers, _body = self.request(
             "/v1/profiles", remote_addr="203.0.113.10",
@@ -394,6 +400,8 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         self.assertNotIn("eval(", script)
         self.assertNotIn("new Function", script)
         self.assertNotRegex(template, re.compile(r"<script(?![^>]*\bsrc=)", re.IGNORECASE))
+        self.assertIn('id="profile-connect-form" method="post" action="/profile-builder"', template)
+        self.assertIn('id="profile-form" method="post" action="/profile-builder"', template)
         self.assertIn('aria-live="polite"', template)
         self.assertIn('aria-label="Profile builder stages"', template)
         self.assertIn("Do not enter patient data", template)
