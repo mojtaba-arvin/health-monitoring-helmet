@@ -665,7 +665,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FIRMWARE-UPDATE", "M4-FIRMWARE-MATRIX", "M4-PPG-QUALITY",
             "M4-HR-ESTIMATOR", "M4-SPO2-ESTIMATOR", "M4-IMU-FALL-CANDIDATE",
             "M4-SENSOR-FUSION", "M4-PROFILE-BUDGETS", "M4-DASHBOARD-ACCESSIBILITY",
-            "M0-PLAN-SEED-BOUNDED-EXECUTION",
 
         }
         self.assertEqual(
