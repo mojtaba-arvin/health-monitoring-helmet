@@ -433,7 +433,7 @@ mod tests {
 
     #[test]
     fn test_output_fault_does_not_clear_local_alert_intent() {
-        let mut output = FakeOutput {
+        let output = FakeOutput {
             fail_apply: true,
             ..FakeOutput::default()
         };
