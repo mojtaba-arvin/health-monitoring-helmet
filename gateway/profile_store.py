@@ -173,19 +173,21 @@ class SQLiteProfileStore:
                     BEGIN
                         SELECT RAISE(ABORT, 'audit records are immutable');
                     END;
+                """
+                checksum = hashlib.sha256(migration_sql.encode("utf-8")).hexdigest()
+                migration_script = migration_sql + f"""
+                    INSERT INTO schema_migrations(version, applied_at, description, checksum)
+                    VALUES(
+                        1,
+                        strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+                        'initial profile registry schema',
+                        '{checksum}'
+                    );
                     PRAGMA user_version=1;
                     COMMIT;
                 """
                 try:
-                    db.executescript(migration_sql)
-                    checksum = hashlib.sha256(migration_sql.encode("utf-8")).hexdigest()
-                    db.execute(
-                        """
-                        INSERT INTO schema_migrations(version, applied_at, description, checksum)
-                        VALUES(1, '1970-01-01T00:00:00Z', 'initial profile registry schema', ?)
-                        """,
-                        (checksum,),
-                    )
+                    db.executescript(migration_script)
                 except Exception:
                     db.rollback()
                     raise
@@ -203,6 +205,29 @@ class SQLiteProfileStore:
                 }
                 if not required.issubset(tables):
                     raise ProfileStoreError("profile database schema is incomplete")
+                migration = db.execute(
+                    "SELECT checksum FROM schema_migrations WHERE version=?",
+                    (self.SCHEMA_VERSION,),
+                ).fetchone()
+                if migration is None or len(migration["checksum"]) != 64:
+                    raise ProfileStoreError("profile database migration record is missing")
+                triggers = {
+                    row[0]
+                    for row in db.execute(
+                        "SELECT name FROM sqlite_master WHERE type='trigger'"
+                    ).fetchall()
+                }
+                required_triggers = {
+                    "profile_revisions_no_update",
+                    "profile_revisions_no_delete",
+                    "profiles_no_delete",
+                    "device_bindings_no_delete",
+                    "device_bindings_identity_immutable",
+                    "audit_log_no_update",
+                    "audit_log_no_delete",
+                }
+                if not required_triggers.issubset(triggers):
+                    raise ProfileStoreError("profile database immutability triggers are incomplete")
 
     @staticmethod
     def _dict(row: sqlite3.Row | None) -> dict[str, Any] | None:
