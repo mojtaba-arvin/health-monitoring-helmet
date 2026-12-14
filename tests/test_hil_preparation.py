@@ -22,6 +22,7 @@ class HilPreparationTests(unittest.TestCase):
     def test_hil_readme_does_not_claim_an_open_issue_80_software_pr(self):
         text = (ROOT / "hil/README.md").read_text()
         self.assertIn("historical SOFTWARE/CI evidence only", text)
+        self.assertIn("separate, real-assembly activity", text)
         self.assertIn("do not satisfy or advance that physical acceptance", text)
         self.assertIn("host tests, Renode and CI are not physical evidence", text)
         self.assertNotIn("The current Issue #80 PR adds regression coverage", text)
