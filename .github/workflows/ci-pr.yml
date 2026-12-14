@@ -133,6 +133,11 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && github.event.pull_request.draft == false && (needs.classify.outputs.suite == 'full' || needs.classify.outputs.suite == 'python')
         run: python3 -m pip install --disable-pip-version-check -r requirements-trace.txt
 
+      # Temporary bootstrap: generate the standalone BSP lockfile on the pinned runner.
+      - name: Generate second-vendor BSP lockfile
+        if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
+        run: cargo generate-lockfile --manifest-path crates/helmet-bsp-second-vendor/Cargo.toml
+
       - name: 'Supervisor T0: just check'
         if: steps.reuse.outputs.reuse != 'true' && needs.classify.outputs.docs_only != 'true'
         env:
@@ -153,6 +158,15 @@ jobs:
           test "$actual_head" = "$EXPECTED_HEAD_SHA"
           echo "Documentation-only change: full implementation validation is not applicable."
           echo "The separate ci-docs workflow performs documentation integrity and requirements/hazard traceability."
+
+      - name: Upload second-vendor BSP dependency lock
+        if: always() && steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: second-vendor-bsp-lock
+          path: crates/helmet-bsp-second-vendor/Cargo.lock
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Evidence manifest and claims gate
         if: steps.reuse.outputs.reuse != 'true' && contains(github.event.pull_request.labels.*.name, 'evidence-required')
