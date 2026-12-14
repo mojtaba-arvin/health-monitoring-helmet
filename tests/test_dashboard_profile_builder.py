@@ -1,0 +1,411 @@
+from __future__ import annotations
+
+import io
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Any
+
+from dashboard.server import create_app
+from gateway.profile_registry import ProfileRegistry
+from gateway.service import GatewayService, Principal
+from gateway.store import SQLiteStore
+
+OPERATOR_TOKEN = "profile-builder-operator-token-0123456789abcdef"
+DEVICE_TOKEN = "profile-builder-device-token-0123456789abcdef"
+PRIVACY_TOKEN = "profile-builder-privacy-token-0123456789abcdef"
+TENANT = "profile-builder-test-tenant"
+
+
+def make_profile(profile_id: str = "dashboard-profile-01") -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "profile_id": profile_id,
+        "revision": 1,
+        "status": "DRAFT",
+        "board": {
+            "vendor": "UNSPECIFIED",
+            "model": "Custom board",
+            "revision": {
+                "state": "UNVERIFIED",
+                "reason": "The board revision has not been independently inspected.",
+            },
+        },
+        "processor": {
+            "vendor": "UNSPECIFIED",
+            "model": "Custom MCU",
+            "revision": {
+                "state": "UNVERIFIED",
+                "reason": "The processor revision has not been independently inspected.",
+            },
+        },
+        "bsp": {
+            "id": "unverified-custom-bsp",
+            "version": "0.0.0",
+            "source": "urn:profile-builder:unverified-bsp",
+            "license": "UNVERIFIED",
+        },
+        "devices": [
+            {
+                "schema_version": 1,
+                "device_id": "ppg-sensor-01",
+                "role": "ppg",
+                "vendor": "UNSPECIFIED",
+                "model": "Unspecified PPG sensor",
+                "hardware_revision": {
+                    "state": "UNVERIFIED",
+                    "reason": "The device revision has not been independently inspected.",
+                },
+                "driver": {
+                    "id": "unverified-custom-driver",
+                    "version": "0.0.0",
+                    "source": "urn:profile-builder:unverified-driver",
+                    "license": "UNVERIFIED",
+                },
+                "interfaces": [
+                    {
+                        "interface_id": "ppg-sensor-01-interface",
+                        "kind": "spi",
+                        "bus_id": "spi-0",
+                        "pins": ["P0.01"],
+                    }
+                ],
+                "capabilities": ["spi"],
+                "calibration": {"required": True, "references": []},
+                "unknowns": [
+                    {
+                        "path": "driver.implementation",
+                        "state": "UNVERIFIED",
+                        "reason": "Driver metadata is recorded only; no implementation is verified.",
+                    }
+                ],
+                "provenance": {"created_by": "dashboard-operator", "sources": []},
+                "extensions": {},
+            }
+        ],
+        "bus_topology": [
+            {
+                "bus_id": "spi-0",
+                "kind": "spi",
+                "optional": False,
+                "frequency_hz": 1000000,
+                "addressing": "chip_select",
+            }
+        ],
+        "pin_assignments": [
+            {
+                "pin_id": "P0.01",
+                "signal": "MOSI",
+                "direction": "output",
+                "voltage_domain": "VDDIO",
+                "active_low": False,
+            }
+        ],
+        "clock_domains": [],
+        "power_rails": [],
+        "capabilities": {
+            "available": ["spi"],
+            "required": ["spi"],
+            "optional": [],
+        },
+        "firmware_constraints": {
+            "target_triples": [],
+            "required_features": [],
+            "forbidden_features": [],
+        },
+        "calibration_references": [],
+        "unknowns": [
+            {
+                "path": "physical.board_revision",
+                "state": "UNVERIFIED",
+                "reason": "The draft contains no physical board evidence.",
+            },
+            {
+                "path": "bsp.license",
+                "state": "UNVERIFIED",
+                "reason": "The BSP license has not been independently verified.",
+            },
+        ],
+        "provenance": {"created_by": "dashboard-operator", "sources": []},
+        "extensions": {},
+    }
+
+
+class DashboardProfileBuilderTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        root = Path(self.temp_dir.name)
+        store = SQLiteStore(
+            root / "gateway.sqlite3",
+            retention_seconds=3600,
+            tombstone_retention_seconds=7200,
+        )
+        self.service = GatewayService(
+            store,
+            {
+                DEVICE_TOKEN: Principal(
+                    TENANT, "device", frozenset({"operational_telemetry"}),
+                    frozenset({"helmet-01"}),
+                ),
+                OPERATOR_TOKEN: Principal(
+                    TENANT, "operator",
+                    frozenset({"view_operational_state", "replay_operational_state"}),
+                    frozenset({"helmet-01"}),
+                ),
+                PRIVACY_TOKEN: Principal(
+                    TENANT, "privacy_operator",
+                    frozenset({"delete_operational_metadata"}),
+                    frozenset({"helmet-01"}),
+                ),
+            },
+        )
+        self.registry = ProfileRegistry(root / "profiles.sqlite3")
+        self.app = create_app(
+            self.service,
+            profile_registry=self.registry,
+            profile_operator_token=OPERATOR_TOKEN,
+        )
+
+    def tearDown(self) -> None:
+        self.temp_dir.cleanup()
+
+    def request(
+        self,
+        path: str,
+        *,
+        method: str = "GET",
+        token: str | None = OPERATOR_TOKEN,
+        payload: dict[str, Any] | None = None,
+        raw_body: bytes | None = None,
+        remote_addr: str = "127.0.0.1",
+        auth_scheme: str = "Bearer",
+    ) -> tuple[int, dict[str, str], bytes]:
+        body = raw_body
+        if body is None and payload is not None:
+            body = json.dumps(payload).encode("utf-8")
+        if body is None:
+            body = b""
+        environ: dict[str, Any] = {
+            "REQUEST_METHOD": method,
+            "PATH_INFO": path,
+            "QUERY_STRING": "",
+            "SERVER_NAME": "localhost",
+            "SERVER_PORT": "8765",
+            "SERVER_PROTOCOL": "HTTP/1.1",
+            "wsgi.version": (1, 0),
+            "wsgi.url_scheme": "http",
+            "wsgi.input": io.BytesIO(body),
+            "wsgi.errors": io.StringIO(),
+            "wsgi.multithread": False,
+            "wsgi.multiprocess": False,
+            "wsgi.run_once": False,
+            "CONTENT_LENGTH": str(len(body)),
+            "CONTENT_TYPE": "application/json" if body else "",
+            "REMOTE_ADDR": remote_addr,
+        }
+        if token:
+            environ["HTTP_AUTHORIZATION"] = auth_scheme + " " + token
+        captured: dict[str, Any] = {}
+
+        def start_response(status: str, headers: list[tuple[str, str]]) -> None:
+            captured["status"] = int(status.split(" ", 1)[0])
+            captured["headers"] = dict(headers)
+
+        response = b"".join(self.app(environ, start_response))
+        return captured["status"], captured["headers"], response
+
+    def json_body(self, response: bytes) -> dict[str, Any]:
+        return json.loads(response.decode("utf-8"))
+
+    def create_draft(self, profile_id: str = "dashboard-profile-01") -> dict[str, Any]:
+        status, _headers, body = self.request(
+            "/v1/profiles", method="POST", payload=make_profile(profile_id),
+        )
+        self.assertEqual(status, 201, body.decode("utf-8"))
+        return self.json_body(body)
+
+    def test_profile_builder_creates_valid_draft(self) -> None:
+        result = self.create_draft()
+        self.assertEqual(result["profile"]["profile_id"], "dashboard-profile-01")
+        self.assertEqual(result["status"], "DRAFT")
+        self.assertEqual(result["revision"], 1)
+        self.assertTrue(result["sha256"])
+        self.assertTrue(result["schema_sha256"])
+        self.assertEqual(result["created_by"], "dashboard-operator")
+
+        status, _headers, body = self.request("/v1/profiles/dashboard-profile-01")
+        self.assertEqual(status, 200)
+        saved = self.json_body(body)
+        self.assertEqual(saved["profile"]["devices"][0]["role"], "ppg")
+        self.assertEqual(saved["status"], "DRAFT")
+
+    def test_profile_builder_blocks_unsafe_activation(self) -> None:
+        self.create_draft()
+        status, _headers, body = self.request(
+            "/v1/profiles/dashboard-profile-01/selection-check",
+            method="POST",
+            payload={},
+        )
+        self.assertEqual(status, 409)
+        self.assertFalse(self.json_body(body)["eligible"])
+        self.assertEqual(self.json_body(body)["required_status"], "TARGET_BUILD_VERIFIED")
+
+        status, _headers, body = self.request(
+            "/v1/profiles/dashboard-profile-01/activate",
+            method="POST",
+            payload={},
+        )
+        self.assertEqual(status, 409)
+        self.assertFalse(self.json_body(body)["activated"])
+
+    def test_profile_builder_rejects_non_draft_status_and_non_initial_revision(self) -> None:
+        profile = make_profile("dashboard-profile-forged")
+        profile["status"] = "TARGET_BUILD_VERIFIED"
+        status, _headers, body = self.request("/v1/profiles", method="POST", payload=profile)
+        self.assertEqual(status, 409)
+        self.assertIn("DRAFT", self.json_body(body)["error"])
+
+        profile = make_profile("dashboard-profile-revision")
+        profile["revision"] = 2
+        status, _headers, body = self.request("/v1/profiles", method="POST", payload=profile)
+        self.assertEqual(status, 409)
+        self.assertIn("revision 1", self.json_body(body)["error"])
+
+    def test_profile_builder_requires_operator_token_and_loopback(self) -> None:
+        status, _headers, _body = self.request("/v1/profiles", token=None)
+        self.assertEqual(status, 401)
+
+        status, _headers, _body = self.request(
+            "/v1/profiles", token=DEVICE_TOKEN,
+        )
+        self.assertEqual(status, 401)
+
+        status, _headers, _body = self.request(
+            "/v1/profiles", auth_scheme="bearer",
+        )
+        self.assertEqual(status, 200)
+
+        status, _headers, _body = self.request(
+            "/v1/profiles", remote_addr="203.0.113.10",
+        )
+        self.assertEqual(status, 403)
+
+    def test_profile_builder_import_export_round_trip_creates_new_draft(self) -> None:
+        self.create_draft()
+        status, headers, body = self.request(
+            "/v1/profiles/dashboard-profile-01/export",
+        )
+        self.assertEqual(status, 200)
+        self.assertIn("attachment;", headers.get("Content-Disposition", ""))
+        exported = self.json_body(body)["export"]
+
+        status, _headers, body = self.request(
+            "/v1/profiles/import",
+            method="POST",
+            payload={"payload": exported, "new_profile_id": "dashboard-profile-copy"},
+        )
+        self.assertEqual(status, 201, body.decode("utf-8"))
+        imported = self.json_body(body)
+        self.assertEqual(imported["profile"]["profile_id"], "dashboard-profile-copy")
+        self.assertEqual(imported["status"], "DRAFT")
+
+    def test_profile_builder_compatibility_preview_is_declarative_only(self) -> None:
+        self.create_draft()
+        status, _headers, body = self.request(
+            "/v1/profiles/dashboard-profile-01/compatibility-preview",
+        )
+        self.assertEqual(status, 200)
+        preview = self.json_body(body)
+        self.assertEqual(preview["mode"], "DECLARATIVE_ONLY")
+        self.assertFalse(preview["native_resolver_invoked"])
+        self.assertEqual(preview["physical_support"], "NOT_ESTABLISHED")
+        self.assertTrue(preview["drivers"])
+        self.assertEqual(preview["drivers"][0]["implementation"], "UNVERIFIED")
+
+    def test_profile_builder_rejects_duplicate_json_keys(self) -> None:
+        raw = b'{"profile_id":"first","profile_id":"second"}'
+        status, _headers, body = self.request(
+            "/v1/profiles", method="POST", raw_body=raw,
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("duplicate JSON key", self.json_body(body)["error"])
+
+    def test_profile_builder_serves_page_and_allowlisted_assets_with_security_headers(self) -> None:
+        for path, expected_type in (
+            ("/profile-builder", "text/html"),
+            ("/profile_builder.js", "text/javascript"),
+            ("/profile_builder.css", "text/css"),
+        ):
+            status, headers, body = self.request(path, token=None)
+            self.assertEqual(status, 200, path)
+            self.assertIn(expected_type, headers.get("Content-Type", ""))
+            self.assertIn("default-src 'self'", headers.get("Content-Security-Policy", ""))
+            self.assertEqual(headers.get("X-Content-Type-Options"), "nosniff")
+            self.assertEqual(headers.get("Cache-Control"), "no-store")
+            self.assertTrue(body)
+
+        status, _headers, _body = self.request("/../../etc/passwd", token=None)
+        self.assertNotEqual(status, 200)
+
+    def test_profile_builder_rate_limits_operator_api(self) -> None:
+        limited = create_app(
+            self.service,
+            rate_limit_per_minute=1,
+            profile_registry=self.registry,
+            profile_operator_token=OPERATOR_TOKEN,
+        )
+
+        def invoke() -> int:
+            environ = {
+                "REQUEST_METHOD": "GET",
+                "PATH_INFO": "/v1/profiles",
+                "QUERY_STRING": "",
+                "SERVER_NAME": "localhost",
+                "SERVER_PORT": "8765",
+                "SERVER_PROTOCOL": "HTTP/1.1",
+                "wsgi.version": (1, 0),
+                "wsgi.url_scheme": "http",
+                "wsgi.input": io.BytesIO(b""),
+                "wsgi.errors": io.StringIO(),
+                "wsgi.multithread": False,
+                "wsgi.multiprocess": False,
+                "wsgi.run_once": False,
+                "CONTENT_LENGTH": "0",
+                "CONTENT_TYPE": "",
+                "REMOTE_ADDR": "127.0.0.1",
+                "HTTP_AUTHORIZATION": "Bearer " + OPERATOR_TOKEN,
+            }
+            captured: dict[str, int] = {}
+
+            def start_response(status: str, _headers: list[tuple[str, str]]) -> None:
+                captured["status"] = int(status.split(" ", 1)[0])
+
+            b"".join(limited(environ, start_response))
+            return captured["status"]
+
+        self.assertEqual(invoke(), 200)
+        self.assertEqual(invoke(), 429)
+
+    def test_profile_builder_ui_does_not_persist_tokens_or_use_unsafe_html(self) -> None:
+        root = Path(__file__).resolve().parents[1] / "dashboard"
+        script = (root / "profile_builder.js").read_text(encoding="utf-8")
+        template = (root / "templates" / "profile_builder.html").read_text(encoding="utf-8")
+        self.assertNotIn("localStorage", script)
+        self.assertNotIn("sessionStorage", script)
+        self.assertNotIn("document.cookie", script)
+        self.assertNotIn("innerHTML", script)
+        self.assertNotIn("outerHTML", script)
+        self.assertNotIn("eval(", script)
+        self.assertNotIn("new Function", script)
+        self.assertNotRegex(template, re.compile(r"<script(?![^>]*\bsrc=)", re.IGNORECASE))
+        self.assertIn('id="profile-connect-form" method="post" action="/profile-builder"', template)
+        self.assertIn('id="profile-form" method="post" action="/profile-builder"', template)
+        self.assertIn('aria-live="polite"', template)
+        self.assertIn('aria-label="Profile builder stages"', template)
+        self.assertIn("Do not enter patient data", template)
+
+
+if __name__ == "__main__":
+    unittest.main()

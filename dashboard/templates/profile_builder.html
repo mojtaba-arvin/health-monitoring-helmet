@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Hardware profile builder</title>
+  <link rel="stylesheet" href="/profile_builder.css">
+  <script defer src="/profile_builder.js"></script>
+</head>
+<body>
+  <main class="profile-builder">
+    <header class="page-header">
+      <p class="eyebrow">LOCAL OPERATIONS · HARDWARE METADATA ONLY</p>
+      <h1>Hardware profile builder</h1>
+      <p class="notice">
+        Create and review a versioned hardware profile draft. This tool does not discover hardware,
+        load drivers, activate devices, establish electrical safety, or prove physical support.
+      </p>
+      <p class="privacy-notice">
+        Do not enter patient data, personal identifiers, credentials, raw physiological samples, or
+        clinical measurements. Record hardware specifications and source references only.
+      </p>
+      <nav aria-label="Dashboard navigation">
+        <a href="/">Return to operational dashboard</a>
+      </nav>
+    </header>
+
+    <section aria-labelledby="access-title" class="panel">
+      <h2 id="access-title">Operator access</h2>
+      <form id="profile-connect-form" method="post" action="/profile-builder">
+        <label for="profile-operator-token">Operator token (held in page memory only)</label>
+        <input id="profile-operator-token" type="password" autocomplete="off" required>
+        <button type="submit">Connect to local profile registry</button>
+      </form>
+      <p id="connection-status" class="status" role="status" aria-live="polite">
+        Disconnected. No profile data has been loaded.
+      </p>
+    </section>
+
+    <section id="builder-panel" class="panel" aria-labelledby="builder-title" hidden>
+      <h2 id="builder-title">Profile definition</h2>
+      <nav class="stage-nav" aria-label="Profile builder stages">
+        <a href="#identity-stage">1. Identity</a>
+        <a href="#devices-stage">2. Devices</a>
+        <a href="#topology-stage">3. Topology</a>
+        <a href="#power-stage">4. Power and capabilities</a>
+        <a href="#evidence-stage">5. Evidence and unknowns</a>
+        <a href="#review-stage">6. Review</a>
+      </nav>
+
+      <form id="profile-form" method="post" action="/profile-builder">
+        <fieldset id="identity-stage">
+          <legend>1. Profile identity and platform</legend>
+          <div class="field-grid">
+            <label for="profile-id">Profile ID
+              <input id="profile-id" name="profile-id" pattern="[a-z0-9][a-z0-9._-]{0,63}" maxlength="64" required>
+            </label>
+            <label for="board-template">Reference template
+              <select id="board-template">
+                <option value="custom">Custom board / MCU</option>
+                <option value="nrf52840-reference">nRF52840 DK reference candidate (not physically verified)</option>
+              </select>
+            </label>
+            <label for="board-vendor">Board vendor
+              <input id="board-vendor" maxlength="128" value="UNSPECIFIED" required>
+            </label>
+            <label for="board-model">Board model
+              <input id="board-model" maxlength="128" value="Custom board" required>
+            </label>
+            <label for="board-revision">Board revision (leave blank if unknown)
+              <input id="board-revision" maxlength="128" autocomplete="off">
+            </label>
+            <label for="processor-vendor">Processor vendor
+              <input id="processor-vendor" maxlength="128" value="UNSPECIFIED" required>
+            </label>
+            <label for="processor-model">Processor / MCU model
+              <input id="processor-model" maxlength="128" value="Custom MCU" required>
+            </label>
+            <label for="processor-revision">Processor revision (leave blank if unknown)
+              <input id="processor-revision" maxlength="128" autocomplete="off">
+            </label>
+            <label for="bsp-id">Board support package ID
+              <input id="bsp-id" maxlength="128" value="unverified-custom-bsp" required>
+            </label>
+            <label for="bsp-version">BSP version
+              <input id="bsp-version" maxlength="64" value="0.0.0" required>
+            </label>
+            <label for="bsp-source">BSP source URI
+              <input id="bsp-source" maxlength="512" value="urn:profile-builder:unverified-bsp" required>
+            </label>
+            <label for="bsp-license">BSP license (use UNVERIFIED if unknown)
+              <input id="bsp-license" maxlength="128" value="UNVERIFIED" required>
+            </label>
+          </div>
+          <p class="help">
+            Reference candidates are descriptive templates only. A selected model or part number is
+            not evidence of procurement, electrical compatibility, or physical inspection.
+          </p>
+        </fieldset>
+
+        <fieldset id="devices-stage">
+          <legend>2. Sensors and device instances</legend>
+          <p class="help">
+            Add one row per physical or logical device instance. Custom driver references are metadata
+            only; the production driver catalog may contain no verified implementation.
+          </p>
+          <div id="device-rows" class="row-stack"></div>
+          <button id="add-device" type="button" class="secondary">Add sensor / device</button>
+        </fieldset>
+
+        <fieldset id="topology-stage">
+          <legend>3. Buses, pins, and clocks</legend>
+          <div class="subsection">
+            <h3>Bus topology</h3>
+            <div id="bus-rows" class="row-stack"></div>
+            <button id="add-bus" type="button" class="secondary">Add bus</button>
+          </div>
+          <div class="subsection">
+            <h3>Pin assignments</h3>
+            <div id="pin-rows" class="row-stack"></div>
+            <button id="add-pin" type="button" class="secondary">Add pin assignment</button>
+          </div>
+          <div class="subsection">
+            <h3>Clock domains</h3>
+            <div id="clock-rows" class="row-stack"></div>
+            <button id="add-clock" type="button" class="secondary">Add clock domain</button>
+          </div>
+        </fieldset>
+
+        <fieldset id="power-stage">
+          <legend>4. Power and capabilities</legend>
+          <div class="subsection">
+            <h3>Power rails</h3>
+            <div id="rail-rows" class="row-stack"></div>
+            <button id="add-rail" type="button" class="secondary">Add power rail</button>
+          </div>
+          <div class="field-grid">
+            <label for="capabilities-available">Declared available capabilities (comma or newline separated)
+              <textarea id="capabilities-available" rows="3" placeholder="spi, i2c, gpio_input"></textarea>
+            </label>
+            <label for="capabilities-required">Required capabilities
+              <textarea id="capabilities-required" rows="3"></textarea>
+            </label>
+            <label for="capabilities-optional">Optional capabilities
+              <textarea id="capabilities-optional" rows="3"></textarea>
+            </label>
+            <label for="target-triples">Firmware target triples
+              <textarea id="target-triples" rows="2" placeholder="thumbv7em-none-eabihf"></textarea>
+            </label>
+            <label for="min-toolchain">Minimum toolchain version
+              <input id="min-toolchain" maxlength="64">
+            </label>
+            <label for="required-features">Required firmware features
+              <textarea id="required-features" rows="2"></textarea>
+            </label>
+            <label for="forbidden-features">Forbidden firmware features
+              <textarea id="forbidden-features" rows="2"></textarea>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset id="evidence-stage">
+          <legend>5. Calibration references and unresolved facts</legend>
+          <div class="subsection">
+            <h3>Calibration references</h3>
+            <div id="calibration-rows" class="row-stack"></div>
+            <button id="add-calibration" type="button" class="secondary">Add calibration reference</button>
+          </div>
+          <div class="subsection">
+            <h3>Unresolved fields</h3>
+            <div id="unknown-rows" class="row-stack"></div>
+            <button id="add-unknown" type="button" class="secondary">Add unresolved field</button>
+          </div>
+          <label for="source-uris">Source URIs (one URI per line; datasheets, specifications, or repository revisions)
+            <textarea id="source-uris" rows="3" placeholder="https://vendor.example/datasheet.pdf"></textarea>
+          </label>
+        </fieldset>
+
+        <fieldset id="review-stage">
+          <legend>6. Review and save</legend>
+          <p class="notice">
+            Save creates an immutable DRAFT revision. The declarative preview below is not the native
+            compatibility resolver and cannot establish target or physical compatibility.
+          </p>
+          <div class="button-row">
+            <button id="preview-button" type="button" class="secondary">Preview declarations</button>
+            <button id="save-draft" type="submit">Save as draft</button>
+          </div>
+          <p id="builder-status" class="status" role="status" aria-live="polite">No draft saved yet.</p>
+          <pre id="profile-preview" class="preview" aria-label="Declarative profile preview"></pre>
+          <div class="button-row">
+            <button id="selection-check" type="button" disabled>Check target-selection eligibility</button>
+            <button id="activation-check" type="button" class="danger" disabled>Request activation (gated)</button>
+            <button id="export-profile" type="button" class="secondary" disabled>Export saved profile</button>
+          </div>
+          <p id="selection-status" role="status" aria-live="polite"></p>
+        </fieldset>
+      </form>
+
+      <section class="subsection" aria-labelledby="import-title">
+        <h2 id="import-title">Import a profile as a new draft</h2>
+        <label for="import-file">Profile export JSON
+          <input id="import-file" type="file" accept="application/json,.json">
+        </label>
+        <label for="import-profile-id">New profile ID
+          <input id="import-profile-id" maxlength="64" pattern="[a-z0-9][a-z0-9._-]{0,63}">
+        </label>
+        <button id="import-profile" type="button" class="secondary">Import as new draft</button>
+      </section>
+
+      <section class="subsection" aria-labelledby="saved-title">
+        <h2 id="saved-title">Saved profiles</h2>
+        <ul id="saved-profiles" class="profile-list"></ul>
+      </section>
+      <p id="builder-error" class="error" role="alert"></p>
+    </section>
+  </main>
+</body>
+</html>

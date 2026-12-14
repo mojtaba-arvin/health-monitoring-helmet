@@ -1,40 +1,460 @@
-"""Serve dashboard assets and the gateway API from one loopback origin."""
+"""Serve the local dashboard, profile registry API, and gateway API on one origin."""
 from __future__ import annotations
 
+import hmac
 import ipaddress
+import json
 import mimetypes
 import os
+import threading
+import time
+from collections import deque
 from pathlib import Path
-from wsgiref.simple_server import make_server
 from typing import Any, Callable
+from wsgiref.simple_server import make_server
 
+from gateway.http import create_app as create_gateway_app
+from gateway.profile_registry import (
+    ProfileConflictError,
+    ProfileNotFoundError,
+    ProfileRegistry,
+    ProfileRegistryError,
+    ProfileStateError,
+    ProfileValidationError,
+)
 from gateway.service import GatewayService, Principal
 from gateway.store import SQLiteStore
-from gateway.http import create_app as create_gateway_app
 
-ASSETS = {"index.html", "app.js", "styles.css"}
 ROOT = Path(__file__).resolve().parent
+HOST = "127.0.0.1"
+PORT = 8765
+MAX_PROFILE_BODY_BYTES = 1_000_000
+PROFILE_ACTOR = "dashboard-operator"
+ASSETS = {
+    "/": ROOT / "index.html",
+    "/index.html": ROOT / "index.html",
+    "/app.js": ROOT / "app.js",
+    "/styles.css": ROOT / "styles.css",
+    "/profile_builder.js": ROOT / "profile_builder.js",
+    "/profile_builder.css": ROOT / "profile_builder.css",
+}
+PROFILE_TEMPLATE = ROOT / "templates" / "profile_builder.html"
+SECURITY_HEADERS = [
+    ("Cache-Control", "no-store"),
+    ("X-Content-Type-Options", "nosniff"),
+    ("Referrer-Policy", "no-referrer"),
+    (
+        "Content-Security-Policy",
+        "default-src 'self'; connect-src 'self'; script-src 'self'; "
+        "style-src 'self'; object-src 'none'; base-uri 'none'; "
+        "frame-ancestors 'none'; form-action 'self'",
+    ),
+]
 
 
-def create_app(service: GatewayService, *, rate_limit_per_minute: int = 60) -> Callable:
+class ProfileApiError(ValueError):
+    def __init__(self, status: str, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+        self.message = message
+
+
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ProfileApiError("400 Bad Request", f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ProfileApiError("400 Bad Request", f"non-finite JSON value is not permitted: {value}")
+
+
+def _read_json_object(environ: dict[str, Any]) -> dict[str, Any]:
+    content_type = environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower()
+    if content_type != "application/json":
+        raise ProfileApiError("415 Unsupported Media Type", "Content-Type must be application/json")
+    raw_length = environ.get("CONTENT_LENGTH", "")
+    try:
+        length = int(raw_length or "0")
+    except (TypeError, ValueError) as exc:
+        raise ProfileApiError("400 Bad Request", "Content-Length is invalid") from exc
+    if length <= 0:
+        raise ProfileApiError("400 Bad Request", "a JSON request body is required")
+    if length > MAX_PROFILE_BODY_BYTES:
+        raise ProfileApiError("413 Payload Too Large", "profile request exceeds the 1 MB limit")
+    raw = environ["wsgi.input"].read(length)
+    if len(raw) != length:
+        raise ProfileApiError("400 Bad Request", "request body ended before Content-Length")
+    try:
+        payload = json.loads(
+            raw.decode("utf-8"),
+            object_pairs_hook=_unique_json_object,
+            parse_constant=_reject_json_constant,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ProfileApiError("400 Bad Request", "request body must be valid UTF-8 JSON") from exc
+    if not isinstance(payload, dict):
+        raise ProfileApiError("400 Bad Request", "request body must be a JSON object")
+    return payload
+
+
+def _json_response(
+    start_response: Callable,
+    status: str,
+    payload: dict[str, Any],
+    extra_headers: list[tuple[str, str]] | None = None,
+) -> list[bytes]:
+    body = json.dumps(
+        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode("utf-8")
+    headers = [
+        ("Content-Type", "application/json; charset=utf-8"),
+        ("Content-Length", str(len(body))),
+        *SECURITY_HEADERS,
+        ("Vary", "Authorization"),
+    ]
+    if extra_headers:
+        headers.extend(extra_headers)
+    start_response(status, headers)
+    return [body]
+
+
+def _revision_payload(record: Any) -> dict[str, Any]:
+    return {
+        "profile": record.profile,
+        "revision": record.revision,
+        "sha256": record.sha256,
+        "schema_sha256": record.schema_sha256,
+        "status": record.status,
+        "created_at": record.created_at,
+        "created_by": record.created_by,
+    }
+
+
+def _compatibility_preview(record: Any) -> dict[str, Any]:
+    profile = record.profile
+    capabilities = profile.get("capabilities", {})
+    available = set(capabilities.get("available", []))
+    required = list(capabilities.get("required", []))
+    missing = [item for item in required if item not in available]
+    unresolved = list(profile.get("unknowns", []))
+    drivers = []
+    for device in profile.get("devices", []):
+        unresolved.extend(device.get("unknowns", []))
+        drivers.append({
+            "device_id": device.get("device_id"),
+            "role": device.get("role"),
+            "driver_id": device.get("driver", {}).get("id"),
+            "driver_version": device.get("driver", {}).get("version"),
+            "implementation": "UNVERIFIED",
+        })
+    return {
+        "mode": "DECLARATIVE_ONLY",
+        "native_resolver_invoked": False,
+        "missing_declared_capabilities": missing,
+        "drivers": drivers,
+        "unresolved_fields": unresolved,
+        "selection_eligible": record.status == "TARGET_BUILD_VERIFIED",
+        "physical_support": "NOT_ESTABLISHED",
+        "notice": (
+            "This summary compares declarations only. It is not the native compatibility "
+            "resolver, target-build evidence, simulator evidence, or physical HIL."
+        ),
+    }
+
+
+def _profile_api(
+    environ: dict[str, Any],
+    start_response: Callable,
+    *,
+    registry: ProfileRegistry | None,
+    operator_token: str | None,
+    rate_limit_per_minute: int,
+    request_times: dict[str, deque[float]],
+    request_lock: threading.Lock,
+) -> list[bytes]:
+    method = environ.get("REQUEST_METHOD", "GET").upper()
+    path = environ.get("PATH_INFO", "/")
+    if registry is None or not operator_token:
+        return _json_response(
+            start_response, "503 Service Unavailable",
+            {"error": "profile registry API is not configured"},
+        )
+    remote = environ.get("REMOTE_ADDR", "127.0.0.1")
+    try:
+        if not ipaddress.ip_address(remote).is_loopback:
+            return _json_response(
+                start_response, "403 Forbidden", {"error": "profile API is loopback-only"},
+            )
+    except ValueError:
+        return _json_response(
+            start_response, "403 Forbidden", {"error": "profile API is loopback-only"},
+        )
+
+    authorization = environ.get("HTTP_AUTHORIZATION", "")
+    scheme, separator, supplied = authorization.partition(" ")
+    if not separator or scheme.lower() != "bearer":
+        supplied = ""
+    if not supplied or not hmac.compare_digest(supplied, operator_token):
+        return _json_response(
+            start_response, "401 Unauthorized", {"error": "operator authorization required"},
+            [("WWW-Authenticate", "Bearer")],
+        )
+
+    now = time.monotonic()
+    with request_lock:
+        history = request_times.setdefault(remote, deque())
+        while history and history[0] <= now - 60:
+            history.popleft()
+        if len(history) >= rate_limit_per_minute:
+            return _json_response(
+                start_response, "429 Too Many Requests",
+                {"error": "profile API rate limit exceeded"},
+            )
+        history.append(now)
+
+    prefix = "/v1/profiles"
+    if path == prefix:
+        if method == "GET":
+            try:
+                return _json_response(
+                    start_response, "200 OK",
+                    {"profiles": registry.list_profiles(include_deprecated=False)},
+                )
+            except ProfileRegistryError:
+                return _json_response(
+                    start_response, "500 Internal Server Error",
+                    {"error": "profile registry operation failed"},
+                )
+        if method == "POST":
+            try:
+                profile = _read_json_object(environ)
+                if profile.get("status", "DRAFT") != "DRAFT":
+                    raise ProfileApiError("409 Conflict", "Dashboard can create DRAFT profiles only")
+                if profile.get("revision", 1) != 1:
+                    raise ProfileApiError("409 Conflict", "new profiles must begin at revision 1")
+                provenance = profile.get("provenance")
+                if not isinstance(provenance, dict):
+                    raise ProfileApiError("400 Bad Request", "profile provenance is required")
+                if provenance.get("created_by", PROFILE_ACTOR) != PROFILE_ACTOR:
+                    raise ProfileApiError("400 Bad Request", "profile actor must be dashboard-operator")
+                profile["status"] = "DRAFT"
+                profile["revision"] = 1
+                provenance["created_by"] = PROFILE_ACTOR
+                record = registry.create(profile, actor_id=PROFILE_ACTOR)
+                return _json_response(
+                    start_response, "201 Created", _revision_payload(record),
+                    [("Location", f"/v1/profiles/{record.profile['profile_id']}")],
+                )
+            except ProfileApiError as exc:
+                return _json_response(start_response, exc.status, {"error": exc.message})
+            except ProfileValidationError as exc:
+                return _json_response(start_response, "400 Bad Request", {"error": str(exc)})
+            except (ProfileConflictError, ProfileStateError) as exc:
+                return _json_response(start_response, "409 Conflict", {"error": str(exc)})
+            except ProfileRegistryError:
+                return _json_response(
+                    start_response, "500 Internal Server Error",
+                    {"error": "profile registry operation failed"},
+                )
+        return _json_response(
+            start_response, "405 Method Not Allowed", {"error": "method not allowed"},
+            [("Allow", "GET, POST")],
+        )
+
+    if path == f"{prefix}/import":
+        if method != "POST":
+            return _json_response(
+                start_response, "405 Method Not Allowed", {"error": "method not allowed"},
+                [("Allow", "POST")],
+            )
+        try:
+            payload = _read_json_object(environ)
+            if "payload" not in payload:
+                raise ProfileApiError("400 Bad Request", "payload is required")
+            new_profile_id = payload.get("new_profile_id")
+            if new_profile_id is not None and not isinstance(new_profile_id, str):
+                raise ProfileApiError("400 Bad Request", "new_profile_id must be a string")
+            record = registry.import_profile(
+                payload["payload"], actor_id=PROFILE_ACTOR, new_profile_id=new_profile_id,
+            )
+            return _json_response(start_response, "201 Created", _revision_payload(record))
+        except ProfileApiError as exc:
+            return _json_response(start_response, exc.status, {"error": exc.message})
+        except ProfileValidationError as exc:
+            return _json_response(start_response, "400 Bad Request", {"error": str(exc)})
+        except (ProfileConflictError, ProfileStateError) as exc:
+            return _json_response(start_response, "409 Conflict", {"error": str(exc)})
+        except ProfileRegistryError:
+            return _json_response(
+                start_response, "500 Internal Server Error",
+                {"error": "profile registry operation failed"},
+            )
+
+    if not path.startswith(prefix + "/"):
+        return _json_response(start_response, "404 Not Found", {"error": "profile route not found"})
+    suffix = path[len(prefix) + 1:]
+    parts = suffix.split("/")
+    profile_id = parts[0]
+    if not profile_id or len(parts) > 2:
+        return _json_response(start_response, "404 Not Found", {"error": "profile route not found"})
+
+    try:
+        if len(parts) == 1 and method == "GET":
+            return _json_response(
+                start_response, "200 OK", _revision_payload(registry.get(profile_id)),
+            )
+        if len(parts) == 2 and parts[1] == "export" and method == "GET":
+            exported = registry.export_profile(profile_id).encode("utf-8")
+            return _json_response(
+                start_response, "200 OK", {"export": json.loads(exported)},
+                [("Content-Disposition", f'attachment; filename="{profile_id}.json"')],
+            )
+        if len(parts) == 2 and parts[1] == "compatibility-preview" and method == "GET":
+            return _json_response(
+                start_response, "200 OK", _compatibility_preview(registry.get(profile_id)),
+            )
+        if len(parts) == 2 and parts[1] == "selection-check" and method == "POST":
+            request_body = _read_json_object(environ)
+            if request_body:
+                raise ProfileApiError("400 Bad Request", "selection-check does not accept request fields")
+            record = registry.get(profile_id)
+            if record.status != "TARGET_BUILD_VERIFIED":
+                return _json_response(
+                    start_response, "409 Conflict",
+                    {
+                        "eligible": False,
+                        "status": record.status,
+                        "required_status": "TARGET_BUILD_VERIFIED",
+                        "reason": (
+                            "Only an exact TARGET_BUILD_VERIFIED profile can pass target-selection "
+                            "eligibility. Simulator verification alone is not target-build evidence."
+                        ),
+                        "physical_support": "NOT_ESTABLISHED",
+                    },
+                )
+            selected = registry.select_profile(
+                profile_id, minimum_status="TARGET_BUILD_VERIFIED",
+            )
+            return _json_response(
+                start_response, "200 OK",
+                {
+                    "eligible": True,
+                    "profile_id": selected.profile["profile_id"],
+                    "status": selected.status,
+                    "selection_scope": "target-build configuration only",
+                    "physical_support": "NOT_ESTABLISHED",
+                },
+            )
+        if len(parts) == 2 and parts[1] == "activate" and method == "POST":
+            request_body = _read_json_object(environ)
+            if request_body:
+                raise ProfileApiError("400 Bad Request", "activation request does not accept request fields")
+            record = registry.get(profile_id)
+            if record.status != "TARGET_BUILD_VERIFIED":
+                return _json_response(
+                    start_response, "409 Conflict",
+                    {
+                        "activated": False,
+                        "status": record.status,
+                        "reason": "profile is not target-build verified; activation is blocked",
+                    },
+                )
+            return _json_response(
+                start_response, "501 Not Implemented",
+                {
+                    "activated": False,
+                    "status": record.status,
+                    "reason": (
+                        "The Dashboard does not activate hardware. It can only check target-selection "
+                        "eligibility; physical deployment remains behind the separate HIL gate."
+                    ),
+                },
+            )
+        if len(parts) == 2 and parts[1] not in {"export", "compatibility-preview", "selection-check", "activate"}:
+            return _json_response(
+                start_response, "404 Not Found", {"error": "profile route not found"},
+            )
+        allowed = "GET" if len(parts) == 1 or parts[1] in {"export", "compatibility-preview"} else "POST"
+        return _json_response(
+            start_response, "405 Method Not Allowed", {"error": "method not allowed"},
+            [("Allow", allowed)],
+        )
+    except ProfileApiError as exc:
+        return _json_response(start_response, exc.status, {"error": exc.message})
+    except ProfileNotFoundError as exc:
+        return _json_response(start_response, "404 Not Found", {"error": str(exc)})
+    except ProfileConflictError as exc:
+        return _json_response(start_response, "409 Conflict", {"error": str(exc)})
+    except ProfileStateError as exc:
+        return _json_response(start_response, "409 Conflict", {"error": str(exc)})
+    except ProfileValidationError as exc:
+        return _json_response(start_response, "400 Bad Request", {"error": str(exc)})
+    except ProfileRegistryError:
+        return _json_response(
+            start_response, "500 Internal Server Error",
+            {"error": "profile registry operation failed"},
+        )
+
+
+def create_app(
+    service: GatewayService,
+    *,
+    rate_limit_per_minute: int = 60,
+    profile_registry: ProfileRegistry | None = None,
+    profile_operator_token: str | None = None,
+) -> Callable:
+    if rate_limit_per_minute < 1:
+        raise ValueError("rate_limit_per_minute must be positive")
+    if profile_operator_token is not None and len(profile_operator_token) < 32:
+        raise ValueError("profile operator token must contain at least 32 characters")
     gateway_app = create_gateway_app(service, rate_limit_per_minute=rate_limit_per_minute)
+    request_times: dict[str, deque[float]] = {}
+    request_lock = threading.Lock()
 
     def app(environ: dict[str, Any], start_response: Callable):
         method = environ.get("REQUEST_METHOD", "GET").upper()
         path = environ.get("PATH_INFO", "/")
-        asset = "index.html" if path in {"/", "/index.html"} else path.removeprefix("/")
-        if method == "GET" and asset in ASSETS:
-            content = (ROOT / asset).read_bytes()
-            content_type = mimetypes.guess_type(asset)[0] or "application/octet-stream"
+        if method == "GET" and path == "/profile-builder":
+            try:
+                content = PROFILE_TEMPLATE.read_bytes()
+            except OSError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "profile builder page not found"},
+                )
+            start_response("200 OK", [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Length", str(len(content))),
+                *SECURITY_HEADERS,
+            ])
+            return [content]
+        if method == "GET" and path in ASSETS:
+            asset_path = ASSETS[path]
+            try:
+                content = asset_path.read_bytes()
+            except OSError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "dashboard asset not found"},
+                )
+            content_type = mimetypes.guess_type(str(asset_path))[0] or "application/octet-stream"
             start_response("200 OK", [
                 ("Content-Type", content_type),
                 ("Content-Length", str(len(content))),
-                ("Cache-Control", "no-store"),
-                ("X-Content-Type-Options", "nosniff"),
-                ("Referrer-Policy", "no-referrer"),
-                ("Content-Security-Policy", "default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"),
+                *SECURITY_HEADERS,
             ])
             return [content]
+        if path == "/v1/profiles" or path.startswith("/v1/profiles/"):
+            return _profile_api(
+                environ, start_response,
+                registry=profile_registry,
+                operator_token=profile_operator_token,
+                rate_limit_per_minute=rate_limit_per_minute,
+                request_times=request_times,
+                request_lock=request_lock,
+            )
         return gateway_app(environ, start_response)
 
     return app
@@ -89,6 +509,8 @@ def serve(
     port: int = 8765,
     *,
     rate_limit_per_minute: int = 60,
+    profile_registry: ProfileRegistry | None = None,
+    profile_operator_token: str | None = None,
 ) -> None:
     try:
         loopback = ipaddress.ip_address(host).is_loopback
@@ -96,18 +518,35 @@ def serve(
         raise ValueError("dashboard server must bind to a loopback IP") from exc
     if not loopback:
         raise ValueError("dashboard server is loopback-only; remote TLS is not configured")
-    with make_server(host, port, create_app(service, rate_limit_per_minute=rate_limit_per_minute)) as server:
+    with make_server(
+        host, port,
+        create_app(
+            service,
+            rate_limit_per_minute=rate_limit_per_minute,
+            profile_registry=profile_registry,
+            profile_operator_token=profile_operator_token,
+        ),
+    ) as server:
         server.serve_forever()
 
 
 def main() -> None:
     service = service_from_environment()
+    operator = os.environ.get("GATEWAY_OPERATOR_TOKEN", "")
+    if len(operator) < 32:
+        raise SystemExit("GATEWAY_OPERATOR_TOKEN must contain at least 32 characters")
+    default_profile_db = Path.home() / ".health-monitoring-helmet" / "profile-registry.sqlite3"
+    profile_db = Path(os.environ.get("GATEWAY_PROFILE_DB_PATH", str(default_profile_db))).expanduser()
+    profile_db.parent.mkdir(parents=True, exist_ok=True)
+    registry = ProfileRegistry(profile_db)
     rate_limit = int(os.environ.get("GATEWAY_RATE_LIMIT_PER_MINUTE", "60"))
     serve(
         service,
         host=os.environ.get("GATEWAY_HOST", "127.0.0.1"),
         port=int(os.environ.get("GATEWAY_PORT", "8765")),
         rate_limit_per_minute=rate_limit,
+        profile_registry=registry,
+        profile_operator_token=operator,
     )
 
 
