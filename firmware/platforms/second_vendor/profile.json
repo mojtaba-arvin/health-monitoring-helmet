@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "profile_id": "stm32u585ci-compile-only",
+  "support_maturity": "TARGET_BUILD_VERIFIED",
+  "physical_status": "UNVERIFIED",
+  "target": {
+    "vendor": "STMicroelectronics",
+    "mcu": "STM32U585CI",
+    "order_code_example": "STM32U585CIT6",
+    "order_code_is_bom": false,
+    "toolchain": "Rust 1.88.0 (BSP-only)",
+    "hal": "embassy-stm32 0.5.0",
+    "feature": "stm32u585ci",
+    "target_triple": "thumbv8m.main-none-eabihf",
+    "base_firmware_toolchain": "Rust 1.83.0 (unchanged)"
+  },
+  "board": {
+    "selected": false,
+    "identity": null
+  },
+  "capabilities": [
+    "spi",
+    "i2c",
+    "uart",
+    "gpio_input",
+    "gpio_output",
+    "timer_capture",
+    "timer_output",
+    "dma",
+    "watchdog",
+    "adc",
+    "pwm",
+    "usb"
+  ],
+  "explicitly_not_claimed": [
+    "ble_radio",
+    "power_control",
+    "installed_sensors",
+    "physical_board",
+    "physical_assembly",
+    "calibration",
+    "battery",
+    "charger",
+    "irda_transceiver",
+    "clinical_accuracy"
+  ],
+  "devices": [],
+  "target_build_evidence": {
+    "workflow_run_id": 49211651696,
+    "commit_sha": "829965ec443383f9b42cebf6319112450d5748ae",
+    "workflow": "ci-pr",
+    "toolchain": "Rust 1.88.0 (isolated BSP toolchain)",
+    "hal": "embassy-stm32 0.5.0",
+    "target_triple": "thumbv8m.main-none-eabihf",
+    "locked_build": "passed",
+    "clippy": "passed",
+    "host_profile_tests": "3 passed",
+    "dependency_license_allowlist": "passed",
+    "physical_acceptance": "not_claimed"
+  }
+}
