@@ -34,9 +34,12 @@ class SecondVendorBspTests(unittest.TestCase):
         self.assertIn("stm32u585ci", self.manifest["target"]["cfg(target_arch = \"arm\")"]["dependencies"]["embassy-stm32"]["features"])
 
     def test_profile_is_compile_only_and_has_no_installed_devices(self):
-        self.assertEqual(self.profile["support_maturity"], "CANDIDATE")
+        self.assertEqual(self.profile["support_maturity"], "TARGET_BUILD_VERIFIED")
         self.assertIn("Rust 1.88.0", self.profile["target"]["toolchain"])
         self.assertIn("Rust 1.83.0", self.profile["target"]["base_firmware_toolchain"])
+        self.assertEqual(self.profile["target_build_evidence"]["workflow_run_id"], 49211651696)
+        self.assertEqual(self.profile["target_build_evidence"]["commit_sha"], "829965ec443383f9b42cebf6319112450d5748ae")
+        self.assertEqual(self.profile["target_build_evidence"]["physical_acceptance"], "not_claimed")
         self.assertEqual(self.profile["physical_status"], "UNVERIFIED")
         self.assertFalse(self.profile["board"]["selected"])
         self.assertEqual(self.profile["devices"], [])
