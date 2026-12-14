@@ -23,6 +23,7 @@ class HilPreparationTests(unittest.TestCase):
         text = (ROOT / "hil/README.md").read_text()
         self.assertIn("historical SOFTWARE/CI evidence only", text)
         self.assertIn("do not satisfy or advance that physical acceptance", text)
+        self.assertIn("host tests, Renode and CI are not physical evidence", text)
         self.assertNotIn("The current Issue #80 PR adds regression coverage", text)
 
 
