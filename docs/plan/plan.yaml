@@ -4026,7 +4026,8 @@
         "test_ci_runs_locked_cross_build_and_dependency_license_audit",
         "STM32U585CI target cargo check passes on Rust 1.83.0 and thumbv8m.main-none-eabihf",
         "dependency license audit passes against the checked-in lockfile",
-        "profile support maturity is TARGET_BUILD_VERIFIED while physical status remains UNVERIFIED"
+        "profile support maturity is TARGET_BUILD_VERIFIED while physical status remains UNVERIFIED",
+        "test_plan_task_links_profile_resolver_and_driver_conformance"
       ],
       "evidence_required": false,
       "human_gate": false,
