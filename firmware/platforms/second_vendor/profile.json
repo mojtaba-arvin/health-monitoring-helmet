@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "profile_id": "stm32u585ci-compile-only",
+  "support_maturity": "CANDIDATE",
+  "physical_status": "UNVERIFIED",
+  "target": {
+    "vendor": "STMicroelectronics",
+    "mcu": "STM32U585CI",
+    "order_code_example": "STM32U585CIT6",
+    "order_code_is_bom": false,
+    "toolchain": "Rust 1.83.0",
+    "hal": "embassy-stm32 0.5.0",
+    "feature": "stm32u585ci",
+    "target_triple": "thumbv8m.main-none-eabihf"
+  },
+  "board": {
+    "selected": false,
+    "identity": null
+  },
+  "capabilities": [
+    "spi",
+    "i2c",
+    "uart",
+    "gpio_input",
+    "gpio_output",
+    "timer_capture",
+    "timer_output",
+    "dma",
+    "watchdog",
+    "adc",
+    "pwm",
+    "usb"
+  ],
+  "explicitly_not_claimed": [
+    "ble_radio",
+    "power_control",
+    "installed_sensors",
+    "physical_board",
+    "physical_assembly",
+    "calibration",
+    "battery",
+    "charger",
+    "irda_transceiver",
+    "clinical_accuracy"
+  ],
+  "devices": []
+}
