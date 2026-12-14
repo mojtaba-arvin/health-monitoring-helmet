@@ -195,7 +195,9 @@ def _profile_api(
         )
 
     authorization = environ.get("HTTP_AUTHORIZATION", "")
-    supplied = authorization[7:] if authorization.startswith("Bearer ") else ""
+    scheme, separator, supplied = authorization.partition(" ")
+    if not separator or scheme.lower() != "bearer":
+        supplied = ""
     if not supplied or not hmac.compare_digest(supplied, operator_token):
         return _json_response(
             start_response, "401 Unauthorized", {"error": "operator authorization required"},
@@ -251,7 +253,7 @@ def _profile_api(
                 return _json_response(start_response, exc.status, {"error": exc.message})
             except ProfileValidationError as exc:
                 return _json_response(start_response, "400 Bad Request", {"error": str(exc)})
-            except ProfileConflictError as exc:
+            except (ProfileConflictError, ProfileStateError) as exc:
                 return _json_response(start_response, "409 Conflict", {"error": str(exc)})
             except ProfileRegistryError:
                 return _json_response(
@@ -284,7 +286,7 @@ def _profile_api(
             return _json_response(start_response, exc.status, {"error": exc.message})
         except ProfileValidationError as exc:
             return _json_response(start_response, "400 Bad Request", {"error": str(exc)})
-        except ProfileConflictError as exc:
+        except (ProfileConflictError, ProfileStateError) as exc:
             return _json_response(start_response, "409 Conflict", {"error": str(exc)})
         except ProfileRegistryError:
             return _json_response(
