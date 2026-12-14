@@ -209,6 +209,8 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         adr_text = (ROOT / expected).read_text(encoding="utf-8")
         self.assertIn("PREPARATORY DRAFT", adr_text)
         self.assertIn("NOT_GRANTED", adr_text)
+        self.assertIn("PR #576", adr_text)
+        self.assertIn("remains a PREPARATORY DRAFT", adr_text)
         tasks = {item["id"]: item for item in plan["tasks"]}
         self.assertIn("M5-DATA-FLOW-PREP", tasks["M5-ETHICS"]["depends_on"])
         self.assertIn("M5-PRIVACY-MATRIX-PREP", tasks["M5-ETHICS"]["depends_on"])
