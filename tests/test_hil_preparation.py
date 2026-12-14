@@ -9,6 +9,12 @@ class HilPreparationTests(unittest.TestCase):
         text = (ROOT / "docs/hil-templates/physical-evidence-record.md").read_text()
         self.assertIn("NOT_RUN", text)
         self.assertIn("TEMPLATE ONLY", text)
+
+    def test_hil_readme_does_not_claim_an_open_issue_80_software_pr(self):
+        text = (ROOT / "hil/README.md").read_text()
+        self.assertIn("historical SOFTWARE/CI evidence only", text)
+        self.assertIn("does not satisfy or advance that physical acceptance", text)
+        self.assertNotIn("The current Issue #80 PR adds regression coverage", text)
         self.assertIn("UNVERIFIED", text)
         self.assertNotIn("| PASS |", text)
 
