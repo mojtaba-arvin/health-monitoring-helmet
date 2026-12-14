@@ -37,16 +37,17 @@ pub struct VersionRange {
 impl VersionRange {
     /// Return whether a version is inside this inclusive range.
     pub const fn contains(self, version: DriverVersion) -> bool {
-        version.major > self.minimum.major
+        let at_or_above_minimum = version.major > self.minimum.major
             || (version.major == self.minimum.major
                 && (version.minor > self.minimum.minor
                     || (version.minor == self.minimum.minor
-                        && version.patch >= self.minimum.patch)))
-            && (version.major < self.maximum.major
-                || (version.major == self.maximum.major
-                    && (version.minor < self.maximum.minor
-                        || (version.minor == self.maximum.minor
-                            && version.patch <= self.maximum.patch))))
+                        && version.patch >= self.minimum.patch)));
+        let at_or_below_maximum = version.major < self.maximum.major
+            || (version.major == self.maximum.major
+                && (version.minor < self.maximum.minor
+                    || (version.minor == self.maximum.minor
+                        && version.patch <= self.maximum.patch)));
+        at_or_above_minimum && at_or_below_maximum
     }
 }
 
@@ -141,7 +142,9 @@ pub struct DriverManifest {
     /// Firmware blobs, if the driver release distributes any.
     pub firmware_blobs: &'static [FirmwareBlob],
     /// Whether the driver source may be redistributed.
-    pub redistribution_allowed: bool,
+    pub source_redistribution_allowed: bool,
+    /// Whether firmware images may be redistributed as a package.
+    pub firmware_redistribution_allowed: bool,
     /// Exact pinned driver dependencies.
     pub dependencies: &'static [DriverDependency],
     /// Declared software conformance level.
@@ -185,6 +188,8 @@ pub struct DriverResolution<'a> {
 /// Stable error returned when a driver cannot be resolved.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DriverResolutionError {
+    /// A manifest omits required metadata or declares an invalid range/digest.
+    InvalidManifest,
     /// Catalog entries are not sorted by identifier and version.
     CatalogNotSorted,
     /// The same driver identifier and version appear more than once.
@@ -235,6 +240,28 @@ impl<'a> DriverCatalog<'a> {
 
     /// Validate deterministic catalog ordering and exact-version uniqueness.
     pub fn validate(&self) -> Result<(), DriverResolutionError> {
+        for manifest in self.manifests {
+            if manifest.driver_id.is_empty()
+                || manifest.vendor.is_empty()
+                || manifest.model.is_empty()
+                || manifest.source_url.is_empty()
+                || manifest.source_revision.is_empty()
+                || manifest.supported_roles.is_empty()
+                || manifest.supported_interfaces.is_empty()
+                || manifest.license_spdx.is_empty()
+                || manifest.profile_schema.minimum > manifest.profile_schema.maximum
+                || manifest.firmware_compatibility.minimum > manifest.firmware_compatibility.maximum
+                || manifest.toolchain_compatibility.minimum > manifest.toolchain_compatibility.maximum
+                || manifest.minimum_bus_frequency_hz == Some(0)
+                || manifest.firmware_blobs.iter().any(|blob| {
+                    blob.name.is_empty()
+                        || blob.license_spdx.is_empty()
+                        || !is_lowercase_sha256(blob.sha256)
+                })
+            {
+                return Err(DriverResolutionError::InvalidManifest);
+            }
+        }
         for index in 1..self.manifests.len() {
             let previous = &self.manifests[index - 1];
             let current = &self.manifests[index];
@@ -295,7 +322,8 @@ impl<'a> DriverCatalog<'a> {
             return Err(DriverResolutionError::ConformanceInsufficient);
         }
         if query.require_redistributable
-            && (!manifest.redistribution_allowed
+            && (!manifest.source_redistribution_allowed
+                || !manifest.firmware_redistribution_allowed
                 || manifest.firmware_blobs.iter().any(|blob| !blob.redistribution_allowed))
         {
             return Err(DriverResolutionError::RedistributionRestricted);
@@ -343,6 +371,14 @@ impl<'a> DriverCatalog<'a> {
             Err(DriverResolutionError::BusFrequencyInsufficient)
         }
     }
+}
+
+
+fn is_lowercase_sha256(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
 #[cfg(test)]
@@ -404,7 +440,8 @@ mod tests {
         },
         license_spdx: "Apache-2.0",
         firmware_blobs: &[BLOB],
-        redistribution_allowed: true,
+        source_redistribution_allowed: true,
+        firmware_redistribution_allowed: true,
         dependencies: &[],
         conformance: DriverConformance::InterfaceContract,
         known_limitations: &["Example fixture only; not a supported production driver."],
@@ -546,6 +583,31 @@ mod tests {
         assert_eq!(
             DriverCatalog::new(&manifest).resolve(&QUERY, &PROFILE),
             Err(DriverResolutionError::RedistributionRestricted)
+        );
+    }
+
+    #[test]
+    fn invalid_manifest_ranges_and_digests_are_rejected() {
+        let invalid_range = DriverManifest {
+            firmware_compatibility: VersionRange {
+                minimum: DriverVersion::new(2, 0, 0),
+                maximum: DriverVersion::new(1, 0, 0),
+            },
+            ..MANIFEST_V1
+        };
+        assert_eq!(
+            DriverCatalog::new(&[invalid_range]).validate(),
+            Err(DriverResolutionError::InvalidManifest)
+        );
+
+        let invalid_blob = [FirmwareBlob { sha256: "not-a-digest", ..BLOB }];
+        let invalid_digest = DriverManifest {
+            firmware_blobs: &invalid_blob,
+            ..MANIFEST_V1
+        };
+        assert_eq!(
+            DriverCatalog::new(&[invalid_digest]).validate(),
+            Err(DriverResolutionError::InvalidManifest)
         );
     }
 
