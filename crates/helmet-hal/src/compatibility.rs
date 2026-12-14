@@ -610,4 +610,31 @@ mod tests {
         assert!(require_compatible(&report).is_err());
     }
 
+    #[test]
+    fn missing_bus_clock_and_power_rail_are_rejected() {
+        let profile = CompatibilityProfile {
+            buses: &[],
+            clocks: &[],
+            rails: &[],
+            ..PROFILE
+        };
+        let report = resolve_compatibility::<16>(&profile, &REQUIREMENTS);
+        assert!(report.contains_code(DiagnosticCode::MissingBus));
+        assert!(report.contains_code(DiagnosticCode::MissingClock));
+        assert!(report.contains_code(DiagnosticCode::MissingPowerRail));
+        assert_eq!(report.status(), CompatibilityStatus::Incompatible);
+    }
+
+    #[test]
+    fn mismatched_bus_interface_is_rejected() {
+        let wrong_bus = [BusDescriptor {
+            interface: Interface::I2c,
+            ..BUSES[0]
+        }];
+        let profile = CompatibilityProfile { buses: &wrong_bus, ..PROFILE };
+        let report = resolve_compatibility::<8>(&profile, &REQUIREMENTS);
+        assert!(report.contains_code(DiagnosticCode::UnsupportedBusInterface));
+        assert_eq!(report.status(), CompatibilityStatus::Incompatible);
+    }
+
 }
