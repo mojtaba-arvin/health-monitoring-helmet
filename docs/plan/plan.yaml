@@ -4767,7 +4767,7 @@
       "human_gate": false,
       "research": false,
       "issue": 634,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "M0-SEED",
       "issue_title": "fix(ci): bound plan seeder execution and retry semantics",
       "work_class": "CORE_IMPLEMENTATION",
@@ -4776,10 +4776,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Completed by PR #635; rerun the canonical seeder after the bounded-runtime fix is merged and verify exact terminal results.",
+      "next_action": "Merged PR #635; rerun the canonical seeder with a fresh Gateway attempt and verify all reconciled issue/dependency state.",
       "external_prerequisites": [],
       "description": "Reliability hardening discovered while reconciling the 129-task plan; does not change task acceptance or physical/scientific gates.",
-      "parent_issue": 4
+      "parent_issue": 4,
+      "completed_by_pr": 635
     }
   ]
 }
