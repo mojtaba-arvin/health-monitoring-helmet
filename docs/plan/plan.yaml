@@ -2948,7 +2948,8 @@
       "paths": [
         "crates/helmet-hal/src/profile_validation.rs",
         "crates/helmet-hal/src/compatibility.rs",
-        "tests/test_profile_compatibility.py"
+        "tests/test_profile_compatibility.py",
+        "crates/helmet-hal/src/platform.rs"
       ],
       "depends_on": [
         "M4-ENTRY",
