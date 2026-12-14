@@ -47,11 +47,11 @@ Accordingly, the current project does **not** have a production MCU/BSP matrix, 
 
 ### 4.1 Leading candidate: STM32U585CI (STM32U585CIT6 compile-only order-code example)
 
-The ST STM32U585CI datasheet DS13086 documents an Arm Cortex-M33 with TrustZone and FPU, up to 160 MHz, up to 2 MB Flash and 786 KB SRAM. The family exposes SPI, I2C, USART (including IrDA capability), DMA, timers, watchdogs, ADC, voltage supervision and low-power modes. The Embassy documentation publishes a chip-specific `embassy-stm32` target for `stm32u575rg`, and the Embassy project is dual-licensed MIT OR Apache-2.0.
+The ST STM32U585CI product page and DS13086 datasheet document an Arm Cortex-M33 with TrustZone, FPU and DSP, up to 160 MHz, 2 MB Flash and 786 KB SRAM. The family exposes SPI, I2C, USART, DMA, timers, watchdogs, ADC, voltage supervision and low-power modes; ST also lists a hardware unique key (HUK), TRNG and secure firmware facilities. The Embassy STM32 HAL 0.5.0 feature catalogue explicitly lists `stm32u585ci`, and Embassy is dual-licensed MIT OR Apache-2.0. These are source-level feasibility facts, not a successful build or a configured secure-boot implementation.
 
 This is the strongest candidate for a **software-only second-vendor BSP reference** because it is a materially different MCU vendor/family from the existing Nordic target and its documented peripherals cover the project’s candidate acquisition and supervision interfaces. It is not a physical board selection and it does not include an integrated BLE radio.
 
-**Selection gate:** #613 must compile a minimal, reproducible STM32U575RG target against the repository's pinned Rust/toolchain policy and a pinned Embassy HAL/PAC dependency set. The exact target triple, Embassy 0.5.0 HAL features, required SPI/I2C/USART/DMA/timer/watchdog/ADC APIs, dependency lockfile, licenses and build provenance must be recorded. The order code `STM32U585CIT6` is a package-specific comparison reference only; it is not a selected BOM or procurement instruction. If the current Rust 1.83 toolchain cannot build the selected Embassy release, #613 must report that exact failure and compare a separately justified toolchain update or an alternative target; it must not silently upgrade the whole firmware toolchain. Until this build and licensing gate passes, STM32U575RG remains CANDIDATE and no second MCU is declared supported.
+**Selection gate:** #613 must compile a minimal, reproducible STM32U585CI target against the repository's pinned Rust/toolchain policy and a pinned Embassy HAL/PAC dependency set. The exact target triple, Embassy 0.5.0 HAL features, required SPI/I2C/USART/DMA/timer/watchdog/ADC APIs, dependency lockfile, licenses and build provenance must be recorded. The order code `STM32U585CIT6` is a package-specific comparison reference only; it is not a selected BOM or procurement instruction. If the current Rust 1.83 toolchain cannot build the selected Embassy release, #613 must report that exact failure and compare a separately justified toolchain update or an alternative target; it must not silently upgrade the whole firmware toolchain. Until this build and licensing gate passes, STM32U585CI remains CANDIDATE and no second MCU is declared supported.
 
 ### 4.2 Alternatives
 
@@ -100,7 +100,7 @@ BLE connection or pairing is not itself proof of application-layer authorization
 
 ### 5.3 IrDA SIR is conditional
 
-IrDA SIR is only present when the selected profile explicitly includes a compatible optical transceiver, controller implementation, electrical interface and mechanical alignment. The nRF52840/TFBS4711 path in ADR 0011 is a candidate-specific conditional design, not a general UART rule. The STM32U575 datasheet documents USART IrDA capability, but that does not prove a compatible external transceiver, pulse timing, pin electrical levels, optical geometry, range, BER or physical link.
+IrDA SIR is only present when the selected profile explicitly includes a compatible optical transceiver, controller implementation, electrical interface and mechanical alignment. The nRF52840/TFBS4711 path in ADR 0011 is a candidate-specific conditional design, not a general UART rule. The STM32U585CI product documentation lists USART IrDA capability, but that does not prove a compatible external transceiver, pulse timing, pin electrical levels, optical geometry, range, BER or physical link.
 
 The adapter must pass timing, pulse-width, clock-tolerance, polarity, idle-state, half-duplex, collision/turnaround, framing, error recovery and optical alignment checks for the exact assembly. If the accepted profile does not include IrDA, record NOT_APPLICABLE for that profile. Do not block unrelated BLE/wired/software work on IrDA selection.
 
@@ -113,7 +113,7 @@ Keep four responsibilities separate:
 3. **Regulation and load switching:** regulated rails, sequencing, isolation, inrush, transient response and per-component enable/disable.
 4. **MCU supervision and domain lifecycle:** BOR/PVD/POF events, reset cause, safe-state transition, bounded persistent recovery and session boundaries.
 
-The MCU's BOR/PVD is not a charger, fuel gauge, battery-protection circuit or validated battery estimator. For example, ST documents STM32U575 BOR/PVD supervision and voltage-domain monitoring; those capabilities can signal a supply condition but do not determine battery state-of-charge or authorize a charging circuit.
+The MCU's BOR/PVD is not a charger, fuel gauge, battery-protection circuit or validated battery estimator. For example, ST documents STM32U585CI BOR/PVD supervision and voltage-domain monitoring; those capabilities can signal a supply condition but do not determine battery state-of-charge or authorize a charging circuit.
 
 Reuse the existing `PowerLifecycle` and `PowerStorage` contracts. A platform adapter translates qualified hardware events into domain events. The power manager may shed optional work and block persistent writes on power-fail warning. It must not attempt a final flash flush after a hardware warning that forbids writes. Recovery must validate journal records and start a new session boundary after interruption.
 
@@ -218,7 +218,7 @@ A report must state target/profile revision, source SHA, toolchain, build flags,
 
 | Issue | Required deliverable from this ADR |
 |---:|---|
-| #613 | Second-vendor MCU/BSP reference target; STM32U575RG is a candidate only until exact toolchain/HAL/peripheral/license build proof passes. |
+| #613 | Second-vendor MCU/BSP reference target; STM32U585CI is a candidate only until exact toolchain/HAL/peripheral/license build proof passes. |
 | #614 | Optional BLE link adapter, capability declaration, pairing/security/identity, bounded GATT transport and failure tests. |
 | #615 | Conditional IrDA SIR adapter; exact profile applicability, pulse/timing/electrical and framing conformance. |
 | #616 | Profile-driven battery/power manager and external charger/fuel-gauge interfaces; reuse domain lifecycle and keep physical limits UNSET. |
@@ -270,10 +270,10 @@ Any later selection must identify its source revision, target/profile scope, imp
 
 Official vendor and project sources used for this decision:
 
-1. STMicroelectronics, **STM32U575xx Datasheet DS13737 Rev. 10**, July 2024: https://www.st.com/resource/en/datasheet/stm32u585ci.pdf
-2. STMicroelectronics, **STM32U575/585 product and documentation catalogue**: https://www.st.com/en/microcontrollers-microprocessors/stm32u575-585/documentation.html
-3. Embassy, **chip-specific embassy-stm32 documentation for STM32U575RG**: https://docs.embassy.dev/embassy-stm32/0.5.0/stm32u585ci/
-4. Embassy, **source repository and MIT OR Apache-2.0 license declaration**: https://github.com/embassy-rs/embassy\n5. Embassy, **0.5.0 feature catalogue listing `stm32u585ci`**: https://docs.rs/crate/embassy-stm32/0.5.0/features: https://docs.rs/crate/embassy-stm32/0.5.0/features
+1. STMicroelectronics, **STM32U585CI product page and DS13086 datasheet**, July 2024: https://www.st.com/resource/en/datasheet/stm32u585ci.pdf
+2. STMicroelectronics, **STM32U585CI product page**: https://www.st.com/en/microcontrollers-microprocessors/stm32u575-585/documentation.html
+3. Embassy, **embassy-stm32 0.5.0 chip feature for STM32U585CI**: https://docs.rs/crate/embassy-stm32/0.5.0/features
+4. Embassy, **source repository and MIT OR Apache-2.0 license declaration**: https://github.com/embassy-rs/embassy\n5. Embassy, **0.5.0 feature catalogue listing `stm32u585ci`**: https://docs.rs/crate/embassy-stm32/0.5.0/features
 6. Espressif, **ESP32-S3 product overview**: https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/product-overview.html
 7. STMicroelectronics, **PM0271 Rev. 19 — BLE stack programming guidelines for STM32WB/STM32WBA**, March 2026: https://www.st.com/resource/en/programming_manual/dm00716581-stm32wb-ble-stack-programming-guidelines-stmicroelectronics.pdf
 8. Analog Devices, **MAX86140/MAX86141 Data Sheet Rev. 5**, 24 August 2023: https://www.analog.com/media/en/technical-documentation/data-sheets/max86140-max86141.pdf
@@ -283,4 +283,4 @@ Official vendor and project sources used for this decision:
 
 ## 17. Review and supersession
 
-This ADR records the architecture boundary and candidate comparison. It does not supersede ADR 0007, select a production MCU, or declare STM32U575RG supported. If #613's exact build and licensing evidence passes, record the accepted compile-only target and pinned dependency/toolchain in a follow-up ADR amendment or a new decision record before promoting its support maturity. If the build fails, retain the explicit failure and compare alternatives without silently changing the project toolchain.
+This ADR records the architecture boundary and candidate comparison. It does not supersede ADR 0007, select a production MCU, or declare STM32U585CI supported. If #613's exact build and licensing evidence passes, record the accepted compile-only target and pinned dependency/toolchain in a follow-up ADR amendment or a new decision record before promoting its support maturity. If the build fails, retain the explicit failure and compare alternatives without silently changing the project toolchain.
