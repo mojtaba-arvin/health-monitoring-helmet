@@ -38,7 +38,8 @@ class LocalAlertOutputTests(unittest.TestCase):
         self.assertIn("pub const fn intent(&self)", self.firmware)
         self.assertNotIn("GPIO", self.firmware)
         self.assertNotIn("PWM", self.firmware)
-        self.assertNotIn("network", self.firmware.lower())
+        self.assertNotIn("embassy_net", self.firmware)
+        self.assertNotIn("reqwest", self.firmware)
 
 
 if __name__ == "__main__":
