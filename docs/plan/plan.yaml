@@ -4013,7 +4013,10 @@
         "M4-ENTRY",
         "M4-ADR-0029",
         "M4-BUS-ABSTRACTIONS",
-        "M2-FIRMWARE"
+        "M2-FIRMWARE",
+        "M4-PROFILE-SCHEMA",
+        "M4-PROFILE-RESOLVER",
+        "M4-DRIVER-CONFORMANCE"
       ],
       "acceptance": [
         "test_candidate_hal_and_toolchain_are_exactly_pinned",
