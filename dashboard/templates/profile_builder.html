@@ -28,7 +28,7 @@
 
     <section aria-labelledby="access-title" class="panel">
       <h2 id="access-title">Operator access</h2>
-      <form id="profile-connect-form">
+      <form id="profile-connect-form" method="post" action="/profile-builder">
         <label for="profile-operator-token">Operator token (held in page memory only)</label>
         <input id="profile-operator-token" type="password" autocomplete="off" required>
         <button type="submit">Connect to local profile registry</button>
@@ -49,7 +49,7 @@
         <a href="#review-stage">6. Review</a>
       </nav>
 
-      <form id="profile-form">
+      <form id="profile-form" method="post" action="/profile-builder">
         <fieldset id="identity-stage">
           <legend>1. Profile identity and platform</legend>
           <div class="field-grid">
