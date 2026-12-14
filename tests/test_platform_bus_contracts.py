@@ -10,7 +10,7 @@ CORE = ROOT / "crates" / "helmet-core" / "src"
 
 
 class PlatformBusContractTests(unittest.TestCase):
-    def test_bus_interfaces_have_explicit_bounds_and_failure_modes(self):
+    def test_bus_interfaces_have_bounded_errors_and_timeouts(self):
         text = BUS.read_text(encoding="utf-8")
         for term in (
             "pub struct OperationBounds",
@@ -46,7 +46,7 @@ class PlatformBusContractTests(unittest.TestCase):
         ):
             self.assertIn(term, text)
 
-    def test_vendor_sdk_types_do_not_cross_the_hal_boundary(self):
+    def test_vendor_types_do_not_leak_into_core(self):
         forbidden = (
             "embassy_nrf", "embassy_stm32", "nrf52840_pac",
             "stm32_metapac", "stm32f4xx_hal", "esp_idf_hal",
