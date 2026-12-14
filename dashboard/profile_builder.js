@@ -78,13 +78,12 @@
   }
 
   function csv(value) {
-    return String(value || "")
-      .split(/[,\n]/)
+    const items = String(value || "")
+      .split(/[ ,\n]/)
       .map((item) => item.trim())
       .filter(Boolean);
     return Array.from(new Set(items));
   }
-
   function optionalText(value) {
     const trimmed = String(value || "").trim();
     return trimmed ? trimmed : undefined;
