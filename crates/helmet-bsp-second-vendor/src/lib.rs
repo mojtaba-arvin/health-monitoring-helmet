@@ -15,7 +15,7 @@ use helmet_hal::platform::{
 pub const PROFILE_ID: &str = "stm32u585ci-compile-only";
 
 /// Current maturity until the exact-head target build succeeds.
-pub const SUPPORT_MATURITY: &str = "CANDIDATE";
+pub const SUPPORT_MATURITY: &str = "TARGET_BUILD_VERIFIED";
 
 /// No physical board has been selected or verified.
 pub const PHYSICAL_STATUS: &str = "UNVERIFIED";
@@ -96,7 +96,7 @@ mod tests {
     fn compile_only_profile_passes_shared_fail_closed_validation() {
         assert_eq!(validate_compile_profile(), Ok(()));
         assert!(PROFILE.devices.is_empty());
-        assert_eq!(SUPPORT_MATURITY, "CANDIDATE");
+        assert_eq!(SUPPORT_MATURITY, "TARGET_BUILD_VERIFIED");
         assert_eq!(PHYSICAL_STATUS, "UNVERIFIED");
     }
 
