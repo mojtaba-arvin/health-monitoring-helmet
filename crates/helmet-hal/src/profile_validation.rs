@@ -100,42 +100,67 @@ impl Diagnostic {
         role: Option<&'static str>,
         resource: Option<&'static str>,
     ) -> Self {
-        Self { code, severity, role, resource }
+        Self {
+            code,
+            severity,
+            role,
+            resource,
+        }
     }
 
     /// Return a stable human-readable explanation for this finding code.
     pub const fn message(self) -> &'static str {
         match self.code {
             DiagnosticCode::InvalidBaseProfile => "The base hardware profile failed validation.",
-            DiagnosticCode::MissingRequiredCapability => "A required platform capability is unavailable.",
+            DiagnosticCode::MissingRequiredCapability => {
+                "A required platform capability is unavailable."
+            }
             DiagnosticCode::MissingRequiredRole => "A required device role is not installed.",
             DiagnosticCode::OptionalRoleUnavailable => "An optional device role is not installed.",
             DiagnosticCode::MissingBus => "A required bus is not declared.",
-            DiagnosticCode::UnsupportedBusInterface => "The declared bus does not support the required interface.",
+            DiagnosticCode::UnsupportedBusInterface => {
+                "The declared bus does not support the required interface."
+            }
             DiagnosticCode::BusFrequencyUnknown => "The bus maximum frequency is unknown.",
-            DiagnosticCode::BusFrequencyInsufficient => "The bus maximum frequency is below the required minimum.",
+            DiagnosticCode::BusFrequencyInsufficient => {
+                "The bus maximum frequency is below the required minimum."
+            }
             DiagnosticCode::DuplicateBusId => "A bus identifier is declared more than once.",
             DiagnosticCode::PinConflict => "A physical pin is assigned more than once.",
             DiagnosticCode::MissingClock => "A required clock domain is not declared.",
             DiagnosticCode::ClockFrequencyUnknown => "The clock frequency is unknown.",
-            DiagnosticCode::ClockFrequencyInsufficient => "The clock frequency is below the required minimum.",
+            DiagnosticCode::ClockFrequencyInsufficient => {
+                "The clock frequency is below the required minimum."
+            }
             DiagnosticCode::MissingTimerCapture => "The platform does not expose timer capture.",
             DiagnosticCode::MissingDma => "The platform does not expose DMA.",
             DiagnosticCode::MissingPowerRail => "A required power rail is not declared.",
             DiagnosticCode::RailVoltageUnknown => "The power-rail voltage is unknown.",
-            DiagnosticCode::RailVoltageOutOfRange => "The power-rail voltage is outside the required range.",
+            DiagnosticCode::RailVoltageOutOfRange => {
+                "The power-rail voltage is outside the required range."
+            }
             DiagnosticCode::LogicLevelUnknown => "The logic-level range is unknown.",
-            DiagnosticCode::LogicLevelIncompatible => "The logic-level range does not cover the device requirement.",
+            DiagnosticCode::LogicLevelIncompatible => {
+                "The logic-level range does not cover the device requirement."
+            }
             DiagnosticCode::PowerSequenceUnknown => "The power sequencing order is unknown.",
-            DiagnosticCode::PowerSequenceInsufficient => "The power sequencing order does not satisfy the device requirement.",
+            DiagnosticCode::PowerSequenceInsufficient => {
+                "The power sequencing order does not satisfy the device requirement."
+            }
             DiagnosticCode::IsolationUnknown => "The isolation state is unknown.",
             DiagnosticCode::IsolationMissing => "Required isolation is not declared.",
             DiagnosticCode::MissingRequiredFeature => "A required feature is unavailable.",
             DiagnosticCode::OptionalFeatureUnavailable => "An optional feature is unavailable.",
             DiagnosticCode::DuplicateClockId => "A clock identifier is declared more than once.",
-            DiagnosticCode::DuplicatePowerRailId => "A power-rail identifier is declared more than once.",
-            DiagnosticCode::ResourceBudgetExceeded => "A declared resource budget exceeds available capacity.",
-            DiagnosticCode::ResourceBudgetUnknown => "A required resource budget or available capacity is unknown.",
+            DiagnosticCode::DuplicatePowerRailId => {
+                "A power-rail identifier is declared more than once."
+            }
+            DiagnosticCode::ResourceBudgetExceeded => {
+                "A declared resource budget exceeds available capacity."
+            }
+            DiagnosticCode::ResourceBudgetUnknown => {
+                "A required resource budget or available capacity is unknown."
+            }
         }
     }
 }
@@ -182,7 +207,11 @@ impl<const N: usize> CompatibilityReport<N> {
 
     /// Return one finding by its stable insertion index.
     pub fn diagnostic_at(&self, index: usize) -> Option<Diagnostic> {
-        if index < self.len { self.diagnostics[index] } else { None }
+        if index < self.len {
+            self.diagnostics[index]
+        } else {
+            None
+        }
     }
 
     /// Return whether the report contains a finding with this code.
@@ -262,5 +291,9 @@ pub fn require_compatible<const N: usize>(
     report: &CompatibilityReport<N>,
 ) -> Result<(), CompatibilityStatus> {
     let status = report.status();
-    if matches!(status, CompatibilityStatus::Compatible) { Ok(()) } else { Err(status) }
+    if matches!(status, CompatibilityStatus::Compatible) {
+        Ok(())
+    } else {
+        Err(status)
+    }
 }
