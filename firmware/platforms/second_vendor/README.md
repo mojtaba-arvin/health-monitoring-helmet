@@ -1,6 +1,6 @@
 # Second-vendor STM32U585CI compile-only BSP
 
-This directory records the compile-only reference profile for the STM32U585CI candidate selected for evaluation by ADR 0029.
+This directory records the compile-only reference profile for STM32U585CI, accepted as a build-verified software BSP target by ADR 0029.
 
 ## Reproducible target build
 
