@@ -20,7 +20,10 @@ impl OperationBounds {
         if max_bytes == 0 || timeout_us == 0 {
             None
         } else {
-            Some(Self { max_bytes, timeout_us })
+            Some(Self {
+                max_bytes,
+                timeout_us,
+            })
         }
     }
 
@@ -242,9 +245,7 @@ impl UartConfig {
         self.baud_rate > 0
             && self.data_bits >= 5
             && self.data_bits <= 9
-            && (self.stop_bits_half == 2
-                || self.stop_bits_half == 3
-                || self.stop_bits_half == 4)
+            && (self.stop_bits_half == 2 || self.stop_bits_half == 3 || self.stop_bits_half == 4)
     }
 }
 
@@ -297,7 +298,10 @@ mod tests {
 
     #[test]
     fn addresses_and_uart_framing_are_validated() {
-        assert_eq!(I2cAddress::seven_bit(0x20), Some(I2cAddress::SevenBit(0x20)));
+        assert_eq!(
+            I2cAddress::seven_bit(0x20),
+            Some(I2cAddress::SevenBit(0x20))
+        );
         assert_eq!(I2cAddress::seven_bit(0x80), None);
         assert_eq!(I2cAddress::ten_bit(0x3ff), Some(I2cAddress::TenBit(0x3ff)));
         assert_eq!(I2cAddress::ten_bit(0x400), None);
