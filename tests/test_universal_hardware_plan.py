@@ -50,6 +50,9 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         self.assertEqual(adr["status"], "verified")
         self.assertEqual(adr["completed_by_pr"], 608)
         self.assertEqual(adr["parent_issue"], 580)
+        plan_ci = self.tasks["M4-PLAN-GRAPH-CI"]
+        self.assertEqual(plan_ci["status"], "verified")
+        self.assertEqual(plan_ci["completed_by_pr"], 610)
 
     def test_new_software_backlog_does_not_change_physical_m4_exit_gate(self):
         gate = self.tasks["M4-GATE"]
