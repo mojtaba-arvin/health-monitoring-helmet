@@ -5,7 +5,7 @@
 //! licensing, dependency, and conformance constraints.
 
 use super::compatibility::{CompatibilityProfile, Interface};
-use super::{CapabilitySet, PlatformCapability};
+use super::CapabilitySet;
 
 /// Numeric semantic version used for exact driver and compatibility pins.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -422,7 +422,7 @@ fn is_lowercase_sha256(value: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::super::compatibility::{BusDescriptor, CompatibilityProfile};
-    use super::super::{ComponentIdentity, HardwareProfile, HARDWARE_PROFILE_SCHEMA_VERSION};
+    use super::super::{ComponentIdentity, HardwareProfile, PlatformCapability, HARDWARE_PROFILE_SCHEMA_VERSION};
     use super::*;
 
     const HARDWARE: HardwareProfile = HardwareProfile {
@@ -463,6 +463,21 @@ mod tests {
         license_spdx: "Apache-2.0",
         redistribution_allowed: true,
     };
+
+    const RESTRICTED_BLOB: [FirmwareBlob; 1] = [FirmwareBlob {
+        redistribution_allowed: false,
+        ..BLOB
+    }];
+
+    const INVALID_BLOB: [FirmwareBlob; 1] = [FirmwareBlob {
+        sha256: "not-a-digest",
+        ..BLOB
+    }];
+
+    const PINNED_DEPENDENCIES: [DriverDependency; 1] = [DriverDependency {
+        driver_id: "example.vendor.bus",
+        version: DriverVersion::new(1, 0, 0),
+    }];
 
     const MANIFEST_V1: DriverManifest = DriverManifest {
         driver_id: "example.vendor.ppg",
@@ -675,12 +690,8 @@ mod tests {
             Err(DriverResolutionError::ConformanceInsufficient)
         );
 
-        let restricted = [FirmwareBlob {
-            redistribution_allowed: false,
-            ..BLOB
-        }];
         let manifest = [DriverManifest {
-            firmware_blobs: &restricted,
+            firmware_blobs: &RESTRICTED_BLOB,
             ..MANIFEST_V1
         }];
         assert_eq!(
@@ -703,12 +714,8 @@ mod tests {
             Err(DriverResolutionError::InvalidManifest)
         );
 
-        let invalid_blob = [FirmwareBlob {
-            sha256: "not-a-digest",
-            ..BLOB
-        }];
         let invalid_digest = DriverManifest {
-            firmware_blobs: &invalid_blob,
+            firmware_blobs: &INVALID_BLOB,
             ..MANIFEST_V1
         };
         assert_eq!(
@@ -730,10 +737,7 @@ mod tests {
             ..MANIFEST_V1
         };
         let dependent = DriverManifest {
-            dependencies: &[DriverDependency {
-                driver_id: "example.vendor.bus",
-                version: DriverVersion::new(1, 0, 0),
-            }],
+            dependencies: &PINNED_DEPENDENCIES,
             ..MANIFEST_V1
         };
         let catalog = [dependency, dependent];
