@@ -1,0 +1,60 @@
+import hashlib
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ResearchPreparationTests(unittest.TestCase):
+    def test_adr_0027_is_explicitly_preparatory_and_has_source_register(self):
+        text = (ROOT / "docs/adr/0027-ethics-and-data-rights.md").read_text()
+        self.assertIn("PREPARATORY DRAFT", text)
+        self.assertIn("UNVERIFIED", text)
+        self.assertIn("No participant activity or human-data collection is authorized", text)
+        self.assertIn("eur-lex.europa.eu/eli/reg/2016/679", text)
+        self.assertIn("wma.net/what-we-do/medical-ethics/declaration-of-helsinki", text)
+        self.assertIn("CIOMS", text)
+
+    def test_protocol_contains_all_required_sections_and_unset_values(self):
+        text = (ROOT / "docs/proposals/M5-PREREG.md").read_text()
+        for heading in (
+            "## 1. Research question and objective", "## 2. Design and estimand",
+            "## 3. Outcomes and acceptance", "## 4. Population, recruitment and consent",
+            "## 5. Hardware, software and measurement configuration",
+            "## 6. Data management and privacy", "## 7. Procedure and deviations",
+            "## 8. Statistical analysis", "## 9. Risk, safety and stopping",
+            "## 10. Dissemination and publication", "## 11. Decision log",
+            "## 12. Freeze and integrity",
+        ):
+            self.assertIn(heading, text)
+        self.assertIn("UNSET", text)
+        self.assertIn("NOT SIGNED, NOT TIMESTAMPED", text)
+        self.assertIn("does not authorize recruitment", text)
+
+    def test_protocol_copy_matches_proposal(self):
+        proposal = (ROOT / "docs/proposals/M5-PREREG.md").read_bytes()
+        protocol = (ROOT / "evidence/protocols/confirmatory-v1.md").read_bytes()
+        self.assertEqual(proposal, protocol)
+
+    def test_protocol_integrity_manifest_matches_source(self):
+        source = ROOT / "evidence/protocols/confirmatory-v1.md"
+        manifest = (ROOT / "evidence/protocols/confirmatory-v1.sha256").read_text().strip()
+        self.assertEqual(manifest, f"{hashlib.sha256(source.read_bytes()).hexdigest()}  {source.name}")
+
+    def test_physical_templates_remain_not_run_and_do_not_claim_pass(self):
+        text = (ROOT / "docs/hil-templates/physical-evidence-record.md").read_text()
+        self.assertIn("NOT_RUN", text)
+        self.assertIn("TEMPLATE ONLY", text)
+        self.assertIn("UNVERIFIED", text)
+        self.assertNotIn("| PASS |", text)
+
+    def test_physical_coverage_keeps_profile_specific_limits_unset(self):
+        text = (ROOT / "docs/hil/physical-test-coverage.md").read_text()
+        self.assertIn("PHYSICAL EXECUTION NOT RUN", text)
+        self.assertIn("UNSET", text)
+        self.assertIn("#196", text)
+        self.assertIn("PHYSICAL-HIL", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
