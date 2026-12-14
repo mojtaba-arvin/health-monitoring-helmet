@@ -66,6 +66,21 @@ class UniversalHardwarePlanTests(unittest.TestCase):
             "M0-PLAN-SEED-BOUNDED-EXECUTION",
         }.issubset(set(task["depends_on"])))
 
+    def test_second_vendor_bsp_completion_provenance_is_exact(self):
+        task = self.tasks["M4-SECOND-MCU-BSP"]
+        self.assertEqual(
+            (task["status"], task["completed_by_pr"], task["parent_issue"]),
+            ("verified", 650, 611),
+        )
+        self.assertTrue({
+            "M4-PROFILE-RESOLVER",
+            "M4-DRIVER-CONFORMANCE",
+            "M4-PLAN-GRAPH-CI",
+            "M4-PLAN-EXTENSION",
+            "M0-PLAN-SEED-BOUNDED-EXECUTION",
+        }.issubset(set(task["depends_on"])))
+        self.assertIn("physical status remains UNVERIFIED", task["next_action"])
+
     def test_driver_conformance_completion_provenance_is_exact(self):
         task = self.tasks["M4-DRIVER-CONFORMANCE"]
         self.assertEqual(
