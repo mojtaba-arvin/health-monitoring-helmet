@@ -52,6 +52,21 @@ The inventory is limited to repository artifacts. It does not infer a study site
 
 ## 5. Preliminary requirements and applicability matrix
 
+### 5.0 External authorization status register
+
+| Authorization / determination | Current status | Evidence required to change status |
+|---|---|---|
+| Competent ethics review | NOT_GRANTED | Genuine written decision from the competent ethics body for the final protocol and study site. |
+| Participant consent | NOT_GRANTED | Approved participant information and consent process; no recruitment is authorized by this draft. |
+| Data-owner / institutional permission | NOT_GRANTED | Executed permission or agreement covering the actual data, purposes and parties. |
+| Lawful basis and special-category condition | UNVERIFIED | Jurisdiction-specific assessment by the actual controller and qualified counsel/authority. |
+| DPIA or equivalent high-risk assessment | UNVERIFIED | Documented screening and, if required, completed assessment and consultation. |
+| Regulatory / employment authorization | UNVERIFIED | Applicability determination and genuine authority/institutional evidence. |
+
+NOT_GRANTED means no approval evidence is present in this repository; it is not a statement that an application was submitted or rejected.
+
+
+
 | Topic | Preliminary requirement / question | Source or authority | Status / evidence needed |
 |---|---|---|---|
 | Research ethics review | Determine whether the planned activity is human-participant or health-related research and identify the competent independent ethics review body before recruitment or collection. | WMA Declaration of Helsinki 2024; CIOMS 2016, conditional on scope. | UNVERIFIED. Actual protocol, institution, site and governing framework required. |
@@ -72,7 +87,7 @@ The inventory is limited to repository artifacts. It does not infer a study site
 
 Access date for all online sources below: 2026-12-14.
 
-1. Regulation (EU) 2016/679 (GDPR), official EUR-Lex consolidated text: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/ . Relevant provisions include Articles 4–6, 9, 12–22, 25, 32–36, Read on work context Article 88, research safeguards Article 89 and international transfers Chapter V. Its applicability is conditional; this record does not assert an EU nexus.
+1. Regulation (EU) 2016/679 (GDPR), official EUR-Lex consolidated text: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/ . Relevant provisions include Articles 4–6, 9, 12–22, 25, 32–36, rules on work context in Article 88, research safeguards Article 89 and international transfers Chapter V. Its applicability is conditional; this record does not assert an EU nexus.
 2. World Medical Association, Declaration of Helsinki — Ethical Principles for Medical Research Involving Human Participants, 2024 revision (75th WMA General Assembly, October 2024): https://www.wma.net/what-we-do/medical-ethics/declaration-of-helsinki/ . The WMA identifies the 2024 text as the current official version. Whether the project's future study falls within its scope must be determined by the competent institution/authority.
 3. Council for International Organizations of Medical Sciences (CIOMS), International Ethical Guidelines for Health-related Research Involving Humans, Fourth Edition, Geneva, 2016, prepared in collaboration with WHO: https://www.ncbi.nlm.nih.gov/books/NBK614410/ and https://doi.org/10.56759/rgxl7405 . Guidance, not a substitute for applicable law or local ethics review.
 4. CIOMS Guideline 12, Collection, Storage and Use of Data in Health-related Research: https://www.ncbi.nlm.nih.gov/books/NBK614404/ . Relevant as guidance if the eventual activity is health-related research involving human data.
