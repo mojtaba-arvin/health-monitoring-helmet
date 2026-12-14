@@ -136,6 +136,11 @@ impl<M: PowerMonitor> PowerManager<M> {
         self.coordinator.state()
     }
 
+    /// Read-only access for the existing power journal's write-safety check.
+    pub const fn coordinator(&self) -> &FirmwarePowerCoordinator {
+        &self.coordinator
+    }
+
     /// Whether a previous session still requires a durable boundary record.
     pub const fn session_interrupted(&self) -> bool {
         self.coordinator.session_interrupted()
@@ -166,12 +171,12 @@ mod tests {
         Io,
     }
 
-    struct FakeMonitor {
-        events: &'static [PowerMonitorEvent],
+    struct FakeMonitor<'a> {
+        events: &'a [PowerMonitorEvent],
         next: usize,
     }
 
-    impl PowerMonitor for FakeMonitor {
+    impl PowerMonitor for FakeMonitor<'_> {
         type Error = FakeError;
 
         fn poll_event(
