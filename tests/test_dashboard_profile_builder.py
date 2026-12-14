@@ -259,6 +259,19 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         self.assertEqual(status, 409)
         self.assertFalse(self.json_body(body)["activated"])
 
+    def test_profile_builder_rejects_non_draft_status_and_non_initial_revision(self) -> None:
+        profile = make_profile("dashboard-profile-forged")
+        profile["status"] = "TARGET_BUILD_VERIFIED"
+        status, _headers, body = self.request("/v1/profiles", method="POST", payload=profile)
+        self.assertEqual(status, 409)
+        self.assertIn("DRAFT", self.json_body(body)["error"])
+
+        profile = make_profile("dashboard-profile-revision")
+        profile["revision"] = 2
+        status, _headers, body = self.request("/v1/profiles", method="POST", payload=profile)
+        self.assertEqual(status, 409)
+        self.assertIn("revision 1", self.json_body(body)["error"])
+
     def test_profile_builder_requires_operator_token_and_loopback(self) -> None:
         status, _headers, _body = self.request("/v1/profiles", token=None)
         self.assertEqual(status, 401)
@@ -380,7 +393,7 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         self.assertNotIn("outerHTML", script)
         self.assertNotIn("eval(", script)
         self.assertNotIn("new Function", script)
-        self.assertNotRegex(template, re.compile(r"<script(?![^>]*\\bsrc=)", re.IGNORECASE))
+        self.assertNotRegex(template, re.compile(r"<script(?![^>]*\bsrc=)", re.IGNORECASE))
         self.assertIn('aria-live="polite"', template)
         self.assertIn('aria-label="Profile builder stages"', template)
         self.assertIn("Do not enter patient data", template)
