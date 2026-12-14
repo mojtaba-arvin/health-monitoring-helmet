@@ -3470,7 +3470,9 @@
       "tier": "T1",
       "paths": [
         "docs/hardware/driver-conformance.md",
-        "tests/test_driver_conformance.py"
+        "tests/test_driver_conformance.py",
+        "tests/support/__init__.py",
+        "tests/support/driver_conformance.py"
       ],
       "depends_on": [
         "M4-ENTRY",
