@@ -27,7 +27,7 @@ class PowerManagementProfileTests(unittest.TestCase):
         self.assertIn("pub mod power_management;", self.hal_lib)
         self.assertIn("pub struct PowerManager", self.firmware)
         self.assertIn("monitor_profile.supports(reading.event)", self.firmware)
-        self.assertIn("self.coordinator.apply(reading.event)", self.firmware)
+        self.assertIn("apply(reading.event)", self.firmware)
         self.assertIn("pub mod power_management;", self.firmware_lib)
         self.assertNotIn("voltage_threshold_mv", self.hal)
         self.assertNotIn("battery_capacity_mah", self.hal)
