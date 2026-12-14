@@ -205,7 +205,13 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertNotIn("docs/adr/0011-ethics-and-data-rights.md", adr_paths)
         self.assertNotIn("docs/adr/0025-ethics-and-data-rights.md", adr_paths)
         self.assertNotIn("docs/adr/0026-ethics-and-data-rights.md", adr_paths)
-        self.assertNotIn(expected, adr_paths)
+        self.assertIn(expected, adr_paths)
+        adr_text = (ROOT / expected).read_text(encoding="utf-8")
+        self.assertIn("PREPARATORY DRAFT", adr_text)
+        self.assertIn("NOT_GRANTED", adr_text)
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        self.assertIn("M5-DATA-FLOW-PREP", tasks["M5-ETHICS"]["depends_on"])
+        self.assertIn("M5-PRIVACY-MATRIX-PREP", tasks["M5-ETHICS"]["depends_on"])
 
     def test_shared_registry_path_policy_is_documented_without_hardware_dependency(self):
         contract = (ROOT / "AGENT-CONTRACT.md").read_text(encoding="utf-8").lower()
