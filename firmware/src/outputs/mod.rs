@@ -424,6 +424,11 @@ mod tests {
         assert_eq!(report.intent.state, AlertState::Danger);
         assert!(!report.safe_state_confirmed);
         assert_eq!(manager.last_fault(), None);
+        let driver = manager.output.as_ref().unwrap();
+        assert!(driver.initialized_safe);
+        assert_eq!(driver.applied_roles, OUTPUT_LED | OUTPUT_BUZZER | OUTPUT_HAPTIC);
+        assert_eq!(driver.last_pattern, Some(AlertOutputPattern::Danger));
+        assert!(manager.watchdog.as_ref().unwrap().feeds >= 4);
     }
 
     #[test]
@@ -451,6 +456,32 @@ mod tests {
         assert_eq!(manager.intent().state, AlertState::Danger);
         assert_eq!(manager.last_fault(), Some(OutputFault::Driver));
         assert!(manager.safe_state_confirmed());
+        let driver = manager.output.as_ref().unwrap();
+        assert!(driver.disabled);
+        assert_eq!(driver.last_pattern, Some(AlertOutputPattern::Off));
+    }
+
+    #[test]
+    fn watchdog_failure_preserves_intent_and_disables_outputs() {
+        let mut manager = OutputManager::new(
+            profile(OUTPUT_LED, true),
+            Some(FakeOutput::default()),
+            Some(FakeWatchdog::default()),
+            BOUNDS,
+        )
+        .unwrap();
+        manager.watchdog.as_mut().unwrap().fail = true;
+        let intent = danger_snapshot();
+        assert!(matches!(
+            manager.set_intent(intent, BOUNDS),
+            Err(OutputManagerError::Watchdog(
+                PeripheralError::Adapter(FakeWatchdogError::MissedDeadline)
+            ))
+        ));
+        assert_eq!(manager.intent(), intent);
+        assert_eq!(manager.last_fault(), Some(OutputFault::Watchdog));
+        assert!(manager.safe_state_confirmed());
+        assert!(manager.output.as_ref().unwrap().disabled);
     }
 
     #[test]
