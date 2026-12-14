@@ -10,6 +10,9 @@ pub mod power;
 /// Profile-driven power monitor orchestration and fresh-session recovery.
 pub mod power_management;
 
+/// Profile-driven fail-safe local alert output orchestration.
+pub mod outputs;
+
 /// Hardware-independent bounded IrDA SIR pulse engine.
 #[path = "../irda_sir/mod.rs"]
 pub mod irda_sir;
