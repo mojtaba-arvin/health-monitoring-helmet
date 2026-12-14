@@ -3143,7 +3143,6 @@
       "tier": "T1",
       "paths": [
         "crates/helmet-hal/src/bus.rs",
-        "crates/helmet-hal/src/lib.rs",
         "crates/helmet-hal/src/peripherals.rs",
         "tests/test_platform_bus_contracts.py"
       ],
@@ -4016,7 +4015,8 @@
         "docs/plan/plan.yaml",
         "firmware/platforms/second_vendor/",
         "tests/test_second_vendor_bsp.py",
-        "tools/ci_check.sh"
+        "tools/ci_check.sh",
+        "crates/helmet-hal/src/lib.rs"
       ],
       "depends_on": [
         "M2-FIRMWARE",
