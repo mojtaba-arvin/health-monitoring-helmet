@@ -22,8 +22,13 @@ Do not load merely to rename a branch or inspect one known ref when no lifecycle
 - This Skill defines lifecycle evidence and safe operating procedure. It does not impose a numeric limit on branches, PRs, or concurrent work.
 - Never infer permission to delete or rewrite a branch from its age, naming, merge status, ahead/behind count, or apparent inactivity.
 - Never force-push, rewrite shared history, bypass protections, weaken CI, or write directly to a protected default branch.
+- Do not classify the open Issue labeled `bootstrap:state` as project work or close it as stale backlog. It is a machine-maintained pending-work index; agents may read it but must not edit its body, title, label, assignees, or state.
 
 ## Required inputs and inventory
+## Atomic Issue work claims
+
+For new Issue-backed execution, use exactly `work/issue-N-execution`; this stable ref is derived only from the Issue number, not title, agent, or session. Check the exact ref and open PR head/base before creating anything. GitHub's create-ref operation is the atomic claim: only one concurrent create can succeed. If creation loses with an already-exists/conflict response, resolve the exact ref again and reuse it; never overwrite the ref or choose a different branch name. Before PR creation, query the exact head/base pair; on a conflict, read back and reuse one matching open PR, and stop if the result is missing, multiple, or ambiguous. Existing legacy `issue-N-` branches remain eligible for reuse, but multiple matching branches/PRs are ambiguous. A stale or orphaned record is not deletion authorization.
+
 
 1. Read repository metadata, visibility, relevant instructions, and the exact default-branch SHA.
 2. Enumerate remote branch refs completely. Follow every pagination cursor/page until the API reports no next page. Record query, page/cursor, returned count, and completion state.
@@ -84,13 +89,39 @@ For each non-default branch, choose exactly one primary disposition:
 | REPAIR_THEN_REVIEW | Wanted work has conflicts, failing checks, missing evidence, or incomplete implementation; preserve it and specify repairs. |
 | CLOSE_OBSOLETE | Work is superseded, abandoned, duplicated, invalidated, or no longer desired; close PR with reason, then decide branch retention separately. |
 | PRESERVE_ACTIVE | A current Issue, PR, workflow, release, checkpoint, or owner-confirmed task depends on it. |
-| ARCHIVE_THEN_DELETE | Terminal branch contains unique audit/evaluation/provenance evidence; preserve the exact commit via verified annotated tag or accepted PR before deletion. |
+| ARCHIVE_THEN_DELETE | Terminal branch contains specific, still-needed unique information that cannot reasonably be integrated into the default branch or an existing durable record; preserve only that material via a verified annotated tag or accepted PR before deletion. |
 | DELETE | Terminal branch has no unique material to preserve, no active dependency, and deletion is authorized. |
 | UNRESOLVED | Evidence is incomplete, contradictory, inaccessible, or purpose/ownership is unclear; no destructive action. |
 
 A branch with an open PR is not automatically mergeable. A merged or closed PR is not by itself permission to delete the branch. A branch without an open PR is not automatically abandoned.
 
 Use the detailed [Branch Disposition Playbook](references/branch-disposition-playbook.md) for the full decision matrix, PR readiness, dependency ordering, evidence preservation, safe mutation, stop conditions, and final report contract.
+
+
+## Decision table: PR, useful work, evidence, and active dependencies
+
+Use this table as the primary decision aid after classification. Record the observed state and the expected action for every non-default branch; do not treat branch presence or divergence as a disposition by itself.
+
+| وضعیت | اقدام مورد انتظار |
+|---|---|
+| PR ادغام‌شده | ادغام و SHA ادغام را ثبت کن؛ سپس وضعیت ref را بررسی کن. اگر GitHub حذف خودکار شاخه را انجام داده، نبود ref را تأیید کن؛ در غیر این صورت فقط با مسیر حذف کنترل‌شده و مجوز دقیق اقدام کن. |
+| حذف خودکار یا حذف کنترل‌شدهٔ شاخه | برای PR ادغام‌شده، ابتدا تنظیم/نتیجهٔ auto-delete را بررسی کن. برای حذف دستی، تمام پیش‌شرط‌ها، ref و SHA دقیق، عدم وابستگی فعال و تأیید صریح ریسک GH-005 را احراز کن؛ سپس نبود ref را از GitHub بخوان. |
+| تغییرات مفید و هنوز لازم | تغییرات منحصربه‌فرد را با default و کارهای جاری مقایسه کن؛ فقط مواردی را که هنوز معتبر و مطلوب‌اند به PR مستقل و کوچک منتقل کن. |
+| انتقال به PR جدید و ادغام پس از تست | از شاخهٔ تازه بر پایهٔ SHA جاری default استفاده کن؛ تغییرات منتخب را منتقل کن، تست‌ها و review لازم را روی head دقیق اجرا کن و فقط پس از سبزشدن همهٔ gateها merge کن. سپس شاخهٔ موقت را حذف/تأیید کن. |
+| تلاش منسوخ و بدون ارزش مستقل | اگر کار superseded، نامعتبر یا تکراری است و هیچ دادهٔ یکتای لازم ندارد، PR مرتبط را با دلیل ببند و پس از بررسی وابستگی‌ها شاخه را حذف کن؛ صرفاً برای حفظ تعداد commit شاخه را نگه ندار. |
+| آرشیو provenance در صورت نیاز و حذف شاخه | فقط اگر artifact یا state یکتای لازم را نمی‌توان در PR، Issue، manifest، report یا evidence index رسمی ثبت کرد، حداقل provenance لازم را در محل مجاز آرشیو کن؛ صحت و قابلیت بازیابی آن را تأیید و سپس شاخه را حذف کن. آرشیو کامل شاخه پیش‌فرض نیست. |
+| شواهد آزمایش لازم | manifest، raw trace، test inventory، suite summary، workflow conclusion، artifact و publication/index را بررسی کن. اجرای موفق یا صفر failure به‌تنهایی اثبات کامل‌بودن evidence نیست. |
+| نگهداری شواهد در مسیر رسمی و حذف شاخهٔ موقت پس از اطمینان | شواهد پذیرفته‌شده را در مسیر رسمی پروژه و index مربوط ثبت کن؛ وجود آن‌ها را در SHA دقیق default بررسی کن؛ بعد از اطمینان از کامل‌بودن و دسترس‌پذیری، شاخهٔ موقت را با مسیر مجاز حذف کن. شواهد ناموفق/ناقص را success معرفی نکن. |
+| کار واقعاً فعال | اگر Issue باز، PR، workflow غیرنهایی، milestone، checkpoint یا وابستگی صریح مالک وجود دارد، ref را نگه دار و مدرک و milestone بعدی را ثبت کن. |
+| نگهداری تا تکمیل وابستگی | اگر تکمیل کار به upstream، runner، oracle custody، environment protection، داده یا تصمیم مالک وابسته است، شاخه فقط تا رفع همان وابستگی نگهداری شود؛ وابستگی، مالک/مرجع و شرط پایان نگهداری را دقیق ثبت کن و پس از رفع آن دوباره disposition را ارزیابی کن. |
+
+### Required decision record
+
+For each branch, record at minimum: `ref`, exact head SHA, associated PR and merge state, linked Issue/checkpoint, unique useful changes, evidence completeness and official destination, active dependencies, selected disposition, expected action, authorization/route, and post-action verification. The decision must distinguish **PR merged**, **source ref deleted**, and **evidence preserved** as three separate facts.
+
+### Automatic deletion is not the same as merge completion
+
+A merged PR is complete only after the merge SHA and resulting source-ref state are verified. Prefer GitHub auto-delete for merged source branches when enabled. If auto-delete did not occur, do not assume failure or delete immediately: check branch protection, PR head repository, repository setting, and whether the source branch advanced. Manual deletion remains subject to the exact-SHA and Gateway authorization rules below. Never delete an unmerged branch merely because its PR was closed.
 
 ## PR completion and dependency handling
 
@@ -111,13 +142,28 @@ For every branch without an open PR, resolve its exact head SHA, compare unique 
 
 Decide whether it is active work needing a PR, reusable work needing a new PR, superseded work, evidence-only work, or unresolved. If the user asked to finish cleanup, do not stop at an inventory. Do not invent a PR solely to reduce branch count.
 
+## Information preservation principle
+
+Preserve information, not branch objects. A branch is a temporary working reference; its continued existence is not itself an audit requirement.
+
+Before cleanup, inspect the branch's unique commits, changed files, metadata, and linked work, then ask whether each useful item is already retained in a durable, discoverable place (for example: the default-branch history, merged PR and review discussion, Issues, release records, manifests, reports, or indexed evidence).
+
+- Integrate wanted, unique, reusable changes into the default branch through the normal reviewed PR path when they belong in the product or shared documentation.
+- Record necessary provenance or decisions in the relevant existing Issue, PR, manifest, report, or evidence index. Keep exact commit SHAs where they add traceability.
+- A commit being reachable from a merged PR/default-branch history, or its SHA being recorded in a manifest/PR/Issue, does not create a need for a second archive tag or a retained branch.
+- If all useful information is already durably represented and no active dependency remains, choose `DELETE` directly when cleanup is authorized. Do not archive, tag, or retain the branch merely for ceremony, to preserve a redundant commit pointer, or to make the inventory look more complete.
+- Choose `ARCHIVE_THEN_DELETE` only when a specific unique artifact or state must remain recoverable, cannot reasonably be integrated into the default branch or an existing durable record, and repository policy permits an archive tag. Name the exact material and why ordinary records are insufficient. Prefer extracting the material into an appropriate durable record over archiving an entire branch.
+- If useful unique information exists but its destination is unclear, keep the branch `UNRESOLVED` while deciding where that information belongs; do not silently discard it.
+
+Archiving is an exceptional preservation mechanism, not a mandatory intermediate step before deletion. A tag is not a substitute for integrating wanted work or recording its meaning.
+
 ## Evidence preservation
 
 - A successful workflow run is not proof that its evidence is on the default branch. Verify manifest/report/inventory files and the index entry at the exact default-branch SHA.
 - complete_against_suite_summaries=false, missing suite entries, truncated logs, incomplete pagination, or run_conclusion=incomplete means evidence is incomplete even when all observed tests passed.
 - Never put an incomplete or failed run into a success-only evidence index or describe it as a successful evaluation.
 - A newer successful run does not retroactively change the status of an older incomplete run.
-- If a terminal evidence-only branch must be deleted, create an annotated archive tag pointing to the exact branch commit. State in the tag message why it is archived and whether it is incomplete. Verify the tag object resolves to the intended commit and the preserved commit remains fetchable before deleting the branch.
+- If a terminal evidence-only branch contains specific unique evidence that must remain recoverable and is not already retained in a durable record, preserve only the necessary material (preferably by integrating it into the evidence index/report; use an annotated tag only when integration is not reasonable). Verify the preservation target before deleting the branch.
 - If repository policy disallows tags or requires evidence to be merged, use an accepted PR or retain the branch. Never invent an archive mechanism.
 
 ## Safe execution and deletion
