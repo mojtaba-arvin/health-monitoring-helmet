@@ -4734,6 +4734,48 @@
       "description": "Workflow correlation and plan reconciliation only; does not change hardware or scientific acceptance.",
       "parent_issue": 580,
       "completed_by_pr": 632
+    },
+    {
+      "id": "M0-PLAN-SEED-BOUNDED-EXECUTION",
+      "title": "Bound plan-seeder GitHub CLI calls and workflow runtime; retry only safe operations.",
+      "milestone": "M0",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "tools/seed-plan.py",
+        ".github/workflows/seed-plan.yml",
+        "tests/test_seed_plan.py",
+        "tests/test_seed_plan_runtime.py",
+        "docs/plan/plan.yaml"
+      ],
+      "depends_on": [
+        "M0-PLAN",
+        "M4-PLAN-SEED-RETRY"
+      ],
+      "acceptance": [
+        "test_gh_subprocess_timeout_is_bounded_and_reported",
+        "test_only_read_only_gh_commands_are_retry_safe",
+        "test_mutations_are_not_retried_after_ambiguous_failures",
+        "test_seed_workflow_has_finite_job_deadline",
+        "test_seed_restart_reconciles_canonical_issue_markers_without_duplicates"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 634,
+      "status": "ready",
+      "parallel_group": "M0-SEED",
+      "issue_title": "fix(ci): bound plan seeder execution and retry semantics",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Add bounded subprocess and workflow deadlines, safe retry classification, and idempotent restart regression coverage.",
+      "external_prerequisites": [],
+      "description": "Reliability hardening discovered while reconciling the 129-task plan; does not change task acceptance or physical/scientific gates.",
+      "parent_issue": 4
     }
   ]
 }
