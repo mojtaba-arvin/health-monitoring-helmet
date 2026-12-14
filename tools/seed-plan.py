@@ -314,18 +314,41 @@ def reconcile_labels(existing: set[str], desired: list[str]) -> tuple[list[str],
     return sorted(desired_set - existing), sorted(current_managed - desired_set)
 
 
-def marker_index(repo: str) -> dict[tuple[str, str], int]:
+def index_issue_markers(
+    issues: list[dict[str, Any]], expected_numbers: dict[tuple[str, str], int] | None = None
+) -> dict[tuple[str, str], int]:
+    """Index plan markers, resolving only closed historical duplicates to the configured Issue."""
+    expected_numbers = expected_numbers or {}
+    grouped: dict[tuple[str, str], dict[int, dict[str, Any]]] = {}
+    for issue in issues:
+        for match in MARKER.finditer(issue.get("body") or ""):
+            key = (match.group(1), match.group(2))
+            grouped.setdefault(key, {})[issue["number"]] = issue
+    result: dict[tuple[str, str], int] = {}
+    for key, candidates in grouped.items():
+        numbers = set(candidates)
+        expected = expected_numbers.get(key)
+        if len(numbers) == 1:
+            marked = next(iter(numbers))
+            if expected is not None and marked != expected:
+                raise SeedError(f"{key} marker belongs to Issue #{marked}, not configured Issue #{expected}")
+            result[key] = marked
+            continue
+        if expected is None:
+            raise SeedError(f"duplicate issue marker {key} on Issues {sorted(numbers)} without a configured canonical Issue")
+        noncanonical = [candidate for number, candidate in candidates.items() if number != expected]
+        active_duplicates = [candidate["number"] for candidate in noncanonical if candidate.get("state") == "OPEN"]
+        if active_duplicates:
+            raise SeedError(f"ambiguous active duplicate marker {key}: configured Issue #{expected}; other open Issues {sorted(active_duplicates)}")
+        result[key] = expected
+        print(f"WARNING: duplicate historical marker {key} on Issues {sorted(numbers)}; using configured Issue #{expected}; no duplicate Issue was modified")
+    return result
+
+
+def marker_index(repo: str, expected_numbers: dict[tuple[str, str], int]) -> dict[tuple[str, str], int]:
     issues = gh_json(["issue", "list", "--repo", repo, "--state", "all", "--limit", "500",
                       "--json", "number,title,body,state"])
-    result: dict[tuple[str, str], int] = {}
-    for issue in issues:
-        match = MARKER.search(issue.get("body") or "")
-        if match:
-            key = (match.group(1), match.group(2))
-            if key in result:
-                raise SeedError(f"duplicate issue marker {key}")
-            result[key] = issue["number"]
-    return result
+    return index_issue_markers(issues, expected_numbers)
 
 def labels_for(item: dict[str, Any], kind: str) -> list[str]:
     if kind == "epic":
@@ -412,7 +435,15 @@ def main() -> int:
             if flag not in help_text:
                 raise SeedError(f"gh issue edit does not support required flag {flag}")
         verified_prs = {} if args.dry_run else validate_completion_prs(args.repo, plan["tasks"])
-        indexed = marker_index(args.repo)
+        expected_numbers = {
+            ("epic", epic["id"]): epic["existing_issue"]
+            for epic in plan["epics"] if epic.get("existing_issue") is not None
+        }
+        expected_numbers.update({
+            ("task", task["id"]): task["issue"]
+            for task in plan["tasks"] if task.get("issue") is not None
+        })
+        indexed = marker_index(args.repo, expected_numbers)
         milestone_numbers = ensure_milestones(args.repo, [e["id"] for e in plan["epics"]], args.dry_run)
         for epic in plan["epics"]:
             number = upsert_issue(args.repo, epic, "epic", epic["id"], indexed, args.dry_run)
