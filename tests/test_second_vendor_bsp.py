@@ -68,6 +68,8 @@ class SecondVendorBspTests(unittest.TestCase):
         self.assertIn("check_licenses.py", ci)
         workflow = (ROOT / ".github" / "workflows" / "ci-pr.yml").read_text(encoding="utf-8")
         self.assertIn("helmet-bsp-second-vendor/Cargo.lock", workflow)
+        self.assertIn("cargo +1.88.0 generate-lockfile", workflow)
+        self.assertIn("actions/upload-artifact", workflow)
 
 
 if __name__ == "__main__":
