@@ -33,6 +33,7 @@ class LocalAlertOutputTests(unittest.TestCase):
     def test_output_fault_does_not_clear_local_alert_intent(self):
         self.assertIn("self.intent = intent;", self.firmware)
         self.assertIn("test_output_fault_does_not_clear_local_alert_intent", self.firmware)
+        self.assertIn("watchdog_failure_preserves_intent_and_disables_outputs", self.firmware)
         self.assertIn("self.disable_outputs_best_effort(bounds)", self.firmware)
         self.assertIn("pub const fn intent(&self)", self.firmware)
         self.assertNotIn("GPIO", self.firmware)
