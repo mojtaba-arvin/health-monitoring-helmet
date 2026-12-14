@@ -422,7 +422,9 @@ fn is_lowercase_sha256(value: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::super::compatibility::{BusDescriptor, CompatibilityProfile};
-    use super::super::{ComponentIdentity, HardwareProfile, PlatformCapability, HARDWARE_PROFILE_SCHEMA_VERSION};
+    use super::super::{
+        ComponentIdentity, HardwareProfile, PlatformCapability, HARDWARE_PROFILE_SCHEMA_VERSION,
+    };
     use super::*;
 
     const HARDWARE: HardwareProfile = HardwareProfile {
