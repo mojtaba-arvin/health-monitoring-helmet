@@ -40,6 +40,8 @@ class PowerManagementProfileTests(unittest.TestCase):
         self.assertIn("PowerAction::StartNewSession", self.firmware)
         self.assertIn("PowerAction::InvalidateRequiredMeasurements", self.firmware)
         self.assertIn("PowerAction::InvalidateRequiredMeasurements", self.core)
+        self.assertIn("samples.set_optical_status(InputStatus::TransportFault)", self.firmware)
+        self.assertIn("SequenceNumber(2)", self.firmware)
         self.assertIn("pub const fn coordinator(&self)", self.firmware)
 
 
