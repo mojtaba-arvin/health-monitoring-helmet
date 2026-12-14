@@ -161,6 +161,29 @@ def run_driver_conformance(
     def skip(name: str, details: str) -> None:
         checks.append(CheckResult(name=name, passed=False, details=details, skipped=True))
 
+    contract_valid = (
+        bool(contract.role)
+        and bool(contract.units)
+        and contract.scale_denominator > 0
+        and configuration.scale_denominator > 0
+        and configuration.units == contract.units
+        and configuration.scale_numerator == contract.scale_numerator
+        and configuration.scale_denominator == contract.scale_denominator
+        and configuration.raw_minimum == contract.raw_minimum
+        and configuration.raw_maximum == contract.raw_maximum
+        and contract.raw_minimum <= contract.raw_maximum
+        and contract.channel_count > 0
+        and contract.maximum_queue_capacity > 0
+        and 0 < configuration.queue_capacity <= contract.maximum_queue_capacity
+        and contract.minimum_samples > 0
+        and contract.sample_window_size >= contract.minimum_samples
+        and contract.read_timeout_ms > 0
+        and contract.maximum_read_latency_ms > 0
+    )
+    record("contract_valid", contract_valid, "configuration and contract bounds are internally consistent")
+    if not contract_valid:
+        return ConformanceReport(level=level, checks=tuple(checks))
+
     try:
         adapter.configure(configuration)
         configured = True
@@ -183,7 +206,10 @@ def run_driver_conformance(
             elapsed_ms = (monotonic_ns() - started) / 1_000_000
             latencies_ms.append(elapsed_ms)
             if sample is None:
-                missing_status_seen = adapter.status() == SampleStatus.MISSING
+                try:
+                    missing_status_seen = adapter.status() == SampleStatus.MISSING
+                except Exception:
+                    missing_status_seen = False
                 break
             samples.append(sample)
 
