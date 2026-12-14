@@ -4691,6 +4691,46 @@
       "description": "Plan/test integrity only; does not change physical M4 or scientific M5 acceptance.",
       "parent_issue": 611,
       "completed_by_pr": 630
+    },
+    {
+      "id": "M4-PLAN-SEED-RETRY",
+      "title": "Make Gateway-dispatched plan seeding retryable with a unique, non-secret attempt nonce.",
+      "milestone": "M4",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        ".github/workflows/seed-plan.yml",
+        "tests/test_seed_plan.py",
+        "docs/plan/plan.yaml"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PLAN-GRAPH-CI",
+        "M4-PLAN-EXTENSION",
+        "M0-CI",
+        "M1-ISSUE-SEEDER-HARDENING"
+      ],
+      "acceptance": [
+        "test_seed_workflow_declares_and_validates_unique_gateway_retry_nonce",
+        "test_seed_workflow_preserves_gateway_request_source_and_actor_correlation"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 631,
+      "status": "ready",
+      "parallel_group": "HW2-31",
+      "issue_title": "fix(ci): add unique retry nonce to plan seeder workflow",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Add a unique non-secret workflow_dispatch attempt nonce so an explicitly retried plan-seed request has a distinct Gateway semantic claim.",
+      "external_prerequisites": [],
+      "description": "Workflow correlation and plan reconciliation only; does not change hardware or scientific acceptance.",
+      "parent_issue": 580
     }
   ]
 }
