@@ -651,6 +651,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(onboarding["status"], "verified")
         self.assertEqual(onboarding["completed_by_pr"], 666)
         self.assertEqual(resolver["issue"], 669)
+        self.assertEqual(resolver["issue_title"], "feat(dashboard): expose the native hardware profile compatibility resolver")
         self.assertEqual(resolver["status"], "ready")
         self.assertEqual(
             resolver["depends_on"],
