@@ -336,8 +336,8 @@ fn check_device_power<const N: usize>(profile: &CompatibilityProfile<'_>, device
     if device.min_logic_voltage_mv.is_some() || device.max_logic_voltage_mv.is_some() {
         match (rail.logic_min_mv, rail.logic_max_mv) {
             (Some(available_min), Some(available_max))
-                if device.min_logic_voltage_mv.is_some_and(|required_min| available_min > required_min)
-                    || device.max_logic_voltage_mv.is_some_and(|required_max| available_max < required_max) =>
+                if device.min_logic_voltage_mv.is_some_and(|required_min| available_min < required_min)
+                    || device.max_logic_voltage_mv.is_some_and(|required_max| available_max > required_max) =>
                 report.push(Diagnostic::new(DiagnosticCode::LogicLevelIncompatible, DiagnosticSeverity::Error, Some(device.role), Some(rail_id))),
             _ if rail.logic_min_mv.is_none() || rail.logic_max_mv.is_none() =>
                 report.push(Diagnostic::new(DiagnosticCode::LogicLevelUnknown, DiagnosticSeverity::Indeterminate, Some(device.role), Some(rail_id))),
@@ -558,4 +558,56 @@ mod tests {
         assert!(report.contains_code(DiagnosticCode::ResourceBudgetExceeded));
         assert_eq!(report.status(), CompatibilityStatus::Incompatible);
     }
+    #[test]
+    fn clock_timer_and_dma_requirements_are_enforced() {
+        let reduced_hardware = HardwareProfile {
+            capabilities: CapabilitySet::EMPTY.with(PlatformCapability::Spi),
+            ..HARDWARE
+        };
+        let slow_clocks = [ClockDomain { frequency_hz: Some(1_000_000), ..CLOCKS[0] }];
+        let profile = CompatibilityProfile {
+            hardware: &reduced_hardware,
+            clocks: &slow_clocks,
+            ..PROFILE
+        };
+        let report = resolve_compatibility::<16>(&profile, &REQUIREMENTS);
+        assert!(report.contains_code(DiagnosticCode::ClockFrequencyInsufficient));
+        assert!(report.contains_code(DiagnosticCode::MissingTimerCapture));
+        assert!(report.contains_code(DiagnosticCode::MissingDma));
+        assert_eq!(report.status(), CompatibilityStatus::Incompatible);
+    }
+
+    #[test]
+    fn voltage_power_sequence_and_isolation_constraints_are_enforced() {
+        let unsafe_rail = [PowerRail {
+            voltage_mv: Some(2500),
+            logic_min_mv: Some(1500),
+            logic_max_mv: Some(2500),
+            sequence_order: Some(0),
+            isolated: Some(false),
+            ..RAILS[0]
+        }];
+        let profile = CompatibilityProfile { rails: &unsafe_rail, ..PROFILE };
+        let report = resolve_compatibility::<16>(&profile, &REQUIREMENTS);
+        assert!(report.contains_code(DiagnosticCode::RailVoltageOutOfRange));
+        assert!(report.contains_code(DiagnosticCode::LogicLevelIncompatible));
+        assert!(report.contains_code(DiagnosticCode::PowerSequenceInsufficient));
+        assert!(report.contains_code(DiagnosticCode::IsolationMissing));
+        assert_eq!(report.status(), CompatibilityStatus::Incompatible);
+    }
+
+    #[test]
+    fn diagnostic_capacity_exhaustion_fails_closed() {
+        let features = [FeatureRequirement {
+            name: "ble-radio",
+            capability: PlatformCapability::BleRadio,
+            optional: false,
+        }];
+        let requirements = ApplicationRequirements { features: &features, ..REQUIREMENTS };
+        let report = resolve_compatibility::<0>(&PROFILE, &requirements);
+        assert!(report.overflowed());
+        assert_eq!(report.status(), CompatibilityStatus::Incompatible);
+        assert!(require_compatible(&report).is_err());
+    }
+
 }
