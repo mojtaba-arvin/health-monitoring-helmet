@@ -88,7 +88,7 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         plan_extension = self.tasks["M4-PLAN-EXTENSION"]
         self.assertEqual((plan_extension["issue"], plan_extension["parent_issue"], plan_extension["status"], plan_extension["completed_by_pr"]), (629, 611, "verified", 630))
         retry_task = self.tasks["M4-PLAN-SEED-RETRY"]
-        self.assertEqual((retry_task["issue"], retry_task["parent_issue"], retry_task["status"]), (631, 580, "ready"))
+        self.assertEqual((retry_task["issue"], retry_task["parent_issue"], retry_task["status"], retry_task["completed_by_pr"]), (631, 580, "verified", 632))
 
     def test_new_software_backlogs_do_not_change_physical_m4_exit_gate(self):
         gate = self.tasks["M4-GATE"]
