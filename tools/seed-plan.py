@@ -22,21 +22,73 @@ TRANSIENT_GH_ERROR = re.compile(
     re.IGNORECASE,
 )
 GH_MAX_ATTEMPTS = 5
+GH_COMMAND_TIMEOUT_SECONDS = 30
+
+
+def gh_command_is_retry_safe(args: list[str]) -> bool:
+    """Classify only read-only GitHub CLI commands as safe for automatic retry."""
+    if not args:
+        return False
+    if args[0] == "api":
+        method = "GET"
+        if "--method" in args:
+            index = args.index("--method")
+            if index + 1 < len(args):
+                method = args[index + 1].upper()
+        return method in {"GET", "HEAD"}
+    if args[0] == "issue" and len(args) > 1:
+        return args[1] in {"list", "view"} or (args[1] == "edit" and "--help" in args)
+    if args[0] == "pr" and len(args) > 1:
+        return args[1] == "view"
+    if args[:2] == ["auth", "status"] or args == ["--version"]:
+        return True
+    return False
 
 
 def gh(args: list[str]) -> str:
-    """Run gh with bounded exponential retry for transient GitHub/API failures."""
-    for attempt in range(GH_MAX_ATTEMPTS):
-        result = subprocess.run(["gh", *args], text=True, capture_output=True, check=False)
+    """Run gh with a finite timeout and retry only read-only operations."""
+    retry_safe = gh_command_is_retry_safe(args)
+    max_attempts = GH_MAX_ATTEMPTS if retry_safe else 1
+    command_label = " ".join(args[:2]) or "unknown command"
+    for attempt in range(max_attempts):
+        try:
+            result = subprocess.run(
+                ["gh", *args],
+                text=True,
+                capture_output=True,
+                check=False,
+                timeout=GH_COMMAND_TIMEOUT_SECONDS,
+            )
+        except subprocess.TimeoutExpired as exc:
+            message = (
+                f"GH_COMMAND_TIMEOUT: gh {command_label} exceeded "
+                f"{GH_COMMAND_TIMEOUT_SECONDS}s. The operation may have partially applied "
+                "a write; do not retry this mutation in-process. Re-run the idempotent "
+                "plan seeder so it can reconcile canonical markers and existing edges."
+            )
+            if retry_safe and attempt + 1 < max_attempts:
+                delay = min(2 ** attempt, 8)
+                print(
+                    f"seed-plan: read-only gh command timed out; retry "
+                    f"{attempt + 1}/{max_attempts - 1} in {delay}s",
+                    file=sys.stderr,
+                )
+                time.sleep(delay)
+                continue
+            raise SeedError(message) from exc
         if result.returncode == 0:
             return result.stdout.strip()
         message = result.stderr.strip() or result.stdout.strip() or "gh command failed"
-        if attempt + 1 >= GH_MAX_ATTEMPTS or not TRANSIENT_GH_ERROR.search(message):
+        if (
+            not retry_safe
+            or attempt + 1 >= max_attempts
+            or not TRANSIENT_GH_ERROR.search(message)
+        ):
             raise SeedError(message)
         delay = min(2 ** attempt, 8)
         print(
-            f"seed-plan: transient GitHub CLI failure; retry {attempt + 1}/{GH_MAX_ATTEMPTS - 1} "
-            f"in {delay}s: {message}",
+            f"seed-plan: transient read-only GitHub CLI failure; retry "
+            f"{attempt + 1}/{max_attempts - 1} in {delay}s: {message}",
             file=sys.stderr,
         )
         time.sleep(delay)
