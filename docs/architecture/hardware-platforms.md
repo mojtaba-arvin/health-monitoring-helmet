@@ -163,3 +163,18 @@ The current Gateway remains synthetic/non-human operational data only. Implement
 ### 10.6 Replacement and evidence invalidation
 
 A component replacement creates a new profile/driver revision. Compare role semantics, units, range, noise, timing, FIFO, saturation, calibration, power, logic levels, mechanical constraints and lifecycle. Invalidate or rerun only the evidence that depends on the changed component; preserve unrelated evidence only when the dependency graph proves independence. Never silently carry PHYSICALLY_VERIFIED or calibration status into a materially changed profile.
+
+
+## 10. Second-vendor compile-only reference
+
+ADR 0029 selects STMicroelectronics STM32U585CI, with STM32U585CIT6 (LQFP48) as the named order-code reference, for a second-vendor **compile-only BSP target**. The initial nRF52840 firmware baseline is retained.
+
+This decision demonstrates an implementation path across Nordic and ST MCU families; it does not select a production board, pin map, clock tree, sensor wiring, battery, radio module or final helmet BOM. The STM32 BSP is not implemented or physically verified merely because the chip feature exists in the published HAL.
+
+- Published Embassy STM32 HAL 0.5.0 documents the exact stm32u585ci chip feature. Issue #613 must prove the locked build against the repository's Rust toolchain and dependency graph.
+- Vendor SDK/PAC types remain isolated in the STM32 BSP. Shared domain and role contracts must not import ST types.
+- STM32U585CI does not provide an integrated BLE radio. BLE remains an optional external/integrated transport profile, not a mandatory MCU capability.
+- The STM32U585 family exposes USART IrDA functionality, but this does not automatically replace the conditional nRF52840 TIMER/GPIOTE/PPI path in ADR 0011. Any alternative requires exact peripheral/pin/timing review and the applicable physical test.
+- The support state for this target remains planned until the target build and profile tests pass; it remains physically unverified until an exact board and assembly pass the relevant HIL procedures.
+
+Source and decision record: [ADR 0029](../adr/0029-device-integration-and-signal-processing.md).
