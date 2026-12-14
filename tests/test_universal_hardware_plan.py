@@ -63,6 +63,7 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         self.assertTrue({
             "M4-PLAN-GRAPH-CI",
             "M4-PLAN-EXTENSION",
+            "M0-PLAN-SEED-BOUNDED-EXECUTION",
         }.issubset(set(task["depends_on"])))
 
     def test_bounded_seeder_is_software_only_and_not_a_physical_gate(self):
