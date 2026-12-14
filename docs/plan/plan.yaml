@@ -4183,6 +4183,7 @@
       "area": "firmware",
       "tier": "T1",
       "paths": [
+        "crates/helmet-core/src/power.rs",
         "crates/helmet-hal/src/power_management.rs",
         "firmware/src/power_management/",
         "tests/test_power_management_profiles.py"
