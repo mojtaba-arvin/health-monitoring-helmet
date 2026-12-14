@@ -271,7 +271,7 @@ Any later selection must identify its source revision, target/profile scope, imp
 Official vendor and project sources used for this decision:
 
 1. STMicroelectronics, **STM32U585CI product page and DS13086 datasheet**, July 2024: https://www.st.com/resource/en/datasheet/stm32u585ci.pdf
-2. STMicroelectronics, **STM32U585CI product page**: https://www.st.com/en/microcontrollers-microprocessors/stm32u575-585/documentation.html
+2. STMicroelectronics, **STM32U585CI product page**: https://www.st.com/en/microcontrollers-microprocessors/stm32u585ci.html
 3. Embassy, **embassy-stm32 0.5.0 chip feature for STM32U585CI**: https://docs.rs/crate/embassy-stm32/0.5.0/features
 4. Embassy, **source repository and MIT OR Apache-2.0 license declaration**: https://github.com/embassy-rs/embassy\n5. Embassy, **0.5.0 feature catalogue listing `stm32u585ci`**: https://docs.rs/crate/embassy-stm32/0.5.0/features
 6. Espressif, **ESP32-S3 product overview**: https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/product-overview.html
