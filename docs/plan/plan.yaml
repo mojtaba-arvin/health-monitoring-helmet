@@ -3472,24 +3472,30 @@
         "docs/hardware/driver-conformance.md",
         "tests/test_driver_conformance.py",
         "tests/support/__init__.py",
-        "tests/support/driver_conformance.py"
+        "tests/support/driver_conformance.py",
+        "tests/test_task_graph.py",
+        "tests/test_universal_hardware_plan.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-PROFILE-SCHEMA",
         "M4-BUS-ABSTRACTIONS",
         "M4-DRIVER-CATALOG",
-        "M1-HAL"
+        "M1-HAL",
+        "M4-PLAN-GRAPH-CI",
+        "M4-PLAN-EXTENSION",
+        "M0-PLAN-SEED-BOUNDED-EXECUTION"
       ],
       "acceptance": [
         "test_shared_driver_conformance_suite",
-        "test_conformance_cannot_promote_physical_support"
+        "test_conformance_cannot_promote_physical_support",
+        "test_driver_conformance_completion_provenance_is_exact"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "issue": 595,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-95",
       "issue_title": "test(hal): create reusable hardware driver conformance suite",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3498,10 +3504,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: build a reusable automated driver conformance suite..",
+      "next_action": "Completed and merged in PR #648; target adapter and HIL evidence remain separate profile-specific work.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 648
     },
     {
       "id": "M4-DEVICE-INVENTORY",

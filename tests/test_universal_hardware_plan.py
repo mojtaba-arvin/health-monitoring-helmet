@@ -66,6 +66,21 @@ class UniversalHardwarePlanTests(unittest.TestCase):
             "M0-PLAN-SEED-BOUNDED-EXECUTION",
         }.issubset(set(task["depends_on"])))
 
+    def test_driver_conformance_completion_provenance_is_exact(self):
+        task = self.tasks["M4-DRIVER-CONFORMANCE"]
+        self.assertEqual(
+            (task["status"], task["completed_by_pr"], task["parent_issue"]),
+            ("verified", 648, 580),
+        )
+        self.assertTrue({
+            "M4-DRIVER-CATALOG",
+            "M4-BUS-ABSTRACTIONS",
+            "M4-PLAN-GRAPH-CI",
+            "M4-PLAN-EXTENSION",
+            "M0-PLAN-SEED-BOUNDED-EXECUTION",
+        }.issubset(set(task["depends_on"])))
+        self.assertIn("target adapter and HIL evidence remain separate", task["next_action"])
+
     def test_driver_catalog_completion_provenance_is_exact(self):
         task = self.tasks["M4-DRIVER-CATALOG"]
         self.assertEqual(
