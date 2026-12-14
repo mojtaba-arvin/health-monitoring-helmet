@@ -1,243 +1,286 @@
-# ADR 0029 — Second-vendor MCU reference, device integration, and signal-processing boundaries
+# ADR 0029 — Device integration, optional transports, power safety, and signal processing
 
-- **Status:** ACCEPTED — SECOND-VENDOR COMPILE-ONLY REFERENCE; PRODUCTION HARDWARE AND PHYSICAL SUPPORT UNSELECTED
+- **Status:** ACCEPTED — CONDITIONAL PRODUCT ARCHITECTURE; SECOND-MCU SELECTION NOT YET AUTHORIZED
 - **Date:** 2026-12-14
 - **Decision Issue:** #612
 - **Coordinating Epic:** #611
-- **Related architecture:** ADR 0028 (universal hardware profiles and fleet operations)
-- **Related decisions:** ADR 0006 (sensor contracts), ADR 0007 (initial nRF52840 baseline), ADR 0008 (wire protocol), ADR 0009 (privacy/retention), ADR 0011 (conditional IrDA SIR), ADR 0012 (unfrozen alert thresholds), ADR 0020 (sensor degradation), ADR 0021 (offline delivery), ADR 0022 (power/brownout), ADR 0024 (milestone/evidence authority), ADR 0027 (preparatory data-rights inventory)
-- **Milestone mapping:** M4 software architecture and implementation; independent of physical M4 exit gate #81 and M5 scientific acceptance
-- **Implementation map:** Issues #613–#628
+- **Related product decision:** ADR 0028 / Issue #606
+- **Related foundations:** ADR 0006 (raw sensor contracts), ADR 0007 (nRF52840 baseline), ADR 0008 (wire protocol), ADR 0009 (privacy/retention), ADR 0011 (conditional IrDA SIR), ADR 0015 (algorithm acceptance), ADR 0020 (sensor degradation), ADR 0021 (offline recovery), ADR 0022 (power/brownout), ADR 0023 (non-human traces), ADR 0024 (evidence authority), ADR 0027 (preparatory data-rights inventory)
+- **Implementation work packages:** #613–#628
+- **Milestone boundary:** M4 software work; no change to physical M4 exit gate #81 or M5 entry #82
 
 ## 1. Decision question
 
-How do we demonstrate that the hardware-neutral architecture is genuinely independent of Nordic while defining the missing integration boundaries for transports, power, local outputs, mechanical assembly, device identity, firmware lifecycle, signal processing, resource budgets and operator usability?
+Define a coherent second-stage architecture for additional MCU/BSP targets, optional BLE and IrDA transports, power and local alert outputs, physical assembly constraints, device identity and firmware updates, PPG/IMU processing, and per-profile resource budgets—without converting component datasheets, simulator behavior, or unmeasured assumptions into physical or clinical claims.
 
-The decision must expand the project without turning a reference MCU, a sensor candidate, a simulator model, or a software estimator into a production hardware or medical-support claim.
+## 2. Current repository evidence
 
-## 2. Current evidence and limitations
+The decision is constrained by the actual repository state:
 
-The current repository has these verified foundations:
+- The only current firmware target is the software-only Renode nRF52840 DK scaffold. `firmware/src/platform.rs` publishes a simulator profile with GPIO output and **zero sensor descriptors**.
+- `firmware/Cargo.toml` pins Rust 1.83 and Embassy nRF 0.8.0. No second-vendor firmware target is currently build-verified.
+- `crates/helmet-hal` exposes raw PPG and IMU ports, timestamp/sequence/configuration metadata, explicit availability/fault state, and a deterministic bounded simulator. Drivers do not produce heart-rate, SpO2, fall labels, or alerts.
+- `crates/helmet-hal/src/platform.rs` already defines vendor-neutral platform capabilities, board/processor identities, device instances, and fail-closed declarative profile validation.
+- `crates/helmet-core/src/power.rs` already defines a hardware-independent power lifecycle. It consumes qualified platform events; it does not sample voltage, choose thresholds, estimate battery runtime, write flash, or control a charger.
+- `crates/helmet-hal/src/power_storage.rs` defines two logical recoverable storage slots without inventing flash geometry or atomicity.
+- ADR 0008 fixes the application wire contract independently of the physical link. ADR 0011 rejects direct conventional-UART use as a universal IrDA SIR solution and records a conditional nRF52840 timer/GPIOTE/PPI path.
+- ADR 0022 explicitly leaves the production battery, charger, regulator, power thresholds, runtime, and physical measurements unresolved.
+- ADR 0028 establishes profile, instance, assembly, calibration, evidence, driver-trust, support-maturity, Dashboard, privacy and fleet boundaries.
 
-- The helmet-hal crate defines project-owned raw PPG and IMU ports, timestamp/sequence/configuration metadata, explicit input status and a deterministic simulator backend.
-- The platform module defines vendor-neutral board/processor/device profiles, capability sets and fail-closed profile validation.
-- Firmware currently contains a software-only Embassy nRF52840/Renode scaffold. Its only declared simulator capability is GPIO output; the simulator profile contains no installed sensor descriptors.
-- The nRF52840 selection in ADR 0007 is the initial MCU-family baseline. PCA10056 is a laboratory reference board only; no final helmet PCB, assembly, exact sensor-to-pin map or physical support is selected.
-- ADR 0011 rejects direct ordinary-UART wiring to TFBS4711 as an IrDA SIR implementation. Its nRF52840 prototype path uses TIMER/GPIOTE/PPI pulse generation/capture; it remains conditional and physically unverified.
-- ADR 0022 leaves the battery, charger, regulator, power supervisor, numeric thresholds and runtime claims unselected. The software power lifecycle is not a battery safety or charging implementation.
-- ADR 0012 deliberately leaves physiological and alert thresholds unset. The repository has no accepted clinical estimator, human-data validation or medical claim.
-- The local Dashboard is a local-first operator interface for minimized operational status and read-only replay. It is not yet a complete profile builder, fleet console, calibration manager or remote operations product.
+Accordingly, the current project does **not** have a production MCU/BSP matrix, physical BLE/IrDA link, battery/charger implementation, physical alert actuator, assembled mechanical/optical design, provisioned device identity, signed-update implementation, physiological estimator, or measured resource budget. This ADR defines the contracts and next implementation decisions; it does not claim those features already exist.
 
-These boundaries are requirements, not gaps to hide. Every new capability must report its actual maturity independently.
+## 3. Decision summary
 
-## 3. Source-backed second-vendor MCU reference decision
-
-### 3.1 Selected compile-only reference
-
-Select **STMicroelectronics STM32U585CI**, with **STM32U585CIT6 (LQFP48)** as the named order-code reference for the second-vendor BSP implementation in Issue #613.
-
-This is a software portability target, not a production MCU/BOM decision, procurement request, selected helmet board, or proof of physical support.
-
-Source-backed reasons:
-
-- ST identifies the STM32U585 as a 160 MHz Arm Cortex-M33 device with FPU/DSP and TrustZone, 2 MiB Flash and 786 KiB SRAM.
-- The STM32U585 family exposes a broad peripheral set relevant to the platform abstraction: SPI, I²C, USART/UART, timers, DMA, ADC, watchdog and low-power modes. The exact STM32U585CI package-specific peripheral/pin availability must be checked against the exact datasheet tables and alternate-function mapping before a board profile is written.
-- ST describes hardware security primitives including TrustZone, a hardware unique key, true random number generator, cryptographic accelerators, secure firmware installation and secure firmware upgrade support. These are silicon capabilities; they do not prove that this repository has configured a secure boot chain or achieved a security certification.
-- ST lists the LQFP48 STM32U585CIT6 order code as active and in volume production. This is a manufacturer status, not a distributor stock check or procurement authorization.
-- Embassy STM32 HAL **0.5.0** explicitly publishes the stm32u585ci chip feature. Its feature documentation also exposes time-driver and TrustZone-related features. This gives the repository a concrete Rust HAL path rather than relying on a hypothetical vendor abstraction.
-
-Primary sources:
-
-- ST STM32U585CI product page and order-code/package information: https://www.st.com/en/microcontrollers-microprocessors/stm32u585ci.html
-- ST STM32U585CI datasheet: https://www.st.com/resource/en/datasheet/stm32u585ci.pdf
-- Embassy STM32 HAL 0.5.0 chip feature list: https://docs.rs/crate/embassy-stm32/0.5.0/features
-- Embassy STM32 HAL 0.5.0 crate and dependency metadata: https://docs.rs/crate/embassy-stm32/0.5.0
-- Chip-specific Embassy documentation: https://docs.embassy.dev/embassy-stm32/0.5.0/stm32u585ci/
-- Existing nRF52840 baseline and its source/errata constraints: ADR 0007.
-
-### 3.2 Why this is a reference target, not a production choice
-
-The STM32U585CI differs materially from the nRF52840:
-
-| Dimension | nRF52840 baseline | STM32U585CI reference |
+| Area | Decision | Status / boundary |
 |---|---|---|
-| Vendor | Nordic Semiconductor | STMicroelectronics |
-| Core | Cortex-M4F, 64 MHz | Cortex-M33, up to 160 MHz, FPU/DSP/TrustZone |
-| On-chip memory | 1 MiB Flash / 256 KiB RAM | 2 MiB Flash / 786 KiB SRAM |
-| Radio | Integrated 2.4 GHz radio | No integrated BLE radio |
-| Security architecture | CryptoCell and device-specific capabilities | TrustZone, HUK, TRNG and secure firmware facilities |
-| Rust HAL path | embassy-nrf | embassy-stm32 |
-| Current project support | Initial simulator firmware scaffold | Planned compile-only BSP; not implemented yet |
+| Second MCU/BSP | Keep nRF52840 as the existing initial software reference. Evaluate STM32U585CI as the leading second-vendor compile-only candidate. | **Not selected yet.** #613 must prove the exact pinned toolchain, Embassy HAL features, target build, and dependency licensing before the candidate can be accepted as a build-verified target. No board/BOM/procurement selection. |
+| BLE | Optional transport capability, implemented behind the common link interface. | No MCU or radio is required to provide BLE. Security, pairing, privacy, reconnection and bounded queues are part of adapter acceptance. |
+| IrDA SIR | Conditional optional transport, enabled only by a profile that declares a compatible controller/transceiver and timing/electrical contract. | Never a universal product dependency. If absent from the accepted profile, record profile-scoped NOT_APPLICABLE; do not claim physical SIR support. |
+| Power / charging | Separate battery/charger/fuel-gauge subsystem from MCU power supervision and the domain power lifecycle. | No chemistry, cell, charge current, thresholds, runtime, temperature limit or PMIC is selected. |
+| Local alerts | LED, buzzer and haptic are independent optional output adapters with explicit safe-state and fault reporting. | No output is a certified emergency alarm or proof of user perception. No numeric alert policy is set here. |
+| Mechanical / optical / electrical | Versioned assembly constraints and profile fields; explicit UNSET values until measured or approved. | No geometry, contact pressure, optical site, rail, impedance, thermal, enclosure or safety value is invented. |
+| Identity / firmware update | Per-device identity and key lifecycle; signed, versioned, anti-rollback update with interruption-safe recovery. | A silicon unique ID is an identifier, not a secret or authentication credential. No key, signing service or production trust root is provisioned by this ADR. |
+| Signal processing | Raw-preserving, timestamped, quality-aware stages from PPG/IMU acquisition to candidate estimates and local policy. | Synthetic/non-human tests only. Human-data, clinical, physiological-accuracy and confirmed-fall claims remain M5-gated. |
+| Resource budgets | Per-profile budgets with evidence class recorded separately for static bounds, host measurements, target measurements, simulation and UNSET. | No CPU, RAM, latency, throughput, energy or thermal number is asserted without an exact profile and reproducible evidence. |
 
-The STM32U585CI has more compute and memory than the initial nRF52840 baseline. It is therefore useful to prove vendor separation and a different Cortex-M/peripheral HAL, but it does **not** prove that the architecture fits every smaller or lower-power MCU. Resource and energy budgets must remain profile-specific.
+## 4. Second MCU and BSP candidate comparison
 
-The selected Embassy STM32 0.5.0 documentation confirms a chip feature, not successful compilation with this repository's pinned Rust 1.83 toolchain or exact dependency lock. Issue #613 must prove the locked build. If the crate's effective MSRV or dependency graph is incompatible, record the exact failure and propose a separately reviewed toolchain/dependency change; do not silently upgrade the whole firmware workspace.
+### 4.1 Leading candidate: STM32U585CI (STM32U585CIT6 compile-only order-code example)
 
-No STM32 development board is selected. The compile-only target must not invent a board pinout, oscillator, clock tree, memory layout, external flash, radio, sensor or power rail.
+The ST STM32U585CI datasheet DS13086 documents an Arm Cortex-M33 with TrustZone and FPU, up to 160 MHz, up to 2 MB Flash and 786 KB SRAM. The family exposes SPI, I2C, USART (including IrDA capability), DMA, timers, watchdogs, ADC, voltage supervision and low-power modes. The Embassy documentation publishes a chip-specific `embassy-stm32` target for `stm32u575rg`, and the Embassy project is dual-licensed MIT OR Apache-2.0.
 
-## 4. Architecture decisions
+This is the strongest candidate for a **software-only second-vendor BSP reference** because it is a materially different MCU vendor/family from the existing Nordic target and its documented peripherals cover the project’s candidate acquisition and supervision interfaces. It is not a physical board selection and it does not include an integrated BLE radio.
 
-### 4.1 MCU/BSP and driver isolation
+**Selection gate:** #613 must compile a minimal, reproducible STM32U575RG target against the repository's pinned Rust/toolchain policy and a pinned Embassy HAL/PAC dependency set. The exact target triple, Embassy 0.5.0 HAL features, required SPI/I2C/USART/DMA/timer/watchdog/ADC APIs, dependency lockfile, licenses and build provenance must be recorded. The order code `STM32U585CIT6` is a package-specific comparison reference only; it is not a selected BOM or procurement instruction. If the current Rust 1.83 toolchain cannot build the selected Embassy release, #613 must report that exact failure and compare a separately justified toolchain update or an alternative target; it must not silently upgrade the whole firmware toolchain. Until this build and licensing gate passes, STM32U575RG remains CANDIDATE and no second MCU is declared supported.
 
-- Keep nRF52840 as the initial baseline; add STM32U585CI as a second-vendor reference target.
-- Each MCU family receives a separate BSP/platform crate. Vendor SDK, PAC, register and peripheral types remain inside that BSP or a device driver.
-- helmet-core, project-owned role contracts, application state machines and the wire protocol must not import Nordic or ST types.
-- A profile declares capabilities and requirements; it does not infer a capability from a marketing family name.
-- A second target is TARGET_BUILD_VERIFIED only after a locked compile and profile-validation suite pass. It remains physically unverified until a real board and exact assembly pass the applicable procedures.
+### 4.2 Alternatives
 
-### 4.2 Transport is optional and separate from the application protocol
+| Candidate | Advantages | Reasons not selected now |
+|---|---|---|
+| ESP32-S3 | Espressif documents dual Xtensa LX7 cores, Wi-Fi, Bluetooth LE, peripherals and security hardware. It offers integrated radio options. | Adds Wi-Fi/RF, power, network-security and software-stack scope to a platform whose default is local-first. This ADR has no exact pinned Rust HAL/toolchain, peripheral conformance and licensing build proof for it. Keep as a future candidate, not an accepted BSP. |
+| STM32WB/WBA | ST documents integrated BLE controllers/stacks and a separate network-core architecture on relevant variants. | The BLE stack delivery, radio-core coordination, exact part and Rust integration require a separate target-specific review. It does not replace the non-radio STM32U5 candidate without a proven HAL/build and licensing assessment. |
+| nRF52840 | Existing Embassy target and simulator scaffold; established initial firmware baseline. | Retained as the current reference, not counted as the second-vendor implementation. |
 
-- ADR 0008 remains the application wire-protocol authority. The protocol does not depend on BLE, IrDA, USB, UART, SPI or a vendor radio.
-- BLE is an optional transport profile. An MCU with an integrated radio may use it; an MCU without a radio, including STM32U585CI, may use a separately declared external radio module over a supported bus. No BLE module, antenna, stack, role, pairing mode or RF performance is selected by this ADR.
-- BLE adapter responsibilities include framing/fragmentation, bounded queues, backpressure, connection/reconnect state, authentication hooks, sequence/gap semantics, timeout and fault reporting. A link loss must not clear an active local alert.
-- IrDA SIR remains conditional. For the current nRF52840/TFBS4711 candidate, ADR 0011's TIMER/GPIOTE/PPI pulse engine remains the preferred prototype path; ordinary UART bytes must not be wired directly to the transceiver and called SIR.
-- STM32U585 family documentation lists USART IrDA capability, but this does not automatically replace ADR 0011. A profile may expose a hardware IrDA controller only after exact peripheral, pin-mux, transceiver timing and fault semantics are verified. Issue #196 remains the separate physical optical-link HIL gate.
-- No transport is mandatory for every hardware profile. Unsupported or absent links are reported as unavailable.
+No candidate is a universal MCU requirement. Each target must publish its own capabilities and build evidence. Different MCUs may have different feature sets; the common profile resolver must reject a requested capability that the selected target does not provide.
 
-### 4.3 Power, charging and energy lifecycle
+## 5. Transport architecture
 
-- Keep power lifecycle contracts vendor-neutral and separate from concrete charger, fuel-gauge, regulator and supervisor drivers.
-- Required conceptual roles are PowerRail, BatteryGauge, Charger, BrownoutSupervisor and PowerBudget; individual profiles may omit roles only when the product configuration does not require them.
-- Model rail availability, charging state, battery telemetry quality, brownout, shutdown, restart, sensor power sequencing and recovery as typed states/events.
-- Unknown chemistry, voltage/current limits, charge profile, thresholds, peak load, battery capacity, runtime, thermal limits and rail sequencing remain UNSET until a source-backed design and measured profile exist.
-- Preserve ADR 0022: brownout is expected; persistence must be interruption-safe; firmware must not rely on a last-second flash write after power-fail warning.
-- Software state-machine tests do not satisfy physical battery, charger, regulator or brownout acceptance in #195/#80.
+### 5.1 Common link boundary
 
-### 4.4 Local alert outputs
+All transports implement one project-owned link contract. The application protocol remains ADR 0008 and is independent of BLE, IrDA, USB, wired UART or any future physical link.
 
-- Alert intent is separate from physical output devices.
-- Optional output roles include LED, buzzer/sounder and haptic actuator. Profiles declare which outputs exist and their driver/capability revisions.
-- Outputs require explicit safe startup state, fault reporting, bounded actuation and power-budget integration. Missing output hardware is not silently emulated.
-- Network loss must not clear local alert intent.
-- Acoustic level, vibration acceleration, duty cycle, thermal limits and human-perception claims require exact component data and physical verification. No medical or certified safety alert claim is made.
+The adapter contract must expose:
 
-### 4.5 Mechanical, optical and electrical assembly contract
+- bounded frame or byte-stream input/output, with a documented framing mode;
+- maximum frame/queue sizes and backpressure behavior;
+- monotonic ordering and explicit sequence gaps;
+- link state, timeout, reset and recovery events;
+- authentication/integrity result and peer/device identity binding;
+- cancellation and shutdown behavior;
+- explicit error classes rather than silent truncation or stale replay.
 
-A profile is not physically compatible merely because its buses match. The assembly record must separately bind:
+A byte-stream adapter must establish complete frame boundaries before passing a message to the ADR 0008 codec. A packet transport must reject a packet that exceeds the protocol maximum. No transport may silently redefine the protocol bytes, replay window, key epoch, or AEAD semantics.
 
-- board/MCU/component identities and revisions;
-- connector, pin, logic-level, rail and sequencing facts;
-- sensor orientation, optical window, LED/photodiode geometry and contact interface;
-- cable routing, strain relief, retention, mounting and replaceable subassemblies;
-- thermal path, moisture/ingress exposure, impact constraints and enclosure materials;
-- calibration dependencies and evidence invalidation rules.
+### 5.2 BLE is optional
 
-Unknown dimensions, pressure, optical spacing, material, mass, ingress rating, impact limits and fit/comfort values remain UNSET. No fit, impact protection, ingress, occupational safety or PPE conformity claim follows from a schema or CAD placeholder. Physical assembly identity and evidence remain under #80 and the relevant HIL gates.
+BLE is a profile capability, not a universal product requirement. A profile may provide an integrated BLE radio, a separate radio/coprocessor, or no BLE at all. The implementation must keep the BLE controller/host integration inside the transport adapter and preserve the common protocol and device identity boundary.
 
-### 4.6 Device identity, trust and firmware lifecycle
+Before a BLE profile can be marked compatible, its implementation must document and test:
 
-- A device instance is distinct from a reusable hardware profile and an inspected physical assembly.
-- Device identity is provisioned through a provider interface. Secret keys never belong in a public profile, Dashboard local storage, URL, log, telemetry export or ordinary issue body.
-- Hardware-backed key storage, secure boot, attestation, anti-rollback and dual-bank update are optional profile capabilities, not universal assumptions.
-- Firmware artifacts bind source SHA, target profile/MCU, bootloader compatibility, driver set, toolchain, configuration, signature/key ID, SBOM and provenance.
-- An update is accepted only after signature/hash/target/version checks; an interrupted update must recover to a known-good state where the target boot architecture supports it.
-- ST's HUK/TRNG/TrustZone/SFI features are hardware primitives, not proof that the project has correctly implemented or audited secure boot, key management or firmware update.
+- supported central/peripheral roles and concurrent connection limits;
+- pairing/bonding policy, authenticated encryption and key lifecycle;
+- device privacy/address rotation and identity re-binding;
+- GATT service/characteristic versioning and maximum payload behavior;
+- MTU/data-length negotiation, fragmentation/reassembly bounds and timeout behavior;
+- connection loss, reconnect, duplicate delivery, ordering and queue backpressure;
+- radio duty cycle and measured energy for the exact target/profile;
+- downgrade, unauthenticated access, cross-device binding and replay failure cases.
 
-### 4.7 Signal-processing and alert pipeline
+BLE connection or pairing is not itself proof of application-layer authorization. The wire-protocol authentication requirements remain mandatory. No raw physiological data is enabled by adding a BLE transport.
 
-Use a staged, traceable pipeline:
+### 5.3 IrDA SIR is conditional
 
-raw acquisition → sample validity/quality → preprocessing → candidate estimator → multimodal fusion → local alert policy
+IrDA SIR is only present when the selected profile explicitly includes a compatible optical transceiver, controller implementation, electrical interface and mechanical alignment. The nRF52840/TFBS4711 path in ADR 0011 is a candidate-specific conditional design, not a general UART rule. The STM32U575 datasheet documents USART IrDA capability, but that does not prove a compatible external transceiver, pulse timing, pin electrical levels, optical geometry, range, BER or physical link.
 
-- Raw PPG/IMU observations remain immutable and traceable to device, profile, calibration, configuration, timestamp, sequence and firmware/driver version.
-- PPG quality and preprocessing run before HR or SpO2 estimation. Saturation, clipping, missing data, motion corruption, stale timestamps and unsupported optical channels produce explicit invalid/unavailable states.
-- HR and SpO2 outputs are versioned candidate estimates with units, confidence/uncertainty, source window, calibration/configuration and unavailable reason.
-- SpO2 is not emitted unless the profile declares the required optical channels/wavelengths and a valid calibration/configuration reference.
-- IMU processing produces a **fall candidate**, not a confirmed fall or diagnosis. It requires valid range, units, coordinate frame, mounting metadata and source window.
-- Fusion preserves modality disagreement, time skew, confidence and source provenance. It must not turn missing data into a normal result.
-- All software fixtures in M4 are synthetic or otherwise explicitly non-human and rights-cleared. Human data, confirmatory performance, thresholds, sensitivity/specificity and clinical claims remain behind M5 entry, ethics/data-rights and preregistration gates.
-- ADR 0012's numerical thresholds remain unset. No new default physiological threshold is introduced here.
+The adapter must pass timing, pulse-width, clock-tolerance, polarity, idle-state, half-duplex, collision/turnaround, framing, error recovery and optical alignment checks for the exact assembly. If the accepted profile does not include IrDA, record NOT_APPLICABLE for that profile. Do not block unrelated BLE/wired/software work on IrDA selection.
 
-### 4.8 Dashboard and fleet operations
+## 6. Power, charging and brownout responsibilities
 
-The Dashboard roadmap is one coherent operator surface with separate permission boundaries for:
+Keep four responsibilities separate:
 
-- hardware profile builder, validation errors and compatibility/support maturity;
-- device enrollment, inventory, profile/firmware version and lifecycle;
-- live operational telemetry, freshness, sequence gaps and link/power state;
-- diagnostics, fault history, replay and maintenance actions;
-- calibration artifact binding and expiry/invalidity;
-- configuration rollout, canary, rollback and audit;
-- fleet reporting, export and data-retention controls;
-- keyboard/screen-reader accessibility, non-color status cues, English/Persian localization and right-to-left layout.
+1. **Cell/pack and protection:** cell chemistry, pack topology, protection, temperature sensing, connector and enclosure constraints.
+2. **Charger and power path:** charge profile, current/voltage limits, termination, input power, load sharing, thermal behavior and fault reporting.
+3. **Regulation and load switching:** regulated rails, sequencing, isolation, inrush, transient response and per-component enable/disable.
+4. **MCU supervision and domain lifecycle:** BOR/PVD/POF events, reset cause, safe-state transition, bounded persistent recovery and session boundaries.
 
-The current local-first Gateway remains the trust boundary. Remote deployment is not enabled by this ADR; it remains governed by Issue #601 and its authentication, TLS, tenant isolation, audit, backup and recovery acceptance.
+The MCU's BOR/PVD is not a charger, fuel gauge, battery-protection circuit or validated battery estimator. For example, ST documents STM32U575 BOR/PVD supervision and voltage-domain monitoring; those capabilities can signal a supply condition but do not determine battery state-of-charge or authorize a charging circuit.
 
-### 4.9 Resource and evidence budgets
+Reuse the existing `PowerLifecycle` and `PowerStorage` contracts. A platform adapter translates qualified hardware events into domain events. The power manager may shed optional work and block persistent writes on power-fail warning. It must not attempt a final flash flush after a hardware warning that forbids writes. Recovery must validate journal records and start a new session boundary after interruption.
 
-Every profile must eventually declare or explicitly leave unknown:
+All of the following remain UNSET until an exact cell, charger, regulator, board and assembly are identified and reviewed: chemistry, series/parallel topology, capacity, charge voltage/current, discharge cutoff, PVD/BOR policy, pack protection thresholds, rail tolerances, peak load, brownout margin, thermal limits, charge temperature, runtime and full-shift energy budget. Datasheet typical currents are not product measurements.
 
-- CPU/core and clock assumptions;
-- Flash, RAM, stack, DMA and queue bounds;
-- acquisition rate, timing/latency and interrupt load;
-- power rails, peak/average current and energy model;
-- radio/transport duty cycle and storage capacity.
+## 7. Local alert outputs and safe-state behavior
 
-Each value is labeled STATIC_BOUND, ESTIMATE, SIMULATED, MEASURED or UNSET with source and configuration provenance. Simulated energy is not battery-life evidence; compile-time memory size is not measured peak stack; host timing is not target WCET.
+LED, buzzer and haptic are separate optional output roles. The application emits a bounded, typed alert intent; each adapter maps that intent to its declared physical output capabilities. Do not put GPIO pins, PWM channels, polarity, drive current or vibration frequency in domain policy.
 
-## 5. Implementation map
+Required semantics:
 
-| Issue | Deliverable | Completion evidence |
-|---:|---|---|
-| #613 | STM32U585CI second-vendor BSP | Locked thumbv8m.main-none-eabihf build, profile validation and no vendor leakage into core |
-| #614 | Optional BLE adapter | Host conformance, framing/reconnect/fault/security-state tests; no RF claim |
-| #615 | Conditional IrDA SIR adapter | Pulse/framing/fault tests; #196 remains physical HIL |
-| #616 | Power manager | Deterministic state machine, brownout/recovery tests; #195 remains physical |
-| #617 | Local alert outputs | Safe-state/output-fault/offline tests; no acoustic/vibration claim |
-| #618 | Mechanical/optical/electrical assembly contract | Schema and traceability tests; physical values remain UNSET until inspected |
-| #619 | Per-device identity and key lifecycle | Secret-leak, rotation, revocation and authorization tests |
-| #620 | Signed firmware update and rollback | Signature, wrong-target, downgrade, replay and power-loss tests |
-| #621 | Profile-specific build matrix and artifacts | Reproducible target builds, SBOM and provenance validation |
-| #622 | PPG quality/preprocessing | Synthetic signal and invalidity tests; raw provenance preserved |
-| #623 | HR candidate estimator | Synthetic references, uncertainty and unavailable-state tests |
-| #624 | SpO2 candidate estimator | Required-channel/calibration checks and synthetic reference tests |
-| #625 | IMU motion/fall candidate | Synthetic traces and explicit candidate-only semantics |
-| #626 | Multimodal fusion/local alert policy | Deterministic disagreement, staleness and offline behavior tests |
-| #627 | Per-profile resource budgets | Static/estimated/simulated/measured separation and deterministic bounds |
-| #628 | Dashboard accessibility/localization | Keyboard, screen-reader, contrast, locale and RTL tests |
+- output defaults to the hardware-defined safe inactive state during reset, profile mismatch, untrusted configuration and firmware update;
+- active alert state is not cleared by network loss, telemetry failure, dashboard acknowledgement or transport reconnect;
+- output activation/deactivation is bounded and idempotent;
+- output failure, disconnect, overcurrent indication or driver timeout is reported as an operational fault;
+- a missing optional output is shown as unavailable, not silently simulated;
+- no output adapter claims that a person perceived the alert;
+- no output is described as an emergency dispatch, certified alarm or safety function without a separate product safety assessment and evidence.
 
-These Issues are separate from physical acceptance tasks #80/#195/#196/#81 and M5 tasks #82–#88. Software dependencies must not make procurement, physical possession or human-data approvals prerequisites for hardware-neutral implementation.
+Electrical polarity, load type, current, voltage, thermal limits, actuator mounting and audible/vibration limits remain profile-specific UNSET values until design review and physical measurement.
 
-## 6. Rejected alternatives
+## 8. Mechanical, optical and electrical assembly contract
 
-1. **One fixed production BOM:** rejected because it couples every user to one sensor/MCU/board and confuses a candidate kit with product support.
-2. **Claim plug-and-play for arbitrary hardware:** rejected because drivers, pin maps, voltage, timing, power, calibration, mechanics and evidence differ.
-3. **Put vendor SDK types in helmet-core:** rejected because it destroys independent BSP/driver replacement and testability.
-4. **Require BLE on every MCU:** rejected because the application protocol is transport-independent and a profile may use an external radio or another link.
-5. **Connect TFBS4711 directly to ordinary UART:** rejected by ADR 0011; the physical SIR pulse contract must be implemented.
-6. **Hard-code battery limits or runtime:** rejected because no exact cell/power path/measurement exists.
-7. **Emit HR/SpO2/fall labels from unqualified data:** rejected because data quality, calibration, uncertainty and M5 validation are not established.
-8. **Treat Renode/host tests as physical support:** rejected by ADR 0024 and the M4 evidence authority.
+A profile and assembly manifest must distinguish declared design constraints from inspected/observed measurements. At minimum, the design contract must identify:
 
-## 7. Consequences and unresolved decisions
+- board outline, mounting datum, keep-out and connector orientation;
+- component package/footprint, revision, assembly/lot and approved substitution rule;
+- optical emitter/photodiode geometry, window material, shielding, ambient-light path, surface/contact assumptions and serviceability;
+- sensor-to-surface mechanical coupling, orientation, fastening, strain relief and cable routing;
+- rail names, nominal/tolerance ranges, sequencing, peak/transient load, return path and decoupling requirements;
+- logic voltage domains, level translation, pull-ups, bus loading, isolation and back-power paths;
+- thermal path, accessible surfaces, enclosure/environmental exposure and cleaning constraints;
+- RF/optical keep-out and antenna/transceiver placement where applicable.
 
-Accepted now:
+The schema may contain UNSET values for a draft. A profile cannot reach CAPABILITY_COMPATIBLE or an activation-ready state when a required constraint is missing or conflicting. A design profile is not an assembled-device identity. Only physical inspection and the applicable evidence procedure can populate assembly facts or promote the exact assembly to PHYSICALLY_VERIFIED.
 
-- STM32U585CI/STM32U585CIT6 is the second-vendor compile-only reference target.
-- embassy-stm32 0.5.0 is the first HAL candidate because the exact stm32u585ci feature is documented; Issue #613 must prove the locked build and toolchain compatibility.
-- Device profiles, optional transports, power/output roles, identity/update capabilities, signal-processing stages and resource evidence use explicit project-owned contracts.
-- Synthetic/non-human fixtures are the only M4 signal-processing test data.
+No mechanical dimensions, optical contact location, contact pressure, eye-safety result, ingress rating, temperature, voltage margin, isolation distance or PPE/safety certification is selected by this ADR.
 
-Still unresolved and must not be guessed:
+## 9. Device identity, trust and firmware update lifecycle
 
-- actual STM32 board, clock tree, pin map, external memory, regulator and fitted silicon revision;
-- final MCU/board/BOM for the helmet and whether nRF52840 remains the final product baseline;
-- BLE module, radio stack, antenna, pairing and RF qualification;
-- exact IrDA transceiver/controller/pin route and physical optical acceptance;
-- battery chemistry/cell/charger/fuel gauge/rails/current limits/charge profile/runtime;
-- LED/buzzer/haptic component and human-factors limits;
-- mechanical geometry, sensor placement, optical contact, materials, enclosure and PPE conformity;
-- calibration coefficients and validity periods;
-- HR/SpO2/fall algorithms, numeric thresholds and scientific/clinical performance;
-- remote deployment and tenant model.
+A device identifier is a stable pseudonymous lookup key, not a secret. A silicon unique ID may help distinguish hardware, but it is not proof of possession, authenticity or authorization. The system must support a separately provisioned per-device credential/key and a revocation/replacement lifecycle.
 
-Each unresolved decision must be closed by a source-backed ADR or exact profile evidence before it becomes a default or a support claim.
+Required lifecycle boundaries:
 
-## 8. Acceptance and evidence boundary
+- **Manufacture/provisioning:** bind the device to an immutable profile revision and a per-device identity record; provision unique credentials using a reviewed, auditable process. Never commit production keys or shared fleet secrets.
+- **Boot trust:** verify the firmware image/manifest and its signing identity before activation where the target supports a trusted boot chain. Report targets that cannot provide the required trust capability as such; do not emulate it in software.
+- **Update admission:** verify target compatibility, signature, version, anti-rollback policy, image bounds and available storage before staging.
+- **Staging/activation:** use an atomic or recoverable strategy supported by the exact flash layout; preserve the previous known-good image when the target supports it.
+- **Power-loss recovery:** interrupted download/program/activation must leave a bootable known-good state or a clearly reported recovery mode; never report success before post-boot identity/version read-back.
+- **Rotation/revocation:** support credential replacement and decommissioning; prevent a revoked device from reconnecting as an authorized peer.
+- **Audit:** record actor, device/profile revision, old/new firmware versions, manifest digest, result and correlation ID without exposing secrets.
 
-This ADR is accepted as a software architecture and reference-target decision. It does **not** mean that Issue #613 has implemented the STM32 BSP or that any physical STM32 board is supported.
+Anti-rollback counters, secure boot, TrustZone, hardware key storage, dual-bank flash and update slot strategy are target-specific capabilities. They must be represented in the profile and conformance matrix, not assumed for every MCU.
 
-- CANDIDATE, DESCRIPTOR_VALID, CAPABILITY_COMPATIBLE, DRIVER_IMPLEMENTED, HOST_CONFORMANT, TARGET_BUILD_VERIFIED, SIMULATOR_VERIFIED and PHYSICALLY_VERIFIED remain distinct support states as defined in ADR 0028.
-- No new physical evidence is created by this ADR.
-- No procurement, charging, human-data collection, clinical validation, PPE/safety certification or production deployment is authorized.
-- M4-GATE #81 and M5 gates #82–#88 retain their existing dependencies and authority.
+## 10. Signal-processing architecture and evidence boundary
+
+### 10.1 Processing stages
+
+The data path is explicitly staged:
+
+1. **Acquisition:** raw PPG/IMU observations with device instance, monotonic timestamp, sequence, active configuration, source units and driver fault metadata.
+2. **Integrity and time alignment:** reject stale, duplicated, reordered, malformed, saturated or cross-session observations; preserve source clock identity and estimated alignment uncertainty.
+3. **Signal quality:** compute signal/transport quality and validity metadata before producing estimates. Quality is not a physiological diagnosis.
+4. **Preprocessing:** bounded filters, baseline/motion handling and unit conversion; preserve raw input and configuration/calibration provenance.
+5. **Candidate estimators:** HR and SpO2 outputs are estimates with uncertainty and explicit validity limits. A missing or low-quality input yields unavailable/invalid, never a plausible default.
+6. **Motion/fall candidate:** IMU-based motion and fall-candidate evidence remains distinct from a confirmed fall or emergency.
+7. **Multimodal fusion:** combine only time-aligned, valid observations with known quality; expose which modalities were missing/degraded and why.
+8. **Local alert policy:** deterministic, network-independent mapping from accepted domain events to alert intents. No transport or dashboard acknowledgement clears an active condition.
+
+Drivers remain raw and vendor-specific. Algorithms consume the project-owned role contracts. Candidate outputs must include algorithm/configuration version, source profile/driver versions, calibration reference, input window, quality, uncertainty and rejection reason.
+
+### 10.2 Validation and scientific boundaries
+
+Software tests use synthetic, generated or explicitly non-human fixtures. Required coverage includes deterministic replay, malformed data, timestamp discontinuity, FIFO overrun, missing/stale channels, saturation, sensor replacement, configuration change, calibration mismatch, motion artefact, dropped/duplicated frames, cross-device isolation and power/session interruption.
+
+Synthetic tests prove implementation behavior against their synthetic oracle; they do not prove physiological accuracy, skin-tone robustness, helmet placement performance, fall sensitivity/specificity, clinical validity or worker safety. Any human-data or confirmatory scientific experiment remains downstream of M5 entry #82, applicable ethics/data-rights determinations #83, preregistration #84, and the evidence/experiment gates #86–#88.
+
+## 11. Per-profile resource and energy budget evidence
+
+Every profile/build combination must publish a versioned budget record with at least:
+
+- flash image, bootloader, update-slot and persistent-storage consumption;
+- static RAM, stack, heap (if any), DMA buffers, queues and worst-case simultaneous sample buffering;
+- CPU utilization or execution-time bounds for acquisition, signal processing, encryption, transport and recovery;
+- sample/interrupt rate, bus utilization, FIFO drain deadlines and worst-case burst;
+- end-to-end data/alert latency and queue/backpressure limits;
+- radio/transport duty cycle and measured energy per defined workload;
+- sleep/idle/active/peak current, conversion losses and brownout margin;
+- thermal and enclosure constraints where applicable.
+
+Every value carries an evidence class:
+
+- **STATIC_BOUND:** derived from source/configuration and a stated analysis method; not a measured runtime result.
+- **HOST_MEASURED:** measured on a named host with reproducible workload and toolchain; not a target measurement.
+- **TARGET_MEASURED:** measured on the exact identified target with named instruments, calibration and procedure.
+- **SIMULATED:** measured/observed in a named simulator model; not physical evidence.
+- **UNSET:** no defensible value is available.
+
+A report must state target/profile revision, source SHA, toolchain, build flags, workload, measurement method, instrument identity/calibration, sample count and uncertainty where relevant. Do not merge HOST_MEASURED, TARGET_MEASURED and SIMULATED into one "verified" status. A profile fails activation when a required hard budget is unknown or exceeded; the hard budget values themselves remain UNSET until the product requirements and physical design establish them.
+
+## 12. Mapping to implementation work
+
+| Issue | Required deliverable from this ADR |
+|---:|---|
+| #613 | Second-vendor MCU/BSP reference target; STM32U575RG is a candidate only until exact toolchain/HAL/peripheral/license build proof passes. |
+| #614 | Optional BLE link adapter, capability declaration, pairing/security/identity, bounded GATT transport and failure tests. |
+| #615 | Conditional IrDA SIR adapter; exact profile applicability, pulse/timing/electrical and framing conformance. |
+| #616 | Profile-driven battery/power manager and external charger/fuel-gauge interfaces; reuse domain lifecycle and keep physical limits UNSET. |
+| #617 | Safe local LED/buzzer/haptic output adapters and fault/safe-state behavior. |
+| #618 | Mechanical, optical and electrical assembly contract with explicit UNSET fields and review gates. |
+| #619 | Per-device identity provisioning, credential lifecycle, revocation and audit. |
+| #620 | Signed firmware update, anti-rollback, staged activation and interruption-safe recovery. |
+| #621 | Profile-specific reproducible firmware builds and immutable build artifacts. |
+| #622 | PPG quality and preprocessing with raw-data provenance. |
+| #623 | HR candidate estimator with uncertainty and validity limits. |
+| #624 | SpO2 candidate estimator with explicit validity limits and no clinical claim. |
+| #625 | IMU motion/fall-candidate detector, not confirmed-fall classification. |
+| #626 | Multisensor fusion and deterministic local alert policy, independent of network. |
+| #627 | Per-profile static/host/target/simulation resource and energy budgets. |
+| #628 | Accessible/localized Dashboard workflows, including Persian RTL and stable semantics. |
+
+These software tasks are grouped under Epic #611 and must preserve the separate parent hierarchy from Epic #580. They do not become prerequisites of physical M4 acceptance merely because they share milestone M4.
+
+## 13. Gate preservation
+
+This ADR does not close, replace, weaken or re-order:
+
+- **#80:** exact physical assembly identity, controlled design records and calibrated lab availability;
+- **#195:** instrumented physical power/brownout/charging/storage/recovery acceptance;
+- **#196:** profile-scoped IrDA SIR acceptance only if IrDA is selected, otherwise a documented NOT_APPLICABLE disposition;
+- **#81:** canonical M4 physical reconciliation after all required physical evidence;
+- **#82 onward:** M5 entry, ethics/data-rights, preregistration, experiments, publication and final evidence gate.
+
+The simulator, host tests, target compile and documentation are software/build evidence only. They cannot be used to satisfy a physical or scientific acceptance gate.
+
+## 14. Alternatives rejected
+
+- **One mandatory MCU or vendor:** rejected; it would contradict ADR 0028's mixed-vendor profile architecture.
+- **BLE required on every profile:** rejected; radio, antenna, security and energy costs vary, and wired/optical profiles remain valid.
+- **IrDA required on every profile:** rejected; the controller/transceiver and optical alignment are profile-specific.
+- **MCU BOR/PVD as a complete battery manager:** rejected; it cannot replace cell protection, charger, power-path, fuel gauge or board-level measurement.
+- **Drivers calculate physiological values:** rejected; drivers must preserve raw observations and fault semantics.
+- **A single scalar "support level" or budget pass:** rejected; support and budget evidence are multidimensional and provenance-bound.
+- **Simulator or host test proves physical/clinical performance:** rejected by ADR 0024 and the M5 evidence contract.
+- **Arbitrary runtime executable driver plugins:** rejected; drivers remain statically linked or explicitly build-time selected, allowlisted and version-pinned.
+
+## 15. Explicit unresolved values
+
+The following remain UNSET: production MCU/board/BOM, second MCU acceptance pending #613, exact chip/package/board assembly, sensor placement, optical geometry and contact, mechanical dimensions, connector, bus/pin mapping, clock tree, rails and tolerances, battery chemistry/capacity, charger/fuel gauge, protection and charge thresholds, current/thermal limits, sampling rates, LED settings, filters, calibration procedures, BLE radio/module/antenna/security provisioning, IrDA transceiver and optical geometry, firmware signing root, secure boot/update slot design, numeric resource budgets, latency targets, and all physiological/clinical thresholds.
+
+Any later selection must identify its source revision, target/profile scope, implementation evidence, physical consequences and dependent evidence invalidation.
+
+## 16. Sources
+
+Official vendor and project sources used for this decision:
+
+1. STMicroelectronics, **STM32U575xx Datasheet DS13737 Rev. 10**, July 2024: https://www.st.com/resource/en/datasheet/stm32u585ci.pdf
+2. STMicroelectronics, **STM32U575/585 product and documentation catalogue**: https://www.st.com/en/microcontrollers-microprocessors/stm32u575-585/documentation.html
+3. Embassy, **chip-specific embassy-stm32 documentation for STM32U575RG**: https://docs.embassy.dev/embassy-stm32/0.5.0/stm32u585ci/
+4. Embassy, **source repository and MIT OR Apache-2.0 license declaration**: https://github.com/embassy-rs/embassy\n5. Embassy, **0.5.0 feature catalogue listing `stm32u585ci`**: https://docs.rs/crate/embassy-stm32/0.5.0/features: https://docs.rs/crate/embassy-stm32/0.5.0/features
+6. Espressif, **ESP32-S3 product overview**: https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/product-overview.html
+7. STMicroelectronics, **PM0271 Rev. 19 — BLE stack programming guidelines for STM32WB/STM32WBA**, March 2026: https://www.st.com/resource/en/programming_manual/dm00716581-stm32wb-ble-stack-programming-guidelines-stmicroelectronics.pdf
+8. Analog Devices, **MAX86140/MAX86141 Data Sheet Rev. 5**, 24 August 2023: https://www.analog.com/media/en/technical-documentation/data-sheets/max86140-max86141.pdf
+9. Nordic Semiconductor, **nRF52840 Product Specification**: https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/power.html
+10. Vishay, **TFBS4711 IrDA SIR transceiver datasheet Rev. 3.9**: https://www.vishay.com/docs/82633/tfbs4711.pdf
+11. Repository decisions: [ADR 0008](0008-protocol-wire-contract.md), [ADR 0011](0011-irda-sir-controller.md), [ADR 0022](0022-power-and-brownout-lifecycle.md), [ADR 0024](0024-milestone-acceptance-and-evidence-authority.md), [ADR 0028](0028-universal-hardware-platform-and-fleet-operations.md).
+
+## 17. Review and supersession
+
+This ADR records the architecture boundary and candidate comparison. It does not supersede ADR 0007, select a production MCU, or declare STM32U575RG supported. If #613's exact build and licensing evidence passes, record the accepted compile-only target and pinned dependency/toolchain in a follow-up ADR amendment or a new decision record before promoting its support maturity. If the build fails, retain the explicit failure and compare alternatives without silently changing the project toolchain.
