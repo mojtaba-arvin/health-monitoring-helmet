@@ -123,3 +123,8 @@ All values remain UNVERIFIED until documented with source evidence:
 ## 8. Consequences and next evidence
 
 This is a repository-only preparatory inventory. #83 remains the final M5 requirements/applicability task and depends on #82. The protocol draft #84 must consume the final requirements record. M5 experiment #86 remains prohibited until the actual protocol and all applicable external approvals, permissions, consent, data governance and evidence are genuinely in place.
+
+
+## 9. Preparation merge provenance
+
+The repository-only preparation deliverable in this ADR was merged through PR #576 at merge commit ee807adcb80a380f7044cb6d5aa8f9d43265000f. This provenance records completion of the preparation work only. The document remains a PREPARATORY DRAFT; M5-ENTRY #82 and final M5-ETHICS applicability/authorization work in #83 remain separate and open.
