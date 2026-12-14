@@ -69,7 +69,7 @@ class UniversalHardwarePlanTests(unittest.TestCase):
     def test_bounded_seeder_task_is_owned_by_m0_plan_epic(self):
         task = self.tasks["M0-PLAN-SEED-BOUNDED-EXECUTION"]
         self.assertEqual((task["issue"], task["parent_issue"], task["milestone"]), (634, 4, "M0"))
-        self.assertEqual(task["status"], "ready")
+        self.assertEqual(task["status"], "verified")
         self.assertIn("M0-PLAN", task["depends_on"])
         self.assertIn("M4-PLAN-SEED-RETRY", task["depends_on"])
 
