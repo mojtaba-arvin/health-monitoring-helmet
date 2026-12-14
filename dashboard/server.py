@@ -525,9 +525,9 @@ def main() -> None:
     operator = os.environ.get("GATEWAY_OPERATOR_TOKEN", "")
     if len(operator) < 32:
         raise SystemExit("GATEWAY_OPERATOR_TOKEN must contain at least 32 characters")
-    profile_db = os.environ.get(
-        "GATEWAY_PROFILE_DB_PATH", str(ROOT.parent / "profile-registry.sqlite3"),
-    )
+    default_profile_db = Path.home() / ".health-monitoring-helmet" / "profile-registry.sqlite3"
+    profile_db = Path(os.environ.get("GATEWAY_PROFILE_DB_PATH", str(default_profile_db))).expanduser()
+    profile_db.parent.mkdir(parents=True, exist_ok=True)
     registry = ProfileRegistry(profile_db)
     rate_limit = int(os.environ.get("GATEWAY_RATE_LIMIT_PER_MINUTE", "60"))
     serve(
