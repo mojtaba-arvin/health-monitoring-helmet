@@ -4226,13 +4226,18 @@
       "tier": "T1",
       "paths": [
         "crates/helmet-hal/src/alert_output.rs",
+        "crates/helmet-hal/src/lib.rs",
         "firmware/src/outputs/",
-        "tests/test_local_alert_outputs.py"
+        "firmware/src/lib.rs",
+        "tests/test_local_alert_outputs.py",
+        "tests/test_task_graph.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-ADR-0029",
         "M4-BUS-ABSTRACTIONS",
+        "M4-PROFILE-SCHEMA",
+        "M4-SECOND-MCU-BSP",
         "M4-POWER-MANAGER",
         "M1-HAL",
         "M2-FIRMWARE"
@@ -4245,7 +4250,7 @@
       "human_gate": false,
       "research": false,
       "issue": 617,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW2-17",
       "issue_title": "feat(firmware): add safe local alert output adapters",
       "work_class": "CORE_IMPLEMENTATION",
@@ -4254,10 +4259,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and verify: implement safe local led, buzzer and haptic output adapters..",
+      "next_action": "Completed by PR #654; exact-head T1, Rust host tests, Python acceptance tests and documentation CI passed.",
       "external_prerequisites": [],
       "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
-      "parent_issue": 611
+      "parent_issue": 611,
+      "completed_by_pr": 654
     },
     {
       "id": "M4-MECHANICAL-INTEGRATION",
