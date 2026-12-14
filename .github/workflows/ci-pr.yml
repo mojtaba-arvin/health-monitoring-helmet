@@ -133,14 +133,6 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && github.event.pull_request.draft == false && (needs.classify.outputs.suite == 'full' || needs.classify.outputs.suite == 'python')
         run: python3 -m pip install --disable-pip-version-check -r requirements-trace.txt
 
-      # Temporary bootstrap: generate the standalone BSP lockfile on the pinned runner.
-      - name: Install second-vendor BSP toolchain
-        if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
-        run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
-      - name: Generate second-vendor BSP lockfile
-        if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
-        run: cargo +1.88.0 generate-lockfile --manifest-path crates/helmet-bsp-second-vendor/Cargo.toml
-
       - name: 'Supervisor T0: just check'
         if: steps.reuse.outputs.reuse != 'true' && needs.classify.outputs.docs_only != 'true'
         env:
