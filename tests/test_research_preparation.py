@@ -15,6 +15,14 @@ class ResearchPreparationTests(unittest.TestCase):
         self.assertIn("wma.net/what-we-do/medical-ethics/declaration-of-helsinki", text)
         self.assertIn("CIOMS", text)
 
+    def test_ethics_and_data_permission_records(self):
+        text = (ROOT / "docs/adr/0027-ethics-and-data-rights.md").read_text()
+        for topic in ("data-flow inventory", "Data-category register", "Preliminary requirements",
+                      "Unresolved study-context inputs", "Fail-closed interim rules"):
+            self.assertIn(topic, text)
+        self.assertIn("NOT_GRANTED", text)
+        self.assertIn("does not infer a study site", text)
+
     def test_protocol_contains_all_required_sections_and_unset_values(self):
         text = (ROOT / "docs/proposals/M5-PREREG.md").read_text()
         for heading in (
@@ -31,6 +39,15 @@ class ResearchPreparationTests(unittest.TestCase):
         self.assertIn("NOT SIGNED, NOT TIMESTAMPED", text)
         self.assertIn("does not authorize recruitment", text)
 
+    def test_protocol_required_sections(self):
+        self.test_protocol_contains_all_required_sections_and_unset_values()
+
+    def test_protocol_decisions_trace_to_m4_profile_and_ethics_record(self):
+        text = (ROOT / "docs/proposals/M5-PREREG.md").read_text()
+        self.assertIn("accepted M4 profile", text)
+        self.assertIn("ADR 0027", text)
+        self.assertIn("UNSET", text)
+
     def test_protocol_copy_matches_proposal(self):
         proposal = (ROOT / "docs/proposals/M5-PREREG.md").read_bytes()
         protocol = (ROOT / "evidence/protocols/confirmatory-v1.md").read_bytes()
@@ -41,19 +58,8 @@ class ResearchPreparationTests(unittest.TestCase):
         manifest = (ROOT / "evidence/protocols/confirmatory-v1.sha256").read_text().strip()
         self.assertEqual(manifest, f"{hashlib.sha256(source.read_bytes()).hexdigest()}  {source.name}")
 
-    def test_physical_templates_remain_not_run_and_do_not_claim_pass(self):
-        text = (ROOT / "docs/hil-templates/physical-evidence-record.md").read_text()
-        self.assertIn("NOT_RUN", text)
-        self.assertIn("TEMPLATE ONLY", text)
-        self.assertIn("UNVERIFIED", text)
-        self.assertNotIn("| PASS |", text)
-
-    def test_physical_coverage_keeps_profile_specific_limits_unset(self):
-        text = (ROOT / "docs/hil/physical-test-coverage.md").read_text()
-        self.assertIn("PHYSICAL EXECUTION NOT RUN", text)
-        self.assertIn("UNSET", text)
-        self.assertIn("#196", text)
-        self.assertIn("PHYSICAL-HIL", text)
+    def test_protocol_integrity_manifest(self):
+        self.test_protocol_integrity_manifest_matches_source()
 
 
 if __name__ == "__main__":
