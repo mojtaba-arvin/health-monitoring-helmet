@@ -44,7 +44,7 @@ class ResearchPreparationTests(unittest.TestCase):
 
     def test_protocol_decisions_trace_to_m4_profile_and_ethics_record(self):
         text = (ROOT / "docs/proposals/M5-PREREG.md").read_text()
-        self.assertIn("accepted M4 profile", text)
+        self.assertIn("Accepted M4 profile ID", text)
         self.assertIn("ADR 0027", text)
         self.assertIn("UNSET", text)
 
