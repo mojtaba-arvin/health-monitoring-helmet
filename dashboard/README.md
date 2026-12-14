@@ -20,3 +20,23 @@ cookies, or URLs. The UI displays only minimized operational status metadata.
 CURRENT TELEMETRY is not a physiological or clinical health determination.
 On request failure the UI displays UNAVAILABLE; it never re-labels last-known
 state as current. Replay is read-only and sequence-ordered.
+
+
+## Hardware profile builder
+
+Open `/profile-builder` from the local Dashboard to create and review versioned hardware-profile drafts. The builder uses the existing `gateway.profile_registry.ProfileRegistry` and a separate SQLite database configured with `GATEWAY_PROFILE_DB_PATH`; the default is `profile-registry.sqlite3` in the repository root. Keep this database outside version control and back it up according to the local deployment policy.
+
+The profile API is same-origin and loopback-only:
+
+- `GET /v1/profiles` — list non-deprecated profile records.
+- `POST /v1/profiles` — create an immutable `DRAFT` revision.
+- `GET /v1/profiles/{profile_id}` — read the current revision.
+- `GET /v1/profiles/{profile_id}/export` — export a profile bundle.
+- `POST /v1/profiles/import` — import a bundle as a new `DRAFT`.
+- `GET /v1/profiles/{profile_id}/compatibility-preview` — return a declarative summary of declared capabilities, driver metadata, and unresolved fields.
+- `POST /v1/profiles/{profile_id}/selection-check` — check eligibility for target-build configuration selection; requires the exact `TARGET_BUILD_VERIFIED` status.
+- `POST /v1/profiles/{profile_id}/activate` — intentionally does not activate hardware. Drafts are rejected; even target-build-verified profiles receive `501 Not Implemented` because runtime activation and physical HIL are outside this Dashboard operation.
+
+Every profile API request requires the operator bearer token from `GATEWAY_OPERATOR_TOKEN`. Enter it in the builder page; it is held in page memory only and is not written to local storage, session storage, cookies, or URLs. The server applies loopback checks, a request-size limit, duplicate-key-safe JSON parsing, operator-only authorization, and a per-client rate limit.
+
+The compatibility preview is explicitly **declarative only**. It does not invoke the native Rust resolver, establish driver implementation or trust, prove a target build, or establish physical/electrical/clinical suitability. A saved profile remains a `DRAFT`; the builder cannot promote lifecycle status. Physical deployment remains behind the separate hardware-in-the-loop gate.
