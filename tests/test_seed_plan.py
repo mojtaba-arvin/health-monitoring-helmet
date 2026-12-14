@@ -135,6 +135,10 @@ class SeedPlanTests(unittest.TestCase):
         self.assertIn("GATEWAY_SOURCE_ISSUE_NUMBER: ${{ inputs.gateway_source_issue_number }}", workflow)
         self.assertIn("GATEWAY_ACTOR_ID: ${{ inputs.gateway_actor_id }}", workflow)
         self.assertIn("GATEWAY_ACTOR_LOGIN: ${{ inputs.gateway_actor_login }}", workflow)
+        self.assertRegex("manual-run", r"^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$")
+        permissions = workflow.split("permissions:", 1)[1].split("concurrency:", 1)[0]
+        self.assertNotIn("GATEWAY_RECONCILE_ATTEMPT", permissions)
+        self.assertNotIn("GH_TOKEN: ${{ inputs.gateway_reconcile_attempt }}", workflow)
 
     def test_explicit_parent_issue_overrides_milestone_epic(self):
         self.assertEqual(parent_issue_for(
