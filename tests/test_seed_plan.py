@@ -124,6 +124,16 @@ class SeedPlanTests(unittest.TestCase):
             {("task", "M4-HIL-SOFTWARE"): 491},
         )
 
+    def test_seed_workflow_declares_and_validates_unique_gateway_retry_nonce(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
+        self.assertIn("gateway_reconcile_attempt:", workflow)
+        self.assertIn('run-name: Seed milestone plan · ${{ inputs.gateway_request_id }} · attempt ${{ inputs.gateway_reconcile_attempt }}', workflow)
+        self.assertIn("GATEWAY_RECONCILE_ATTEMPT: ${{ inputs.gateway_reconcile_attempt }}", workflow)
+        self.assertIn('[[ "$GATEWAY_RECONCILE_ATTEMPT" =~ ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$ ]]', workflow)
+        self.assertIn("GATEWAY_SOURCE_ISSUE_NUMBER: ${{ inputs.gateway_source_issue_number }}", workflow)
+        self.assertIn("GATEWAY_ACTOR_ID: ${{ inputs.gateway_actor_id }}", workflow)
+        self.assertIn("GATEWAY_ACTOR_LOGIN: ${{ inputs.gateway_actor_login }}", workflow)
+
     def test_explicit_parent_issue_overrides_milestone_epic(self):
         self.assertEqual(parent_issue_for(
             {"id": "M4-PROFILE-SCHEMA", "milestone": "M4", "parent_issue": 580},
