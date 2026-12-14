@@ -4674,7 +4674,7 @@
       "human_gate": false,
       "research": false,
       "issue": 629,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW2-29",
       "issue_title": "test(plan): map device integration backlog and preserve milestone gates",
       "work_class": "CORE_IMPLEMENTATION",
@@ -4686,7 +4686,8 @@
       "next_action": "Map Issues #612–#628 to the M4 task DAG and extend regression tests for Epic #611.",
       "external_prerequisites": [],
       "description": "Plan/test integrity only; does not change physical M4 or scientific M5 acceptance.",
-      "parent_issue": 611
+      "parent_issue": 611,
+      "completed_by_pr": 630
     }
   ]
 }
