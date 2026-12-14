@@ -217,7 +217,9 @@ impl PowerLifecycle {
                 self.state = PowerState::BrownoutReset;
                 self.required_measurements_available = false;
                 self.session_interrupted = true;
-                actions = actions.with(PowerAction::MarkPreviousSessionInterrupted);
+                actions = actions
+                    .with(PowerAction::MarkPreviousSessionInterrupted)
+                    .with(PowerAction::InvalidateRequiredMeasurements);
             }
             PowerEvent::PowerRemoved => {
                 if self.state == PowerState::Unpowered {
@@ -226,7 +228,9 @@ impl PowerLifecycle {
                 self.state = PowerState::Unpowered;
                 self.required_measurements_available = false;
                 self.session_interrupted = true;
-                actions = actions.with(PowerAction::MarkPreviousSessionInterrupted);
+                actions = actions
+                    .with(PowerAction::MarkPreviousSessionInterrupted)
+                    .with(PowerAction::InvalidateRequiredMeasurements);
             }
             PowerEvent::PowerRestored => {
                 if !matches!(
@@ -242,7 +246,8 @@ impl PowerLifecycle {
                 self.session_interrupted = true;
                 actions = actions
                     .with(PowerAction::MarkPreviousSessionInterrupted)
-                    .with(PowerAction::StartNewSession);
+                    .with(PowerAction::StartNewSession)
+                    .with(PowerAction::InvalidateRequiredMeasurements);
             }
             PowerEvent::RecoveryCompleted => {
                 if self.state != PowerState::RecoveryRequired {
@@ -418,6 +423,9 @@ mod tests {
             .actions
             .contains(PowerAction::MarkPreviousSessionInterrupted));
         assert!(restored.actions.contains(PowerAction::StartNewSession));
+        assert!(restored
+            .actions
+            .contains(PowerAction::InvalidateRequiredMeasurements));
 
         lifecycle.apply(PowerEvent::RecoveryCompleted).unwrap();
         assert_eq!(lifecycle.state(), PowerState::MeasurementUnavailable);
