@@ -478,6 +478,19 @@ mod tests {
     }
 
     #[test]
+    fn version_ranges_are_inclusive_and_enforce_both_bounds() {
+        let range = VersionRange {
+            minimum: DriverVersion::new(1, 0, 0),
+            maximum: DriverVersion::new(1, 5, 0),
+        };
+        assert!(range.contains(DriverVersion::new(1, 0, 0)));
+        assert!(range.contains(DriverVersion::new(1, 5, 0)));
+        assert!(!range.contains(DriverVersion::new(0, 9, 9)));
+        assert!(!range.contains(DriverVersion::new(1, 6, 0)));
+        assert!(!range.contains(DriverVersion::new(2, 0, 0)));
+    }
+
+    #[test]
     fn exact_version_is_selected_without_latest_fallback() {
         let result = CATALOG.resolve(&QUERY, &PROFILE).unwrap();
         assert_eq!(result.manifest.version, DriverVersion::new(1, 0, 0));
