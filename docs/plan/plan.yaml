@@ -4015,13 +4015,14 @@
         "tools/ci_check.sh"
       ],
       "depends_on": [
-        "M4-ENTRY",
+        "M2-FIRMWARE",
         "M4-ADR-0029",
         "M4-BUS-ABSTRACTIONS",
-        "M2-FIRMWARE",
-        "M4-PROFILE-SCHEMA",
+        "M4-DRIVER-CONFORMANCE",
+        "M4-ENTRY",
+        "M4-PLAN-GRAPH-CI",
         "M4-PROFILE-RESOLVER",
-        "M4-DRIVER-CONFORMANCE"
+        "M4-PROFILE-SCHEMA"
       ],
       "acceptance": [
         "test_candidate_hal_and_toolchain_are_exactly_pinned",
