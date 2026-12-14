@@ -26,7 +26,7 @@ class SecondVendorBspTests(unittest.TestCase):
         self.assertIn(".github/workflows/ci-pr.yml", task["paths"])
 
     def test_candidate_hal_and_toolchain_are_exactly_pinned(self):
-        self.assertEqual(self.manifest["package"]["rust-version"], "1.83")
+        self.assertEqual(self.manifest["package"]["rust-version"], "1.88.0")
         self.assertEqual(
             self.manifest["target"]["cfg(target_arch = \"arm\")"]["dependencies"]["embassy-stm32"]["version"],
             "=0.5.0",
@@ -35,6 +35,8 @@ class SecondVendorBspTests(unittest.TestCase):
 
     def test_profile_is_compile_only_and_has_no_installed_devices(self):
         self.assertEqual(self.profile["support_maturity"], "CANDIDATE")
+        self.assertIn("Rust 1.88.0", self.profile["target"]["toolchain"])
+        self.assertIn("Rust 1.83.0", self.profile["target"]["base_firmware_toolchain"])
         self.assertEqual(self.profile["physical_status"], "UNVERIFIED")
         self.assertFalse(self.profile["board"]["selected"])
         self.assertEqual(self.profile["devices"], [])
@@ -60,6 +62,7 @@ class SecondVendorBspTests(unittest.TestCase):
     def test_ci_runs_locked_cross_build_and_dependency_license_audit(self):
         ci = (ROOT / "tools" / "ci_check.sh").read_text(encoding="utf-8")
         self.assertIn("thumbv8m.main-none-eabihf", ci)
+        self.assertIn("cargo +1.88.0 check", ci)
         self.assertIn("helmet-bsp-second-vendor/Cargo.toml", ci)
         self.assertIn("--locked", ci)
         self.assertIn("check_licenses.py", ci)
