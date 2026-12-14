@@ -3040,13 +3040,18 @@
         "dashboard/profile_builder.js",
         "dashboard/profile_builder.css",
         "dashboard/templates/profile_builder.html",
+        "dashboard/index.html",
+        "dashboard/server.py",
         "tests/test_dashboard_profile_builder.py"
       ],
       "depends_on": [
+        "M3-GATEWAY",
+        "M3-DASHBOARD",
         "M4-ENTRY",
         "M4-PROFILE-SCHEMA",
         "M4-PROFILE-RESOLVER",
-        "M4-PROFILE-REGISTRY"
+        "M4-PROFILE-REGISTRY",
+        "M4-DRIVER-CATALOG"
       ],
       "acceptance": [
         "test_profile_builder_creates_valid_draft",
@@ -3056,7 +3061,7 @@
       "human_gate": false,
       "research": false,
       "issue": 584,
-      "status": "ready",
+      "status": "in_progress",
       "parallel_group": "HW-84",
       "issue_title": "feat(dashboard): build user hardware profile onboarding wizard",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3065,7 +3070,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement the user-facing hardware profile onboarding wizard..",
+      "next_action": "Integrate the ProfileRegistry into the Dashboard through operator-authenticated same-origin routes; deliver the staged builder, declarative compatibility preview, import/export, and fail-closed selection review.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
       "parent_issue": 580
