@@ -41,6 +41,8 @@ class SecondVendorBspTests(unittest.TestCase):
         self.assertIn("installed_sensors", self.profile["explicitly_not_claimed"])
         self.assertIn("ble_radio", self.profile["explicitly_not_claimed"])
         self.assertNotIn("ble_radio", self.profile["capabilities"])
+        self.assertNotIn("power_control", self.profile["capabilities"])
+        self.assertNotIn("nonvolatile_storage", self.profile["capabilities"])
 
     def test_vendor_types_are_confined_to_the_bsp_crate(self):
         self.assertIn("embassy_stm32::peripherals::SPI1", self.source)
