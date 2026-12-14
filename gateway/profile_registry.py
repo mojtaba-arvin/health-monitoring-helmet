@@ -665,7 +665,11 @@ class ProfileRegistry:
             raise ProfileConflictError("profile changed since the caller's read")
         if current.status == "DEPRECATED":
             raise ProfileStateError("deprecated profiles are immutable; clone to continue")
-        if candidate.get("provenance", {}).get("created_by") != current.profile["provenance"]["created_by"]:
+        provenance = candidate.get("provenance")
+        if (
+            not isinstance(provenance, dict)
+            or provenance.get("created_by") != current.profile["provenance"]["created_by"]
+        ):
             raise ProfileStateError("profile provenance.created_by is immutable")
         next_status = candidate.get("status")
         if next_status != current.status and next_status not in _ALLOWED_TRANSITIONS[current.status]:
@@ -707,7 +711,12 @@ class ProfileRegistry:
         expected_sha256: str,
         actor_id: str,
     ) -> ProfileRevision:
+        self._assert_sha256(expected_sha256, "expected_sha256")
+        if type(expected_revision) is not int or expected_revision < 1:
+            raise ProfileValidationError("expected_revision must be a positive integer")
         current = self.get(profile_id)
+        if current.revision != expected_revision or current.sha256 != expected_sha256:
+            raise ProfileConflictError("profile changed since the caller's read")
         if current.status == "DEPRECATED":
             return current
         candidate = dict(current.profile)
@@ -779,6 +788,8 @@ class ProfileRegistry:
         actor = self._actor(actor_id)
         if isinstance(payload, Mapping):
             parsed = _json_copy(payload)
+            if len(_canonical_json(parsed).encode("utf-8")) > 1_000_000:
+                raise ProfileValidationError("profile import must be under 1 MB")
         else:
             try:
                 raw = payload.decode("utf-8") if isinstance(payload, bytes) else payload
@@ -842,6 +853,8 @@ class ProfileRegistry:
         if not isinstance(device_id, str) or _DEVICE_ID_RE.fullmatch(device_id) is None:
             raise ProfileValidationError("device_id must be an opaque stable identifier")
         self._assert_sha256(profile_sha256, "profile_sha256")
+        if expected_binding_sha256 is not None:
+            self._assert_sha256(expected_binding_sha256, "expected_binding_sha256")
         if type(revision) is not int or revision < 1:
             raise ProfileValidationError("revision must be a positive integer")
         if self._compatibility_check is None:
