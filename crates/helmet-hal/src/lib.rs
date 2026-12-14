@@ -7,6 +7,12 @@
 /// Vendor-neutral board, processor, device and capability profile contracts.
 pub mod platform;
 
+/// Vendor-neutral bounded bus transaction interfaces.
+pub mod bus;
+
+/// Vendor-neutral MCU peripheral and board-service interfaces.
+pub mod peripherals;
+
 /// Hardware-neutral bounded storage contract for power-fail-safe persistence.
 pub mod power_storage;
 
