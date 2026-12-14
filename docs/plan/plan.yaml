@@ -4007,7 +4007,8 @@
         "firmware/platforms/second_vendor/",
         "tests/test_second_vendor_bsp.py",
         "tools/ci_check.sh",
-        ".github/workflows/ci-pr.yml"
+        ".github/workflows/ci-pr.yml",
+        "docs/adr/0029-device-integration-and-signal-processing.md"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -4028,7 +4029,8 @@
         "dependency license audit passes against the checked-in lockfile",
         "profile support maturity is TARGET_BUILD_VERIFIED while physical status remains UNVERIFIED",
         "test_plan_task_links_profile_resolver_and_driver_conformance",
-        "existing nRF firmware toolchain remains Rust 1.83.0 without a global upgrade"
+        "existing nRF firmware toolchain remains Rust 1.83.0 without a global upgrade",
+        "ADR 0029 records the Rust 1.88.0 BSP-only toolchain split and compile-only target acceptance"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -4043,7 +4045,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Generate and commit the exact Embassy 0.5.0 dependency lockfile, then pass the isolated Rust 1.88.0 target build, profile tests and license audit; keep nRF firmware on Rust 1.83.0.",
+      "next_action": "Exact-head target build and license audit passed on the committed Embassy lockfile; record PR #637 completion provenance after merge. Physical board/HIL remains separate.",
       "external_prerequisites": [],
       "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
       "parent_issue": 611
