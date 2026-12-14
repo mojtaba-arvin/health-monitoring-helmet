@@ -154,8 +154,10 @@ pub enum AlertOutputError<E> {
 
 /// Bounded, fail-safe local output driver contract.
 ///
-/// Implementations must enter a de-energized safe state during initialization.
-/// They must not retain caller-owned state or silently substitute another role.
+/// Implementations must enter a de-energized safe state during initialization,
+/// enforce every supplied safety limit, and return SafetyLimit rather than
+/// silently clipping or substituting an unsafe physical pattern. They must not
+/// retain caller-owned state or silently substitute another role.
 pub trait AlertOutput {
     /// Target-specific adapter error.
     type Error;
