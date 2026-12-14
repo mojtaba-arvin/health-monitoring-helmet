@@ -21,6 +21,7 @@ reconcile_labels = SEED_PLAN.reconcile_labels
 preserve_epic_body = SEED_PLAN.preserve_epic_body
 parent_issue_for = SEED_PLAN.parent_issue_for
 validate_parent_issue_snapshot = SEED_PLAN.validate_parent_issue_snapshot
+index_issue_markers = SEED_PLAN.index_issue_markers
 
 class SeedPlanTests(unittest.TestCase):
     def test_gh_retries_transient_server_errors_with_bounded_backoff(self):
@@ -85,6 +86,43 @@ class SeedPlanTests(unittest.TestCase):
             gh_json.assert_called_once_with([
                 "api", "repos/owner/repo/issues/4/sub_issues?per_page=100"
             ])
+
+    def test_closed_duplicate_markers_resolve_to_configured_canonical_issue(self):
+        marker = "<!-- helmet-plan:task:M4-HIL-SOFTWARE -->"
+        issues = [
+            {"number": 384, "body": marker, "state": "CLOSED"},
+            {"number": 491, "body": marker, "state": "CLOSED"},
+        ]
+        self.assertEqual(
+            index_issue_markers(issues, {("task", "M4-HIL-SOFTWARE"): 491}),
+            {("task", "M4-HIL-SOFTWARE"): 491},
+        )
+
+    def test_open_noncanonical_duplicate_marker_fails_closed(self):
+        marker = "<!-- helmet-plan:task:M4-HIL-SOFTWARE -->"
+        issues = [
+            {"number": 384, "body": marker, "state": "OPEN"},
+            {"number": 491, "body": marker, "state": "CLOSED"},
+        ]
+        with self.assertRaisesRegex(SeedError, "ambiguous active duplicate marker"):
+            index_issue_markers(issues, {("task", "M4-HIL-SOFTWARE"): 491})
+
+    def test_duplicate_markers_without_configured_canonical_issue_fail_closed(self):
+        marker = "<!-- helmet-plan:task:M4-HIL-SOFTWARE -->"
+        issues = [
+            {"number": 384, "body": marker, "state": "CLOSED"},
+            {"number": 491, "body": marker, "state": "CLOSED"},
+        ]
+        with self.assertRaisesRegex(SeedError, "without a configured canonical Issue"):
+            index_issue_markers(issues)
+
+    def test_repeated_marker_on_same_issue_is_not_a_cross_issue_duplicate(self):
+        marker = "<!-- helmet-plan:task:M4-HIL-SOFTWARE -->"
+        issues = [{"number": 491, "body": marker + "\\n" + marker, "state": "CLOSED"}]
+        self.assertEqual(
+            index_issue_markers(issues, {("task", "M4-HIL-SOFTWARE"): 491}),
+            {("task", "M4-HIL-SOFTWARE"): 491},
+        )
 
     def test_explicit_parent_issue_overrides_milestone_epic(self):
         self.assertEqual(parent_issue_for(
