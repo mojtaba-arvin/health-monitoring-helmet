@@ -2994,13 +2994,18 @@
       "paths": [
         "gateway/profile_registry.py",
         "gateway/profile_store.py",
-        "tests/test_profile_registry.py"
+        "tests/test_profile_registry.py",
+        "tests/test_task_graph.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-PROFILE-SCHEMA",
         "M4-PROFILE-RESOLVER",
-        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+        "M4-UPSTREAM-DELIVERY-SOFTWARE",
+        "M4-DRIVER-CATALOG",
+        "M4-DRIVER-CONFORMANCE",
+        "M4-SECOND-MCU-BSP",
+        "M4-ALERT-OUTPUTS"
       ],
       "acceptance": [
         "test_profile_registry_immutable_revisions",
@@ -3010,7 +3015,7 @@
       "human_gate": false,
       "research": false,
       "issue": 583,
-      "status": "ready",
+      "status": "in_progress",
       "parallel_group": "HW-83",
       "issue_title": "feat(gateway): add versioned local hardware profile registry",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3019,7 +3024,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement the local durable versioned hardware profile registry..",
+      "next_action": "Complete the schema-validated immutable registry, device-binding lifecycle, import/export, and crash-recovery tests in the active implementation branch.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
       "parent_issue": 580
