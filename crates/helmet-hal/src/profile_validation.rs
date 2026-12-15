@@ -29,6 +29,7 @@ pub enum DiagnosticCode {
     MissingBus,
     /// A bus does not expose the requested interface.
     UnsupportedBusInterface,
+    UnknownInterface,
     /// A bus maximum frequency is not declared.
     BusFrequencyUnknown,
     /// A bus maximum frequency is below the required minimum.
