@@ -650,7 +650,7 @@ fn compare_resource<'a, const N: usize>(
 #[cfg(test)]
 mod tests {
     use super::super::profile_validation::require_compatible;
-    use super::super::{ComponentIdentity<'static>, DeviceDescriptor<'static>, HARDWARE_PROFILE_SCHEMA_VERSION};
+    use super::super::{ComponentIdentity, DeviceDescriptor, HARDWARE_PROFILE_SCHEMA_VERSION};
     use super::*;
 
     const DEVICE: DeviceDescriptor<'static> = DeviceDescriptor {
