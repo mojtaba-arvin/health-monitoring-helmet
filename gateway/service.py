@@ -1,11 +1,15 @@
 """Default-deny tenant, role, purpose, and device-scoped gateway service."""
 from __future__ import annotations
 
+import hashlib
 import re
 import secrets
 from dataclasses import dataclass
 from typing import Any, Mapping
 
+from .audit import AuditWriter
+from .authorization import AuthorizationPolicy
+from .identity import IdentityManager
 from .store import ConflictError, DeviceDeletedError, Event, GatewayError, SQLiteStore
 
 DEVICE_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")
@@ -25,6 +29,9 @@ class Principal:
     role: str
     purposes: frozenset[str]
     device_ids: frozenset[str]
+    profile_ids: frozenset[str] = frozenset()
+    user_id: str | None = None
+    session_id: str | None = None
 
 
 class GatewayService:
@@ -34,6 +41,9 @@ class GatewayService:
         tokens: Mapping[str, Principal] | None = None,
         *,
         stale_after_seconds: int | None = None,
+        identity_manager: IdentityManager | None = None,
+        authorization_policy: AuthorizationPolicy | None = None,
+        audit_writer: AuditWriter | None = None,
     ) -> None:
         if stale_after_seconds is not None and (
             type(stale_after_seconds) is not int or stale_after_seconds <= 0
@@ -41,18 +51,26 @@ class GatewayService:
             raise GatewayError("stale_after_seconds must be explicitly positive or omitted")
         self.store = store
         self._tokens = dict(tokens or {})
+        self.identity_manager = identity_manager
+        self.authorization_policy = authorization_policy or AuthorizationPolicy()
+        self.audit_writer = audit_writer or AuditWriter(store, clock=store._clock)
         self.stale_after_seconds = stale_after_seconds
-        if not self._tokens:
-            raise GatewayError("at least one explicit scoped access token is required")
+        if not self._tokens and self.identity_manager is None:
+            raise GatewayError("configure scoped access tokens or a local identity manager")
         for token, principal in self._tokens.items():
             if not isinstance(token, str) or len(token) < 32:
                 raise GatewayError("access tokens must contain at least 32 characters")
-            if not principal.tenant_id or not principal.role or not principal.purposes or not principal.device_ids:
-                raise GatewayError("each principal requires tenant, role, purpose, and device scopes")
-            if "*" in principal.purposes or "*" in principal.device_ids:
-                raise GatewayError("wildcard purpose and device scopes are forbidden")
-            if any(not isinstance(item, str) or not DEVICE_ID.fullmatch(item) for item in principal.device_ids):
-                raise GatewayError("principal contains an invalid device scope")
+            if not principal.tenant_id or not principal.role or not principal.purposes:
+                raise GatewayError("each principal requires tenant, role, and explicit purpose scopes")
+            if principal.role == "identity_admin":
+                if principal.device_ids or principal.profile_ids:
+                    raise GatewayError("identity administrators cannot receive operational resource scopes")
+            elif not principal.device_ids:
+                raise GatewayError("operational principals require explicit device scopes")
+            if "*" in principal.purposes or "*" in principal.device_ids or "*" in principal.profile_ids:
+                raise GatewayError("wildcard purpose, device, and profile scopes are forbidden")
+            if any(not isinstance(item, str) or not DEVICE_ID.fullmatch(item) for item in principal.device_ids | principal.profile_ids):
+                raise GatewayError("principal contains an invalid resource scope")
 
     def authenticate(
         self,
@@ -61,17 +79,91 @@ class GatewayService:
         role: str,
         purpose: str,
         device_id: str | None = None,
+        profile_id: str | None = None,
     ) -> Principal:
         principal = None
-        if token:
+        if token and self.identity_manager is not None:
+            identity = self.identity_manager.authenticate(token)
+            if identity is not None:
+                principal = Principal(
+                    identity.tenant_id,
+                    identity.role,
+                    identity.purposes,
+                    identity.device_ids,
+                    identity.profile_ids,
+                    identity.user_id,
+                    identity.session_id,
+                )
+        if principal is None and token:
             for candidate, value in self._tokens.items():
                 if secrets.compare_digest(candidate, token):
                     principal = value
-        if principal is None or principal.role != role or purpose not in principal.purposes:
+        if principal is None:
             raise PermissionError("access denied")
-        if device_id is not None and device_id not in principal.device_ids:
-            raise PermissionError("access denied")
+        try:
+            self.authorization_policy.authorize(
+                principal,
+                role=role,
+                purpose=purpose,
+                device_id=device_id,
+                profile_id=profile_id,
+            )
+        except PermissionError:
+            self.audit_writer.record(
+                principal,
+                action="authorization_denied",
+                resource_type="device" if device_id else "service",
+                resource_id=device_id,
+                purpose=purpose,
+                outcome="denied",
+            )
+            raise
         return principal
+
+    def provision_user(self, token: str | None, user_spec: Mapping[str, Any]) -> dict[str, Any]:
+        if self.identity_manager is None:
+            raise GatewayError("multi-user identity management is not configured")
+        admin = self.authenticate(token, role="identity_admin", purpose="manage_identities")
+        user = self.identity_manager.provision_user(**dict(user_spec))
+        self.audit_writer.record(
+            admin,
+            action="user_provision",
+            resource_type="user",
+            resource_id=user["user_id"],
+            purpose="manage_identities",
+            outcome="success",
+        )
+        return user
+
+    def issue_session(self, user_id: str, password: str):
+        if self.identity_manager is None:
+            raise GatewayError("multi-user identity management is not configured")
+        return self.identity_manager.issue_session(user_id, password)
+
+    def rotate_session(self, token: str, csrf_token: str):
+        if self.identity_manager is None:
+            raise GatewayError("multi-user identity management is not configured")
+        return self.identity_manager.rotate_session(token, csrf_token)
+
+    def revoke_session(self, token: str, csrf_token: str) -> None:
+        if self.identity_manager is None:
+            raise GatewayError("multi-user identity management is not configured")
+        self.identity_manager.revoke_session(token, csrf_token)
+
+    def is_session_token(self, token: str | None) -> bool:
+        return bool(self.identity_manager and self.identity_manager.is_session_token(token))
+
+    def validate_csrf(self, token: str | None, csrf_token: str | None) -> bool:
+        return bool(self.identity_manager and self.identity_manager.validate_csrf(token, csrf_token))
+
+    def rate_limit_subject(self, token: str | None) -> str:
+        if self.identity_manager is not None:
+            subject = self.identity_manager.rate_limit_subject(token)
+            if subject is not None:
+                return f"user:{subject}"
+        if token:
+            return f"token:{hashlib.sha256(token.encode('utf-8')).hexdigest()}"
+        return "anonymous"
 
     @staticmethod
     def validate_event(data: Mapping[str, Any]) -> Event:
@@ -122,6 +214,14 @@ class GatewayService:
             token, role="device", purpose="operational_telemetry", device_id=event.device_id
         )
         result, duplicate = self.store.append(principal.tenant_id, event, actor_role=principal.role)
+        self.audit_writer.record(
+            principal,
+            action="event_ingest",
+            resource_type="device",
+            resource_id=event.device_id,
+            purpose="operational_telemetry",
+            outcome="accepted",
+        )
         return {
             "accepted": True,
             "duplicate": duplicate,
@@ -144,6 +244,14 @@ class GatewayService:
             principal.tenant_id, device_id, stale_after_seconds=self.stale_after_seconds
         )
         if record is None:
+            self.audit_writer.record(
+                principal,
+                action="state_read",
+                resource_type="device",
+                resource_id=device_id,
+                purpose="view_operational_state",
+                outcome="missing",
+            )
             return {
                 "device_id": device_id,
                 "state": "unavailable",
@@ -152,6 +260,14 @@ class GatewayService:
             }
         if record["freshness"] == "stale" and record["state"] == "current":
             record["state"] = "stale"
+        self.audit_writer.record(
+            principal,
+            action="state_read",
+            resource_type="device",
+            resource_id=device_id,
+            purpose="view_operational_state",
+            outcome="success",
+        )
         return record
 
     def replay(
@@ -162,7 +278,16 @@ class GatewayService:
         )
         if not DEVICE_ID.fullmatch(device_id) or type(after_sequence) is not int or after_sequence < 0:
             raise GatewayError("invalid replay scope")
-        return self.store.replay(principal.tenant_id, device_id, after_sequence=after_sequence)
+        events = self.store.replay(principal.tenant_id, device_id, after_sequence=after_sequence)
+        self.audit_writer.record(
+            principal,
+            action="event_replay",
+            resource_type="device",
+            resource_id=device_id,
+            purpose="replay_operational_state",
+            outcome="success",
+        )
+        return events
 
     def delete(self, token: str | None, device_id: str) -> dict[str, Any]:
         principal = self.authenticate(
@@ -170,8 +295,13 @@ class GatewayService:
         )
         if not DEVICE_ID.fullmatch(device_id):
             raise GatewayError("invalid pseudonymous device scope")
-        return {
-            "device_id": device_id,
-            "status": "tombstoned",
-            **self.store.delete_device(principal.tenant_id, device_id, actor_role=principal.role),
-        }
+        result = self.store.delete_device(principal.tenant_id, device_id, actor_role=principal.role)
+        self.audit_writer.record(
+            principal,
+            action="device_delete",
+            resource_type="device",
+            resource_id=device_id,
+            purpose="delete_operational_metadata",
+            outcome="tombstoned",
+        )
+        return {"device_id": device_id, "status": "tombstoned", **result}
