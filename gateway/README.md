@@ -81,9 +81,9 @@ An opt-in `HttpsUpstreamTransport` client is available, but no endpoint, CA trus
 ## API contract
 
 - GET /healthz: non-sensitive liveness and SQLite WAL integrity status.
-- POST /v1/events: scoped device token; synthetic metadata only; commit-before-ack.
-- GET /v1/devices/{device_id}/state: scoped operator token.
-- GET /v1/devices/{device_id}/replay?after_sequence=N: read-only ascending replay.
+- POST /v1/events: scoped device token or device-role session; synthetic metadata only; commit-before-ack.
+- GET /v1/devices/{device_id}/state: scoped operator token or session.
+- GET /v1/devices/{device_id}/replay?after_sequence=N: scoped operator token or session; read-only ascending replay.
 - DELETE /v1/devices/{device_id}: scoped privacy-operator token or session; atomic logical deletion.
 - POST /v1/users: identity-admin bearer; provision one opaque user with explicit role/purpose/device/profile scopes.
 - POST /v1/sessions: user_id/password login; returns short-lived access and CSRF tokens.
