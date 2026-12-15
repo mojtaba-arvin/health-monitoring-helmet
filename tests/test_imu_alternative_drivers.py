@@ -35,7 +35,7 @@ class AlternativeImuDriverTests(unittest.TestCase):
         self.assertIn("Hz0_78", self.bmi)
         self.assertIn("Hz6400", self.bmi)
         self.assertIn("pub enum Odr", self.lsm)
-        self.assertIn("Hz6667", self.lsm)
+        self.assertIn("Hz6660", self.lsm)
         self.assertIn("FIFO_CAPACITY_BYTES: usize = 2_048", self.bmi)
         self.assertIn("FIFO_CAPACITY_BYTES: usize = 3_072", self.lsm)
         self.assertIn("FIFO_COMPRESSED_CAPACITY_BYTES: usize = 9_216", self.lsm)
