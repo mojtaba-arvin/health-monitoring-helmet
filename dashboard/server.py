@@ -171,11 +171,15 @@ def _compatibility_preview(record: Any) -> dict[str, Any]:
 
 
 
-def _native_resolver_unavailable(message: str = "native compatibility resolver is unavailable") -> tuple[str, dict[str, Any]]:
+def _native_resolver_unavailable(
+    message: str = "native compatibility resolver is unavailable",
+    *,
+    invoked: bool = False,
+) -> tuple[str, dict[str, Any]]:
     return "503 Service Unavailable", {
         "error": message,
         "code": "NATIVE_RESOLVER_UNAVAILABLE",
-        "native_resolver_invoked": False,
+        "native_resolver_invoked": invoked,
     }
 
 
@@ -254,6 +258,7 @@ def _run_native_resolver(
         return "400 Bad Request", {"error": "native resolver request is not finite JSON"}
     if not payload or len(payload) > MAX_PROFILE_BODY_BYTES:
         return "413 Payload Too Large", {"error": "native resolver request exceeds the byte limit"}
+    invoked = False
     try:
         process = subprocess.Popen(
             [str(binary), "resolve-json"],
@@ -270,6 +275,7 @@ def _run_native_resolver(
             },
             bufsize=0,
         )
+        invoked = True
         output = bytearray()
         output_limit = threading.Event()
         io_failure = threading.Event()
@@ -325,14 +331,14 @@ def _run_native_resolver(
         reader.join(timeout=1)
         if writer.is_alive() or reader.is_alive():
             process.kill()
-            return _native_resolver_unavailable("native resolver exceeded its I/O deadline")
+            return _native_resolver_unavailable("native resolver exceeded its I/O deadline", invoked=True)
         if output_limit.is_set():
-            return _native_resolver_unavailable("native resolver exceeded its output limit")
+            return _native_resolver_unavailable("native resolver exceeded its output limit", invoked=True)
         if io_failure.is_set() or return_code != 0:
-            return _native_resolver_unavailable("native resolver failed to read or process the request")
+            return _native_resolver_unavailable("native resolver failed to read or process the request", invoked=True)
         stdout = bytes(output)
     except (OSError, subprocess.TimeoutExpired, TimeoutError):
-        return _native_resolver_unavailable()
+        return _native_resolver_unavailable(invoked=invoked)
     try:
         response = json.loads(
             stdout.decode("utf-8"),
@@ -352,7 +358,7 @@ def _run_native_resolver(
             response, expected_profile_sha256=profile_sha256,
         )
     except (UnicodeDecodeError, json.JSONDecodeError, ProfileApiError, TypeError, ValueError):
-        return _native_resolver_unavailable("native resolver returned malformed or mismatched output")
+        return _native_resolver_unavailable("native resolver returned malformed or mismatched output", invoked=True)
     result["native_resolver_invoked"] = True
     result["physical_support"] = "NOT_ESTABLISHED"
     result["hardware_activation"] = "NOT_PERFORMED"
