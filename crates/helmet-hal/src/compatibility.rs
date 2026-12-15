@@ -61,7 +61,7 @@ pub struct PinAssignment<'a> {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ClockDomain<'a> {
     /// Stable profile-local clock identifier.
-    pub id: &'static str,
+    pub id: &'a str,
     /// Declared frequency; unknown remains None.
     pub frequency_hz: Option<u32>,
 }
@@ -284,8 +284,8 @@ fn check_duplicate_buses<'a, const N: usize>(
 }
 
 fn check_duplicate_clocks<'a, const N: usize>(
-    profile: &CompatibilityProfile<'_>,
-    report: &mut CompatibilityReport<N>,
+    profile: &CompatibilityProfile<'a>,
+    report: &mut CompatibilityReport<'a, N>,
 ) {
     for (index, clock) in profile.clocks.iter().enumerate() {
         if profile.clocks[..index]
@@ -303,8 +303,8 @@ fn check_duplicate_clocks<'a, const N: usize>(
 }
 
 fn check_duplicate_rails<'a, const N: usize>(
-    profile: &CompatibilityProfile<'_>,
-    report: &mut CompatibilityReport<N>,
+    profile: &CompatibilityProfile<'a>,
+    report: &mut CompatibilityReport<'a, N>,
 ) {
     for (index, rail) in profile.rails.iter().enumerate() {
         if profile.rails[..index]
@@ -322,8 +322,8 @@ fn check_duplicate_rails<'a, const N: usize>(
 }
 
 fn check_pin_conflicts<'a, const N: usize>(
-    profile: &CompatibilityProfile<'_>,
-    report: &mut CompatibilityReport<N>,
+    profile: &CompatibilityProfile<'a>,
+    report: &mut CompatibilityReport<'a, N>,
 ) {
     for (index, pin) in profile.pins.iter().enumerate() {
         if profile.pins[..index]
@@ -341,9 +341,9 @@ fn check_pin_conflicts<'a, const N: usize>(
 }
 
 fn check_device_bus<'a, const N: usize>(
-    profile: &CompatibilityProfile<'_>,
+    profile: &CompatibilityProfile<'a>,
     device: &DeviceRequirement<'a>,
-    report: &mut CompatibilityReport<N>,
+    report: &mut CompatibilityReport<'a, N>,
 ) {
     let Some(bus_id) = device.bus_id else {
         return;
@@ -391,9 +391,9 @@ fn check_device_bus<'a, const N: usize>(
 }
 
 fn check_device_clock<'a, const N: usize>(
-    profile: &CompatibilityProfile<'_>,
-    device: &DeviceRequirement,
-    report: &mut CompatibilityReport<N>,
+    profile: &CompatibilityProfile<'a>,
+    device: &DeviceRequirement<'a>,
+    report: &mut CompatibilityReport<'a, N>,
 ) {
     let Some(clock_id) = device.clock_id else {
         return;
@@ -431,9 +431,9 @@ fn check_device_clock<'a, const N: usize>(
 }
 
 fn check_device_capabilities<'a, const N: usize>(
-    profile: &CompatibilityProfile<'_>,
-    device: &DeviceRequirement,
-    report: &mut CompatibilityReport<N>,
+    profile: &CompatibilityProfile<'a>,
+    device: &DeviceRequirement<'a>,
+    report: &mut CompatibilityReport<'a, N>,
 ) {
     if device.requires_timer_capture
         && !profile
@@ -464,9 +464,9 @@ fn check_device_capabilities<'a, const N: usize>(
 }
 
 fn check_device_power<'a, const N: usize>(
-    profile: &CompatibilityProfile<'_>,
-    device: &DeviceRequirement,
-    report: &mut CompatibilityReport<N>,
+    profile: &CompatibilityProfile<'a>,
+    device: &DeviceRequirement<'a>,
+    report: &mut CompatibilityReport<'a, N>,
 ) {
     let Some(rail_id) = device.rail_id else {
         return;
@@ -581,7 +581,7 @@ fn check_device_power<'a, const N: usize>(
 fn check_resource_budget<'a, const N: usize>(
     available: Option<ResourceBudget>,
     required: Option<ResourceBudget>,
-    report: &mut CompatibilityReport<N>,
+    report: &mut CompatibilityReport<'a, N>,
 ) {
     let Some(required) = required else {
         return;
@@ -605,7 +605,7 @@ fn compare_resource<'a, const N: usize>(
     required: Option<u32>,
     available: Option<u32>,
     name: &'static str,
-    report: &mut CompatibilityReport<N>,
+    report: &mut CompatibilityReport<'a, N>,
 ) {
     match (required, available) {
         (Some(required), Some(available)) if required > available => report.push(Diagnostic::new(
