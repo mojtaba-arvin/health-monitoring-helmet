@@ -472,6 +472,17 @@ mod tests {
             Err(CalibrationError::NotYetValid)
         );
 
+        let mut extends_beyond_instrument = record();
+        extends_beyond_instrument.valid_until = UnixTimeSeconds(1_300_000);
+        assert_eq!(
+            validate_calibration_record(
+                Some(extends_beyond_instrument),
+                binding(),
+                Some(NOW)
+            ),
+            Err(CalibrationError::InvalidValidityWindow)
+        );
+
         let mut expired = record();
         expired.valid_until = UnixTimeSeconds(999_999);
         assert_eq!(
