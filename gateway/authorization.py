@@ -6,7 +6,7 @@ from typing import Any
 ROLE_PURPOSES = {
     "device": frozenset({"operational_telemetry"}),
     "operator": frozenset({
-        "view_operational_state", "replay_operational_state", "view_profile",
+        "view_operational_state", "replay_operational_state", "view_profile", "manage_profile",
     }),
     "privacy_operator": frozenset({"delete_operational_metadata"}),
     "identity_admin": frozenset({"manage_identities"}),
