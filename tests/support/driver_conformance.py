@@ -65,6 +65,7 @@ class DriverContract:
     sample_window_size: int = 32
     read_timeout_ms: int = 50
     maximum_read_latency_ms: float = 100.0
+    saturation_values: tuple[int, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -253,9 +254,12 @@ def run_driver_conformance(
         "every observation carries the exact configured identity",
     )
 
+    saturation_values = contract.saturation_values
+    if saturation_values is None:
+        saturation_values = (contract.raw_minimum, contract.raw_maximum)
     saturation_ok = all(
         (sample.status == SampleStatus.SATURATED)
-        == any(value in (contract.raw_minimum, contract.raw_maximum) for value in sample.raw_values)
+        == any(value in saturation_values for value in sample.raw_values)
         for sample in samples
     )
     record("saturation", saturation_ok, "raw boundary values are explicitly marked SATURATED")

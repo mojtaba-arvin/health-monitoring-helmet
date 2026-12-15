@@ -675,6 +675,7 @@ class TaskGraphTests(unittest.TestCase):
         tasks = {item["id"]: item for item in plan["tasks"]}
         trust = tasks["M4-DRIVER-TRUST"]
         ppg = tasks["M4-PPG-MAX86141"]
+        max30102 = tasks["M4-PPG-MAX30102"]
         virtual_hardware = tasks["M4-VIRTUAL-HARDWARE"]
 
         self.assertEqual(trust["status"], "verified")
@@ -684,6 +685,22 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(ppg["status"], "verified")
         self.assertEqual(ppg["completed_by_pr"], 673)
         self.assertEqual(ppg["execution_readiness"], "COMPLETE")
+        self.assertEqual(max30102["issue"], 589)
+        self.assertEqual(
+            max30102["paths"],
+            [
+                "Cargo.toml",
+                "Cargo.lock",
+                "crates/helmet-drivers-ppg-max30102/",
+                "tests/support/driver_conformance.py",
+                "tests/test_max30102_driver.py",
+                "tests/test_task_graph.py",
+                "tools/ci_check.sh",
+            ],
+        )
+        self.assertEqual(max30102["depends_on"], ["M0-PLAN","M0-PLAN-SEED-BOUNDED-EXECUTION","M1-APPROVAL","M1-EVAL-GUARD","M1-ISSUE-SEEDER-HARDENING","M1-PHASE-INDEPENDENT-INFRA","M1-PLAN-ISSUE-RECONCILIATION","M1-PLAN-RECONCILIATION","M1-PY","M2-PROTO","M4-ALERT-OUTPUTS","M4-BUS-ABSTRACTIONS","M4-DRIVER-CATALOG","M4-DRIVER-CONFORMANCE","M4-ENTRY","M4-GOVERNANCE-RECONCILE","M4-HARDWARE-NEUTRALITY-RECONCILE","M4-PLAN-EXTENSION","M4-PLAN-GRAPH-CI","M4-PROFILE-DASHBOARD-RESOLVER","M4-PROFILE-REGISTRY","M4-PROFILE-RESOLVER","M4-SECOND-MCU-BSP","M4-PPG-MAX86141"])
+        self.assertTrue(max30102["agent_executable"])
+        self.assertEqual(max30102["execution_readiness"], "READY")
         self.assertEqual(virtual_hardware["issue"], 594)
         self.assertEqual(virtual_hardware["status"], "verified")
         self.assertEqual(virtual_hardware["completed_by_pr"], 674)

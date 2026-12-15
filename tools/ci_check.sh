@@ -19,6 +19,9 @@ check_second_vendor_bsp() {
   local ppg_manifest="crates/helmet-drivers-ppg-max86141/Cargo.toml"
   cargo +1.88.0 clippy --manifest-path "$ppg_manifest" --target "$target" --locked -- -D warnings
   cargo +1.88.0 check --manifest-path "$ppg_manifest" --target "$target" --locked
+  local max30102_manifest="crates/helmet-drivers-ppg-max30102/Cargo.toml"
+  cargo +1.88.0 clippy --manifest-path "$max30102_manifest" --target "$target" --locked -- -D warnings
+  cargo +1.88.0 check --manifest-path "$max30102_manifest" --target "$target" --locked
 }
 
 case "$SUITE" in
