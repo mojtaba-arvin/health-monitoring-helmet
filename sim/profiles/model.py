@@ -1,7 +1,7 @@
 """Profile-driven deterministic virtual hardware simulation."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 from sim.devices import (
@@ -41,10 +41,10 @@ class ProfileSimulationResult:
     revision: int
     hardware: VirtualHardware
     frames: tuple[VirtualHardwareFrame, ...]
-    evidence_class: str = "SIMULATED"
-    evidence_origin: str = "simulator"
-    validation_level: str = "simulation"
-    physical_hil_eligible: bool = False
+    evidence_class: str = field(default="SIMULATED", init=False)
+    evidence_origin: str = field(default="simulator", init=False)
+    validation_level: str = field(default="simulation", init=False)
+    physical_hil_eligible: bool = field(default=False, init=False)
 
     def evidence_metadata(self) -> dict[str, Any]:
         """Return provenance labels that cannot be mistaken for physical HIL."""
