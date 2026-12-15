@@ -289,7 +289,10 @@ def _run_native_resolver(
                 io_failure.set()
             finally:
                 if process.stdin is not None:
-                    process.stdin.close()
+                    try:
+                        process.stdin.close()
+                    except OSError:
+                        io_failure.set()
 
         def read_response() -> None:
             try:
