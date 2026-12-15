@@ -333,9 +333,6 @@ where
     /// Reset and configure the LSM6DSOX, including independent FIFO batch rates.
     pub fn initialize(&mut self) -> Result<(), DriverError<B::Error>> {
         const TIMEOUT_US: u32 = 20_000;
-        self.bus
-            .read_registers(REG_WHO_AM_I, &mut [0u8; 1], TIMEOUT_US)
-            .map_err(DriverError::Transport)?;
         let mut identity = [0u8; 1];
         self.bus
             .read_registers(REG_WHO_AM_I, &mut identity, TIMEOUT_US)
@@ -538,4 +535,89 @@ mod tests {
     fn malformed_frames_fail_closed() {
         assert_eq!(decode_output_registers(metadata(), 1, &[0; 11]), Err(FrameError::InvalidLength));
     }
+
+    struct MockBus {
+        fifo_status: u8,
+        status: u8,
+        frame: [u8; 12],
+    }
+
+    impl RegisterIo for MockBus {
+        type Error = ();
+
+        fn read_registers(&mut self, register: u8, output: &mut [u8], _timeout_us: u32) -> Result<(), Self::Error> {
+            output.fill(0);
+            match register {
+                REG_WHO_AM_I => output[0] = WHO_AM_I,
+                REG_CTRL3_C => output[0] = 0,
+                REG_FIFO_STATUS2 => output[0] = self.fifo_status,
+                REG_STATUS => output[0] = self.status,
+                REG_OUTX_L_G => output.copy_from_slice(&self.frame),
+                _ => {}
+            }
+            Ok(())
+        }
+
+        fn write_registers(&mut self, _register: u8, _bytes: &[u8], _timeout_us: u32) -> Result<(), Self::Error> {
+            Ok(())
+        }
+
+        fn delay_us(&mut self, _delay_us: u32) {}
+    }
+
+    struct MockClock;
+
+    impl helmet_hal::peripherals::MonotonicClock for MockClock {
+        fn now_ticks(&self) -> u64 { 2_000 }
+        fn frequency_hz(&self) -> u32 { 1_000_000 }
+    }
+
+    fn driver(bus: MockBus) -> Driver<MockBus, MockClock> {
+        let config = Configuration {
+            accel_range: AccelRange::G4,
+            gyro_range: GyroRange::Dps500,
+            accel_odr: Odr::Hz208,
+            gyro_odr: Odr::Hz104,
+            fifo_mode: FifoMode::Continuous,
+            configuration_id: 27,
+        };
+        let mut driver = Driver::new(bus, MockClock, config);
+        driver.initialize().expect("initialization succeeds");
+        driver
+    }
+
+    #[test]
+    fn driver_initializes_and_implements_the_shared_imu_port() {
+        let bus = MockBus {
+            fifo_status: 0,
+            status: 0x03,
+            frame: [1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0],
+        };
+        let mut driver = driver(bus);
+        match helmet_hal::ImuPort::read(&mut driver) {
+            helmet_hal::SampleRead::Sample(sample) => {
+                assert_eq!(sample.angular_rate_counts, [1, 2, 3]);
+                assert_eq!(sample.acceleration_counts, [4, 5, 6]);
+                assert_eq!(sample.configuration_id, 27);
+                assert_eq!(sample.metadata.timestamp, TimestampMicros(2_000));
+                assert_eq!(sample.metadata.sequence, SequenceNumber(1));
+            }
+            helmet_hal::SampleRead::Unavailable(status) => panic!("unexpected status: {status:?}"),
+        }
+    }
+
+    #[test]
+    fn driver_reports_fifo_overrun_as_a_fault() {
+        let bus = MockBus {
+            fifo_status: 1 << 6,
+            status: 0x03,
+            frame: [0; 12],
+        };
+        let mut driver = driver(bus);
+        assert_eq!(
+            helmet_hal::ImuPort::read(&mut driver),
+            helmet_hal::SampleRead::Unavailable(InputStatus::FifoOverrun)
+        );
+    }
+
 }
