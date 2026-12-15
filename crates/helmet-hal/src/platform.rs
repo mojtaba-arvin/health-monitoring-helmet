@@ -268,20 +268,20 @@ pub fn validate_profile(
 mod tests {
     use super::*;
 
-    const BOARD: ComponentIdentity<'static> = ComponentIdentity<'static> {
+    const BOARD: ComponentIdentity<'static> = ComponentIdentity {
         vendor: "Open Hardware Project",
         model: "Reference Carrier",
         revision: None,
     };
-    const PROCESSOR: ComponentIdentity<'static> = ComponentIdentity<'static> {
+    const PROCESSOR: ComponentIdentity<'static> = ComponentIdentity {
         vendor: "Nordic Semiconductor",
         model: "nRF52840",
         revision: None,
     };
-    const PPG: DeviceDescriptor<'static> = DeviceDescriptor<'static> {
+    const PPG: DeviceDescriptor<'static> = DeviceDescriptor {
         instance_id: "ppg-front",
         role: "ppg",
-        identity: ComponentIdentity<'static> {
+        identity: ComponentIdentity {
             vendor: "Analog Devices",
             model: "MAX86141",
             revision: None,
@@ -290,10 +290,10 @@ mod tests {
         driver_version: "0.1.0",
         required_capabilities: CapabilitySet::EMPTY.with(PlatformCapability::Spi),
     };
-    const IMU: DeviceDescriptor<'static> = DeviceDescriptor<'static> {
+    const IMU: DeviceDescriptor<'static> = DeviceDescriptor {
         instance_id: "imu-primary",
         role: "imu",
-        identity: ComponentIdentity<'static> {
+        identity: ComponentIdentity {
             vendor: "TDK InvenSense",
             model: "ICM-42686-P",
             revision: None,
@@ -302,16 +302,16 @@ mod tests {
         driver_version: "0.1.0",
         required_capabilities: CapabilitySet::EMPTY.with(PlatformCapability::Spi),
     };
-    const SECOND_PPG: DeviceDescriptor<'static> = DeviceDescriptor<'static> {
+    const SECOND_PPG: DeviceDescriptor<'static> = DeviceDescriptor {
         instance_id: "ppg-rear",
         ..PPG
     };
-    const DUPLICATE_PPG: DeviceDescriptor<'static> = DeviceDescriptor<'static> {
+    const DUPLICATE_PPG: DeviceDescriptor<'static> = DeviceDescriptor {
         instance_id: "ppg-front",
         role: "ppg",
         ..IMU
     };
-    const INVALID_DRIVER: DeviceDescriptor<'static> = DeviceDescriptor<'static> {
+    const INVALID_DRIVER: DeviceDescriptor<'static> = DeviceDescriptor {
         driver_version: "",
         ..PPG
     };
@@ -319,7 +319,7 @@ mod tests {
     const DUPLICATE_DEVICES: &[DeviceDescriptor<'static>] = &[PPG, DUPLICATE_PPG];
     const INVALID_DRIVER_DEVICES: &[DeviceDescriptor<'static>] = &[INVALID_DRIVER, IMU];
     const DEVICES: &[DeviceDescriptor<'static>] = &[PPG, IMU];
-    const PROFILE: HardwareProfile<'static> = HardwareProfile<'static> {
+    const PROFILE: HardwareProfile<'static> = HardwareProfile {
         schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
         profile_id: "reference-lab-profile",
         board: BOARD,
@@ -330,7 +330,7 @@ mod tests {
             .with(PlatformCapability::TimerCapture),
         devices: DEVICES,
     };
-    const REQUIREMENTS: ProfileRequirements<'static> = ProfileRequirements<'static> {
+    const REQUIREMENTS: ProfileRequirements<'static> = ProfileRequirements {
         platform_capabilities: CapabilitySet::EMPTY
             .with(PlatformCapability::Spi)
             .with(PlatformCapability::GpioInput),
@@ -344,7 +344,7 @@ mod tests {
 
     #[test]
     fn accepts_multiple_instances_for_one_role() {
-        let profile = HardwareProfile<'static> {
+        let profile = HardwareProfile {
             devices: MULTI_DEVICES,
             ..PROFILE
         };
@@ -353,7 +353,7 @@ mod tests {
 
     #[test]
     fn rejects_duplicate_instance_ids_without_rejecting_duplicate_roles() {
-        let profile = HardwareProfile<'static> {
+        let profile = HardwareProfile {
             devices: DUPLICATE_DEVICES,
             ..PROFILE
         };
@@ -365,7 +365,7 @@ mod tests {
 
     #[test]
     fn rejects_device_driver_without_required_bus() {
-        let profile = HardwareProfile<'static> {
+        let profile = HardwareProfile {
             capabilities: CapabilitySet::EMPTY.with(PlatformCapability::GpioInput),
             ..PROFILE
         };
@@ -377,7 +377,7 @@ mod tests {
 
     #[test]
     fn rejects_missing_application_capability() {
-        let requirements = ProfileRequirements<'static> {
+        let requirements = ProfileRequirements {
             platform_capabilities: CapabilitySet::EMPTY.with(PlatformCapability::BleRadio),
             ..REQUIREMENTS
         };
@@ -389,7 +389,7 @@ mod tests {
 
     #[test]
     fn rejects_missing_required_role() {
-        let requirements = ProfileRequirements<'static> {
+        let requirements = ProfileRequirements {
             device_roles: &["ppg", "temperature"],
             ..REQUIREMENTS
         };
@@ -410,7 +410,7 @@ mod tests {
 
     #[test]
     fn rejects_unsupported_schema_and_incomplete_identity() {
-        let wrong_version = HardwareProfile<'static> {
+        let wrong_version = HardwareProfile {
             schema_version: 99,
             ..PROFILE
         };
@@ -419,8 +419,8 @@ mod tests {
             Err(ProfileValidationError::UnsupportedSchemaVersion)
         );
 
-        let empty_board = HardwareProfile<'static> {
-            board: ComponentIdentity<'static> {
+        let empty_board = HardwareProfile {
+            board: ComponentIdentity {
                 vendor: "",
                 model: "Board",
                 revision: None,
@@ -435,7 +435,7 @@ mod tests {
 
     #[test]
     fn rejects_empty_driver_identity() {
-        let profile = HardwareProfile<'static> {
+        let profile = HardwareProfile {
             devices: INVALID_DRIVER_DEVICES,
             ..PROFILE
         };
