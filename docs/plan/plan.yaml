@@ -3456,7 +3456,15 @@
       "issue_title": "feat(drivers): implement icm-42686-p imu driver adapter",
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
       "parent_issue": 580,
-      "completed_by_pr": 678
+      "completed_by_pr": 678,
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "external_prerequisites": [],
+      "next_action": "Software driver implementation merged; physical ICM-42686-P qualification remains separate under M4 HIL."
     },
     {
       "id": "M4-IMU-ALTERNATIVES",
@@ -4057,7 +4065,15 @@
       "issue_title": "docs(platform): publish contributor sdk and hardware integration guide",
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
       "parent_issue": 580,
-      "completed_by_pr": 680
+      "completed_by_pr": 680,
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "external_prerequisites": [],
+      "next_action": "Profile onboarding documentation and example merged; remote multi-tenant onboarding and physical support remain separate product work."
     },
     {
       "id": "M4-HW-THREAT-MODEL",
