@@ -575,7 +575,7 @@ impl<const N: usize> BleAdapter<N> {
             return Err(BleError::InvalidTransmitToken);
         }
         if token.fragment_index + 1 == token.fragment_count {
-            self.tx_queue.pop();
+            let _ = self.tx_queue.pop();
             Ok(true)
         } else {
             let current = self
@@ -810,8 +810,11 @@ impl<const N: usize> BleAdapter<N> {
     }
 
     fn observe_time(&mut self, now_us: u64) -> Result<(), BleError> {
-        if self.last_now_us.is_some_and(|last| now_us < last) {
-            return Err(BleError::ClockRegression);
+        if let Some(last) = self.last_now_us {
+            if now_us < last {
+                self.reassembly.reset();
+                return Err(BleError::ClockRegression);
+            }
         }
         self.last_now_us = Some(now_us);
         Ok(())
