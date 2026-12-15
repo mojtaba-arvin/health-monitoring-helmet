@@ -706,6 +706,7 @@ class TaskGraphTests(unittest.TestCase):
                 "M4-DRIVER-CATALOG",
                 "M4-DRIVER-CONFORMANCE",
                 "M4-SECOND-MCU-BSP",
+                "M4-PROFILE-REGISTRY",
             ],
         )
         self.assertTrue(max30102["agent_executable"])
