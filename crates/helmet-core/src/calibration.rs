@@ -139,7 +139,13 @@ pub enum CalibrationError {
 }
 
 fn is_known_identifier(value: &str) -> bool {
-    !value.trim().is_empty() && value != "UNSET" && value != "UNVERIFIED" && value != "UNKNOWN" && value != "UNASSIGNED"
+    let trimmed = value.trim();
+    !trimmed.is_empty()
+        && trimmed == value
+        && trimmed != "UNSET"
+        && trimmed != "UNVERIFIED"
+        && trimmed != "UNKNOWN"
+        && trimmed != "UNASSIGNED"
 }
 
 fn is_sha256_hex(value: &str) -> bool {
@@ -448,6 +454,13 @@ mod tests {
 
         let mut expected = binding();
         expected.hardware_revision = "UNASSIGNED";
+        assert_eq!(
+            validate_calibration_record(Some(record()), expected, Some(NOW)),
+            Err(CalibrationError::InvalidBinding)
+        );
+
+        let mut expected = binding();
+        expected.hardware_revision = "   ";
         assert_eq!(
             validate_calibration_record(Some(record()), expected, Some(NOW)),
             Err(CalibrationError::InvalidBinding)
