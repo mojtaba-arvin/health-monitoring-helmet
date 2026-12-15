@@ -680,7 +680,7 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-PROFILE-DASHBOARD-RESOLVER", "M4-DRIVER-TRUST",
+            "M4-PROFILE-DASHBOARD-RESOLVER",
             "M4-PPG-MAX86141", "M4-PPG-MAX30102",
             "M4-IMU-ICM42686", "M4-IMU-ALTERNATIVES", "M4-ACQUISITION",
             "M4-CALIBRATION", "M4-VIRTUAL-HARDWARE",
