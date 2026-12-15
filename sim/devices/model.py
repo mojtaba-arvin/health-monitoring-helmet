@@ -1,0 +1,256 @@
+"""Profile-derived virtual buses and devices for deterministic software simulation.
+
+This module models declared topology and synthetic faults only. It never probes
+hardware, infers electrical compatibility, or creates physical evidence.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Mapping
+import zlib
+
+from sim.model import SimulationConfig, simulate
+
+
+@dataclass(frozen=True)
+class VirtualBus:
+    bus_id: str
+    kind: str
+    frequency_hz: int | None
+    optional: bool
+
+
+@dataclass(frozen=True)
+class VirtualDevice:
+    device_id: str
+    role: str
+    vendor: str
+    model: str
+    bus_ids: tuple[str, ...]
+    capabilities: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class VirtualHardware:
+    profile_id: str
+    revision: int
+    buses: tuple[VirtualBus, ...]
+    devices: tuple[VirtualDevice, ...]
+
+
+@dataclass(frozen=True)
+class VirtualDeviceEvent:
+    """One deterministic lifecycle or fault event at a frame sequence."""
+
+    kind: str
+    sequence: int
+    device_id: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.kind not in {"remove", "reconnect", "fifo_overflow", "power_loss", "power_restore"}:
+            raise ValueError(f"unsupported virtual-device event: {self.kind}")
+        if type(self.sequence) is not int or self.sequence < 0:
+            raise ValueError("event sequence must be a non-negative integer")
+        if self.kind in {"remove", "reconnect", "fifo_overflow"}:
+            if not isinstance(self.device_id, str) or not self.device_id:
+                raise ValueError(f"{self.kind} requires a device_id")
+        elif self.device_id is not None:
+            raise ValueError(f"{self.kind} is a profile-wide event and cannot name a device")
+
+
+@dataclass(frozen=True)
+class VirtualObservation:
+    device_id: str
+    role: str
+    timestamp_us: int
+    sequence: int
+    status: str
+    raw_counts: tuple[int, ...] | None
+    configuration_id: int
+
+
+@dataclass(frozen=True)
+class VirtualHardwareFrame:
+    timestamp_us: int
+    sequence: int
+    power_available: bool
+    observations: tuple[VirtualObservation, ...]
+
+
+def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
+    """Build a bounded virtual topology from a schema-validated profile mapping.
+
+    The caller remains responsible for validating the complete profile against
+    schemas/hardware-profile.schema.json before invoking this function.
+    """
+    if not isinstance(profile, Mapping):
+        raise ValueError("profile must be a mapping")
+    if type(profile.get("schema_version")) is not int or profile["schema_version"] != 1:
+        raise ValueError("only hardware profile schema version 1 is supported")
+    profile_id = profile.get("profile_id")
+    revision = profile.get("revision")
+    if not isinstance(profile_id, str) or not profile_id:
+        raise ValueError("profile_id must be a non-empty string")
+    if type(revision) is not int or revision < 1:
+        raise ValueError("revision must be a positive integer")
+
+    raw_buses = profile.get("bus_topology")
+    raw_devices = profile.get("devices")
+    if not isinstance(raw_buses, list) or not isinstance(raw_devices, list):
+        raise ValueError("profile must declare bus_topology and devices arrays")
+
+    buses: list[VirtualBus] = []
+    bus_ids: set[str] = set()
+    for item in raw_buses:
+        if not isinstance(item, Mapping):
+            raise ValueError("each bus descriptor must be an object")
+        bus_id, kind = item.get("bus_id"), item.get("kind")
+        frequency = item.get("frequency_hz")
+        optional = item.get("optional")
+        if not isinstance(bus_id, str) or not bus_id or bus_id in bus_ids:
+            raise ValueError("bus identifiers must be unique non-empty strings")
+        if not isinstance(kind, str) or not kind:
+            raise ValueError(f"bus {bus_id} has no interface kind")
+        if frequency is not None and (type(frequency) is not int or frequency <= 0):
+            raise ValueError(f"bus {bus_id} has an invalid declared frequency")
+        if type(optional) is not bool:
+            raise ValueError(f"bus {bus_id} must declare optional as a boolean")
+        bus_ids.add(bus_id)
+        buses.append(VirtualBus(bus_id, kind, frequency, optional))
+
+    devices: list[VirtualDevice] = []
+    device_ids: set[str] = set()
+    for item in raw_devices:
+        if not isinstance(item, Mapping):
+            raise ValueError("each device descriptor must be an object")
+        device_id, role = item.get("device_id"), item.get("role")
+        vendor, model = item.get("vendor"), item.get("model")
+        if not isinstance(device_id, str) or not device_id or device_id in device_ids:
+            raise ValueError("device identifiers must be unique non-empty strings")
+        if not isinstance(role, str) or not role:
+            raise ValueError(f"device {device_id} has no role")
+        if not isinstance(vendor, str) or not vendor or not isinstance(model, str) or not model:
+            raise ValueError(f"device {device_id} must declare vendor and model")
+        interfaces = item.get("interfaces")
+        capabilities = item.get("capabilities")
+        if not isinstance(interfaces, list) or not isinstance(capabilities, list):
+            raise ValueError(f"device {device_id} must declare interfaces and capabilities arrays")
+        assigned_buses: list[str] = []
+        for interface in interfaces:
+            if not isinstance(interface, Mapping):
+                raise ValueError(f"device {device_id} has an invalid interface descriptor")
+            bus_id = interface.get("bus_id")
+            if bus_id is not None:
+                if not isinstance(bus_id, str) or bus_id not in bus_ids:
+                    raise ValueError(f"device {device_id} references an undeclared bus")
+                if bus_id not in assigned_buses:
+                    assigned_buses.append(bus_id)
+        if any(not isinstance(value, str) or not value for value in capabilities):
+            raise ValueError(f"device {device_id} has an invalid capability")
+        device_ids.add(device_id)
+        devices.append(VirtualDevice(
+            device_id=device_id,
+            role=role,
+            vendor=vendor,
+            model=model,
+            bus_ids=tuple(assigned_buses),
+            capabilities=tuple(capabilities),
+        ))
+
+    return VirtualHardware(profile_id, revision, tuple(buses), tuple(devices))
+
+
+def simulate_virtual_hardware(
+    hardware: VirtualHardware,
+    *,
+    seed: int,
+    frame_count: int,
+    timestamp_step_us: int,
+    configuration_id: int = 0,
+    clock_drift_ppm: int = 0,
+    events: tuple[VirtualDeviceEvent, ...] = (),
+) -> tuple[VirtualHardwareFrame, ...]:
+    """Generate repeatable opaque per-device traces and explicit fault scenarios."""
+    base_config = SimulationConfig(
+        seed=seed,
+        frame_count=frame_count,
+        timestamp_step_us=timestamp_step_us,
+        configuration_id=configuration_id,
+    )
+    if type(clock_drift_ppm) is not int or not -100_000 <= clock_drift_ppm <= 100_000:
+        raise ValueError("clock_drift_ppm must be an integer between -100000 and 100000")
+    known_ids = {device.device_id for device in hardware.devices}
+    seen_events: set[tuple[str, int, str | None]] = set()
+    for event in events:
+        if not isinstance(event, VirtualDeviceEvent):
+            raise ValueError("events must contain VirtualDeviceEvent values")
+        if event.sequence >= frame_count:
+            raise ValueError("event sequence is outside the configured simulation")
+        if event.device_id is not None and event.device_id not in known_ids:
+            raise ValueError(f"event references unknown device: {event.device_id}")
+        key = (event.kind, event.sequence, event.device_id)
+        if key in seen_events:
+            raise ValueError(f"duplicate virtual-device event: {key}")
+        seen_events.add(key)
+
+    traces = {}
+    for device in hardware.devices:
+        device_seed = (base_config.seed + zlib.crc32(device.device_id.encode("utf-8"))) & 0xFFFFFFFFFFFFFFFF
+        traces[device.device_id] = simulate(SimulationConfig(
+            seed=device_seed,
+            frame_count=frame_count,
+            timestamp_step_us=timestamp_step_us,
+            configuration_id=configuration_id,
+        ))
+
+    events_by_sequence: dict[int, list[VirtualDeviceEvent]] = {}
+    for event in events:
+        events_by_sequence.setdefault(event.sequence, []).append(event)
+
+    present = {device.device_id: True for device in hardware.devices}
+    power_available = True
+    frames: list[VirtualHardwareFrame] = []
+    for sequence in range(frame_count):
+        overflowed: set[str] = set()
+        for event in events_by_sequence.get(sequence, ()):
+            if event.kind == "remove":
+                present[event.device_id] = False
+            elif event.kind == "reconnect":
+                present[event.device_id] = True
+            elif event.kind == "fifo_overflow":
+                overflowed.add(event.device_id)
+            elif event.kind == "power_loss":
+                power_available = False
+            elif event.kind == "power_restore":
+                power_available = True
+
+        timestamp_us = sequence * timestamp_step_us
+        timestamp_us += (timestamp_us * clock_drift_ppm) // 1_000_000
+        observations: list[VirtualObservation] = []
+        for device in hardware.devices:
+            raw = traces[device.device_id][sequence]
+            sample = raw.optical if device.role == "ppg" else raw.imu
+            status = "valid"
+            counts = sample.raw_counts
+            if not power_available:
+                status, counts = "power_fault", None
+            elif not present[device.device_id]:
+                status, counts = "missing", None
+            elif device.device_id in overflowed:
+                status, counts = "fifo_overrun", None
+            observations.append(VirtualObservation(
+                device_id=device.device_id,
+                role=device.role,
+                timestamp_us=timestamp_us,
+                sequence=sequence,
+                status=status,
+                raw_counts=counts,
+                configuration_id=configuration_id,
+            ))
+        frames.append(VirtualHardwareFrame(
+            timestamp_us=timestamp_us,
+            sequence=sequence,
+            power_available=power_available,
+            observations=tuple(observations),
+        ))
+    return tuple(frames)
