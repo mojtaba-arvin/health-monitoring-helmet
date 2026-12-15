@@ -122,10 +122,6 @@ def create_app(
             except sqlite3.Error:
                 return _respond(start_response, HTTPStatus.SERVICE_UNAVAILABLE, {"status": "unavailable"})
         token = _bearer(environ.get("HTTP_AUTHORIZATION"))
-        origin_present = False
-        if method in {"POST", "PUT", "PATCH", "DELETE"}:
-            origin_present = _check_origin(environ)
-            _require_session_csrf(service, token, environ, origin_present)
         minute = int(clock() // 60)
         key = (
             str(environ.get("REMOTE_ADDR", "unknown")),
@@ -139,6 +135,9 @@ def create_app(
         if windows[key] > rate_limit_per_minute:
             return _respond(start_response, HTTPStatus.TOO_MANY_REQUESTS, {"error": "rate_limit_exceeded"})
         try:
+            if method in {"POST", "PUT", "PATCH", "DELETE"}:
+                origin_present = _check_origin(environ)
+                _require_session_csrf(service, token, environ, origin_present)
             if method == "POST" and path == "/v1/sessions":
                 body = _json_body(environ)
                 if set(body) != {"user_id", "password"}:
