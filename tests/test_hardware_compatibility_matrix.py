@@ -122,6 +122,12 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
         self.assertIn("Physical", report)
         self.assertIn("UNVERIFIED", report)
         self.assertIn("stm32u585ci-compile-only", report)
+        self.assertIn("49211651696", report)
+        self.assertIn("firmware/platforms/second_vendor/profile.json", report)
+
+    def test_generated_report_matches_published_markdown(self):
+        published = ROOT / "docs" / "hardware" / "supported-matrix.md"
+        self.assertEqual(published.read_text(encoding="utf-8"), render_markdown(self.document))
 
 
 if __name__ == "__main__":
