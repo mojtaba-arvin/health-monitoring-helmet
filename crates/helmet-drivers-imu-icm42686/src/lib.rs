@@ -1350,6 +1350,9 @@ fn map_bus_error<E>(error: BusError<E>) -> DriverFault {
 }
 
 #[cfg(test)]
+extern crate std;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use core::cell::Cell;
@@ -1724,10 +1727,9 @@ mod tests {
         let invalid_spi = SpiConfig {
             frequency_hz: ICM42686_MAX_SPI_FREQUENCY_HZ + 1,
             mode: SpiMode::Mode0,
-            bit_order: SpiBitOrder::MsbFirst,
-            chip_select_active_low: true,
-            setup_time_us: 1,
-            hold_time_us: 1,
+                        chip_select_active_low: true,
+            chip_select_setup_us: 1,
+            chip_select_hold_us: 1,
         };
         assert_eq!(
             Icm42686SpiTransport::new(MockSpi::new(), 0, invalid_spi, bounds(17)).err(),
