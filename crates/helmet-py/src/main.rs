@@ -3,7 +3,6 @@
 use std::fmt::Write as _;
 use std::io::{self, BufRead};
 
-
 use helmet_core::{
     validate_observation, validate_sequence, validate_timestamp, InputStatus, SampleCursor,
     SequenceNumber, TimestampMicros,
@@ -317,7 +316,6 @@ fn protocol_line(line: &str) -> Option<String> {
     }
 }
 
-
 const RESOLVER_SCHEMA_VERSION: u64 = 1;
 const RESOLVER_VERSION: &str = "1.0.0";
 const MAX_RESOLVER_REQUEST_BYTES: u64 = 1_000_000;
@@ -325,8 +323,13 @@ const MAX_RESOLVER_RESPONSE_BYTES: usize = 64_000;
 const MAX_RESOLVER_ITEMS: usize = 256;
 const MAX_RESOLVER_DIAGNOSTICS: usize = 64;
 
-fn required_value<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a serde_json::Value, String> {
-    value.get(key).ok_or_else(|| format!("missing field: {key}"))
+fn required_value<'a>(
+    value: &'a serde_json::Value,
+    key: &str,
+) -> Result<&'a serde_json::Value, String> {
+    value
+        .get(key)
+        .ok_or_else(|| format!("missing field: {key}"))
 }
 
 fn required_string<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a str, String> {
@@ -366,7 +369,10 @@ fn optional_bool(value: &serde_json::Value, key: &str) -> Result<bool, String> {
     }
 }
 
-fn array_field<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a [serde_json::Value], String> {
+fn array_field<'a>(
+    value: &'a serde_json::Value,
+    key: &str,
+) -> Result<&'a [serde_json::Value], String> {
     let array = required_value(value, key)?
         .as_array()
         .ok_or_else(|| format!("field {key} must be an array"))?;
@@ -376,7 +382,10 @@ fn array_field<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a [serde
     Ok(array.as_slice())
 }
 
-fn optional_array<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a [serde_json::Value], String> {
+fn optional_array<'a>(
+    value: &'a serde_json::Value,
+    key: &str,
+) -> Result<&'a [serde_json::Value], String> {
     match value.get(key) {
         None => Ok(&[]),
         Some(item) => {
@@ -390,7 +399,6 @@ fn optional_array<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a [se
         }
     }
 }
-
 
 fn has_only_keys(value: &serde_json::Value, allowed: &[&str]) -> bool {
     value
@@ -460,7 +468,9 @@ fn parse_capability(value: &str) -> Result<helmet_hal::platform::PlatformCapabil
     }
 }
 
-fn capability_set(values: &[serde_json::Value]) -> Result<helmet_hal::platform::CapabilitySet, String> {
+fn capability_set(
+    values: &[serde_json::Value],
+) -> Result<helmet_hal::platform::CapabilitySet, String> {
     let mut result = helmet_hal::platform::CapabilitySet::EMPTY;
     for value in values {
         let name = value
@@ -475,8 +485,8 @@ fn interface_capability(
     interface: helmet_hal::platform::compatibility::Interface,
     direction: Option<&str>,
 ) -> helmet_hal::platform::CapabilitySet {
-    use helmet_hal::platform::{CapabilitySet, PlatformCapability as Capability};
     use helmet_hal::platform::compatibility::Interface;
+    use helmet_hal::platform::{CapabilitySet, PlatformCapability as Capability};
     match interface {
         Interface::Spi => CapabilitySet::EMPTY.with(Capability::Spi),
         Interface::I2c => CapabilitySet::EMPTY.with(Capability::I2c),
@@ -509,13 +519,13 @@ fn volts_to_millivolts(value: Option<&serde_json::Value>) -> Option<u32> {
     Some(rounded as u32)
 }
 
-fn isolation_for_rail(
-    profile: &serde_json::Value,
-    rail_id: &str,
-) -> Result<Option<bool>, String> {
+fn isolation_for_rail(profile: &serde_json::Value, rail_id: &str) -> Result<Option<bool>, String> {
     for domain in optional_array(profile, "isolation_domains")? {
         let members = optional_array(domain, "members")?;
-        if members.iter().any(|member| member.as_str() == Some(rail_id)) {
+        if members
+            .iter()
+            .any(|member| member.as_str() == Some(rail_id))
+        {
             return Ok(Some(optional_bool(domain, "isolation_required")?));
         }
     }
@@ -566,11 +576,9 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         CompatibilityProfile, DeviceRequirement, FeatureRequirement, PinAssignment, PowerRail,
         ResourceBudget,
     };
+    use helmet_hal::platform::profile_validation::{CompatibilityStatus, DiagnosticSeverity};
     use helmet_hal::platform::{
         CapabilitySet, DeviceDescriptor, HardwareProfile, ProfileRequirements,
-    };
-    use helmet_hal::platform::profile_validation::{
-        CompatibilityStatus, DiagnosticSeverity,
     };
     use std::collections::BTreeSet;
 
@@ -582,7 +590,9 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
     }
     let profile_digest = required_string(request, "profile_sha256")?;
     if profile_digest.len() != 64
-        || !profile_digest.bytes().all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+        || !profile_digest
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
     {
         return Err("profile_sha256 must be a lowercase SHA-256 digest".to_owned());
     }
@@ -616,8 +626,10 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         };
         let min_rail_voltage_mv = volts_to_millivolts(supply.and_then(|value| value.get("min")));
         let max_rail_voltage_mv = volts_to_millivolts(supply.and_then(|value| value.get("max")));
-        let min_logic_voltage_mv = volts_to_millivolts(io_voltage.and_then(|value| value.get("min")));
-        let max_logic_voltage_mv = volts_to_millivolts(io_voltage.and_then(|value| value.get("max")));
+        let min_logic_voltage_mv =
+            volts_to_millivolts(io_voltage.and_then(|value| value.get("min")));
+        let max_logic_voltage_mv =
+            volts_to_millivolts(io_voltage.and_then(|value| value.get("max")));
         let requires_isolation = match electrical {
             Some(value) => optional_bool(value, "isolation_required")?,
             None => false,
@@ -626,7 +638,8 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         for (index, interface_value) in interfaces.iter().enumerate() {
             let interface = parse_interface(required_string(interface_value, "kind")?)?;
             let direction = optional_string(interface_value, "direction")?;
-            required_capabilities = required_capabilities.union(interface_capability(interface, direction));
+            required_capabilities =
+                required_capabilities.union(interface_capability(interface, direction));
             device_requirements.push(DeviceRequirement {
                 role,
                 optional: false,
@@ -638,10 +651,26 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
                 requires_timer_capture: false,
                 requires_dma: false,
                 rail_id: if index == 0 { rail_id } else { None },
-                min_rail_voltage_mv: if index == 0 { min_rail_voltage_mv } else { None },
-                max_rail_voltage_mv: if index == 0 { max_rail_voltage_mv } else { None },
-                min_logic_voltage_mv: if index == 0 { min_logic_voltage_mv } else { None },
-                max_logic_voltage_mv: if index == 0 { max_logic_voltage_mv } else { None },
+                min_rail_voltage_mv: if index == 0 {
+                    min_rail_voltage_mv
+                } else {
+                    None
+                },
+                max_rail_voltage_mv: if index == 0 {
+                    max_rail_voltage_mv
+                } else {
+                    None
+                },
+                min_logic_voltage_mv: if index == 0 {
+                    min_logic_voltage_mv
+                } else {
+                    None
+                },
+                max_logic_voltage_mv: if index == 0 {
+                    max_logic_voltage_mv
+                } else {
+                    None
+                },
                 minimum_power_sequence: None,
                 requires_isolation: index == 0 && requires_isolation,
             });
@@ -658,8 +687,12 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
     }
 
     let hardware = HardwareProfile {
-        schema_version: u16::try_from(required_value(profile, "schema_version")?.as_u64().unwrap_or(0))
-            .map_err(|_| "hardware profile schema version is out of range".to_owned())?,
+        schema_version: u16::try_from(
+            required_value(profile, "schema_version")?
+                .as_u64()
+                .unwrap_or(0),
+        )
+        .map_err(|_| "hardware profile schema version is out of range".to_owned())?,
         profile_id: required_string(profile, "profile_id")?,
         board: parse_identity(required_value(profile, "board")?)?,
         processor: parse_identity(required_value(profile, "processor")?)?,
@@ -697,8 +730,8 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
     let mut rails = Vec::new();
     for rail in array_field(profile, "power_rails")? {
         let rail_id = required_string(rail, "rail_id")?;
-        let sequence_order = optional_u32(rail, "sequence_order")?
-            .and_then(|value| u8::try_from(value).ok());
+        let sequence_order =
+            optional_u32(rail, "sequence_order")?.and_then(|value| u8::try_from(value).ok());
         rails.push(PowerRail {
             id: rail_id,
             voltage_mv: volts_to_millivolts(rail.get("voltage_v")),
@@ -709,11 +742,19 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         });
     }
 
-    let requirements_json = request.get("requirements").unwrap_or(&serde_json::Value::Null);
+    let requirements_json = request
+        .get("requirements")
+        .unwrap_or(&serde_json::Value::Null);
     if !requirements_json.is_null()
         && !has_only_keys(
             requirements_json,
-            &["required_device_roles", "required_capabilities", "optional_capabilities", "devices", "resources"],
+            &[
+                "required_device_roles",
+                "required_capabilities",
+                "optional_capabilities",
+                "devices",
+                "resources",
+            ],
         )
     {
         return Err("requirements contains unknown fields".to_owned());
@@ -724,30 +765,48 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
     }
     let required_roles: Vec<&str> = required_roles_json
         .iter()
-        .map(|value| value.as_str().ok_or_else(|| "required device roles must be strings".to_owned()))
+        .map(|value| {
+            value
+                .as_str()
+                .ok_or_else(|| "required device roles must be strings".to_owned())
+        })
         .collect::<Result<_, _>>()?;
-    let required_capabilities: BTreeSet<&str> = array_field(
-        required_value(profile, "capabilities")?,
-        "required",
-    )?
-    .iter()
-    .map(|value| value.as_str().ok_or_else(|| "required capabilities must be strings".to_owned()))
-    .collect::<Result<_, _>>()?;
-    let requested_required: BTreeSet<&str> = optional_array(requirements_json, "required_capabilities")?
-        .iter()
-        .map(|value| value.as_str().ok_or_else(|| "required capabilities must be strings".to_owned()))
-        .collect::<Result<_, _>>()?;
-    let optional_capabilities: BTreeSet<&str> = array_field(
-        required_value(profile, "capabilities")?,
-        "optional",
-    )?
-    .iter()
-    .map(|value| value.as_str().ok_or_else(|| "optional capabilities must be strings".to_owned()))
-    .collect::<Result<_, _>>()?;
-    let requested_optional: BTreeSet<&str> = optional_array(requirements_json, "optional_capabilities")?
-        .iter()
-        .map(|value| value.as_str().ok_or_else(|| "optional capabilities must be strings".to_owned()))
-        .collect::<Result<_, _>>()?;
+    let required_capabilities: BTreeSet<&str> =
+        array_field(required_value(profile, "capabilities")?, "required")?
+            .iter()
+            .map(|value| {
+                value
+                    .as_str()
+                    .ok_or_else(|| "required capabilities must be strings".to_owned())
+            })
+            .collect::<Result<_, _>>()?;
+    let requested_required: BTreeSet<&str> =
+        optional_array(requirements_json, "required_capabilities")?
+            .iter()
+            .map(|value| {
+                value
+                    .as_str()
+                    .ok_or_else(|| "required capabilities must be strings".to_owned())
+            })
+            .collect::<Result<_, _>>()?;
+    let optional_capabilities: BTreeSet<&str> =
+        array_field(required_value(profile, "capabilities")?, "optional")?
+            .iter()
+            .map(|value| {
+                value
+                    .as_str()
+                    .ok_or_else(|| "optional capabilities must be strings".to_owned())
+            })
+            .collect::<Result<_, _>>()?;
+    let requested_optional: BTreeSet<&str> =
+        optional_array(requirements_json, "optional_capabilities")?
+            .iter()
+            .map(|value| {
+                value
+                    .as_str()
+                    .ok_or_else(|| "optional capabilities must be strings".to_owned())
+            })
+            .collect::<Result<_, _>>()?;
 
     let mut features = Vec::new();
     for name in required_capabilities.union(&requested_required) {
@@ -775,10 +834,21 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         if !has_only_keys(
             requirement,
             &[
-                "role", "optional", "bus_id", "interface", "min_bus_frequency_hz",
-                "clock_id", "min_clock_frequency_hz", "requires_timer_capture", "requires_dma",
-                "rail_id", "min_rail_voltage_mv", "max_rail_voltage_mv",
-                "min_logic_voltage_mv", "max_logic_voltage_mv", "minimum_power_sequence",
+                "role",
+                "optional",
+                "bus_id",
+                "interface",
+                "min_bus_frequency_hz",
+                "clock_id",
+                "min_clock_frequency_hz",
+                "requires_timer_capture",
+                "requires_dma",
+                "rail_id",
+                "min_rail_voltage_mv",
+                "max_rail_voltage_mv",
+                "min_logic_voltage_mv",
+                "max_logic_voltage_mv",
+                "minimum_power_sequence",
                 "requires_isolation",
             ],
         ) {
@@ -805,7 +875,9 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
             min_logic_voltage_mv: optional_u32(requirement, "min_logic_voltage_mv")?,
             max_logic_voltage_mv: optional_u32(requirement, "max_logic_voltage_mv")?,
             minimum_power_sequence: optional_u32(requirement, "minimum_power_sequence")?
-                .map(|value| u8::try_from(value).map_err(|_| "minimum_power_sequence exceeds u8".to_owned()))
+                .map(|value| {
+                    u8::try_from(value).map_err(|_| "minimum_power_sequence exceeds u8".to_owned())
+                })
                 .transpose()?,
             requires_isolation: optional_bool(requirement, "requires_isolation")?,
         });
@@ -826,17 +898,20 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
             })
         })
         .transpose()?;
-    let application_resources = requirements_json.get("resources").map(|value| {
-        if !has_only_keys(value, &["required_ram_bytes", "required_flash_bytes"]) {
-            return Err("requirements.resources contains invalid fields".to_owned());
-        }
-        Ok(ResourceBudget {
-            required_ram_bytes: optional_u32(value, "required_ram_bytes")?,
-            available_ram_bytes: None,
-            required_flash_bytes: optional_u32(value, "required_flash_bytes")?,
-            available_flash_bytes: None,
+    let application_resources = requirements_json
+        .get("resources")
+        .map(|value| {
+            if !has_only_keys(value, &["required_ram_bytes", "required_flash_bytes"]) {
+                return Err("requirements.resources contains invalid fields".to_owned());
+            }
+            Ok(ResourceBudget {
+                required_ram_bytes: optional_u32(value, "required_ram_bytes")?,
+                available_ram_bytes: None,
+                required_flash_bytes: optional_u32(value, "required_flash_bytes")?,
+                available_flash_bytes: None,
+            })
         })
-    }).transpose()?;
+        .transpose()?;
 
     let base = ProfileRequirements {
         platform_capabilities: CapabilitySet::EMPTY,
@@ -856,10 +931,8 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         rails: &rails,
         resources: profile_resources,
     };
-    let report = resolve_compatibility::<MAX_RESOLVER_DIAGNOSTICS>(
-        &compatibility_profile,
-        &application,
-    );
+    let report =
+        resolve_compatibility::<MAX_RESOLVER_DIAGNOSTICS>(&compatibility_profile, &application);
 
     let mut diagnostics = Vec::with_capacity(report.diagnostic_count());
     for index in 0..report.diagnostic_count() {
@@ -917,9 +990,10 @@ fn run_resolver_cli() {
     let response = match read {
         Err(_) => resolver_error("REQUEST_READ_FAILED", "unable to read resolver request"),
         Ok(_) if input.is_empty() => resolver_error("EMPTY_REQUEST", "resolver request is empty"),
-        Ok(_) if input.len() as u64 > MAX_RESOLVER_REQUEST_BYTES => {
-            resolver_error("REQUEST_TOO_LARGE", "resolver request exceeds the byte limit")
-        }
+        Ok(_) if input.len() as u64 > MAX_RESOLVER_REQUEST_BYTES => resolver_error(
+            "REQUEST_TOO_LARGE",
+            "resolver request exceeds the byte limit",
+        ),
         Ok(_) => match serde_json::from_slice::<serde_json::Value>(&input) {
             Err(_) => resolver_error("INVALID_JSON", "resolver request is not valid JSON"),
             Ok(request) => match resolve_json_request(&request) {
@@ -928,8 +1002,9 @@ fn run_resolver_cli() {
             },
         },
     };
-    let encoded = serde_json::to_vec(&response)
-        .unwrap_or_else(|_| b"{\"status\":\"invalid_request\",\"error\":{\"code\":\"SERIALIZATION_FAILED\"}}".to_vec());
+    let encoded = serde_json::to_vec(&response).unwrap_or_else(|| {
+        b"{\"status\":\"invalid_request\",\"error\":{\"code\":\"SERIALIZATION_FAILED\"}}".to_vec()
+    });
     if encoded.len() > MAX_RESOLVER_RESPONSE_BYTES {
         println!(
             "{}",
@@ -1162,7 +1237,6 @@ mod tests {
         assert!(resolve_json_request(&request).is_err());
     }
 
-
     #[test]
     fn native_resolver_reports_missing_application_role() {
         let mut request = native_resolver_request(Some("spi-0"));
@@ -1178,7 +1252,10 @@ mod tests {
         request["requirements"]["required_capabilities"] = serde_json::json!(["usb"]);
         let response = resolve_json_request(&request).unwrap();
         assert_eq!(response["status"], "incompatible");
-        assert_eq!(response["diagnostics"][0]["code"], "MISSING_REQUIRED_FEATURE");
+        assert_eq!(
+            response["diagnostics"][0]["code"],
+            "MISSING_REQUIRED_FEATURE"
+        );
     }
 
     #[test]
@@ -1195,7 +1272,10 @@ mod tests {
         }]);
         let response = resolve_json_request(&request).unwrap();
         assert_eq!(response["status"], "incompatible");
-        assert_eq!(response["diagnostics"][0]["code"], "CLOCK_FREQUENCY_INSUFFICIENT");
+        assert_eq!(
+            response["diagnostics"][0]["code"],
+            "CLOCK_FREQUENCY_INSUFFICIENT"
+        );
     }
 
     #[test]
@@ -1246,7 +1326,10 @@ mod tests {
         });
         let response = resolve_json_request(&request).unwrap();
         assert_eq!(response["status"], "incompatible");
-        assert_eq!(response["diagnostics"][0]["code"], "RESOURCE_BUDGET_EXCEEDED");
+        assert_eq!(
+            response["diagnostics"][0]["code"],
+            "RESOURCE_BUDGET_EXCEEDED"
+        );
     }
 
     #[test]
@@ -1257,7 +1340,9 @@ mod tests {
         });
         let response = resolve_json_request(&request).unwrap();
         assert_eq!(response["status"], "indeterminate");
-        assert_eq!(response["diagnostics"][0]["code"], "RESOURCE_BUDGET_UNKNOWN");
+        assert_eq!(
+            response["diagnostics"][0]["code"],
+            "RESOURCE_BUDGET_UNKNOWN"
+        );
     }
-
 }
