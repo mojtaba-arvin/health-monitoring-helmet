@@ -653,7 +653,8 @@
                   "enum": [
                     "UNSET",
                     "UNVERIFIED",
-                    "UNKNOWN"
+                    "UNKNOWN",
+                    "UNASSIGNED"
                   ]
                 }
               }
@@ -666,7 +667,8 @@
                   "enum": [
                     "UNSET",
                     "UNVERIFIED",
-                    "UNKNOWN"
+                    "UNKNOWN",
+                    "UNASSIGNED"
                   ]
                 }
               },
@@ -675,7 +677,8 @@
                   "enum": [
                     "UNSET",
                     "UNVERIFIED",
-                    "UNKNOWN"
+                    "UNKNOWN",
+                    "UNASSIGNED"
                   ]
                 }
               },
@@ -684,7 +687,8 @@
                   "enum": [
                     "UNSET",
                     "UNVERIFIED",
-                    "UNKNOWN"
+                    "UNKNOWN",
+                    "UNASSIGNED"
                   ]
                 }
               },
@@ -693,7 +697,8 @@
                   "enum": [
                     "UNSET",
                     "UNVERIFIED",
-                    "UNKNOWN"
+                    "UNKNOWN",
+                    "UNASSIGNED"
                   ]
                 }
               },
@@ -702,7 +707,8 @@
                   "enum": [
                     "UNSET",
                     "UNVERIFIED",
-                    "UNKNOWN"
+                    "UNKNOWN",
+                    "UNASSIGNED"
                   ]
                 }
               },
@@ -711,7 +717,8 @@
                   "enum": [
                     "UNSET",
                     "UNVERIFIED",
-                    "UNKNOWN"
+                    "UNKNOWN",
+                    "UNASSIGNED"
                   ]
                 }
               }
@@ -749,7 +756,8 @@
                       "enum": [
                         "UNSET",
                         "UNVERIFIED",
-                        "UNKNOWN"
+                        "UNKNOWN",
+                        "UNASSIGNED"
                       ]
                     }
                   },
@@ -758,7 +766,8 @@
                       "enum": [
                         "UNSET",
                         "UNVERIFIED",
-                        "UNKNOWN"
+                        "UNKNOWN",
+                        "UNASSIGNED"
                       ]
                     }
                   }
@@ -823,7 +832,8 @@
               "enum": [
                 "UNSET",
                 "UNVERIFIED",
-                "UNKNOWN"
+                "UNKNOWN",
+                "UNASSIGNED"
               ]
             }
           }
@@ -960,7 +970,8 @@
                       "enum": [
                         "UNSET",
                         "UNVERIFIED",
-                        "UNKNOWN"
+                        "UNKNOWN",
+                        "UNASSIGNED"
                       ]
                     }
                   },
@@ -1048,7 +1059,8 @@
                       "enum": [
                         "UNSET",
                         "UNVERIFIED",
-                        "UNKNOWN"
+                        "UNKNOWN",
+                        "UNASSIGNED"
                       ]
                     }
                   },
@@ -1059,7 +1071,8 @@
                       "enum": [
                         "UNSET",
                         "UNVERIFIED",
-                        "UNKNOWN"
+                        "UNKNOWN",
+                        "UNASSIGNED"
                       ]
                     }
                   },
