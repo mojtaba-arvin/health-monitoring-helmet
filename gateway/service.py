@@ -124,6 +124,16 @@ class GatewayService:
         if self.identity_manager is None:
             raise GatewayError("multi-user identity management is not configured")
         admin = self.authenticate(token, role="identity_admin", purpose="manage_identities")
+        if user_spec.get("tenant_id") != admin.tenant_id:
+            self.audit_writer.record(
+                admin,
+                action="authorization_denied",
+                resource_type="user",
+                resource_id=user_spec.get("user_id") if isinstance(user_spec.get("user_id"), str) else None,
+                purpose="manage_identities",
+                outcome="denied",
+            )
+            raise PermissionError("identity administrators are confined to their tenant")
         user = self.identity_manager.provision_user(**dict(user_spec))
         self.audit_writer.record(
             admin,
