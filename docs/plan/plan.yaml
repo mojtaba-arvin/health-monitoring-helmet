@@ -3882,19 +3882,20 @@
       "human_gate": false,
       "research": false,
       "issue": 600,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-00",
       "issue_title": "feat(security): implement scoped identities and audit trail for multi-user operations",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement scoped multi-user identities, authorization and audit..",
+      "next_action": "Completed in PR #688; exact-head CI and the authorized merge gate passed.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 688
     },
     {
       "id": "M4-REMOTE-DEPLOYMENT",
@@ -4023,12 +4024,14 @@
       "tier": "T1",
       "paths": [
         "docs/hardware/supported-matrix.yaml",
+        "docs/hardware/supported-matrix.md",
         "tools/hardware_compatibility_report.py",
         "tests/test_hardware_compatibility_matrix.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-PROFILE-SCHEMA",
+        "M4-PROFILE-REGISTRY",
         "M4-DRIVER-CATALOG",
         "M4-DRIVER-CONFORMANCE"
       ],
@@ -4481,19 +4484,20 @@
       "human_gate": false,
       "research": false,
       "issue": 618,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW2-18",
       "issue_title": "docs(hardware): define mechanical optical and electrical assembly contract",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and verify: define the mechanical, optical and electrical assembly contract..",
+      "next_action": "Completed in PR #690; exact-head T1, documentation CI, commit identity and authorized merge gate passed.",
       "external_prerequisites": [],
       "description": "Part of Epic #611. Software/architecture scope only; physical and scientific acceptance remain separately gated.",
-      "parent_issue": 611
+      "parent_issue": 611,
+      "completed_by_pr": 690
     },
     {
       "id": "M4-DEVICE-PROVISIONING",
