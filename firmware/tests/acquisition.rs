@@ -242,3 +242,29 @@ fn device_timestamp_regression_is_rejected_and_explicit_recovery_reanchors() {
     assert_eq!(stats.last_completed_us, Some(1_001));
     assert_eq!(stats.last_device_timestamp_us, Some(1));
 }
+
+#[test]
+fn profile_schedule_validation_and_duplicate_instances_fail_closed() {
+    assert_eq!(
+        SensorSchedule::new(0, SensorRole::Ppg, 10, 1, 0, clock(0)),
+        Err(AcquisitionError::InvalidInstanceId)
+    );
+    assert_eq!(
+        SensorSchedule::new(1, SensorRole::Ppg, 0, 1, 0, clock(0)),
+        Err(AcquisitionError::InvalidPeriod)
+    );
+
+    let mut engine = AcquisitionEngine::<1, 1>::new();
+    let schedule = SensorSchedule::new(1, SensorRole::Ppg, 10, 1, 0, clock(0)).unwrap();
+    engine.add_sensor(schedule).unwrap();
+    assert_eq!(
+        engine.add_sensor(schedule),
+        Err(AcquisitionError::DuplicateInstance)
+    );
+    assert_eq!(
+        engine.add_sensor(
+            SensorSchedule::new(2, SensorRole::Imu, 10, 2, 0, clock(0)).unwrap()
+        ),
+        Err(AcquisitionError::SensorCapacityFull)
+    );
+}
