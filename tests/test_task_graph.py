@@ -757,6 +757,15 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(identity_audit["status"], "verified")
         self.assertEqual(identity_audit["completed_by_pr"], 688)
         self.assertEqual(identity_audit["execution_readiness"], "COMPLETE")
+        mechanical = next(task for task in plan["tasks"] if task["id"] == "M4-MECHANICAL-INTEGRATION")
+        self.assertEqual(mechanical["status"], "verified")
+        self.assertEqual(mechanical["completed_by_pr"], 690)
+        self.assertEqual(mechanical["execution_readiness"], "COMPLETE")
+
+        compatibility = next(task for task in plan["tasks"] if task["id"] == "M4-COMPATIBILITY-MATRIX")
+        self.assertEqual(compatibility["status"], "verified")
+        self.assertEqual(compatibility["completed_by_pr"], 689)
+        self.assertEqual(compatibility["execution_readiness"], "COMPLETE")
 
         expected_external = {
             "M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL", "M4-GATE",
@@ -766,10 +775,10 @@ class TaskGraphTests(unittest.TestCase):
         expected_agent = {
             "M4-DEVICE-INVENTORY", "M4-TELEMETRY-VIEW", "M4-DIAGNOSTICS",
             "M4-CONFIG-ROLLOUT", "M4-REMOTE-DEPLOYMENT",
-            "M4-FLEET-REPORTING", "M4-DATA-LIFECYCLE", "M4-COMPATIBILITY-MATRIX",
+            "M4-FLEET-REPORTING", "M4-DATA-LIFECYCLE",
             "M4-HW-THREAT-MODEL",
             "M4-BLE-TRANSPORT", "M4-IRDA-TRANSPORT",
-            "M4-MECHANICAL-INTEGRATION", "M4-DEVICE-PROVISIONING",
+            "M4-DEVICE-PROVISIONING",
             "M4-FIRMWARE-UPDATE", "M4-FIRMWARE-MATRIX", "M4-PPG-QUALITY",
             "M4-HR-ESTIMATOR", "M4-SPO2-ESTIMATOR", "M4-IMU-FALL-CANDIDATE",
             "M4-SENSOR-FUSION", "M4-PROFILE-BUDGETS", "M4-DASHBOARD-ACCESSIBILITY",
