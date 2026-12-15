@@ -622,6 +622,25 @@
             "required": [
               "state"
             ]
+          },
+          "revocation": {
+            "type": "null"
+          },
+          "superseded_by": {
+            "type": "null"
+          },
+          "calibration": {
+            "properties": {
+              "kind": {
+                "type": "null"
+              },
+              "operator_id": {
+                "type": "null"
+              },
+              "algorithm": {
+                "type": "null"
+              }
+            }
           }
         }
       }
