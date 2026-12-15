@@ -272,6 +272,17 @@ mod tests {
         assert_eq!(AccelOdr::Hz1600.register_bits(), 12);
         assert_eq!(GyroOdr::Hz25.register_bits(), 6);
         assert_eq!(GyroOdr::Hz6400.register_bits(), 14);
+        let config = Configuration {
+            accel_range: AccelRange::G4,
+            gyro_range: GyroRange::Dps500,
+            accel_odr: AccelOdr::Hz100,
+            gyro_odr: GyroOdr::Hz200,
+            fifo_format: FifoFormat::Header,
+            configuration_id: 7,
+        };
+        assert_eq!(config.accel_conf_register(), 0x28);
+        assert_eq!(config.gyro_conf_register(), 0x29);
+        assert_eq!(config.fifo_config_1_register(), 0x10);
     }
 
     #[test]
