@@ -63,14 +63,10 @@ fn imu(configuration_id: u32) -> AcquisitionSample {
 fn test_multi_instance_sensor_acquisition() {
     let mut engine = AcquisitionEngine::<2, 2>::new();
     engine
-        .add_sensor(
-            SensorSchedule::new(11, SensorRole::Ppg, 10, 101, 10, clock(0)).unwrap(),
-        )
+        .add_sensor(SensorSchedule::new(11, SensorRole::Ppg, 10, 101, 10, clock(0)).unwrap())
         .unwrap();
     engine
-        .add_sensor(
-            SensorSchedule::new(22, SensorRole::Imu, 20, 202, 20, clock(0)).unwrap(),
-        )
+        .add_sensor(SensorSchedule::new(22, SensorRole::Imu, 20, 202, 20, clock(0)).unwrap())
         .unwrap();
 
     let due = engine.due(20).unwrap();
@@ -109,24 +105,12 @@ fn test_acquisition_timebase_and_overflow() {
     let mut engine = AcquisitionEngine::<1, 1>::new();
     let overflowing_clock = ClockDomain::new(1_000_000, 0, u64::MAX).unwrap();
     engine
-        .add_sensor(
-            SensorSchedule::new(
-                1,
-                SensorRole::Ppg,
-                10,
-                7,
-                0,
-                overflowing_clock,
-            )
-            .unwrap(),
-        )
+        .add_sensor(SensorSchedule::new(1, SensorRole::Ppg, 10, 7, 0, overflowing_clock).unwrap())
         .unwrap();
     let due = engine.due(0).unwrap()[0].unwrap();
     assert_eq!(
         engine.complete(due, 1, CompletionSource::Polling, ppg(7)),
-        Err(AcquisitionError::Timebase(
-            TimebaseError::TimestampOverflow
-        ))
+        Err(AcquisitionError::Timebase(TimebaseError::TimestampOverflow))
     );
     assert_eq!(engine.queued(), 0);
 
@@ -164,12 +148,7 @@ fn queue_backpressure_is_explicit_and_retryable() {
         .complete(due[0].unwrap(), 10, CompletionSource::Polling, ppg(1))
         .unwrap();
     assert_eq!(
-        engine.complete(
-            due[1].unwrap(),
-            20,
-            CompletionSource::Dma,
-            imu(2)
-        ),
+        engine.complete(due[1].unwrap(), 20, CompletionSource::Dma, imu(2)),
         Err(AcquisitionError::QueueFull)
     );
     assert_eq!(engine.stats(2).unwrap().backpressure_events, 1);
@@ -201,12 +180,13 @@ fn missed_slots_shutdown_and_recovery_are_observable() {
     assert_eq!(engine.due(50), Err(AcquisitionError::EngineStopped));
 
     assert_eq!(engine.recover(1_000), Ok(0));
-    engine
-        .recover_sensor(1, 1_000, clock(1_000))
-        .unwrap();
+    engine.recover_sensor(1, 1_000, clock(1_000)).unwrap();
     assert!(engine.is_running());
     assert_eq!(engine.due(1_009).unwrap()[0], None);
-    assert_eq!(engine.due(1_010).unwrap()[0].unwrap().scheduled_at_us, 1_010);
+    assert_eq!(
+        engine.due(1_010).unwrap()[0].unwrap().scheduled_at_us,
+        1_010
+    );
 }
 
 #[test]
@@ -218,12 +198,7 @@ fn device_timestamp_regression_is_rejected_and_explicit_recovery_reanchors() {
 
     let first_due = engine.due(0).unwrap()[0].unwrap();
     engine
-        .complete(
-            first_due,
-            100,
-            CompletionSource::Polling,
-            ppg_at(1, 100, 1),
-        )
+        .complete(first_due, 100, CompletionSource::Polling, ppg_at(1, 100, 1))
         .unwrap();
 
     let regressed_due = engine.due(10).unwrap()[0].unwrap();
@@ -275,9 +250,7 @@ fn profile_schedule_validation_and_duplicate_instances_fail_closed() {
         Err(AcquisitionError::DuplicateInstance)
     );
     assert_eq!(
-        engine.add_sensor(
-            SensorSchedule::new(2, SensorRole::Imu, 10, 2, 0, clock(0)).unwrap()
-        ),
+        engine.add_sensor(SensorSchedule::new(2, SensorRole::Imu, 10, 2, 0, clock(0)).unwrap()),
         Err(AcquisitionError::SensorCapacityFull)
     );
 }
@@ -312,7 +285,10 @@ fn scheduler_period_table_preserves_deadlines_without_catch_up_bursts() {
         assert_eq!(due.scheduled_at_us, period_us * (late_periods + 1));
         assert!(due.scheduled_at_us <= now_us);
         assert_eq!(engine.due(now_us).unwrap()[0], None);
-        assert_eq!(engine.stats(instance_id).unwrap().missed_periods, late_periods);
+        assert_eq!(
+            engine.stats(instance_id).unwrap().missed_periods,
+            late_periods
+        );
     }
 }
 
