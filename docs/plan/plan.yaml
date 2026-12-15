@@ -3343,13 +3343,19 @@
       "area": "firmware",
       "tier": "T1",
       "paths": [
+        "Cargo.toml",
+        "Cargo.lock",
         "crates/helmet-drivers-ppg-max30102/",
-        "tests/test_max30102_driver.py"
+        "tests/test_max30102_driver.py",
+        "tests/test_task_graph.py",
+        "tools/ci_check.sh"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-BUS-ABSTRACTIONS",
-        "M4-DRIVER-CATALOG"
+        "M4-DRIVER-CATALOG",
+        "M4-DRIVER-CONFORMANCE",
+        "M4-SECOND-MCU-BSP"
       ],
       "acceptance": [
         "test_max30102_raw_fifo_and_status_contract",
@@ -3368,7 +3374,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement the max30102 alternative ppg driver..",
+      "next_action": "Implement the MAX30102 adapter, register the crate in the workspace, and include its no_std target check in CI.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
       "parent_issue": 580
