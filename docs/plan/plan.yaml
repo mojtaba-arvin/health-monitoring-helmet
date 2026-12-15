@@ -3191,6 +3191,7 @@
         "M4-ENTRY",
         "M4-DRIVER-CATALOG",
         "M4-UPSTREAM-DELIVERY-SOFTWARE",
+        "M4-SECOND-MCU-BSP",
         "M1-HAL"
       ],
       "acceptance": [
