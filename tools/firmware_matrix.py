@@ -350,6 +350,7 @@ def build_profile(root: Path, profile_id: str, source_sha: str, output_dir: Path
     metadata_command = [
         "cargo", f"+{profile['toolchain']}", "metadata", "--format-version", "1",
         "--manifest-path", str(manifest), "--locked",
+        "--filter-platform", profile["target_triple"], "--features", features,
     ]
     metadata_result = subprocess.run(
         metadata_command, cwd=root, capture_output=True, text=True,
