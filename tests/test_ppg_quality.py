@@ -11,6 +11,7 @@ class PpgQualityTests(unittest.TestCase):
     def test_ppg_quality_reports_invalid_and_saturated_windows(self):
         source = QUALITY.read_text(encoding="utf-8")
         self.assertIn("pub fn assess_window", source)
+        self.assertIn("PPG_RAW_UNIT: &str = \"adc-counts\"", source)
         self.assertIn("pub enum PpgQualityState", source)
         self.assertIn("SATURATED", source)
         self.assertIn("MISSING", source)
