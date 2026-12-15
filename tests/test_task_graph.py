@@ -700,6 +700,23 @@ class TaskGraphTests(unittest.TestCase):
             ],
         )
         self.assertEqual(max30102["depends_on"], ["M0-PLAN","M0-PLAN-SEED-BOUNDED-EXECUTION","M1-APPROVAL","M1-EVAL-GUARD","M1-ISSUE-SEEDER-HARDENING","M1-PHASE-INDEPENDENT-INFRA","M1-PLAN-ISSUE-RECONCILIATION","M1-PLAN-RECONCILIATION","M1-PY","M2-PROTO","M4-ALERT-OUTPUTS","M4-BUS-ABSTRACTIONS","M4-DRIVER-CATALOG","M4-DRIVER-CONFORMANCE","M4-ENTRY","M4-GOVERNANCE-RECONCILE","M4-HARDWARE-NEUTRALITY-RECONCILE","M4-PLAN-EXTENSION","M4-PLAN-GRAPH-CI","M4-PROFILE-DASHBOARD-RESOLVER","M4-PROFILE-REGISTRY","M4-PROFILE-RESOLVER","M4-SECOND-MCU-BSP","M4-PPG-MAX86141"])
+        icm42686 = tasks["M4-IMU-ICM42686"]
+        self.assertEqual(
+            icm42686["paths"],
+            [
+                "Cargo.toml",
+                "Cargo.lock",
+                "crates/helmet-drivers-imu-icm42686/",
+                "tests/test_icm42686_driver.py",
+                "tests/test_task_graph.py",
+                "tests/test_universal_hardware_plan.py",
+                "tools/ci_check.sh",
+            ],
+        )
+        self.assertEqual(icm42686["depends_on"], ["M0-PLAN","M0-PLAN-SEED-BOUNDED-EXECUTION","M1-APPROVAL","M1-EVAL-GUARD","M1-ISSUE-SEEDER-HARDENING","M1-PHASE-INDEPENDENT-INFRA","M1-PLAN-ISSUE-RECONCILIATION","M1-PLAN-RECONCILIATION","M1-PY","M2-PROTO","M4-ALERT-OUTPUTS","M4-BUS-ABSTRACTIONS","M4-DRIVER-CATALOG","M4-DRIVER-CONFORMANCE","M4-ENTRY","M4-GOVERNANCE-RECONCILE","M4-HARDWARE-NEUTRALITY-RECONCILE","M4-PLAN-EXTENSION","M4-PLAN-GRAPH-CI","M4-PROFILE-DASHBOARD-RESOLVER","M4-PROFILE-REGISTRY","M4-PROFILE-RESOLVER","M4-SECOND-MCU-BSP","M4-PPG-MAX86141","M4-PPG-MAX30102"])
+        self.assertTrue(icm42686["agent_executable"])
+        self.assertEqual(icm42686["execution_readiness"], "READY")
+
         self.assertEqual(max30102["status"], "verified")
         self.assertEqual(max30102["completed_by_pr"], 676)
         self.assertFalse(max30102["agent_executable"])
