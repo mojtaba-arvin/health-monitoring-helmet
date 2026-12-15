@@ -22,6 +22,9 @@ DRIVER_SOURCE = (
 ).read_text(encoding="utf-8")
 CI_SOURCE = (ROOT / "tools" / "ci_check.sh").read_text(encoding="utf-8")
 WORKSPACE_SOURCE = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
+CRATE_MANIFEST = (
+    ROOT / "crates" / "helmet-drivers-ppg-max30102" / "Cargo.toml"
+).read_text(encoding="utf-8")
 
 MAX_RAW_COUNT = 0x3FFFF
 CONFIGURATION_ID = 30_102
@@ -225,7 +228,7 @@ class Max30102DriverTests(unittest.TestCase):
 
     def test_max30102_no_std_workspace_and_second_vendor_checks_are_registered(self) -> None:
         self.assertIn('"crates/helmet-drivers-ppg-max30102"', WORKSPACE_SOURCE)
-        self.assertIn('name = "helmet-drivers-ppg-max30102"', DRIVER_SOURCE.replace("pub struct", "pub struct"))
+        self.assertIn('name = "helmet-drivers-ppg-max30102"', CRATE_MANIFEST)
         self.assertIn('local max30102_manifest="crates/helmet-drivers-ppg-max30102/Cargo.toml"', CI_SOURCE)
         self.assertIn('clippy --manifest-path "$max30102_manifest"', CI_SOURCE)
         self.assertIn('check --manifest-path "$max30102_manifest"', CI_SOURCE)
