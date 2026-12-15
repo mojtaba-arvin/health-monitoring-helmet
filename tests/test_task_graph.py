@@ -748,6 +748,10 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         validate_plan(plan, require_issue_mapping=True)
+        acquisition = next(task for task in plan["tasks"] if task["id"] == "M4-ACQUISITION")
+        self.assertEqual(acquisition["status"], "verified")
+        self.assertEqual(acquisition["completed_by_pr"], 686)
+        self.assertFalse(acquisition["mandatory_gate"])
         remaining = {task["id"]: task for task in plan["tasks"] if task.get("status") != "verified"}
 
         expected_external = {
@@ -756,7 +760,6 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-ACQUISITION",
             "M4-DEVICE-INVENTORY", "M4-TELEMETRY-VIEW", "M4-DIAGNOSTICS",
             "M4-CONFIG-ROLLOUT", "M4-IDENTITY-AUDIT", "M4-REMOTE-DEPLOYMENT",
             "M4-FLEET-REPORTING", "M4-DATA-LIFECYCLE", "M4-COMPATIBILITY-MATRIX",
