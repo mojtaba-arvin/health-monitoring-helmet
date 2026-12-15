@@ -3490,7 +3490,7 @@
       "human_gate": false,
       "research": false,
       "issue": 591,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-91",
       "issue_title": "feat(drivers): add bmi270 and lsm6dsox imu alternatives",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3499,10 +3499,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement bmi270 and lsm6dsox as separate imu alternatives..",
+      "next_action": "Software implementation merged in PR #683; exact-head T1 and authorized merge gate passed. Physical M4/HIL acceptance remains separate under Issue #81.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 683
     },
     {
       "id": "M4-ACQUISITION",
@@ -3513,7 +3514,11 @@
       "paths": [
         "firmware/src/acquisition/",
         "crates/helmet-hal/src/timebase.rs",
-        "tests/test_sensor_acquisition.py"
+        "tests/test_sensor_acquisition.py",
+        "crates/helmet-hal/src/peripherals.rs",
+        "firmware/src/main.rs",
+        "firmware/tests/acquisition.rs",
+        "tests/test_task_graph.py"
       ],
       "depends_on": [
         "M4-ENTRY",

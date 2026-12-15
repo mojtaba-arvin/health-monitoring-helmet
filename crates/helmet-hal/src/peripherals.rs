@@ -6,6 +6,10 @@
 
 use crate::bus::OperationBounds;
 
+/// Explicit clock-domain conversion and strict monotonic timestamp observation.
+#[path = "timebase.rs"]
+pub mod timebase;
+
 /// Failure returned by a peripheral adapter.
 #[derive(Debug, Eq, PartialEq)]
 pub enum PeripheralError<E> {
