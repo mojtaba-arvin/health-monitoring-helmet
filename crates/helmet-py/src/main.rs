@@ -556,6 +556,7 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
     use helmet_hal::platform::compatibility::{
         resolve_compatibility, ApplicationRequirements, BusDescriptor, ClockDomain,
         CompatibilityProfile, DeviceRequirement, FeatureRequirement, PinAssignment, PowerRail,
+        ResourceBudget,
     };
     use helmet_hal::platform::{
         CapabilitySet, DeviceDescriptor, HardwareProfile, ProfileRequirements,
@@ -746,6 +747,61 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         }
     }
 
+    for requirement in optional_array(requirements_json, "devices")? {
+        if device_requirements.len() >= MAX_RESOLVER_ITEMS {
+            return Err("device requirement count exceeds the item limit".to_owned());
+        }
+        device_requirements.push(DeviceRequirement {
+            role: required_string(requirement, "role")?,
+            optional: optional_bool(requirement, "optional")?,
+            bus_id: optional_string(requirement, "bus_id")?,
+            interface: optional_string(requirement, "interface")?
+                .map(parse_interface)
+                .transpose()?,
+            min_bus_frequency_hz: optional_u32(requirement, "min_bus_frequency_hz")?,
+            clock_id: optional_string(requirement, "clock_id")?,
+            min_clock_frequency_hz: optional_u32(requirement, "min_clock_frequency_hz")?,
+            requires_timer_capture: optional_bool(requirement, "requires_timer_capture")?,
+            requires_dma: optional_bool(requirement, "requires_dma")?,
+            rail_id: optional_string(requirement, "rail_id")?,
+            min_rail_voltage_mv: optional_u32(requirement, "min_rail_voltage_mv")?,
+            max_rail_voltage_mv: optional_u32(requirement, "max_rail_voltage_mv")?,
+            min_logic_voltage_mv: optional_u32(requirement, "min_logic_voltage_mv")?,
+            max_logic_voltage_mv: optional_u32(requirement, "max_logic_voltage_mv")?,
+            minimum_power_sequence: optional_u32(requirement, "minimum_power_sequence")?
+                .map(|value| u8::try_from(value).map_err(|_| "minimum_power_sequence exceeds u8".to_owned()))
+                .transpose()?,
+            requires_isolation: optional_bool(requirement, "requires_isolation")?,
+        });
+    }
+
+    let profile_resources = profile
+        .get("extensions")
+        .and_then(|extensions| extensions.get("org.health-monitoring-helmet.resource-budget.v1"))
+        .map(|value| {
+            if !value.is_object() {
+                return Err("profile resource budget extension must be an object".to_owned());
+            }
+            Ok(ResourceBudget {
+                required_ram_bytes: None,
+                available_ram_bytes: optional_u32(value, "available_ram_bytes")?,
+                required_flash_bytes: None,
+                available_flash_bytes: optional_u32(value, "available_flash_bytes")?,
+            })
+        })
+        .transpose()?;
+    let application_resources = requirements_json.get("resources").map(|value| {
+        if !value.is_object() {
+            return Err("requirements.resources must be an object".to_owned());
+        }
+        Ok(ResourceBudget {
+            required_ram_bytes: optional_u32(value, "required_ram_bytes")?,
+            available_ram_bytes: None,
+            required_flash_bytes: optional_u32(value, "required_flash_bytes")?,
+            available_flash_bytes: None,
+        })
+    }).transpose()?;
+
     let base = ProfileRequirements {
         platform_capabilities: CapabilitySet::EMPTY,
         device_roles: &required_roles,
@@ -754,7 +810,7 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         base,
         devices: &device_requirements,
         features: &features,
-        resources: None,
+        resources: application_resources,
     };
     let compatibility_profile = CompatibilityProfile {
         hardware: &hardware,
@@ -762,7 +818,7 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         pins: &pins,
         clocks: &clocks,
         rails: &rails,
-        resources: None,
+        resources: profile_resources,
     };
     let report = resolve_compatibility::<MAX_RESOLVER_DIAGNOSTICS>(
         &compatibility_profile,
