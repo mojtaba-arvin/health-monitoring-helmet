@@ -464,6 +464,8 @@ def _profile_api(
                 return _json_response(
                     start_response, "200 OK", {"profiles": profiles},
                 )
+            except ProfileApiError as exc:
+                return _json_response(start_response, exc.status, {"error": exc.message})
             except ProfileRegistryError:
                 return _json_response(
                     start_response, "500 Internal Server Error",
