@@ -6,6 +6,7 @@ import hmac
 import json
 import re
 import secrets
+import sqlite3
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -109,17 +110,20 @@ class IdentityManager:
             "sha256", password.encode("utf-8"), salt, self.password_iterations, dklen=32
         )
         now = float(self.clock())
-        self.store.create_identity_user(
-            user_id=user_id,
-            tenant_id=tenant_id,
-            role=role,
-            password_salt=salt,
-            password_hash=password_hash,
-            purposes_json=json.dumps(sorted(purpose_set), separators=(",", ":")),
-            device_ids_json=json.dumps(sorted(device_set), separators=(",", ":")),
-            profile_ids_json=json.dumps(sorted(profile_set), separators=(",", ":")),
-            now=now,
-        )
+        try:
+            self.store.create_identity_user(
+                user_id=user_id,
+                tenant_id=tenant_id,
+                role=role,
+                password_salt=salt,
+                password_hash=password_hash,
+                purposes_json=json.dumps(sorted(purpose_set), separators=(",", ":")),
+                device_ids_json=json.dumps(sorted(device_set), separators=(",", ":")),
+                profile_ids_json=json.dumps(sorted(profile_set), separators=(",", ":")),
+                now=now,
+            )
+        except sqlite3.IntegrityError as exc:
+            raise GatewayError("identity already exists") from exc
         return {
             "user_id": user_id,
             "tenant_id": tenant_id,
@@ -131,6 +135,7 @@ class IdentityManager:
         }
 
     def issue_session(self, user_id: str, password: str) -> SessionCredentials:
+        self.store.purge_expired()
         user = self.store.get_identity_user(user_id) if isinstance(user_id, str) else None
         valid = False
         if user is not None and user["enabled"] and isinstance(password, str):
