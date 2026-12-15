@@ -197,6 +197,7 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         method: str = "GET",
         token: str | None = OPERATOR_TOKEN,
         payload: dict[str, Any] | None = None,
+        remote_addr: str = "127.0.0.1",
     ) -> tuple[int, dict[str, str], bytes]:
         body = json.dumps(payload).encode("utf-8") if payload is not None else b""
         environ: dict[str, Any] = {
@@ -215,7 +216,7 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
             "wsgi.run_once": False,
             "CONTENT_LENGTH": str(len(body)),
             "CONTENT_TYPE": "application/json" if body else "",
-            "REMOTE_ADDR": "127.0.0.1",
+            "REMOTE_ADDR": remote_addr,
         }
         if token:
             environ["HTTP_AUTHORIZATION"] = "Bearer " + token
@@ -329,6 +330,38 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         )
         self.assertEqual(status, 400)
         self.assertIn("only requirements", self.json_body(body)["error"])
+
+
+    def test_native_resolver_requires_operator_authentication(self) -> None:
+        self.create_draft("native-unauthenticated")
+        status, _headers, body = self.request(
+            "/v1/profiles/native-unauthenticated/native-compatibility",
+            method="POST",
+            token=None,
+            payload={"requirements": {}},
+        )
+        self.assertEqual(status, 401)
+        self.assertNotIn("native_resolver_invoked", self.json_body(body))
+
+    def test_native_resolver_rejects_non_loopback_requests(self) -> None:
+        self.create_draft("native-non-loopback")
+        status, _headers, body = self.request(
+            "/v1/profiles/native-non-loopback/native-compatibility",
+            method="POST",
+            remote_addr="192.0.2.10",
+            payload={"requirements": {}},
+        )
+        self.assertEqual(status, 403)
+        self.assertNotIn("native_resolver_invoked", self.json_body(body))
+
+    def test_native_resolver_rejects_oversized_requests(self) -> None:
+        self.create_draft("native-oversized")
+        status, _headers, body = self.request(
+            "/v1/profiles/native-oversized/native-compatibility",
+            method="POST",
+            payload={"requirements": {"required_capabilities": ["x" * 1_000_100]}},
+        )
+        self.assertEqual(status, 413)
 
 
 if __name__ == "__main__":
