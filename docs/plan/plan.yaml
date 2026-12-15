@@ -3537,7 +3537,7 @@
       "human_gate": false,
       "research": false,
       "issue": 592,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-92",
       "issue_title": "feat(firmware): implement profile-driven sensor acquisition orchestration",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3546,10 +3546,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement profile-driven multi-sensor acquisition and timebase orchestration..",
+      "next_action": "Software acquisition orchestration merged in PR #686; exact-head T1 and authorized merge gate passed. Physical M4/HIL acceptance remains separate under Issue #81; no hardware acceptance is claimed.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 686
     },
     {
       "id": "M4-CALIBRATION",
