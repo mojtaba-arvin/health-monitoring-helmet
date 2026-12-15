@@ -161,6 +161,22 @@ class DriverPolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(DriverPolicyError, "contents differ"):
             self.verify(artifacts=other)
 
+
+    def test_pinned_package_digest_rejects_repacked_artifacts(self):
+        changed_pin = DriverPackagePin(
+            **{
+                **self.pin.__dict__,
+                "package_sha256": "b" * 64,
+            }
+        )
+        policy = DriverTrustPolicy(
+            trust_roots=self.policy.trust_roots,
+            package_pins={(changed_pin.driver_id, changed_pin.version): changed_pin},
+            minimum_versions=self.policy.minimum_versions,
+        )
+        with self.assertRaisesRegex(DriverPolicyError, "package digest differs"):
+            self.verify(policy=policy)
+
     def test_unknown_revoked_and_unauthorized_roots_fail_closed(self):
         unknown = DriverTrustPolicy(
             trust_roots={}, package_pins=self.policy.package_pins,
@@ -198,7 +214,7 @@ class DriverPolicyTests(unittest.TestCase):
 
     def test_exact_source_pin_schema_firmware_and_toolchain_are_enforced(self):
         changed = copy.deepcopy(self.manifest)
-        changed["source"]["revision"] = "latest"
+        changed["source"]["revision"] = "abcdef0123456789abcdef0123456789abcdef01"
         with self.assertRaisesRegex(DriverPolicyError, "source revision differs"):
             self.verify(manifest=changed)
 
