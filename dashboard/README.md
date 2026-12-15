@@ -30,8 +30,10 @@ Open `/profile-builder` from the local Dashboard to create and review versioned 
 
 The profile API is same-origin and loopback-only. Static local operator tokens
 retain the single-operator behavior. Session operators require `view_profile` to read,
-`manage_profile` to create/import, and explicit `profile_ids` scopes. Browser mutations
-require the same-origin Origin and matching session CSRF token. Routes:
+`manage_profile` to create/import, and explicit `profile_ids` scopes. Obtain
+`access_token` and `csrf_token` from `POST /v1/sessions`; paste both into the
+profile builder. Browser mutations require the same-origin Origin and matching
+session CSRF token. Routes:
 
 - `GET /v1/profiles` — list non-deprecated profile records.
 - `POST /v1/profiles` — create an immutable `DRAFT` revision.
