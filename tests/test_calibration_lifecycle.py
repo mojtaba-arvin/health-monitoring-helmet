@@ -183,13 +183,13 @@ class CalibrationLifecycleSchemaTests(unittest.TestCase):
         self.assertIsNone(record["calibration"]["instrument"]["calibration_record_id"])
         self.assertEqual(record["calibration"]["coefficients"], [])
         canonical = json.dumps(record, sort_keys=True, separators=(",", ":"))
+        reordered = dict(reversed(list(record.items())))
+        canonical_reordered = json.dumps(
+            reordered, sort_keys=True, separators=(",", ":")
+        )
         self.assertEqual(
             hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
-            hashlib.sha256(
-                json.dumps(
-                    json.loads(canonical), sort_keys=True, separators=(",", ":")
-                ).encode("utf-8")
-            ).hexdigest(),
+            hashlib.sha256(canonical_reordered.encode("utf-8")).hexdigest(),
         )
 
     def test_calibration_provenance_and_version_binding(self):
