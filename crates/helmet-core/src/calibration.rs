@@ -155,7 +155,7 @@ fn is_sha256_hex(value: &str) -> bool {
 
     value
         .bytes()
-        .all(|byte| (byte >= b'0' && byte <= b'9') || (byte >= b'a' && byte <= b'f'))
+        .all(|byte| (b'0'..=b'9').contains(&byte) || (b'a'..=b'f').contains(&byte))
 }
 
 impl CalibrationBinding<'_> {
