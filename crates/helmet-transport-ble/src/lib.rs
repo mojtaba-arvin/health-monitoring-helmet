@@ -596,6 +596,9 @@ impl<const N: usize> BleAdapter<N> {
             self.on_disconnected();
             return Err(BleTransportError::Adapter(BleError::NotConnected));
         }
+        if self.state == LinkState::Disconnected {
+            return Err(BleTransportError::Adapter(BleError::NotConnected));
+        }
         let mut value = [0u8; MAX_GATT_VALUE_LEN];
         let token = self
             .encode_next_tx_fragment(&mut value)
@@ -619,6 +622,9 @@ impl<const N: usize> BleAdapter<N> {
     ) -> Result<PumpStatus, BleTransportError<P::Error>> {
         if !port.is_connected() {
             self.on_disconnected();
+            return Err(BleTransportError::Adapter(BleError::NotConnected));
+        }
+        if self.state == LinkState::Disconnected {
             return Err(BleTransportError::Adapter(BleError::NotConnected));
         }
         self.ensure_operational().map_err(BleTransportError::Adapter)?;
