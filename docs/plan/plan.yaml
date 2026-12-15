@@ -3346,6 +3346,7 @@
         "Cargo.toml",
         "Cargo.lock",
         "crates/helmet-drivers-ppg-max30102/",
+        "tests/support/driver_conformance.py",
         "tests/test_max30102_driver.py",
         "tests/test_task_graph.py",
         "tools/ci_check.sh"
