@@ -100,7 +100,7 @@ class SensorAcquisitionTests(unittest.TestCase):
         self.assertIn("pub fn mark_missed", self.acquisition_source)
         self.assertIn("pub fn shutdown", self.acquisition_source)
         self.assertIn("pub fn recover", self.acquisition_source)
-        self.assertIn("pub fn queued", self.acquisition_source)
+        self.assertIn("pub const fn queued", self.acquisition_source)
 
     def test_acquisition_is_fixed_capacity_and_does_not_invent_rates(self) -> None:
         self.assertNotIn("Vec<", self.acquisition_source)
