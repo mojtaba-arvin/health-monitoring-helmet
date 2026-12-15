@@ -14,6 +14,9 @@ pub mod power;
 /// Versioned calibration binding and validity contracts.
 pub mod calibration;
 
+/// Raw-preserving PPG signal quality and bounded preprocessing.
+pub mod ppg;
+
 /// Monotonic device timestamp in microseconds.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub struct TimestampMicros(pub u64);
