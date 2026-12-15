@@ -96,10 +96,7 @@ class IdentityManager:
         profile_set = frozenset(profile_ids)
         if allowed_purposes is None or not purpose_set or not purpose_set <= allowed_purposes:
             raise GatewayError("identity role and purpose scopes are not an allowed least-privilege combination")
-        if role == "identity_admin":
-            if device_set or profile_set:
-                raise GatewayError("identity administrators cannot receive operational resource scopes")
-        elif not device_set:
+        if not device_set:
             raise GatewayError("operational roles require explicit device scopes")
         if any(not isinstance(item, str) or not IDENTITY_ID.fullmatch(item) for item in device_set | profile_set):
             raise GatewayError("device and profile scopes must be explicit opaque identifiers")
