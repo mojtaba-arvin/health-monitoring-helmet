@@ -8,7 +8,7 @@ A BSP implements the `BleGattPort` boundary. The selected profile must explicitl
 
 ## Frame transport
 
-The adapter fragments a complete encoded protocol frame into bounded GATT values. Each fragment carries a sender frame ID, zero-based fragment index, fragment count, and total frame length. Reassembly requires exact lengths, in-order fragments, a stable frame ID, a bounded injected monotonic deadline, and a complete frame within the protocol maximum.
+The adapter transports only complete encoded protocol frames; adding BLE does not enable a raw physiological-data stream. It fragments a complete encoded protocol frame into bounded GATT values. Each fragment carries a sender frame ID, zero-based fragment index, fragment count, and total frame length. Reassembly requires exact lengths, in-order fragments, a stable frame ID, a bounded injected monotonic deadline, and a complete frame within the protocol maximum.
 
 Transmit fragments use a two-phase API: encode/peek, send through the GATT port, then commit. A failed send does not advance the fragment cursor. Receive queues and transmit queues have a caller-selected fixed capacity; queue exhaustion is reported as backpressure rather than silent overwrite.
 
