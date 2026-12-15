@@ -415,7 +415,7 @@ where
         watermark_bytes: u16,
         stop_on_full: bool,
     ) -> Result<(), DriverError<B::Error>> {
-        if watermark_bytes as usize > FIFO_CAPACITY_BYTES {
+        if watermark_bytes > 0x07FF {
             return Err(DriverError::InvalidFifoWatermark);
         }
         let config_0 = u8::from(stop_on_full);
@@ -742,7 +742,7 @@ mod tests {
         driver.initialize(&[0xA5; CONFIG_IMAGE_BYTES]).expect("initialization succeeds");
         assert_eq!(driver.configure_fifo(1_024, true), Ok(()));
         assert_eq!(
-            driver.configure_fifo((FIFO_CAPACITY_BYTES + 1) as u16, true),
+            driver.configure_fifo(FIFO_CAPACITY_BYTES as u16, true),
             Err(DriverError::InvalidFifoWatermark)
         );
     }
