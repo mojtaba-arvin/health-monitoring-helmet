@@ -6,6 +6,8 @@ import argparse
 import hashlib
 import json
 import os
+import re
+import glob
 import shutil
 import subprocess
 import sys
@@ -13,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA_VERSION = 1
-SHA40 = __import__("re").compile(r"^[0-9a-f]{40}$")
+SHA40 = re.compile(r"^[0-9a-f]{40}$")
 NOASSERTION = "NOASSERTION"
 
 # Compile targets only. Driver selections remain empty until an exact profile
@@ -202,7 +204,7 @@ def build_spdx(metadata: dict[str, Any], created: str) -> dict[str, Any]:
             "licenseConcluded": NOASSERTION,
             "licenseDeclared": package.get("license") or NOASSERTION,
             "copyrightText": NOASSERTION,
-            "primaryPackagePurpose": "LIBRARY",
+            "primaryPackagePurpose": "APPLICATION" if any("bin" in target.get("kind", []) for target in package.get("targets", [])) else "LIBRARY",
         })
     relationships = []
     resolve = metadata.get("resolve") or {}
@@ -349,7 +351,7 @@ def build_profile(root: Path, profile_id: str, source_sha: str, output_dir: Path
     _run(command, root)
     metadata_command = [
         "cargo", f"+{profile['toolchain']}", "metadata", "--format-version", "1",
-        "--manifest-path", str(manifest), "--locked",
+        "--manifest-path", profile["manifest_path"], "--locked",
         "--filter-platform", profile["target_triple"], "--features", features,
     ]
     metadata_result = subprocess.run(
@@ -365,7 +367,7 @@ def build_profile(root: Path, profile_id: str, source_sha: str, output_dir: Path
     sbom_path = output_dir / "sbom.spdx.json"
     sbom_path.write_text(json.dumps(sbom, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     pattern = str(manifest_dir / profile["artifact_glob"])
-    candidates = sorted(Path(item) for item in __import__("glob").glob(pattern))
+    candidates = sorted(Path(item) for item in glob.glob(pattern))
     if not candidates:
         raise MatrixError(f"build produced no artifact matching {profile['artifact_glob']}")
     copied = []
