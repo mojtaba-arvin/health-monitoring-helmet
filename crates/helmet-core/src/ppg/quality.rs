@@ -506,6 +506,7 @@ pub fn assess_window_with_motion(
         || report.flags.contains(PpgQualityFlags::FIFO_OVERRUN)
         || report.flags.contains(PpgQualityFlags::SEQUENCE_GAP)
         || report.flags.contains(PpgQualityFlags::TIMESTAMP_GAP)
+        || report.flags.contains(PpgQualityFlags::EXCESSIVE_INVALID)
     {
         report.state = PpgQualityState::Invalid;
     } else if report.valid_samples < config.minimum_valid_samples as u32 {
@@ -622,6 +623,19 @@ mod tests {
         let samples = [sample(1, 1_000, 100, InputStatus::Valid), second];
         let report = assess_window(&samples, config()).unwrap();
         assert!(report.flags.contains(PpgQualityFlags::MIXED_PROVENANCE));
+        assert_eq!(report.state, PpgQualityState::Invalid);
+    }
+
+    #[test]
+    fn configured_invalid_fraction_limit_fails_window() {
+        let samples = [
+            sample(1, 1_000, 100, InputStatus::Valid),
+            sample(2, 2_000, 200, InputStatus::Missing),
+        ];
+        let mut configured = config();
+        configured.max_invalid_permille = 0;
+        let report = assess_window(&samples, configured).unwrap();
+        assert!(report.flags.contains(PpgQualityFlags::EXCESSIVE_INVALID));
         assert_eq!(report.state, PpgQualityState::Invalid);
     }
 
