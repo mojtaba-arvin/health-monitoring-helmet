@@ -699,8 +699,10 @@ class TaskGraphTests(unittest.TestCase):
             ],
         )
         self.assertEqual(max30102["depends_on"], ["M0-PLAN","M0-PLAN-SEED-BOUNDED-EXECUTION","M1-APPROVAL","M1-EVAL-GUARD","M1-ISSUE-SEEDER-HARDENING","M1-PHASE-INDEPENDENT-INFRA","M1-PLAN-ISSUE-RECONCILIATION","M1-PLAN-RECONCILIATION","M1-PY","M2-PROTO","M4-ALERT-OUTPUTS","M4-BUS-ABSTRACTIONS","M4-DRIVER-CATALOG","M4-DRIVER-CONFORMANCE","M4-ENTRY","M4-GOVERNANCE-RECONCILE","M4-HARDWARE-NEUTRALITY-RECONCILE","M4-PLAN-EXTENSION","M4-PLAN-GRAPH-CI","M4-PROFILE-DASHBOARD-RESOLVER","M4-PROFILE-REGISTRY","M4-PROFILE-RESOLVER","M4-SECOND-MCU-BSP","M4-PPG-MAX86141"])
-        self.assertTrue(max30102["agent_executable"])
-        self.assertEqual(max30102["execution_readiness"], "READY")
+        self.assertEqual(max30102["status"], "verified")
+        self.assertEqual(max30102["completed_by_pr"], 676)
+        self.assertFalse(max30102["agent_executable"])
+        self.assertEqual(max30102["execution_readiness"], "COMPLETE")
         self.assertEqual(virtual_hardware["issue"], 594)
         self.assertEqual(virtual_hardware["status"], "verified")
         self.assertEqual(virtual_hardware["completed_by_pr"], 674)
@@ -735,7 +737,6 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-PPG-MAX30102",
             "M4-IMU-ICM42686", "M4-IMU-ALTERNATIVES", "M4-ACQUISITION",
             "M4-CALIBRATION",
             "M4-DEVICE-INVENTORY", "M4-TELEMETRY-VIEW", "M4-DIAGNOSTICS",
