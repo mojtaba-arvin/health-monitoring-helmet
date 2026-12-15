@@ -1069,5 +1069,4 @@ mod tests {
         assert_eq!(report.status(), CompatibilityStatus::Indeterminate);
         assert!(report.contains_code(DiagnosticCode::PowerRailAssignmentUnknown));
     }
-
 }
