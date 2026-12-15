@@ -125,7 +125,7 @@ class MultiUserSecurityTests(unittest.TestCase):
             tenant_id=tenant_id,
             role="operator",
             password=PASSWORD,
-            purposes={"view_operational_state", "replay_operational_state"},
+            purposes={"view_operational_state", "replay_operational_state", "view_profile"},
             device_ids=device_ids,
             profile_ids=profile_ids or set(),
         )
