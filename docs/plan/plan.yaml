@@ -4026,8 +4026,7 @@
         "docs/hardware/supported-matrix.yaml",
         "docs/hardware/supported-matrix.md",
         "tools/hardware_compatibility_report.py",
-        "tests/test_hardware_compatibility_matrix.py",
-        "tests/test_task_graph.py"
+        "tests/test_hardware_compatibility_matrix.py"
       ],
       "depends_on": [
         "M4-ENTRY",
