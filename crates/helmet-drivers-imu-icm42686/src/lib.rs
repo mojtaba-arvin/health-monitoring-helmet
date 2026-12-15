@@ -271,6 +271,11 @@ impl OutputDataRate {
         }
     }
 
+    /// Whether the interrupt pulse/deassert timing must be shortened for ODR >= 4 kHz.
+    pub const fn requires_fast_interrupts(self) -> bool {
+        matches!(self, Self::Hz4k | Self::Hz8k | Self::Hz16k | Self::Hz32k)
+    }
+
     /// Return the configured output data rate in millihertz, preserving 12.5 Hz.
     pub const fn millihertz(self) -> u32 {
         match self {
@@ -857,7 +862,12 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
             REG_FIFO_CONFIG3,
             (config.fifo_watermark_bytes >> 8) as u8,
         )?;
-        self.write_register(REG_INT_CONFIG1, 0)?;
+        let interrupt_timing = if config.odr.requires_fast_interrupts() {
+            0x60
+        } else {
+            0x00
+        };
+        self.write_register(REG_INT_CONFIG1, interrupt_timing)?;
         self.write_register(
             REG_INT_SOURCE0,
             INT_SOURCE0_FIFO_FULL_AND_WATERMARK_INT1,
