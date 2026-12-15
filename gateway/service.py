@@ -112,8 +112,8 @@ class GatewayService:
             self.audit_writer.record(
                 principal,
                 action="authorization_denied",
-                resource_type="device" if device_id else "service",
-                resource_id=device_id,
+                resource_type="device" if device_id else "profile" if profile_id else "service",
+                resource_id=device_id or profile_id,
                 purpose=purpose,
                 outcome="denied",
             )
