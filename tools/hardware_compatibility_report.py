@@ -147,11 +147,31 @@ def render_markdown(document: dict[str, Any]) -> str:
         rows.append("| " + " | ".join(str(value).replace("|", "\\|") for value in values) + " |")
     rows.extend(["", "Physical support is **UNVERIFIED** for every listed profile unless an accepted, profile-specific manifest and exact assembly identity are recorded.", ""])
     for profile in sorted(document["profiles"], key=lambda item: item["profile_id"]):
+        identity = profile["identity"]
         rows.append(f"### {profile['profile_id']}")
         rows.append("")
+        rows.append(f"Identity: {identity['vendor']} / {identity['model']} / {identity['revision']}.")
+        rows.append(f"Source: `{profile['source']['path']}` at `{profile['source']['sha']}`.")
         rows.append(f"Physical status: **{profile['physical_status']}**.")
         rows.append("")
-        rows.extend(f"- {item}" for item in profile["limitations"])
+        for dimension in DIMENSIONS:
+            if not profile["maturity"][dimension]:
+                continue
+            record = profile["evidence"][dimension]
+            details = []
+            if record.get("test"):
+                details.append(f"test `{record['test']}`")
+            if record.get("workflow_run_id"):
+                run_id = record["workflow_run_id"]
+                url = record.get("workflow_url", f"https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/{run_id}")
+                details.append(f"[workflow run {run_id}]({url})")
+            if record.get("commit_sha"):
+                details.append(f"commit `{record['commit_sha']}`")
+            if record.get("target_triple"):
+                details.append(f"target `{record['target_triple']}`")
+            rows.append(f"- {dimension}: VERIFIED ({'; '.join(details)}).")
+        rows.append("")
+        rows.extend(f"- Limitation: {item}" for item in profile["limitations"])
         rows.append("")
     return "\n".join(rows)
 
@@ -160,7 +180,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--matrix", type=Path, default=Path("docs/hardware/supported-matrix.yaml"))
     parser.add_argument("--format", choices=("markdown", "json"), default="markdown")
-    parser.add_argument("--check", action="store_true", help="validate only; do not render")
+    parser.add_argument("--output", type=Path, help="write the rendered report to this path")
+    parser.add_argument("--check", action="store_true", help="validate the matrix and published Markdown")
     args = parser.parse_args()
     try:
         document = json.loads(args.matrix.read_text(encoding="utf-8"))
@@ -171,11 +192,19 @@ def main() -> int:
     if errors:
         print("\n".join(f"ERROR: {error}" for error in errors), file=sys.stderr)
         return 1
-    if not args.check:
-        if args.format == "json":
-            print(json.dumps(document, indent=2, sort_keys=True))
-        else:
-            print(render_markdown(document))
+    rendered = render_markdown(document)
+    if args.check:
+        published = Path(__file__).resolve().parents[1] / "docs" / "hardware" / "supported-matrix.md"
+        if not published.is_file() or published.read_text(encoding="utf-8") != rendered:
+            print("ERROR: published supported-matrix.md is missing or out of date", file=sys.stderr)
+            return 1
+        return 0
+    output = json.dumps(document, indent=2, sort_keys=True) if args.format == "json" else rendered
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(output, encoding="utf-8")
+    else:
+        print(output)
     return 0
 
 
