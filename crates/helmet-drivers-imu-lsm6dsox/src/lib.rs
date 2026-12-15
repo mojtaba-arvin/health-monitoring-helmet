@@ -59,6 +59,9 @@ pub enum Interface {
     I3c,
 }
 
+/// Interfaces supported by the LSM6DSOX primary sensor connection.
+pub const SUPPORTED_INTERFACES: [Interface; 3] = [Interface::I2c, Interface::Spi, Interface::I3c];
+
 /// LSM6DSOX accelerometer full-scale selection.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AccelRange {
@@ -482,6 +485,7 @@ mod tests {
 
     #[test]
     fn lsm6dsox_range_odr_and_fifo_contract_is_distinct() {
+        assert_eq!(SUPPORTED_INTERFACES.len(), 3);
         assert_eq!(AccelRange::G16.full_scale_g(), 16);
         assert_eq!(AccelRange::G16.register_bits(), 0b01);
         assert_eq!(GyroRange::Dps125.full_scale_dps(), 125);
