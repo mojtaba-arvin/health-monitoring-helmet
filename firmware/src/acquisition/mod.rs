@@ -327,10 +327,7 @@ impl<const SENSORS: usize, const QUEUE: usize> AcquisitionEngine<SENSORS, QUEUE>
 
     /// Return all due instances once, skipping missed periods rather than
     /// generating an unbounded catch-up burst.
-    pub fn due(
-        &mut self,
-        now_us: u64,
-    ) -> Result<[Option<DueSensor>; SENSORS], AcquisitionError> {
+    pub fn due(&mut self, now_us: u64) -> Result<[Option<DueSensor>; SENSORS], AcquisitionError> {
         if !self.running {
             return Err(AcquisitionError::EngineStopped);
         }
