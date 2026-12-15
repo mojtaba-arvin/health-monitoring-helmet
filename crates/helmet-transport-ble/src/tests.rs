@@ -262,10 +262,11 @@ fn power_suspension_blocks_queue_and_resume_keeps_authenticated_link() {
             .receive_fragment(10 + index as u64, fragment, &mut auth)
             .expect("auth");
     }
+    let outbound = make_frame(DEVICE_ID, 1, 2);
     adapter.set_power_state(PowerState::Suspended);
-    assert_eq!(adapter.enqueue_tx(&frame), Err(BleError::PowerSuspended));
+    assert_eq!(adapter.enqueue_tx(&outbound), Err(BleError::PowerSuspended));
     adapter.set_power_state(PowerState::Available);
-    assert!(adapter.enqueue_tx(&frame).is_ok());
+    assert!(adapter.enqueue_tx(&outbound).is_ok());
     let report = adapter.set_power_state(PowerState::Fault).expect("fault report");
     assert_eq!(report.dropped_tx_frames, 1);
     assert_eq!(adapter.state(), LinkState::Disconnected);
