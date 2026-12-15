@@ -444,7 +444,7 @@ mod tests {
         devices: &[],
     };
 
-    const BUSES: [BusDescriptor; 1] = [BusDescriptor {
+    const BUSES: [BusDescriptor<'static>; 1] = [BusDescriptor {
         id: "spi1",
         interface: Interface::Spi,
         max_frequency_hz: Some(8_000_000),
