@@ -25,7 +25,7 @@
       },
       "maturity": {
         "candidate": true,
-        "descriptor_valid": true,
+        "descriptor_valid": false,
         "capability_compatible": false,
         "driver_implemented": false,
         "host_conformant": false,
@@ -36,10 +36,6 @@
       "evidence": {
         "candidate": {
           "source_path": "examples/hardware-profile/synthetic-mixed-vendor/profile.json",
-          "source_sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
-        },
-        "descriptor_valid": {
-          "test": "test_hardware_profile_schema_roundtrip",
           "source_sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
         }
       },
@@ -108,8 +104,8 @@
       },
       "maturity": {
         "candidate": true,
-        "descriptor_valid": true,
-        "capability_compatible": true,
+        "descriptor_valid": false,
+        "capability_compatible": false,
         "driver_implemented": false,
         "host_conformant": false,
         "target_build_verified": false,
@@ -119,14 +115,6 @@
       "evidence": {
         "candidate": {
           "source_path": "firmware/src/platform.rs",
-          "source_sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
-        },
-        "descriptor_valid": {
-          "test": "renode_profile_satisfies_only_the_current_simulator_requirements",
-          "source_sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
-        },
-        "capability_compatible": {
-          "test": "renode_profile_satisfies_only_the_current_simulator_requirements",
           "source_sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
         }
       },
