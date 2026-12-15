@@ -134,6 +134,16 @@ class GatewayService:
                 outcome="denied",
             )
             raise PermissionError("identity administrators are confined to their tenant")
+        if user_spec.get("role") == "identity_admin":
+            self.audit_writer.record(
+                admin,
+                action="authorization_denied",
+                resource_type="user",
+                resource_id=None,
+                purpose="manage_identities",
+                outcome="denied",
+            )
+            raise PermissionError("identity administrators cannot delegate identity administration")
         user = self.identity_manager.provision_user(**dict(user_spec))
         try:
             self.audit_writer.record(
