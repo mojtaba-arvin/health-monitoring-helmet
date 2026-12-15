@@ -350,6 +350,17 @@ mod tests {
         );
     }
 
+    /// Factory calibration and field verification are both physical calibration kinds.
+    #[test]
+    fn test_factory_calibration_is_eligible_with_verified_instrument() {
+        let mut factory = record();
+        factory.kind = CalibrationKind::FactoryCalibration;
+        assert_eq!(
+            validate_calibration_record(Some(factory), binding(), Some(NOW)),
+            Ok(())
+        );
+    }
+
     /// Algorithm tuning is never accepted as a physical sensor calibration.
     #[test]
     fn test_algorithm_tuning_cannot_be_used_as_sensor_calibration() {
