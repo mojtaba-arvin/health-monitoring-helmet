@@ -4033,7 +4033,8 @@
         "docs/hardware/PROFILE-USER-GUIDE.md",
         "examples/hardware-profile/",
         "docs/hardware/driver-authoring.md",
-        "tests/test_hardware_integration_docs.py"
+        "tests/test_hardware_integration_docs.py",
+        "README.md"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -4055,7 +4056,7 @@
       "issue_title": "docs(platform): publish contributor sdk and hardware integration guide",
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
       "parent_issue": 580,
-      "completed_by_pr": 679
+      "completed_by_pr": 680
     },
     {
       "id": "M4-HW-THREAT-MODEL",
