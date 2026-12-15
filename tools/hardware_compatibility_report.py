@@ -63,6 +63,8 @@ def validate_matrix(document: dict[str, Any]) -> list[str]:
             errors.append(f"{prefix}.source.path is required")
         elif not source["path"] or source["path"].startswith("/") or ".." in Path(source["path"]).parts:
             errors.append(f"{prefix}.source.path must be repository-relative and confined")
+        elif not (Path(__file__).resolve().parents[1] / source["path"]).is_file():
+            errors.append(f"{prefix}.source.path does not exist in this repository revision")
         if not isinstance(source, dict) or not SHA40.fullmatch(str(source.get("sha", ""))):
             errors.append(f"{prefix}.source.sha must be a full lowercase commit SHA")
 
@@ -110,8 +112,18 @@ def validate_matrix(document: dict[str, Any]) -> list[str]:
             manifest = profile.get("accepted_manifest")
             if not isinstance(manifest, dict) or manifest.get("review_state") != "ACCEPTED":
                 errors.append(f"{prefix}.physically_verified requires an accepted evidence manifest")
-            elif not manifest.get("instrument_ids") or not manifest.get("procedure_id"):
-                errors.append(f"{prefix}.accepted_manifest requires instruments and procedure")
+            else:
+                if manifest.get("profile_id") != profile_id:
+                    errors.append(f"{prefix}.accepted_manifest must bind the exact profile_id")
+                if manifest.get("assembly_id") != profile.get("assembly_id"):
+                    errors.append(f"{prefix}.accepted_manifest must bind the exact assembly_id")
+                if not manifest.get("manifest_id") or not manifest.get("instrument_ids") or not manifest.get("procedure_id"):
+                    errors.append(f"{prefix}.accepted_manifest requires an ID, instruments and procedure")
+                if not SHA40.fullmatch(str(manifest.get("commit_sha", ""))):
+                    errors.append(f"{prefix}.accepted_manifest requires the tested source commit SHA")
+                physical_evidence = evidence.get("physically_verified", {})
+                if physical_evidence.get("manifest_id") != manifest.get("manifest_id"):
+                    errors.append(f"{prefix}.physical evidence must reference its accepted manifest")
         elif physical_status != "UNVERIFIED":
             errors.append(f"{prefix} must keep physical_status UNVERIFIED unless physical evidence is accepted")
         if not isinstance(profile.get("limitations"), list) or not profile["limitations"]:
