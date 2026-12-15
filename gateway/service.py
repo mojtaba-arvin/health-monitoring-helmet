@@ -9,7 +9,7 @@ from typing import Any, Mapping
 
 from .audit import AuditWriter
 from .authorization import AuthorizationPolicy
-from .identity import IdentityManager
+from .identity import IdentityManager, SessionCredentials
 from .store import ConflictError, DeviceDeletedError, Event, GatewayError, SQLiteStore
 
 DEVICE_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")
@@ -129,7 +129,7 @@ class GatewayService:
                 admin,
                 action="authorization_denied",
                 resource_type="user",
-                resource_id=user_spec.get("user_id") if isinstance(user_spec.get("user_id"), str) else None,
+                resource_id=None,
                 purpose="manage_identities",
                 outcome="denied",
             )
@@ -167,12 +167,12 @@ class GatewayService:
         )
         return {"user_id": user_id, "disabled": True}
 
-    def issue_session(self, user_id: str, password: str):
+    def issue_session(self, user_id: str, password: str) -> SessionCredentials:
         if self.identity_manager is None:
             raise GatewayError("multi-user identity management is not configured")
         return self.identity_manager.issue_session(user_id, password)
 
-    def rotate_session(self, token: str, csrf_token: str):
+    def rotate_session(self, token: str, csrf_token: str) -> SessionCredentials:
         if self.identity_manager is None:
             raise GatewayError("multi-user identity management is not configured")
         return self.identity_manager.rotate_session(token, csrf_token)
