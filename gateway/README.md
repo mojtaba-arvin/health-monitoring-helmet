@@ -89,6 +89,7 @@ An opt-in `HttpsUpstreamTransport` client is available, but no endpoint, CA trus
 - POST /v1/sessions: user_id/password login; returns short-lived access and CSRF tokens.
 - POST /v1/sessions/rotate: atomically rotates the current session; old token is revoked.
 - DELETE /v1/sessions/current: revokes the current session.
+- DELETE /v1/users/{user_id}: identity-admin only; disables a same-tenant user and revokes all of their sessions.
 - GET /, /app.js, /styles.css: same-origin local dashboard.
 
 There is no CORS allow-list, cloud upload, remote administration, raw-health
