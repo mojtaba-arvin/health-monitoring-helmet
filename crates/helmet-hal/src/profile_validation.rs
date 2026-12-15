@@ -126,6 +126,9 @@ impl<'a> Diagnostic<'a> {
             DiagnosticCode::UnsupportedBusInterface => {
                 "The declared bus does not support the required interface."
             }
+            DiagnosticCode::UnknownInterface => {
+                "The device interface is not recognized by the native resolver."
+            }
             DiagnosticCode::BusFrequencyUnknown => "The bus maximum frequency is unknown.",
             DiagnosticCode::BusFrequencyInsufficient => {
                 "The bus maximum frequency is below the required minimum."
