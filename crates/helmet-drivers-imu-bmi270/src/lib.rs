@@ -31,6 +31,10 @@ pub const REG_FIFO_CONFIG_0: u8 = 0x48;
 pub const REG_FIFO_CONFIG_1: u8 = 0x49;
 /// FIFO data register.
 pub const REG_FIFO_DATA: u8 = 0x26;
+/// BMI270 power-control register.
+pub const REG_PWR_CTRL: u8 = 0x7D;
+/// BMI270 status register (data-ready flags).
+pub const REG_STATUS: u8 = 0x03;
 /// First gyro/accel data register.
 pub const REG_GYR_DATA_X_L: u8 = 0x0C;
 /// First accel data register.
@@ -183,8 +187,27 @@ pub struct Configuration {
     pub accel_odr: AccelOdr,
     /// Gyroscope ODR.
     pub gyro_odr: GyroOdr,
+    /// FIFO framing mode.
+    pub fifo_format: FifoFormat,
     /// Stable profile-assigned configuration identity.
     pub configuration_id: u32,
+}
+
+impl Configuration {
+    /// ACC_CONF value using the datasheet normal-bandwidth setting.
+    pub const fn accel_conf_register(self) -> u8 {
+        (0b010 << 4) | self.accel_odr.register_bits()
+    }
+
+    /// GYR_CONF value using the datasheet normal-bandwidth setting.
+    pub const fn gyro_conf_register(self) -> u8 {
+        (0b010 << 4) | self.gyro_odr.register_bits()
+    }
+
+    /// FIFO_CONFIG_1 header-enable bit while leaving sensor selection to the caller.
+    pub const fn fifo_config_1_register(self) -> u8 {
+        match self.fifo_format { FifoFormat::Headerless => 0, FifoFormat::Header => 1 << 4 }
+    }
 }
 
 /// FIFO framing supported by the BMI270.
