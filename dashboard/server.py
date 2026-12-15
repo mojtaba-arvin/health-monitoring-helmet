@@ -459,6 +459,7 @@ def _profile_api(
             requirements = request_body.get("requirements", {})
             if not isinstance(requirements, dict) or set(requirements) - {
                 "required_device_roles", "required_capabilities", "optional_capabilities",
+                "devices", "resources",
             }:
                 raise ProfileApiError("400 Bad Request", "native resolver requirements are invalid")
             for field in ("required_device_roles", "required_capabilities", "optional_capabilities"):
@@ -469,6 +470,49 @@ def _profile_api(
                     or any(not isinstance(value, str) or not value or len(value) > 64 for value in values)
                 ):
                     raise ProfileApiError("400 Bad Request", f"{field} must contain at most 128 short strings")
+            resources = requirements.get("resources")
+            if resources is not None:
+                if not isinstance(resources, dict) or set(resources) - {
+                    "required_ram_bytes", "required_flash_bytes",
+                }:
+                    raise ProfileApiError("400 Bad Request", "native resolver resource requirements are invalid")
+                if any(
+                    type(value) is not int or value < 0 or value > 4_294_967_295
+                    for value in resources.values()
+                ):
+                    raise ProfileApiError("400 Bad Request", "resource requirements must be non-negative 32-bit integers")
+            devices = requirements.get("devices", [])
+            if not isinstance(devices, list) or len(devices) > 128:
+                raise ProfileApiError("400 Bad Request", "native resolver device requirements exceed the item limit")
+            device_string_fields = {"role", "bus_id", "interface", "clock_id", "rail_id"}
+            device_boolean_fields = {
+                "optional", "requires_timer_capture", "requires_dma", "requires_isolation",
+            }
+            device_integer_fields = {
+                "min_bus_frequency_hz", "min_clock_frequency_hz", "min_rail_voltage_mv",
+                "max_rail_voltage_mv", "min_logic_voltage_mv", "max_logic_voltage_mv",
+                "minimum_power_sequence",
+            }
+            device_allowed_fields = device_string_fields | device_boolean_fields | device_integer_fields
+            for device in devices:
+                if not isinstance(device, dict) or set(device) - device_allowed_fields:
+                    raise ProfileApiError("400 Bad Request", "native resolver device requirement is invalid")
+                if not isinstance(device.get("role"), str) or not device["role"] or len(device["role"]) > 64:
+                    raise ProfileApiError("400 Bad Request", "native resolver device role is required")
+                if any(
+                    not isinstance(device[field], str) or not device[field] or len(device[field]) > 128
+                    for field in device_string_fields - {"role"} if field in device
+                ):
+                    raise ProfileApiError("400 Bad Request", "native resolver device string field is invalid")
+                if any(type(device[field]) is not bool for field in device_boolean_fields if field in device):
+                    raise ProfileApiError("400 Bad Request", "native resolver device boolean field is invalid")
+                if any(
+                    type(device[field]) is not int or device[field] < 0 or device[field] > 4_294_967_295
+                    for field in device_integer_fields if field in device
+                ):
+                    raise ProfileApiError("400 Bad Request", "native resolver device integer field is invalid")
+                if "minimum_power_sequence" in device and device["minimum_power_sequence"] > 255:
+                    raise ProfileApiError("400 Bad Request", "minimum_power_sequence exceeds the supported range")
             record = registry.get(profile_id)
             status, result = _run_native_resolver(
                 profile_native_resolver,
