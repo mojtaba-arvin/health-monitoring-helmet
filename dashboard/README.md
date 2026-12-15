@@ -8,15 +8,17 @@ Open http://127.0.0.1:8765. The dashboard and API share the same origin; the
 browser cannot redirect an operator bearer token to a user-supplied gateway URL.
 No CORS exception or remote gateway URL is used.
 
-The server requires the explicit environment variables documented in
-gateway/README.md. In particular, configure distinct device, operator, and
-privacy tokens; explicit pseudonymous device scopes; finite event and tombstone
-TTLs; and a rate limit. Omit the stale threshold to show UNKNOWN freshness
-rather than inventing a time limit.
+The server requires the environment variables documented in gateway/README.md.
+Use either the legacy static role-token configuration or a local identity-admin
+token with scoped user sessions. Static role tokens can coexist with identity
+sessions; configure explicit pseudonymous device scopes, finite event, audit,
+and tombstone TTLs, and a rate limit. Omit the stale threshold to show UNKNOWN
+freshness rather than inventing a time limit.
 
-The operator token is held in page memory only, cleared from the password
-field after connection, and never written to localStorage, sessionStorage,
-cookies, or URLs. The UI displays only minimized operational status metadata.
+The bearer token is held in page memory only, cleared from the password field
+after connection, and never written to localStorage, sessionStorage, cookies,
+or URLs. Session users must also provide the matching CSRF token for profile
+mutations; both values are cleared on page hide. The UI displays only minimized operational status metadata.
 CURRENT TELEMETRY is not a physiological or clinical health determination.
 On request failure the UI displays UNAVAILABLE; it never re-labels last-known
 state as current. Replay is read-only and sequence-ordered.
@@ -26,7 +28,10 @@ state as current. Replay is read-only and sequence-ordered.
 
 Open `/profile-builder` from the local Dashboard to create and review versioned hardware-profile drafts. The builder uses the existing `gateway.profile_registry.ProfileRegistry` and a separate SQLite database configured with `GATEWAY_PROFILE_DB_PATH`; the default is `~/.health-monitoring-helmet/profile-registry.sqlite3`, outside the repository. Set `GATEWAY_PROFILE_DB_PATH` to choose another location and back it up according to the local deployment policy.
 
-The profile API is same-origin and loopback-only:
+The profile API is same-origin and loopback-only. Static local operator tokens
+retain the single-operator behavior. Session operators require `view_profile` to read,
+`manage_profile` to create/import, and explicit `profile_ids` scopes. Browser mutations
+require the same-origin Origin and matching session CSRF token. Routes:
 
 - `GET /v1/profiles` — list non-deprecated profile records.
 - `POST /v1/profiles` — create an immutable `DRAFT` revision.
