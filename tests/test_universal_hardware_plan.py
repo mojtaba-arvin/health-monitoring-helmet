@@ -52,7 +52,7 @@ class UniversalHardwarePlanTests(unittest.TestCase):
             "M4-PLAN-SEED-RETRY": 631, "M0-PLAN-SEED-BOUNDED-EXECUTION": 634,
         }
         self.assertEqual({key: self.tasks[key]["issue"] for key in expected}, expected)
-        self.assertEqual(len(self.plan["tasks"]), 130)
+        self.assertEqual(len(self.plan["tasks"]), 131)
 
     def test_profile_resolver_completion_provenance_is_exact(self):
         task = self.tasks["M4-PROFILE-RESOLVER"]
@@ -146,11 +146,11 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         with self.assertRaisesRegex(GraphError, "parent_issue must be a positive integer"):
             validate_plan(candidate, require_issue_mapping=True)
 
-    def test_universal_hardware_epic_has_28_m4_children(self):
+    def test_universal_hardware_epic_has_expected_m4_child_task_set(self):
         tasks = [task for task in self.plan["tasks"] if task.get("parent_issue") == 580]
-        self.assertEqual(len(tasks), 29)
+        self.assertEqual(len(tasks), 30)
         self.assertEqual({task["milestone"] for task in tasks}, {"M4"})
-        self.assertTrue(all(task["issue"] in set(range(581, 608)) | {609, 631} for task in tasks))
+        self.assertTrue(all(task["issue"] in set(range(581, 608)) | {609, 631, 669} for task in tasks))
 
     def test_device_integration_epic_has_18_m4_children(self):
         tasks = [task for task in self.plan["tasks"] if task.get("parent_issue") == 611]
@@ -188,7 +188,7 @@ class UniversalHardwarePlanTests(unittest.TestCase):
             task["id"] for task in self.plan["tasks"]
             if task.get("parent_issue") in {580, 611}
         }
-        self.assertEqual(len(product_task_ids), 47)
+        self.assertEqual(len(product_task_ids), 48)
         self.assertTrue(product_task_ids.isdisjoint(set(gate["depends_on"])))
 
     def test_universal_hardware_tasks_wait_for_adr_0028(self):

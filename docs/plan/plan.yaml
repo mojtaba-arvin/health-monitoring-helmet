@@ -3062,7 +3062,7 @@
       "human_gate": false,
       "research": false,
       "issue": 584,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "HW-84",
       "issue_title": "feat(dashboard): build user hardware profile onboarding wizard",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3071,7 +3071,55 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Integrate the ProfileRegistry into the Dashboard through operator-authenticated same-origin routes; deliver the staged builder, declarative compatibility preview, import/export, and fail-closed selection review.",
+      "next_action": "Completed by merged PR #666. The Dashboard preview is explicitly declarative; native resolver integration is tracked separately by M4-PROFILE-DASHBOARD-RESOLVER (#669).",
+      "external_prerequisites": [],
+      "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
+      "parent_issue": 580,
+      "completed_by_pr": 666
+    },
+    {
+      "id": "M4-PROFILE-DASHBOARD-RESOLVER",
+      "title": "Expose the native hardware profile compatibility resolver to the Dashboard.",
+      "milestone": "M4",
+      "area": "dashboard",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-py/src/main.rs",
+        "dashboard/server.py",
+        "dashboard/profile_builder.js",
+        "dashboard/README.md",
+        "tests/test_dashboard_profile_compatibility.py"
+      ],
+      "depends_on": [
+        "M3-GATEWAY",
+        "M3-DASHBOARD",
+        "M4-ENTRY",
+        "M4-PROFILE-SCHEMA",
+        "M4-PROFILE-RESOLVER",
+        "M4-PROFILE-REGISTRY",
+        "M4-DRIVER-CATALOG",
+        "M4-PROFILE-ONBOARDING"
+      ],
+      "acceptance": [
+        "test_native_profile_compatibility_json_round_trip",
+        "test_native_resolver_reports_missing_and_indeterminate_facts",
+        "test_dashboard_native_resolver_api_auth_timeout_and_output_limits",
+        "test_profile_builder_distinguishes_native_and_declarative_previews"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 669,
+      "status": "ready",
+      "parallel_group": "HW2-30",
+      "issue_title": "feat(dashboard): expose the native hardware profile compatibility resolver",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Define a safe runtime-owned Rust resolver boundary and integrate it with the local Dashboard. Keep native diagnostics distinct from the declarative preview and fail closed when the resolver is unavailable or malformed; do not probe or activate hardware.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
       "parent_issue": 580
@@ -3136,12 +3184,16 @@
         "crates/helmet-hal/src/driver_activation.rs",
         "gateway/driver_policy.py",
         "tests/test_driver_activation.py",
-        "tests/test_driver_policy.py"
+        "tests/test_driver_policy.py",
+        "crates/helmet-hal/src/lib.rs"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-DRIVER-CATALOG",
         "M4-UPSTREAM-DELIVERY-SOFTWARE",
+        "M4-POWER-RECOVERY-SOFTWARE",
+        "M4-SECOND-MCU-BSP",
+        "M4-ALERT-OUTPUTS",
         "M1-HAL"
       ],
       "acceptance": [

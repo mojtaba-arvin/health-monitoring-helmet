@@ -596,6 +596,7 @@ class TaskGraphTests(unittest.TestCase):
             "M3-GATE": (77, 489),
             "M4-ENTRY": (78, 489),
             "M4-PROFILE-REGISTRY": (583, 663),
+            "M4-PROFILE-ONBOARDING": (584, 666),
             "M4-HARDWARE": (79, 490),
             "M1-PLAN-ISSUE-RECONCILIATION": (271, 273),
             "M4-IRDA-SIR-SOFTWARE": (528, 532),
@@ -640,6 +641,32 @@ class TaskGraphTests(unittest.TestCase):
         validate_plan(plan)
 
 
+    def test_profile_dashboard_resolver_is_ready_after_onboarding_completion(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        onboarding = tasks["M4-PROFILE-ONBOARDING"]
+        resolver = tasks["M4-PROFILE-DASHBOARD-RESOLVER"]
+
+        self.assertEqual(onboarding["status"], "verified")
+        self.assertEqual(onboarding["completed_by_pr"], 666)
+        self.assertEqual(resolver["issue"], 669)
+        self.assertEqual(resolver["issue_title"], "feat(dashboard): expose the native hardware profile compatibility resolver")
+        self.assertEqual(resolver["status"], "ready")
+        self.assertEqual(
+            resolver["depends_on"],
+            [
+                "M3-GATEWAY", "M3-DASHBOARD", "M4-ENTRY", "M4-PROFILE-SCHEMA",
+                "M4-PROFILE-RESOLVER", "M4-PROFILE-REGISTRY",
+                "M4-DRIVER-CATALOG", "M4-PROFILE-ONBOARDING",
+            ],
+        )
+        self.assertTrue(resolver["agent_executable"])
+        self.assertEqual(resolver["execution_readiness"], "READY")
+        self.assertFalse(resolver["human_gate"])
+        self.assertFalse(resolver["mandatory_gate"])
+        validate_plan(plan)
+
     def test_unverified_tasks_follow_issue_creation_decision_classification(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
@@ -652,7 +679,7 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-PROFILE-ONBOARDING", "M4-DRIVER-TRUST",
+            "M4-PROFILE-DASHBOARD-RESOLVER", "M4-DRIVER-TRUST",
             "M4-PPG-MAX86141", "M4-PPG-MAX30102",
             "M4-IMU-ICM42686", "M4-IMU-ALTERNATIVES", "M4-ACQUISITION",
             "M4-CALIBRATION", "M4-VIRTUAL-HARDWARE",
