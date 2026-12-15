@@ -253,6 +253,235 @@ pub fn decode_output_registers(
     })
 }
 
+
+/// Register transport implemented by a bounded platform adapter.
+///
+/// Implementations may use the HAL I2C or SPI bus. Every call must finish
+/// within `timeout_us`; a timeout or transport failure must be returned.
+pub trait RegisterIo {
+    /// Platform-specific transport error.
+    type Error;
+
+    /// Read a contiguous register range.
+    fn read_registers(
+        &mut self,
+        register: u8,
+        output: &mut [u8],
+        timeout_us: u32,
+    ) -> Result<(), Self::Error>;
+
+    /// Write a contiguous register range.
+    fn write_registers(
+        &mut self,
+        register: u8,
+        bytes: &[u8],
+        timeout_us: u32,
+    ) -> Result<(), Self::Error>;
+
+    /// Wait for a bounded device initialization interval.
+    fn delay_us(&mut self, delay_us: u32);
+}
+
+/// Device initialization or transport failure.
+#[derive(Debug, Eq, PartialEq)]
+pub enum DriverError<E> {
+    /// Underlying bounded register transaction failed.
+    Transport(E),
+    /// The observed chip ID did not identify a BMI270.
+    WrongDevice(u8),
+    /// The required vendor configuration image was absent or malformed.
+    InvalidConfigurationImage,
+    /// The device did not report initialization complete before the deadline.
+    InitializationTimeout,
+}
+
+/// BMI270 interrupt status bytes; preserved without interpreting unrelated bits.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct InterruptStatus {
+    /// INT_STATUS_0 through INT_STATUS_3 in register order.
+    pub registers: [u8; 4],
+}
+
+/// BMI270 driver over a platform-provided bounded register transport and clock.
+pub struct Driver<B, C> {
+    bus: B,
+    clock: C,
+    configuration: Configuration,
+    sequence: u64,
+    status: InputStatus,
+}
+
+impl<B, C> Driver<B, C>
+where
+    B: RegisterIo,
+    C: helmet_hal::peripherals::MonotonicClock,
+{
+    /// Construct a driver; call `initialize` with the exact Bosch image before use.
+    pub const fn new(bus: B, clock: C, configuration: Configuration) -> Self {
+        Self {
+            bus,
+            clock,
+            configuration,
+            sequence: 0,
+            status: InputStatus::Missing,
+        }
+    }
+
+    /// Initialize the BMI270 with its vendor-supplied 8 KiB configuration image.
+    ///
+    /// The image must come from the matching Bosch Sensor API release and must
+    /// not be synthesized or silently omitted. Register writes are chunked so
+    /// platform adapters can enforce bounded transfers.
+    pub fn initialize(&mut self, image: &[u8]) -> Result<(), DriverError<B::Error>> {
+        const TIMEOUT_US: u32 = 20_000;
+        const CHUNK_BYTES: usize = 32;
+        const REG_PWR_CONF: u8 = 0x7C;
+        const REG_INIT_CTRL: u8 = 0x59;
+        const REG_INIT_ADDR_0: u8 = 0x5B;
+        const REG_INIT_ADDR_1: u8 = 0x5C;
+        const REG_INIT_DATA: u8 = 0x5E;
+        const REG_INTERNAL_STATUS: u8 = 0x21;
+
+        if image.len() != CONFIG_IMAGE_BYTES {
+            return Err(DriverError::InvalidConfigurationImage);
+        }
+
+        let mut chip_id = [0u8; 1];
+        self.bus
+            .read_registers(REG_CHIP_ID, &mut chip_id, TIMEOUT_US)
+            .map_err(DriverError::Transport)?;
+        if chip_id[0] != CHIP_ID {
+            return Err(DriverError::WrongDevice(chip_id[0]));
+        }
+
+        self.write_byte(REG_PWR_CONF, 0)?;
+        self.bus.delay_us(450);
+        self.write_byte(REG_INIT_CTRL, 0)?;
+
+        for (index, chunk) in image.chunks(CHUNK_BYTES).enumerate() {
+            let word_address = ((index * CHUNK_BYTES) / 2) as u16;
+            self.write_byte(REG_INIT_ADDR_0, word_address as u8)?;
+            self.write_byte(REG_INIT_ADDR_1, (word_address >> 8) as u8)?;
+            self.bus
+                .write_registers(REG_INIT_DATA, chunk, TIMEOUT_US)
+                .map_err(DriverError::Transport)?;
+        }
+
+        self.write_byte(REG_INIT_CTRL, 1)?;
+        let mut ready = false;
+        for _ in 0..20 {
+            let mut internal_status = [0u8; 1];
+            self.bus
+                .read_registers(REG_INTERNAL_STATUS, &mut internal_status, TIMEOUT_US)
+                .map_err(DriverError::Transport)?;
+            if internal_status[0] & 0x0F == 0x01 {
+                ready = true;
+                break;
+            }
+            self.bus.delay_us(1_000);
+        }
+        if !ready {
+            return Err(DriverError::InitializationTimeout);
+        }
+
+        self.write_byte(REG_ACC_CONF, self.configuration.accel_conf_register())?;
+        self.write_byte(REG_ACC_RANGE, self.configuration.accel_range.register_bits())?;
+        self.write_byte(REG_GYR_CONF, self.configuration.gyro_conf_register())?;
+        self.write_byte(REG_GYR_RANGE, self.configuration.gyro_range.register_bits())?;
+        self.write_byte(REG_FIFO_CONFIG_1, self.configuration.fifo_config_1_register())?;
+        self.write_byte(REG_PWR_CTRL, 0x06)?;
+        self.status = InputStatus::Valid;
+        Ok(())
+    }
+
+    /// Read the four interrupt status registers without discarding vendor bits.
+    pub fn read_interrupt_status(&mut self) -> Result<InterruptStatus, DriverError<B::Error>> {
+        let mut registers = [0u8; 4];
+        self.bus
+            .read_registers(0x1C, &mut registers, 20_000)
+            .map_err(DriverError::Transport)?;
+        Ok(InterruptStatus { registers })
+    }
+
+    fn write_byte(&mut self, register: u8, value: u8) -> Result<(), DriverError<B::Error>> {
+        self.bus
+            .write_registers(register, &[value], 20_000)
+            .map_err(DriverError::Transport)
+    }
+
+    fn timestamp(&self) -> Option<helmet_core::TimestampMicros> {
+        let frequency = self.clock.frequency_hz();
+        if frequency == 0 {
+            return None;
+        }
+        let micros = (self.clock.now_ticks() as u128 * 1_000_000u128)
+            / frequency as u128;
+        u64::try_from(micros).ok().map(helmet_core::TimestampMicros)
+    }
+}
+
+impl<B, C> helmet_hal::ImuPort for Driver<B, C>
+where
+    B: RegisterIo,
+    C: helmet_hal::peripherals::MonotonicClock,
+{
+    fn status(&self) -> InputStatus {
+        self.status
+    }
+
+    fn read(&mut self) -> helmet_hal::SampleRead<ImuSample> {
+        if self.status != InputStatus::Valid {
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        }
+
+        let mut status_register = [0u8; 1];
+        if self
+            .bus
+            .read_registers(REG_STATUS, &mut status_register, 20_000)
+            .is_err()
+        {
+            self.status = InputStatus::TransportFault;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        }
+        if status_register[0] & 0xC0 != 0xC0 {
+            self.status = InputStatus::Missing;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        }
+
+        let mut frame = [0u8; 12];
+        if self
+            .bus
+            .read_registers(REG_GYR_DATA_X_L, &mut frame, 20_000)
+            .is_err()
+        {
+            self.status = InputStatus::TransportFault;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        }
+        let Some(timestamp) = self.timestamp() else {
+            self.status = InputStatus::DeviceFault;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        };
+        let Some(sequence) = self.sequence.checked_add(1) else {
+            self.status = InputStatus::DeviceFault;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        };
+        self.sequence = sequence;
+        self.status = InputStatus::Valid;
+        let metadata = SampleMetadata {
+            timestamp,
+            sequence: helmet_core::SequenceNumber(sequence),
+            status: InputStatus::Valid,
+        };
+        match decode_output_registers(metadata, self.configuration.configuration_id, &frame) {
+            Ok(sample) => helmet_hal::SampleRead::Sample(sample),
+            Err(_) => {
+                self.status = InputStatus::Invalid;
+                helmet_hal::SampleRead::Unavailable(self.status)
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
