@@ -427,14 +427,30 @@ def _profile_api(
         purpose: str, profile_id: str | None = None
     ) -> tuple[str, Any | None]:
         if static_operator:
-            return PROFILE_ACTOR, None
-        try:
-            principal = service.authenticate(
-                supplied, role="operator", purpose=purpose, profile_id=profile_id,
-            )
-        except PermissionError as exc:
-            raise ProfileApiError("403 Forbidden", "profile authorization denied") from exc
-        return principal.user_id or PROFILE_ACTOR, principal
+            try:
+                principal = service.authenticate(
+                    supplied, role="operator", purpose="view_operational_state",
+                )
+            except PermissionError as exc:
+                raise ProfileApiError("403 Forbidden", "profile authorization denied") from exc
+            actor_id = PROFILE_ACTOR
+        else:
+            try:
+                principal = service.authenticate(
+                    supplied, role="operator", purpose=purpose, profile_id=profile_id,
+                )
+            except PermissionError as exc:
+                raise ProfileApiError("403 Forbidden", "profile authorization denied") from exc
+            actor_id = principal.user_id or PROFILE_ACTOR
+        service.audit_writer.record(
+            principal,
+            action="profile_access",
+            resource_type="profile",
+            resource_id=profile_id,
+            purpose=purpose,
+            outcome="accepted",
+        )
+        return actor_id, None if static_operator else principal
 
     subject = service.rate_limit_subject(supplied)
     rate_key = subject if subject.startswith("user:") else remote
