@@ -617,4 +617,23 @@ mod tests {
         );
     }
 
+
+    #[test]
+    fn rejects_missing_or_malformed_vendor_configuration_image() {
+        let bus = MockBus { status: 0, frame: [0; 12] };
+        let config = Configuration {
+            accel_range: AccelRange::G2,
+            gyro_range: GyroRange::Dps250,
+            accel_odr: AccelOdr::Hz100,
+            gyro_odr: GyroOdr::Hz100,
+            fifo_format: FifoFormat::Headerless,
+            configuration_id: 19,
+        };
+        let mut driver = Driver::new(bus, MockClock, config);
+        assert_eq!(
+            driver.initialize(&[]),
+            Err(DriverError::InvalidConfigurationImage)
+        );
+    }
+
 }
