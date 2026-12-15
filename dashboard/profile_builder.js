@@ -698,18 +698,29 @@
     showStatus(nativeStatus, "Running native compatibility checks against the saved revision…", "neutral");
     nativePreview.textContent = "";
     try {
+      const resources = {};
+      for (const [field, id] of [
+        ["required_ram_bytes", "resolver-required-ram"],
+        ["required_flash_bytes", "resolver-required-flash"]
+      ]) {
+        const raw = byId(id).value.trim();
+        if (raw !== "") {
+          const value = Number(raw);
+          if (!Number.isSafeInteger(value) || value < 0 || value > 4294967295) {
+            throw new Error("Resource requirements must be non-negative 32-bit integer byte counts.");
+          }
+          resources[field] = value;
+        }
+      }
+      const requirements = {
+        required_device_roles: csv(byId("resolver-required-roles").value),
+        required_capabilities: csv(byId("resolver-required-capabilities").value),
+        optional_capabilities: csv(byId("resolver-optional-capabilities").value)
+      };
+      if (Object.keys(resources).length) requirements.resources = resources;
       const result = await apiRequest(
         API + "/" + encodeURIComponent(lastSavedProfileId) + "/native-compatibility",
-        {
-          method: "POST",
-          body: {
-            requirements: {
-              required_device_roles: csv(byId("resolver-required-roles").value),
-              required_capabilities: csv(byId("resolver-required-capabilities").value),
-              optional_capabilities: csv(byId("resolver-optional-capabilities").value)
-            }
-          }
-        }
+        { method: "POST", body: { requirements } }
       );
       nativePreview.textContent = JSON.stringify(result, null, 2);
       const message = "Native resolver: " + result.status +
