@@ -16,6 +16,9 @@ check_second_vendor_bsp() {
   cargo +1.88.0 check --manifest-path "$manifest" --target "$target" --features stm32u585ci --locked
   cargo +1.88.0 test --manifest-path "$manifest" --locked
   python3 crates/helmet-bsp-second-vendor/check_licenses.py --manifest-path "$manifest" --locked --toolchain 1.88.0
+  local ppg_manifest="crates/helmet-drivers-ppg-max86141/Cargo.toml"
+  cargo +1.88.0 clippy --manifest-path "$ppg_manifest" --target "$target" --locked -- -D warnings
+  cargo +1.88.0 check --manifest-path "$ppg_manifest" --target "$target" --locked
 }
 
 case "$SUITE" in
