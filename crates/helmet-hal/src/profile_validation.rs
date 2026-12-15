@@ -77,6 +77,10 @@ pub enum DiagnosticCode {
     ResourceBudgetExceeded,
     /// A required resource budget or available capacity is unknown.
     ResourceBudgetUnknown,
+    /// A device declares an interface but no profile-local bus assignment.
+    BusAssignmentUnknown,
+    /// A device declares electrical requirements but no power-rail assignment.
+    PowerRailAssignmentUnknown,
 }
 
 /// One deterministic, privacy-safe compatibility finding.
@@ -160,6 +164,12 @@ impl<'a> Diagnostic<'a> {
             }
             DiagnosticCode::ResourceBudgetUnknown => {
                 "A required resource budget or available capacity is unknown."
+            }
+            DiagnosticCode::BusAssignmentUnknown => {
+                "A device interface has no declared profile-local bus assignment."
+            }
+            DiagnosticCode::PowerRailAssignmentUnknown => {
+                "A device has electrical requirements but no declared power-rail assignment."
             }
         }
     }
