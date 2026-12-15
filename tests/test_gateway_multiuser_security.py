@@ -336,7 +336,10 @@ class MultiUserSecurityTests(unittest.TestCase):
 
         status, _ = request(app, "GET", f"/v1/devices/{DEVICE_A}/state", token=first.access_token)
         self.assertEqual(status, 200)
-        status, _ = request(app, "GET", f"/v1/devices/{DEVICE_A}/state", token=second.access_token)
+        status, _ = request(
+            app, "GET", f"/v1/devices/{DEVICE_A}/state",
+            token=second.access_token, remote_addr="192.0.2.10",
+        )
         self.assertEqual(status, 429)
 
 
