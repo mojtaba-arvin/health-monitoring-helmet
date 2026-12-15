@@ -35,6 +35,7 @@ class PpgQualityTests(unittest.TestCase):
         self.assertIn("profile_driver_configuration_or_calibration_change_resets_history", source)
         self.assertIn("window_output_is_bounded_and_one_to_one", source)
         self.assertIn("filtered_q15", source)
+        self.assertIn("saturation: SaturationRule", source)
         self.assertNotIn("Vec<", source)
         self.assertNotIn("alloc::", source)
 
