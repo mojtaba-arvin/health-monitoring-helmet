@@ -3289,12 +3289,29 @@
         "tools/ci_check.sh"
       ],
       "depends_on": [
+        "M0-PLAN",
+        "M0-PLAN-SEED-BOUNDED-EXECUTION",
+        "M1-APPROVAL",
+        "M1-EVAL-GUARD",
+        "M1-ISSUE-SEEDER-HARDENING",
+        "M1-PHASE-INDEPENDENT-INFRA",
+        "M1-PLAN-ISSUE-RECONCILIATION",
+        "M1-PLAN-RECONCILIATION",
         "M1-PY",
         "M2-PROTO",
-        "M4-ENTRY",
+        "M4-ALERT-OUTPUTS",
         "M4-BUS-ABSTRACTIONS",
         "M4-DRIVER-CATALOG",
-        "M4-PROFILE-REGISTRY"
+        "M4-DRIVER-CONFORMANCE",
+        "M4-ENTRY",
+        "M4-GOVERNANCE-RECONCILE",
+        "M4-HARDWARE-NEUTRALITY-RECONCILE",
+        "M4-PLAN-EXTENSION",
+        "M4-PLAN-GRAPH-CI",
+        "M4-PROFILE-DASHBOARD-RESOLVER",
+        "M4-PROFILE-REGISTRY",
+        "M4-PROFILE-RESOLVER",
+        "M4-SECOND-MCU-BSP"
       ],
       "acceptance": [
         "test_max86141_raw_fifo_and_status_contract",
