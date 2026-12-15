@@ -388,7 +388,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "description": "Recorded calibration environment, or an explicit NOT_APPLICABLE reason; never silently inferred."
         },
         "kind": {
           "enum": [
@@ -396,14 +397,16 @@
             "FIELD_VERIFICATION",
             "ALGORITHM_TUNING",
             null
-          ]
+          ],
+          "description": "FACTORY_CALIBRATION and FIELD_VERIFICATION may bind a physical sensor after traceable instrument review. ALGORITHM_TUNING is a separate software artifact and is never eligible as physical sensor calibration."
         },
         "operator_id": {
           "type": [
             "string",
             "null"
           ],
-          "minLength": 1
+          "minLength": 1,
+          "description": "Identity of the operator who performed the calibration or tuning; distinct from the independent reviewer."
         },
         "algorithm": {
           "type": [
@@ -453,7 +456,8 @@
                 }
               }
             }
-          }
+          },
+          "description": "Algorithm and dataset provenance for ALGORITHM_TUNING records; not a substitute for physical instrument calibration."
         }
       }
     },
