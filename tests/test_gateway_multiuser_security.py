@@ -221,6 +221,10 @@ class MultiUserSecurityTests(unittest.TestCase):
             },
         )
         self.assertEqual(created["user_id"], "operator-03")
+        user_session = self.identity.issue_session("operator-03", PASSWORD)
+        disabled = self.service.disable_user(self.admin_token, "operator-03")
+        self.assertTrue(disabled["disabled"])
+        self.assertIsNone(self.identity.authenticate(user_session.access_token))
         with self.assertRaises(PermissionError):
             self.service.provision_user(
                 self.admin_token,
