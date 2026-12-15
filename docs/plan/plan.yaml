@@ -3356,7 +3356,8 @@
         "M4-BUS-ABSTRACTIONS",
         "M4-DRIVER-CATALOG",
         "M4-DRIVER-CONFORMANCE",
-        "M4-SECOND-MCU-BSP"
+        "M4-SECOND-MCU-BSP",
+        "M4-PROFILE-REGISTRY"
       ],
       "acceptance": [
         "test_max30102_raw_fifo_and_status_contract",
