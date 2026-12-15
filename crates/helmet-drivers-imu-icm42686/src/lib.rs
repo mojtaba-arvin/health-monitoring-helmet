@@ -622,6 +622,8 @@ pub struct Icm42686Driver<T, C> {
     powered: bool,
     starting: bool,
     started: bool,
+    awaiting_odr_change_marker: bool,
+    odr_marker_packets_remaining: u8,
     power_on_timestamp_us: Option<u64>,
     startup_deadline_us: Option<u64>,
     status: InputStatus,
@@ -656,6 +658,8 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
             powered: false,
             starting: false,
             started: false,
+            awaiting_odr_change_marker: false,
+            odr_marker_packets_remaining: 0,
             power_on_timestamp_us: None,
             startup_deadline_us: None,
             status: InputStatus::Missing,
@@ -717,6 +721,8 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         self.next_sequence = 0;
         self.last_timestamp_us = None;
         self.timestamp_remainder = 0;
+        self.awaiting_odr_change_marker = false;
+        self.odr_marker_packets_remaining = 0;
         self.last_temperature_raw = None;
         self.status = InputStatus::Missing;
         self.last_fault = None;
@@ -760,6 +766,8 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         self.powered = true;
         self.starting = true;
         self.started = false;
+        self.awaiting_odr_change_marker = false;
+        self.odr_marker_packets_remaining = 0;
         self.last_timestamp_us = None;
         self.timestamp_remainder = 0;
         self.last_temperature_raw = None;
@@ -776,6 +784,8 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         if !self.powered {
             self.starting = false;
             self.started = false;
+            self.awaiting_odr_change_marker = false;
+            self.odr_marker_packets_remaining = 0;
             self.last_timestamp_us = None;
             self.timestamp_remainder = 0;
             self.status = InputStatus::Missing;
@@ -788,6 +798,8 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         self.powered = false;
         self.starting = false;
         self.started = false;
+        self.awaiting_odr_change_marker = false;
+        self.odr_marker_packets_remaining = 0;
         self.power_on_timestamp_us = None;
         self.startup_deadline_us = None;
         self.last_timestamp_us = None;
@@ -972,6 +984,8 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         self.write_register(REG_ACCEL_CONFIG0, config.accel_config0())?;
         self.starting = false;
         self.started = true;
+        self.awaiting_odr_change_marker = true;
+        self.odr_marker_packets_remaining = 4;
         self.last_timestamp_us = None;
         self.timestamp_remainder = 0;
         self.status = InputStatus::Missing;
@@ -1140,6 +1154,18 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
             Ok(decoded) => decoded,
             Err(fault) => return self.unavailable(fault),
         };
+        if self.awaiting_odr_change_marker {
+            if decoded.odr_change_flags != 0 {
+                self.awaiting_odr_change_marker = false;
+                self.odr_marker_packets_remaining = 0;
+            } else if self.odr_marker_packets_remaining > 0 {
+                self.odr_marker_packets_remaining -= 1;
+            } else {
+                return self.unavailable(DriverFault::InvalidFifoPacket);
+            }
+            self.status = InputStatus::Missing;
+            return SampleRead::Unavailable(InputStatus::Missing);
+        }
         if decoded.odr_change_flags != 0 {
             self.status = InputStatus::Missing;
             return SampleRead::Unavailable(InputStatus::Missing);
