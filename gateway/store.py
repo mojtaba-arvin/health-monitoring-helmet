@@ -89,7 +89,7 @@ class Event:
 class SQLiteStore:
     """Durable event store with explicit event and tombstone retention lifetimes."""
 
-    SCHEMA_VERSION = 3
+    SCHEMA_VERSION = 4
 
     def __init__(
         self,
@@ -99,6 +99,7 @@ class SQLiteStore:
         tombstone_retention_seconds: int,
         clock=time.time,
         delivery_policy: DeliveryPolicy | None = None,
+        audit_retention_seconds: int | None = None,
     ) -> None:
         if type(retention_seconds) is not int or retention_seconds <= 0:
             raise GatewayError("a positive finite operational-metadata retention TTL is required")
@@ -106,9 +107,14 @@ class SQLiteStore:
             raise GatewayError("a positive finite tombstone retention TTL is required")
         if tombstone_retention_seconds < retention_seconds:
             raise GatewayError("tombstone retention must be at least event retention")
+        if audit_retention_seconds is None:
+            audit_retention_seconds = retention_seconds
+        if type(audit_retention_seconds) is not int or audit_retention_seconds <= 0:
+            raise GatewayError("audit retention must be explicitly positive")
         self.path = str(path)
         self.retention_seconds = retention_seconds
         self.tombstone_retention_seconds = tombstone_retention_seconds
+        self.audit_retention_seconds = audit_retention_seconds
         self._clock = clock
         self.delivery_policy = delivery_policy
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
@@ -148,7 +154,7 @@ class SQLiteStore:
                     )
                 for table in sorted(legacy):
                     db.execute(f"DROP TABLE {table}")
-            elif version not in {0, 2, self.SCHEMA_VERSION}:
+            elif version not in {0, 2, 3, self.SCHEMA_VERSION}:
                 raise GatewayError(f"unsupported gateway database schema version: {version}")
 
             db.executescript("""
@@ -221,6 +227,53 @@ class SQLiteStore:
                     last_successful_commit_at REAL,
                     acknowledged_events_total INTEGER NOT NULL DEFAULT 0
                 );
+                CREATE TABLE IF NOT EXISTS identity_users (
+                    user_id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    role TEXT NOT NULL CHECK (role IN ('device', 'operator', 'privacy_operator', 'identity_admin')),
+                    password_salt BLOB NOT NULL,
+                    password_hash BLOB NOT NULL,
+                    purposes_json TEXT NOT NULL,
+                    device_ids_json TEXT NOT NULL,
+                    profile_ids_json TEXT NOT NULL,
+                    enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+                    created_at REAL NOT NULL,
+                    updated_at REAL NOT NULL,
+                    UNIQUE (tenant_id, user_id)
+                );
+                CREATE INDEX IF NOT EXISTS identity_users_tenant
+                    ON identity_users(tenant_id, enabled);
+                CREATE TABLE IF NOT EXISTS identity_sessions (
+                    session_id TEXT PRIMARY KEY,
+                    token_hash TEXT NOT NULL UNIQUE,
+                    csrf_hash TEXT NOT NULL,
+                    user_id TEXT NOT NULL,
+                    tenant_id TEXT NOT NULL,
+                    issued_at REAL NOT NULL,
+                    expires_at REAL NOT NULL,
+                    revoked_at REAL,
+                    replaced_by_session_id TEXT,
+                    FOREIGN KEY (tenant_id, user_id)
+                        REFERENCES identity_users(tenant_id, user_id) ON DELETE CASCADE
+                );
+                CREATE INDEX IF NOT EXISTS identity_sessions_user_expiry
+                    ON identity_sessions(tenant_id, user_id, expires_at);
+                CREATE TABLE IF NOT EXISTS security_audit (
+                    id INTEGER PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    actor_user_id TEXT NOT NULL,
+                    actor_role TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    resource_type TEXT NOT NULL,
+                    resource_id TEXT,
+                    purpose TEXT NOT NULL,
+                    outcome TEXT NOT NULL,
+                    occurred_at REAL NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS security_audit_tenant_time
+                    ON security_audit(tenant_id, occurred_at);
+                CREATE INDEX IF NOT EXISTS security_audit_actor_time
+                    ON security_audit(tenant_id, actor_user_id, occurred_at);
             """)
             db.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
 
@@ -262,6 +315,13 @@ class SQLiteStore:
               )
         """, (cutoff,)).rowcount
         old_audit = db.execute("DELETE FROM audit WHERE occurred_at <= ?", (cutoff,)).rowcount
+        security_cutoff = now - self.audit_retention_seconds
+        old_security_audit = db.execute(
+            "DELETE FROM security_audit WHERE occurred_at <= ?", (security_cutoff,)
+        ).rowcount
+        expired_sessions = db.execute(
+            "DELETE FROM identity_sessions WHERE expires_at <= ?", (now,)
+        ).rowcount
         old_tombstones = db.execute(
             "DELETE FROM deletion_ledger WHERE expires_at <= ?", (now,)
         ).rowcount
@@ -269,6 +329,8 @@ class SQLiteStore:
             "devices": len(expired),
             "events": old_events,
             "audit": old_audit,
+            "security_audit": old_security_audit,
+            "sessions": expired_sessions,
             "tombstones": old_tombstones,
         }
 
@@ -637,3 +699,207 @@ class SQLiteStore:
             except Exception:
                 db.rollback()
                 raise
+
+    def create_identity_user(
+        self,
+        *,
+        user_id: str,
+        tenant_id: str,
+        role: str,
+        password_salt: bytes,
+        password_hash: bytes,
+        purposes_json: str,
+        device_ids_json: str,
+        profile_ids_json: str,
+        now: float,
+    ) -> None:
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                db.execute("""
+                    INSERT INTO identity_users(
+                        user_id, tenant_id, role, password_salt, password_hash,
+                        purposes_json, device_ids_json, profile_ids_json, enabled,
+                        created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+                """, (
+                    user_id, tenant_id, role, password_salt, password_hash,
+                    purposes_json, device_ids_json, profile_ids_json, now, now,
+                ))
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+
+    def get_identity_user(self, user_id: str) -> dict[str, Any] | None:
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT * FROM identity_users WHERE user_id=?", (user_id,)
+            ).fetchone()
+        return dict(row) if row is not None else None
+
+    def create_identity_session(
+        self,
+        *,
+        session_id: str,
+        token_hash: str,
+        csrf_hash: str,
+        user_id: str,
+        tenant_id: str,
+        issued_at: float,
+        expires_at: float,
+    ) -> None:
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                user = db.execute("""
+                    SELECT enabled FROM identity_users
+                    WHERE tenant_id=? AND user_id=?
+                """, (tenant_id, user_id)).fetchone()
+                if user is None or not user["enabled"]:
+                    raise GatewayError("identity is disabled or unavailable")
+                db.execute("""
+                    INSERT INTO identity_sessions(
+                        session_id, token_hash, csrf_hash, user_id, tenant_id,
+                        issued_at, expires_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    session_id, token_hash, csrf_hash, user_id, tenant_id,
+                    issued_at, expires_at,
+                ))
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+
+    def get_identity_session(self, token_hash: str) -> dict[str, Any] | None:
+        with closing(self._connect()) as db:
+            row = db.execute("""
+                SELECT s.session_id, s.token_hash, s.csrf_hash, s.user_id, s.tenant_id,
+                    s.issued_at, s.expires_at, s.revoked_at, s.replaced_by_session_id,
+                    u.role, u.purposes_json, u.device_ids_json, u.profile_ids_json, u.enabled
+                FROM identity_sessions s
+                JOIN identity_users u
+                  ON u.tenant_id=s.tenant_id AND u.user_id=s.user_id
+                WHERE s.token_hash=?
+            """, (token_hash,)).fetchone()
+        return dict(row) if row is not None else None
+
+    def rotate_identity_session(
+        self,
+        *,
+        old_token_hash: str,
+        new_session_id: str,
+        new_token_hash: str,
+        new_csrf_hash: str,
+        issued_at: float,
+        expires_at: float,
+    ) -> bool:
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                old = db.execute("""
+                    SELECT s.user_id, s.tenant_id, u.enabled
+                    FROM identity_sessions s JOIN identity_users u
+                      ON u.tenant_id=s.tenant_id AND u.user_id=s.user_id
+                    WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>?
+                """, (old_token_hash, issued_at)).fetchone()
+                if old is None or not old["enabled"]:
+                    db.rollback()
+                    return False
+                db.execute("""
+                    INSERT INTO identity_sessions(
+                        session_id, token_hash, csrf_hash, user_id, tenant_id,
+                        issued_at, expires_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    new_session_id, new_token_hash, new_csrf_hash,
+                    old["user_id"], old["tenant_id"], issued_at, expires_at,
+                ))
+                updated = db.execute("""
+                    UPDATE identity_sessions
+                    SET revoked_at=?, replaced_by_session_id=?
+                    WHERE token_hash=? AND revoked_at IS NULL AND expires_at>?
+                """, (issued_at, new_session_id, old_token_hash, issued_at)).rowcount
+                if updated != 1:
+                    db.rollback()
+                    return False
+                db.commit()
+                return True
+            except Exception:
+                db.rollback()
+                raise
+
+    def revoke_identity_session(self, token_hash: str, now: float) -> bool:
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                updated = db.execute("""
+                    UPDATE identity_sessions SET revoked_at=?
+                    WHERE token_hash=? AND revoked_at IS NULL AND expires_at>?
+                """, (now, token_hash, now)).rowcount
+                db.commit()
+                return updated == 1
+            except Exception:
+                db.rollback()
+                raise
+
+    def disable_identity_user(self, user_id: str, tenant_id: str, now: float) -> bool:
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                updated = db.execute("""
+                    UPDATE identity_users SET enabled=0, updated_at=?
+                    WHERE user_id=? AND tenant_id=? AND enabled=1
+                """, (now, user_id, tenant_id)).rowcount
+                if updated:
+                    db.execute("""
+                        UPDATE identity_sessions SET revoked_at=?
+                        WHERE user_id=? AND tenant_id=? AND revoked_at IS NULL
+                    """, (now, user_id, tenant_id))
+                db.commit()
+                return updated == 1
+            except Exception:
+                db.rollback()
+                raise
+
+    def append_security_audit(
+        self,
+        *,
+        tenant_id: str,
+        actor_user_id: str,
+        actor_role: str,
+        action: str,
+        resource_type: str,
+        resource_id: str | None,
+        purpose: str,
+        outcome: str,
+        occurred_at: float,
+    ) -> None:
+        with closing(self._connect()) as db:
+            db.execute("""
+                INSERT INTO security_audit(
+                    tenant_id, actor_user_id, actor_role, action, resource_type,
+                    resource_id, purpose, outcome, occurred_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                tenant_id, actor_user_id, actor_role, action, resource_type,
+                resource_id, purpose, outcome, occurred_at,
+            ))
+
+    def list_security_audit(
+        self, tenant_id: str, *, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        if not tenant_id or type(limit) is not int or not 1 <= limit <= 1000:
+            raise GatewayError("security audit query requires one tenant and a bounded limit")
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT id, tenant_id, actor_user_id, actor_role, action,
+                    resource_type, resource_id, purpose, outcome, occurred_at
+                FROM security_audit
+                WHERE tenant_id=?
+                ORDER BY occurred_at DESC, id DESC
+                LIMIT ?
+            """, (tenant_id, limit)).fetchall()
+        return [dict(row) for row in rows]
+
