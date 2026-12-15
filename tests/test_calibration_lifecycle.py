@@ -89,6 +89,7 @@ def draft_calibration_fixture() -> dict:
 
 def accepted_calibration_fixture() -> dict:
     record = draft_calibration_fixture()
+    record["record_id"] = "fixture.calibration.accepted"
     record["status"] = "ACCEPTED"
     record["profile_ref"]["sha256"] = "a" * 64
     record["device_ref"].update(
