@@ -205,5 +205,36 @@ class UniversalHardwarePlanTests(unittest.TestCase):
                 self.assertIn("M4-ADR-0029", self.ancestors(task["id"]))
 
 
+    def test_max86141_driver_completion_provenance_is_exact(self):
+        task = self.tasks["M4-PPG-MAX86141"]
+        self.assertEqual(
+            (task["status"], task["completed_by_pr"], task["parent_issue"]),
+            ("verified", 673, 580),
+        )
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertTrue({
+            "M4-DRIVER-CATALOG",
+            "M4-DRIVER-CONFORMANCE",
+            "M4-BUS-ABSTRACTIONS",
+        }.issubset(set(task["depends_on"])))
+        self.assertIn("Physical sensor qualification", task["next_action"])
+
+    def test_virtual_hardware_completion_provenance_is_exact(self):
+        task = self.tasks["M4-VIRTUAL-HARDWARE"]
+        self.assertEqual(
+            (task["status"], task["completed_by_pr"], task["parent_issue"]),
+            ("verified", 674, 580),
+        )
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertTrue({
+            "M4-PROFILE-SCHEMA",
+            "M4-PROFILE-RESOLVER",
+            "M4-DRIVER-CATALOG",
+            "M1-SIM",
+        }.issubset(set(task["depends_on"])))
+        self.assertIn("SIMULATED", task["next_action"])
+        self.assertIn("Physical HIL acceptance", task["next_action"])
+
+
 if __name__ == "__main__":
     unittest.main()
