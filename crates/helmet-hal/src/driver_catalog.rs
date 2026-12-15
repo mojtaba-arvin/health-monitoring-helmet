@@ -186,11 +186,11 @@ pub struct DriverQuery {
 
 /// One exact driver release selected for one compatible bus.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct DriverResolution<'a> {
+pub struct DriverResolution<'catalog, 'profile> {
     /// Exact immutable manifest selected by the resolver.
-    pub manifest: &'a DriverManifest,
+    pub manifest: &'catalog DriverManifest,
     /// Compatible bus identifier selected in profile declaration order.
-    pub bus_id: &'static str,
+    pub bus_id: &'profile str,
 }
 
 /// Stable error returned when a driver cannot be resolved.
@@ -293,11 +293,11 @@ impl<'a> DriverCatalog<'a> {
     ///
     /// The catalog must be sorted by driver identifier and ascending version.
     /// No latest-version fallback, dynamic loading, or code activation occurs.
-    pub fn resolve(
+    pub fn resolve<'profile>(
         &self,
         query: &DriverQuery,
-        profile: &CompatibilityProfile<'_>,
-    ) -> Result<DriverResolution<'a>, DriverResolutionError> {
+        profile: &CompatibilityProfile<'profile>,
+    ) -> Result<DriverResolution<'a, 'profile>, DriverResolutionError> {
         self.validate()?;
 
         let Some(manifest) = self.manifests.iter().find(|candidate| {
