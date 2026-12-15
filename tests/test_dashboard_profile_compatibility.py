@@ -320,6 +320,7 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
             )
         self.assertEqual(status, 503)
         self.assertEqual(self.json_body(body)["code"], "NATIVE_RESOLVER_UNAVAILABLE")
+        self.assertTrue(self.json_body(body)["native_resolver_invoked"])
 
     def test_native_resolver_rejects_unknown_request_fields(self) -> None:
         self.create_draft("native-invalid-request")
