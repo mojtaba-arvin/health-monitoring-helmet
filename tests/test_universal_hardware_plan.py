@@ -222,14 +222,27 @@ class UniversalHardwarePlanTests(unittest.TestCase):
     def test_icm42686_driver_scope_is_explicit_and_bounded(self):
         task = self.tasks["M4-IMU-ICM42686"]
         self.assertEqual(task["issue"], 590)
-        self.assertEqual(task["status"], "ready")
-        self.assertTrue(task["agent_executable"])
-        self.assertEqual(task["execution_readiness"], "READY")
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["completed_by_pr"], 678)
+        self.assertFalse(task["agent_executable"])
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
         self.assertEqual(task["work_class"], "CORE_IMPLEMENTATION")
         self.assertFalse(task["mandatory_gate"])
         self.assertEqual(task["lifecycle_boundary"], "SOFTWARE_PRODUCT_COMPLETION")
         self.assertIn("M4-DRIVER-CONFORMANCE", task["depends_on"])
         self.assertIn("M4-SECOND-MCU-BSP", task["depends_on"])
+
+    def test_hardware_contributor_docs_completion_provenance_is_exact(self):
+        task = self.tasks["M4-CONTRIBUTOR-DOCS"]
+        self.assertEqual(
+            (task["status"], task["completed_by_pr"], task["parent_issue"]),
+            ("verified", 680, 580),
+        )
+        self.assertFalse(task["agent_executable"])
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertIn("README.md", task["paths"])
+        self.assertIn("tests/test_hardware_integration_docs.py", task["paths"])
+        self.assertIn("M1-WORKER-EXECUTION", task["depends_on"])
 
     def test_max30102_driver_completion_provenance_is_exact(self):
         task = self.tasks["M4-PPG-MAX30102"]

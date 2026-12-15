@@ -714,8 +714,9 @@ class TaskGraphTests(unittest.TestCase):
             ],
         )
         self.assertEqual(icm42686["depends_on"], ["M0-PLAN","M0-PLAN-SEED-BOUNDED-EXECUTION","M1-APPROVAL","M1-EVAL-GUARD","M1-ISSUE-SEEDER-HARDENING","M1-PHASE-INDEPENDENT-INFRA","M1-PLAN-ISSUE-RECONCILIATION","M1-PLAN-RECONCILIATION","M1-PY","M2-PROTO","M4-ALERT-OUTPUTS","M4-BUS-ABSTRACTIONS","M4-DRIVER-CATALOG","M4-DRIVER-CONFORMANCE","M4-ENTRY","M4-GOVERNANCE-RECONCILE","M4-HARDWARE-NEUTRALITY-RECONCILE","M4-PLAN-EXTENSION","M4-PLAN-GRAPH-CI","M4-PROFILE-DASHBOARD-RESOLVER","M4-PROFILE-REGISTRY","M4-PROFILE-RESOLVER","M4-SECOND-MCU-BSP","M4-PPG-MAX86141","M4-PPG-MAX30102"])
-        self.assertTrue(icm42686["agent_executable"])
-        self.assertEqual(icm42686["execution_readiness"], "READY")
+        self.assertFalse(icm42686["agent_executable"])
+        self.assertEqual(icm42686["execution_readiness"], "COMPLETE")
+        self.assertEqual(icm42686["completed_by_pr"], 678)
 
         self.assertEqual(max30102["status"], "verified")
         self.assertEqual(max30102["completed_by_pr"], 676)
@@ -755,12 +756,12 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-IMU-ICM42686", "M4-IMU-ALTERNATIVES", "M4-ACQUISITION",
+            "M4-IMU-ALTERNATIVES", "M4-ACQUISITION",
             "M4-CALIBRATION",
             "M4-DEVICE-INVENTORY", "M4-TELEMETRY-VIEW", "M4-DIAGNOSTICS",
             "M4-CONFIG-ROLLOUT", "M4-IDENTITY-AUDIT", "M4-REMOTE-DEPLOYMENT",
             "M4-FLEET-REPORTING", "M4-DATA-LIFECYCLE", "M4-COMPATIBILITY-MATRIX",
-            "M4-CONTRIBUTOR-DOCS", "M4-HW-THREAT-MODEL",
+            "M4-HW-THREAT-MODEL",
             "M4-BLE-TRANSPORT", "M4-IRDA-TRANSPORT",
             "M4-MECHANICAL-INTEGRATION", "M4-DEVICE-PROVISIONING",
             "M4-FIRMWARE-UPDATE", "M4-FIRMWARE-MATRIX", "M4-PPG-QUALITY",
