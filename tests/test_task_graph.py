@@ -675,11 +675,19 @@ class TaskGraphTests(unittest.TestCase):
         tasks = {item["id"]: item for item in plan["tasks"]}
         trust = tasks["M4-DRIVER-TRUST"]
         ppg = tasks["M4-PPG-MAX86141"]
+        virtual_hardware = tasks["M4-VIRTUAL-HARDWARE"]
 
         self.assertEqual(trust["status"], "verified")
         self.assertEqual(trust["completed_by_pr"], 671)
         self.assertEqual(trust["execution_readiness"], "COMPLETE")
         self.assertEqual(ppg["issue"], 588)
+        self.assertEqual(ppg["status"], "verified")
+        self.assertEqual(ppg["completed_by_pr"], 673)
+        self.assertEqual(ppg["execution_readiness"], "COMPLETE")
+        self.assertEqual(virtual_hardware["issue"], 594)
+        self.assertEqual(virtual_hardware["status"], "verified")
+        self.assertEqual(virtual_hardware["completed_by_pr"], 674)
+        self.assertEqual(virtual_hardware["execution_readiness"], "COMPLETE")
         self.assertEqual(
             ppg["depends_on"],
             ["M0-PLAN","M0-PLAN-SEED-BOUNDED-EXECUTION","M1-APPROVAL","M1-EVAL-GUARD","M1-ISSUE-SEEDER-HARDENING","M1-PHASE-INDEPENDENT-INFRA","M1-PLAN-ISSUE-RECONCILIATION","M1-PLAN-RECONCILIATION","M1-PY","M2-PROTO","M4-ALERT-OUTPUTS","M4-BUS-ABSTRACTIONS","M4-DRIVER-CATALOG","M4-DRIVER-CONFORMANCE","M4-ENTRY","M4-GOVERNANCE-RECONCILE","M4-HARDWARE-NEUTRALITY-RECONCILE","M4-PLAN-EXTENSION","M4-PLAN-GRAPH-CI","M4-PROFILE-DASHBOARD-RESOLVER","M4-PROFILE-REGISTRY","M4-PROFILE-RESOLVER","M4-SECOND-MCU-BSP"],
@@ -696,7 +704,7 @@ class TaskGraphTests(unittest.TestCase):
             ],
         )
         self.assertTrue(ppg["agent_executable"])
-        self.assertEqual(ppg["execution_readiness"], "READY")
+        self.assertEqual(ppg["execution_readiness"], "COMPLETE")
 
     def test_unverified_tasks_follow_issue_creation_decision_classification(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -710,9 +718,9 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-PPG-MAX86141", "M4-PPG-MAX30102",
+            "M4-PPG-MAX30102",
             "M4-IMU-ICM42686", "M4-IMU-ALTERNATIVES", "M4-ACQUISITION",
-            "M4-CALIBRATION", "M4-VIRTUAL-HARDWARE",
+            "M4-CALIBRATION",
             "M4-DEVICE-INVENTORY", "M4-TELEMETRY-VIEW", "M4-DIAGNOSTICS",
             "M4-CONFIG-ROLLOUT", "M4-IDENTITY-AUDIT", "M4-REMOTE-DEPLOYMENT",
             "M4-FLEET-REPORTING", "M4-DATA-LIFECYCLE", "M4-COMPATIBILITY-MATRIX",
