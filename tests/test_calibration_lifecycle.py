@@ -49,6 +49,9 @@ def draft_calibration_fixture() -> dict:
             "uncertainty": None,
             "raw_range": None,
             "environment": None,
+            "kind": None,
+            "operator_id": None,
+            "algorithm": None,
         },
         "acceptance": {"state": "PENDING"},
         "revocation": None,
@@ -99,6 +102,9 @@ def accepted_calibration_fixture() -> dict:
         }
     )
     record["calibration"] = {
+        "kind": "FIELD_VERIFICATION",
+        "operator_id": "fixture-operator",
+        "algorithm": None,
         "procedure": {
             "procedure_id": "fixture.procedure",
             "revision": "1",
@@ -133,7 +139,11 @@ def accepted_calibration_fixture() -> dict:
             "unit": "count",
             "resolution_bits": 16,
         },
-        "environment": None,
+        "environment": {
+            "state": "RECORDED",
+            "temperature_milli_c": 25000,
+            "relative_humidity_milli_pct": 50000,
+        },
     }
     record["acceptance"] = {
         "state": "ACCEPTED",
@@ -222,6 +232,35 @@ class CalibrationLifecycleSchemaTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.validator.validate(unassigned_instrument)
 
+    def test_algorithm_tuning_is_not_physical_sensor_calibration(self):
+        record = accepted_calibration_fixture()
+        record["calibration"]["kind"] = "ALGORITHM_TUNING"
+        record["calibration"]["instrument"] = None
+        record["calibration"]["raw_range"] = None
+        record["calibration"]["environment"] = None
+        record["calibration"]["algorithm"] = {
+            "algorithm_id": "ppg-estimator",
+            "version": "0.2.0",
+            "source_sha256": "e" * 64,
+            "dataset_ref": {
+                "dataset_id": "synthetic-signal-fixture",
+                "revision": "1",
+                "sha256": "f" * 64,
+            },
+        }
+        self.validator.validate(record)
+
+        missing_dataset_digest = copy.deepcopy(record)
+        missing_dataset_digest["calibration"]["algorithm"]["dataset_ref"]["sha256"] = "unset"
+        with self.assertRaises(ValidationError):
+            self.validator.validate(missing_dataset_digest)
+
+        core = (ROOT / "crates/helmet-core/src/calibration.rs").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("CalibrationKind::AlgorithmTuning", core)
+        self.assertIn("WrongCalibrationKind", core)
+
     def test_accepted_record_cannot_retain_unresolved_unknowns(self):
         record = accepted_calibration_fixture()
         record["unknowns"] = [
@@ -293,6 +332,8 @@ class CalibrationLifecycleSchemaTests(unittest.TestCase):
         self.assertIn("pub struct CalibrationRecordRef", core)
         self.assertIn("pub fn validate_calibration_record", core)
         self.assertIn("ClockUnavailable", core)
+        self.assertIn("CalibrationKind", core)
+        self.assertIn("WrongCalibrationKind", core)
         self.assertIn("InstrumentCalibrationUnverified", core)
         self.assertIn("instrument_calibration_verified", core)
         self.assertIn("provenance_verified", core)
