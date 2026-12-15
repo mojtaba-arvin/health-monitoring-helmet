@@ -656,8 +656,8 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(
             resolver["depends_on"],
             [
-                "M3-GATEWAY", "M3-DASHBOARD", "M4-ENTRY", "M4-PROFILE-SCHEMA",
-                "M4-PROFILE-RESOLVER", "M4-PROFILE-REGISTRY",
+                "M1-PY", "M2-PROTO", "M3-GATEWAY", "M3-DASHBOARD", "M4-ENTRY",
+                "M4-PROFILE-SCHEMA", "M4-PROFILE-RESOLVER", "M4-PROFILE-REGISTRY",
                 "M4-DRIVER-CATALOG", "M4-PROFILE-ONBOARDING",
             ],
         )
