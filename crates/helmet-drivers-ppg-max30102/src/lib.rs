@@ -7,8 +7,6 @@
 //! not contain per-sample timestamps. No BPM, SpO2, calibration, or clinical
 //! value is derived by this driver.
 
-use core::cmp::max;
-
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
 use helmet_hal::bus::{BusError, I2cAddress, I2cBus, OperationBounds};
 use helmet_hal::peripherals::MonotonicClock;
@@ -335,11 +333,11 @@ impl Max30102Config {
 
     const fn fifo_configuration_register(self) -> u8 {
         (self.sample_average.register_bits() << 5)
-            | if self.fifo_rollover_enabled {
+            | (if self.fifo_rollover_enabled {
                 FIFO_ROLLOVER_ENABLE
             } else {
                 0
-            }
+            })
             | self.fifo_empty_samples_before_interrupt
     }
 
