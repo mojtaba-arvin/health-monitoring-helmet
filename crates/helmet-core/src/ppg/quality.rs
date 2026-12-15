@@ -553,6 +553,21 @@ mod tests {
     }
 
     #[test]
+    fn incomplete_device_or_profile_provenance_invalidates_window() {
+        let mut incomplete = sample(1, 1_000, 100, InputStatus::Valid);
+        incomplete.provenance.source_clock_id = 0;
+        let samples = [
+            incomplete,
+            sample(2, 2_000, 200, InputStatus::Valid),
+        ];
+        let report = assess_window(&samples, config()).unwrap();
+        assert!(report.flags.contains(PpgQualityFlags::INCOMPLETE_PROVENANCE));
+        assert_eq!(report.quality_config_id, 5);
+        assert_eq!(report.quality_config_version, 1);
+        assert_eq!(report.state, PpgQualityState::Invalid);
+    }
+
+    #[test]
     fn configured_flatline_rule_is_degraded_not_a_diagnosis() {
         let samples = [
             sample(1, 1_000, 100, InputStatus::Valid),
