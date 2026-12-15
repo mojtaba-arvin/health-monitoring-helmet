@@ -503,6 +503,15 @@
             "properties": {
               "sha256": {
                 "pattern": "^[a-f0-9]{64}$"
+              },
+              "profile_id": {
+                "not": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED",
+                    "UNKNOWN"
+                  ]
+                }
               }
             }
           },
@@ -527,6 +536,15 @@
                 }
               },
               "driver_version": {
+                "not": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED",
+                    "UNKNOWN"
+                  ]
+                }
+              },
+              "device_id": {
                 "not": {
                   "enum": [
                     "UNSET",
@@ -559,6 +577,15 @@
                   "sha256": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "procedure_id": {
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN"
+                      ]
+                    }
                   }
                 }
               },
@@ -581,6 +608,15 @@
                   "calibration_sha256": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "instrument_id": {
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN"
+                      ]
+                    }
                   }
                 }
               },
@@ -648,14 +684,19 @@
             "type": "object"
           },
           "acceptance": {
+            "required": [
+              "reviewer_id",
+              "reviewed_at",
+              "rationale"
+            ],
             "properties": {
               "state": {
-                "enum": [
-                  "ACCEPTED",
-                  "REJECTED"
-                ]
+                "const": "ACCEPTED"
               }
             }
+          },
+          "superseded_by": {
+            "type": "null"
           }
         }
       }
@@ -676,6 +717,21 @@
           "superseded_by": {
             "type": "string",
             "minLength": 1
+          },
+          "acceptance": {
+            "required": [
+              "reviewer_id",
+              "reviewed_at",
+              "rationale"
+            ],
+            "properties": {
+              "state": {
+                "const": "ACCEPTED"
+              }
+            }
+          },
+          "revocation": {
+            "type": "null"
           }
         }
       }
