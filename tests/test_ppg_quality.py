@@ -18,6 +18,9 @@ class PpgQualityTests(unittest.TestCase):
         self.assertIn("FIFO_OVERRUN", source)
         self.assertIn("SEQUENCE_GAP", source)
         self.assertIn("TIMESTAMP_GAP", source)
+        self.assertIn("MOTION_DEGRADED", source)
+        self.assertIn("assess_window_with_motion", source)
+        self.assertIn("aligned_motion_context_can_degrade_window_without_dropping_samples", source)
         self.assertIn("saturated_raw_samples_are_reported_and_preserved", source)
         self.assertIn("mixed_profile_or_channel_provenance_invalidates_window", source)
 
