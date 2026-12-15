@@ -299,6 +299,16 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         )
         self.assertEqual(status, 201, body.decode("utf-8"))
         self.assertEqual(self.json_body(body)["created_by"], "profile-operator")
+        audit_rows = self.store.list_security_audit(TENANT)
+        self.assertTrue(
+            any(
+                row["action"] == "profile_access"
+                and row["actor_user_id"] == "profile-operator"
+                and row["resource_id"] == "scoped-profile-new"
+                and row["purpose"] == "manage_profile"
+                for row in audit_rows
+            )
+        )
 
     def test_profile_builder_creates_valid_draft(self) -> None:
         result = self.create_draft()
