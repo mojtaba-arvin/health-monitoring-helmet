@@ -1351,8 +1351,7 @@ mod tests {
         let mut request = native_resolver_request(Some("spi-0"));
         request["profile"]["devices"][0]["interfaces"][0]["kind"] =
             serde_json::json!("unrecognized-interface");
-        request["profile"]["bus_topology"][0]["kind"] =
-            serde_json::json!("unrecognized-interface");
+        request["profile"]["bus_topology"][0]["kind"] = serde_json::json!("unrecognized-interface");
         let response = resolve_json_request(&request).unwrap();
         assert_eq!(response["status"], "indeterminate");
         assert_eq!(response["diagnostics"][0]["code"], "UNKNOWN_INTERFACE");
