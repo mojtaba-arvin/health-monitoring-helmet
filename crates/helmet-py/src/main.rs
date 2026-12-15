@@ -1162,4 +1162,102 @@ mod tests {
         assert!(resolve_json_request(&request).is_err());
     }
 
+
+    #[test]
+    fn native_resolver_reports_missing_application_role() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["requirements"]["required_device_roles"] = serde_json::json!(["imu"]);
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "incompatible");
+        assert_eq!(response["diagnostics"][0]["code"], "MISSING_REQUIRED_ROLE");
+    }
+
+    #[test]
+    fn native_resolver_reports_missing_application_capability() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["requirements"]["required_capabilities"] = serde_json::json!(["usb"]);
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "incompatible");
+        assert_eq!(response["diagnostics"][0]["code"], "MISSING_REQUIRED_FEATURE");
+    }
+
+    #[test]
+    fn native_resolver_reports_clock_frequency_mismatch() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["profile"]["clock_domains"] = serde_json::json!([{
+            "clock_id": "sensor-clock",
+            "frequency_hz": 32_000_000,
+        }]);
+        request["requirements"]["devices"] = serde_json::json!([{
+            "role": "ppg",
+            "clock_id": "sensor-clock",
+            "min_clock_frequency_hz": 64_000_000,
+        }]);
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "incompatible");
+        assert_eq!(response["diagnostics"][0]["code"], "CLOCK_FREQUENCY_INSUFFICIENT");
+    }
+
+    #[test]
+    fn native_resolver_reports_pin_conflicts() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["profile"]["pin_assignments"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({
+                "pin_id": "P0.01",
+                "signal": "MISO",
+                "direction": "input",
+                "voltage_domain": "1v8",
+            }));
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "incompatible");
+        assert_eq!(response["diagnostics"][0]["code"], "PIN_CONFLICT");
+    }
+
+    #[test]
+    fn native_resolver_preserves_unknown_power_facts_as_indeterminate() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["profile"]["devices"][0]["electrical"] = serde_json::json!({
+            "power_rail_id": "sensor-rail",
+            "supply_voltage_v": {"min": 1.8, "max": 3.3},
+        });
+        request["profile"]["power_rails"] = serde_json::json!([{
+            "rail_id": "sensor-rail",
+            "voltage_v": null,
+        }]);
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "indeterminate");
+        assert_eq!(response["diagnostics"][0]["code"], "RAIL_VOLTAGE_UNKNOWN");
+    }
+
+    #[test]
+    fn native_resolver_enforces_resource_limits() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["profile"]["extensions"] = serde_json::json!({
+            "org.health-monitoring-helmet.resource-budget.v1": {
+                "available_ram_bytes": 1024,
+                "available_flash_bytes": 4096,
+            }
+        });
+        request["requirements"]["resources"] = serde_json::json!({
+            "required_ram_bytes": 2048,
+            "required_flash_bytes": 2048,
+        });
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "incompatible");
+        assert_eq!(response["diagnostics"][0]["code"], "RESOURCE_BUDGET_EXCEEDED");
+    }
+
+    #[test]
+    fn native_resolver_reports_unknown_resource_capacity_as_indeterminate() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["requirements"]["resources"] = serde_json::json!({
+            "required_ram_bytes": 1024,
+        });
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "indeterminate");
+        assert_eq!(response["diagnostics"][0]["code"], "RESOURCE_BUDGET_UNKNOWN");
+    }
+
 }
