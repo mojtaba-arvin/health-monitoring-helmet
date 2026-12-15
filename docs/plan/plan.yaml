@@ -3575,7 +3575,7 @@
       "human_gate": false,
       "research": false,
       "issue": 593,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-93",
       "issue_title": "feat(core): add calibration artifact lifecycle and traceability",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3584,10 +3584,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement the versioned calibration artifact lifecycle and traceability..",
+      "next_action": "Completed and merged in PR #681; physical M4 and M5 evidence remain separate.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 681
     },
     {
       "id": "M4-VIRTUAL-HARDWARE",
