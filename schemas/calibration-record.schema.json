@@ -38,7 +38,8 @@
         "ACCEPTED",
         "REVOKED",
         "SUPERSEDED"
-      ]
+      ],
+      "description": "Expiry is derived from the record and instrument validity timestamps; it is not a persisted lifecycle state."
     },
     "profile_ref": {
       "type": "object",
@@ -552,6 +553,24 @@
                     "UNKNOWN"
                   ]
                 }
+              },
+              "vendor": {
+                "not": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED",
+                    "UNKNOWN"
+                  ]
+                }
+              },
+              "model": {
+                "not": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED",
+                    "UNKNOWN"
+                  ]
+                }
               }
             }
           },
@@ -586,6 +605,15 @@
                         "UNKNOWN"
                       ]
                     }
+                  },
+                  "revision": {
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN"
+                      ]
+                    }
                   }
                 }
               },
@@ -599,7 +627,14 @@
                 "properties": {
                   "calibration_record_id": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN"
+                      ]
+                    }
                   },
                   "calibration_valid_until": {
                     "type": "string",
@@ -663,6 +698,15 @@
           },
           "unknowns": {
             "maxItems": 0
+          },
+          "record_id": {
+            "not": {
+              "enum": [
+                "UNSET",
+                "UNVERIFIED",
+                "UNKNOWN"
+              ]
+            }
           }
         }
       }
