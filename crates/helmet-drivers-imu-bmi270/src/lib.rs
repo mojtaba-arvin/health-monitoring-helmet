@@ -78,17 +78,32 @@ pub enum AccelRange {
 impl AccelRange {
     /// Full-scale range in g.
     pub const fn full_scale_g(self) -> u8 {
-        match self { Self::G2 => 2, Self::G4 => 4, Self::G8 => 8, Self::G16 => 16 }
+        match self {
+            Self::G2 => 2,
+            Self::G4 => 4,
+            Self::G8 => 8,
+            Self::G16 => 16,
+        }
     }
 
     /// ACC_RANGE register encoding.
     pub const fn register_bits(self) -> u8 {
-        match self { Self::G2 => 0, Self::G4 => 1, Self::G8 => 2, Self::G16 => 3 }
+        match self {
+            Self::G2 => 0,
+            Self::G4 => 1,
+            Self::G8 => 2,
+            Self::G16 => 3,
+        }
     }
 
     /// Nominal raw counts per g for the 16-bit output.
     pub const fn counts_per_g(self) -> u16 {
-        match self { Self::G2 => 16_384, Self::G4 => 8_192, Self::G8 => 4_096, Self::G16 => 2_048 }
+        match self {
+            Self::G2 => 16_384,
+            Self::G4 => 8_192,
+            Self::G8 => 4_096,
+            Self::G16 => 2_048,
+        }
     }
 }
 
@@ -110,12 +125,24 @@ pub enum GyroRange {
 impl GyroRange {
     /// Full-scale range in degrees per second.
     pub const fn full_scale_dps(self) -> u16 {
-        match self { Self::Dps125 => 125, Self::Dps250 => 250, Self::Dps500 => 500, Self::Dps1000 => 1_000, Self::Dps2000 => 2_000 }
+        match self {
+            Self::Dps125 => 125,
+            Self::Dps250 => 250,
+            Self::Dps500 => 500,
+            Self::Dps1000 => 1_000,
+            Self::Dps2000 => 2_000,
+        }
     }
 
     /// GYR_RANGE register encoding.
     pub const fn register_bits(self) -> u8 {
-        match self { Self::Dps2000 => 0, Self::Dps1000 => 1, Self::Dps500 => 2, Self::Dps250 => 3, Self::Dps125 => 4 }
+        match self {
+            Self::Dps2000 => 0,
+            Self::Dps1000 => 1,
+            Self::Dps500 => 2,
+            Self::Dps250 => 3,
+            Self::Dps125 => 4,
+        }
     }
 }
 
@@ -151,7 +178,20 @@ pub enum AccelOdr {
 impl AccelOdr {
     /// ACC_CONF ODR field encoding.
     pub const fn register_bits(self) -> u8 {
-        match self { Self::Hz0_78 => 1, Self::Hz1_56 => 2, Self::Hz3_12 => 3, Self::Hz6_25 => 4, Self::Hz12_5 => 5, Self::Hz25 => 6, Self::Hz50 => 7, Self::Hz100 => 8, Self::Hz200 => 9, Self::Hz400 => 10, Self::Hz800 => 11, Self::Hz1600 => 12 }
+        match self {
+            Self::Hz0_78 => 1,
+            Self::Hz1_56 => 2,
+            Self::Hz3_12 => 3,
+            Self::Hz6_25 => 4,
+            Self::Hz12_5 => 5,
+            Self::Hz25 => 6,
+            Self::Hz50 => 7,
+            Self::Hz100 => 8,
+            Self::Hz200 => 9,
+            Self::Hz400 => 10,
+            Self::Hz800 => 11,
+            Self::Hz1600 => 12,
+        }
     }
 }
 
@@ -181,7 +221,17 @@ pub enum GyroOdr {
 impl GyroOdr {
     /// GYR_CONF ODR field encoding.
     pub const fn register_bits(self) -> u8 {
-        match self { Self::Hz25 => 6, Self::Hz50 => 7, Self::Hz100 => 8, Self::Hz200 => 9, Self::Hz400 => 10, Self::Hz800 => 11, Self::Hz1600 => 12, Self::Hz3200 => 13, Self::Hz6400 => 14 }
+        match self {
+            Self::Hz25 => 6,
+            Self::Hz50 => 7,
+            Self::Hz100 => 8,
+            Self::Hz200 => 9,
+            Self::Hz400 => 10,
+            Self::Hz800 => 11,
+            Self::Hz1600 => 12,
+            Self::Hz3200 => 13,
+            Self::Hz6400 => 14,
+        }
     }
 }
 
@@ -215,7 +265,10 @@ impl Configuration {
 
     /// FIFO_CONFIG_1 header-enable bit while leaving sensor selection to the caller.
     pub const fn fifo_config_1_register(self) -> u8 {
-        match self.fifo_format { FifoFormat::Headerless => 0, FifoFormat::Header => 1 << 4 }
+        match self.fifo_format {
+            FifoFormat::Headerless => 0,
+            FifoFormat::Header => 1 << 4,
+        }
     }
 }
 
@@ -229,11 +282,20 @@ pub enum FifoFormat {
 }
 
 /// Explicit driver fault classification; faults never become valid samples.
-pub const fn classify_status(data_ready: bool, fifo_overrun: bool, device_fault: bool) -> InputStatus {
-    if device_fault { InputStatus::DeviceFault }
-    else if fifo_overrun { InputStatus::FifoOverrun }
-    else if data_ready { InputStatus::Valid }
-    else { InputStatus::Missing }
+pub const fn classify_status(
+    data_ready: bool,
+    fifo_overrun: bool,
+    device_fault: bool,
+) -> InputStatus {
+    if device_fault {
+        InputStatus::DeviceFault
+    } else if fifo_overrun {
+        InputStatus::FifoOverrun
+    } else if data_ready {
+        InputStatus::Valid
+    } else {
+        InputStatus::Missing
+    }
 }
 
 /// Error returned when the fixed output-register frame is malformed.
@@ -252,7 +314,9 @@ pub fn decode_output_registers(
     configuration_id: u32,
     bytes: &[u8],
 ) -> Result<ImuSample, FrameError> {
-    if bytes.len() != 12 { return Err(FrameError::InvalidLength); }
+    if bytes.len() != 12 {
+        return Err(FrameError::InvalidLength);
+    }
     let word = |offset: usize| i16::from_le_bytes([bytes[offset], bytes[offset + 1]]);
     Ok(ImuSample {
         metadata,
@@ -261,7 +325,6 @@ pub fn decode_output_registers(
         configuration_id,
     })
 }
-
 
 /// Register transport implemented by a bounded platform adapter.
 ///
@@ -396,14 +459,16 @@ where
         }
 
         self.write_byte(REG_ACC_CONF, self.configuration.accel_conf_register())?;
-        self.write_byte(REG_ACC_RANGE, self.configuration.accel_range.register_bits())?;
+        self.write_byte(
+            REG_ACC_RANGE,
+            self.configuration.accel_range.register_bits(),
+        )?;
         self.write_byte(REG_GYR_CONF, self.configuration.gyro_conf_register())?;
         self.write_byte(REG_GYR_RANGE, self.configuration.gyro_range.register_bits())?;
         self.write_byte(REG_PWR_CTRL, 0x06)?;
         self.status = InputStatus::Valid;
         Ok(())
     }
-
 
     /// Configure both sensors into the BMI270 FIFO with an explicit watermark.
     ///
@@ -447,8 +512,7 @@ where
         if frequency == 0 {
             return None;
         }
-        let micros = (self.clock.now_ticks() as u128 * 1_000_000u128)
-            / frequency as u128;
+        let micros = (self.clock.now_ticks() as u128 * 1_000_000u128) / frequency as u128;
         u64::try_from(micros).ok().map(helmet_core::TimestampMicros)
     }
 }
@@ -539,7 +603,11 @@ mod tests {
     use helmet_core::{SequenceNumber, TimestampMicros};
 
     fn metadata() -> SampleMetadata {
-        SampleMetadata { timestamp: TimestampMicros(100), sequence: SequenceNumber(1), status: InputStatus::Valid }
+        SampleMetadata {
+            timestamp: TimestampMicros(100),
+            sequence: SequenceNumber(1),
+            status: InputStatus::Valid,
+        }
     }
 
     #[test]
@@ -584,7 +652,10 @@ mod tests {
 
     #[test]
     fn malformed_frames_fail_closed() {
-        assert_eq!(decode_output_registers(metadata(), 1, &[0; 11]), Err(FrameError::InvalidLength));
+        assert_eq!(
+            decode_output_registers(metadata(), 1, &[0; 11]),
+            Err(FrameError::InvalidLength)
+        );
     }
 
     struct MockBus {
@@ -596,7 +667,12 @@ mod tests {
     impl RegisterIo for MockBus {
         type Error = ();
 
-        fn read_registers(&mut self, register: u8, output: &mut [u8], _timeout_us: u32) -> Result<(), Self::Error> {
+        fn read_registers(
+            &mut self,
+            register: u8,
+            output: &mut [u8],
+            _timeout_us: u32,
+        ) -> Result<(), Self::Error> {
             output.fill(0);
             match register {
                 REG_CHIP_ID => output[0] = CHIP_ID,
@@ -609,7 +685,12 @@ mod tests {
             Ok(())
         }
 
-        fn write_registers(&mut self, _register: u8, _bytes: &[u8], _timeout_us: u32) -> Result<(), Self::Error> {
+        fn write_registers(
+            &mut self,
+            _register: u8,
+            _bytes: &[u8],
+            _timeout_us: u32,
+        ) -> Result<(), Self::Error> {
             Ok(())
         }
 
@@ -619,8 +700,12 @@ mod tests {
     struct MockClock;
 
     impl helmet_hal::peripherals::MonotonicClock for MockClock {
-        fn now_ticks(&self) -> u64 { 1_000 }
-        fn frequency_hz(&self) -> u32 { 1_000_000 }
+        fn now_ticks(&self) -> u64 {
+            1_000
+        }
+        fn frequency_hz(&self) -> u32 {
+            1_000_000
+        }
     }
 
     #[test]
@@ -639,7 +724,9 @@ mod tests {
             configuration_id: 17,
         };
         let mut driver = Driver::new(bus, MockClock, config);
-        driver.initialize(&[0xA5; CONFIG_IMAGE_BYTES]).expect("initialization succeeds");
+        driver
+            .initialize(&[0xA5; CONFIG_IMAGE_BYTES])
+            .expect("initialization succeeds");
         match helmet_hal::ImuPort::read(&mut driver) {
             helmet_hal::SampleRead::Sample(sample) => {
                 assert_eq!(sample.angular_rate_counts, [1, 2, 3]);
@@ -654,7 +741,11 @@ mod tests {
 
     #[test]
     fn driver_reports_missing_data_instead_of_fabricating_a_sample() {
-        let bus = MockBus { status: 0, error: 0, frame: [0; 12] };
+        let bus = MockBus {
+            status: 0,
+            error: 0,
+            frame: [0; 12],
+        };
         let config = Configuration {
             accel_range: AccelRange::G2,
             gyro_range: GyroRange::Dps250,
@@ -664,17 +755,22 @@ mod tests {
             configuration_id: 18,
         };
         let mut driver = Driver::new(bus, MockClock, config);
-        driver.initialize(&[0xA5; CONFIG_IMAGE_BYTES]).expect("initialization succeeds");
+        driver
+            .initialize(&[0xA5; CONFIG_IMAGE_BYTES])
+            .expect("initialization succeeds");
         assert_eq!(
             helmet_hal::ImuPort::read(&mut driver),
             helmet_hal::SampleRead::Unavailable(InputStatus::Missing)
         );
     }
 
-
     #[test]
     fn rejects_missing_or_malformed_vendor_configuration_image() {
-        let bus = MockBus { status: 0, error: 0, frame: [0; 12] };
+        let bus = MockBus {
+            status: 0,
+            error: 0,
+            frame: [0; 12],
+        };
         let config = Configuration {
             accel_range: AccelRange::G2,
             gyro_range: GyroRange::Dps250,
@@ -689,7 +785,6 @@ mod tests {
             Err(DriverError::InvalidConfigurationImage)
         );
     }
-
 
     #[test]
     fn driver_surfaces_bmi270_fifo_and_internal_errors() {
@@ -707,7 +802,9 @@ mod tests {
             frame: [0; 12],
         };
         let mut fifo_driver = Driver::new(fifo_bus, MockClock, config);
-        fifo_driver.initialize(&[0xA5; CONFIG_IMAGE_BYTES]).expect("initialization succeeds");
+        fifo_driver
+            .initialize(&[0xA5; CONFIG_IMAGE_BYTES])
+            .expect("initialization succeeds");
         assert_eq!(
             helmet_hal::ImuPort::read(&mut fifo_driver),
             helmet_hal::SampleRead::Unavailable(InputStatus::FifoOverrun)
@@ -719,17 +816,22 @@ mod tests {
             frame: [0; 12],
         };
         let mut fault_driver = Driver::new(fault_bus, MockClock, config);
-        fault_driver.initialize(&[0xA5; CONFIG_IMAGE_BYTES]).expect("initialization succeeds");
+        fault_driver
+            .initialize(&[0xA5; CONFIG_IMAGE_BYTES])
+            .expect("initialization succeeds");
         assert_eq!(
             helmet_hal::ImuPort::read(&mut fault_driver),
             helmet_hal::SampleRead::Unavailable(InputStatus::DeviceFault)
         );
     }
 
-
     #[test]
     fn fifo_configuration_enables_both_sensors_and_rejects_oversized_watermarks() {
-        let bus = MockBus { status: 0, error: 0, frame: [0; 12] };
+        let bus = MockBus {
+            status: 0,
+            error: 0,
+            frame: [0; 12],
+        };
         let config = Configuration {
             accel_range: AccelRange::G2,
             gyro_range: GyroRange::Dps250,
@@ -739,12 +841,13 @@ mod tests {
             configuration_id: 21,
         };
         let mut driver = Driver::new(bus, MockClock, config);
-        driver.initialize(&[0xA5; CONFIG_IMAGE_BYTES]).expect("initialization succeeds");
+        driver
+            .initialize(&[0xA5; CONFIG_IMAGE_BYTES])
+            .expect("initialization succeeds");
         assert_eq!(driver.configure_fifo(1_024, true), Ok(()));
         assert_eq!(
             driver.configure_fifo(FIFO_CAPACITY_BYTES as u16, true),
             Err(DriverError::InvalidFifoWatermark)
         );
     }
-
 }
