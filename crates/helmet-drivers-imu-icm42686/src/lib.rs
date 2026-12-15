@@ -725,9 +725,10 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
 
     /// Power both sensors in low-noise mode and begin the 45-ms gyro warm-up.
     ///
-    /// FIFO streaming is enabled by the first read after the warm-up deadline.
-    /// This non-blocking startup guarantees no register write occurs during the
-    /// first 200 us after the OFF-to-active power transition.
+    /// A 12.5-Hz FIFO stream is configured while the sensors are off to avoid
+    /// FIFO overflow during warm-up. The first read after the warm-up deadline
+    /// drains those packets and changes only the allowed ODR registers to the
+    /// requested rate. No other register is written while the sensors are on.
     pub fn start(&mut self) -> Result<(), DriverFault> {
         if self.identity.is_none() {
             return Err(DriverFault::NotProbed);
@@ -738,7 +739,16 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         if self.powered || self.starting || self.started {
             return Err(DriverFault::Busy);
         }
+        let config = self.config.ok_or(DriverFault::NotConfigured)?;
         self.write_register(REG_FIFO_CONFIG, 0)?;
+        let warmup_gyro = (config.gyro_full_scale.register_bits() << 5)
+            | OutputDataRate::Hz12_5.register_bits();
+        let warmup_accel = (config.accel_full_scale.register_bits() << 5)
+            | OutputDataRate::Hz12_5.register_bits();
+        self.write_register(REG_GYRO_CONFIG0, warmup_gyro)?;
+        self.write_register(REG_ACCEL_CONFIG0, warmup_accel)?;
+        self.flush_fifo()?;
+        self.write_register(REG_FIFO_CONFIG, FIFO_MODE_STREAM)?;
         self.write_register(REG_PWR_MGMT0, PWR_MGMT0_ACCEL_GYRO_LOW_NOISE)?;
         let now_us = self.now_us()?;
         self.power_on_timestamp_us = Some(now_us);
@@ -774,7 +784,6 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         if !self.write_guard_elapsed()? {
             return Err(DriverFault::Busy);
         }
-        self.write_register(REG_FIFO_CONFIG, 0)?;
         self.write_register(REG_PWR_MGMT0, 0)?;
         self.powered = false;
         self.starting = false;
@@ -923,6 +932,9 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
             return Err(DriverFault::Busy);
         }
         self.select_bank(0)?;
+        if self.powered {
+            self.write_register(REG_PWR_MGMT0, 0)?;
+        }
         self.write_register(REG_DEVICE_CONFIG, DEVICE_CONFIG_SOFT_RESET)?;
         self.wait_elapsed_us(ICM42686_SOFT_RESET_GUARD_US)?;
         self.current_bank = 0;
@@ -954,12 +966,42 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         if self.now_us()? < deadline {
             return Ok(false);
         }
-        self.flush_fifo()?;
-        self.write_register(REG_FIFO_CONFIG, FIFO_MODE_STREAM)?;
+        self.drain_fifo()?;
+        let config = self.config.ok_or(DriverFault::NotConfigured)?;
+        self.write_register(REG_GYRO_CONFIG0, config.gyro_config0())?;
+        self.write_register(REG_ACCEL_CONFIG0, config.accel_config0())?;
         self.starting = false;
         self.started = true;
-        self.status = InputStatus::Valid;
+        self.last_timestamp_us = None;
+        self.timestamp_remainder = 0;
+        self.status = InputStatus::Missing;
         Ok(true)
+    }
+
+    fn drain_fifo(&mut self) -> Result<(), DriverFault> {
+        for _ in 0..ICM42686_FIFO_PACKET_CAPACITY {
+            let interrupt_status = self.read_register(REG_INT_STATUS)?;
+            self.last_interrupt_status = interrupt_status;
+            let lost_low = self.read_register(REG_FIFO_LOST_PKT0)?;
+            let lost_high = self.read_register(REG_FIFO_LOST_PKT1)?;
+            if u16::from_le_bytes([lost_low, lost_high]) != 0
+                || interrupt_status & INT_STATUS_FIFO_FULL != 0
+            {
+                return Err(DriverFault::FifoOverrun);
+            }
+            let count_low = self.read_register(REG_FIFO_COUNTL)?;
+            let count_high = self.read_register(REG_FIFO_COUNTH)?;
+            let fifo_count = u16::from_be_bytes([count_high, count_low]) as usize;
+            if fifo_count > ICM42686_FIFO_CAPACITY_BYTES {
+                return Err(DriverFault::InvalidFifoPacket);
+            }
+            if fifo_count < ICM42686_FIFO_PACKET_BYTES {
+                return Ok(());
+            }
+            let mut discard = [0u8; ICM42686_FIFO_PACKET_BYTES];
+            self.read_registers(REG_FIFO_DATA, &mut discard)?;
+        }
+        Err(DriverFault::FifoOverrun)
     }
 
     fn flush_fifo(&mut self) -> Result<(), DriverFault> {
@@ -1098,6 +1140,10 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
             Ok(decoded) => decoded,
             Err(fault) => return self.unavailable(fault),
         };
+        if decoded.odr_change_flags != 0 {
+            self.status = InputStatus::Missing;
+            return SampleRead::Unavailable(InputStatus::Missing);
+        }
         self.last_temperature_raw = Some(decoded.temperature_raw);
         let timestamp_us = match self.next_timestamp(decoded.timestamp_delta_ticks) {
             Ok(timestamp) => timestamp,
@@ -1181,6 +1227,7 @@ struct DecodedFifoPacket {
     angular_rate_counts: [i16; 3],
     temperature_raw: i8,
     timestamp_delta_ticks: u16,
+    odr_change_flags: u8,
 }
 
 fn decode_fifo_packet(packet: &[u8; ICM42686_FIFO_PACKET_BYTES]) -> Result<DecodedFifoPacket, DriverFault> {
@@ -1189,7 +1236,6 @@ fn decode_fifo_packet(packet: &[u8; ICM42686_FIFO_PACKET_BYTES]) -> Result<Decod
         || header & 0x60 != 0x60
         || header & 0x10 != 0
         || header & 0x0C != 0x08
-        || header & 0x03 != 0
     {
         return Err(DriverFault::InvalidFifoPacket);
     }
@@ -1208,6 +1254,7 @@ fn decode_fifo_packet(packet: &[u8; ICM42686_FIFO_PACKET_BYTES]) -> Result<Decod
         angular_rate_counts,
         temperature_raw: packet[13] as i8,
         timestamp_delta_ticks: u16::from_be_bytes([packet[14], packet[15]]),
+        odr_change_flags: header & 0x03,
     })
 }
 
