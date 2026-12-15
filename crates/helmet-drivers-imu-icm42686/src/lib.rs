@@ -609,8 +609,7 @@ impl<B: SpiBus> RegisterIo for Icm42686SpiTransport<B> {
 
     fn read_registers(&mut self, register: u8, output: &mut [u8]) -> Result<(), DriverFault> {
         let transfer_len = output.len() + 1;
-        if transfer_len > self.bounds.max_bytes || transfer_len > ICM42686_FIFO_PACKET_BYTES + 1
-        {
+        if transfer_len > self.bounds.max_bytes || transfer_len > ICM42686_FIFO_PACKET_BYTES + 1 {
             return Err(DriverFault::TransferTooLarge);
         }
         let mut tx = [0u8; ICM42686_FIFO_PACKET_BYTES + 1];
@@ -663,11 +662,7 @@ pub struct Icm42686Driver<T, C> {
 
 impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
     /// Construct a driver with an explicit reset timeout.
-    pub fn new(
-        transport: T,
-        clock: C,
-        reset_timeout_us: u32,
-    ) -> Result<Self, DriverFault> {
+    pub fn new(transport: T, clock: C, reset_timeout_us: u32) -> Result<Self, DriverFault> {
         if reset_timeout_us < ICM42686_SOFT_RESET_GUARD_US as u32 {
             return Err(DriverFault::InvalidBounds);
         }
@@ -774,10 +769,10 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         }
         let config = self.config.ok_or(DriverFault::NotConfigured)?;
         self.write_register(REG_FIFO_CONFIG, 0)?;
-        let warmup_gyro = (config.gyro_full_scale.register_bits() << 5)
-            | OutputDataRate::Hz12_5.register_bits();
-        let warmup_accel = (config.accel_full_scale.register_bits() << 5)
-            | OutputDataRate::Hz12_5.register_bits();
+        let warmup_gyro =
+            (config.gyro_full_scale.register_bits() << 5) | OutputDataRate::Hz12_5.register_bits();
+        let warmup_accel =
+            (config.accel_full_scale.register_bits() << 5) | OutputDataRate::Hz12_5.register_bits();
         self.write_register(REG_GYRO_CONFIG0, warmup_gyro)?;
         self.write_register(REG_ACCEL_CONFIG0, warmup_accel)?;
         self.flush_fifo()?;
@@ -852,9 +847,7 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
     /// The datasheet provides factory trim/reference values but does not define
     /// universal application pass/fail thresholds. This method returns those
     /// bytes unchanged and does not claim that a self-test was executed.
-    pub fn read_factory_self_test_trim(
-        &mut self,
-    ) -> Result<SelfTestFactoryTrim, DriverFault> {
+    pub fn read_factory_self_test_trim(&mut self) -> Result<SelfTestFactoryTrim, DriverFault> {
         if self.identity.is_none() {
             return Err(DriverFault::NotProbed);
         }
@@ -919,28 +912,16 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         self.write_register(REG_GYRO_CONFIG0, config.gyro_config0())?;
         self.write_register(REG_ACCEL_CONFIG0, config.accel_config0())?;
         self.write_register(REG_FIFO_CONFIG, 0)?;
-        self.write_register(
-            REG_FIFO_CONFIG1,
-            FIFO_CONFIG_16BIT_ACCEL_GYRO_TEMP,
-        )?;
-        self.write_register(
-            REG_FIFO_CONFIG2,
-            config.fifo_watermark_bytes as u8,
-        )?;
-        self.write_register(
-            REG_FIFO_CONFIG3,
-            (config.fifo_watermark_bytes >> 8) as u8,
-        )?;
+        self.write_register(REG_FIFO_CONFIG1, FIFO_CONFIG_16BIT_ACCEL_GYRO_TEMP)?;
+        self.write_register(REG_FIFO_CONFIG2, config.fifo_watermark_bytes as u8)?;
+        self.write_register(REG_FIFO_CONFIG3, (config.fifo_watermark_bytes >> 8) as u8)?;
         let interrupt_timing = if config.odr.requires_fast_interrupts() {
             0x60
         } else {
             0x00
         };
         self.write_register(REG_INT_CONFIG1, interrupt_timing)?;
-        self.write_register(
-            REG_INT_SOURCE0,
-            INT_SOURCE0_FIFO_FULL_AND_WATERMARK_INT1,
-        )?;
+        self.write_register(REG_INT_SOURCE0, INT_SOURCE0_FIFO_FULL_AND_WATERMARK_INT1)?;
         Ok(())
     }
 
@@ -1212,10 +1193,8 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
             Some(next) => next,
             None => return self.unavailable(DriverFault::SequenceOverflow),
         };
-        let sample_status = classify_sample_status(
-            decoded.acceleration_counts,
-            decoded.angular_rate_counts,
-        );
+        let sample_status =
+            classify_sample_status(decoded.acceleration_counts, decoded.angular_rate_counts);
         let sample = ImuSample {
             metadata: SampleMetadata {
                 timestamp: TimestampMicros(timestamp_us),
@@ -1288,13 +1267,11 @@ struct DecodedFifoPacket {
     odr_change_flags: u8,
 }
 
-fn decode_fifo_packet(packet: &[u8; ICM42686_FIFO_PACKET_BYTES]) -> Result<DecodedFifoPacket, DriverFault> {
+fn decode_fifo_packet(
+    packet: &[u8; ICM42686_FIFO_PACKET_BYTES],
+) -> Result<DecodedFifoPacket, DriverFault> {
     let header = packet[0];
-    if header & 0x80 != 0
-        || header & 0x60 != 0x60
-        || header & 0x10 != 0
-        || header & 0x0C != 0x08
-    {
+    if header & 0x80 != 0 || header & 0x60 != 0x60 || header & 0x10 != 0 || header & 0x0C != 0x08 {
         return Err(DriverFault::InvalidFifoPacket);
     }
     let acceleration_counts = [
@@ -1375,7 +1352,6 @@ fn map_bus_error<E>(error: BusError<E>) -> DriverFault {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1452,11 +1428,7 @@ mod tests {
             Ok(())
         }
 
-        fn write_register(
-            &mut self,
-            register: u8,
-            value: u8,
-        ) -> Result<(), BusError<MockError>> {
+        fn write_register(&mut self, register: u8, value: u8) -> Result<(), BusError<MockError>> {
             match register {
                 REG_BANK_SEL => {
                     if value > 4 {
@@ -1595,7 +1567,8 @@ mod tests {
         }
 
         fn advance_us(&self, microseconds: u64) {
-            self.ticks.set(self.ticks.get().saturating_add(microseconds));
+            self.ticks
+                .set(self.ticks.get().saturating_add(microseconds));
         }
     }
 
@@ -1659,25 +1632,17 @@ mod tests {
         Icm42686Driver::new(transport, MockClock::new(), 10_000).expect("valid driver")
     }
 
-    fn start_i2c_driver(
-        driver: &mut Icm42686Driver<Icm42686I2cTransport<MockI2c>, MockClock>,
-    ) {
+    fn start_i2c_driver(driver: &mut Icm42686Driver<Icm42686I2cTransport<MockI2c>, MockClock>) {
         driver.probe().expect("probe");
         driver.configure(config()).expect("configure");
         driver.start().expect("start");
         driver.clock.advance_us(ICM42686_GYRO_STARTUP_US);
-        assert_eq!(
-            driver.read(),
-            SampleRead::Unavailable(InputStatus::Missing)
-        );
+        assert_eq!(driver.read(), SampleRead::Unavailable(InputStatus::Missing));
         assert!(driver.is_started());
         let mut odr_marker = packet([0, 0, 0], [0, 0, 0], 0, 62);
         odr_marker[0] |= 0x03;
         driver.transport.bus.device.push_packet(odr_marker);
-        assert_eq!(
-            driver.read(),
-            SampleRead::Unavailable(InputStatus::Missing)
-        );
+        assert_eq!(driver.read(), SampleRead::Unavailable(InputStatus::Missing));
         assert!(!driver.awaiting_odr_change_marker);
     }
 
@@ -1708,8 +1673,14 @@ mod tests {
         assert_eq!(registers[REG_DRIVE_CONFIG as usize], 0x09);
         assert_eq!(registers[REG_RTC_CONFIG as usize] & (1 << 2), 0);
         assert_eq!(registers[REG_TMST_CONFIG as usize], 0x0D);
-        assert_eq!(registers[REG_GYRO_CONFIG0 as usize], config().gyro_config0());
-        assert_eq!(registers[REG_ACCEL_CONFIG0 as usize], config().accel_config0());
+        assert_eq!(
+            registers[REG_GYRO_CONFIG0 as usize],
+            config().gyro_config0()
+        );
+        assert_eq!(
+            registers[REG_ACCEL_CONFIG0 as usize],
+            config().accel_config0()
+        );
         assert_eq!(registers[REG_FIFO_CONFIG1 as usize], 0x07);
         assert_eq!(registers[REG_FIFO_CONFIG2 as usize], 32);
         assert_eq!(registers[REG_FIFO_CONFIG3 as usize], 0);
@@ -1763,13 +1734,7 @@ mod tests {
             hold_time_us: 1,
         };
         assert_eq!(
-            Icm42686SpiTransport::new(
-                MockSpi::new(),
-                0,
-                invalid_spi,
-                bounds(17)
-            )
-            .err(),
+            Icm42686SpiTransport::new(MockSpi::new(), 0, invalid_spi, bounds(17)).err(),
             Some(DriverFault::InvalidSpiConfiguration)
         );
     }
@@ -1794,12 +1759,11 @@ mod tests {
         assert_eq!(first.metadata.status, InputStatus::Valid);
         assert_eq!(driver.last_temperature_raw(), Some(-10));
 
-        driver.transport.bus.device.push_packet(packet(
-            [1, 2, 3],
-            [4, 5, 6],
-            20,
-            62,
-        ));
+        driver
+            .transport
+            .bus
+            .device
+            .push_packet(packet([1, 2, 3], [4, 5, 6], 20, 62));
         let SampleRead::Sample(second) = driver.read() else {
             panic!("expected second IMU sample");
         };
@@ -1816,24 +1780,22 @@ mod tests {
         let mut driver = i2c_driver();
         start_i2c_driver(&mut driver);
 
-        driver.transport.bus.device.push_packet(packet(
-            [i16::MIN, 0, 0],
-            [0, 0, 0],
-            0,
-            62,
-        ));
+        driver
+            .transport
+            .bus
+            .device
+            .push_packet(packet([i16::MIN, 0, 0], [0, 0, 0], 0, 62));
         let SampleRead::Sample(invalid) = driver.read() else {
             panic!("expected invalid raw sample to be preserved");
         };
         assert_eq!(invalid.acceleration_counts[0], i16::MIN);
         assert_eq!(invalid.metadata.status, InputStatus::Invalid);
 
-        driver.transport.bus.device.push_packet(packet(
-            [-32_766, 0, 0],
-            [0, 0, 0],
-            0,
-            62,
-        ));
+        driver
+            .transport
+            .bus
+            .device
+            .push_packet(packet([-32_766, 0, 0], [0, 0, 0], 0, 62));
         let SampleRead::Sample(saturated) = driver.read() else {
             panic!("expected saturated raw sample to be preserved");
         };
@@ -1847,10 +1809,7 @@ mod tests {
         let mut malformed = packet([1, 2, 3], [4, 5, 6], 0, 62);
         malformed[0] = 0x60;
         driver.transport.bus.device.push_packet(malformed);
-        assert_eq!(
-            driver.read(),
-            SampleRead::Unavailable(InputStatus::Invalid)
-        );
+        assert_eq!(driver.read(), SampleRead::Unavailable(InputStatus::Invalid));
         assert_eq!(driver.last_fault(), Some(DriverFault::InvalidFifoPacket));
 
         let mut driver = i2c_driver();
@@ -1866,21 +1825,19 @@ mod tests {
     fn recovery_discards_fifo_and_preserves_sequence_and_monotonic_time() {
         let mut driver = i2c_driver();
         start_i2c_driver(&mut driver);
-        driver.transport.bus.device.push_packet(packet(
-            [10, 20, 30],
-            [40, 50, 60],
-            0,
-            62,
-        ));
+        driver
+            .transport
+            .bus
+            .device
+            .push_packet(packet([10, 20, 30], [40, 50, 60], 0, 62));
         let SampleRead::Sample(first) = driver.read() else {
             panic!("expected pre-fault sample");
         };
-        driver.transport.bus.device.push_packet(packet(
-            [70, 80, 90],
-            [100, 110, 120],
-            0,
-            62,
-        ));
+        driver
+            .transport
+            .bus
+            .device
+            .push_packet(packet([70, 80, 90], [100, 110, 120], 0, 62));
         driver.transport.bus.device.lost_packets = 1;
         assert_eq!(
             driver.read(),
@@ -1889,23 +1846,16 @@ mod tests {
 
         driver.recover().expect("recovery");
         driver.clock.advance_us(ICM42686_GYRO_STARTUP_US);
-        assert_eq!(
-            driver.read(),
-            SampleRead::Unavailable(InputStatus::Missing)
-        );
+        assert_eq!(driver.read(), SampleRead::Unavailable(InputStatus::Missing));
         let mut odr_marker = packet([0, 0, 0], [0, 0, 0], 0, 62);
         odr_marker[0] |= 0x03;
         driver.transport.bus.device.push_packet(odr_marker);
-        assert_eq!(
-            driver.read(),
-            SampleRead::Unavailable(InputStatus::Missing)
-        );
-        driver.transport.bus.device.push_packet(packet(
-            [7, 8, 9],
-            [10, 11, 12],
-            0,
-            62,
-        ));
+        assert_eq!(driver.read(), SampleRead::Unavailable(InputStatus::Missing));
+        driver
+            .transport
+            .bus
+            .device
+            .push_packet(packet([7, 8, 9], [10, 11, 12], 0, 62));
         let SampleRead::Sample(recovered) = driver.read() else {
             panic!("expected post-recovery sample");
         };
@@ -1967,17 +1917,13 @@ mod tests {
         driver.configure(minimum_rate).expect("configure");
         driver.start().expect("start");
         driver.clock.advance_us(ICM42686_GYRO_STARTUP_US);
-        assert_eq!(
-            driver.read(),
-            SampleRead::Unavailable(InputStatus::Missing)
-        );
+        assert_eq!(driver.read(), SampleRead::Unavailable(InputStatus::Missing));
         assert!(!driver.awaiting_odr_change_marker);
-        driver.transport.bus.device.push_packet(packet(
-            [1, 2, 3],
-            [4, 5, 6],
-            0,
-            62,
-        ));
+        driver
+            .transport
+            .bus
+            .device
+            .push_packet(packet([1, 2, 3], [4, 5, 6], 0, 62));
         let SampleRead::Sample(sample) = driver.read() else {
             panic!("expected sample at minimum ODR");
         };
