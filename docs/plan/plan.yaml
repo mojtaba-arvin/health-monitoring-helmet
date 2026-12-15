@@ -3517,7 +3517,8 @@
         "tests/test_sensor_acquisition.py",
         "crates/helmet-hal/src/peripherals.rs",
         "firmware/src/main.rs",
-        "firmware/tests/acquisition.rs"
+        "firmware/tests/acquisition.rs",
+        "tests/test_task_graph.py"
       ],
       "depends_on": [
         "M4-ENTRY",
