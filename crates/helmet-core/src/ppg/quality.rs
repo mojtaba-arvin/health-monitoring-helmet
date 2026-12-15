@@ -7,6 +7,8 @@ use crate::{InputStatus, SampleCursor};
 
 /// Maximum number of exact saturation codes a profile may declare.
 pub const MAX_SATURATION_CODES: usize = 4;
+/// Unit used by every raw_count field and raw-count quality metric.
+pub const PPG_RAW_UNIT: &str = "adc-counts";
 /// Maximum observations accepted in one quality window.
 pub const MAX_PPG_WINDOW_SAMPLES: usize = 4096;
 
