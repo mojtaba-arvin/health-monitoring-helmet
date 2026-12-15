@@ -73,6 +73,11 @@ impl AccelRange {
     pub const fn full_scale_g(self) -> u8 {
         match self { Self::G2 => 2, Self::G4 => 4, Self::G8 => 8, Self::G16 => 16 }
     }
+
+    /// CTRL1_XL FS[1:0]_XL encoding with XL_FS_MODE=0.
+    pub const fn register_bits(self) -> u8 {
+        match self { Self::G2 => 0b00, Self::G16 => 0b01, Self::G4 => 0b10, Self::G8 => 0b11 }
+    }
 }
 
 /// LSM6DSOX gyroscope full-scale selection.
@@ -94,6 +99,11 @@ impl GyroRange {
     /// Full-scale range in degrees per second.
     pub const fn full_scale_dps(self) -> u16 {
         match self { Self::Dps125 => 125, Self::Dps250 => 250, Self::Dps500 => 500, Self::Dps1000 => 1_000, Self::Dps2000 => 2_000 }
+    }
+
+    /// CTRL2_G FS[1:0]_G and FS_125 encoding.
+    pub const fn register_bits(self) -> u8 {
+        match self { Self::Dps125 => 0b10, Self::Dps250 => 0b00, Self::Dps500 => 0b01 << 2, Self::Dps1000 => 0b10 << 2, Self::Dps2000 => 0b11 << 2 }
     }
 }
 
@@ -168,6 +178,28 @@ pub struct Configuration {
     pub fifo_mode: FifoMode,
     /// Stable profile-assigned configuration identity.
     pub configuration_id: u32,
+}
+
+impl Configuration {
+    /// CTRL1_XL value for the selected accelerometer ODR and range.
+    pub const fn ctrl1_xl_register(self) -> u8 {
+        (self.accel_odr.register_bits() << 4) | (self.accel_range.register_bits() << 2)
+    }
+
+    /// CTRL2_G value for the selected gyroscope ODR and range.
+    pub const fn ctrl2_g_register(self) -> u8 {
+        (self.gyro_odr.register_bits() << 4) | self.gyro_range.register_bits()
+    }
+
+    /// FIFO_CTRL3 value preserving independent accelerometer and gyro batch rates.
+    pub const fn fifo_ctrl3_register(self) -> u8 {
+        (self.gyro_odr.register_bits() << 4) | self.accel_odr.register_bits()
+    }
+
+    /// FIFO_CTRL4 value for the selected FIFO operating mode.
+    pub const fn fifo_ctrl4_register(self) -> u8 {
+        self.fifo_mode.register_bits()
+    }
 }
 
 /// Tagged FIFO word. The tag is retained; no sensor identity is guessed.
