@@ -168,11 +168,7 @@ where
     ///
     /// The bus is configured but the sensor is not probed, reset, or started.
     /// Optical settings must be supplied separately with configure.
-    pub fn new(
-        mut bus: B,
-        clock: C,
-        transport: TransportConfig,
-    ) -> Result<Self, DriverFault> {
+    pub fn new(mut bus: B, clock: C, transport: TransportConfig) -> Result<Self, DriverFault> {
         if !transport.spi.is_valid()
             || transport.spi.mode != SpiMode::Mode0
             || !transport.spi.chip_select_active_low
@@ -332,8 +328,7 @@ where
             return self.fail(DriverFault::ClockUnavailable, InputStatus::DeviceFault);
         }
         let start = self.clock.now_ticks();
-        let timeout_ticks =
-            ((frequency as u64 * RESET_TIMEOUT_US) + 999_999) / 1_000_000;
+        let timeout_ticks = ((frequency as u64 * RESET_TIMEOUT_US) + 999_999) / 1_000_000;
         for _ in 0..MAX_RESET_POLLS {
             let control = self.read_register(REG_SYSTEM_CONTROL_1)?;
             if control & RESET_BIT == 0 {
@@ -407,8 +402,7 @@ where
         }
 
         let tag = (word >> 19) as u8;
-        let (channel_id, led_slot_id) =
-            decode_tag(tag).ok_or(DriverFault::UnsupportedTag(tag))?;
+        let (channel_id, led_slot_id) = decode_tag(tag).ok_or(DriverFault::UnsupportedTag(tag))?;
         let raw_count = word & MAX_RAW_COUNT;
         let timestamp = self.next_timestamp()?;
         let sequence = SequenceNumber(self.next_sequence);
@@ -453,10 +447,7 @@ where
             Some(previous) if micros <= previous => match previous.checked_add(1) {
                 Some(next) => next,
                 None => {
-                    return self.fail(
-                        DriverFault::TimestampOverflow,
-                        InputStatus::DeviceFault,
-                    );
+                    return self.fail(DriverFault::TimestampOverflow, InputStatus::DeviceFault);
                 }
             },
             _ => micros,
@@ -504,12 +495,10 @@ where
     }
 
     fn transfer(&mut self, tx: &[u8], rx: &mut [u8]) -> Result<(), DriverFault> {
-        match self.bus.transfer(
-            self.transport.chip_select,
-            tx,
-            rx,
-            self.transport.bounds,
-        ) {
+        match self
+            .bus
+            .transfer(self.transport.chip_select, tx, rx, self.transport.bounds)
+        {
             Ok(()) => Ok(()),
             Err(error) => {
                 let fault = map_bus_error(error);
@@ -779,7 +768,9 @@ mod tests {
             .expect("valid mock transport");
         driver.probe().expect("MAX86141 identity");
         driver.reset().expect("reset completes");
-        driver.configure(optical_config()).expect("explicit test config");
+        driver
+            .configure(optical_config())
+            .expect("explicit test config");
         driver.start().expect("configured sensor starts");
         driver
     }
@@ -788,12 +779,9 @@ mod tests {
     fn probe_checks_part_id_and_reports_revision() {
         let mut bus = MockBus::new();
         bus.registers[REG_PART_ID as usize] = 0x24;
-        let mut driver = Max86141Driver::new(bus, MockClock::new(), transport())
-            .expect("valid mock transport");
-        assert_eq!(
-            driver.probe(),
-            Err(DriverFault::PartIdMismatch(0x24))
-        );
+        let mut driver =
+            Max86141Driver::new(bus, MockClock::new(), transport()).expect("valid mock transport");
+        assert_eq!(driver.probe(), Err(DriverFault::PartIdMismatch(0x24)));
         assert_eq!(driver.status(), InputStatus::DeviceFault);
     }
 
@@ -809,10 +797,9 @@ mod tests {
     #[test]
     fn fifo_burst_maps_raw_channel_led_slot_and_monotonic_metadata() {
         let mut driver = ready_driver();
-        driver.bus.load_words(&[
-            MockBus::word(1, 0x12345),
-            MockBus::word(7, 0x54321),
-        ]);
+        driver
+            .bus
+            .load_words(&[MockBus::word(1, 0x12345), MockBus::word(7, 0x54321)]);
         let first = match driver.read() {
             SampleRead::Sample(sample) => sample,
             other => panic!("expected first sample, got {other:?}"),
@@ -821,8 +808,14 @@ mod tests {
             SampleRead::Sample(sample) => sample,
             other => panic!("expected second sample, got {other:?}"),
         };
-        assert_eq!((first.channel_id, first.led_slot_id, first.raw_count), (1, 1, 0x12345));
-        assert_eq!((second.channel_id, second.led_slot_id, second.raw_count), (2, 1, 0x54321));
+        assert_eq!(
+            (first.channel_id, first.led_slot_id, first.raw_count),
+            (1, 1, 0x12345)
+        );
+        assert_eq!(
+            (second.channel_id, second.led_slot_id, second.raw_count),
+            (2, 1, 0x54321)
+        );
         assert!(second.metadata.timestamp.0 > first.metadata.timestamp.0);
         assert!(second.metadata.sequence.0 > first.metadata.sequence.0);
         assert_eq!(first.configuration_id, 7);
@@ -833,7 +826,10 @@ mod tests {
         let mut driver = ready_driver();
         driver.bus.load_words(&[MockBus::word(1, 0x12345)]);
         driver.bus.registers[REG_FIFO_OVERFLOW_COUNTER as usize] = 1;
-        assert_eq!(driver.read(), SampleRead::Unavailable(InputStatus::FifoOverrun));
+        assert_eq!(
+            driver.read(),
+            SampleRead::Unavailable(InputStatus::FifoOverrun)
+        );
         assert_eq!(driver.last_fault(), Some(DriverFault::FifoOverflow(1)));
         assert_eq!(driver.bus.registers[REG_FIFO_DATA_COUNT as usize], 0);
     }
