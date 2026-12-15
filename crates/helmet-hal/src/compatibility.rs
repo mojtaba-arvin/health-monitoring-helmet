@@ -1007,4 +1007,67 @@ mod tests {
         assert!(report.contains_code(DiagnosticCode::UnsupportedBusInterface));
         assert_eq!(report.status(), CompatibilityStatus::Incompatible);
     }
+
+    #[test]
+    fn missing_bus_assignment_is_indeterminate() {
+        let devices = [DeviceRequirement {
+            role: "ppg",
+            optional: false,
+            bus_id: None,
+            interface: Some(Interface::Spi),
+            min_bus_frequency_hz: Some(1_000_000),
+            clock_id: None,
+            min_clock_frequency_hz: None,
+            requires_timer_capture: false,
+            requires_dma: false,
+            rail_id: None,
+            min_rail_voltage_mv: None,
+            max_rail_voltage_mv: None,
+            min_logic_voltage_mv: None,
+            max_logic_voltage_mv: None,
+            minimum_power_sequence: None,
+            requires_isolation: false,
+        }];
+        let requirements = ApplicationRequirements {
+            base: BASE_REQUIREMENTS,
+            devices: &devices,
+            features: &[],
+            resources: None,
+        };
+        let report = resolve_compatibility::<16>(&PROFILE, &requirements);
+        assert_eq!(report.status(), CompatibilityStatus::Indeterminate);
+        assert!(report.contains_code(DiagnosticCode::BusAssignmentUnknown));
+    }
+
+    #[test]
+    fn missing_power_rail_assignment_is_indeterminate() {
+        let devices = [DeviceRequirement {
+            role: "ppg",
+            optional: false,
+            bus_id: None,
+            interface: None,
+            min_bus_frequency_hz: None,
+            clock_id: None,
+            min_clock_frequency_hz: None,
+            requires_timer_capture: false,
+            requires_dma: false,
+            rail_id: None,
+            min_rail_voltage_mv: Some(1_800),
+            max_rail_voltage_mv: Some(3_300),
+            min_logic_voltage_mv: None,
+            max_logic_voltage_mv: None,
+            minimum_power_sequence: None,
+            requires_isolation: false,
+        }];
+        let requirements = ApplicationRequirements {
+            base: BASE_REQUIREMENTS,
+            devices: &devices,
+            features: &[],
+            resources: None,
+        };
+        let report = resolve_compatibility::<16>(&PROFILE, &requirements);
+        assert_eq!(report.status(), CompatibilityStatus::Indeterminate);
+        assert!(report.contains_code(DiagnosticCode::PowerRailAssignmentUnknown));
+    }
+
 }
