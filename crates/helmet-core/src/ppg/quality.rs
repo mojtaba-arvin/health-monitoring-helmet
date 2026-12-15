@@ -743,5 +743,11 @@ mod tests {
             assess_window(&[sample(1, 1, 1, InputStatus::Valid)], no_saturation_rule),
             Err(QualityError::InvalidSaturationRule)
         );
+        let mut no_config_identity = config();
+        no_config_identity.quality_config_id = 0;
+        assert_eq!(
+            assess_window(&[sample(1, 1, 1, InputStatus::Valid)], no_config_identity),
+            Err(QualityError::InvalidConfigIdentity)
+        );
     }
 }
