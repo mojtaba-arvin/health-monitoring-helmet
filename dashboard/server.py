@@ -192,7 +192,8 @@ def _validate_native_resolver_response(
         raise ValueError("native resolver response version mismatch")
     if response.get("profile_sha256") != expected_profile_sha256:
         raise ValueError("native resolver response profile digest mismatch")
-    if response.get("status") not in {"compatible", "incompatible", "indeterminate"}:
+    status = response.get("status")
+    if not isinstance(status, str) or status not in {"compatible", "incompatible", "indeterminate"}:
         raise ValueError("native resolver response status is invalid")
     if type(response.get("startup_allowed")) is not bool:
         raise ValueError("native resolver response startup_allowed must be boolean")
@@ -213,7 +214,8 @@ def _validate_native_resolver_response(
             raise ValueError("native resolver diagnostic shape is invalid")
         if not isinstance(item["code"], str) or not item["code"] or len(item["code"]) > 64:
             raise ValueError("native resolver diagnostic code is invalid")
-        if item["severity"] not in {"error", "warning", "indeterminate"}:
+        severity = item["severity"]
+        if not isinstance(severity, str) or severity not in {"error", "warning", "indeterminate"}:
             raise ValueError("native resolver diagnostic severity is invalid")
         if not isinstance(item["message"], str) or not item["message"] or len(item["message"]) > 512:
             raise ValueError("native resolver diagnostic message is invalid")
@@ -291,7 +293,7 @@ def _run_native_resolver(
         result = _validate_native_resolver_response(
             response, expected_profile_sha256=profile_sha256,
         )
-    except (UnicodeDecodeError, json.JSONDecodeError, ProfileApiError, ValueError):
+    except (UnicodeDecodeError, json.JSONDecodeError, ProfileApiError, TypeError, ValueError):
         return _native_resolver_unavailable("native resolver returned malformed or mismatched output")
     result["native_resolver_invoked"] = True
     result["physical_support"] = "NOT_ESTABLISHED"
