@@ -3084,6 +3084,10 @@
       "area": "dashboard",
       "tier": "T1",
       "paths": [
+        "Cargo.lock",
+        "crates/helmet-hal/src/platform.rs",
+        "crates/helmet-hal/src/compatibility.rs",
+        "crates/helmet-py/Cargo.toml",
         "crates/helmet-py/src/main.rs",
         "dashboard/server.py",
         "dashboard/profile_builder.js",
@@ -3091,6 +3095,8 @@
         "tests/test_dashboard_profile_compatibility.py"
       ],
       "depends_on": [
+        "M1-PY",
+        "M2-PROTO",
         "M3-GATEWAY",
         "M3-DASHBOARD",
         "M4-ENTRY",
