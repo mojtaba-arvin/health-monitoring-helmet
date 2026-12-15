@@ -26,11 +26,11 @@ authentication, and network deployment exists.
 - Capture time, gateway receive time, in-transaction commit marker, and
   post-commit acknowledgement time are distinct fields. Wall-clock values are
   descriptive; sequence and event identity determine replay/deduplication.
-- Tokens are scoped by tenant, role, purpose, operation, and explicit device
-  IDs. Wildcard scopes are rejected. Tokens are compared in constant time and
-  never written to SQLite or browser storage.
-- Audit rows contain only tenant, role, operation, pseudonymous device scope,
-  result, and timestamp. They are subject to the configured metadata TTL.
+- Static local tokens remain supported. Optional multi-user identities use opaque non-email user IDs, tenant/workspace boundaries, exact roles and purpose scopes, and explicit device/profile scopes; wildcard scopes are rejected.
+- Passwords are stored only as salted PBKDF2-HMAC-SHA256 hashes. Session and CSRF tokens are random bearer values; only SHA-256 token hashes are persisted. Sessions expire, can be revoked, and rotate atomically (the old token becomes invalid).
+- Identity provisioning is disabled unless an explicit local identity-admin token is configured. There is no public registration endpoint, OAuth provider, cookie authentication, or remote administration.
+- Browser mutations require a same-origin loopback Origin. Session-authenticated browser mutations additionally require the session CSRF token in X-CSRF-Token. Non-browser bearer clients may omit Origin; the service remains loopback-only.
+- Security audit rows contain only tenant, pseudonymous actor ID, role, action, resource type/ID, purpose, outcome, and timestamp. Passwords, bearer tokens, CSRF values, request bodies, raw events, and direct personal identifiers are never recorded. Audit retention is finite and configurable.
 - Deletion removes event and cursor rows atomically and leaves a bounded
   pseudonymous tombstone. This is logical application deletion, not proof of
   physical erasure of SQLite/WAL pages, media, snapshots, or backups.
@@ -46,10 +46,13 @@ Set these variables before starting python -m dashboard.server:
 
 - GATEWAY_DB_PATH: local SQLite database path.
 - GATEWAY_TENANT_ID: one explicit tenant scope.
-- GATEWAY_DEVICE_IDS: comma-separated explicit pseudonymous device IDs; no wildcard.
-- GATEWAY_DEVICE_TOKEN: unique secret, at least 32 characters.
-- GATEWAY_OPERATOR_TOKEN: a distinct read/replay secret, at least 32 characters.
-- GATEWAY_PRIVACY_TOKEN: a distinct deletion secret, at least 32 characters.
+- GATEWAY_DEVICE_IDS: comma-separated explicit pseudonymous device IDs; no wildcard (required for static local role tokens).
+- GATEWAY_DEVICE_TOKEN: unique secret, at least 32 characters (optional when multi-user mode is provisioned).
+- GATEWAY_OPERATOR_TOKEN: a distinct read/replay secret, at least 32 characters (optional when multi-user mode is provisioned).
+- GATEWAY_PRIVACY_TOKEN: a distinct deletion secret, at least 32 characters (optional when multi-user mode is provisioned).
+- GATEWAY_IDENTITY_ADMIN_TOKEN: optional distinct local bootstrap secret, at least 32 characters; enables identity provisioning and cannot access operational data.
+- GATEWAY_SESSION_TTL_SECONDS: optional session lifetime from 60 to 86400 seconds; default 900.
+- GATEWAY_AUDIT_TTL_SECONDS: optional positive security-audit retention; defaults to metadata TTL.
 - GATEWAY_METADATA_TTL_SECONDS: positive finite metadata TTL.
 - GATEWAY_TOMBSTONE_TTL_SECONDS: positive TTL, at least metadata TTL and no
   shorter than the supported backup/replay recovery window.
@@ -60,9 +63,10 @@ Set these variables before starting python -m dashboard.server:
 - GATEWAY_PORT: local port; default 8765.
 
 No real tokens, retention values, or production approvals are included in this
-repository. Configure each device/role scope narrowly. The same configured
-device set is used for the three local roles by this single-tenant bootstrap;
-multi-tenant deployments require a separate reviewed policy/configuration.
+repository. Configure each device/role scope narrowly. The legacy static-token
+bootstrap uses one explicitly configured tenant and device set. Multi-user
+mode can be enabled with the identity-admin token and per-user scoped identities;
+provisioned users remain local to the configured SQLite database.
 
 ## Optional durable delivery outbox
 
@@ -80,7 +84,11 @@ An opt-in `HttpsUpstreamTransport` client is available, but no endpoint, CA trus
 - POST /v1/events: scoped device token; synthetic metadata only; commit-before-ack.
 - GET /v1/devices/{device_id}/state: scoped operator token.
 - GET /v1/devices/{device_id}/replay?after_sequence=N: read-only ascending replay.
-- DELETE /v1/devices/{device_id}: scoped privacy-operator token; atomic logical deletion.
+- DELETE /v1/devices/{device_id}: scoped privacy-operator token or session; atomic logical deletion.
+- POST /v1/users: identity-admin bearer; provision one opaque user with explicit role/purpose/device/profile scopes.
+- POST /v1/sessions: user_id/password login; returns short-lived access and CSRF tokens.
+- POST /v1/sessions/rotate: atomically rotates the current session; old token is revoked.
+- DELETE /v1/sessions/current: revokes the current session.
 - GET /, /app.js, /styles.css: same-origin local dashboard.
 
 There is no CORS allow-list, cloud upload, remote administration, raw-health
