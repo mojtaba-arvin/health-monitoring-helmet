@@ -166,6 +166,22 @@ class AssemblyInterfaceSchemaTests(unittest.TestCase):
             with self.assertRaises(ValidationError):
                 self.validator.validate(changed)
 
+    def test_known_pin_map_entries_require_source_records(self):
+        contract = contract_fixture()
+        source = {"uri": "https://example.invalid/controlled-pinout", "revision": "pinout-rev-1"}
+        contract["electrical"]["pin_map"][0]["pin"] = {
+            "state": "KNOWN", "value": "J1-1", "source": source
+        }
+        contract["electrical"]["pin_map"][0]["signal"] = {
+            "state": "KNOWN", "value": "SENSOR_SCL", "source": source
+        }
+        self.validator.validate(contract)
+
+        missing_pin_source = copy.deepcopy(contract)
+        del missing_pin_source["electrical"]["pin_map"][0]["pin"]["source"]
+        with self.assertRaises(ValidationError):
+            self.validator.validate(missing_pin_source)
+
     def test_known_measurements_require_units_and_provenance(self):
         contract = contract_fixture()
         contract["mechanical"]["envelope"][0]["dimension"] = {
