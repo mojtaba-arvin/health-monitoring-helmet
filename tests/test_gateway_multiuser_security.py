@@ -131,7 +131,7 @@ class MultiUserSecurityTests(unittest.TestCase):
         )
         return self.identity.issue_session(user_id, PASSWORD)
 
-    def test_multiuser_tenant_device_and_profile_scope_isolation(self):
+    def test_multiuser_scope_isolation(self):
         alice = self.provision_operator("alice-01", TENANT_A, {DEVICE_A}, {"profile-a"})
         bob = self.provision_operator("bob-01", TENANT_B, {DEVICE_A}, {"profile-b"})
         charlie = self.provision_operator("charlie-01", TENANT_A, {DEVICE_B}, {"profile-b"})
@@ -180,7 +180,7 @@ class MultiUserSecurityTests(unittest.TestCase):
         actions = {row["action"] for row in self.store.list_security_audit(TENANT_A)}
         self.assertTrue({"session_issue", "session_rotate", "session_revoke"} <= actions)
 
-    def test_sensitive_actions_are_audited_without_credentials_or_payloads(self):
+    def test_sensitive_actions_are_audited_without_secrets(self):
         self.identity.provision_user(
             user_id="privacy-01",
             tenant_id=TENANT_A,
@@ -319,6 +319,14 @@ class MultiUserSecurityTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(result["revoked"])
         self.assertIsNone(self.identity.authenticate(rotated["access_token"]))
+
+        status, disabled = request(
+            app, "DELETE", "/v1/users/operator-http", token=self.admin_token,
+            origin="http://127.0.0.1:8765",
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(disabled["disabled"])
+        self.assertFalse(self.store.get_identity_user("operator-http")["enabled"])
 
     def test_rate_limit_is_shared_across_sessions_for_one_user(self):
         self.provision_operator("operator-rate", TENANT_A, {DEVICE_A})
