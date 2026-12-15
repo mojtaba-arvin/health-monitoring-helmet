@@ -11,7 +11,7 @@ SAFE_ACTIONS = {
     "user_provision", "user_disable", "session_issue", "session_revoke", "session_rotate",
     "authorization_denied", "login_denied",
 }
-SAFE_RESOURCES = {"device", "user", "session", "service"}
+SAFE_RESOURCES = {"device", "profile", "user", "session", "service"}
 SAFE_OUTCOMES = {"success", "accepted", "missing", "tombstoned", "denied"}
 
 
