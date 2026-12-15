@@ -421,5 +421,12 @@ mod tests {
             PpgPreprocessor::new(invalid).err(),
             Some(PreprocessError::ZeroCoefficientSet)
         );
+        let mut no_saturation = config();
+        no_saturation.saturation.exact_code_count = 0;
+        no_saturation.saturation.minimum = None;
+        assert_eq!(
+            PpgPreprocessor::new(no_saturation).err(),
+            Some(PreprocessError::InvalidSaturationRule)
+        );
     }
 }
