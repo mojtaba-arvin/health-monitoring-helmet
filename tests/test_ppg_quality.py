@@ -53,6 +53,8 @@ class PpgQualityTests(unittest.TestCase):
         self.assertNotIn("impl Default for FirConfig", PREPROCESS.read_text(encoding="utf-8"))
         self.assertIn("pub max_timestamp_gap_us: u64", source)
         self.assertIn("pub max_invalid_permille: u16", source)
+        self.assertIn("pub quality_config_version: u32", source)
+        self.assertIn("INCOMPLETE_PROVENANCE", source)
         self.assertIn("pub saturation: SaturationRule", source)
 
 
