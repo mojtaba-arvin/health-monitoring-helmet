@@ -40,6 +40,8 @@ pub const ICM42686_FIFO_PACKET_CAPACITY: usize =
     ICM42686_FIFO_CAPACITY_BYTES / ICM42686_FIFO_PACKET_BYTES;
 /// Sensor timestamp resolution selected by this driver.
 pub const ICM42686_TIMESTAMP_RESOLUTION_US: u32 = 16;
+/// Minimum accelerometer start-up interval.
+pub const ICM42686_ACCEL_STARTUP_US: u64 = 10_000;
 /// Minimum gyro start-up interval before FIFO acquisition is enabled.
 pub const ICM42686_GYRO_STARTUP_US: u64 = 45_000;
 /// Minimum register-write guard after powering the sensors on.
@@ -206,17 +208,17 @@ impl GyroFullScale {
         }
     }
 
-    /// Return the nominal full-scale range in degrees per second.
-    pub const fn full_scale_dps(self) -> u16 {
+    /// Return the nominal full-scale range in hundredths of degrees per second.
+    pub const fn full_scale_dps_x100(self) -> u32 {
         match self {
-            Self::Dps31_25 => 31,
-            Self::Dps62_5 => 63,
-            Self::Dps125 => 125,
-            Self::Dps250 => 250,
-            Self::Dps500 => 500,
-            Self::Dps1000 => 1_000,
-            Self::Dps2000 => 2_000,
-            Self::Dps4000 => 4_000,
+            Self::Dps31_25 => 3_125,
+            Self::Dps62_5 => 6_250,
+            Self::Dps125 => 12_500,
+            Self::Dps250 => 25_000,
+            Self::Dps500 => 50_000,
+            Self::Dps1000 => 100_000,
+            Self::Dps2000 => 200_000,
+            Self::Dps4000 => 400_000,
         }
     }
 }
@@ -269,21 +271,21 @@ impl OutputDataRate {
         }
     }
 
-    /// Return the configured output data rate in hertz.
-    pub const fn hertz(self) -> u32 {
+    /// Return the configured output data rate in millihertz, preserving 12.5 Hz.
+    pub const fn millihertz(self) -> u32 {
         match self {
-            Self::Hz12_5 => 12,
-            Self::Hz25 => 25,
-            Self::Hz50 => 50,
-            Self::Hz100 => 100,
-            Self::Hz200 => 200,
-            Self::Hz500 => 500,
-            Self::Hz1k => 1_000,
-            Self::Hz2k => 2_000,
-            Self::Hz4k => 4_000,
-            Self::Hz8k => 8_000,
-            Self::Hz16k => 16_000,
-            Self::Hz32k => 32_000,
+            Self::Hz12_5 => 12_500,
+            Self::Hz25 => 25_000,
+            Self::Hz50 => 50_000,
+            Self::Hz100 => 100_000,
+            Self::Hz200 => 200_000,
+            Self::Hz500 => 500_000,
+            Self::Hz1k => 1_000_000,
+            Self::Hz2k => 2_000_000,
+            Self::Hz4k => 4_000_000,
+            Self::Hz8k => 8_000_000,
+            Self::Hz16k => 16_000_000,
+            Self::Hz32k => 32_000_000,
         }
     }
 }
@@ -327,12 +329,17 @@ impl Icm42686Config {
         Icm42686ConfigMetadata {
             configuration_id: self.configuration_id,
             accel_full_scale_g: self.accel_full_scale.full_scale_g(),
-            gyro_full_scale_dps: self.gyro_full_scale.full_scale_dps(),
-            odr_hz: self.odr.hertz(),
+            gyro_full_scale_dps_x100: self.gyro_full_scale.full_scale_dps_x100(),
+            odr_millihz: self.odr.millihertz(),
             fifo_watermark_bytes: self.fifo_watermark_bytes,
             fifo_packet_bytes: ICM42686_FIFO_PACKET_BYTES as u8,
             fifo_capacity_bytes: ICM42686_FIFO_CAPACITY_BYTES as u16,
             timestamp_resolution_us: ICM42686_TIMESTAMP_RESOLUTION_US as u8,
+            accel_startup_us: ICM42686_ACCEL_STARTUP_US as u32,
+            gyro_startup_us: ICM42686_GYRO_STARTUP_US as u32,
+            register_write_guard_us: ICM42686_REGISTER_WRITE_GUARD_US as u32,
+            max_i2c_frequency_hz: ICM42686_MAX_I2C_FREQUENCY_HZ,
+            max_spi_frequency_hz: ICM42686_MAX_SPI_FREQUENCY_HZ,
         }
     }
 }
@@ -344,10 +351,10 @@ pub struct Icm42686ConfigMetadata {
     pub configuration_id: u32,
     /// Accelerometer full-scale range in g.
     pub accel_full_scale_g: u8,
-    /// Gyroscope full-scale range in degrees per second.
-    pub gyro_full_scale_dps: u16,
-    /// Shared accel/gyro ODR in hertz.
-    pub odr_hz: u32,
+    /// Gyroscope full-scale range in hundredths of degrees per second.
+    pub gyro_full_scale_dps_x100: u32,
+    /// Shared accel/gyro ODR in millihertz.
+    pub odr_millihz: u32,
     /// FIFO watermark in bytes.
     pub fifo_watermark_bytes: u16,
     /// FIFO packet size in bytes.
@@ -356,6 +363,16 @@ pub struct Icm42686ConfigMetadata {
     pub fifo_capacity_bytes: u16,
     /// Sensor timestamp resolution in microseconds.
     pub timestamp_resolution_us: u8,
+    /// Accelerometer start-up interval in microseconds.
+    pub accel_startup_us: u32,
+    /// Gyroscope start-up interval in microseconds.
+    pub gyro_startup_us: u32,
+    /// Minimum register-write guard after power-on in microseconds.
+    pub register_write_guard_us: u32,
+    /// Maximum supported I2C clock frequency.
+    pub max_i2c_frequency_hz: u32,
+    /// Maximum supported SPI clock frequency.
+    pub max_spi_frequency_hz: u32,
 }
 
 /// Device identity returned by WHO_AM_I probing.
