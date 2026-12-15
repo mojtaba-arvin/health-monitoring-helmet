@@ -565,7 +565,8 @@ pub struct Icm42686SpiTransport<B> {
 
 impl<B> Icm42686SpiTransport<B> {
     /// Construct an SPI transport using mode 0 or mode 3 and an active-low
-    /// chip select. The device supports up to 24 MHz.
+    /// chip select. The device supports up to 24 MHz. The BSP must implement
+    /// MSB-first ordering because the generic HAL configuration does not encode it.
     pub fn new(
         bus: B,
         chip_select: u16,
@@ -1727,7 +1728,7 @@ mod tests {
         let invalid_spi = SpiConfig {
             frequency_hz: ICM42686_MAX_SPI_FREQUENCY_HZ + 1,
             mode: SpiMode::Mode0,
-                        chip_select_active_low: true,
+            chip_select_active_low: true,
             chip_select_setup_us: 1,
             chip_select_hold_us: 1,
         };
