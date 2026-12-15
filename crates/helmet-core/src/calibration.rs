@@ -56,6 +56,8 @@ pub struct CalibrationBinding<'a> {
 pub struct CalibrationRecordRef<'a> {
     /// Stable artifact identifier.
     pub record_id: &'a str,
+    /// Revision of the calibration artifact itself.
+    pub record_revision: u32,
     /// Review/lifecycle state from the canonical artifact.
     pub state: CalibrationState,
     /// Exact profile/device/driver/configuration binding.
@@ -69,6 +71,8 @@ pub struct CalibrationRecordRef<'a> {
     /// Exclusive expiry boundary of the instrument's own calibration record.
     /// Missing instrument traceability is not eligible.
     pub instrument_valid_until: Option<UnixTimeSeconds>,
+    /// True only after the referenced instrument calibration record is verified.
+    pub instrument_calibration_verified: bool,
     /// True only after the caller verifies artifact digest and provenance.
     pub provenance_verified: bool,
 }
@@ -82,6 +86,8 @@ pub enum CalibrationError {
     ClockUnavailable,
     /// The record identifier is empty or an unknown placeholder.
     InvalidRecordId,
+    /// Calibration artifact revision must be positive.
+    InvalidRecordRevision,
     /// The expected or stored identity tuple is incomplete or malformed.
     InvalidBinding,
     /// Draft or rejected records are not eligible for measurement processing.
@@ -167,6 +173,9 @@ pub fn validate_calibration_record(
     if !is_known_identifier(record.record_id) {
         return Err(CalibrationError::InvalidRecordId);
     }
+    if record.record_revision == 0 {
+        return Err(CalibrationError::InvalidRecordRevision);
+    }
     if !expected.is_well_formed() || !record.binding.is_well_formed() {
         return Err(CalibrationError::InvalidBinding);
     }
@@ -208,6 +217,9 @@ pub fn validate_calibration_record(
         return Err(CalibrationError::InvalidValidityWindow);
     }
 
+    if !record.instrument_calibration_verified {
+        return Err(CalibrationError::InstrumentCalibrationUnverified);
+    }
     let instrument_valid_until = match record.instrument_valid_until {
         Some(valid_until) => valid_until,
         None => return Err(CalibrationError::InstrumentCalibrationUnverified),
@@ -221,11 +233,11 @@ pub fn validate_calibration_record(
     if now.0 < record.valid_from.0 {
         return Err(CalibrationError::NotYetValid);
     }
-    if now.0 >= record.valid_until.0 {
-        return Err(CalibrationError::Expired);
-    }
     if now.0 >= instrument_valid_until.0 {
         return Err(CalibrationError::InstrumentCalibrationExpired);
+    }
+    if now.0 >= record.valid_until.0 {
+        return Err(CalibrationError::Expired);
     }
 
     Ok(())
@@ -256,12 +268,14 @@ mod tests {
     fn record() -> CalibrationRecordRef<'static> {
         CalibrationRecordRef {
             record_id: "calibration.imu-primary.3",
+            record_revision: 3,
             state: CalibrationState::Accepted,
             binding: binding(),
             performed_at: UnixTimeSeconds(850_000),
             valid_from: UnixTimeSeconds(900_000),
             valid_until: UnixTimeSeconds(1_100_000),
             instrument_valid_until: Some(UnixTimeSeconds(1_200_000)),
+            instrument_calibration_verified: true,
             provenance_verified: true,
         }
     }
@@ -377,6 +391,7 @@ mod tests {
     fn test_calibration_instrument_and_provenance_are_required() {
         let mut missing_instrument = record();
         missing_instrument.instrument_valid_until = None;
+        missing_instrument.instrument_calibration_verified = false;
         assert_eq!(
             validate_calibration_record(Some(missing_instrument), binding(), Some(NOW)),
             Err(CalibrationError::InstrumentCalibrationUnverified)
@@ -419,7 +434,7 @@ mod tests {
         instrument_expired.valid_until = UnixTimeSeconds(999_999);
         assert_eq!(
             validate_calibration_record(Some(instrument_expired), binding(), Some(NOW)),
-            Err(CalibrationError::Expired)
+            Err(CalibrationError::InstrumentCalibrationExpired)
         );
 
         let mut record_after_now = record();
