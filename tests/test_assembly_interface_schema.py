@@ -136,6 +136,11 @@ class AssemblyInterfaceSchemaTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.validator.validate(missing_reason)
 
+        unknown_with_guessed_value = copy.deepcopy(contract)
+        unknown_with_guessed_value["mechanical"]["envelope"][0]["dimension"]["value"] = 0
+        with self.assertRaises(ValidationError):
+            self.validator.validate(unknown_with_guessed_value)
+
         guessed_value_without_source = copy.deepcopy(contract)
         guessed_value_without_source["mechanical"]["envelope"][0]["dimension"] = {
             "state": "KNOWN", "value": 42, "unit": "mm"
