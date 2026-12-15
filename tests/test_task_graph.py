@@ -704,7 +704,7 @@ class TaskGraphTests(unittest.TestCase):
             ],
         )
         self.assertTrue(ppg["agent_executable"])
-        self.assertEqual(ppg["execution_readiness"], "READY")
+        self.assertEqual(ppg["execution_readiness"], "COMPLETE")
 
     def test_unverified_tasks_follow_issue_creation_decision_classification(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
