@@ -22,8 +22,6 @@ class SensorAcquisitionTests(unittest.TestCase):
                 "--edition",
                 "2021",
                 "--check",
-                "--config",
-                "skip_children=true",
                 str(ROOT / "firmware" / "src" / "acquisition" / "mod.rs"),
                 str(ROOT / "firmware" / "tests" / "acquisition.rs"),
             ],
