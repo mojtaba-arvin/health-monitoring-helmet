@@ -211,7 +211,7 @@ pub struct MotionIndicator {
     pub source_clock_id: u32,
     /// Inclusive start timestamp of the IMU summary window.
     pub window_start_us: u64,
-    /// Exclusive end timestamp of the IMU summary window.
+    /// Last timestamp of the IMU summary window.
     pub window_end_us: u64,
     /// Caller-computed motion/noise score in Q16 units.
     pub score_q16: u32,
