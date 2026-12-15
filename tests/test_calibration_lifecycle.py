@@ -207,6 +207,21 @@ class CalibrationLifecycleSchemaTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.validator.validate(unknown_hardware_revision)
 
+        unknown_record_id = copy.deepcopy(record)
+        unknown_record_id["record_id"] = "UNSET"
+        with self.assertRaises(ValidationError):
+            self.validator.validate(unknown_record_id)
+
+        unknown_procedure_revision = copy.deepcopy(record)
+        unknown_procedure_revision["calibration"]["procedure"]["revision"] = "UNSET"
+        with self.assertRaises(ValidationError):
+            self.validator.validate(unknown_procedure_revision)
+
+        unassigned_instrument = copy.deepcopy(record)
+        unassigned_instrument["calibration"]["instrument"]["instrument_id"] = "UNASSIGNED"
+        with self.assertRaises(ValidationError):
+            self.validator.validate(unassigned_instrument)
+
     def test_accepted_record_cannot_retain_unresolved_unknowns(self):
         record = accepted_calibration_fixture()
         record["unknowns"] = [
@@ -279,6 +294,10 @@ class CalibrationLifecycleSchemaTests(unittest.TestCase):
         self.assertIn("pub fn validate_calibration_record", core)
         self.assertIn("ClockUnavailable", core)
         self.assertIn("InstrumentCalibrationUnverified", core)
+        self.assertIn("instrument_calibration_verified", core)
+        self.assertIn("provenance_verified", core)
+        self.assertIn("test_calibration_lifecycle_states_fail_closed", core)
+        self.assertIn("test_calibration_validity_and_expiry_are_checked", core)
         self.assertNotIn("f32", core)
         self.assertNotIn("f64", core)
 
