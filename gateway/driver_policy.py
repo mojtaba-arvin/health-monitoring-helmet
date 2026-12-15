@@ -10,7 +10,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -18,12 +17,11 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 
 MAX_MANIFEST_BYTES = 1_000_000
-MAX_SIGNATURE_BYTES = 256
 MAX_PACKAGE_BYTES = 32_000_000
 MAX_PACKAGE_FILES = 128
 MAX_KEY_BYTES = 16_384
 IDENTIFIER = re.compile(r"^[a-z0-9]+([._-][a-z0-9]+)*$")
-VERSION = re.compile(r"^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$")
+VERSION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 ARTIFACT_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
 
@@ -188,12 +186,12 @@ def _require_manifest(document: Mapping[str, Any]) -> None:
 def package_digest(artifacts: Mapping[str, bytes]) -> str:
     if not isinstance(artifacts, Mapping) or len(artifacts) > MAX_PACKAGE_FILES:
         raise DriverPolicyError("PACKAGE_FILES", "package file count exceeds the limit")
+    if any(not isinstance(name, str) or not ARTIFACT_NAME.fullmatch(name) for name in artifacts):
+        raise DriverPolicyError("ARTIFACT_NAME", "artifact names must be safe simple filenames")
     total = 0
     digest = hashlib.sha256()
     for name in sorted(artifacts):
         content = artifacts[name]
-        if not isinstance(name, str) or not ARTIFACT_NAME.fullmatch(name):
-            raise DriverPolicyError("ARTIFACT_NAME", "artifact names must be safe simple filenames")
         if not isinstance(content, bytes):
             raise DriverPolicyError("ARTIFACT_TYPE", "artifact contents must be bytes")
         total += len(content)
@@ -275,6 +273,10 @@ def verify_driver_package(
     pin = policy.package_pins.get((driver_id, version))
     if pin is None:
         raise DriverPolicyError("DRIVER_NOT_ALLOWLISTED", "driver version is not allowlisted")
+    if pin.driver_id != driver_id or pin.version != version:
+        raise DriverPolicyError("DRIVER_NOT_ALLOWLISTED", "package pin identity is inconsistent")
+    if not re.fullmatch(r"[a-f0-9]{64}", pin.package_sha256):
+        raise DriverPolicyError("PACKAGE_PIN", "package pin must be a lowercase SHA-256 digest")
     if pin.trust_root_id != key_id:
         raise DriverPolicyError("TRUST_ROOT_MISMATCH", "package pin requires a different trust root")
     if pin.source_revision != source_revision:
@@ -376,9 +378,7 @@ def authorize_trust_root_change(
         raise DriverPolicyError("APPROVAL_REQUIRED", "actor identity and explicit approval ID are required")
     if expected_revision != policy.revision:
         raise DriverPolicyError("TRUST_POLICY_CONFLICT", "trust policy revision changed")
-    if replacement.key_id not in policy.trust_roots and not replacement.public_key_pem:
-        raise DriverPolicyError("TRUST_KEY", "new trust root must contain public key material")
-    if not replacement.key_id or len(replacement.public_key_pem) > MAX_KEY_BYTES:
+    if not replacement.key_id or not replacement.public_key_pem or len(replacement.public_key_pem) > MAX_KEY_BYTES:
         raise DriverPolicyError("TRUST_KEY", "trust root identity or key size is invalid")
     previous = policy.trust_roots.get(replacement.key_id)
     roots = dict(policy.trust_roots)
