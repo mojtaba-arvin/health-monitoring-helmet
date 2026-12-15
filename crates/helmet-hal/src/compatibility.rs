@@ -653,10 +653,10 @@ mod tests {
     use super::super::{ComponentIdentity<'static>, DeviceDescriptor<'static>, HARDWARE_PROFILE_SCHEMA_VERSION};
     use super::*;
 
-    const DEVICE: DeviceDescriptor<'static> = DeviceDescriptor<'static> {
+    const DEVICE: DeviceDescriptor<'static> = DeviceDescriptor {
         instance_id: "ppg-front",
         role: "ppg",
-        identity: ComponentIdentity<'static> {
+        identity: ComponentIdentity {
             vendor: "Example Vendor",
             model: "Optical Sensor",
             revision: None,
@@ -671,15 +671,15 @@ mod tests {
         .with(PlatformCapability::TimerCapture)
         .with(PlatformCapability::Dma);
 
-    const HARDWARE: HardwareProfile<'static> = HardwareProfile<'static> {
+    const HARDWARE: HardwareProfile<'static> = HardwareProfile {
         schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
         profile_id: "test-profile",
-        board: ComponentIdentity<'static> {
+        board: ComponentIdentity {
             vendor: "Example",
             model: "Reference Board",
             revision: None,
         },
-        processor: ComponentIdentity<'static> {
+        processor: ComponentIdentity {
             vendor: "Example",
             model: "MCU",
             revision: None,
@@ -688,22 +688,22 @@ mod tests {
         devices: &[DEVICE],
     };
 
-    const BUSES: [BusDescriptor<'static>; 1] = [BusDescriptor<'static> {
+    const BUSES: [BusDescriptor<'static>; 1] = [BusDescriptor {
         id: "spi1",
         interface: Interface::Spi,
         max_frequency_hz: Some(8_000_000),
     }];
-    const PINS: [PinAssignment<'static>; 1] = [PinAssignment<'static> {
+    const PINS: [PinAssignment<'static>; 1] = [PinAssignment {
         pin_id: "PA0",
         owner_role: "ppg",
         signal: "chip-select",
         voltage_domain: "1v8",
     }];
-    const CLOCKS: [ClockDomain<'static>; 1] = [ClockDomain<'static> {
+    const CLOCKS: [ClockDomain<'static>; 1] = [ClockDomain {
         id: "sensor-clock",
         frequency_hz: Some(32_000_000),
     }];
-    const RAILS: [PowerRail<'static>; 1] = [PowerRail<'static> {
+    const RAILS: [PowerRail<'static>; 1] = [PowerRail {
         id: "sensor-rail",
         voltage_mv: Some(1800),
         logic_min_mv: Some(1700),
@@ -726,12 +726,12 @@ mod tests {
         }),
     };
 
-    const BASE_REQUIREMENTS: ProfileRequirements<'static> = ProfileRequirements<'static> {
+    const BASE_REQUIREMENTS: ProfileRequirements<'static> = ProfileRequirements {
         platform_capabilities: CapabilitySet::EMPTY,
         device_roles: &["ppg"],
     };
 
-    const DEVICE_REQUIREMENTS: [DeviceRequirement<'static>; 1] = [DeviceRequirement<'static> {
+    const DEVICE_REQUIREMENTS: [DeviceRequirement<'static>; 1] = [DeviceRequirement {
         role: "ppg",
         optional: false,
         bus_id: Some("spi1"),
@@ -769,7 +769,7 @@ mod tests {
 
     #[test]
     fn test_profile_resolver_reports_missing_capabilities() {
-        let base = ProfileRequirements<'static> {
+        let base = ProfileRequirements {
             platform_capabilities: CapabilitySet::EMPTY.with(PlatformCapability::BleRadio),
             ..BASE_REQUIREMENTS
         };
@@ -784,7 +784,7 @@ mod tests {
 
     #[test]
     fn test_incompatible_profile_fails_before_initialization() {
-        let invalid_hardware = HardwareProfile<'static> {
+        let invalid_hardware = HardwareProfile {
             schema_version: HARDWARE_PROFILE_SCHEMA_VERSION + 1,
             ..HARDWARE
         };
@@ -799,7 +799,7 @@ mod tests {
 
     #[test]
     fn missing_required_role_is_not_treated_as_optional() {
-        let base = ProfileRequirements<'static> {
+        let base = ProfileRequirements {
             device_roles: &["imu"],
             ..BASE_REQUIREMENTS
         };
@@ -813,7 +813,7 @@ mod tests {
 
     #[test]
     fn optional_role_and_feature_absence_only_warn() {
-        let optional_device = [DeviceRequirement<'static> {
+        let optional_device = [DeviceRequirement {
             role: "ble-link",
             optional: true,
             bus_id: None,
@@ -831,7 +831,7 @@ mod tests {
             minimum_power_sequence: None,
             requires_isolation: false,
         }];
-        let features = [FeatureRequirement<'static> {
+        let features = [FeatureRequirement {
             name: "ble-radio",
             capability: PlatformCapability::BleRadio,
             optional: true,
@@ -848,13 +848,13 @@ mod tests {
 
     #[test]
     fn bus_speed_and_pin_conflicts_are_rejected() {
-        let slow_buses = [BusDescriptor<'static> {
+        let slow_buses = [BusDescriptor {
             max_frequency_hz: Some(100_000),
             ..BUSES[0]
         }];
         let conflicting_pins = [
             PINS[0],
-            PinAssignment<'static> {
+            PinAssignment {
                 pin_id: "PA0",
                 owner_role: "imu",
                 signal: "interrupt",
@@ -874,7 +874,7 @@ mod tests {
 
     #[test]
     fn unknown_required_rail_facts_are_indeterminate() {
-        let unknown_rails = [PowerRail<'static> {
+        let unknown_rails = [PowerRail {
             voltage_mv: None,
             logic_min_mv: None,
             logic_max_mv: None,
@@ -919,11 +919,11 @@ mod tests {
     }
     #[test]
     fn clock_timer_and_dma_requirements_are_enforced() {
-        let reduced_hardware = HardwareProfile<'static> {
+        let reduced_hardware = HardwareProfile {
             capabilities: CapabilitySet::EMPTY.with(PlatformCapability::Spi),
             ..HARDWARE
         };
-        let slow_clocks = [ClockDomain<'static> {
+        let slow_clocks = [ClockDomain {
             frequency_hz: Some(1_000_000),
             ..CLOCKS[0]
         }];
@@ -941,7 +941,7 @@ mod tests {
 
     #[test]
     fn voltage_power_sequence_and_isolation_constraints_are_enforced() {
-        let unsafe_rail = [PowerRail<'static> {
+        let unsafe_rail = [PowerRail {
             voltage_mv: Some(2500),
             logic_min_mv: Some(1500),
             logic_max_mv: Some(2500),
@@ -963,7 +963,7 @@ mod tests {
 
     #[test]
     fn diagnostic_capacity_exhaustion_fails_closed() {
-        let features = [FeatureRequirement<'static> {
+        let features = [FeatureRequirement {
             name: "ble-radio",
             capability: PlatformCapability::BleRadio,
             optional: false,
@@ -995,7 +995,7 @@ mod tests {
 
     #[test]
     fn mismatched_bus_interface_is_rejected() {
-        let wrong_bus = [BusDescriptor<'static> {
+        let wrong_bus = [BusDescriptor {
             interface: Interface::I2c,
             ..BUSES[0]
         }];
