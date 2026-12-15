@@ -273,11 +273,11 @@ class GatewayService:
         }
 
     def state(self, token: str | None, device_id: str) -> dict[str, Any]:
+        if not isinstance(device_id, str) or not DEVICE_ID.fullmatch(device_id):
+            raise GatewayError("invalid pseudonymous device scope")
         principal = self.authenticate(
             token, role="operator", purpose="view_operational_state", device_id=device_id
         )
-        if not DEVICE_ID.fullmatch(device_id):
-            raise GatewayError("invalid pseudonymous device scope")
         record = self.store.latest(
             principal.tenant_id, device_id, stale_after_seconds=self.stale_after_seconds
         )
@@ -311,11 +311,16 @@ class GatewayService:
     def replay(
         self, token: str | None, device_id: str, *, after_sequence: int = 0
     ) -> list[dict[str, Any]]:
+        if (
+            not isinstance(device_id, str)
+            or not DEVICE_ID.fullmatch(device_id)
+            or type(after_sequence) is not int
+            or after_sequence < 0
+        ):
+            raise GatewayError("invalid replay scope")
         principal = self.authenticate(
             token, role="operator", purpose="replay_operational_state", device_id=device_id
         )
-        if not DEVICE_ID.fullmatch(device_id) or type(after_sequence) is not int or after_sequence < 0:
-            raise GatewayError("invalid replay scope")
         events = self.store.replay(principal.tenant_id, device_id, after_sequence=after_sequence)
         self.audit_writer.record(
             principal,
@@ -328,11 +333,11 @@ class GatewayService:
         return events
 
     def delete(self, token: str | None, device_id: str) -> dict[str, Any]:
+        if not isinstance(device_id, str) or not DEVICE_ID.fullmatch(device_id):
+            raise GatewayError("invalid pseudonymous device scope")
         principal = self.authenticate(
             token, role="privacy_operator", purpose="delete_operational_metadata", device_id=device_id
         )
-        if not DEVICE_ID.fullmatch(device_id):
-            raise GatewayError("invalid pseudonymous device scope")
         result = self.store.delete_device(principal.tenant_id, device_id, actor_role=principal.role)
         self.audit_writer.record(
             principal,
