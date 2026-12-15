@@ -48,6 +48,11 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
         candidate["maturity"]["physically_verified"] = False
         candidate["physical_status"] = "UNVERIFIED"
         simulator = copy.deepcopy(self.document["profiles"][2])
+        simulator["maturity"]["descriptor_valid"] = True
+        simulator["evidence"]["descriptor_valid"] = {
+            "test": "typed-simulator-profile-validation",
+            "source_sha": simulator["source"]["sha"],
+        }
         simulator["maturity"]["simulator_verified"] = True
         simulator["evidence"]["simulator_verified"] = {
             "test": "renode_profile_satisfies_only_the_current_simulator_requirements",
