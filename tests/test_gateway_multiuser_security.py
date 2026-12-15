@@ -251,6 +251,17 @@ class MultiUserSecurityTests(unittest.TestCase):
             )
         with self.assertRaises(PermissionError):
             self.service.state(self.admin_token, DEVICE_A)
+        with self.assertRaises(GatewayError):
+            self.service.provision_user(
+                self.admin_token,
+                {
+                    "user_id": "delegated-admin",
+                    "tenant_id": TENANT_A,
+                    "role": "identity_admin",
+                    "password": PASSWORD,
+                    "purposes": {"manage_identities"},
+                },
+            )
 
     def test_http_origin_csrf_login_rotation_and_revocation(self):
         app = create_app(self.service, rate_limit_per_minute=20, clock=lambda: self.now[0])
