@@ -31,6 +31,8 @@ pub enum Interface {
     IrdaSir,
     /// General-purpose input/output.
     Gpio,
+    /// A vendor-specific interface without a more specific HAL type.
+    Other,
 }
 
 /// One bus exposed by a board-support package.
@@ -469,6 +471,19 @@ fn check_device_power<'a, const N: usize>(
     report: &mut CompatibilityReport<'a, N>,
 ) {
     let Some(rail_id) = device.rail_id else {
+        if device.min_rail_voltage_mv.is_some()
+            || device.max_rail_voltage_mv.is_some()
+            || device.min_logic_voltage_mv.is_some()
+            || device.max_logic_voltage_mv.is_some()
+            || device.requires_isolation
+        {
+            report.push(Diagnostic::new(
+                DiagnosticCode::PowerRailAssignmentUnknown,
+                DiagnosticSeverity::Indeterminate,
+                Some(device.role),
+                None,
+            ));
+        }
         return;
     };
     let Some(rail) = profile
