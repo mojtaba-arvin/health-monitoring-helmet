@@ -479,11 +479,7 @@ where
     C: MonotonicClock,
 {
     /// Construct a driver with explicit transfer bounds and reset deadline.
-    pub fn new(
-        bus: B,
-        clock: C,
-        transport: Max30102TransportConfig,
-    ) -> Result<Self, DriverFault> {
+    pub fn new(bus: B, clock: C, transport: Max30102TransportConfig) -> Result<Self, DriverFault> {
         if transport.operation_bounds.max_bytes < MAX30102_FIFO_SAMPLE_BYTES
             || transport.operation_bounds.timeout_us == 0
             || transport.reset_timeout_us == 0
@@ -704,14 +700,8 @@ where
 
     fn apply_config(&mut self, config: Max30102Config) -> Result<(), DriverFault> {
         self.write_register(REG_MODE_CONFIGURATION, MODE_SHUTDOWN | MODE_SPO2)?;
-        self.write_register(
-            REG_FIFO_CONFIGURATION,
-            config.fifo_configuration_register(),
-        )?;
-        self.write_register(
-            REG_SPO2_CONFIGURATION,
-            config.spo2_configuration_register(),
-        )?;
+        self.write_register(REG_FIFO_CONFIGURATION, config.fifo_configuration_register())?;
+        self.write_register(REG_SPO2_CONFIGURATION, config.spo2_configuration_register())?;
         self.write_register(REG_RED_LED_AMPLITUDE, config.red_led_current_code)?;
         self.write_register(REG_IR_LED_AMPLITUDE, config.ir_led_current_code)?;
         self.flush_fifo()
@@ -804,10 +794,7 @@ where
         pending
     }
 
-    fn materialize_sample(
-        &mut self,
-        pending: PendingChannel,
-    ) -> Result<PpgSample, DriverFault> {
+    fn materialize_sample(&mut self, pending: PendingChannel) -> Result<PpgSample, DriverFault> {
         let config = self.config.ok_or(DriverFault::NotConfigured)?;
         let timestamp_us = self.now_us()?;
         if let Some(previous) = self.last_timestamp_us {
@@ -1018,7 +1005,8 @@ mod tests {
 
     impl MockI2c {
         fn push_fifo_sample(&mut self, red: u32, ir: u32) {
-            self.fifo.push_back([encode_raw(red), encode_raw(ir)].concat_array());
+            self.fifo
+                .push_back([encode_raw(red), encode_raw(ir)].concat_array());
             let write = self.registers[REG_FIFO_WRITE_POINTER as usize] & FIFO_POINTER_MASK;
             self.registers[REG_FIFO_WRITE_POINTER as usize] =
                 write.wrapping_add(1) & FIFO_POINTER_MASK;
@@ -1221,8 +1209,14 @@ mod tests {
         let SampleRead::Sample(ir) = driver.read() else {
             panic!("expected IR sample");
         };
-        assert_eq!((red.channel_id, red.led_slot_id, red.raw_count), (1, 1, 0x12_344));
-        assert_eq!((ir.channel_id, ir.led_slot_id, ir.raw_count), (2, 2, 0x3_FFFC));
+        assert_eq!(
+            (red.channel_id, red.led_slot_id, red.raw_count),
+            (1, 1, 0x12_344)
+        );
+        assert_eq!(
+            (ir.channel_id, ir.led_slot_id, ir.raw_count),
+            (2, 2, 0x3_FFFC)
+        );
         assert_eq!(red.metadata.status, InputStatus::Valid);
         assert_eq!(ir.metadata.status, InputStatus::Saturated);
         assert!(ir.metadata.timestamp.0 > red.metadata.timestamp.0);
@@ -1287,10 +1281,7 @@ mod tests {
         let mut driver = driver();
         driver.bus.fifo.push_back([0x00, 0x00, 0x01, 0, 0, 0]);
         driver.bus.registers[REG_FIFO_WRITE_POINTER as usize] = 1;
-        assert_eq!(
-            driver.read(),
-            SampleRead::Unavailable(InputStatus::Invalid)
-        );
+        assert_eq!(driver.read(), SampleRead::Unavailable(InputStatus::Invalid));
         assert_eq!(driver.last_fault(), Some(DriverFault::InvalidFifoData));
     }
 }
