@@ -23,14 +23,27 @@ fn metadata(timestamp_us: u64, sequence: u64) -> SampleMetadata {
     }
 }
 
-fn ppg_at(configuration_id: u32, timestamp_us: u64, sequence: u64) -> AcquisitionSample {
+fn ppg_with_status(
+    configuration_id: u32,
+    timestamp_us: u64,
+    sequence: u64,
+    status: InputStatus,
+) -> AcquisitionSample {
     AcquisitionSample::Ppg(PpgSample {
-        metadata: metadata(timestamp_us, sequence),
+        metadata: SampleMetadata {
+            timestamp: TimestampMicros(timestamp_us),
+            sequence: SequenceNumber(sequence),
+            status,
+        },
         channel_id: 1,
         led_slot_id: 2,
         raw_count: 42_000,
         configuration_id,
     })
+}
+
+fn ppg_at(configuration_id: u32, timestamp_us: u64, sequence: u64) -> AcquisitionSample {
+    ppg_with_status(configuration_id, timestamp_us, sequence, InputStatus::Valid)
 }
 
 fn ppg(configuration_id: u32) -> AcquisitionSample {
@@ -267,4 +280,74 @@ fn profile_schedule_validation_and_duplicate_instances_fail_closed() {
         ),
         Err(AcquisitionError::SensorCapacityFull)
     );
+}
+
+#[test]
+fn scheduler_period_table_preserves_deadlines_without_catch_up_bursts() {
+    for (instance_id, period_us, late_periods) in [
+        (1, 1, 0),
+        (2, 2, 1),
+        (3, 5, 2),
+        (4, 10, 7),
+        (5, 100, 3),
+        (6, 1_000, 4),
+    ] {
+        let mut engine = AcquisitionEngine::<1, 1>::new();
+        engine
+            .add_sensor(
+                SensorSchedule::new(
+                    instance_id,
+                    SensorRole::Ppg,
+                    period_us,
+                    1,
+                    period_us,
+                    clock(0),
+                )
+                .unwrap(),
+            )
+            .unwrap();
+        let now_us = period_us * (late_periods + 1) + period_us / 2;
+        let due = engine.due(now_us).unwrap()[0].unwrap();
+        assert_eq!(due.skipped_periods, late_periods);
+        assert_eq!(due.scheduled_at_us, period_us * (late_periods + 1));
+        assert!(due.scheduled_at_us <= now_us);
+        assert_eq!(engine.due(now_us).unwrap()[0], None);
+        assert_eq!(engine.stats(instance_id).unwrap().missed_periods, late_periods);
+    }
+}
+
+#[test]
+fn simulator_device_faults_are_never_queued_as_valid_samples() {
+    let mut engine = AcquisitionEngine::<1, 1>::new();
+    engine
+        .add_sensor(SensorSchedule::new(1, SensorRole::Ppg, 10, 1, 0, clock(0)).unwrap())
+        .unwrap();
+
+    let device_fault_due = engine.due(0).unwrap()[0].unwrap();
+    assert_eq!(
+        engine.complete(
+            device_fault_due,
+            1,
+            CompletionSource::Interrupt,
+            ppg_with_status(1, 1, 1, InputStatus::DeviceFault),
+        ),
+        Err(AcquisitionError::SampleNotUsable(InputStatus::DeviceFault))
+    );
+    engine.mark_missed(device_fault_due).unwrap();
+
+    let fifo_fault_due = engine.due(10).unwrap()[0].unwrap();
+    assert_eq!(
+        engine.complete(
+            fifo_fault_due,
+            2,
+            CompletionSource::Dma,
+            ppg_with_status(1, 2, 2, InputStatus::FifoOverrun),
+        ),
+        Err(AcquisitionError::SampleNotUsable(InputStatus::FifoOverrun))
+    );
+    engine.mark_missed(fifo_fault_due).unwrap();
+
+    assert_eq!(engine.queued(), 0);
+    assert_eq!(engine.stats(1).unwrap().completed_samples, 0);
+    assert_eq!(engine.stats(1).unwrap().missed_periods, 2);
 }
