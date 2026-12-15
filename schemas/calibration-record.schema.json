@@ -119,7 +119,10 @@
         "coefficients",
         "uncertainty",
         "raw_range",
-        "environment"
+        "environment",
+        "kind",
+        "operator_id",
+        "algorithm"
       ],
       "properties": {
         "procedure": {
@@ -149,7 +152,10 @@
           }
         },
         "instrument": {
-          "type": "object",
+          "type": [
+            "object",
+            "null"
+          ],
           "additionalProperties": false,
           "required": [
             "instrument_id",
@@ -305,7 +311,17 @@
             "null"
           ],
           "additionalProperties": false,
+          "required": [
+            "state"
+          ],
           "properties": {
+            "state": {
+              "enum": [
+                "RECORDED",
+                "NOT_APPLICABLE",
+                "UNSET"
+              ]
+            },
             "temperature_milli_c": {
               "type": "integer"
             },
@@ -317,6 +333,125 @@
             "pressure_pa": {
               "type": "integer",
               "minimum": 0
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "RECORDED"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              "then": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "temperature_milli_c"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "relative_humidity_milli_pct"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "pressure_pa"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "NOT_APPLICABLE"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              "then": {
+                "required": [
+                  "note"
+                ]
+              }
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "FACTORY_CALIBRATION",
+            "FIELD_VERIFICATION",
+            "ALGORITHM_TUNING",
+            null
+          ]
+        },
+        "operator_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "algorithm": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "algorithm_id",
+            "version",
+            "source_sha256",
+            "dataset_ref"
+          ],
+          "properties": {
+            "algorithm_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "dataset_ref": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dataset_id",
+                "revision",
+                "sha256"
+              ],
+              "properties": {
+                "dataset_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "revision": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
             }
           }
         }
@@ -576,14 +711,18 @@
           },
           "calibration": {
             "required": [
+              "kind",
               "procedure",
+              "operator_id",
               "instrument",
+              "algorithm",
               "performed_at",
               "valid_from",
               "valid_until",
               "coefficients",
               "uncertainty",
-              "raw_range"
+              "raw_range",
+              "environment"
             ],
             "properties": {
               "procedure": {
@@ -617,44 +756,6 @@
                   }
                 }
               },
-              "instrument": {
-                "required": [
-                  "instrument_id",
-                  "calibration_record_id",
-                  "calibration_valid_until",
-                  "calibration_sha256"
-                ],
-                "properties": {
-                  "calibration_record_id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "not": {
-                      "enum": [
-                        "UNSET",
-                        "UNVERIFIED",
-                        "UNKNOWN"
-                      ]
-                    }
-                  },
-                  "calibration_valid_until": {
-                    "type": "string",
-                    "format": "date-time"
-                  },
-                  "calibration_sha256": {
-                    "type": "string",
-                    "pattern": "^[a-f0-9]{64}$"
-                  },
-                  "instrument_id": {
-                    "not": {
-                      "enum": [
-                        "UNSET",
-                        "UNVERIFIED",
-                        "UNKNOWN"
-                      ]
-                    }
-                  }
-                }
-              },
               "performed_at": {
                 "type": "string",
                 "format": "date-time"
@@ -673,8 +774,24 @@
               "uncertainty": {
                 "type": "object"
               },
-              "raw_range": {
-                "type": "object"
+              "kind": {
+                "enum": [
+                  "FACTORY_CALIBRATION",
+                  "FIELD_VERIFICATION",
+                  "ALGORITHM_TUNING"
+                ]
+              },
+              "operator_id": {
+                "type": "string",
+                "minLength": 1,
+                "not": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED",
+                    "UNKNOWN",
+                    "UNASSIGNED"
+                  ]
+                }
               }
             }
           },
@@ -776,6 +893,192 @@
           },
           "revocation": {
             "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "ACCEPTED",
+              "REVOKED",
+              "SUPERSEDED"
+            ]
+          },
+          "calibration": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "FACTORY_CALIBRATION",
+                  "FIELD_VERIFICATION"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "calibration"
+        ]
+      },
+      "then": {
+        "properties": {
+          "calibration": {
+            "properties": {
+              "instrument": {
+                "type": "object",
+                "required": [
+                  "instrument_id",
+                  "calibration_record_id",
+                  "calibration_valid_until",
+                  "calibration_sha256"
+                ],
+                "properties": {
+                  "instrument_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN",
+                        "UNASSIGNED"
+                      ]
+                    }
+                  },
+                  "calibration_record_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN"
+                      ]
+                    }
+                  },
+                  "calibration_valid_until": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "calibration_sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              },
+              "algorithm": {
+                "type": "null"
+              },
+              "raw_range": {
+                "type": "object"
+              },
+              "environment": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "RECORDED",
+                      "NOT_APPLICABLE"
+                    ]
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "ACCEPTED",
+              "REVOKED",
+              "SUPERSEDED"
+            ]
+          },
+          "calibration": {
+            "properties": {
+              "kind": {
+                "const": "ALGORITHM_TUNING"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "calibration"
+        ]
+      },
+      "then": {
+        "properties": {
+          "calibration": {
+            "properties": {
+              "instrument": {
+                "type": "null"
+              },
+              "algorithm": {
+                "type": "object",
+                "required": [
+                  "algorithm_id",
+                  "version",
+                  "source_sha256",
+                  "dataset_ref"
+                ],
+                "properties": {
+                  "algorithm_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN"
+                      ]
+                    }
+                  },
+                  "version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN"
+                      ]
+                    }
+                  },
+                  "source_sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "dataset_ref": {
+                    "type": "object",
+                    "required": [
+                      "dataset_id",
+                      "revision",
+                      "sha256"
+                    ]
+                  }
+                }
+              },
+              "raw_range": {
+                "type": "null"
+              }
+            }
           }
         }
       }
