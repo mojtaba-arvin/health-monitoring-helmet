@@ -107,7 +107,6 @@ dependencies = [
  "helmet-core",
  "helmet-hal",
  "helmet-proto",
- "serde",
  "serde_json",
 ]
 
