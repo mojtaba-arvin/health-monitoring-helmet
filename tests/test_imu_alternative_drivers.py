@@ -50,6 +50,31 @@ class AlternativeImuDriverTests(unittest.TestCase):
             self.assertIn("InputStatus::FifoOverrun", source)
             self.assertIn("InputStatus::DeviceFault", source)
 
+
+    def test_bmi270_and_lsm6dsox_role_conformance(self):
+        for source in (self.bmi, self.lsm):
+            self.assertIn("pub trait RegisterIo", source)
+            self.assertIn("impl<B, C> helmet_hal::ImuPort for Driver<B, C>", source)
+            self.assertIn("pub fn initialize", source)
+            self.assertIn("pub fn read_interrupt_status", source)
+            self.assertIn("InputStatus::TransportFault", source)
+            self.assertIn("InputStatus::DeviceFault", source)
+            self.assertIn("driver_initializes_and_implements_the_shared_imu_port", source)
+
+    def test_alternative_imu_ranges_are_not_conflated(self):
+        self.assertIn("pub enum AccelRange", self.bmi)
+        self.assertIn("pub enum GyroRange", self.bmi)
+        self.assertIn("pub enum AccelOdr", self.bmi)
+        self.assertIn("pub enum GyroOdr", self.bmi)
+        self.assertIn("pub enum AccelRange", self.lsm)
+        self.assertIn("pub enum GyroRange", self.lsm)
+        self.assertIn("pub enum Odr", self.lsm)
+        self.assertIn("pub enum FifoMode", self.lsm)
+        self.assertIn("CONFIG_IMAGE_BYTES: usize = 8_192", self.bmi)
+        self.assertIn("FIFO_WORD_BYTES: usize = 7", self.lsm)
+        self.assertIn("FIFO_CAPACITY_BYTES: usize = 2_048", self.bmi)
+        self.assertIn("FIFO_CAPACITY_BYTES: usize = 3_072", self.lsm)
+
     def test_datasheet_fixtures_cover_distinct_register_and_fifo_layouts(self):
         self.assertIn("REG_GYR_DATA_X_L", self.bmi)
         self.assertIn("REG_ACC_DATA_X_L", self.bmi)
