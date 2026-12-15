@@ -88,6 +88,8 @@ class IdentityManager:
             raise GatewayError("user_id must be an opaque non-email identifier")
         if not isinstance(tenant_id, str) or not IDENTITY_ID.fullmatch(tenant_id):
             raise GatewayError("tenant_id must be an opaque workspace identifier")
+        if role == "identity_admin":
+            raise GatewayError("identity_admin is bootstrap-only and cannot be provisioned through the user API")
         allowed_purposes = ROLE_PURPOSES.get(role)
         purpose_set = frozenset(purposes)
         device_set = frozenset(device_ids)
