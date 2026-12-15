@@ -1007,12 +1007,17 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         }
         self.drain_fifo()?;
         let config = self.config.ok_or(DriverFault::NotConfigured)?;
-        self.write_register(REG_GYRO_CONFIG0, config.gyro_config0())?;
-        self.write_register(REG_ACCEL_CONFIG0, config.accel_config0())?;
+        if config.odr == OutputDataRate::Hz12_5 {
+            self.awaiting_odr_change_marker = false;
+            self.odr_marker_packets_remaining = 0;
+        } else {
+            self.write_register(REG_GYRO_CONFIG0, config.gyro_config0())?;
+            self.write_register(REG_ACCEL_CONFIG0, config.accel_config0())?;
+            self.awaiting_odr_change_marker = true;
+            self.odr_marker_packets_remaining = 4;
+        }
         self.starting = false;
         self.started = true;
-        self.awaiting_odr_change_marker = true;
-        self.odr_marker_packets_remaining = 4;
         self.last_timestamp_us = None;
         self.timestamp_remainder = 0;
         self.status = InputStatus::Missing;
@@ -1951,6 +1956,32 @@ mod tests {
             driver.transport.bus.device.banks[0][REG_INT_CONFIG1 as usize],
             0x60
         );
+    }
+
+    #[test]
+    fn minimum_odr_does_not_wait_for_a_nonexistent_change_marker() {
+        let mut driver = i2c_driver();
+        driver.probe().expect("probe");
+        let mut minimum_rate = config();
+        minimum_rate.odr = OutputDataRate::Hz12_5;
+        driver.configure(minimum_rate).expect("configure");
+        driver.start().expect("start");
+        driver.clock.advance_us(ICM42686_GYRO_STARTUP_US);
+        assert_eq!(
+            driver.read(),
+            SampleRead::Unavailable(InputStatus::Missing)
+        );
+        assert!(!driver.awaiting_odr_change_marker);
+        driver.transport.bus.device.push_packet(packet(
+            [1, 2, 3],
+            [4, 5, 6],
+            0,
+            62,
+        ));
+        let SampleRead::Sample(sample) = driver.read() else {
+            panic!("expected sample at minimum ODR");
+        };
+        assert_eq!(sample.acceleration_counts, [1, 2, 3]);
     }
 
     #[test]
