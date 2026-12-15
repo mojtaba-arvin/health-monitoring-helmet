@@ -3862,7 +3862,10 @@
         "gateway/__main__.py",
         "gateway/README.md",
         "dashboard/server.py",
-        "dashboard/README.md"
+        "dashboard/README.md",
+        "dashboard/profile_builder.js",
+        "dashboard/templates/profile_builder.html",
+        "tests/test_dashboard_profile_builder.py"
       ],
       "depends_on": [
         "M4-ENTRY",
