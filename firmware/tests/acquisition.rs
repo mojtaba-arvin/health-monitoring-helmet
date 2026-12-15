@@ -23,14 +23,18 @@ fn metadata(timestamp_us: u64, sequence: u64) -> SampleMetadata {
     }
 }
 
-fn ppg(configuration_id: u32) -> AcquisitionSample {
+fn ppg_at(configuration_id: u32, timestamp_us: u64, sequence: u64) -> AcquisitionSample {
     AcquisitionSample::Ppg(PpgSample {
-        metadata: metadata(100, 7),
+        metadata: metadata(timestamp_us, sequence),
         channel_id: 1,
         led_slot_id: 2,
         raw_count: 42_000,
         configuration_id,
     })
+}
+
+fn ppg(configuration_id: u32) -> AcquisitionSample {
+    ppg_at(configuration_id, 100, 7)
 }
 
 fn imu(configuration_id: u32) -> AcquisitionSample {
@@ -190,4 +194,51 @@ fn missed_slots_shutdown_and_recovery_are_observable() {
     assert!(engine.is_running());
     assert_eq!(engine.due(1_009).unwrap()[0], None);
     assert_eq!(engine.due(1_010).unwrap()[0].unwrap().scheduled_at_us, 1_010);
+}
+
+#[test]
+fn device_timestamp_regression_is_rejected_and_explicit_recovery_reanchors() {
+    let mut engine = AcquisitionEngine::<1, 2>::new();
+    engine
+        .add_sensor(SensorSchedule::new(1, SensorRole::Ppg, 10, 1, 0, clock(0)).unwrap())
+        .unwrap();
+
+    let first_due = engine.due(0).unwrap()[0].unwrap();
+    engine
+        .complete(
+            first_due,
+            100,
+            CompletionSource::Polling,
+            ppg_at(1, 100, 1),
+        )
+        .unwrap();
+
+    let regressed_due = engine.due(10).unwrap()[0].unwrap();
+    assert_eq!(
+        engine.complete(
+            regressed_due,
+            200,
+            CompletionSource::Polling,
+            ppg_at(1, 99, 2),
+        ),
+        Err(AcquisitionError::NonMonotonicDeviceTimestamp)
+    );
+    engine.mark_missed(regressed_due).unwrap();
+
+    engine.stop_sensor(1).unwrap();
+    engine.recover_sensor(1, 20, clock(1_000)).unwrap();
+    let recovered_due = engine.due(30).unwrap()[0].unwrap();
+    engine
+        .complete(
+            recovered_due,
+            1,
+            CompletionSource::Interrupt,
+            ppg_at(1, 1, 3),
+        )
+        .unwrap();
+
+    let stats = engine.stats(1).unwrap();
+    assert_eq!(stats.last_sequence, 2);
+    assert_eq!(stats.last_completed_us, Some(1_001));
+    assert_eq!(stats.last_device_timestamp_us, Some(1));
 }
