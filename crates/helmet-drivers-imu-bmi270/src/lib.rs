@@ -35,6 +35,8 @@ pub const REG_FIFO_DATA: u8 = 0x26;
 pub const REG_PWR_CTRL: u8 = 0x7D;
 /// BMI270 status register (data-ready flags).
 pub const REG_STATUS: u8 = 0x03;
+/// BMI270 error register (fatal, internal, FIFO and auxiliary faults).
+pub const REG_ERR: u8 = 0x02;
 /// First gyro/accel data register.
 pub const REG_GYR_DATA_X_L: u8 = 0x0C;
 /// First accel data register.
@@ -52,6 +54,9 @@ pub enum Interface {
     /// SPI primary interface.
     Spi,
 }
+
+/// Interfaces supported by the BMI270 primary sensor connection.
+pub const SUPPORTED_INTERFACES: [Interface; 2] = [Interface::I2c, Interface::Spi];
 
 /// BMI270 accelerometer full-scale selection.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -434,6 +439,24 @@ where
             return helmet_hal::SampleRead::Unavailable(self.status);
         }
 
+        let mut error_register = [0u8; 1];
+        if self
+            .bus
+            .read_registers(REG_ERR, &mut error_register, 20_000)
+            .is_err()
+        {
+            self.status = InputStatus::TransportFault;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        }
+        if error_register[0] & (1 << 6) != 0 {
+            self.status = InputStatus::FifoOverrun;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        }
+        if error_register[0] != 0 {
+            self.status = InputStatus::DeviceFault;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        }
+
         let mut status_register = [0u8; 1];
         if self
             .bus
@@ -538,6 +561,7 @@ mod tests {
 
     struct MockBus {
         status: u8,
+        error: u8,
         frame: [u8; 12],
     }
 
@@ -550,6 +574,7 @@ mod tests {
                 REG_CHIP_ID => output[0] = CHIP_ID,
                 0x21 => output[0] = 1,
                 REG_STATUS => output[0] = self.status,
+                REG_ERR => output[0] = self.error,
                 REG_GYR_DATA_X_L => output.copy_from_slice(&self.frame),
                 _ => {}
             }
@@ -574,6 +599,7 @@ mod tests {
     fn driver_initializes_and_implements_the_shared_imu_port() {
         let bus = MockBus {
             status: 0xC0,
+            error: 0,
             frame: [1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0],
         };
         let config = Configuration {
@@ -600,7 +626,7 @@ mod tests {
 
     #[test]
     fn driver_reports_missing_data_instead_of_fabricating_a_sample() {
-        let bus = MockBus { status: 0, frame: [0; 12] };
+        let bus = MockBus { status: 0, error: 0, frame: [0; 12] };
         let config = Configuration {
             accel_range: AccelRange::G2,
             gyro_range: GyroRange::Dps250,
@@ -620,7 +646,7 @@ mod tests {
 
     #[test]
     fn rejects_missing_or_malformed_vendor_configuration_image() {
-        let bus = MockBus { status: 0, frame: [0; 12] };
+        let bus = MockBus { status: 0, error: 0, frame: [0; 12] };
         let config = Configuration {
             accel_range: AccelRange::G2,
             gyro_range: GyroRange::Dps250,
@@ -633,6 +659,42 @@ mod tests {
         assert_eq!(
             driver.initialize(&[]),
             Err(DriverError::InvalidConfigurationImage)
+        );
+    }
+
+
+    #[test]
+    fn driver_surfaces_bmi270_fifo_and_internal_errors() {
+        let config = Configuration {
+            accel_range: AccelRange::G2,
+            gyro_range: GyroRange::Dps250,
+            accel_odr: AccelOdr::Hz100,
+            gyro_odr: GyroOdr::Hz100,
+            fifo_format: FifoFormat::Header,
+            configuration_id: 20,
+        };
+        let fifo_bus = MockBus {
+            status: 0xC0,
+            error: 1 << 6,
+            frame: [0; 12],
+        };
+        let mut fifo_driver = Driver::new(fifo_bus, MockClock, config);
+        fifo_driver.initialize(&[0xA5; CONFIG_IMAGE_BYTES]).expect("initialization succeeds");
+        assert_eq!(
+            helmet_hal::ImuPort::read(&mut fifo_driver),
+            helmet_hal::SampleRead::Unavailable(InputStatus::FifoOverrun)
+        );
+
+        let fault_bus = MockBus {
+            status: 0xC0,
+            error: 1,
+            frame: [0; 12],
+        };
+        let mut fault_driver = Driver::new(fault_bus, MockClock, config);
+        fault_driver.initialize(&[0xA5; CONFIG_IMAGE_BYTES]).expect("initialization succeeds");
+        assert_eq!(
+            helmet_hal::ImuPort::read(&mut fault_driver),
+            helmet_hal::SampleRead::Unavailable(InputStatus::DeviceFault)
         );
     }
 
