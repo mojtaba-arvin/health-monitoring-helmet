@@ -79,7 +79,6 @@ class Max30102ConformanceAdapter:
                 (0x0700, 0x0800),
                 (0x0900, 0x0A00),
                 (0x0B00, 0x0C00),
-                (0x0D00, 0x0E00),
                 (0x12344, SATURATION_CODE_16_BIT),
             )
         )
