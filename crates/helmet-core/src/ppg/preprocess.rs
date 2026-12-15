@@ -342,8 +342,14 @@ mod tests {
             sample(1, 1_000, 100, InputStatus::Valid),
             sample(2, 2_000, 200, InputStatus::Valid),
         ];
-        let mut too_small = [processor.process_sample(sample(99, 99_000, 1, InputStatus::Valid))];
-        let before = too_small[0];
+        let before = ProcessedPpgSample {
+            raw: samples[0],
+            filtered_q15: None,
+            status: PreprocessStatus::Warmup,
+            filter_id: 99,
+            filter_version: 99,
+        };
+        let mut too_small = [before];
         assert_eq!(
             processor.process_window(&samples, &mut too_small),
             Err(PreprocessError::OutputTooSmall)
@@ -354,6 +360,8 @@ mod tests {
         assert_eq!(processor.process_window(&samples, &mut output), Ok(2));
         assert_eq!(output[0].raw, samples[0]);
         assert_eq!(output[1].raw, samples[1]);
+        assert_eq!(output[0].status, PreprocessStatus::Warmup);
+        assert_eq!(output[1].status, PreprocessStatus::Filtered);
     }
 
     #[test]
