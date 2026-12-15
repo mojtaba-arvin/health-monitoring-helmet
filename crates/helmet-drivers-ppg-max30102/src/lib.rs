@@ -559,8 +559,6 @@ where
                 self.config = Some(config);
                 self.status = InputStatus::Missing;
                 self.last_fault = None;
-                self.next_sequence = 0;
-                self.last_timestamp_us = None;
                 Ok(())
             }
             Err(fault) => Err(self.latch_fault(fault)),
@@ -581,8 +579,6 @@ where
                 self.started = true;
                 self.status = InputStatus::Valid;
                 self.last_fault = None;
-                self.next_sequence = 0;
-                self.last_timestamp_us = None;
                 Ok(())
             }
             Err(fault) => Err(self.latch_fault(fault)),
@@ -626,8 +622,6 @@ where
                 self.status = InputStatus::Valid;
                 self.last_fault = None;
                 self.clear_pending();
-                self.next_sequence = 0;
-                self.last_timestamp_us = None;
                 Ok(())
             }
             Err(fault) => Err(self.latch_fault(fault)),
@@ -1252,6 +1246,13 @@ mod tests {
     fn fifo_overflow_fails_closed_and_recovery_discards_old_samples() {
         let mut driver = driver();
         driver.bus.push_fifo_sample(100, 200);
+        let SampleRead::Sample(first) = driver.read() else {
+            panic!("expected first pre-fault sample");
+        };
+        let SampleRead::Sample(second) = driver.read() else {
+            panic!("expected second pre-fault sample");
+        };
+        driver.bus.push_fifo_sample(150, 250);
         driver.bus.registers[REG_FIFO_OVERFLOW_COUNTER as usize] = 1;
         assert_eq!(
             driver.read(),
@@ -1264,7 +1265,9 @@ mod tests {
             panic!("expected post-recovery sample");
         };
         assert_eq!(sample.raw_count, 300);
-        assert_eq!(sample.metadata.sequence.0, 0);
+        assert!(sample.metadata.sequence.0 > second.metadata.sequence.0);
+        assert!(sample.metadata.timestamp.0 > second.metadata.timestamp.0);
+        assert!(second.metadata.sequence.0 > first.metadata.sequence.0);
     }
 
     #[test]
