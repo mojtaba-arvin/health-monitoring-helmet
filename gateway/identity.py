@@ -99,8 +99,14 @@ class IdentityManager:
             raise GatewayError("identity role and purpose scopes are not an allowed least-privilege combination")
         if "manage_profile" in purpose_set and "view_profile" not in purpose_set:
             raise GatewayError("profile management also requires profile read permission")
-        if not device_set:
-            raise GatewayError("operational roles require explicit device scopes")
+        device_bound_purposes = {
+            "operational_telemetry",
+            "view_operational_state",
+            "replay_operational_state",
+            "delete_operational_metadata",
+        }
+        if purpose_set & device_bound_purposes and not device_set:
+            raise GatewayError("device operations require explicit device scopes")
         if any(not isinstance(item, str) or not IDENTITY_ID.fullmatch(item) for item in device_set):
             raise GatewayError("device scopes must be explicit opaque identifiers")
         if any(not isinstance(item, str) or not PROFILE_ID.fullmatch(item) for item in profile_set):
