@@ -51,6 +51,8 @@ def main() -> None:
         if os.environ.get("GATEWAY_SESSION_TTL_SECONDS")
         else 900
     )
+    if not 60 <= session_ttl <= 86_400:
+        raise SystemExit("GATEWAY_SESSION_TTL_SECONDS must be between 60 and 86400")
     store = SQLiteStore(
         os.environ.get("GATEWAY_DB_PATH", "gateway-data.sqlite3"),
         retention_seconds=metadata_ttl,
@@ -60,7 +62,7 @@ def main() -> None:
     stale_raw = os.environ.get("GATEWAY_STALE_AFTER_SECONDS", "")
     if stale_raw and (not stale_raw.isdigit() or int(stale_raw) <= 0):
         raise SystemExit("GATEWAY_STALE_AFTER_SECONDS must be positive when supplied")
-    tokens = {}
+    tokens: dict[str, Principal] = {}
     if all(static_values):
         tokens.update({
             device: Principal(tenant, "device", frozenset({"operational_telemetry"}), device_ids),
