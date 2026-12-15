@@ -348,6 +348,14 @@ fn check_device_bus<'a, const N: usize>(
     report: &mut CompatibilityReport<'a, N>,
 ) {
     let Some(bus_id) = device.bus_id else {
+        if device.interface.is_some() {
+            report.push(Diagnostic::new(
+                DiagnosticCode::BusAssignmentUnknown,
+                DiagnosticSeverity::Indeterminate,
+                Some(device.role),
+                None,
+            ));
+        }
         return;
     };
     let Some(bus) = profile
