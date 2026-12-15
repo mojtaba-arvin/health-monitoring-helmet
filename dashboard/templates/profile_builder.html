@@ -180,15 +180,32 @@
         <fieldset id="review-stage">
           <legend>6. Review and save</legend>
           <p class="notice">
-            Save creates an immutable DRAFT revision. The declarative preview below is not the native
-            compatibility resolver and cannot establish target or physical compatibility.
+            Save creates an immutable DRAFT revision. The declarative preview is separate from the
+            native compatibility resolver; neither one activates hardware or establishes physical support.
           </p>
+          <div class="subsection">
+            <h3>Application compatibility requirements</h3>
+            <label for="resolver-required-roles">Required device roles
+              <textarea id="resolver-required-roles" rows="2" placeholder="ppg, imu"></textarea>
+            </label>
+            <label for="resolver-required-capabilities">Required platform capabilities
+              <textarea id="resolver-required-capabilities" rows="2" placeholder="spi, i2c"></textarea>
+            </label>
+            <label for="resolver-optional-capabilities">Optional platform capabilities
+              <textarea id="resolver-optional-capabilities" rows="2" placeholder="dma, timer_capture"></textarea>
+            </label>
+          </div>
           <div class="button-row">
             <button id="preview-button" type="button" class="secondary">Preview declarations</button>
             <button id="save-draft" type="submit">Save as draft</button>
           </div>
           <p id="builder-status" class="status" role="status" aria-live="polite">No draft saved yet.</p>
           <pre id="profile-preview" class="preview" aria-label="Declarative profile preview"></pre>
+          <div class="button-row">
+            <button id="native-resolver" type="button" class="secondary" disabled>Run native compatibility resolver</button>
+          </div>
+          <p id="native-status" class="status" role="status" aria-live="polite">Native resolver has not been run.</p>
+          <pre id="native-preview" class="preview" aria-label="Native compatibility resolver result"></pre>
           <div class="button-row">
             <button id="selection-check" type="button" disabled>Check target-selection eligibility</button>
             <button id="activation-check" type="button" class="danger" disabled>Request activation (gated)</button>
