@@ -406,5 +406,81 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         self.assertEqual(self.json_body(body)["code"], "NATIVE_RESOLVER_UNAVAILABLE")
 
 
+    def test_native_profile_compatibility_json_round_trip(self) -> None:
+        status, result = self.resolve("native-round-trip")
+        self.assertEqual(status, 200)
+        self.assertEqual(result["schema_version"], 1)
+        self.assertEqual(result["resolver_version"], "1.0.0")
+        self.assertRegex(result["profile_sha256"], r"^[0-9a-f]{64}$")
+        self.assertEqual(result["status"], "compatible")
+
+    def test_native_resolver_reports_missing_and_indeterminate_facts(self) -> None:
+        incompatible_status, incompatible = self.resolve("native-incompatible")
+        indeterminate_status, indeterminate = self.resolve("native-indeterminate")
+        self.assertEqual(incompatible_status, 200)
+        self.assertEqual(indeterminate_status, 200)
+        self.assertEqual(incompatible["diagnostics"][0]["code"], "MISSING_BUS")
+        self.assertEqual(indeterminate["diagnostics"][0]["code"], "RAIL_VOLTAGE_UNKNOWN")
+
+    def test_dashboard_native_resolver_api_auth_timeout_and_output_limits(self) -> None:
+        self.create_draft("native-aggregate-auth")
+        status, _headers, body = self.request(
+            "/v1/profiles/native-aggregate-auth/native-compatibility",
+            method="POST",
+            token=None,
+            payload={"requirements": {}},
+        )
+        self.assertEqual(status, 401)
+
+        slow = Path(self.temp_dir.name) / "aggregate-slow-resolver"
+        slow.write_text("#!/usr/bin/env python3\nimport time\ntime.sleep(2)\n", encoding="utf-8")
+        slow.chmod(0o700)
+        self.app = create_app(
+            self.service, profile_registry=self.registry,
+            profile_operator_token=OPERATOR_TOKEN, profile_native_resolver=str(slow),
+        )
+        self.create_draft("native-aggregate-timeout")
+        with patch.object(server, "NATIVE_RESOLVER_TIMEOUT_SECONDS", 0.01):
+            status, _headers, body = self.request(
+                "/v1/profiles/native-aggregate-timeout/native-compatibility",
+                method="POST", payload={"requirements": {}},
+            )
+        self.assertEqual(status, 503)
+
+        oversized = Path(self.temp_dir.name) / "aggregate-oversized-resolver"
+        oversized.write_text("#!/usr/bin/env python3\nprint('x' * 65000)\n", encoding="utf-8")
+        oversized.chmod(0o700)
+        self.app = create_app(
+            self.service, profile_registry=self.registry,
+            profile_operator_token=OPERATOR_TOKEN, profile_native_resolver=str(oversized),
+        )
+        self.create_draft("native-aggregate-output")
+        status, _headers, body = self.request(
+            "/v1/profiles/native-aggregate-output/native-compatibility",
+            method="POST", payload={"requirements": {}},
+        )
+        self.assertEqual(status, 503)
+
+        self.create_draft("native-aggregate-input")
+        status, _headers, body = self.request(
+            "/v1/profiles/native-aggregate-input/native-compatibility",
+            method="POST",
+            payload={"requirements": {"required_capabilities": ["x" * 1_000_100]}},
+        )
+        self.assertEqual(status, 413)
+
+    def test_profile_builder_distinguishes_native_and_declarative_previews(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        html = (root / "dashboard/templates/profile_builder.html").read_text(encoding="utf-8")
+        script = (root / "dashboard/profile_builder.js").read_text(encoding="utf-8")
+        self.assertIn('id="profile-preview"', html)
+        self.assertIn('id="native-preview"', html)
+        self.assertIn('id="native-resolver"', html)
+        self.assertIn("Declarative profile preview", html)
+        self.assertIn("Native compatibility resolver result", html)
+        self.assertIn("/native-compatibility", script)
+        self.assertIn("physical support is not established", script)
+
+
 if __name__ == "__main__":
     unittest.main()
