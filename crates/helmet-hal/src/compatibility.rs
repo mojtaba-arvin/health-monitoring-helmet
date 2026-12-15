@@ -35,9 +35,9 @@ pub enum Interface {
 
 /// One bus exposed by a board-support package.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct BusDescriptor {
+pub struct BusDescriptor<'a> {
     /// Stable profile-local bus identifier.
-    pub id: &'static str,
+    pub id: &'a str,
     /// Interface exposed by this bus.
     pub interface: Interface,
     /// Declared maximum bus frequency; unknown remains None.
@@ -46,20 +46,20 @@ pub struct BusDescriptor {
 
 /// One physical pin assignment in the profile.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct PinAssignment {
+pub struct PinAssignment<'a> {
     /// Physical or logical pin identifier.
-    pub pin_id: &'static str,
+    pub pin_id: &'a str,
     /// Device role that owns the assignment.
-    pub owner_role: &'static str,
+    pub owner_role: &'a str,
     /// Signal routed through the pin.
-    pub signal: &'static str,
+    pub signal: &'a str,
     /// Declared voltage domain.
-    pub voltage_domain: &'static str,
+    pub voltage_domain: &'a str,
 }
 
 /// One clock domain exposed by a board-support package.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct ClockDomain {
+pub struct ClockDomain<'a> {
     /// Stable profile-local clock identifier.
     pub id: &'static str,
     /// Declared frequency; unknown remains None.
@@ -68,7 +68,7 @@ pub struct ClockDomain {
 
 /// One declared power rail and its compatibility-relevant properties.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct PowerRail {
+pub struct PowerRail<'a> {
     /// Stable profile-local rail identifier.
     pub id: &'static str,
     /// Nominal rail voltage in millivolts; unknown remains None.
@@ -98,19 +98,19 @@ pub struct ResourceBudget {
 
 /// Additional requirements for one application device role.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct DeviceRequirement {
+pub struct DeviceRequirement<'a> {
     /// Project-owned device role.
-    pub role: &'static str,
+    pub role: &'a str,
     /// Whether absence of this role is permitted.
     pub optional: bool,
     /// Required bus identifier, when the device uses a declared bus.
-    pub bus_id: Option<&'static str>,
+    pub bus_id: Option<&'a str>,
     /// Required bus interface.
     pub interface: Option<Interface>,
     /// Minimum acceptable bus frequency.
     pub min_bus_frequency_hz: Option<u32>,
     /// Required clock-domain identifier.
-    pub clock_id: Option<&'static str>,
+    pub clock_id: Option<&'a str>,
     /// Minimum acceptable clock frequency.
     pub min_clock_frequency_hz: Option<u32>,
     /// Whether timer capture is required.
@@ -118,7 +118,7 @@ pub struct DeviceRequirement {
     /// Whether DMA is required.
     pub requires_dma: bool,
     /// Required power-rail identifier.
-    pub rail_id: Option<&'static str>,
+    pub rail_id: Option<&'a str>,
     /// Minimum acceptable nominal rail voltage in millivolts.
     pub min_rail_voltage_mv: Option<u32>,
     /// Maximum acceptable nominal rail voltage in millivolts.
@@ -135,9 +135,9 @@ pub struct DeviceRequirement {
 
 /// One required or optional application feature.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct FeatureRequirement {
+pub struct FeatureRequirement<'a> {
     /// Stable feature name used in diagnostics.
-    pub name: &'static str,
+    pub name: &'a str,
     /// Platform capability that implements the feature.
     pub capability: PlatformCapability,
     /// Whether absence of this feature is permitted.
@@ -148,15 +148,15 @@ pub struct FeatureRequirement {
 #[derive(Clone, Copy, Debug)]
 pub struct CompatibilityProfile<'a> {
     /// Existing vendor-neutral HAL profile.
-    pub hardware: &'a HardwareProfile,
+    pub hardware: &'a HardwareProfile<'a>,
     /// Declared buses and their limits.
-    pub buses: &'a [BusDescriptor],
+    pub buses: &'a [BusDescriptor<'a>],
     /// Declared physical pin assignments.
-    pub pins: &'a [PinAssignment],
+    pub pins: &'a [PinAssignment<'a>],
     /// Declared clock domains.
-    pub clocks: &'a [ClockDomain],
+    pub clocks: &'a [ClockDomain<'a>],
     /// Declared power rails.
-    pub rails: &'a [PowerRail],
+    pub rails: &'a [PowerRail<'a>],
     /// Available profile resources, if declared.
     pub resources: Option<ResourceBudget>,
 }
@@ -165,11 +165,11 @@ pub struct CompatibilityProfile<'a> {
 #[derive(Clone, Copy, Debug)]
 pub struct ApplicationRequirements<'a> {
     /// Base HAL capabilities and mandatory device roles.
-    pub base: ProfileRequirements,
+    pub base: ProfileRequirements<'a>,
     /// Device-specific bus, clock, power, and isolation requirements.
-    pub devices: &'a [DeviceRequirement],
+    pub devices: &'a [DeviceRequirement<'a>],
     /// Required and optional platform features.
-    pub features: &'a [FeatureRequirement],
+    pub features: &'a [FeatureRequirement<'a>],
     /// Application resource demand, if declared.
     pub resources: Option<ResourceBudget>,
 }
@@ -179,10 +179,10 @@ pub struct ApplicationRequirements<'a> {
 /// The report is deterministic for the same ordered inputs. No hardware is
 /// initialized by this function; callers must pass the report to the startup
 /// gate before creating hardware-dependent tasks.
-pub fn resolve_compatibility<const N: usize>(
-    profile: &CompatibilityProfile<'_>,
-    requirements: &ApplicationRequirements<'_>,
-) -> CompatibilityReport<N> {
+pub fn resolve_compatibility<'a, const N: usize>(
+    profile: &CompatibilityProfile<'a>,
+    requirements: &ApplicationRequirements<'a>,
+) -> CompatibilityReport<'a, N> {
     let mut report = CompatibilityReport::new();
 
     if let Err(error) = validate_profile(profile.hardware, &requirements.base) {
@@ -258,15 +258,15 @@ pub fn resolve_compatibility<const N: usize>(
 }
 
 /// Ensure a report is compatible before a hardware-dependent task starts.
-pub fn startup_gate<const N: usize>(
-    report: &CompatibilityReport<N>,
+pub fn startup_gate<'a, const N: usize>(
+    report: &CompatibilityReport<'a, N>,
 ) -> Result<(), CompatibilityStatus> {
     super::profile_validation::require_compatible(report)
 }
 
-fn check_duplicate_buses<const N: usize>(
-    profile: &CompatibilityProfile<'_>,
-    report: &mut CompatibilityReport<N>,
+fn check_duplicate_buses<'a, const N: usize>(
+    profile: &CompatibilityProfile<'a>,
+    report: &mut CompatibilityReport<'a, N>,
 ) {
     for (index, bus) in profile.buses.iter().enumerate() {
         if profile.buses[..index]
@@ -283,7 +283,7 @@ fn check_duplicate_buses<const N: usize>(
     }
 }
 
-fn check_duplicate_clocks<const N: usize>(
+fn check_duplicate_clocks<'a, const N: usize>(
     profile: &CompatibilityProfile<'_>,
     report: &mut CompatibilityReport<N>,
 ) {
@@ -302,7 +302,7 @@ fn check_duplicate_clocks<const N: usize>(
     }
 }
 
-fn check_duplicate_rails<const N: usize>(
+fn check_duplicate_rails<'a, const N: usize>(
     profile: &CompatibilityProfile<'_>,
     report: &mut CompatibilityReport<N>,
 ) {
@@ -321,7 +321,7 @@ fn check_duplicate_rails<const N: usize>(
     }
 }
 
-fn check_pin_conflicts<const N: usize>(
+fn check_pin_conflicts<'a, const N: usize>(
     profile: &CompatibilityProfile<'_>,
     report: &mut CompatibilityReport<N>,
 ) {
@@ -340,9 +340,9 @@ fn check_pin_conflicts<const N: usize>(
     }
 }
 
-fn check_device_bus<const N: usize>(
+fn check_device_bus<'a, const N: usize>(
     profile: &CompatibilityProfile<'_>,
-    device: &DeviceRequirement,
+    device: &DeviceRequirement<'a>,
     report: &mut CompatibilityReport<N>,
 ) {
     let Some(bus_id) = device.bus_id else {
@@ -390,7 +390,7 @@ fn check_device_bus<const N: usize>(
     }
 }
 
-fn check_device_clock<const N: usize>(
+fn check_device_clock<'a, const N: usize>(
     profile: &CompatibilityProfile<'_>,
     device: &DeviceRequirement,
     report: &mut CompatibilityReport<N>,
@@ -430,7 +430,7 @@ fn check_device_clock<const N: usize>(
     }
 }
 
-fn check_device_capabilities<const N: usize>(
+fn check_device_capabilities<'a, const N: usize>(
     profile: &CompatibilityProfile<'_>,
     device: &DeviceRequirement,
     report: &mut CompatibilityReport<N>,
@@ -463,7 +463,7 @@ fn check_device_capabilities<const N: usize>(
     }
 }
 
-fn check_device_power<const N: usize>(
+fn check_device_power<'a, const N: usize>(
     profile: &CompatibilityProfile<'_>,
     device: &DeviceRequirement,
     report: &mut CompatibilityReport<N>,
@@ -578,7 +578,7 @@ fn check_device_power<const N: usize>(
     }
 }
 
-fn check_resource_budget<const N: usize>(
+fn check_resource_budget<'a, const N: usize>(
     available: Option<ResourceBudget>,
     required: Option<ResourceBudget>,
     report: &mut CompatibilityReport<N>,
@@ -601,7 +601,7 @@ fn check_resource_budget<const N: usize>(
     );
 }
 
-fn compare_resource<const N: usize>(
+fn compare_resource<'a, const N: usize>(
     required: Option<u32>,
     available: Option<u32>,
     name: &'static str,
@@ -627,13 +627,13 @@ fn compare_resource<const N: usize>(
 #[cfg(test)]
 mod tests {
     use super::super::profile_validation::require_compatible;
-    use super::super::{ComponentIdentity, DeviceDescriptor, HARDWARE_PROFILE_SCHEMA_VERSION};
+    use super::super::{ComponentIdentity<'static>, DeviceDescriptor<'static>, HARDWARE_PROFILE_SCHEMA_VERSION};
     use super::*;
 
-    const DEVICE: DeviceDescriptor = DeviceDescriptor {
+    const DEVICE: DeviceDescriptor<'static> = DeviceDescriptor<'static> {
         instance_id: "ppg-front",
         role: "ppg",
-        identity: ComponentIdentity {
+        identity: ComponentIdentity<'static> {
             vendor: "Example Vendor",
             model: "Optical Sensor",
             revision: None,
@@ -648,15 +648,15 @@ mod tests {
         .with(PlatformCapability::TimerCapture)
         .with(PlatformCapability::Dma);
 
-    const HARDWARE: HardwareProfile = HardwareProfile {
+    const HARDWARE: HardwareProfile<'static> = HardwareProfile<'static> {
         schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
         profile_id: "test-profile",
-        board: ComponentIdentity {
+        board: ComponentIdentity<'static> {
             vendor: "Example",
             model: "Reference Board",
             revision: None,
         },
-        processor: ComponentIdentity {
+        processor: ComponentIdentity<'static> {
             vendor: "Example",
             model: "MCU",
             revision: None,
@@ -665,22 +665,22 @@ mod tests {
         devices: &[DEVICE],
     };
 
-    const BUSES: [BusDescriptor; 1] = [BusDescriptor {
+    const BUSES: [BusDescriptor<'static>; 1] = [BusDescriptor<'static> {
         id: "spi1",
         interface: Interface::Spi,
         max_frequency_hz: Some(8_000_000),
     }];
-    const PINS: [PinAssignment; 1] = [PinAssignment {
+    const PINS: [PinAssignment<'static>; 1] = [PinAssignment<'static> {
         pin_id: "PA0",
         owner_role: "ppg",
         signal: "chip-select",
         voltage_domain: "1v8",
     }];
-    const CLOCKS: [ClockDomain; 1] = [ClockDomain {
+    const CLOCKS: [ClockDomain<'static>; 1] = [ClockDomain<'static> {
         id: "sensor-clock",
         frequency_hz: Some(32_000_000),
     }];
-    const RAILS: [PowerRail; 1] = [PowerRail {
+    const RAILS: [PowerRail<'static>; 1] = [PowerRail<'static> {
         id: "sensor-rail",
         voltage_mv: Some(1800),
         logic_min_mv: Some(1700),
@@ -703,12 +703,12 @@ mod tests {
         }),
     };
 
-    const BASE_REQUIREMENTS: ProfileRequirements = ProfileRequirements {
+    const BASE_REQUIREMENTS: ProfileRequirements<'static> = ProfileRequirements<'static> {
         platform_capabilities: CapabilitySet::EMPTY,
         device_roles: &["ppg"],
     };
 
-    const DEVICE_REQUIREMENTS: [DeviceRequirement; 1] = [DeviceRequirement {
+    const DEVICE_REQUIREMENTS: [DeviceRequirement<'static>; 1] = [DeviceRequirement<'static> {
         role: "ppg",
         optional: false,
         bus_id: Some("spi1"),
@@ -746,7 +746,7 @@ mod tests {
 
     #[test]
     fn test_profile_resolver_reports_missing_capabilities() {
-        let base = ProfileRequirements {
+        let base = ProfileRequirements<'static> {
             platform_capabilities: CapabilitySet::EMPTY.with(PlatformCapability::BleRadio),
             ..BASE_REQUIREMENTS
         };
@@ -761,7 +761,7 @@ mod tests {
 
     #[test]
     fn test_incompatible_profile_fails_before_initialization() {
-        let invalid_hardware = HardwareProfile {
+        let invalid_hardware = HardwareProfile<'static> {
             schema_version: HARDWARE_PROFILE_SCHEMA_VERSION + 1,
             ..HARDWARE
         };
@@ -776,7 +776,7 @@ mod tests {
 
     #[test]
     fn missing_required_role_is_not_treated_as_optional() {
-        let base = ProfileRequirements {
+        let base = ProfileRequirements<'static> {
             device_roles: &["imu"],
             ..BASE_REQUIREMENTS
         };
@@ -790,7 +790,7 @@ mod tests {
 
     #[test]
     fn optional_role_and_feature_absence_only_warn() {
-        let optional_device = [DeviceRequirement {
+        let optional_device = [DeviceRequirement<'static> {
             role: "ble-link",
             optional: true,
             bus_id: None,
@@ -808,7 +808,7 @@ mod tests {
             minimum_power_sequence: None,
             requires_isolation: false,
         }];
-        let features = [FeatureRequirement {
+        let features = [FeatureRequirement<'static> {
             name: "ble-radio",
             capability: PlatformCapability::BleRadio,
             optional: true,
@@ -825,13 +825,13 @@ mod tests {
 
     #[test]
     fn bus_speed_and_pin_conflicts_are_rejected() {
-        let slow_buses = [BusDescriptor {
+        let slow_buses = [BusDescriptor<'static> {
             max_frequency_hz: Some(100_000),
             ..BUSES[0]
         }];
         let conflicting_pins = [
             PINS[0],
-            PinAssignment {
+            PinAssignment<'static> {
                 pin_id: "PA0",
                 owner_role: "imu",
                 signal: "interrupt",
@@ -851,7 +851,7 @@ mod tests {
 
     #[test]
     fn unknown_required_rail_facts_are_indeterminate() {
-        let unknown_rails = [PowerRail {
+        let unknown_rails = [PowerRail<'static> {
             voltage_mv: None,
             logic_min_mv: None,
             logic_max_mv: None,
@@ -896,11 +896,11 @@ mod tests {
     }
     #[test]
     fn clock_timer_and_dma_requirements_are_enforced() {
-        let reduced_hardware = HardwareProfile {
+        let reduced_hardware = HardwareProfile<'static> {
             capabilities: CapabilitySet::EMPTY.with(PlatformCapability::Spi),
             ..HARDWARE
         };
-        let slow_clocks = [ClockDomain {
+        let slow_clocks = [ClockDomain<'static> {
             frequency_hz: Some(1_000_000),
             ..CLOCKS[0]
         }];
@@ -918,7 +918,7 @@ mod tests {
 
     #[test]
     fn voltage_power_sequence_and_isolation_constraints_are_enforced() {
-        let unsafe_rail = [PowerRail {
+        let unsafe_rail = [PowerRail<'static> {
             voltage_mv: Some(2500),
             logic_min_mv: Some(1500),
             logic_max_mv: Some(2500),
@@ -940,7 +940,7 @@ mod tests {
 
     #[test]
     fn diagnostic_capacity_exhaustion_fails_closed() {
-        let features = [FeatureRequirement {
+        let features = [FeatureRequirement<'static> {
             name: "ble-radio",
             capability: PlatformCapability::BleRadio,
             optional: false,
@@ -972,7 +972,7 @@ mod tests {
 
     #[test]
     fn mismatched_bus_interface_is_rejected() {
-        let wrong_bus = [BusDescriptor {
+        let wrong_bus = [BusDescriptor<'static> {
             interface: Interface::I2c,
             ..BUSES[0]
         }];
