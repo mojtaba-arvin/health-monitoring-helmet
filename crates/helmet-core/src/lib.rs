@@ -11,6 +11,9 @@ pub mod alert;
 /// Hardware-independent energy degradation, power-fail and recovery policy.
 pub mod power;
 
+/// Versioned calibration binding and validity contracts.
+pub mod calibration;
+
 /// Monotonic device timestamp in microseconds.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub struct TimestampMicros(pub u64);

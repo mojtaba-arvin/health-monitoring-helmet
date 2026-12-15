@@ -1,0 +1,1179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/health-monitoring-helmet/schemas/calibration-record.schema.json",
+  "title": "Versioned device calibration record v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_id",
+    "revision",
+    "status",
+    "profile_ref",
+    "device_ref",
+    "calibration",
+    "acceptance",
+    "revocation",
+    "superseded_by",
+    "unknowns",
+    "provenance",
+    "extensions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "record_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "\\S"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "DRAFT",
+        "ACCEPTED",
+        "REVOKED",
+        "SUPERSEDED"
+      ],
+      "description": "Expiry is derived from the record and instrument validity timestamps; it is not a persisted lifecycle state."
+    },
+    "profile_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile_id",
+        "revision",
+        "sha256"
+      ],
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "device_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "device_id",
+        "vendor",
+        "model",
+        "hardware_revision",
+        "driver_id",
+        "driver_version",
+        "configuration_sha256"
+      ],
+      "properties": {
+        "device_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "vendor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "hardware_revision": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "driver_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "driver_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "configuration_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "calibration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "procedure",
+        "instrument",
+        "performed_at",
+        "valid_from",
+        "valid_until",
+        "coefficients",
+        "uncertainty",
+        "raw_range",
+        "environment",
+        "kind",
+        "operator_id",
+        "algorithm"
+      ],
+      "properties": {
+        "procedure": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "procedure_id",
+            "revision",
+            "sha256"
+          ],
+          "properties": {
+            "procedure_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "revision": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        },
+        "instrument": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "instrument_id",
+            "calibration_record_id",
+            "calibration_valid_until",
+            "calibration_sha256"
+          ],
+          "properties": {
+            "instrument_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "calibration_record_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "calibration_valid_until": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "calibration_sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        },
+        "performed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "valid_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "valid_until": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "coefficients": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "value_scaled",
+              "scale10",
+              "unit"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "value_scaled": {
+                "type": "integer"
+              },
+              "scale10": {
+                "type": "integer",
+                "minimum": -12,
+                "maximum": 12
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        "uncertainty": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "value_scaled",
+            "scale10",
+            "unit",
+            "coverage_factor_milli"
+          ],
+          "properties": {
+            "value_scaled": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "scale10": {
+              "type": "integer",
+              "minimum": -12,
+              "maximum": 12
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "coverage_factor_milli": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "raw_range": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "minimum_raw",
+            "maximum_raw",
+            "unit",
+            "resolution_bits"
+          ],
+          "properties": {
+            "minimum_raw": {
+              "type": "integer"
+            },
+            "maximum_raw": {
+              "type": "integer"
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "resolution_bits": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            }
+          }
+        },
+        "environment": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "RECORDED",
+                "NOT_APPLICABLE",
+                "UNSET"
+              ]
+            },
+            "temperature_milli_c": {
+              "type": "integer"
+            },
+            "relative_humidity_milli_pct": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "pressure_pa": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "RECORDED"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              "then": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "temperature_milli_c"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "relative_humidity_milli_pct"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "pressure_pa"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "NOT_APPLICABLE"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              "then": {
+                "required": [
+                  "note"
+                ]
+              }
+            }
+          ],
+          "description": "Recorded calibration environment, or an explicit NOT_APPLICABLE reason; never silently inferred."
+        },
+        "kind": {
+          "enum": [
+            "FACTORY_CALIBRATION",
+            "FIELD_VERIFICATION",
+            "ALGORITHM_TUNING",
+            null
+          ],
+          "description": "FACTORY_CALIBRATION and FIELD_VERIFICATION may bind a physical sensor after traceable instrument review. ALGORITHM_TUNING is a separate software artifact and is never eligible as physical sensor calibration."
+        },
+        "operator_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Identity of the operator who performed the calibration or tuning; distinct from the independent reviewer.",
+          "pattern": "\\S"
+        },
+        "algorithm": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "algorithm_id",
+            "version",
+            "source_sha256",
+            "dataset_ref"
+          ],
+          "properties": {
+            "algorithm_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "source_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "dataset_ref": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dataset_id",
+                "revision",
+                "sha256"
+              ],
+              "properties": {
+                "dataset_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "revision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
+          },
+          "description": "Algorithm and dataset provenance for ALGORITHM_TUNING records; not a substitute for physical instrument calibration."
+        }
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "PENDING",
+            "ACCEPTED",
+            "REJECTED"
+          ]
+        },
+        "reviewer_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "revocation": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "revoked_at",
+        "revoked_by",
+        "reason"
+      ],
+      "properties": {
+        "revoked_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "revoked_by": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "superseded_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "state",
+          "reason"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "state": {
+            "enum": [
+              "UNSET",
+              "UNVERIFIED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "created_by",
+        "created_at",
+        "sources"
+      ],
+      "properties": {
+        "created_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "uri"
+            ],
+            "properties": {
+              "uri": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "revision": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "retrieved_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      }
+    },
+    "extensions": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "DRAFT"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "acceptance": {
+            "properties": {
+              "state": {
+                "const": "PENDING"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "revocation": {
+            "type": "null"
+          },
+          "superseded_by": {
+            "type": "null"
+          },
+          "calibration": {
+            "properties": {
+              "kind": {
+                "type": "null"
+              },
+              "operator_id": {
+                "type": "null"
+              },
+              "algorithm": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "ACCEPTED",
+              "REVOKED",
+              "SUPERSEDED"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "profile_ref": {
+            "properties": {
+              "sha256": {
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "profile_id": {
+                "not": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED",
+                    "UNKNOWN",
+                    "UNASSIGNED"
+                  ]
+                }
+              }
+            }
+          },
+          "device_ref": {
+            "properties": {
+              "hardware_revision": {
+                "not": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED",
+                    "UNKNOWN",
+                    "UNASSIGNED"
+                  ]
+                }
+              },
+              "driver_id": {
+                "not": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED",
+                    "UNKNOWN",
+                    "UNASSIGNED"
+                  ]
+                }
+              },
+              "driver_version": {
+                "not": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED",
+                    "UNKNOWN",
+                    "UNASSIGNED"
+                  ]
+                }
+              },
+              "device_id": {
+                "not": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED",
+                    "UNKNOWN",
+                    "UNASSIGNED"
+                  ]
+                }
+              },
+              "vendor": {
+                "not": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED",
+                    "UNKNOWN",
+                    "UNASSIGNED"
+                  ]
+                }
+              },
+              "model": {
+                "not": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED",
+                    "UNKNOWN",
+                    "UNASSIGNED"
+                  ]
+                }
+              }
+            }
+          },
+          "calibration": {
+            "required": [
+              "kind",
+              "procedure",
+              "operator_id",
+              "instrument",
+              "algorithm",
+              "performed_at",
+              "valid_from",
+              "valid_until",
+              "coefficients",
+              "uncertainty",
+              "raw_range",
+              "environment"
+            ],
+            "properties": {
+              "procedure": {
+                "required": [
+                  "procedure_id",
+                  "revision",
+                  "sha256"
+                ],
+                "properties": {
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "procedure_id": {
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN",
+                        "UNASSIGNED"
+                      ]
+                    }
+                  },
+                  "revision": {
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN",
+                        "UNASSIGNED"
+                      ]
+                    }
+                  }
+                }
+              },
+              "performed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "valid_from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "valid_until": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "coefficients": {
+                "minItems": 1
+              },
+              "uncertainty": {
+                "type": "object"
+              },
+              "kind": {
+                "enum": [
+                  "FACTORY_CALIBRATION",
+                  "FIELD_VERIFICATION",
+                  "ALGORITHM_TUNING"
+                ]
+              },
+              "operator_id": {
+                "type": "string",
+                "minLength": 1,
+                "not": {
+                  "enum": [
+                    "UNSET",
+                    "UNVERIFIED",
+                    "UNKNOWN",
+                    "UNASSIGNED"
+                  ]
+                },
+                "pattern": "\\S"
+              }
+            }
+          },
+          "acceptance": {
+            "required": [
+              "reviewer_id",
+              "reviewed_at",
+              "rationale"
+            ],
+            "properties": {
+              "state": {
+                "const": "ACCEPTED"
+              }
+            }
+          },
+          "unknowns": {
+            "maxItems": 0
+          },
+          "record_id": {
+            "not": {
+              "enum": [
+                "UNSET",
+                "UNVERIFIED",
+                "UNKNOWN",
+                "UNASSIGNED"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "REVOKED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "revocation": {
+            "type": "object"
+          },
+          "acceptance": {
+            "required": [
+              "reviewer_id",
+              "reviewed_at",
+              "rationale"
+            ],
+            "properties": {
+              "state": {
+                "const": "ACCEPTED"
+              }
+            }
+          },
+          "superseded_by": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "SUPERSEDED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "superseded_by": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "acceptance": {
+            "required": [
+              "reviewer_id",
+              "reviewed_at",
+              "rationale"
+            ],
+            "properties": {
+              "state": {
+                "const": "ACCEPTED"
+              }
+            }
+          },
+          "revocation": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "ACCEPTED",
+              "REVOKED",
+              "SUPERSEDED"
+            ]
+          },
+          "calibration": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "FACTORY_CALIBRATION",
+                  "FIELD_VERIFICATION"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "calibration"
+        ]
+      },
+      "then": {
+        "properties": {
+          "calibration": {
+            "properties": {
+              "instrument": {
+                "type": "object",
+                "required": [
+                  "instrument_id",
+                  "calibration_record_id",
+                  "calibration_valid_until",
+                  "calibration_sha256"
+                ],
+                "properties": {
+                  "instrument_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN",
+                        "UNASSIGNED"
+                      ]
+                    },
+                    "pattern": "\\S"
+                  },
+                  "calibration_record_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN",
+                        "UNASSIGNED"
+                      ]
+                    },
+                    "pattern": "\\S"
+                  },
+                  "calibration_valid_until": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "calibration_sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              },
+              "algorithm": {
+                "type": "null"
+              },
+              "raw_range": {
+                "type": "object"
+              },
+              "environment": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "RECORDED",
+                      "NOT_APPLICABLE"
+                    ]
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "ACCEPTED",
+              "REVOKED",
+              "SUPERSEDED"
+            ]
+          },
+          "calibration": {
+            "properties": {
+              "kind": {
+                "const": "ALGORITHM_TUNING"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "calibration"
+        ]
+      },
+      "then": {
+        "properties": {
+          "calibration": {
+            "properties": {
+              "instrument": {
+                "type": "null"
+              },
+              "algorithm": {
+                "type": "object",
+                "required": [
+                  "algorithm_id",
+                  "version",
+                  "source_sha256",
+                  "dataset_ref"
+                ],
+                "properties": {
+                  "algorithm_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN",
+                        "UNASSIGNED"
+                      ]
+                    },
+                    "pattern": "\\S"
+                  },
+                  "version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "not": {
+                      "enum": [
+                        "UNSET",
+                        "UNVERIFIED",
+                        "UNKNOWN",
+                        "UNASSIGNED"
+                      ]
+                    },
+                    "pattern": "\\S"
+                  },
+                  "source_sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "dataset_ref": {
+                    "type": "object",
+                    "required": [
+                      "dataset_id",
+                      "revision",
+                      "sha256"
+                    ]
+                  }
+                }
+              },
+              "raw_range": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "ACCEPTED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "revocation": {
+            "type": "null"
+          },
+          "superseded_by": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}
