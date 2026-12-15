@@ -325,6 +325,20 @@ class CalibrationLifecycleSchemaTests(unittest.TestCase):
             profile_calibration_reference["revision"], str(record["revision"])
         )
 
+    def test_calibration_guide_is_discoverable_and_states_evidence_boundary(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        guide = (ROOT / "docs/hardware/calibration-records.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(
+            "[Calibration record lifecycle](docs/hardware/calibration-records.md)",
+            readme,
+        )
+        self.assertIn("ALGORITHM_TUNING", guide)
+        self.assertIn("WrongCalibrationKind", guide)
+        self.assertIn("does not perform calibration", guide)
+        self.assertIn("trusted UTC", guide)
+
     def test_schema_rejects_unmodeled_raw_health_data(self):
         record = draft_calibration_fixture()
         record["raw_health_data"] = {"ppg": [1, 2, 3]}
