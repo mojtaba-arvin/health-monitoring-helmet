@@ -219,6 +219,23 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         }.issubset(set(task["depends_on"])))
         self.assertIn("Physical sensor qualification", task["next_action"])
 
+    def test_max30102_driver_completion_provenance_is_exact(self):
+        task = self.tasks["M4-PPG-MAX30102"]
+        self.assertEqual(
+            (task["status"], task["completed_by_pr"], task["parent_issue"]),
+            ("verified", 676, 580),
+        )
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertFalse(task["agent_executable"])
+        self.assertTrue({
+            "M4-DRIVER-CATALOG",
+            "M4-DRIVER-CONFORMANCE",
+            "M4-BUS-ABSTRACTIONS",
+            "M4-SECOND-MCU-BSP",
+            "M4-PPG-MAX86141",
+        }.issubset(set(task["depends_on"])))
+        self.assertIn("Physical optical performance remains unverified", task["next_action"])
+
     def test_virtual_hardware_completion_provenance_is_exact(self):
         task = self.tasks["M4-VIRTUAL-HARDWARE"]
         self.assertEqual(
