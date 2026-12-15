@@ -6,6 +6,7 @@ import ipaddress
 import json
 import mimetypes
 import os
+import subprocess
 import threading
 import time
 from collections import deque
@@ -29,6 +30,9 @@ ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORT = 8765
 MAX_PROFILE_BODY_BYTES = 1_000_000
+MAX_NATIVE_RESOLVER_RESPONSE_BYTES = 64_000
+NATIVE_RESOLVER_TIMEOUT_SECONDS = 5
+NATIVE_RESOLVER_VERSION = "1.0.0"
 PROFILE_ACTOR = "dashboard-operator"
 ASSETS = {
     "/": ROOT / "index.html",
@@ -166,6 +170,202 @@ def _compatibility_preview(record: Any) -> dict[str, Any]:
     }
 
 
+
+def _native_resolver_unavailable(
+    message: str = "native compatibility resolver is unavailable",
+    *,
+    invoked: bool = False,
+) -> tuple[str, dict[str, Any]]:
+    return "503 Service Unavailable", {
+        "error": message,
+        "code": "NATIVE_RESOLVER_UNAVAILABLE",
+        "native_resolver_invoked": invoked,
+    }
+
+
+def _validate_native_resolver_response(
+    response: Any,
+    *,
+    expected_profile_sha256: str,
+) -> dict[str, Any]:
+    if not isinstance(response, dict):
+        raise ValueError("native resolver response must be an object")
+    if response.get("schema_version") != 1:
+        raise ValueError("native resolver response schema version mismatch")
+    if response.get("resolver_version") != NATIVE_RESOLVER_VERSION:
+        raise ValueError("native resolver response version mismatch")
+    if response.get("profile_sha256") != expected_profile_sha256:
+        raise ValueError("native resolver response profile digest mismatch")
+    status = response.get("status")
+    if not isinstance(status, str) or status not in {"compatible", "incompatible", "indeterminate"}:
+        raise ValueError("native resolver response status is invalid")
+    if type(response.get("startup_allowed")) is not bool:
+        raise ValueError("native resolver response startup_allowed must be boolean")
+    if response["startup_allowed"] != (response["status"] == "compatible"):
+        raise ValueError("native resolver startup decision contradicts its status")
+    if type(response.get("overflowed")) is not bool:
+        raise ValueError("native resolver overflowed flag must be boolean")
+    counts = response.get("counts")
+    if not isinstance(counts, dict) or set(counts) != {"errors", "warnings", "indeterminate"}:
+        raise ValueError("native resolver diagnostic counts are invalid")
+    if any(type(value) is not int or value < 0 for value in counts.values()):
+        raise ValueError("native resolver diagnostic counts must be non-negative integers")
+    diagnostics = response.get("diagnostics")
+    if not isinstance(diagnostics, list) or len(diagnostics) > 64:
+        raise ValueError("native resolver diagnostics exceed the response limit")
+    for item in diagnostics:
+        if not isinstance(item, dict) or set(item) != {"code", "severity", "role", "resource", "message"}:
+            raise ValueError("native resolver diagnostic shape is invalid")
+        if not isinstance(item["code"], str) or not item["code"] or len(item["code"]) > 64:
+            raise ValueError("native resolver diagnostic code is invalid")
+        severity = item["severity"]
+        if not isinstance(severity, str) or severity not in {"error", "warning", "indeterminate"}:
+            raise ValueError("native resolver diagnostic severity is invalid")
+        if not isinstance(item["message"], str) or not item["message"] or len(item["message"]) > 512:
+            raise ValueError("native resolver diagnostic message is invalid")
+        for field in ("role", "resource"):
+            if item[field] is not None and (
+                not isinstance(item[field], str) or len(item[field]) > 128
+            ):
+                raise ValueError(f"native resolver diagnostic {field} is invalid")
+    return response
+
+
+def _run_native_resolver(
+    executable: str | None,
+    *,
+    profile: dict[str, Any],
+    profile_sha256: str,
+    requirements: dict[str, Any],
+) -> tuple[str, dict[str, Any]]:
+    if not executable:
+        return _native_resolver_unavailable()
+    binary = Path(executable)
+    if not binary.is_absolute() or not binary.is_file() or not os.access(binary, os.X_OK):
+        return _native_resolver_unavailable("configured native resolver executable is missing or not executable")
+    request = {
+        "schema_version": 1,
+        "resolver_version": NATIVE_RESOLVER_VERSION,
+        "profile_sha256": profile_sha256,
+        "profile": profile,
+        "requirements": requirements,
+    }
+    try:
+        payload = json.dumps(
+            request, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError):
+        return "400 Bad Request", {"error": "native resolver request is not finite JSON"}
+    if not payload or len(payload) > MAX_PROFILE_BODY_BYTES:
+        return "413 Payload Too Large", {"error": "native resolver request exceeds the byte limit"}
+    invoked = False
+    try:
+        process = subprocess.Popen(
+            [str(binary), "resolve-json"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            shell=False,
+            close_fds=True,
+            cwd=str(ROOT.parent),
+            env={
+                "PATH": os.environ.get("PATH", ""),
+                "LANG": "C.UTF-8",
+                "LC_ALL": "C.UTF-8",
+            },
+            bufsize=0,
+        )
+        invoked = True
+        output = bytearray()
+        output_limit = threading.Event()
+        io_failure = threading.Event()
+
+        def write_request() -> None:
+            try:
+                stream = process.stdin
+                if stream is None:
+                    raise OSError("native resolver stdin is unavailable")
+                remaining = memoryview(payload)
+                while remaining:
+                    written = stream.write(remaining)
+                    if written is None or written <= 0:
+                        raise OSError("native resolver request write was incomplete")
+                    remaining = remaining[written:]
+            except (BrokenPipeError, OSError):
+                io_failure.set()
+            finally:
+                if process.stdin is not None:
+                    try:
+                        process.stdin.close()
+                    except OSError:
+                        io_failure.set()
+
+        def read_response() -> None:
+            try:
+                stream = process.stdout
+                if stream is None:
+                    raise OSError("native resolver stdout is unavailable")
+                while True:
+                    chunk = stream.read(4096)
+                    if not chunk:
+                        break
+                    if len(output) + len(chunk) > MAX_NATIVE_RESOLVER_RESPONSE_BYTES:
+                        output_limit.set()
+                        process.kill()
+                        break
+                    output.extend(chunk)
+            except OSError:
+                io_failure.set()
+
+        writer = threading.Thread(target=write_request, daemon=True)
+        reader = threading.Thread(target=read_response, daemon=True)
+        writer.start()
+        reader.start()
+        try:
+            return_code = process.wait(timeout=NATIVE_RESOLVER_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+            writer.join(timeout=1)
+            reader.join(timeout=1)
+            raise TimeoutError("native resolver timed out")
+        writer.join(timeout=1)
+        reader.join(timeout=1)
+        if writer.is_alive() or reader.is_alive():
+            process.kill()
+            return _native_resolver_unavailable("native resolver exceeded its I/O deadline", invoked=True)
+        if output_limit.is_set():
+            return _native_resolver_unavailable("native resolver exceeded its output limit", invoked=True)
+        if io_failure.is_set() or return_code != 0:
+            return _native_resolver_unavailable("native resolver failed to read or process the request", invoked=True)
+        stdout = bytes(output)
+    except (OSError, subprocess.TimeoutExpired, TimeoutError):
+        return _native_resolver_unavailable(invoked=invoked)
+    try:
+        response = json.loads(
+            stdout.decode("utf-8"),
+            object_pairs_hook=_unique_json_object,
+            parse_constant=_reject_json_constant,
+        )
+        if isinstance(response, dict) and response.get("status") == "invalid_request":
+            error = response.get("error")
+            if not isinstance(error, dict) or not isinstance(error.get("code"), str):
+                raise ValueError("native resolver error response is malformed")
+            return "400 Bad Request", {
+                "error": "native resolver rejected the request",
+                "code": error["code"],
+                "native_resolver_invoked": True,
+            }
+        result = _validate_native_resolver_response(
+            response, expected_profile_sha256=profile_sha256,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError, ProfileApiError, TypeError, ValueError):
+        return _native_resolver_unavailable("native resolver returned malformed or mismatched output", invoked=True)
+    result["native_resolver_invoked"] = True
+    result["physical_support"] = "NOT_ESTABLISHED"
+    result["hardware_activation"] = "NOT_PERFORMED"
+    return "200 OK", result
+
 def _profile_api(
     environ: dict[str, Any],
     start_response: Callable,
@@ -175,6 +375,7 @@ def _profile_api(
     rate_limit_per_minute: int,
     request_times: dict[str, deque[float]],
     request_lock: threading.Lock,
+    profile_native_resolver: str | None,
 ) -> list[bytes]:
     method = environ.get("REQUEST_METHOD", "GET").upper()
     path = environ.get("PATH_INFO", "/")
@@ -317,6 +518,75 @@ def _profile_api(
             return _json_response(
                 start_response, "200 OK", _compatibility_preview(registry.get(profile_id)),
             )
+        if len(parts) == 2 and parts[1] == "native-compatibility" and method == "POST":
+            request_body = _read_json_object(environ)
+            if set(request_body) - {"requirements"}:
+                raise ProfileApiError("400 Bad Request", "only requirements may be supplied")
+            requirements = request_body.get("requirements", {})
+            if not isinstance(requirements, dict) or set(requirements) - {
+                "required_device_roles", "required_capabilities", "optional_capabilities",
+                "devices", "resources",
+            }:
+                raise ProfileApiError("400 Bad Request", "native resolver requirements are invalid")
+            for field in ("required_device_roles", "required_capabilities", "optional_capabilities"):
+                values = requirements.get(field, [])
+                if (
+                    not isinstance(values, list)
+                    or len(values) > 128
+                    or any(not isinstance(value, str) or not value or len(value) > 64 for value in values)
+                ):
+                    raise ProfileApiError("400 Bad Request", f"{field} must contain at most 128 short strings")
+            resources = requirements.get("resources")
+            if resources is not None:
+                if not isinstance(resources, dict) or set(resources) - {
+                    "required_ram_bytes", "required_flash_bytes",
+                }:
+                    raise ProfileApiError("400 Bad Request", "native resolver resource requirements are invalid")
+                if any(
+                    type(value) is not int or value < 0 or value > 4_294_967_295
+                    for value in resources.values()
+                ):
+                    raise ProfileApiError("400 Bad Request", "resource requirements must be non-negative 32-bit integers")
+            devices = requirements.get("devices", [])
+            if not isinstance(devices, list) or len(devices) > 128:
+                raise ProfileApiError("400 Bad Request", "native resolver device requirements exceed the item limit")
+            device_string_fields = {"role", "bus_id", "interface", "clock_id", "rail_id"}
+            device_boolean_fields = {
+                "optional", "requires_timer_capture", "requires_dma", "requires_isolation",
+            }
+            device_integer_fields = {
+                "min_bus_frequency_hz", "min_clock_frequency_hz", "min_rail_voltage_mv",
+                "max_rail_voltage_mv", "min_logic_voltage_mv", "max_logic_voltage_mv",
+                "minimum_power_sequence",
+            }
+            device_allowed_fields = device_string_fields | device_boolean_fields | device_integer_fields
+            for device in devices:
+                if not isinstance(device, dict) or set(device) - device_allowed_fields:
+                    raise ProfileApiError("400 Bad Request", "native resolver device requirement is invalid")
+                if not isinstance(device.get("role"), str) or not device["role"] or len(device["role"]) > 64:
+                    raise ProfileApiError("400 Bad Request", "native resolver device role is required")
+                if any(
+                    not isinstance(device[field], str) or not device[field] or len(device[field]) > 128
+                    for field in device_string_fields - {"role"} if field in device
+                ):
+                    raise ProfileApiError("400 Bad Request", "native resolver device string field is invalid")
+                if any(type(device[field]) is not bool for field in device_boolean_fields if field in device):
+                    raise ProfileApiError("400 Bad Request", "native resolver device boolean field is invalid")
+                if any(
+                    type(device[field]) is not int or device[field] < 0 or device[field] > 4_294_967_295
+                    for field in device_integer_fields if field in device
+                ):
+                    raise ProfileApiError("400 Bad Request", "native resolver device integer field is invalid")
+                if "minimum_power_sequence" in device and device["minimum_power_sequence"] > 255:
+                    raise ProfileApiError("400 Bad Request", "minimum_power_sequence exceeds the supported range")
+            record = registry.get(profile_id)
+            status, result = _run_native_resolver(
+                profile_native_resolver,
+                profile=record.profile,
+                profile_sha256=record.sha256,
+                requirements=requirements,
+            )
+            return _json_response(start_response, status, result)
         if len(parts) == 2 and parts[1] == "selection-check" and method == "POST":
             request_body = _read_json_object(environ)
             if request_body:
@@ -374,7 +644,7 @@ def _profile_api(
                     ),
                 },
             )
-        if len(parts) == 2 and parts[1] not in {"export", "compatibility-preview", "selection-check", "activate"}:
+        if len(parts) == 2 and parts[1] not in {"export", "compatibility-preview", "native-compatibility", "selection-check", "activate"}:
             return _json_response(
                 start_response, "404 Not Found", {"error": "profile route not found"},
             )
@@ -406,6 +676,7 @@ def create_app(
     rate_limit_per_minute: int = 60,
     profile_registry: ProfileRegistry | None = None,
     profile_operator_token: str | None = None,
+    profile_native_resolver: str | None = None,
 ) -> Callable:
     if rate_limit_per_minute < 1:
         raise ValueError("rate_limit_per_minute must be positive")
@@ -454,6 +725,7 @@ def create_app(
                 rate_limit_per_minute=rate_limit_per_minute,
                 request_times=request_times,
                 request_lock=request_lock,
+                profile_native_resolver=profile_native_resolver,
             )
         return gateway_app(environ, start_response)
 
@@ -511,6 +783,7 @@ def serve(
     rate_limit_per_minute: int = 60,
     profile_registry: ProfileRegistry | None = None,
     profile_operator_token: str | None = None,
+    profile_native_resolver: str | None = None,
 ) -> None:
     try:
         loopback = ipaddress.ip_address(host).is_loopback
@@ -525,6 +798,7 @@ def serve(
             rate_limit_per_minute=rate_limit_per_minute,
             profile_registry=profile_registry,
             profile_operator_token=profile_operator_token,
+            profile_native_resolver=profile_native_resolver,
         ),
     ) as server:
         server.serve_forever()
@@ -547,6 +821,7 @@ def main() -> None:
         rate_limit_per_minute=rate_limit,
         profile_registry=registry,
         profile_operator_token=operator,
+        profile_native_resolver=os.environ.get("HELMET_NATIVE_RESOLVER_BIN") or None,
     )
 
 

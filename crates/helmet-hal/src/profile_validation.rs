@@ -29,6 +29,8 @@ pub enum DiagnosticCode {
     MissingBus,
     /// A bus does not expose the requested interface.
     UnsupportedBusInterface,
+    /// The device interface kind is not recognized by the resolver.
+    UnknownInterface,
     /// A bus maximum frequency is not declared.
     BusFrequencyUnknown,
     /// A bus maximum frequency is below the required minimum.
@@ -77,28 +79,32 @@ pub enum DiagnosticCode {
     ResourceBudgetExceeded,
     /// A required resource budget or available capacity is unknown.
     ResourceBudgetUnknown,
+    /// A device declares an interface but no profile-local bus assignment.
+    BusAssignmentUnknown,
+    /// A device declares electrical requirements but no power-rail assignment.
+    PowerRailAssignmentUnknown,
 }
 
 /// One deterministic, privacy-safe compatibility finding.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Diagnostic {
+pub struct Diagnostic<'a> {
     /// Stable finding code.
     pub code: DiagnosticCode,
     /// Whether the finding blocks compatibility.
     pub severity: DiagnosticSeverity,
     /// Device role associated with the finding, when applicable.
-    pub role: Option<&'static str>,
+    pub role: Option<&'a str>,
     /// Bus, pin, clock, rail, feature, or resource associated with the finding.
-    pub resource: Option<&'static str>,
+    pub resource: Option<&'a str>,
 }
 
-impl Diagnostic {
+impl<'a> Diagnostic<'a> {
     /// Create a finding without storing user data, secrets, or telemetry.
     pub const fn new(
         code: DiagnosticCode,
         severity: DiagnosticSeverity,
-        role: Option<&'static str>,
-        resource: Option<&'static str>,
+        role: Option<&'a str>,
+        resource: Option<&'a str>,
     ) -> Self {
         Self {
             code,
@@ -120,6 +126,9 @@ impl Diagnostic {
             DiagnosticCode::MissingBus => "A required bus is not declared.",
             DiagnosticCode::UnsupportedBusInterface => {
                 "The declared bus does not support the required interface."
+            }
+            DiagnosticCode::UnknownInterface => {
+                "The device interface is not recognized by the native resolver."
             }
             DiagnosticCode::BusFrequencyUnknown => "The bus maximum frequency is unknown.",
             DiagnosticCode::BusFrequencyInsufficient => {
@@ -161,6 +170,12 @@ impl Diagnostic {
             DiagnosticCode::ResourceBudgetUnknown => {
                 "A required resource budget or available capacity is unknown."
             }
+            DiagnosticCode::BusAssignmentUnknown => {
+                "A device interface has no declared profile-local bus assignment."
+            }
+            DiagnosticCode::PowerRailAssignmentUnknown => {
+                "A device has electrical requirements but no declared power-rail assignment."
+            }
         }
     }
 }
@@ -178,8 +193,8 @@ pub enum CompatibilityStatus {
 
 /// Fixed-capacity compatibility report; no heap allocation is required.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct CompatibilityReport<const N: usize> {
-    diagnostics: [Option<Diagnostic>; N],
+pub struct CompatibilityReport<'a, const N: usize> {
+    diagnostics: [Option<Diagnostic<'a>>; N],
     len: usize,
     errors: usize,
     warnings: usize,
@@ -187,7 +202,7 @@ pub struct CompatibilityReport<const N: usize> {
     overflowed: bool,
 }
 
-impl<const N: usize> CompatibilityReport<N> {
+impl<'a, const N: usize> CompatibilityReport<'a, N> {
     /// Create an empty report with room for at most N findings.
     pub const fn new() -> Self {
         Self {
@@ -206,7 +221,7 @@ impl<const N: usize> CompatibilityReport<N> {
     }
 
     /// Return one finding by its stable insertion index.
-    pub fn diagnostic_at(&self, index: usize) -> Option<Diagnostic> {
+    pub fn diagnostic_at(&self, index: usize) -> Option<Diagnostic<'a>> {
         if index < self.len {
             self.diagnostics[index]
         } else {
@@ -264,7 +279,7 @@ impl<const N: usize> CompatibilityReport<N> {
         matches!(self.status(), CompatibilityStatus::Compatible)
     }
 
-    pub(super) fn push(&mut self, diagnostic: Diagnostic) {
+    pub(super) fn push(&mut self, diagnostic: Diagnostic<'a>) {
         if self.len >= N {
             self.overflowed = true;
             self.errors += 1;
@@ -280,7 +295,7 @@ impl<const N: usize> CompatibilityReport<N> {
     }
 }
 
-impl<const N: usize> Default for CompatibilityReport<N> {
+impl<const N: usize> Default for CompatibilityReport<'_, N> {
     fn default() -> Self {
         Self::new()
     }
@@ -288,7 +303,7 @@ impl<const N: usize> Default for CompatibilityReport<N> {
 
 /// Refuse hardware-dependent startup unless compatibility is fully established.
 pub fn require_compatible<const N: usize>(
-    report: &CompatibilityReport<N>,
+    report: &CompatibilityReport<'_, N>,
 ) -> Result<(), CompatibilityStatus> {
     let status = report.status();
     if matches!(status, CompatibilityStatus::Compatible) {

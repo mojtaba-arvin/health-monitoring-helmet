@@ -656,9 +656,10 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(
             resolver["depends_on"],
             [
-                "M3-GATEWAY", "M3-DASHBOARD", "M4-ENTRY", "M4-PROFILE-SCHEMA",
-                "M4-PROFILE-RESOLVER", "M4-PROFILE-REGISTRY",
-                "M4-DRIVER-CATALOG", "M4-PROFILE-ONBOARDING",
+                "M1-HAL", "M1-PY", "M2-FIRMWARE", "M2-PROTO", "M3-GATEWAY",
+                "M3-DASHBOARD", "M4-ENTRY", "M4-PROFILE-SCHEMA",
+                "M4-PROFILE-RESOLVER", "M4-PROFILE-REGISTRY", "M4-DRIVER-CATALOG",
+                "M4-SECOND-MCU-BSP", "M4-PROFILE-ONBOARDING",
             ],
         )
         self.assertTrue(resolver["agent_executable"])
@@ -679,7 +680,7 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-PROFILE-DASHBOARD-RESOLVER", "M4-DRIVER-TRUST",
+            "M4-PROFILE-DASHBOARD-RESOLVER",
             "M4-PPG-MAX86141", "M4-PPG-MAX30102",
             "M4-IMU-ICM42686", "M4-IMU-ALTERNATIVES", "M4-ACQUISITION",
             "M4-CALIBRATION", "M4-VIRTUAL-HARDWARE",

@@ -316,7 +316,710 @@ fn protocol_line(line: &str) -> Option<String> {
     }
 }
 
+const RESOLVER_SCHEMA_VERSION: u64 = 1;
+const RESOLVER_VERSION: &str = "1.0.0";
+const MAX_RESOLVER_REQUEST_BYTES: u64 = 1_000_000;
+const MAX_RESOLVER_RESPONSE_BYTES: usize = 64_000;
+const MAX_RESOLVER_ITEMS: usize = 256;
+const MAX_RESOLVER_DIAGNOSTICS: usize = 64;
+
+fn required_value<'a>(
+    value: &'a serde_json::Value,
+    key: &str,
+) -> Result<&'a serde_json::Value, String> {
+    value
+        .get(key)
+        .ok_or_else(|| format!("missing field: {key}"))
+}
+
+fn required_string<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a str, String> {
+    required_value(value, key)?
+        .as_str()
+        .filter(|item| !item.is_empty())
+        .ok_or_else(|| format!("field {key} must be a non-empty string"))
+}
+
+fn optional_string<'a>(value: &'a serde_json::Value, key: &str) -> Result<Option<&'a str>, String> {
+    match value.get(key) {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(item) => item
+            .as_str()
+            .map(Some)
+            .ok_or_else(|| format!("field {key} must be a string when present")),
+    }
+}
+
+fn optional_u32(value: &serde_json::Value, key: &str) -> Result<Option<u32>, String> {
+    match value.get(key) {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(item) => item
+            .as_u64()
+            .and_then(|number| u32::try_from(number).ok())
+            .map(Some)
+            .ok_or_else(|| format!("field {key} must be a non-negative 32-bit integer")),
+    }
+}
+
+fn optional_bool(value: &serde_json::Value, key: &str) -> Result<bool, String> {
+    match value.get(key) {
+        None => Ok(false),
+        Some(item) => item
+            .as_bool()
+            .ok_or_else(|| format!("field {key} must be a boolean")),
+    }
+}
+
+fn array_field<'a>(
+    value: &'a serde_json::Value,
+    key: &str,
+) -> Result<&'a [serde_json::Value], String> {
+    let array = required_value(value, key)?
+        .as_array()
+        .ok_or_else(|| format!("field {key} must be an array"))?;
+    if array.len() > MAX_RESOLVER_ITEMS {
+        return Err(format!("field {key} exceeds the item limit"));
+    }
+    Ok(array.as_slice())
+}
+
+fn optional_array<'a>(
+    value: &'a serde_json::Value,
+    key: &str,
+) -> Result<&'a [serde_json::Value], String> {
+    match value.get(key) {
+        None => Ok(&[]),
+        Some(item) => {
+            let array = item
+                .as_array()
+                .ok_or_else(|| format!("field {key} must be an array"))?;
+            if array.len() > MAX_RESOLVER_ITEMS {
+                return Err(format!("field {key} exceeds the item limit"));
+            }
+            Ok(array.as_slice())
+        }
+    }
+}
+
+fn has_only_keys(value: &serde_json::Value, allowed: &[&str]) -> bool {
+    value
+        .as_object()
+        .map(|object| object.keys().all(|key| allowed.contains(&key.as_str())))
+        .unwrap_or(false)
+}
+
+fn parse_revision(value: &serde_json::Value) -> Option<&str> {
+    let revision = value.get("revision")?;
+    if revision.get("state")?.as_str()? == "KNOWN" {
+        revision.get("value")?.as_str()
+    } else {
+        None
+    }
+}
+
+fn parse_identity(
+    value: &serde_json::Value,
+) -> Result<helmet_hal::platform::ComponentIdentity<'_>, String> {
+    Ok(helmet_hal::platform::ComponentIdentity {
+        vendor: required_string(value, "vendor")?,
+        model: required_string(value, "model")?,
+        revision: parse_revision(value),
+    })
+}
+
+fn parse_interface(value: &str) -> Result<helmet_hal::platform::compatibility::Interface, String> {
+    use helmet_hal::platform::compatibility::Interface;
+    match value {
+        "spi" => Ok(Interface::Spi),
+        "i2c" => Ok(Interface::I2c),
+        "i3c" => Ok(Interface::I3c),
+        "uart" => Ok(Interface::Uart),
+        "usb" => Ok(Interface::Usb),
+        "ble" => Ok(Interface::Ble),
+        "irda_sir" => Ok(Interface::IrdaSir),
+        "gpio" => Ok(Interface::Gpio),
+        "other" => Ok(Interface::Other),
+        _ => Ok(Interface::Other),
+    }
+}
+
+fn parse_capability(value: &str) -> Result<helmet_hal::platform::PlatformCapability, String> {
+    use helmet_hal::platform::PlatformCapability as Capability;
+    match value {
+        "spi" => Ok(Capability::Spi),
+        "i2c" => Ok(Capability::I2c),
+        "i3c" => Ok(Capability::I3c),
+        "uart" => Ok(Capability::Uart),
+        "gpio_input" => Ok(Capability::GpioInput),
+        "gpio_output" => Ok(Capability::GpioOutput),
+        "interrupt" => Ok(Capability::Interrupt),
+        "timer_capture" => Ok(Capability::TimerCapture),
+        "timer_compare" => Ok(Capability::TimerOutput),
+        "dma" => Ok(Capability::Dma),
+        "monotonic_clock" => Ok(Capability::MonotonicClock),
+        "watchdog" => Ok(Capability::Watchdog),
+        "nonvolatile_storage" => Ok(Capability::NonvolatileStorage),
+        "power_control" => Ok(Capability::PowerControl),
+        "adc" => Ok(Capability::Adc),
+        "pwm" => Ok(Capability::Pwm),
+        "usb" => Ok(Capability::Usb),
+        "ble_radio" => Ok(Capability::BleRadio),
+        "irda_sir" => Ok(Capability::IrdaSir),
+        _ => Err(format!("unsupported platform capability: {value}")),
+    }
+}
+
+fn capability_set(
+    values: &[serde_json::Value],
+) -> Result<helmet_hal::platform::CapabilitySet, String> {
+    let mut result = helmet_hal::platform::CapabilitySet::EMPTY;
+    for value in values {
+        let name = value
+            .as_str()
+            .ok_or_else(|| "capability names must be strings".to_owned())?;
+        result = result.with(parse_capability(name)?);
+    }
+    Ok(result)
+}
+
+fn interface_capability(
+    interface: helmet_hal::platform::compatibility::Interface,
+    direction: Option<&str>,
+) -> helmet_hal::platform::CapabilitySet {
+    use helmet_hal::platform::compatibility::Interface;
+    use helmet_hal::platform::{CapabilitySet, PlatformCapability as Capability};
+    match interface {
+        Interface::Spi => CapabilitySet::EMPTY.with(Capability::Spi),
+        Interface::I2c => CapabilitySet::EMPTY.with(Capability::I2c),
+        Interface::I3c => CapabilitySet::EMPTY.with(Capability::I3c),
+        Interface::Uart => CapabilitySet::EMPTY.with(Capability::Uart),
+        Interface::Usb => CapabilitySet::EMPTY.with(Capability::Usb),
+        Interface::Ble => CapabilitySet::EMPTY.with(Capability::BleRadio),
+        Interface::IrdaSir => CapabilitySet::EMPTY.with(Capability::IrdaSir),
+        Interface::Gpio => match direction {
+            Some("input") => CapabilitySet::EMPTY.with(Capability::GpioInput),
+            Some("output") => CapabilitySet::EMPTY.with(Capability::GpioOutput),
+            _ => CapabilitySet::EMPTY
+                .with(Capability::GpioInput)
+                .with(Capability::GpioOutput),
+        },
+        Interface::Other => CapabilitySet::EMPTY,
+    }
+}
+
+fn volts_to_millivolts(value: Option<&serde_json::Value>) -> Option<u32> {
+    let volts = value?.as_f64()?;
+    if !volts.is_finite() || volts <= 0.0 || volts > 4_294_967.0 {
+        return None;
+    }
+    let millivolts = volts * 1_000.0;
+    let rounded = millivolts.round();
+    if (millivolts - rounded).abs() > 0.001 {
+        return None;
+    }
+    Some(rounded as u32)
+}
+
+fn isolation_for_rail(profile: &serde_json::Value, rail_id: &str) -> Result<Option<bool>, String> {
+    for domain in optional_array(profile, "isolation_domains")? {
+        let members = optional_array(domain, "members")?;
+        if members
+            .iter()
+            .any(|member| member.as_str() == Some(rail_id))
+        {
+            return Ok(Some(optional_bool(domain, "isolation_required")?));
+        }
+    }
+    Ok(None)
+}
+
+fn diagnostic_code(code: helmet_hal::platform::profile_validation::DiagnosticCode) -> &'static str {
+    use helmet_hal::platform::profile_validation::DiagnosticCode as Code;
+    match code {
+        Code::InvalidBaseProfile => "INVALID_BASE_PROFILE",
+        Code::MissingRequiredCapability => "MISSING_REQUIRED_CAPABILITY",
+        Code::MissingRequiredRole => "MISSING_REQUIRED_ROLE",
+        Code::OptionalRoleUnavailable => "OPTIONAL_ROLE_UNAVAILABLE",
+        Code::MissingBus => "MISSING_BUS",
+        Code::UnsupportedBusInterface => "UNSUPPORTED_BUS_INTERFACE",
+        Code::UnknownInterface => "UNKNOWN_INTERFACE",
+        Code::BusFrequencyUnknown => "BUS_FREQUENCY_UNKNOWN",
+        Code::BusFrequencyInsufficient => "BUS_FREQUENCY_INSUFFICIENT",
+        Code::DuplicateBusId => "DUPLICATE_BUS_ID",
+        Code::PinConflict => "PIN_CONFLICT",
+        Code::MissingClock => "MISSING_CLOCK",
+        Code::ClockFrequencyUnknown => "CLOCK_FREQUENCY_UNKNOWN",
+        Code::ClockFrequencyInsufficient => "CLOCK_FREQUENCY_INSUFFICIENT",
+        Code::MissingTimerCapture => "MISSING_TIMER_CAPTURE",
+        Code::MissingDma => "MISSING_DMA",
+        Code::MissingPowerRail => "MISSING_POWER_RAIL",
+        Code::RailVoltageUnknown => "RAIL_VOLTAGE_UNKNOWN",
+        Code::RailVoltageOutOfRange => "RAIL_VOLTAGE_OUT_OF_RANGE",
+        Code::LogicLevelUnknown => "LOGIC_LEVEL_UNKNOWN",
+        Code::LogicLevelIncompatible => "LOGIC_LEVEL_INCOMPATIBLE",
+        Code::PowerSequenceUnknown => "POWER_SEQUENCE_UNKNOWN",
+        Code::PowerSequenceInsufficient => "POWER_SEQUENCE_INSUFFICIENT",
+        Code::IsolationUnknown => "ISOLATION_UNKNOWN",
+        Code::IsolationMissing => "ISOLATION_MISSING",
+        Code::MissingRequiredFeature => "MISSING_REQUIRED_FEATURE",
+        Code::OptionalFeatureUnavailable => "OPTIONAL_FEATURE_UNAVAILABLE",
+        Code::DuplicateClockId => "DUPLICATE_CLOCK_ID",
+        Code::DuplicatePowerRailId => "DUPLICATE_POWER_RAIL_ID",
+        Code::ResourceBudgetExceeded => "RESOURCE_BUDGET_EXCEEDED",
+        Code::ResourceBudgetUnknown => "RESOURCE_BUDGET_UNKNOWN",
+        Code::BusAssignmentUnknown => "BUS_ASSIGNMENT_UNKNOWN",
+        Code::PowerRailAssignmentUnknown => "POWER_RAIL_ASSIGNMENT_UNKNOWN",
+    }
+}
+
+fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value, String> {
+    use helmet_hal::platform::compatibility::{
+        resolve_compatibility, ApplicationRequirements, BusDescriptor, ClockDomain,
+        CompatibilityProfile, DeviceRequirement, FeatureRequirement, PinAssignment, PowerRail,
+        ResourceBudget,
+    };
+    use helmet_hal::platform::profile_validation::{CompatibilityStatus, DiagnosticSeverity};
+    use helmet_hal::platform::{
+        CapabilitySet, DeviceDescriptor, HardwareProfile, ProfileRequirements,
+    };
+    use std::collections::BTreeSet;
+
+    if required_value(request, "schema_version")?.as_u64() != Some(RESOLVER_SCHEMA_VERSION) {
+        return Err("unsupported resolver request schema version".to_owned());
+    }
+    if required_string(request, "resolver_version")? != RESOLVER_VERSION {
+        return Err("resolver version mismatch".to_owned());
+    }
+    let profile_digest = required_string(request, "profile_sha256")?;
+    if profile_digest.len() != 64
+        || !profile_digest
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+    {
+        return Err("profile_sha256 must be a lowercase SHA-256 digest".to_owned());
+    }
+    let profile = required_value(request, "profile")?;
+    if required_value(profile, "schema_version")?.as_u64() != Some(1) {
+        return Err("unsupported hardware profile schema version".to_owned());
+    }
+
+    let available_capabilities = capability_set(array_field(
+        required_value(profile, "capabilities")?,
+        "available",
+    )?)?;
+    let devices_json = array_field(profile, "devices")?;
+    let mut device_descriptors = Vec::with_capacity(devices_json.len());
+    let mut device_requirements = Vec::new();
+
+    for device in devices_json {
+        let driver = required_value(device, "driver")?;
+        let interfaces = array_field(device, "interfaces")?;
+        if interfaces.is_empty() {
+            return Err("every device must declare at least one interface".to_owned());
+        }
+        let mut required_capabilities = CapabilitySet::EMPTY;
+        let role = required_string(device, "role")?;
+        let electrical = device.get("electrical");
+        let supply = electrical.and_then(|value| value.get("supply_voltage_v"));
+        let io_voltage = electrical.and_then(|value| value.get("io_voltage_v"));
+        let rail_id = match electrical {
+            Some(value) => optional_string(value, "power_rail_id")?,
+            None => None,
+        };
+        let min_rail_voltage_mv = volts_to_millivolts(supply.and_then(|value| value.get("min")));
+        let max_rail_voltage_mv = volts_to_millivolts(supply.and_then(|value| value.get("max")));
+        let min_logic_voltage_mv =
+            volts_to_millivolts(io_voltage.and_then(|value| value.get("min")));
+        let max_logic_voltage_mv =
+            volts_to_millivolts(io_voltage.and_then(|value| value.get("max")));
+        let requires_isolation = match electrical {
+            Some(value) => optional_bool(value, "isolation_required")?,
+            None => false,
+        };
+
+        for (index, interface_value) in interfaces.iter().enumerate() {
+            let interface = parse_interface(required_string(interface_value, "kind")?)?;
+            let direction = optional_string(interface_value, "direction")?;
+            required_capabilities =
+                required_capabilities.union(interface_capability(interface, direction));
+            device_requirements.push(DeviceRequirement {
+                role,
+                optional: false,
+                bus_id: optional_string(interface_value, "bus_id")?,
+                interface: Some(interface),
+                min_bus_frequency_hz: optional_u32(interface_value, "clock_hz")?,
+                clock_id: None,
+                min_clock_frequency_hz: None,
+                requires_timer_capture: false,
+                requires_dma: false,
+                rail_id: if index == 0 { rail_id } else { None },
+                min_rail_voltage_mv: if index == 0 {
+                    min_rail_voltage_mv
+                } else {
+                    None
+                },
+                max_rail_voltage_mv: if index == 0 {
+                    max_rail_voltage_mv
+                } else {
+                    None
+                },
+                min_logic_voltage_mv: if index == 0 {
+                    min_logic_voltage_mv
+                } else {
+                    None
+                },
+                max_logic_voltage_mv: if index == 0 {
+                    max_logic_voltage_mv
+                } else {
+                    None
+                },
+                minimum_power_sequence: None,
+                requires_isolation: index == 0 && requires_isolation,
+            });
+        }
+
+        device_descriptors.push(DeviceDescriptor {
+            instance_id: required_string(device, "device_id")?,
+            role,
+            identity: parse_identity(device)?,
+            driver_id: required_string(driver, "id")?,
+            driver_version: required_string(driver, "version")?,
+            required_capabilities,
+        });
+    }
+
+    let hardware = HardwareProfile {
+        schema_version: u16::try_from(
+            required_value(profile, "schema_version")?
+                .as_u64()
+                .unwrap_or(0),
+        )
+        .map_err(|_| "hardware profile schema version is out of range".to_owned())?,
+        profile_id: required_string(profile, "profile_id")?,
+        board: parse_identity(required_value(profile, "board")?)?,
+        processor: parse_identity(required_value(profile, "processor")?)?,
+        capabilities: available_capabilities,
+        devices: &device_descriptors,
+    };
+
+    let mut buses = Vec::new();
+    for bus in array_field(profile, "bus_topology")? {
+        buses.push(BusDescriptor {
+            id: required_string(bus, "bus_id")?,
+            interface: parse_interface(required_string(bus, "kind")?)?,
+            max_frequency_hz: optional_u32(bus, "frequency_hz")?,
+        });
+    }
+
+    let mut pins = Vec::new();
+    for pin in array_field(profile, "pin_assignments")? {
+        pins.push(PinAssignment {
+            pin_id: required_string(pin, "pin_id")?,
+            owner_role: "profile",
+            signal: required_string(pin, "signal")?,
+            voltage_domain: required_string(pin, "voltage_domain")?,
+        });
+    }
+
+    let mut clocks = Vec::new();
+    for clock in array_field(profile, "clock_domains")? {
+        clocks.push(ClockDomain {
+            id: required_string(clock, "clock_id")?,
+            frequency_hz: optional_u32(clock, "frequency_hz")?,
+        });
+    }
+
+    let mut rails = Vec::new();
+    for rail in array_field(profile, "power_rails")? {
+        let rail_id = required_string(rail, "rail_id")?;
+        let sequence_order =
+            optional_u32(rail, "sequence_order")?.and_then(|value| u8::try_from(value).ok());
+        rails.push(PowerRail {
+            id: rail_id,
+            voltage_mv: volts_to_millivolts(rail.get("voltage_v")),
+            logic_min_mv: None,
+            logic_max_mv: None,
+            sequence_order,
+            isolated: isolation_for_rail(profile, rail_id)?,
+        });
+    }
+
+    let requirements_json = request
+        .get("requirements")
+        .unwrap_or(&serde_json::Value::Null);
+    if !requirements_json.is_null()
+        && !has_only_keys(
+            requirements_json,
+            &[
+                "required_device_roles",
+                "required_capabilities",
+                "optional_capabilities",
+                "devices",
+                "resources",
+            ],
+        )
+    {
+        return Err("requirements contains unknown fields".to_owned());
+    }
+    let required_roles_json = optional_array(requirements_json, "required_device_roles")?;
+    if required_roles_json.len() > 128 {
+        return Err("required_device_roles exceeds the item limit".to_owned());
+    }
+    let required_roles: Vec<&str> = required_roles_json
+        .iter()
+        .map(|value| {
+            value
+                .as_str()
+                .ok_or_else(|| "required device roles must be strings".to_owned())
+        })
+        .collect::<Result<_, _>>()?;
+    let required_capabilities: BTreeSet<&str> =
+        array_field(required_value(profile, "capabilities")?, "required")?
+            .iter()
+            .map(|value| {
+                value
+                    .as_str()
+                    .ok_or_else(|| "required capabilities must be strings".to_owned())
+            })
+            .collect::<Result<_, _>>()?;
+    let requested_required: BTreeSet<&str> =
+        optional_array(requirements_json, "required_capabilities")?
+            .iter()
+            .map(|value| {
+                value
+                    .as_str()
+                    .ok_or_else(|| "required capabilities must be strings".to_owned())
+            })
+            .collect::<Result<_, _>>()?;
+    let optional_capabilities: BTreeSet<&str> =
+        array_field(required_value(profile, "capabilities")?, "optional")?
+            .iter()
+            .map(|value| {
+                value
+                    .as_str()
+                    .ok_or_else(|| "optional capabilities must be strings".to_owned())
+            })
+            .collect::<Result<_, _>>()?;
+    let requested_optional: BTreeSet<&str> =
+        optional_array(requirements_json, "optional_capabilities")?
+            .iter()
+            .map(|value| {
+                value
+                    .as_str()
+                    .ok_or_else(|| "optional capabilities must be strings".to_owned())
+            })
+            .collect::<Result<_, _>>()?;
+
+    let mut features = Vec::new();
+    for name in required_capabilities.union(&requested_required) {
+        features.push(FeatureRequirement {
+            name,
+            capability: parse_capability(name)?,
+            optional: false,
+        });
+    }
+    for name in optional_capabilities.union(&requested_optional) {
+        if !required_capabilities.contains(name) && !requested_required.contains(name) {
+            features.push(FeatureRequirement {
+                name,
+                capability: parse_capability(name)?,
+                optional: true,
+            });
+        }
+    }
+
+    let requested_devices = optional_array(requirements_json, "devices")?;
+    if requested_devices.len() > 128 {
+        return Err("requirements.devices exceeds the item limit".to_owned());
+    }
+    for requirement in requested_devices {
+        if !has_only_keys(
+            requirement,
+            &[
+                "role",
+                "optional",
+                "bus_id",
+                "interface",
+                "min_bus_frequency_hz",
+                "clock_id",
+                "min_clock_frequency_hz",
+                "requires_timer_capture",
+                "requires_dma",
+                "rail_id",
+                "min_rail_voltage_mv",
+                "max_rail_voltage_mv",
+                "min_logic_voltage_mv",
+                "max_logic_voltage_mv",
+                "minimum_power_sequence",
+                "requires_isolation",
+            ],
+        ) {
+            return Err("device requirement contains unknown fields".to_owned());
+        }
+        if device_requirements.len() >= MAX_RESOLVER_ITEMS {
+            return Err("device requirement count exceeds the item limit".to_owned());
+        }
+        device_requirements.push(DeviceRequirement {
+            role: required_string(requirement, "role")?,
+            optional: optional_bool(requirement, "optional")?,
+            bus_id: optional_string(requirement, "bus_id")?,
+            interface: optional_string(requirement, "interface")?
+                .map(parse_interface)
+                .transpose()?,
+            min_bus_frequency_hz: optional_u32(requirement, "min_bus_frequency_hz")?,
+            clock_id: optional_string(requirement, "clock_id")?,
+            min_clock_frequency_hz: optional_u32(requirement, "min_clock_frequency_hz")?,
+            requires_timer_capture: optional_bool(requirement, "requires_timer_capture")?,
+            requires_dma: optional_bool(requirement, "requires_dma")?,
+            rail_id: optional_string(requirement, "rail_id")?,
+            min_rail_voltage_mv: optional_u32(requirement, "min_rail_voltage_mv")?,
+            max_rail_voltage_mv: optional_u32(requirement, "max_rail_voltage_mv")?,
+            min_logic_voltage_mv: optional_u32(requirement, "min_logic_voltage_mv")?,
+            max_logic_voltage_mv: optional_u32(requirement, "max_logic_voltage_mv")?,
+            minimum_power_sequence: optional_u32(requirement, "minimum_power_sequence")?
+                .map(|value| {
+                    u8::try_from(value).map_err(|_| "minimum_power_sequence exceeds u8".to_owned())
+                })
+                .transpose()?,
+            requires_isolation: optional_bool(requirement, "requires_isolation")?,
+        });
+    }
+
+    let profile_resources = profile
+        .get("extensions")
+        .and_then(|extensions| extensions.get("org.health-monitoring-helmet.resource-budget.v1"))
+        .map(|value| {
+            if !has_only_keys(value, &["available_ram_bytes", "available_flash_bytes"]) {
+                return Err("profile resource budget extension contains invalid fields".to_owned());
+            }
+            Ok(ResourceBudget {
+                required_ram_bytes: None,
+                available_ram_bytes: optional_u32(value, "available_ram_bytes")?,
+                required_flash_bytes: None,
+                available_flash_bytes: optional_u32(value, "available_flash_bytes")?,
+            })
+        })
+        .transpose()?;
+    let application_resources = requirements_json
+        .get("resources")
+        .map(|value| {
+            if !has_only_keys(value, &["required_ram_bytes", "required_flash_bytes"]) {
+                return Err("requirements.resources contains invalid fields".to_owned());
+            }
+            Ok(ResourceBudget {
+                required_ram_bytes: optional_u32(value, "required_ram_bytes")?,
+                available_ram_bytes: None,
+                required_flash_bytes: optional_u32(value, "required_flash_bytes")?,
+                available_flash_bytes: None,
+            })
+        })
+        .transpose()?;
+
+    let base = ProfileRequirements {
+        platform_capabilities: CapabilitySet::EMPTY,
+        device_roles: &required_roles,
+    };
+    let application = ApplicationRequirements {
+        base,
+        devices: &device_requirements,
+        features: &features,
+        resources: application_resources,
+    };
+    let compatibility_profile = CompatibilityProfile {
+        hardware: &hardware,
+        buses: &buses,
+        pins: &pins,
+        clocks: &clocks,
+        rails: &rails,
+        resources: profile_resources,
+    };
+    let report =
+        resolve_compatibility::<MAX_RESOLVER_DIAGNOSTICS>(&compatibility_profile, &application);
+
+    let mut diagnostics = Vec::with_capacity(report.diagnostic_count());
+    for index in 0..report.diagnostic_count() {
+        if let Some(diagnostic) = report.diagnostic_at(index) {
+            let severity = match diagnostic.severity {
+                DiagnosticSeverity::Error => "error",
+                DiagnosticSeverity::Warning => "warning",
+                DiagnosticSeverity::Indeterminate => "indeterminate",
+            };
+            diagnostics.push(serde_json::json!({
+                "code": diagnostic_code(diagnostic.code),
+                "severity": severity,
+                "role": diagnostic.role,
+                "resource": diagnostic.resource,
+                "message": diagnostic.message(),
+            }));
+        }
+    }
+    let status = match report.status() {
+        CompatibilityStatus::Compatible => "compatible",
+        CompatibilityStatus::Incompatible => "incompatible",
+        CompatibilityStatus::Indeterminate => "indeterminate",
+    };
+    Ok(serde_json::json!({
+        "schema_version": RESOLVER_SCHEMA_VERSION,
+        "resolver_version": RESOLVER_VERSION,
+        "profile_sha256": profile_digest,
+        "status": status,
+        "startup_allowed": report.is_compatible(),
+        "counts": {
+            "errors": report.error_count(),
+            "warnings": report.warning_count(),
+            "indeterminate": report.indeterminate_count(),
+        },
+        "overflowed": report.overflowed(),
+        "diagnostics": diagnostics,
+    }))
+}
+
+fn resolver_error(code: &str, message: &str) -> serde_json::Value {
+    serde_json::json!({
+        "schema_version": RESOLVER_SCHEMA_VERSION,
+        "resolver_version": RESOLVER_VERSION,
+        "status": "invalid_request",
+        "error": {"code": code, "message": message},
+    })
+}
+
+fn run_resolver_cli() {
+    use std::io::Read;
+    let mut input = Vec::new();
+    let read = io::stdin()
+        .take(MAX_RESOLVER_REQUEST_BYTES + 1)
+        .read_to_end(&mut input);
+    let response = match read {
+        Err(_) => resolver_error("REQUEST_READ_FAILED", "unable to read resolver request"),
+        Ok(_) if input.is_empty() => resolver_error("EMPTY_REQUEST", "resolver request is empty"),
+        Ok(_) if input.len() as u64 > MAX_RESOLVER_REQUEST_BYTES => resolver_error(
+            "REQUEST_TOO_LARGE",
+            "resolver request exceeds the byte limit",
+        ),
+        Ok(_) => match serde_json::from_slice::<serde_json::Value>(&input) {
+            Err(_) => resolver_error("INVALID_JSON", "resolver request is not valid JSON"),
+            Ok(request) => match resolve_json_request(&request) {
+                Ok(response) => response,
+                Err(message) => resolver_error("INVALID_REQUEST", &message),
+            },
+        },
+    };
+    let encoded = serde_json::to_vec(&response).unwrap_or_else(|_| {
+        b"{\"status\":\"invalid_request\",\"error\":{\"code\":\"SERIALIZATION_FAILED\"}}".to_vec()
+    });
+    if encoded.len() > MAX_RESOLVER_RESPONSE_BYTES {
+        println!(
+            r#"{{"schema_version":1,"resolver_version":"1.0.0","status":"invalid_request","error":{{"code":"RESPONSE_TOO_LARGE"}}}}"#
+        );
+    } else {
+        println!("{}", String::from_utf8_lossy(&encoded));
+    }
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("resolve-json") {
+        run_resolver_cli();
+        return;
+    }
     let stdin = io::stdin();
     for line in stdin.lock().lines() {
         match line {
@@ -412,5 +1115,245 @@ mod tests {
         assert!(protocol_line("encode 00 1 1 1 1 00").is_none());
         assert!(protocol_line("decode 0000 00").is_none());
         assert!(protocol_line("encode 0000 1 1 1 1 00 extra").is_none());
+    }
+
+    fn native_resolver_request(bus_id: Option<&str>) -> serde_json::Value {
+        let interface = match bus_id {
+            Some(id) => serde_json::json!({
+                "interface_id": "ppg-spi",
+                "kind": "spi",
+                "bus_id": id,
+                "clock_hz": 1_000_000,
+                "pins": ["P0.01"],
+            }),
+            None => serde_json::json!({
+                "interface_id": "ppg-spi",
+                "kind": "spi",
+                "clock_hz": 1_000_000,
+                "pins": ["P0.01"],
+            }),
+        };
+        let buses = if bus_id == Some("spi-0") {
+            serde_json::json!([{
+                "bus_id": "spi-0",
+                "kind": "spi",
+                "frequency_hz": 8_000_000,
+                "optional": false,
+            }])
+        } else {
+            serde_json::json!([])
+        };
+        serde_json::json!({
+            "schema_version": 1,
+            "resolver_version": "1.0.0",
+            "profile_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "profile": {
+                "schema_version": 1,
+                "profile_id": "resolver-test-profile",
+                "board": {
+                    "vendor": "Example",
+                    "model": "Reference board",
+                    "revision": {"state": "UNVERIFIED", "reason": "Not inspected."}
+                },
+                "processor": {
+                    "vendor": "Example",
+                    "model": "Reference MCU",
+                    "revision": {"state": "UNVERIFIED", "reason": "Not inspected."}
+                },
+                "devices": [{
+                    "device_id": "ppg-front",
+                    "role": "ppg",
+                    "vendor": "Example",
+                    "model": "PPG sensor",
+                    "hardware_revision": {"state": "UNVERIFIED", "reason": "Not inspected."},
+                    "driver": {
+                        "id": "example-ppg",
+                        "version": "1.0.0",
+                        "source": "https://example.invalid/driver",
+                        "license": "Apache-2.0"
+                    },
+                    "interfaces": [interface],
+                    "capabilities": ["spi"]
+                }],
+                "bus_topology": buses,
+                "pin_assignments": [{
+                    "pin_id": "P0.01",
+                    "signal": "CS",
+                    "direction": "output",
+                    "voltage_domain": "1v8"
+                }],
+                "clock_domains": [],
+                "power_rails": [],
+                "isolation_domains": [],
+                "capabilities": {
+                    "available": ["spi"],
+                    "required": ["spi"],
+                    "optional": []
+                }
+            },
+            "requirements": {
+                "required_device_roles": ["ppg"],
+                "required_capabilities": [],
+                "optional_capabilities": []
+            }
+        })
+    }
+
+    #[test]
+    fn native_resolver_emits_compatible_report_for_matching_profile() {
+        let response = resolve_json_request(&native_resolver_request(Some("spi-0"))).unwrap();
+        assert_eq!(response["status"], "compatible");
+        assert!(response["startup_allowed"].as_bool().unwrap());
+        assert_eq!(
+            response["profile_sha256"],
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        );
+    }
+
+    #[test]
+    fn native_resolver_emits_incompatible_report_for_missing_bus() {
+        let response = resolve_json_request(&native_resolver_request(Some("missing-spi"))).unwrap();
+        assert_eq!(response["status"], "incompatible");
+        assert!(!response["startup_allowed"].as_bool().unwrap());
+        assert_eq!(response["diagnostics"][0]["code"], "MISSING_BUS");
+    }
+
+    #[test]
+    fn native_resolver_emits_indeterminate_report_for_unassigned_bus() {
+        let response = resolve_json_request(&native_resolver_request(None)).unwrap();
+        assert_eq!(response["status"], "indeterminate");
+        assert_eq!(response["startup_allowed"], false);
+        assert_eq!(response["diagnostics"][0]["code"], "BUS_ASSIGNMENT_UNKNOWN");
+    }
+
+    #[test]
+    fn native_resolver_rejects_version_and_digest_contract_mismatch() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["resolver_version"] = serde_json::json!("0.9.0");
+        assert!(resolve_json_request(&request).is_err());
+
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["profile_sha256"] = serde_json::json!("not-a-digest");
+        assert!(resolve_json_request(&request).is_err());
+    }
+
+    #[test]
+    fn native_resolver_reports_missing_application_role() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["requirements"]["required_device_roles"] = serde_json::json!(["imu"]);
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "incompatible");
+        assert_eq!(response["diagnostics"][0]["code"], "MISSING_REQUIRED_ROLE");
+    }
+
+    #[test]
+    fn native_resolver_reports_missing_application_capability() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["requirements"]["required_capabilities"] = serde_json::json!(["usb"]);
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "incompatible");
+        assert_eq!(
+            response["diagnostics"][0]["code"],
+            "MISSING_REQUIRED_FEATURE"
+        );
+    }
+
+    #[test]
+    fn native_resolver_reports_clock_frequency_mismatch() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["profile"]["clock_domains"] = serde_json::json!([{
+            "clock_id": "sensor-clock",
+            "frequency_hz": 32_000_000,
+        }]);
+        request["requirements"]["devices"] = serde_json::json!([{
+            "role": "ppg",
+            "clock_id": "sensor-clock",
+            "min_clock_frequency_hz": 64_000_000,
+        }]);
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "incompatible");
+        assert_eq!(
+            response["diagnostics"][0]["code"],
+            "CLOCK_FREQUENCY_INSUFFICIENT"
+        );
+    }
+
+    #[test]
+    fn native_resolver_reports_pin_conflicts() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["profile"]["pin_assignments"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({
+                "pin_id": "P0.01",
+                "signal": "MISO",
+                "direction": "input",
+                "voltage_domain": "1v8",
+            }));
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "incompatible");
+        assert_eq!(response["diagnostics"][0]["code"], "PIN_CONFLICT");
+    }
+
+    #[test]
+    fn native_resolver_preserves_unknown_power_facts_as_indeterminate() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["profile"]["devices"][0]["electrical"] = serde_json::json!({
+            "power_rail_id": "sensor-rail",
+            "supply_voltage_v": {"min": 1.8, "max": 3.3},
+        });
+        request["profile"]["power_rails"] = serde_json::json!([{
+            "rail_id": "sensor-rail",
+            "voltage_v": null,
+        }]);
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "indeterminate");
+        assert_eq!(response["diagnostics"][0]["code"], "RAIL_VOLTAGE_UNKNOWN");
+    }
+
+    #[test]
+    fn native_resolver_enforces_resource_limits() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["profile"]["extensions"] = serde_json::json!({
+            "org.health-monitoring-helmet.resource-budget.v1": {
+                "available_ram_bytes": 1024,
+                "available_flash_bytes": 4096,
+            }
+        });
+        request["requirements"]["resources"] = serde_json::json!({
+            "required_ram_bytes": 2048,
+            "required_flash_bytes": 2048,
+        });
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "incompatible");
+        assert_eq!(
+            response["diagnostics"][0]["code"],
+            "RESOURCE_BUDGET_EXCEEDED"
+        );
+    }
+
+    #[test]
+    fn native_resolver_reports_unknown_resource_capacity_as_indeterminate() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["requirements"]["resources"] = serde_json::json!({
+            "required_ram_bytes": 1024,
+        });
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "indeterminate");
+        assert_eq!(
+            response["diagnostics"][0]["code"],
+            "RESOURCE_BUDGET_UNKNOWN"
+        );
+    }
+
+    #[test]
+    fn native_resolver_preserves_unknown_interface_as_indeterminate() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["profile"]["devices"][0]["interfaces"][0]["kind"] =
+            serde_json::json!("unrecognized-interface");
+        request["profile"]["bus_topology"][0]["kind"] = serde_json::json!("unrecognized-interface");
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["status"], "indeterminate");
+        assert_eq!(response["diagnostics"][0]["code"], "UNKNOWN_INTERFACE");
     }
 }

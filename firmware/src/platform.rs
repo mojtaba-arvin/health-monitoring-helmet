@@ -11,7 +11,7 @@ use helmet_hal::platform::{
 };
 
 /// Static profile for the Renode nRF52840 DK simulation target only.
-pub const RENODE_NRF52840_DK_PROFILE: HardwareProfile = HardwareProfile {
+pub const RENODE_NRF52840_DK_PROFILE: HardwareProfile<'static> = HardwareProfile {
     schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
     profile_id: "renode-nrf52840-dk-simulator",
     board: ComponentIdentity {
@@ -29,7 +29,7 @@ pub const RENODE_NRF52840_DK_PROFILE: HardwareProfile = HardwareProfile {
 };
 
 /// Capabilities needed by the current simulator-only LED demonstration.
-pub const FIRMWARE_REQUIREMENTS: ProfileRequirements = ProfileRequirements {
+pub const FIRMWARE_REQUIREMENTS: ProfileRequirements<'static> = ProfileRequirements {
     platform_capabilities: CapabilitySet::EMPTY.with(PlatformCapability::GpioOutput),
     device_roles: &[],
 };

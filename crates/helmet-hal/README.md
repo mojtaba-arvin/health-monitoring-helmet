@@ -13,13 +13,13 @@ Physical drivers must implement the same traits. They may live in separate crate
 
 ## Platform profiles and capability validation
 
-The `platform` module defines an allocation-free, vendor-neutral descriptor for a board, processor and the device-driver instances hosted by that profile. A BSP publishes a static `HardwareProfile`; an application declares the `ProfileRequirements` it needs and calls `validate_profile` before starting dependent tasks.
+The `platform` module defines allocation-free, vendor-neutral descriptors for a board, processor and device-driver instances. BSPs may publish static `HardwareProfile<'static>` values; host-side tools may construct the same descriptors with borrowed runtime strings (`HardwareProfile<'a>`) whose lifetime is bounded by the parsed request. An application declares `ProfileRequirements<'a>` and calls `validate_profile` before starting dependent tasks. The compatibility resolver consumes borrowed buses, pins, clocks, rails and requirements without leaking runtime data or duplicating resolver rules in the Dashboard.
 
 - Device roles are project-owned strings, while vendor/model/revision and driver identity remain descriptive implementation metadata.
 - Multiple instances may satisfy the same role, and one profile may combine devices from unrelated manufacturers.
 - Each driver declares the platform facilities it needs (for example SPI, GPIO or timer capture). Validation rejects a profile whose BSP does not expose them.
 - Application requirements can additionally require specific roles and platform facilities. Unsupported features fail closed instead of being silently emulated.
-- The descriptor is compile-time/static metadata and performs no probing. It does not prove that the declared hardware is installed, wired correctly, electrically compatible, or physically tested.
+- The descriptor is metadata and performs no probing. Static BSP profiles and borrowed host-side profiles use the same validation rules. It does not prove that the declared hardware is installed, wired correctly, electrically compatible, or physically tested.
 - Serial numbers, lot IDs, calibration certificates and physical validation status belong in the separate physical-evidence manifest, not in a design-time profile.
 
 A BSP may publish more than one profile. Firmware/product builds select the intended profile and driver implementations; the domain core continues to consume the same typed ports.

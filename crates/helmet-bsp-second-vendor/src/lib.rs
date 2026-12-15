@@ -39,7 +39,7 @@ pub const MCU_CAPABILITIES: CapabilitySet = CapabilitySet::EMPTY
     .with(PlatformCapability::Usb);
 
 /// Static compile-only profile. The carrier board is deliberately unselected.
-pub const PROFILE: HardwareProfile = HardwareProfile {
+pub const PROFILE: HardwareProfile<'static> = HardwareProfile {
     schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
     profile_id: PROFILE_ID,
     board: ComponentIdentity {
@@ -57,7 +57,7 @@ pub const PROFILE: HardwareProfile = HardwareProfile {
 };
 
 /// Minimum capabilities exercised by this compile-only profile test.
-pub const REQUIREMENTS: ProfileRequirements = ProfileRequirements {
+pub const REQUIREMENTS: ProfileRequirements<'static> = ProfileRequirements {
     platform_capabilities: CapabilitySet::EMPTY
         .with(PlatformCapability::Spi)
         .with(PlatformCapability::I2c)
