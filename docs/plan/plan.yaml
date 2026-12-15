@@ -3281,8 +3281,8 @@
       "area": "firmware",
       "tier": "T1",
       "paths": [
-        "Cargo.toml",
         "Cargo.lock",
+        "Cargo.toml",
         "crates/helmet-drivers-ppg-max86141/",
         "tests/test_max86141_driver.py",
         "tests/test_task_graph.py",
