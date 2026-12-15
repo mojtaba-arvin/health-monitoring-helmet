@@ -9,7 +9,7 @@ SAFE_VALUE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$")
 SAFE_ACTIONS = {
     "event_ingest", "state_read", "event_replay", "device_delete",
     "user_provision", "user_disable", "session_issue", "session_revoke", "session_rotate",
-    "authorization_denied", "login_denied",
+    "authorization_denied", "login_denied", "profile_access",
 }
 SAFE_RESOURCES = {"device", "profile", "user", "session", "service"}
 SAFE_OUTCOMES = {"success", "accepted", "missing", "tombstoned", "denied"}
