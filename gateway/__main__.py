@@ -27,10 +27,14 @@ def main() -> None:
         for item in os.environ.get("GATEWAY_DEVICE_IDS", "").split(",")
         if item.strip()
     )
-    static_values = (bool(device), bool(operator), bool(privacy), bool(device_ids))
-    if not tenant or (any(static_values) and not all(static_values)):
-        raise SystemExit("configure a tenant and either all local role tokens with device scopes or an identity-admin token")
-    if not all(static_values) and not identity_admin:
+    static_tokens_present = any((device, operator, privacy))
+    if not tenant:
+        raise SystemExit("GATEWAY_TENANT_ID must be configured")
+    if static_tokens_present and not device_ids:
+        raise SystemExit("GATEWAY_DEVICE_IDS is required when static role tokens are configured")
+    if static_tokens_present and not identity_admin and not all((device, operator, privacy)):
+        raise SystemExit("without an identity-admin token, configure all three local role tokens")
+    if not static_tokens_present and not identity_admin:
         raise SystemExit("configure local role tokens or GATEWAY_IDENTITY_ADMIN_TOKEN")
     static_tokens = [value for value in (device, operator, privacy) if value]
     if len(set(static_tokens)) != len(static_tokens):
@@ -63,18 +67,20 @@ def main() -> None:
     if stale_raw and (not stale_raw.isdigit() or int(stale_raw) <= 0):
         raise SystemExit("GATEWAY_STALE_AFTER_SECONDS must be positive when supplied")
     tokens: dict[str, Principal] = {}
-    if all(static_values):
-        tokens.update({
-            device: Principal(tenant, "device", frozenset({"operational_telemetry"}), device_ids),
-            operator: Principal(
-                tenant, "operator",
-                frozenset({"view_operational_state", "replay_operational_state"}), device_ids,
-            ),
-            privacy: Principal(
-                tenant, "privacy_operator",
-                frozenset({"delete_operational_metadata"}), device_ids,
-            ),
-        })
+    if device:
+        tokens[device] = Principal(
+            tenant, "device", frozenset({"operational_telemetry"}), device_ids
+        )
+    if operator:
+        tokens[operator] = Principal(
+            tenant, "operator",
+            frozenset({"view_operational_state", "replay_operational_state"}), device_ids,
+        )
+    if privacy:
+        tokens[privacy] = Principal(
+            tenant, "privacy_operator",
+            frozenset({"delete_operational_metadata"}), device_ids,
+        )
     if identity_admin:
         tokens[identity_admin] = Principal(
             tenant, "identity_admin", frozenset({"manage_identities"}), frozenset()
