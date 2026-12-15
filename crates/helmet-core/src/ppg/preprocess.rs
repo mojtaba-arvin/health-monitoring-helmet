@@ -19,6 +19,10 @@ pub struct FirConfig {
     pub filter_id: u32,
     /// Positive revision of the coefficient set.
     pub filter_version: u32,
+    /// Controlled design/configuration record that justifies the coefficients.
+    pub coefficient_source_id: u32,
+    /// Revision of the controlled coefficient justification record.
+    pub coefficient_source_revision: u32,
     /// Acquisition configuration expected by this filter.
     pub configuration_id: u32,
     /// Exact device instance expected by this filter.
@@ -88,6 +92,10 @@ pub struct ProcessedPpgSample {
     pub filter_id: u32,
     /// Exact filter revision.
     pub filter_version: u32,
+    /// Controlled source record and revision for the coefficients.
+    pub coefficient_source_id: u32,
+    /// Exact revision of the controlled source record.
+    pub coefficient_source_revision: u32,
 }
 
 /// Stateful, fixed-capacity FIR processor for one exact profile binding.
@@ -104,6 +112,8 @@ impl FirConfig {
     pub const fn validate(self) -> Result<(), PreprocessError> {
         if self.filter_id == 0
             || self.filter_version == 0
+            || self.coefficient_source_id == 0
+            || self.coefficient_source_revision == 0
             || self.configuration_id == 0
             || self.device_instance_id == 0
             || self.profile_revision == 0
@@ -178,6 +188,8 @@ impl PpgPreprocessor {
             status,
             filter_id: self.config.filter_id,
             filter_version: self.config.filter_version,
+            coefficient_source_id: self.config.coefficient_source_id,
+            coefficient_source_revision: self.config.coefficient_source_revision,
         }
     }
 
@@ -280,6 +292,8 @@ mod tests {
         FirConfig {
             filter_id: 9,
             filter_version: 2,
+            coefficient_source_id: 17,
+            coefficient_source_revision: 1,
             configuration_id: 86141,
             device_instance_id: 7,
             profile_revision: 3,
@@ -315,6 +329,8 @@ mod tests {
         assert_eq!(filtered.raw.provenance, provenance());
         assert_eq!(filtered.filter_id, 9);
         assert_eq!(filtered.filter_version, 2);
+        assert_eq!(filtered.coefficient_source_id, 17);
+        assert_eq!(filtered.coefficient_source_revision, 1);
     }
 
     #[test]
