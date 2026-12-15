@@ -4,7 +4,9 @@
 //! ID/version. Raw samples are copied into every output, including rejected
 //! observations; this module never silently drops or rewrites source data.
 
-use super::quality::{PpgProvenance, PpgRawSample, MAX_PPG_WINDOW_SAMPLES};
+use super::quality::{
+    is_saturated, PpgProvenance, PpgRawSample, SaturationRule, MAX_PPG_WINDOW_SAMPLES,
+};
 use crate::{validate_observation, InputStatus, SampleCursor};
 
 /// Maximum fixed FIR tap count; no heap allocation is used.
@@ -33,6 +35,8 @@ pub struct FirConfig {
     pub led_slot_id: u8,
     /// Exact calibration binding expected by this filter.
     pub calibration_id: Option<u32>,
+    /// Exact sensor-specific saturation rule also used by quality assessment.
+    pub saturation: SaturationRule,
     /// Q15 FIR coefficients; tap zero multiplies the newest sample.
     pub coefficients_q15: [i16; MAX_FIR_TAPS],
     /// Number of active coefficients.
@@ -48,6 +52,8 @@ pub enum PreprocessError {
     InvalidTapCount,
     /// An all-zero coefficient set cannot produce a meaningful filter.
     ZeroCoefficientSet,
+    /// At least one exact saturation code or threshold must be declared.
+    InvalidSaturationRule,
     /// Output storage is smaller than the supplied raw input slice.
     OutputTooSmall,
     /// The caller supplied more than the fixed maximum window size.
@@ -105,6 +111,12 @@ impl FirConfig {
             || self.source_clock_id == 0
         {
             return Err(PreprocessError::InvalidIdentity);
+        }
+        if self.saturation.exact_code_count as usize > super::quality::MAX_SATURATION_CODES {
+            return Err(PreprocessError::InvalidSaturationRule);
+        }
+        if self.saturation.exact_code_count == 0 && self.saturation.minimum.is_none() {
+            return Err(PreprocessError::InvalidSaturationRule);
         }
         if self.tap_count == 0 || self.tap_count as usize > MAX_FIR_TAPS {
             return Err(PreprocessError::InvalidTapCount);
@@ -171,7 +183,7 @@ impl PpgPreprocessor {
 
     /// Process one raw sample, preserving it even when processing is rejected.
     pub fn process_sample(&mut self, raw: PpgRawSample) -> ProcessedPpgSample {
-        if !raw.status.is_usable() {
+        if !raw.status.is_usable() || is_saturated(raw.raw_count, self.config.saturation) {
             self.reset();
             return self.output(raw, None, PreprocessStatus::RawInvalid);
         }
@@ -276,7 +288,15 @@ mod tests {
             channel_id: 1,
             led_slot_id: 2,
             calibration_id: Some(11),
-            coefficients_q15: [16_384, 16_384, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            saturation: SaturationRule {
+                exact_codes: [0x7_FFFF, 0, 0, 0],
+                exact_code_count: 1,
+                minimum: None,
+            },
+            coefficients_q15: [
+                16_384, 16_384, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0,
+            ],
             tap_count: 2,
         }
     }
@@ -310,6 +330,19 @@ mod tests {
         let after_gap = processor.process_sample(sample(3, 3_000, 200, InputStatus::Valid));
         assert_eq!(after_gap.status, PreprocessStatus::Warmup);
         assert_eq!(after_gap.filtered_q15, None);
+    }
+
+    #[test]
+    fn configured_saturation_code_is_not_filtered_when_driver_status_is_valid() {
+        let mut processor = PpgPreprocessor::new(config()).unwrap();
+        let _ = processor.process_sample(sample(1, 1_000, 100, InputStatus::Valid));
+        let saturated = sample(2, 2_000, 0x7_FFFF, InputStatus::Valid);
+        let rejected = processor.process_sample(saturated);
+        assert_eq!(rejected.status, PreprocessStatus::RawInvalid);
+        assert_eq!(rejected.raw, saturated);
+        assert_eq!(rejected.filtered_q15, None);
+        let next = processor.process_sample(sample(3, 3_000, 200, InputStatus::Valid));
+        assert_eq!(next.status, PreprocessStatus::Warmup);
     }
 
     #[test]
