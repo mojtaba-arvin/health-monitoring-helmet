@@ -81,6 +81,8 @@ pub struct PpgQualityConfig {
     pub max_invalid_permille: u16,
     /// Sensor/profile-specific saturation declaration.
     pub saturation: SaturationRule,
+    /// Optional aligned IMU motion threshold in caller-defined Q16 score units.
+    pub motion_threshold_q16: Option<u32>,
     /// Optional caller-supplied flatline rule.
     pub flatline: Option<FlatlineRule>,
 }
@@ -185,6 +187,10 @@ impl PpgQualityFlags {
     pub const EXCESSIVE_INVALID: u32 = 1 << 12;
     /// Required device/profile/driver/configuration/clock provenance is incomplete.
     pub const INCOMPLETE_PROVENANCE: u32 = 1 << 13;
+    /// Aligned IMU motion exceeded the caller-supplied threshold.
+    pub const MOTION_DEGRADED: u32 = 1 << 14;
+    /// Motion assessment was configured but no aligned IMU summary was supplied.
+    pub const MOTION_UNAVAILABLE: u32 = 1 << 15;
 
     /// Test whether a flag is present.
     pub const fn contains(self, flag: u32) -> bool {
@@ -194,6 +200,23 @@ impl PpgQualityFlags {
     fn insert(&mut self, flag: u32) {
         self.0 |= flag;
     }
+}
+
+/// Time-aligned IMU motion summary for the exact PPG window.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct MotionIndicator {
+    /// Device instance that produced the IMU summary.
+    pub device_instance_id: u64,
+    /// Monotonic clock identity shared with the PPG window.
+    pub source_clock_id: u32,
+    /// Inclusive start timestamp of the IMU summary window.
+    pub window_start_us: u64,
+    /// Exclusive end timestamp of the IMU summary window.
+    pub window_end_us: u64,
+    /// Caller-computed motion/noise score in Q16 units.
+    pub score_q16: u32,
+    /// Revision of the IMU motion summary algorithm.
+    pub source_revision: u32,
 }
 
 /// Deterministic quality summary. It never mutates or removes the raw samples.
@@ -241,6 +264,10 @@ pub struct PpgQualityReport {
     pub maximum_raw_count: Option<u32>,
     /// Peak-to-peak span of valid raw ADC counts, if one exists.
     pub peak_to_peak_raw_count: Option<u32>,
+    /// Aligned IMU motion score, when supplied.
+    pub motion_score_q16: Option<u32>,
+    /// Revision of the algorithm that produced the motion score.
+    pub motion_source_revision: Option<u32>,
     /// Explanation flags.
     pub flags: PpgQualityFlags,
     /// Final configured quality state.
@@ -286,6 +313,19 @@ pub fn assess_window(
     samples: &[PpgRawSample],
     config: PpgQualityConfig,
 ) -> Result<PpgQualityReport, QualityError> {
+    assess_window_with_motion(samples, config, None)
+}
+
+/// Assess PPG quality with an optional time-aligned IMU motion summary.
+///
+/// Motion is only classified when the caller configures a threshold. A missing
+/// configured motion summary is reported as unavailable, not silently treated
+/// as zero motion.
+pub fn assess_window_with_motion(
+    samples: &[PpgRawSample],
+    config: PpgQualityConfig,
+    motion: Option<MotionIndicator>,
+) -> Result<PpgQualityReport, QualityError> {
     config.validate()?;
     if samples.len() > MAX_PPG_WINDOW_SAMPLES {
         return Err(QualityError::WindowTooLarge);
@@ -318,6 +358,8 @@ pub fn assess_window(
         minimum_raw_count: None,
         maximum_raw_count: None,
         peak_to_peak_raw_count: None,
+        motion_score_q16: None,
+        motion_source_revision: None,
         flags: PpgQualityFlags(0),
         state: PpgQualityState::InsufficientData,
     };
@@ -413,6 +455,31 @@ pub fn assess_window(
         report.peak_to_peak_raw_count = Some(maximum - minimum);
     }
 
+    match motion {
+        Some(indicator) => {
+            report.motion_score_q16 = Some(indicator.score_q16);
+            report.motion_source_revision = Some(indicator.source_revision);
+            if indicator.device_instance_id != first.provenance.device_instance_id
+                || indicator.source_clock_id != first.provenance.source_clock_id
+                || indicator.window_start_us != first.cursor.timestamp.0
+                || indicator.window_end_us != last.cursor.timestamp.0
+                || indicator.source_revision == 0
+                || indicator.window_end_us <= indicator.window_start_us
+            {
+                report.flags.insert(PpgQualityFlags::MIXED_PROVENANCE);
+            } else if config
+                .motion_threshold_q16
+                .is_some_and(|threshold| indicator.score_q16 >= threshold)
+            {
+                report.flags.insert(PpgQualityFlags::MOTION_DEGRADED);
+            }
+        }
+        None if config.motion_threshold_q16.is_some() => {
+            report.flags.insert(PpgQualityFlags::MOTION_UNAVAILABLE);
+        }
+        None => {}
+    }
+
     if let Some(rule) = config.flatline {
         if report.valid_samples >= rule.window_samples as u32
             && report
@@ -496,6 +563,7 @@ mod tests {
                 minimum: None,
             },
             flatline: None,
+            motion_threshold_q16: None,
         }
     }
 
@@ -569,6 +637,62 @@ mod tests {
         assert!(report.flags.contains(PpgQualityFlags::INCOMPLETE_PROVENANCE));
         assert_eq!(report.quality_config_id, 5);
         assert_eq!(report.quality_config_version, 1);
+        assert_eq!(report.state, PpgQualityState::Invalid);
+    }
+
+    #[test]
+    fn aligned_motion_context_can_degrade_window_without_dropping_samples() {
+        let samples = [
+            sample(1, 1_000, 100, InputStatus::Valid),
+            sample(2, 2_000, 200, InputStatus::Valid),
+        ];
+        let mut configured = config();
+        configured.motion_threshold_q16 = Some(10_000);
+        let motion = MotionIndicator {
+            device_instance_id: 7,
+            source_clock_id: 1,
+            window_start_us: 1_000,
+            window_end_us: 2_000,
+            score_q16: 12_000,
+            source_revision: 3,
+        };
+        let report = assess_window_with_motion(&samples, configured, Some(motion)).unwrap();
+        assert!(report.flags.contains(PpgQualityFlags::MOTION_DEGRADED));
+        assert_eq!(report.motion_score_q16, Some(12_000));
+        assert_eq!(report.state, PpgQualityState::Degraded);
+        assert_eq!(samples[0].raw_count, 100);
+        assert_eq!(samples[1].raw_count, 200);
+    }
+
+    #[test]
+    fn configured_motion_without_aligned_context_is_explicitly_unavailable() {
+        let samples = [
+            sample(1, 1_000, 100, InputStatus::Valid),
+            sample(2, 2_000, 200, InputStatus::Valid),
+        ];
+        let mut configured = config();
+        configured.motion_threshold_q16 = Some(10_000);
+        let report = assess_window(&samples, configured).unwrap();
+        assert!(report.flags.contains(PpgQualityFlags::MOTION_UNAVAILABLE));
+        assert_eq!(report.state, PpgQualityState::Degraded);
+    }
+
+    #[test]
+    fn motion_context_from_another_device_or_window_is_invalid() {
+        let samples = [
+            sample(1, 1_000, 100, InputStatus::Valid),
+            sample(2, 2_000, 200, InputStatus::Valid),
+        ];
+        let motion = MotionIndicator {
+            device_instance_id: 8,
+            source_clock_id: 1,
+            window_start_us: 1_000,
+            window_end_us: 2_000,
+            score_q16: 1,
+            source_revision: 3,
+        };
+        let report = assess_window_with_motion(&samples, config(), Some(motion)).unwrap();
+        assert!(report.flags.contains(PpgQualityFlags::MIXED_PROVENANCE));
         assert_eq!(report.state, PpgQualityState::Invalid);
     }
 
