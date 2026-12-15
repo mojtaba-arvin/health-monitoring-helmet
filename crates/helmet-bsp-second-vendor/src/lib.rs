@@ -42,12 +42,12 @@ pub const MCU_CAPABILITIES: CapabilitySet = CapabilitySet::EMPTY
 pub const PROFILE: HardwareProfile<'static> = HardwareProfile {
     schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
     profile_id: PROFILE_ID,
-    board: ComponentIdentity<'static> {
+    board: ComponentIdentity {
         vendor: "Unselected",
         model: "No carrier board; compile-only MCU profile",
         revision: None,
     },
-    processor: ComponentIdentity<'static> {
+    processor: ComponentIdentity {
         vendor: "STMicroelectronics",
         model: "STM32U585CI",
         revision: None,
