@@ -153,9 +153,9 @@ fn is_sha256_hex(value: &str) -> bool {
         return false;
     }
 
-    value.bytes().all(|byte| {
-        (byte >= b'0' && byte <= b'9') || (byte >= b'a' && byte <= b'f')
-    })
+    value
+        .bytes()
+        .all(|byte| (byte >= b'0' && byte <= b'9') || (byte >= b'a' && byte <= b'f'))
 }
 
 impl CalibrationBinding<'_> {
@@ -237,9 +237,7 @@ pub fn validate_calibration_record(
         return Err(CalibrationError::MissingProvenance);
     }
 
-    if record.valid_from.0 < record.performed_at.0
-        || record.valid_until.0 <= record.valid_from.0
-    {
+    if record.valid_from.0 < record.performed_at.0 || record.valid_until.0 <= record.valid_from.0 {
         return Err(CalibrationError::InvalidValidityWindow);
     }
 
@@ -273,10 +271,8 @@ pub fn validate_calibration_record(
 mod tests {
     use super::*;
 
-    const PROFILE_SHA: &str =
-        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-    const CONFIG_SHA: &str =
-        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    const PROFILE_SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const CONFIG_SHA: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
     fn binding() -> CalibrationBinding<'static> {
         CalibrationBinding {
@@ -506,11 +502,7 @@ mod tests {
         let mut extends_beyond_instrument = record();
         extends_beyond_instrument.valid_until = UnixTimeSeconds(1_300_000);
         assert_eq!(
-            validate_calibration_record(
-                Some(extends_beyond_instrument),
-                binding(),
-                Some(NOW)
-            ),
+            validate_calibration_record(Some(extends_beyond_instrument), binding(), Some(NOW)),
             Err(CalibrationError::InvalidValidityWindow)
         );
 
