@@ -169,16 +169,20 @@ class IdentityManager:
             issued_at=now,
             expires_at=expires_at,
         )
-        self.audit.record_identity(
-            tenant_id=user["tenant_id"],
-            actor_user_id=user["user_id"],
-            actor_role=user["role"],
-            action="session_issue",
-            resource_type="session",
-            resource_id=session_id,
-            purpose="authenticate",
-            outcome="success",
-        )
+        try:
+            self.audit.record_identity(
+                tenant_id=user["tenant_id"],
+                actor_user_id=user["user_id"],
+                actor_role=user["role"],
+                action="session_issue",
+                resource_type="session",
+                resource_id=session_id,
+                purpose="authenticate",
+                outcome="success",
+            )
+        except Exception:
+            self.store.revoke_identity_session(self._token_hash(token), now)
+            raise
         return SessionCredentials(session_id, token, csrf, expires_at)
 
     def authenticate(self, token: str | None) -> AuthenticatedIdentity | None:
@@ -232,16 +236,20 @@ class IdentityManager:
             expires_at=expires_at,
         ):
             raise PermissionError("access denied")
-        self.audit.record_identity(
-            tenant_id=principal.tenant_id,
-            actor_user_id=principal.user_id,
-            actor_role=principal.role,
-            action="session_rotate",
-            resource_type="session",
-            resource_id=principal.session_id,
-            purpose="authenticate",
-            outcome="success",
-        )
+        try:
+            self.audit.record_identity(
+                tenant_id=principal.tenant_id,
+                actor_user_id=principal.user_id,
+                actor_role=principal.role,
+                action="session_rotate",
+                resource_type="session",
+                resource_id=principal.session_id,
+                purpose="authenticate",
+                outcome="success",
+            )
+        except Exception:
+            self.store.revoke_identity_session(self._token_hash(new_token), now)
+            raise
         return SessionCredentials(session_id, new_token, new_csrf, expires_at)
 
     def revoke_session(self, token: str, csrf_token: str) -> None:
