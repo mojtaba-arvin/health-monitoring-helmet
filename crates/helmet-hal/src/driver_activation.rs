@@ -4,9 +4,7 @@
 //! It never loads, links, or executes code. Firmware drivers remain statically
 //! linked or selected at build time; arbitrary Gateway uploads are not executable.
 
-use crate::platform::driver_catalog::{
-    DriverDependency, DriverVersion, VersionRange,
-};
+use crate::platform::driver_catalog::{DriverDependency, DriverVersion, VersionRange};
 
 /// State produced by the trusted manifest-verification boundary.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -209,7 +207,11 @@ impl<'a> DriverActivationPolicy<'a> {
             .iter()
             .find(|pin| pin.driver_id == request.driver_id && pin.version == request.version)
             .ok_or_else(|| {
-                if self.package_pins.iter().any(|pin| pin.driver_id == request.driver_id) {
+                if self
+                    .package_pins
+                    .iter()
+                    .any(|pin| pin.driver_id == request.driver_id)
+                {
                     DriverActivationError::VersionNotPinned
                 } else {
                     DriverActivationError::DriverNotAllowlisted
@@ -237,10 +239,16 @@ impl<'a> DriverActivationPolicy<'a> {
         if !pin.profile_schema.contains(request.profile_schema_version) {
             return Err(DriverActivationError::ProfileSchemaIncompatible);
         }
-        if !pin.firmware_compatibility.contains(request.firmware_version) {
+        if !pin
+            .firmware_compatibility
+            .contains(request.firmware_version)
+        {
             return Err(DriverActivationError::FirmwareIncompatible);
         }
-        if !pin.toolchain_compatibility.contains(request.toolchain_version) {
+        if !pin
+            .toolchain_compatibility
+            .contains(request.toolchain_version)
+        {
             return Err(DriverActivationError::ToolchainIncompatible);
         }
         if request.dependencies != pin.dependencies {
@@ -341,7 +349,10 @@ mod tests {
             policy().evaluate(&unknown),
             Err(DriverActivationError::UntrustedRoot)
         );
-        let revoked_roots = [DriverTrustRoot { active: false, ..ROOTS[0] }];
+        let revoked_roots = [DriverTrustRoot {
+            active: false,
+            ..ROOTS[0]
+        }];
         assert_eq!(
             DriverActivationPolicy::new(&revoked_roots, &PINS, &FLOORS).evaluate(&request()),
             Err(DriverActivationError::UntrustedRoot)
