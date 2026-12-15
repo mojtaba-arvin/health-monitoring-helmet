@@ -150,6 +150,8 @@ pub struct SensorStats {
     pub backpressure_events: u64,
     /// Last common timestamp accepted for this instance.
     pub last_completed_us: Option<u64>,
+    /// Last driver-provided device timestamp accepted for this instance.
+    pub last_device_timestamp_us: Option<u64>,
     /// Last coordinator-owned sequence number.
     pub last_sequence: u64,
 }
@@ -181,6 +183,8 @@ pub enum AcquisitionError {
     StaleCompletion,
     /// The converted common timestamp did not strictly advance.
     NonMonotonicTimestamp,
+    /// The driver's own sample timestamp did not strictly advance.
+    NonMonotonicDeviceTimestamp,
     /// A schedule or counter arithmetic operation overflowed.
     CounterOverflow,
     /// The source clock could not be converted into the common epoch.
@@ -201,6 +205,7 @@ struct SensorState {
     active: bool,
     timebase: MonotonicTimebase,
     last_completed_us: Option<u64>,
+    last_device_timestamp_us: Option<u64>,
     sequence: u64,
     missed_periods: u64,
     completed_samples: u64,
@@ -311,6 +316,7 @@ impl<const SENSORS: usize, const QUEUE: usize> AcquisitionEngine<SENSORS, QUEUE>
             active: true,
             timebase: MonotonicTimebase::new(schedule.clock_domain),
             last_completed_us: None,
+            last_device_timestamp_us: None,
             sequence: 0,
             missed_periods: 0,
             completed_samples: 0,
@@ -414,6 +420,11 @@ impl<const SENSORS: usize, const QUEUE: usize> AcquisitionEngine<SENSORS, QUEUE>
         if !metadata.status.is_usable() {
             return Err(AcquisitionError::SampleNotUsable(metadata.status));
         }
+        if let Some(previous) = sensor.last_device_timestamp_us {
+            if metadata.timestamp.0 <= previous {
+                return Err(AcquisitionError::NonMonotonicDeviceTimestamp);
+            }
+        }
         if self.queue.is_full() {
             sensor.backpressure_events = sensor
                 .backpressure_events
@@ -461,6 +472,7 @@ impl<const SENSORS: usize, const QUEUE: usize> AcquisitionEngine<SENSORS, QUEUE>
 
         sensor.timebase = next_timebase;
         sensor.last_completed_us = Some(timestamp.0);
+        sensor.last_device_timestamp_us = Some(metadata.timestamp.0);
         sensor.sequence = sequence;
         sensor.completed_samples = completed_samples;
         sensor.pending_due_us = None;
@@ -524,6 +536,7 @@ impl<const SENSORS: usize, const QUEUE: usize> AcquisitionEngine<SENSORS, QUEUE>
         sensor.pending_due_us = None;
         sensor.active = true;
         sensor.timebase = MonotonicTimebase::new(clock_domain);
+        sensor.last_device_timestamp_us = None;
         Ok(())
     }
 
@@ -570,6 +583,7 @@ impl<const SENSORS: usize, const QUEUE: usize> AcquisitionEngine<SENSORS, QUEUE>
                 completed_samples: sensor.completed_samples,
                 backpressure_events: sensor.backpressure_events,
                 last_completed_us: sensor.last_completed_us,
+                last_device_timestamp_us: sensor.last_device_timestamp_us,
                 last_sequence: sensor.sequence,
             })
         })
