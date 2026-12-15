@@ -114,21 +114,21 @@ impl Max30102AdcRange {
 /// MAX30102 SpO2-mode sample-rate selection.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Max30102SampleRate {
-    /// 50 sample pairs per second.
+    /// 50 samples per second.
     Sps50,
-    /// 100 sample pairs per second.
+    /// 100 samples per second.
     Sps100,
-    /// 200 sample pairs per second.
+    /// 200 samples per second.
     Sps200,
-    /// 400 sample pairs per second.
+    /// 400 samples per second.
     Sps400,
-    /// 800 sample pairs per second.
+    /// 800 samples per second.
     Sps800,
-    /// 1000 sample pairs per second.
+    /// 1000 samples per second.
     Sps1000,
-    /// 1600 sample pairs per second.
+    /// 1600 samples per second.
     Sps1600,
-    /// 3200 sample pairs per second.
+    /// 3200 samples per second.
     Sps3200,
 }
 
@@ -146,7 +146,7 @@ impl Max30102SampleRate {
         }
     }
 
-    /// Return the configured sample-pair rate in samples per second.
+    /// Return the configured sample rate in samples per second.
     pub const fn samples_per_second(self) -> u16 {
         match self {
             Self::Sps50 => 50,
@@ -291,7 +291,7 @@ pub struct Max30102ConfigurationMetadata {
     pub adc_lsb_femtoamps: u32,
     /// Effective ADC resolution selected by pulse width.
     pub adc_resolution_bits: u8,
-    /// Configured RED/IR sample-pair rate.
+    /// Configured sample rate.
     pub sample_rate_hz: u16,
     /// Configured LED integration pulse width.
     pub pulse_width_us: u16,
@@ -315,20 +315,20 @@ impl Max30102Config {
         if self.configuration_id == 0 || self.fifo_empty_samples_before_interrupt > 15 {
             return false;
         }
-        match (self.sample_rate, self.pulse_width) {
-            (Max30102SampleRate::Sps50, _) => true,
-            (Max30102SampleRate::Sps100, _) => true,
-            (Max30102SampleRate::Sps200, _) => true,
-            (Max30102SampleRate::Sps400, _) => true,
-            (Max30102SampleRate::Sps800, Max30102PulseWidth::Us69)
-            | (Max30102SampleRate::Sps800, Max30102PulseWidth::Us118)
-            | (Max30102SampleRate::Sps800, Max30102PulseWidth::Us215) => true,
-            (Max30102SampleRate::Sps1000, Max30102PulseWidth::Us69)
-            | (Max30102SampleRate::Sps1000, Max30102PulseWidth::Us118) => true,
-            (Max30102SampleRate::Sps1600, Max30102PulseWidth::Us69)
-            | (Max30102SampleRate::Sps3200, Max30102PulseWidth::Us69) => true,
-            _ => false,
-        }
+        matches!(
+            (self.sample_rate, self.pulse_width),
+            (Max30102SampleRate::Sps50, _)
+                | (Max30102SampleRate::Sps100, _)
+                | (Max30102SampleRate::Sps200, _)
+                | (Max30102SampleRate::Sps400, _)
+                | (Max30102SampleRate::Sps800, Max30102PulseWidth::Us69)
+                | (Max30102SampleRate::Sps800, Max30102PulseWidth::Us118)
+                | (Max30102SampleRate::Sps800, Max30102PulseWidth::Us215)
+                | (Max30102SampleRate::Sps1000, Max30102PulseWidth::Us69)
+                | (Max30102SampleRate::Sps1000, Max30102PulseWidth::Us118)
+                | (Max30102SampleRate::Sps1600, Max30102PulseWidth::Us69)
+                | (Max30102SampleRate::Sps3200, Max30102PulseWidth::Us69)
+        )
     }
 
     const fn fifo_configuration_register(self) -> u8 {
@@ -351,6 +351,13 @@ impl Max30102Config {
     pub const fn saturation_raw_count(self) -> u32 {
         ((1u32 << self.pulse_width.resolution_bits()) - 1)
             << (18 - self.pulse_width.resolution_bits())
+    }
+
+    /// Whether a raw count is aligned to the selected effective ADC resolution.
+    pub const fn raw_count_is_aligned(self, raw_count: u32) -> bool {
+        let unused_bits = 18 - self.pulse_width.resolution_bits();
+        let mask = (1u32 << unused_bits) - 1;
+        raw_count & mask == 0
     }
 
     /// Return datasheet-derived conversion and timing metadata.
@@ -477,9 +484,11 @@ where
         if transport.operation_bounds.max_bytes < MAX30102_FIFO_SAMPLE_BYTES
             || transport.operation_bounds.timeout_us == 0
             || transport.reset_timeout_us == 0
-            || clock.frequency_hz() == 0
         {
             return Err(DriverFault::InvalidBounds);
+        }
+        if clock.frequency_hz() == 0 {
+            return Err(DriverFault::ClockUnavailable);
         }
         Ok(Self {
             bus,
@@ -743,6 +752,10 @@ where
         self.read_fifo_data(&mut bytes)?;
         let red = decode_fifo_triplet([bytes[0], bytes[1], bytes[2]])?;
         let ir = decode_fifo_triplet([bytes[3], bytes[4], bytes[5]])?;
+        let config = self.config.ok_or(DriverFault::NotConfigured)?;
+        if !config.raw_count_is_aligned(red) || !config.raw_count_is_aligned(ir) {
+            return Err(DriverFault::InvalidFifoData);
+        }
         self.pending = [
             Some(PendingChannel {
                 channel_id: MAX30102_RED_CHANNEL_ID,
@@ -1187,7 +1200,7 @@ mod tests {
     #[test]
     fn fifo_pair_decodes_red_and_ir_and_preserves_saturation() {
         let mut driver = driver();
-        driver.bus.push_fifo_sample(0x12_345, 0x3_FFFF);
+        driver.bus.push_fifo_sample(0x12_345, 0x3_FFFC);
         let SampleRead::Sample(red) = driver.read() else {
             panic!("expected RED sample");
         };
@@ -1195,7 +1208,7 @@ mod tests {
             panic!("expected IR sample");
         };
         assert_eq!((red.channel_id, red.led_slot_id, red.raw_count), (1, 1, 0x12_345));
-        assert_eq!((ir.channel_id, ir.led_slot_id, ir.raw_count), (2, 2, 0x3_FFFF));
+        assert_eq!((ir.channel_id, ir.led_slot_id, ir.raw_count), (2, 2, 0x3_FFFC));
         assert_eq!(red.metadata.status, InputStatus::Valid);
         assert_eq!(ir.metadata.status, InputStatus::Saturated);
         assert!(ir.metadata.timestamp.0 > red.metadata.timestamp.0);
