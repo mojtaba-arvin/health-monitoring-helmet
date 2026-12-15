@@ -364,5 +364,47 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         self.assertEqual(status, 413)
 
 
+    def test_native_resolver_malformed_output_fails_closed(self) -> None:
+        malformed = Path(self.temp_dir.name) / "malformed-resolver"
+        malformed.write_text("#!/usr/bin/env python3\nprint('not-json')\n", encoding="utf-8")
+        malformed.chmod(0o700)
+        self.app = create_app(
+            self.service,
+            profile_registry=self.registry,
+            profile_operator_token=OPERATOR_TOKEN,
+            profile_native_resolver=str(malformed),
+        )
+        self.create_draft("native-malformed")
+        status, _headers, body = self.request(
+            "/v1/profiles/native-malformed/native-compatibility",
+            method="POST",
+            payload={"requirements": {}},
+        )
+        self.assertEqual(status, 503)
+        self.assertEqual(self.json_body(body)["code"], "NATIVE_RESOLVER_UNAVAILABLE")
+
+    def test_native_resolver_oversized_output_fails_closed(self) -> None:
+        oversized = Path(self.temp_dir.name) / "oversized-resolver"
+        oversized.write_text(
+            "#!/usr/bin/env python3\nprint('x' * 65000)\n",
+            encoding="utf-8",
+        )
+        oversized.chmod(0o700)
+        self.app = create_app(
+            self.service,
+            profile_registry=self.registry,
+            profile_operator_token=OPERATOR_TOKEN,
+            profile_native_resolver=str(oversized),
+        )
+        self.create_draft("native-output-limit")
+        status, _headers, body = self.request(
+            "/v1/profiles/native-output-limit/native-compatibility",
+            method="POST",
+            payload={"requirements": {}},
+        )
+        self.assertEqual(status, 503)
+        self.assertEqual(self.json_body(body)["code"], "NATIVE_RESOLVER_UNAVAILABLE")
+
+
 if __name__ == "__main__":
     unittest.main()
