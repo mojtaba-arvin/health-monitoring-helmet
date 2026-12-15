@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "source": "ADR 0028",
+    "physical_support_requires": [
+      "accepted profile-specific physical evidence manifest",
+      "exact inspected assembly identity",
+      "identified instruments and procedure",
+      "host conformance and target build evidence"
+    ],
+    "note": "Evidence dimensions are independent; simulator or candidate status never implies physical support."
+  },
+  "profiles": [
+    {
+      "profile_id": "synthetic-mixed-vendor-example",
+      "kind": "synthetic_fixture",
+      "identity": {
+        "vendor": "Example Lab",
+        "model": "Synthetic Carrier A / Synthetic MCU-X1",
+        "revision": "UNVERIFIED"
+      },
+      "source": {
+        "path": "examples/hardware-profile/synthetic-mixed-vendor/profile.json",
+        "sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
+      },
+      "maturity": {
+        "candidate": true,
+        "descriptor_valid": false,
+        "capability_compatible": false,
+        "driver_implemented": false,
+        "host_conformant": false,
+        "target_build_verified": false,
+        "simulator_verified": false,
+        "physically_verified": false
+      },
+      "evidence": {
+        "candidate": {
+          "source_path": "examples/hardware-profile/synthetic-mixed-vendor/profile.json",
+          "source_sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
+        }
+      },
+      "physical_status": "UNVERIFIED",
+      "assembly_id": null,
+      "accepted_manifest": null,
+      "limitations": [
+        "Fictional example only; no physical carrier, MCU, sensor or assembly exists.",
+        "Schema validity is not capability compatibility, driver support, calibration or physical evidence."
+      ]
+    },
+    {
+      "profile_id": "stm32u585ci-compile-only",
+      "kind": "platform_compile_target",
+      "identity": {
+        "vendor": "STMicroelectronics",
+        "model": "STM32U585CI",
+        "revision": "UNVERIFIED"
+      },
+      "source": {
+        "path": "firmware/platforms/second_vendor/profile.json",
+        "sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
+      },
+      "maturity": {
+        "candidate": true,
+        "descriptor_valid": false,
+        "capability_compatible": false,
+        "driver_implemented": false,
+        "host_conformant": false,
+        "target_build_verified": true,
+        "simulator_verified": false,
+        "physically_verified": false
+      },
+      "evidence": {
+        "candidate": {
+          "source_path": "firmware/platforms/second_vendor/profile.json",
+          "source_sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
+        },
+        "target_build_verified": {
+          "workflow": "ci-pr",
+          "workflow_run_id": 49211651696,
+          "workflow_url": "https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/49211651696",
+          "commit_sha": "829965ec443383f9b42cebf6319112450d5748ae",
+          "target_triple": "thumbv8m.main-none-eabihf"
+        }
+      },
+      "physical_status": "UNVERIFIED",
+      "assembly_id": null,
+      "accepted_manifest": null,
+      "limitations": [
+        "BSP-only compile target; no board is selected and no sensor is installed.",
+        "The build verifies compilation only; it does not establish hardware availability, electrical compatibility, host conformance or physical support."
+      ]
+    },
+    {
+      "profile_id": "renode-nrf52840-dk-simulator",
+      "kind": "simulator_target",
+      "identity": {
+        "vendor": "Renode",
+        "model": "nRF52840 DK simulator model",
+        "revision": "SIMULATOR_MODEL"
+      },
+      "source": {
+        "path": "firmware/src/platform.rs",
+        "sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
+      },
+      "maturity": {
+        "candidate": true,
+        "descriptor_valid": false,
+        "capability_compatible": false,
+        "driver_implemented": false,
+        "host_conformant": false,
+        "target_build_verified": false,
+        "simulator_verified": false,
+        "physically_verified": false
+      },
+      "evidence": {
+        "candidate": {
+          "source_path": "firmware/src/platform.rs",
+          "source_sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
+        }
+      },
+      "physical_status": "UNVERIFIED",
+      "assembly_id": null,
+      "accepted_manifest": null,
+      "limitations": [
+        "Static Renode profile exposes GPIO output only and contains no installed sensor descriptors.",
+        "No physical board, assembly, sensor, calibration or HIL result is claimed."
+      ]
+    }
+  ]
+}
