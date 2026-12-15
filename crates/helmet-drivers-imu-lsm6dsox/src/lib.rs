@@ -78,12 +78,22 @@ pub enum AccelRange {
 impl AccelRange {
     /// Full-scale range in g.
     pub const fn full_scale_g(self) -> u8 {
-        match self { Self::G2 => 2, Self::G4 => 4, Self::G8 => 8, Self::G16 => 16 }
+        match self {
+            Self::G2 => 2,
+            Self::G4 => 4,
+            Self::G8 => 8,
+            Self::G16 => 16,
+        }
     }
 
     /// CTRL1_XL FS[1:0]_XL encoding with XL_FS_MODE=0.
     pub const fn register_bits(self) -> u8 {
-        match self { Self::G2 => 0b00, Self::G16 => 0b01, Self::G4 => 0b10, Self::G8 => 0b11 }
+        match self {
+            Self::G2 => 0b00,
+            Self::G16 => 0b01,
+            Self::G4 => 0b10,
+            Self::G8 => 0b11,
+        }
     }
 }
 
@@ -105,12 +115,24 @@ pub enum GyroRange {
 impl GyroRange {
     /// Full-scale range in degrees per second.
     pub const fn full_scale_dps(self) -> u16 {
-        match self { Self::Dps125 => 125, Self::Dps250 => 250, Self::Dps500 => 500, Self::Dps1000 => 1_000, Self::Dps2000 => 2_000 }
+        match self {
+            Self::Dps125 => 125,
+            Self::Dps250 => 250,
+            Self::Dps500 => 500,
+            Self::Dps1000 => 1_000,
+            Self::Dps2000 => 2_000,
+        }
     }
 
     /// CTRL2_G FS[1:0]_G and FS_125 encoding.
     pub const fn register_bits(self) -> u8 {
-        match self { Self::Dps125 => 0b10, Self::Dps250 => 0b00, Self::Dps500 => 0b01 << 2, Self::Dps1000 => 0b10 << 2, Self::Dps2000 => 0b11 << 2 }
+        match self {
+            Self::Dps125 => 0b10,
+            Self::Dps250 => 0b00,
+            Self::Dps500 => 0b01 << 2,
+            Self::Dps1000 => 0b10 << 2,
+            Self::Dps2000 => 0b11 << 2,
+        }
     }
 }
 
@@ -142,7 +164,18 @@ pub enum Odr {
 impl Odr {
     /// CTRL1_XL/CTRL2_G ODR field encoding.
     pub const fn register_bits(self) -> u8 {
-        match self { Self::Hz12_5 => 1, Self::Hz26 => 2, Self::Hz52 => 3, Self::Hz104 => 4, Self::Hz208 => 5, Self::Hz416 => 6, Self::Hz833 => 7, Self::Hz1660 => 8, Self::Hz3330 => 9, Self::Hz6660 => 10 }
+        match self {
+            Self::Hz12_5 => 1,
+            Self::Hz26 => 2,
+            Self::Hz52 => 3,
+            Self::Hz104 => 4,
+            Self::Hz208 => 5,
+            Self::Hz416 => 6,
+            Self::Hz833 => 7,
+            Self::Hz1660 => 8,
+            Self::Hz3330 => 9,
+            Self::Hz6660 => 10,
+        }
     }
 }
 
@@ -166,7 +199,14 @@ pub enum FifoMode {
 impl FifoMode {
     /// FIFO_MODE[2:0] register encoding.
     pub const fn register_bits(self) -> u8 {
-        match self { Self::Bypass => 0b000, Self::Fifo => 0b001, Self::ContinuousToFifo => 0b011, Self::BypassToContinuous => 0b100, Self::Continuous => 0b110, Self::BypassToFifo => 0b111 }
+        match self {
+            Self::Bypass => 0b000,
+            Self::Fifo => 0b001,
+            Self::ContinuousToFifo => 0b011,
+            Self::BypassToContinuous => 0b100,
+            Self::Continuous => 0b110,
+            Self::BypassToFifo => 0b111,
+        }
     }
 }
 
@@ -220,7 +260,9 @@ pub struct FifoWord {
 
 /// Decode one LSM6DSOX tagged FIFO word.
 pub fn decode_fifo_word(bytes: &[u8]) -> Option<FifoWord> {
-    if bytes.len() != FIFO_WORD_BYTES { return None; }
+    if bytes.len() != FIFO_WORD_BYTES {
+        return None;
+    }
     Some(FifoWord {
         tag: bytes[0],
         payload: [bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6]],
@@ -228,11 +270,20 @@ pub fn decode_fifo_word(bytes: &[u8]) -> Option<FifoWord> {
 }
 
 /// Explicit driver fault classification; faults never become valid samples.
-pub const fn classify_status(data_ready: bool, fifo_overrun: bool, device_fault: bool) -> InputStatus {
-    if device_fault { InputStatus::DeviceFault }
-    else if fifo_overrun { InputStatus::FifoOverrun }
-    else if data_ready { InputStatus::Valid }
-    else { InputStatus::Missing }
+pub const fn classify_status(
+    data_ready: bool,
+    fifo_overrun: bool,
+    device_fault: bool,
+) -> InputStatus {
+    if device_fault {
+        InputStatus::DeviceFault
+    } else if fifo_overrun {
+        InputStatus::FifoOverrun
+    } else if data_ready {
+        InputStatus::Valid
+    } else {
+        InputStatus::Missing
+    }
 }
 
 /// Error returned when the fixed output-register frame is malformed.
@@ -251,7 +302,9 @@ pub fn decode_output_registers(
     configuration_id: u32,
     bytes: &[u8],
 ) -> Result<ImuSample, FrameError> {
-    if bytes.len() != 12 { return Err(FrameError::InvalidLength); }
+    if bytes.len() != 12 {
+        return Err(FrameError::InvalidLength);
+    }
     let word = |offset: usize| i16::from_le_bytes([bytes[offset], bytes[offset + 1]]);
     Ok(ImuSample {
         metadata,
@@ -260,7 +313,6 @@ pub fn decode_output_registers(
         configuration_id,
     })
 }
-
 
 /// Register transport implemented by a bounded platform adapter.
 ///
@@ -392,8 +444,7 @@ where
         if frequency == 0 {
             return None;
         }
-        let micros = (self.clock.now_ticks() as u128 * 1_000_000u128)
-            / frequency as u128;
+        let micros = (self.clock.now_ticks() as u128 * 1_000_000u128) / frequency as u128;
         u64::try_from(micros).ok().map(helmet_core::TimestampMicros)
     }
 }
@@ -480,7 +531,11 @@ mod tests {
     use helmet_core::{SequenceNumber, TimestampMicros};
 
     fn metadata() -> SampleMetadata {
-        SampleMetadata { timestamp: TimestampMicros(100), sequence: SequenceNumber(1), status: InputStatus::Valid }
+        SampleMetadata {
+            timestamp: TimestampMicros(100),
+            sequence: SequenceNumber(1),
+            status: InputStatus::Valid,
+        }
     }
 
     #[test]
@@ -537,7 +592,10 @@ mod tests {
 
     #[test]
     fn malformed_frames_fail_closed() {
-        assert_eq!(decode_output_registers(metadata(), 1, &[0; 11]), Err(FrameError::InvalidLength));
+        assert_eq!(
+            decode_output_registers(metadata(), 1, &[0; 11]),
+            Err(FrameError::InvalidLength)
+        );
     }
 
     struct MockBus {
@@ -549,7 +607,12 @@ mod tests {
     impl RegisterIo for MockBus {
         type Error = ();
 
-        fn read_registers(&mut self, register: u8, output: &mut [u8], _timeout_us: u32) -> Result<(), Self::Error> {
+        fn read_registers(
+            &mut self,
+            register: u8,
+            output: &mut [u8],
+            _timeout_us: u32,
+        ) -> Result<(), Self::Error> {
             output.fill(0);
             match register {
                 REG_WHO_AM_I => output[0] = WHO_AM_I,
@@ -562,7 +625,12 @@ mod tests {
             Ok(())
         }
 
-        fn write_registers(&mut self, _register: u8, _bytes: &[u8], _timeout_us: u32) -> Result<(), Self::Error> {
+        fn write_registers(
+            &mut self,
+            _register: u8,
+            _bytes: &[u8],
+            _timeout_us: u32,
+        ) -> Result<(), Self::Error> {
             Ok(())
         }
 
@@ -572,8 +640,12 @@ mod tests {
     struct MockClock;
 
     impl helmet_hal::peripherals::MonotonicClock for MockClock {
-        fn now_ticks(&self) -> u64 { 2_000 }
-        fn frequency_hz(&self) -> u32 { 1_000_000 }
+        fn now_ticks(&self) -> u64 {
+            2_000
+        }
+        fn frequency_hz(&self) -> u32 {
+            1_000_000
+        }
     }
 
     fn driver(bus: MockBus) -> Driver<MockBus, MockClock> {
@@ -623,5 +695,4 @@ mod tests {
             helmet_hal::SampleRead::Unavailable(InputStatus::FifoOverrun)
         );
     }
-
 }
