@@ -31,6 +31,7 @@ class PpgQualityTests(unittest.TestCase):
         self.assertIn("pub struct FirConfig", source)
         self.assertIn("filter_id", source)
         self.assertIn("filter_version", source)
+        self.assertIn("coefficient_source_id", source)
         self.assertIn("pub fn process_window", source)
         self.assertIn("invalid_sample_is_preserved_and_resets_filter_history", source)
         self.assertIn("profile_driver_configuration_or_calibration_change_resets_history", source)
