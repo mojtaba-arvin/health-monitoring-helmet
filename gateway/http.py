@@ -173,6 +173,12 @@ def create_app(
                 }
                 user = service.provision_user(token, user_spec)
                 return _respond(start_response, HTTPStatus.CREATED, user)
+            if method == "DELETE" and path.startswith("/v1/users/"):
+                user_id = path.removeprefix("/v1/users/")
+                if not user_id or "/" in user_id:
+                    raise GatewayError("user identifier is invalid")
+                result = service.disable_user(token, user_id)
+                return _respond(start_response, HTTPStatus.OK, result)
             if method == "POST" and path == "/v1/events":
                 result = service.ingest(token, _json_body(environ))
                 status = HTTPStatus.OK if result["duplicate"] else HTTPStatus.CREATED
