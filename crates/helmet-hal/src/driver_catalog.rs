@@ -427,15 +427,15 @@ mod tests {
     };
     use super::*;
 
-    const HARDWARE: HardwareProfile = HardwareProfile {
+    const HARDWARE: HardwareProfile<'static> = HardwareProfile {
         schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
         profile_id: "catalog-test-profile",
-        board: ComponentIdentity {
+        board: ComponentIdentity<'static> {
             vendor: "Example",
             model: "Reference Board",
             revision: None,
         },
-        processor: ComponentIdentity {
+        processor: ComponentIdentity<'static> {
             vendor: "Example",
             model: "Reference MCU",
             revision: None,
