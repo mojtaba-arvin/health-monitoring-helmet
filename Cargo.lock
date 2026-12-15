@@ -87,6 +87,22 @@ name = "helmet-core"
 version = "0.1.0"
 
 [[package]]
+name = "helmet-drivers-imu-bmi270"
+version = "0.1.0"
+dependencies = [
+ "helmet-core",
+ "helmet-hal",
+]
+
+[[package]]
+name = "helmet-drivers-imu-lsm6dsox"
+version = "0.1.0"
+dependencies = [
+ "helmet-core",
+ "helmet-hal",
+]
+
+[[package]]
 name = "helmet-drivers-imu-icm42686"
 version = "0.1.0"
 dependencies = [
