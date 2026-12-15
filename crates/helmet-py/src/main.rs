@@ -438,7 +438,7 @@ fn parse_interface(value: &str) -> Result<helmet_hal::platform::compatibility::I
         "irda_sir" => Ok(Interface::IrdaSir),
         "gpio" => Ok(Interface::Gpio),
         "other" => Ok(Interface::Other),
-        _ => Err(format!("unsupported interface kind: {value}")),
+        _ => Ok(Interface::Other),
     }
 }
 
