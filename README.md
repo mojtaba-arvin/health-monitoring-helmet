@@ -19,7 +19,7 @@ The intended system is designed to:
 | Area | Responsibility | Current boundary |
 |---|---|---|
 | Rust processing core — `crates/helmet-core` | Deterministic, platform-independent processing primitives and alert-state logic | Software foundation; no validated physiological thresholds or diagnostic claims |
-| HAL and sensor contracts — `crates/helmet-hal`, `contracts/sensors/` | Typed sensor ports, sample semantics, and fault reporting | Contracts and simulator-facing interfaces; production sensor drivers are not established |
+| HAL and sensor contracts — `crates/helmet-hal`, `contracts/sensors/` | Typed sensor ports, sample semantics, and fault reporting | Vendor-neutral contracts and a host-tested ICM-42686-P adapter; no physical sensor assembly, HIL, or production hardware support is established |
 | Telemetry — `crates/helmet-proto`, `proto/` | Versioned message and protocol boundaries | Protocol design and implementation evolve through documented decisions |
 | Firmware — `firmware/` | Embedded acquisition, scheduling, supervision, and local outputs | Hardware-dependent work; physical-device acceptance must be demonstrated separately |
 | Simulation — `sim/` | Seeded synthetic fixtures and repeatable fault scenarios | Software fixtures only; not a physiological or hardware-accuracy model |
