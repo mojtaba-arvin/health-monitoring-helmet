@@ -979,7 +979,7 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
     }
 
     fn drain_fifo(&mut self) -> Result<(), DriverFault> {
-        for _ in 0..ICM42686_FIFO_PACKET_CAPACITY {
+        for _ in 0..=ICM42686_FIFO_PACKET_CAPACITY {
             let interrupt_status = self.read_register(REG_INT_STATUS)?;
             self.last_interrupt_status = interrupt_status;
             let lost_low = self.read_register(REG_FIFO_LOST_PKT0)?;
