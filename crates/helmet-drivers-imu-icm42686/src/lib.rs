@@ -1061,7 +1061,7 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
             .saturating_add(999_999)
             / 1_000_000;
         let start = self.clock.now_ticks();
-        let max_polls = required_ticks.saturating_mul(2).max(10_000).min(10_000_000);
+        let max_polls = required_ticks.saturating_mul(2).clamp(10_000, 10_000_000);
         for _ in 0..max_polls {
             let now = self.clock.now_ticks();
             let elapsed = now.checked_sub(start).ok_or(DriverFault::ClockStalled)?;
