@@ -52,6 +52,11 @@ class HardwareIntegrationDocumentationTests(unittest.TestCase):
         self.assertIn("python3 -m unittest discover -s tests -p 'test_driver_conformance.py' -v", driver_guide)
         self.assertTrue((ROOT / "dashboard" / "profile_builder.js").is_file())
         self.assertTrue((ROOT / "gateway" / "profile_registry.py").is_file())
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("[Hardware profile user guide](docs/hardware/PROFILE-USER-GUIDE.md)", readme)
+        self.assertIn("[hardware contributor guide](docs/hardware/CONTRIBUTING-HARDWARE.md)", readme)
+        self.assertIn("[driver authoring guide](docs/hardware/driver-authoring.md)", readme)
+        self.assertIn("examples/hardware-profile/synthetic-mixed-vendor/", readme)
 
 
 if __name__ == "__main__":
