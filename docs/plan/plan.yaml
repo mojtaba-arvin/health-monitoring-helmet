@@ -4012,7 +4012,8 @@
         "docs/hardware/CONTRIBUTING-HARDWARE.md",
         "docs/hardware/PROFILE-USER-GUIDE.md",
         "examples/hardware-profile/",
-        "docs/hardware/driver-authoring.md"
+        "docs/hardware/driver-authoring.md",
+        "tests/test_hardware_integration_docs.py"
       ],
       "depends_on": [
         "M4-ENTRY",

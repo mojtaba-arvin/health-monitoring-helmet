@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "profile_id": "example.synthetic-mixed-vendor",
+  "revision": 1,
+  "status": "DRAFT",
+  "board": {
+    "vendor": "Example Lab",
+    "model": "Synthetic Carrier A",
+    "revision": {
+      "state": "UNVERIFIED",
+      "reason": "Fictional example; no physical carrier exists."
+    }
+  },
+  "processor": {
+    "vendor": "Example Silicon",
+    "model": "Synthetic MCU-X1",
+    "revision": {
+      "state": "UNVERIFIED",
+      "reason": "Fictional processor used only to demonstrate profile structure."
+    }
+  },
+  "bsp": {
+    "id": "example.synthetic-bsp",
+    "version": "0.1.0",
+    "source": "https://example.invalid/bsp",
+    "license": "UNVERIFIED"
+  },
+  "devices": [
+    {
+      "schema_version": 1,
+      "device_id": "imu-demo-1",
+      "role": "imu",
+      "vendor": "Example Sensors",
+      "model": "Synthetic IMU-6",
+      "hardware_revision": {
+        "state": "UNVERIFIED",
+        "reason": "Fictional device; no physical sensor exists."
+      },
+      "driver": {
+        "id": "example.synthetic-imu",
+        "version": "0.1.0",
+        "source": "https://example.invalid/driver",
+        "license": "UNVERIFIED"
+      },
+      "interfaces": [
+        {
+          "interface_id": "imu-spi0",
+          "kind": "spi",
+          "bus_id": "spi0",
+          "chip_select": 0,
+          "pins": [
+            "P0.10",
+            "P0.11",
+            "P0.12"
+          ],
+          "clock_hz": 1000000
+        }
+      ],
+      "capabilities": [
+        "spi"
+      ],
+      "electrical": {
+        "supply_voltage_v": {
+          "min": 1.8,
+          "max": 3.3
+        },
+        "io_voltage_v": {
+          "min": 1.8,
+          "max": 3.3
+        },
+        "max_current_ma": 5,
+        "level_shifting_required": false,
+        "isolation_required": false,
+        "power_rail_id": "VDD_SENSOR"
+      },
+      "measurement": {
+        "quantity": "raw_inertial_counts",
+        "unit": "count",
+        "range": {
+          "min": -32768,
+          "max": 32767
+        },
+        "sample_rate_hz": {
+          "min": 12.5,
+          "max": 1000
+        },
+        "resolution_bits": 16,
+        "timestamp_semantics": "sample_time",
+        "saturation_behavior": "Preserve raw boundary and set SATURATED status; synthetic example only."
+      },
+      "calibration": {
+        "required": true,
+        "references": []
+      },
+      "unknowns": [
+        {
+          "path": "device.hardware_revision",
+          "state": "UNVERIFIED",
+          "reason": "No physical part or revision is asserted."
+        }
+      ],
+      "provenance": {
+        "created_by": "example-fixture",
+        "sources": [
+          {
+            "uri": "https://example.invalid/datasheet",
+            "revision": "not-a-real-revision"
+          }
+        ]
+      },
+      "extensions": {}
+    }
+  ],
+  "bus_topology": [
+    {
+      "bus_id": "spi0",
+      "kind": "spi",
+      "frequency_hz": 1000000,
+      "addressing": "chip_select",
+      "optional": false
+    }
+  ],
+  "pin_assignments": [
+    {
+      "pin_id": "P0.10",
+      "signal": "imu_sck",
+      "direction": "output",
+      "voltage_domain": "VDD_IO"
+    },
+    {
+      "pin_id": "P0.11",
+      "signal": "imu_mosi",
+      "direction": "output",
+      "voltage_domain": "VDD_IO"
+    },
+    {
+      "pin_id": "P0.12",
+      "signal": "imu_miso",
+      "direction": "input",
+      "voltage_domain": "VDD_IO"
+    }
+  ],
+  "clock_domains": [
+    {
+      "clock_id": "HFCLK",
+      "frequency_hz": 64000000,
+      "tolerance_ppm": 100,
+      "source": "synthetic-profile-only"
+    }
+  ],
+  "power_rails": [
+    {
+      "rail_id": "VDD_SENSOR",
+      "voltage_v": 3.3,
+      "max_current_ma": 20,
+      "sequence_order": 1,
+      "startup_delay_ms": 5,
+      "required": true,
+      "level_domain": "VDD_IO"
+    }
+  ],
+  "capabilities": {
+    "available": [
+      "spi",
+      "gpio_output",
+      "monotonic_clock"
+    ],
+    "required": [
+      "spi",
+      "monotonic_clock"
+    ],
+    "optional": [
+      "gpio_output"
+    ]
+  },
+  "firmware_constraints": {
+    "target_triples": [
+      "thumbv7em-none-eabihf"
+    ],
+    "min_toolchain": "1.83.0",
+    "required_features": [],
+    "forbidden_features": []
+  },
+  "calibration_references": [],
+  "unknowns": [
+    {
+      "path": "board.revision",
+      "state": "UNVERIFIED",
+      "reason": "Fictional board; no physical assembly exists."
+    },
+    {
+      "path": "processor.revision",
+      "state": "UNVERIFIED",
+      "reason": "Fictional processor; no physical silicon is asserted."
+    }
+  ],
+  "provenance": {
+    "created_by": "example-fixture",
+    "sources": [
+      {
+        "uri": "https://example.invalid/profile-source",
+        "revision": "synthetic-fixture-v1"
+      }
+    ]
+  },
+  "extensions": {}
+}
