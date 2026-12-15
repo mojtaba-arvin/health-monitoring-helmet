@@ -33,6 +33,10 @@ pub const REG_FIFO_CTRL4: u8 = 0x0A;
 pub const REG_FIFO_STATUS1: u8 = 0x3A;
 /// FIFO status high byte.
 pub const REG_FIFO_STATUS2: u8 = 0x3B;
+/// Accelerometer and gyroscope data-ready status register.
+pub const REG_STATUS: u8 = 0x1E;
+/// Common interrupt source register.
+pub const REG_ALL_INT_SRC: u8 = 0x1A;
 /// First gyro output register.
 pub const REG_OUTX_L_G: u8 = 0x22;
 /// First accelerometer output register.
@@ -252,6 +256,222 @@ pub fn decode_output_registers(
         angular_rate_counts: [word(0), word(2), word(4)],
         configuration_id,
     })
+}
+
+
+/// Register transport implemented by a bounded platform adapter.
+///
+/// Implementations may use the HAL I2C, SPI, or I3C bus. Every call must finish
+/// within `timeout_us`; a timeout or transport failure must be returned.
+pub trait RegisterIo {
+    /// Platform-specific transport error.
+    type Error;
+
+    /// Read a contiguous register range.
+    fn read_registers(
+        &mut self,
+        register: u8,
+        output: &mut [u8],
+        timeout_us: u32,
+    ) -> Result<(), Self::Error>;
+
+    /// Write a contiguous register range.
+    fn write_registers(
+        &mut self,
+        register: u8,
+        bytes: &[u8],
+        timeout_us: u32,
+    ) -> Result<(), Self::Error>;
+
+    /// Wait for a bounded device initialization interval.
+    fn delay_us(&mut self, delay_us: u32);
+}
+
+/// Device initialization or transport failure.
+#[derive(Debug, Eq, PartialEq)]
+pub enum DriverError<E> {
+    /// Underlying bounded register transaction failed.
+    Transport(E),
+    /// The observed WHO_AM_I value did not identify an LSM6DSOX.
+    WrongDevice(u8),
+    /// Software reset did not complete before the deadline.
+    ResetTimeout,
+}
+
+/// Interrupt source registers retained exactly as reported by the sensor.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct InterruptStatus {
+    /// ALL_INT_SRC, WAKE_UP_SRC, TAP_SRC, and D6D_SRC in register order.
+    pub registers: [u8; 4],
+}
+
+/// LSM6DSOX driver over a platform-provided bounded register transport and clock.
+pub struct Driver<B, C> {
+    bus: B,
+    clock: C,
+    configuration: Configuration,
+    sequence: u64,
+    status: InputStatus,
+}
+
+impl<B, C> Driver<B, C>
+where
+    B: RegisterIo,
+    C: helmet_hal::peripherals::MonotonicClock,
+{
+    /// Construct a driver; call `initialize` before using its IMU port.
+    pub const fn new(bus: B, clock: C, configuration: Configuration) -> Self {
+        Self {
+            bus,
+            clock,
+            configuration,
+            sequence: 0,
+            status: InputStatus::Missing,
+        }
+    }
+
+    /// Reset and configure the LSM6DSOX, including independent FIFO batch rates.
+    pub fn initialize(&mut self) -> Result<(), DriverError<B::Error>> {
+        const TIMEOUT_US: u32 = 20_000;
+        self.bus
+            .read_registers(REG_WHO_AM_I, &mut [0u8; 1], TIMEOUT_US)
+            .map_err(DriverError::Transport)?;
+        let mut identity = [0u8; 1];
+        self.bus
+            .read_registers(REG_WHO_AM_I, &mut identity, TIMEOUT_US)
+            .map_err(DriverError::Transport)?;
+        if identity[0] != WHO_AM_I {
+            return Err(DriverError::WrongDevice(identity[0]));
+        }
+
+        self.write_byte(REG_CTRL3_C, 0x01)?;
+        let mut reset_complete = false;
+        for _ in 0..20 {
+            let mut control = [0u8; 1];
+            self.bus
+                .read_registers(REG_CTRL3_C, &mut control, TIMEOUT_US)
+                .map_err(DriverError::Transport)?;
+            if control[0] & 0x01 == 0 {
+                reset_complete = true;
+                break;
+            }
+            self.bus.delay_us(1_000);
+        }
+        if !reset_complete {
+            return Err(DriverError::ResetTimeout);
+        }
+
+        // BDU=1 and IF_INC=1; reserved bits remain zero.
+        self.write_byte(REG_CTRL3_C, 0x44)?;
+        self.write_byte(REG_CTRL1_XL, self.configuration.ctrl1_xl_register())?;
+        self.write_byte(REG_CTRL2_G, self.configuration.ctrl2_g_register())?;
+        self.write_byte(REG_FIFO_CTRL1, 0)?;
+        self.write_byte(REG_FIFO_CTRL3, self.configuration.fifo_ctrl3_register())?;
+        self.write_byte(REG_FIFO_CTRL4, self.configuration.fifo_ctrl4_register())?;
+        self.status = InputStatus::Valid;
+        Ok(())
+    }
+
+    /// Read and preserve the four primary interrupt-source registers.
+    pub fn read_interrupt_status(&mut self) -> Result<InterruptStatus, DriverError<B::Error>> {
+        let mut registers = [0u8; 4];
+        self.bus
+            .read_registers(REG_ALL_INT_SRC, &mut registers, 20_000)
+            .map_err(DriverError::Transport)?;
+        Ok(InterruptStatus { registers })
+    }
+
+    fn write_byte(&mut self, register: u8, value: u8) -> Result<(), DriverError<B::Error>> {
+        self.bus
+            .write_registers(register, &[value], 20_000)
+            .map_err(DriverError::Transport)
+    }
+
+    fn timestamp(&self) -> Option<helmet_core::TimestampMicros> {
+        let frequency = self.clock.frequency_hz();
+        if frequency == 0 {
+            return None;
+        }
+        let micros = (self.clock.now_ticks() as u128 * 1_000_000u128)
+            / frequency as u128;
+        u64::try_from(micros).ok().map(helmet_core::TimestampMicros)
+    }
+}
+
+impl<B, C> helmet_hal::ImuPort for Driver<B, C>
+where
+    B: RegisterIo,
+    C: helmet_hal::peripherals::MonotonicClock,
+{
+    fn status(&self) -> InputStatus {
+        self.status
+    }
+
+    fn read(&mut self) -> helmet_hal::SampleRead<ImuSample> {
+        if self.status != InputStatus::Valid {
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        }
+
+        let mut fifo_status = [0u8; 1];
+        if self
+            .bus
+            .read_registers(REG_FIFO_STATUS2, &mut fifo_status, 20_000)
+            .is_err()
+        {
+            self.status = InputStatus::TransportFault;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        }
+        if fifo_status[0] & (1 << 6) != 0 {
+            self.status = InputStatus::FifoOverrun;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        }
+
+        let mut status_register = [0u8; 1];
+        if self
+            .bus
+            .read_registers(REG_STATUS, &mut status_register, 20_000)
+            .is_err()
+        {
+            self.status = InputStatus::TransportFault;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        }
+        if status_register[0] & 0x03 != 0x03 {
+            self.status = InputStatus::Missing;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        }
+
+        let mut frame = [0u8; 12];
+        if self
+            .bus
+            .read_registers(REG_OUTX_L_G, &mut frame, 20_000)
+            .is_err()
+        {
+            self.status = InputStatus::TransportFault;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        }
+        let Some(timestamp) = self.timestamp() else {
+            self.status = InputStatus::DeviceFault;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        };
+        let Some(sequence) = self.sequence.checked_add(1) else {
+            self.status = InputStatus::DeviceFault;
+            return helmet_hal::SampleRead::Unavailable(self.status);
+        };
+        self.sequence = sequence;
+        self.status = InputStatus::Valid;
+        let metadata = SampleMetadata {
+            timestamp,
+            sequence: helmet_core::SequenceNumber(sequence),
+            status: InputStatus::Valid,
+        };
+        match decode_output_registers(metadata, self.configuration.configuration_id, &frame) {
+            Ok(sample) => helmet_hal::SampleRead::Sample(sample),
+            Err(_) => {
+                self.status = InputStatus::Invalid;
+                helmet_hal::SampleRead::Unavailable(self.status)
+            }
+        }
+    }
 }
 
 #[cfg(test)]
