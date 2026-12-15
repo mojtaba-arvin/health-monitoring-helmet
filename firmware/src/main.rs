@@ -1,5 +1,11 @@
 #![cfg_attr(target_arch = "arm", no_std)]
 #![cfg_attr(target_arch = "arm", no_main)]
+// The software-only acquisition engine is compiled with the firmware target;
+// a selected physical profile supplies its instances and explicit clock mappings.
+#[allow(dead_code)]
+#[path = "acquisition/mod.rs"]
+mod acquisition;
+
 #[cfg(target_arch = "arm")]
 use core::sync::atomic::{AtomicU32, Ordering};
 #[cfg(target_arch = "arm")]
