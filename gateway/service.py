@@ -145,6 +145,28 @@ class GatewayService:
         )
         return user
 
+    def disable_user(self, token: str | None, user_id: str) -> dict[str, Any]:
+        if self.identity_manager is None:
+            raise GatewayError("multi-user identity management is not configured")
+        admin = self.authenticate(token, role="identity_admin", purpose="manage_identities")
+        user = self.store.get_identity_user(user_id)
+        if user is None or user["tenant_id"] != admin.tenant_id:
+            raise PermissionError("access denied")
+        disabled = self.store.disable_identity_user(
+            user_id, admin.tenant_id, float(self.store._clock())
+        )
+        if not disabled:
+            raise GatewayError("identity is already disabled")
+        self.audit_writer.record(
+            admin,
+            action="user_disable",
+            resource_type="user",
+            resource_id=user_id,
+            purpose="manage_identities",
+            outcome="success",
+        )
+        return {"user_id": user_id, "disabled": True}
+
     def issue_session(self, user_id: str, password: str):
         if self.identity_manager is None:
             raise GatewayError("multi-user identity management is not configured")
