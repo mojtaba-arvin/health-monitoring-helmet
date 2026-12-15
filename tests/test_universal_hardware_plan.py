@@ -219,6 +219,18 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         }.issubset(set(task["depends_on"])))
         self.assertIn("Physical sensor qualification", task["next_action"])
 
+    def test_icm42686_driver_scope_is_explicit_and_bounded(self):
+        task = self.tasks["M4-IMU-ICM42686"]
+        self.assertEqual(task["issue"], 590)
+        self.assertEqual(task["status"], "ready")
+        self.assertTrue(task["agent_executable"])
+        self.assertEqual(task["execution_readiness"], "READY")
+        self.assertEqual(task["work_class"], "CORE_IMPLEMENTATION")
+        self.assertFalse(task["mandatory_gate"])
+        self.assertEqual(task["lifecycle_boundary"], "SOFTWARE_PRODUCT_COMPLETION")
+        self.assertIn("M4-DRIVER-CONFORMANCE", task["depends_on"])
+        self.assertIn("M4-SECOND-MCU-BSP", task["depends_on"])
+
     def test_max30102_driver_completion_provenance_is_exact(self):
         task = self.tasks["M4-PPG-MAX30102"]
         self.assertEqual(
