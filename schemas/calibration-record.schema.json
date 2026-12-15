@@ -815,12 +815,6 @@
               }
             }
           },
-          "revocation": {
-            "type": "null"
-          },
-          "superseded_by": {
-            "type": "null"
-          },
           "unknowns": {
             "maxItems": 0
           },
@@ -1087,6 +1081,28 @@
                 "type": "null"
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "ACCEPTED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "revocation": {
+            "type": "null"
+          },
+          "superseded_by": {
+            "type": "null"
           }
         }
       }
