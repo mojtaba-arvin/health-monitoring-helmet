@@ -756,7 +756,6 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-ACQUISITION",
             "M4-DEVICE-INVENTORY", "M4-TELEMETRY-VIEW", "M4-DIAGNOSTICS",
             "M4-CONFIG-ROLLOUT", "M4-IDENTITY-AUDIT", "M4-REMOTE-DEPLOYMENT",
             "M4-FLEET-REPORTING", "M4-DATA-LIFECYCLE", "M4-COMPATIBILITY-MATRIX",
