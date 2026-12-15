@@ -1,6 +1,7 @@
 //! Vendor-neutral hardware profile and platform-capability contracts.
 //!
-//! Board-support packages publish a static profile describing the processor,
+//! Board-support packages publish static profiles and host-side tools may construct borrowed
+//! runtime profiles describing the processor,
 //! board, available platform facilities and installed device-driver instances.
 //! Application code validates required roles/capabilities against this profile
 //! and continues to depend on the stable sensor ports, not vendor identities.
@@ -151,7 +152,7 @@ pub struct DeviceDescriptor<'a> {
     pub required_capabilities: CapabilitySet,
 }
 
-/// Static hardware configuration published by a board-support package.
+/// Hardware configuration published by a board-support package or parsed at runtime.
 ///
 /// This is a software configuration descriptor, not proof of physical
 /// possession, assembly identity, electrical compatibility or HIL acceptance.
