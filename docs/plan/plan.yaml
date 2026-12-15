@@ -3554,7 +3554,8 @@
       "paths": [
         "crates/helmet-core/src/calibration.rs",
         "schemas/calibration-record.schema.json",
-        "tests/test_calibration_lifecycle.py"
+        "tests/test_calibration_lifecycle.py",
+        "crates/helmet-core/src/lib.rs"
       ],
       "depends_on": [
         "M4-ENTRY",
