@@ -453,18 +453,21 @@ def _profile_api(
         return actor_id, None if static_operator else principal
 
     subject = service.rate_limit_subject(supplied)
-    rate_key = subject if subject.startswith("user:") else remote
+    rate_keys = [remote]
+    if subject.startswith("user:"):
+        rate_keys.append(subject)
     now = time.monotonic()
     with request_lock:
-        history = request_times.setdefault(rate_key, deque())
-        while history and history[0] <= now - 60:
-            history.popleft()
-        if len(history) >= rate_limit_per_minute:
+        for rate_key in rate_keys:
+            history = request_times.setdefault(rate_key, deque())
+            while history and history[0] <= now - 60:
+                history.popleft()
+            history.append(now)
+        if any(len(request_times[rate_key]) > rate_limit_per_minute for rate_key in rate_keys):
             return _json_response(
                 start_response, "429 Too Many Requests",
                 {"error": "profile API rate limit exceeded"},
             )
-        history.append(now)
 
     prefix = "/v1/profiles"
     if path == prefix:
