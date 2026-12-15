@@ -58,6 +58,8 @@ class SensorAcquisitionTests(unittest.TestCase):
         self.assertIn("missed_slots_shutdown_and_recovery_are_observable ... ok", self.result.stdout)
         self.assertIn("device_timestamp_regression_is_rejected_and_explicit_recovery_reanchors ... ok", self.result.stdout)
         self.assertIn("profile_schedule_validation_and_duplicate_instances_fail_closed ... ok", self.result.stdout)
+        self.assertIn("scheduler_period_table_preserves_deadlines_without_catch_up_bursts ... ok", self.result.stdout)
+        self.assertIn("simulator_device_faults_are_never_queued_as_valid_samples ... ok", self.result.stdout)
         self.assertIn("pub fn mark_missed", self.acquisition_source)
         self.assertIn("pub fn shutdown", self.acquisition_source)
         self.assertIn("pub fn recover", self.acquisition_source)
