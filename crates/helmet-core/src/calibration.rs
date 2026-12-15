@@ -139,7 +139,7 @@ pub enum CalibrationError {
 }
 
 fn is_known_identifier(value: &str) -> bool {
-    !value.trim().is_empty() && value != "UNSET" && value != "UNVERIFIED" && value != "UNKNOWN"
+    !value.trim().is_empty() && value != "UNSET" && value != "UNVERIFIED" && value != "UNKNOWN" && value != "UNASSIGNED"
 }
 
 fn is_sha256_hex(value: &str) -> bool {
