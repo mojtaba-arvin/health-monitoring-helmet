@@ -263,11 +263,12 @@ impl Configuration {
         (0b010 << 4) | self.gyro_odr.register_bits()
     }
 
-    /// FIFO_CONFIG_1 header-enable bit while leaving sensor selection to the caller.
+    /// FIFO_CONFIG_1 sensor-enable and framing bits for both accel and gyro.
     pub const fn fifo_config_1_register(self) -> u8 {
+        let sensors = (1 << 7) | (1 << 6);
         match self.fifo_format {
-            FifoFormat::Headerless => 0,
-            FifoFormat::Header => 1 << 4,
+            FifoFormat::Headerless => sensors,
+            FifoFormat::Header => sensors | (1 << 4),
         }
     }
 }
