@@ -766,6 +766,8 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         if !self.powered {
             self.starting = false;
             self.started = false;
+            self.last_timestamp_us = None;
+            self.timestamp_remainder = 0;
             self.status = InputStatus::Missing;
             return Ok(());
         }
@@ -931,6 +933,7 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         self.power_on_timestamp_us = None;
         self.startup_deadline_us = None;
         self.last_timestamp_us = None;
+        self.timestamp_remainder = 0;
         self.last_temperature_raw = None;
         self.last_interrupt_status = 0;
         self.configure_interface()?;
@@ -1580,11 +1583,15 @@ mod tests {
         assert_eq!(metadata.fifo_packet_bytes, 16);
         assert_eq!(metadata.fifo_capacity_bytes, 2_048);
         assert_eq!(metadata.timestamp_resolution_us, 16);
+        assert_eq!(metadata.timestamp_scale_numerator, 512);
+        assert_eq!(metadata.timestamp_scale_denominator, 30);
         assert_eq!(metadata.gyro_startup_us, 45_000);
         assert_eq!(metadata.register_write_guard_us, 200);
 
         let registers = &driver.transport.bus.device.banks[0];
         assert_eq!(registers[REG_INTF_CONFIG0 as usize], 0x30);
+        assert_eq!(registers[REG_DRIVE_CONFIG as usize], 0x09);
+        assert_eq!(registers[REG_RTC_CONFIG as usize] & (1 << 2), 0);
         assert_eq!(registers[REG_TMST_CONFIG as usize], 0x0D);
         assert_eq!(registers[REG_GYRO_CONFIG0 as usize], config().gyro_config0());
         assert_eq!(registers[REG_ACCEL_CONFIG0 as usize], config().accel_config0());
@@ -1683,7 +1690,8 @@ mod tests {
         assert_eq!(second.metadata.sequence.0, 1);
         assert_eq!(
             second.metadata.timestamp.0 - first.metadata.timestamp.0,
-            62 * ICM42686_TIMESTAMP_RESOLUTION_US as u64
+            (62 * ICM42686_TIMESTAMP_SCALE_NUMERATOR as u64)
+                / ICM42686_TIMESTAMP_SCALE_DENOMINATOR as u64
         );
     }
 
