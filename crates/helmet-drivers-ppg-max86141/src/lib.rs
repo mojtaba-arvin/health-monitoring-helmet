@@ -27,8 +27,6 @@ pub const MAX_FIFO_TRANSFER_BYTES: usize = 2 + MAX_FIFO_WORDS * 3;
 const READ_COMMAND: u8 = 0xFF;
 const WRITE_COMMAND: u8 = 0x00;
 
-const REG_INTERRUPT_STATUS_1: u8 = 0x00;
-const REG_INTERRUPT_STATUS_2: u8 = 0x01;
 const REG_INTERRUPT_ENABLE_1: u8 = 0x02;
 const REG_INTERRUPT_ENABLE_2: u8 = 0x03;
 const REG_FIFO_OVERFLOW_COUNTER: u8 = 0x06;
@@ -377,10 +375,7 @@ where
         self.rx_buffer[..transfer_len].fill(0);
         self.tx_buffer[0] = REG_FIFO_DATA;
         self.tx_buffer[1] = READ_COMMAND;
-        self.transfer(
-            &self.tx_buffer[..transfer_len],
-            &mut self.rx_buffer[..transfer_len],
-        )?;
+        self.transfer_fifo(transfer_len)?;
 
         for index in 0..count_usize {
             let offset = 2 + index * 3;
@@ -486,6 +481,26 @@ where
         let tx = [address, WRITE_COMMAND, value];
         let mut rx = [0; 3];
         self.transfer(&tx, &mut rx)
+    }
+
+    fn transfer_fifo(&mut self, transfer_len: usize) -> Result<(), DriverFault> {
+        let chip_select = self.transport.chip_select;
+        let bounds = self.transport.bounds;
+        let result = {
+            let bus = &mut self.bus;
+            let tx = &self.tx_buffer[..transfer_len];
+            let rx = &mut self.rx_buffer[..transfer_len];
+            bus.transfer(chip_select, tx, rx, bounds)
+        };
+        match result {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                let fault = map_bus_error(error);
+                self.last_fault = Some(fault);
+                self.status = InputStatus::TransportFault;
+                Err(fault)
+            }
+        }
     }
 
     fn transfer(&mut self, tx: &[u8], rx: &mut [u8]) -> Result<(), DriverFault> {
