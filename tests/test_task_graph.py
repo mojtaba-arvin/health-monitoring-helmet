@@ -641,7 +641,7 @@ class TaskGraphTests(unittest.TestCase):
         validate_plan(plan)
 
 
-    def test_profile_dashboard_resolver_is_ready_after_onboarding_completion(self):
+    def test_profile_dashboard_resolver_is_verified_after_merge(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         tasks = {item["id"]: item for item in plan["tasks"]}
@@ -652,7 +652,8 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(onboarding["completed_by_pr"], 666)
         self.assertEqual(resolver["issue"], 669)
         self.assertEqual(resolver["issue_title"], "feat(dashboard): expose the native hardware profile compatibility resolver")
-        self.assertEqual(resolver["status"], "ready")
+        self.assertEqual(resolver["status"], "verified")
+        self.assertEqual(resolver["completed_by_pr"], 672)
         self.assertEqual(
             resolver["depends_on"],
             [
@@ -663,10 +664,39 @@ class TaskGraphTests(unittest.TestCase):
             ],
         )
         self.assertTrue(resolver["agent_executable"])
-        self.assertEqual(resolver["execution_readiness"], "READY")
+        self.assertEqual(resolver["execution_readiness"], "COMPLETE")
         self.assertFalse(resolver["human_gate"])
         self.assertFalse(resolver["mandatory_gate"])
         validate_plan(plan)
+
+    def test_driver_trust_and_max86141_workspace_dependencies_are_registered(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        trust = tasks["M4-DRIVER-TRUST"]
+        ppg = tasks["M4-PPG-MAX86141"]
+
+        self.assertEqual(trust["status"], "verified")
+        self.assertEqual(trust["completed_by_pr"], 671)
+        self.assertEqual(trust["execution_readiness"], "COMPLETE")
+        self.assertEqual(ppg["issue"], 588)
+        self.assertEqual(
+            ppg["depends_on"],
+            ["M0-PLAN","M0-PLAN-SEED-BOUNDED-EXECUTION","M1-APPROVAL","M1-EVAL-GUARD","M1-ISSUE-SEEDER-HARDENING","M1-PHASE-INDEPENDENT-INFRA","M1-PLAN-ISSUE-RECONCILIATION","M1-PLAN-RECONCILIATION","M1-PY","M2-PROTO","M4-ALERT-OUTPUTS","M4-BUS-ABSTRACTIONS","M4-DRIVER-CATALOG","M4-DRIVER-CONFORMANCE","M4-ENTRY","M4-GOVERNANCE-RECONCILE","M4-HARDWARE-NEUTRALITY-RECONCILE","M4-PLAN-EXTENSION","M4-PLAN-GRAPH-CI","M4-PROFILE-DASHBOARD-RESOLVER","M4-PROFILE-REGISTRY","M4-PROFILE-RESOLVER","M4-SECOND-MCU-BSP"],
+        )
+        self.assertEqual(
+            ppg["paths"],
+            [
+                "Cargo.toml",
+                "Cargo.lock",
+                "crates/helmet-drivers-ppg-max86141/",
+                "tests/test_max86141_driver.py",
+                "tests/test_task_graph.py",
+                "tools/ci_check.sh",
+            ],
+        )
+        self.assertTrue(ppg["agent_executable"])
+        self.assertEqual(ppg["execution_readiness"], "READY")
 
     def test_unverified_tasks_follow_issue_creation_decision_classification(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -680,7 +710,6 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-PROFILE-DASHBOARD-RESOLVER",
             "M4-PPG-MAX86141", "M4-PPG-MAX30102",
             "M4-IMU-ICM42686", "M4-IMU-ALTERNATIVES", "M4-ACQUISITION",
             "M4-CALIBRATION", "M4-VIRTUAL-HARDWARE",
