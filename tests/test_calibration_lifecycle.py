@@ -289,6 +289,11 @@ class CalibrationLifecycleSchemaTests(unittest.TestCase):
             self.validator.validate(record)
 
     def test_expired_or_revoked_calibration_fails_closed(self):
+        expired_status = accepted_calibration_fixture()
+        expired_status["status"] = "EXPIRED"
+        with self.assertRaises(ValidationError):
+            self.validator.validate(expired_status)
+
         revoked = accepted_calibration_fixture()
         revoked["status"] = "REVOKED"
         revoked["revocation"] = {
