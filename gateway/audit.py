@@ -8,7 +8,7 @@ from typing import Any
 SAFE_VALUE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$")
 SAFE_ACTIONS = {
     "event_ingest", "state_read", "event_replay", "device_delete",
-    "user_provision", "session_issue", "session_revoke", "session_rotate",
+    "user_provision", "user_disable", "session_issue", "session_revoke", "session_rotate",
     "authorization_denied", "login_denied",
 }
 SAFE_RESOURCES = {"device", "user", "session", "service"}
