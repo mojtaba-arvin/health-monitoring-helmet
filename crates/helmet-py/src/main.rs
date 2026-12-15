@@ -3,7 +3,6 @@
 use std::fmt::Write as _;
 use std::io::{self, BufRead};
 
-use serde_json;
 
 use helmet_core::{
     validate_observation, validate_sequence, validate_timestamp, InputStatus, SampleCursor,
@@ -556,11 +555,10 @@ fn diagnostic_code(code: helmet_hal::platform::profile_validation::DiagnosticCod
 fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value, String> {
     use helmet_hal::platform::compatibility::{
         resolve_compatibility, ApplicationRequirements, BusDescriptor, ClockDomain,
-        CompatibilityProfile, DeviceRequirement, FeatureRequirement, Interface, PinAssignment,
-        PowerRail,
+        CompatibilityProfile, DeviceRequirement, FeatureRequirement, PinAssignment, PowerRail,
     };
     use helmet_hal::platform::{
-        CapabilitySet, DeviceDescriptor, HardwareProfile, PlatformCapability, ProfileRequirements,
+        CapabilitySet, DeviceDescriptor, HardwareProfile, ProfileRequirements,
     };
     use helmet_hal::platform::profile_validation::{
         CompatibilityStatus, DiagnosticSeverity,
@@ -951,4 +949,125 @@ mod tests {
         assert!(protocol_line("decode 0000 00").is_none());
         assert!(protocol_line("encode 0000 1 1 1 1 00 extra").is_none());
     }
+
+    fn native_resolver_request(bus_id: Option<&str>) -> serde_json::Value {
+        let interface = match bus_id {
+            Some(id) => serde_json::json!({
+                "interface_id": "ppg-spi",
+                "kind": "spi",
+                "bus_id": id,
+                "clock_hz": 1_000_000,
+                "pins": ["P0.01"],
+            }),
+            None => serde_json::json!({
+                "interface_id": "ppg-spi",
+                "kind": "spi",
+                "clock_hz": 1_000_000,
+                "pins": ["P0.01"],
+            }),
+        };
+        let buses = if bus_id == Some("spi-0") {
+            serde_json::json!([{
+                "bus_id": "spi-0",
+                "kind": "spi",
+                "frequency_hz": 8_000_000,
+                "optional": false,
+            }])
+        } else {
+            serde_json::json!([])
+        };
+        serde_json::json!({
+            "schema_version": 1,
+            "resolver_version": "1.0.0",
+            "profile_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "profile": {
+                "schema_version": 1,
+                "profile_id": "resolver-test-profile",
+                "board": {
+                    "vendor": "Example",
+                    "model": "Reference board",
+                    "revision": {"state": "UNVERIFIED", "reason": "Not inspected."}
+                },
+                "processor": {
+                    "vendor": "Example",
+                    "model": "Reference MCU",
+                    "revision": {"state": "UNVERIFIED", "reason": "Not inspected."}
+                },
+                "devices": [{
+                    "device_id": "ppg-front",
+                    "role": "ppg",
+                    "vendor": "Example",
+                    "model": "PPG sensor",
+                    "hardware_revision": {"state": "UNVERIFIED", "reason": "Not inspected."},
+                    "driver": {
+                        "id": "example-ppg",
+                        "version": "1.0.0",
+                        "source": "https://example.invalid/driver",
+                        "license": "Apache-2.0"
+                    },
+                    "interfaces": [interface],
+                    "capabilities": ["spi"]
+                }],
+                "bus_topology": buses,
+                "pin_assignments": [{
+                    "pin_id": "P0.01",
+                    "signal": "CS",
+                    "direction": "output",
+                    "voltage_domain": "1v8"
+                }],
+                "clock_domains": [],
+                "power_rails": [],
+                "isolation_domains": [],
+                "capabilities": {
+                    "available": ["spi"],
+                    "required": ["spi"],
+                    "optional": []
+                }
+            },
+            "requirements": {
+                "required_device_roles": ["ppg"],
+                "required_capabilities": [],
+                "optional_capabilities": []
+            }
+        })
+    }
+
+    #[test]
+    fn native_resolver_emits_compatible_report_for_matching_profile() {
+        let response = resolve_json_request(&native_resolver_request(Some("spi-0"))).unwrap();
+        assert_eq!(response["status"], "compatible");
+        assert_eq!(response["startup_allowed"], true);
+        assert_eq!(
+            response["profile_sha256"],
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        );
+    }
+
+    #[test]
+    fn native_resolver_emits_incompatible_report_for_missing_bus() {
+        let response = resolve_json_request(&native_resolver_request(Some("missing-spi"))).unwrap();
+        assert_eq!(response["status"], "incompatible");
+        assert_eq!(response["startup_allowed"], false);
+        assert_eq!(response["diagnostics"][0]["code"], "MISSING_BUS");
+    }
+
+    #[test]
+    fn native_resolver_emits_indeterminate_report_for_unassigned_bus() {
+        let response = resolve_json_request(&native_resolver_request(None)).unwrap();
+        assert_eq!(response["status"], "indeterminate");
+        assert_eq!(response["startup_allowed"], false);
+        assert_eq!(response["diagnostics"][0]["code"], "BUS_ASSIGNMENT_UNKNOWN");
+    }
+
+    #[test]
+    fn native_resolver_rejects_version_and_digest_contract_mismatch() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["resolver_version"] = serde_json::json!("0.9.0");
+        assert!(resolve_json_request(&request).is_err());
+
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["profile_sha256"] = serde_json::json!("not-a-digest");
+        assert!(resolve_json_request(&request).is_err());
+    }
+
 }
