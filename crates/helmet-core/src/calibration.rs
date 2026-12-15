@@ -57,7 +57,7 @@ pub struct CalibrationRecordRef<'a> {
     /// Stable artifact identifier.
     pub record_id: &'a str,
     /// Revision of the calibration artifact itself.
-    pub record_revision: u32,
+    pub revision: u32,
     /// Review/lifecycle state from the canonical artifact.
     pub state: CalibrationState,
     /// Exact profile/device/driver/configuration binding.
@@ -173,7 +173,7 @@ pub fn validate_calibration_record(
     if !is_known_identifier(record.record_id) {
         return Err(CalibrationError::InvalidRecordId);
     }
-    if record.record_revision == 0 {
+    if record.revision == 0 {
         return Err(CalibrationError::InvalidRecordRevision);
     }
     if !expected.is_well_formed() || !record.binding.is_well_formed() {
@@ -268,7 +268,7 @@ mod tests {
     fn record() -> CalibrationRecordRef<'static> {
         CalibrationRecordRef {
             record_id: "calibration.imu-primary.3",
-            record_revision: 3,
+            revision: 3,
             state: CalibrationState::Accepted,
             binding: binding(),
             performed_at: UnixTimeSeconds(850_000),
@@ -365,6 +365,24 @@ mod tests {
         assert_eq!(
             validate_calibration_record(Some(record()), expected, Some(NOW)),
             Err(CalibrationError::ConfigurationMismatch)
+        );
+    }
+
+    /// Artifact revisions must be positive and stable identifiers must be present.
+    #[test]
+    fn test_calibration_record_identity_is_required() {
+        let mut invalid_revision = record();
+        invalid_revision.revision = 0;
+        assert_eq!(
+            validate_calibration_record(Some(invalid_revision), binding(), Some(NOW)),
+            Err(CalibrationError::InvalidRecordRevision)
+        );
+
+        let mut invalid_id = record();
+        invalid_id.record_id = "";
+        assert_eq!(
+            validate_calibration_record(Some(invalid_id), binding(), Some(NOW)),
+            Err(CalibrationError::InvalidRecordId)
         );
     }
 
