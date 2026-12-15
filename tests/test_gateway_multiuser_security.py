@@ -338,7 +338,7 @@ class MultiUserSecurityTests(unittest.TestCase):
             )
         with self.assertRaises(PermissionError):
             self.service.state(self.admin_token, DEVICE_A)
-        with self.assertRaises(GatewayError):
+        with self.assertRaises(PermissionError):
             self.service.provision_user(
                 self.admin_token,
                 {
