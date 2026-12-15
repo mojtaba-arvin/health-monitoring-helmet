@@ -633,11 +633,11 @@ fn check_resource_budget<const N: usize>(
     );
 }
 
-fn compare_resource<'a, const N: usize>(
+fn compare_resource<const N: usize>(
     required: Option<u32>,
     available: Option<u32>,
     name: &'static str,
-    report: &mut CompatibilityReport<'a, N>,
+    report: &mut CompatibilityReport<'_, N>,
 ) {
     match (required, available) {
         (Some(required), Some(available)) if required > available => report.push(Diagnostic::new(
