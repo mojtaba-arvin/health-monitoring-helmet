@@ -167,7 +167,7 @@ class IdentityManager:
             )
             raise PermissionError("access denied")
         now = float(self.clock())
-        session_id = secrets.token_urlsafe(18)
+        session_id = "session-" + secrets.token_urlsafe(18)
         token = secrets.token_urlsafe(TOKEN_BYTES)
         csrf = secrets.token_urlsafe(TOKEN_BYTES)
         expires_at = now + self.session_ttl_seconds
@@ -234,7 +234,7 @@ class IdentityManager:
         if principal is None or not self.validate_csrf(token, csrf_token):
             raise PermissionError("access denied")
         now = float(self.clock())
-        session_id = secrets.token_urlsafe(18)
+        session_id = "session-" + secrets.token_urlsafe(18)
         new_token = secrets.token_urlsafe(TOKEN_BYTES)
         new_csrf = secrets.token_urlsafe(TOKEN_BYTES)
         expires_at = now + self.session_ttl_seconds
