@@ -626,7 +626,11 @@
       "if": {
         "properties": {
           "status": {
-            "const": "ACCEPTED"
+            "enum": [
+              "ACCEPTED",
+              "REVOKED",
+              "SUPERSEDED"
+            ]
           }
         },
         "required": [
