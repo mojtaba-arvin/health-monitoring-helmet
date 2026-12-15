@@ -352,7 +352,7 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         status, _headers, _body = self.request(
             "/v1/profiles", token=DEVICE_TOKEN,
         )
-        self.assertEqual(status, 401)
+        self.assertEqual(status, 403)
 
         status, _headers, _body = self.request(
             "/v1/profiles", auth_scheme="bearer",
