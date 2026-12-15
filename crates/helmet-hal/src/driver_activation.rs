@@ -236,7 +236,10 @@ impl<'a> DriverActivationPolicy<'a> {
         if request.trust_root_id != pin.trust_root_id {
             return Err(DriverActivationError::UntrustedRoot);
         }
-        if !pin.profile_schema.contains(DriverVersion::new(request.profile_schema_version, 0, 0)) {
+        if !pin
+            .profile_schema
+            .contains(DriverVersion::new(request.profile_schema_version, 0, 0))
+        {
             return Err(DriverActivationError::ProfileSchemaIncompatible);
         }
         if !pin
