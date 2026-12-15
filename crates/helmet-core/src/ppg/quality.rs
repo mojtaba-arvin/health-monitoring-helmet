@@ -398,7 +398,8 @@ pub fn assess_window_with_motion(
         previous = Some(sample);
 
         let saturated = sample.status == InputStatus::Saturated
-            || is_saturated(sample.raw_count, config.saturation);
+            || (sample.status == InputStatus::Valid
+                && is_saturated(sample.raw_count, config.saturation));
         if saturated {
             report.saturated_samples += 1;
             report.invalid_samples += 1;
@@ -584,6 +585,17 @@ mod tests {
         assert!(report.flags.contains(PpgQualityFlags::SATURATED));
         assert_eq!(samples[1].raw_count, 0x7_FFFF);
         assert_eq!(samples[1].provenance, provenance());
+    }
+
+    #[test]
+    fn missing_status_is_not_misclassified_by_its_placeholder_raw_code() {
+        let missing = sample(1, 1_000, 0x7_FFFF, InputStatus::Missing);
+        let report = assess_window(&[missing, sample(2, 2_000, 100, InputStatus::Valid)], config())
+            .unwrap();
+        assert_eq!(report.missing_samples, 1);
+        assert_eq!(report.saturated_samples, 0);
+        assert!(report.flags.contains(PpgQualityFlags::MISSING));
+        assert!(!report.flags.contains(PpgQualityFlags::SATURATED));
     }
 
     #[test]
