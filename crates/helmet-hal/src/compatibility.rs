@@ -70,7 +70,7 @@ pub struct ClockDomain<'a> {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct PowerRail<'a> {
     /// Stable profile-local rail identifier.
-    pub id: &'static str,
+    pub id: &'a str,
     /// Nominal rail voltage in millivolts; unknown remains None.
     pub voltage_mv: Option<u32>,
     /// Minimum supported logic voltage in millivolts.
