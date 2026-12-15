@@ -3085,17 +3085,25 @@
       "tier": "T1",
       "paths": [
         "Cargo.lock",
-        "crates/helmet-hal/src/platform.rs",
+        "crates/helmet-bsp-second-vendor/src/lib.rs",
+        "crates/helmet-hal/README.md",
         "crates/helmet-hal/src/compatibility.rs",
+        "crates/helmet-hal/src/driver_catalog.rs",
+        "crates/helmet-hal/src/platform.rs",
+        "crates/helmet-hal/src/profile_validation.rs",
         "crates/helmet-py/Cargo.toml",
         "crates/helmet-py/src/main.rs",
-        "dashboard/server.py",
-        "dashboard/profile_builder.js",
         "dashboard/README.md",
+        "dashboard/profile_builder.js",
+        "dashboard/server.py",
+        "dashboard/templates/profile_builder.html",
+        "firmware/src/platform.rs",
         "tests/test_dashboard_profile_compatibility.py"
       ],
       "depends_on": [
+        "M1-HAL",
         "M1-PY",
+        "M2-FIRMWARE",
         "M2-PROTO",
         "M3-GATEWAY",
         "M3-DASHBOARD",
@@ -3104,6 +3112,7 @@
         "M4-PROFILE-RESOLVER",
         "M4-PROFILE-REGISTRY",
         "M4-DRIVER-CATALOG",
+        "M4-SECOND-MCU-BSP",
         "M4-PROFILE-ONBOARDING"
       ],
       "acceptance": [
