@@ -4037,6 +4037,7 @@
         "README.md"
       ],
       "depends_on": [
+        "M1-WORKER-EXECUTION",
         "M4-ENTRY",
         "M4-PROFILE-SCHEMA",
         "M4-PROFILE-REGISTRY",
