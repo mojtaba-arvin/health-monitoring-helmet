@@ -995,12 +995,22 @@ mod tests {
     use core::cell::Cell;
     use std::collections::VecDeque;
 
-    #[derive(Default)]
     struct MockI2c {
         registers: [u8; 256],
         fifo: VecDeque<[u8; MAX30102_FIFO_SAMPLE_BYTES]>,
         fail_next: bool,
         hold_reset: bool,
+    }
+
+    impl Default for MockI2c {
+        fn default() -> Self {
+            Self {
+                registers: [0; 256],
+                fifo: VecDeque::new(),
+                fail_next: false,
+                hold_reset: false,
+            }
+        }
     }
 
     impl MockI2c {
@@ -1181,7 +1191,7 @@ mod tests {
 
     #[test]
     fn probe_config_and_conversion_metadata_match_datasheet_revision() {
-        let mut driver = driver();
+        let driver = driver();
         let identity = driver.identity().expect("identity");
         assert_eq!(identity.part_id, 0x15);
         assert_eq!(identity.revision_id, 1);
