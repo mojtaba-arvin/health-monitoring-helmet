@@ -14,12 +14,12 @@ use helmet_hal::platform::{
 pub const RENODE_NRF52840_DK_PROFILE: HardwareProfile<'static> = HardwareProfile {
     schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
     profile_id: "renode-nrf52840-dk-simulator",
-    board: ComponentIdentity<'static> {
+    board: ComponentIdentity {
         vendor: "Renode",
         model: "nRF52840 DK simulator model",
         revision: None,
     },
-    processor: ComponentIdentity<'static> {
+    processor: ComponentIdentity {
         vendor: "Nordic Semiconductor",
         model: "nRF52840",
         revision: None,
