@@ -1357,5 +1357,4 @@ mod tests {
         assert_eq!(response["status"], "indeterminate");
         assert_eq!(response["diagnostics"][0]["code"], "UNKNOWN_INTERFACE");
     }
-
 }
