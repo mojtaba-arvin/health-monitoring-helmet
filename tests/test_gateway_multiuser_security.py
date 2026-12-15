@@ -221,6 +221,18 @@ class MultiUserSecurityTests(unittest.TestCase):
             },
         )
         self.assertEqual(created["user_id"], "operator-03")
+        with self.assertRaises(PermissionError):
+            self.service.provision_user(
+                self.admin_token,
+                {
+                    "user_id": "other-tenant-user",
+                    "tenant_id": TENANT_B,
+                    "role": "operator",
+                    "password": PASSWORD,
+                    "purposes": {"view_operational_state"},
+                    "device_ids": {DEVICE_A},
+                },
+            )
         with self.assertRaises(GatewayError):
             self.service.provision_user(
                 self.admin_token,
