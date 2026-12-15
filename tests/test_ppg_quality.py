@@ -8,7 +8,7 @@ PREPROCESS = CORE / "ppg" / "preprocess.rs"
 
 
 class PpgQualityTests(unittest.TestCase):
-    def test_quality_flags_cover_invalid_and_saturated_windows(self):
+    def test_ppg_quality_reports_invalid_and_saturated_windows(self):
         source = QUALITY.read_text(encoding="utf-8")
         self.assertIn("pub fn assess_window", source)
         self.assertIn("pub enum PpgQualityState", source)
@@ -21,7 +21,7 @@ class PpgQualityTests(unittest.TestCase):
         self.assertIn("saturated_raw_samples_are_reported_and_preserved", source)
         self.assertIn("mixed_profile_or_channel_provenance_invalidates_window", source)
 
-    def test_preprocessing_is_bounded_versioned_and_raw_preserving(self):
+    def test_ppg_preprocessing_preserves_raw_provenance(self):
         source = PREPROCESS.read_text(encoding="utf-8")
         self.assertIn("pub const MAX_FIR_TAPS: usize = 16", source)
         self.assertIn("pub struct FirConfig", source)
