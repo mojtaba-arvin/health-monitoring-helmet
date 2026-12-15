@@ -391,6 +391,14 @@ fn optional_array<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a [se
     }
 }
 
+
+fn has_only_keys(value: &serde_json::Value, allowed: &[&str]) -> bool {
+    value
+        .as_object()
+        .map(|object| object.keys().all(|key| allowed.contains(&key.as_str())))
+        .unwrap_or(false)
+}
+
 fn parse_revision(value: &serde_json::Value) -> Option<&str> {
     let revision = value.get("revision")?;
     if revision.get("state")?.as_str()? == "KNOWN" {
@@ -702,7 +710,19 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
     }
 
     let requirements_json = request.get("requirements").unwrap_or(&serde_json::Value::Null);
-    let required_roles: Vec<&str> = optional_array(requirements_json, "required_device_roles")?
+    if !requirements_json.is_null()
+        && !has_only_keys(
+            requirements_json,
+            &["required_device_roles", "required_capabilities", "optional_capabilities", "devices", "resources"],
+        )
+    {
+        return Err("requirements contains unknown fields".to_owned());
+    }
+    let required_roles_json = optional_array(requirements_json, "required_device_roles")?;
+    if required_roles_json.len() > 128 {
+        return Err("required_device_roles exceeds the item limit".to_owned());
+    }
+    let required_roles: Vec<&str> = required_roles_json
         .iter()
         .map(|value| value.as_str().ok_or_else(|| "required device roles must be strings".to_owned()))
         .collect::<Result<_, _>>()?;
@@ -747,7 +767,23 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         }
     }
 
-    for requirement in optional_array(requirements_json, "devices")? {
+    let requested_devices = optional_array(requirements_json, "devices")?;
+    if requested_devices.len() > 128 {
+        return Err("requirements.devices exceeds the item limit".to_owned());
+    }
+    for requirement in requested_devices {
+        if !has_only_keys(
+            requirement,
+            &[
+                "role", "optional", "bus_id", "interface", "min_bus_frequency_hz",
+                "clock_id", "min_clock_frequency_hz", "requires_timer_capture", "requires_dma",
+                "rail_id", "min_rail_voltage_mv", "max_rail_voltage_mv",
+                "min_logic_voltage_mv", "max_logic_voltage_mv", "minimum_power_sequence",
+                "requires_isolation",
+            ],
+        ) {
+            return Err("device requirement contains unknown fields".to_owned());
+        }
         if device_requirements.len() >= MAX_RESOLVER_ITEMS {
             return Err("device requirement count exceeds the item limit".to_owned());
         }
@@ -779,8 +815,8 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         .get("extensions")
         .and_then(|extensions| extensions.get("org.health-monitoring-helmet.resource-budget.v1"))
         .map(|value| {
-            if !value.is_object() {
-                return Err("profile resource budget extension must be an object".to_owned());
+            if !has_only_keys(value, &["available_ram_bytes", "available_flash_bytes"]) {
+                return Err("profile resource budget extension contains invalid fields".to_owned());
             }
             Ok(ResourceBudget {
                 required_ram_bytes: None,
@@ -791,8 +827,8 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         })
         .transpose()?;
     let application_resources = requirements_json.get("resources").map(|value| {
-        if !value.is_object() {
-            return Err("requirements.resources must be an object".to_owned());
+        if !has_only_keys(value, &["required_ram_bytes", "required_flash_bytes"]) {
+            return Err("requirements.resources contains invalid fields".to_owned());
         }
         Ok(ResourceBudget {
             required_ram_bytes: optional_u32(value, "required_ram_bytes")?,
