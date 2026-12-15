@@ -309,7 +309,8 @@ fn tx_fragment_is_not_committed_when_gatt_send_fails() {
             .receive_fragment(10 + index as u64, fragment, &mut auth)
             .expect("auth");
     }
-    adapter.enqueue_tx(&frame).expect("queue");
+    let outbound = make_frame(DEVICE_ID, 1, 2);
+    adapter.enqueue_tx(&outbound).expect("queue");
     let mut port = TestPort {
         connected: true,
         fail_send: true,
@@ -344,4 +345,44 @@ fn reassembly_timeout_and_clock_regression_are_explicit() {
         adapter.receive_fragment(1_099, &fragments[0], &mut auth),
         Err(BleError::ClockRegression)
     );
+}
+
+#[test]
+fn key_epoch_rollback_is_rejected_after_reconnect() {
+    let mut adapter = BleAdapter::<1>::new(&profile(true), config()).expect("profile");
+    adapter.on_connected().expect("connect");
+    let mut auth = TestAuthenticator;
+    let newer = make_frame(DEVICE_ID, 2, 1);
+    for (index, fragment) in fragment_frame(&newer, 24, 90).iter().enumerate() {
+        adapter
+            .receive_fragment(10 + index as u64, fragment, &mut auth)
+            .expect("new epoch");
+    }
+    let mut output = [0u8; MAX_FRAME_LEN];
+    adapter.dequeue_rx(&mut output).expect("dequeue").expect("frame");
+    let _ = adapter.on_disconnected();
+    adapter.on_connected().expect("reconnect");
+    let older = make_frame(DEVICE_ID, 1, 100);
+    let mut result = Ok(ReceiveStatus::FragmentAccepted);
+    for (index, fragment) in fragment_frame(&older, 24, 91).iter().enumerate() {
+        result = adapter.receive_fragment(100 + index as u64, fragment, &mut auth);
+    }
+    assert_eq!(result, Err(BleError::ReplayRejected));
+}
+
+#[test]
+fn transmit_queue_capacity_is_explicit_backpressure() {
+    let mut adapter = BleAdapter::<1>::new(&profile(true), config()).expect("profile");
+    adapter.on_connected().expect("connect");
+    let inbound = make_frame(DEVICE_ID, 1, 1);
+    let mut auth = TestAuthenticator;
+    for (index, fragment) in fragment_frame(&inbound, 24, 100).iter().enumerate() {
+        adapter
+            .receive_fragment(10 + index as u64, fragment, &mut auth)
+            .expect("authenticate peer");
+    }
+    let first = make_frame(DEVICE_ID, 1, 2);
+    let second = make_frame(DEVICE_ID, 1, 3);
+    adapter.enqueue_tx(&first).expect("first queued");
+    assert_eq!(adapter.enqueue_tx(&second), Err(BleError::Backpressure));
 }
