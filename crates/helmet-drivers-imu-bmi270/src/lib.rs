@@ -29,6 +29,10 @@ pub const REG_GYR_RANGE: u8 = 0x43;
 pub const REG_FIFO_CONFIG_0: u8 = 0x48;
 /// FIFO configuration register 1.
 pub const REG_FIFO_CONFIG_1: u8 = 0x49;
+/// FIFO watermark low byte.
+pub const REG_FIFO_WTM_0: u8 = 0x46;
+/// FIFO watermark high bits.
+pub const REG_FIFO_WTM_1: u8 = 0x47;
 /// FIFO data register.
 pub const REG_FIFO_DATA: u8 = 0x26;
 /// BMI270 power-control register.
@@ -298,6 +302,8 @@ pub enum DriverError<E> {
     InvalidConfigurationImage,
     /// The device did not report initialization complete before the deadline.
     InitializationTimeout,
+    /// Requested FIFO watermark exceeds the device's 11-bit field.
+    InvalidFifoWatermark,
 }
 
 /// BMI270 interrupt status bytes; preserved without interpreting unrelated bits.
@@ -393,9 +399,31 @@ where
         self.write_byte(REG_ACC_RANGE, self.configuration.accel_range.register_bits())?;
         self.write_byte(REG_GYR_CONF, self.configuration.gyro_conf_register())?;
         self.write_byte(REG_GYR_RANGE, self.configuration.gyro_range.register_bits())?;
-        self.write_byte(REG_FIFO_CONFIG_1, self.configuration.fifo_config_1_register())?;
         self.write_byte(REG_PWR_CTRL, 0x06)?;
         self.status = InputStatus::Valid;
+        Ok(())
+    }
+
+
+    /// Configure both sensors into the BMI270 FIFO with an explicit watermark.
+    ///
+    /// The watermark is expressed in bytes and is limited to the 11-bit
+    /// register field. FIFO stop-on-full is selectable so callers can choose
+    /// whether to retain old frames or keep the newest stream data.
+    pub fn configure_fifo(
+        &mut self,
+        watermark_bytes: u16,
+        stop_on_full: bool,
+    ) -> Result<(), DriverError<B::Error>> {
+        if watermark_bytes as usize > FIFO_CAPACITY_BYTES {
+            return Err(DriverError::InvalidFifoWatermark);
+        }
+        let config_0 = u8::from(stop_on_full);
+        let config_1 = self.configuration.fifo_config_1_register();
+        self.write_byte(REG_FIFO_CONFIG_0, config_0)?;
+        self.write_byte(REG_FIFO_WTM_0, watermark_bytes as u8)?;
+        self.write_byte(REG_FIFO_WTM_1, ((watermark_bytes >> 8) & 0x07) as u8)?;
+        self.write_byte(REG_FIFO_CONFIG_1, config_1)?;
         Ok(())
     }
 
@@ -534,7 +562,7 @@ mod tests {
         };
         assert_eq!(config.accel_conf_register(), 0x28);
         assert_eq!(config.gyro_conf_register(), 0x29);
-        assert_eq!(config.fifo_config_1_register(), 0x10);
+        assert_eq!(config.fifo_config_1_register(), 0xD0);
     }
 
     #[test]
