@@ -682,7 +682,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(ppg["issue"], 588)
         self.assertEqual(
             ppg["depends_on"],
-            ["M1-PY", "M2-PROTO", "M4-ENTRY", "M4-BUS-ABSTRACTIONS", "M4-DRIVER-CATALOG"],
+            ["M1-PY", "M2-PROTO", "M4-ENTRY", "M4-BUS-ABSTRACTIONS", "M4-DRIVER-CATALOG", "M4-PROFILE-REGISTRY"],
         )
         self.assertEqual(
             ppg["paths"],
