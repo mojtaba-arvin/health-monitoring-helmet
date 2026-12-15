@@ -1638,6 +1638,14 @@ mod tests {
             SampleRead::Unavailable(InputStatus::Missing)
         );
         assert!(driver.is_started());
+        let mut odr_marker = packet([0, 0, 0], [0, 0, 0], 0, 62);
+        odr_marker[0] |= 0x03;
+        driver.transport.bus.device.push_packet(odr_marker);
+        assert_eq!(
+            driver.read(),
+            SampleRead::Unavailable(InputStatus::Missing)
+        );
+        assert!(!driver.awaiting_odr_change_marker);
     }
 
     #[test]
@@ -1846,6 +1854,13 @@ mod tests {
 
         driver.recover().expect("recovery");
         driver.clock.advance_us(ICM42686_GYRO_STARTUP_US);
+        assert_eq!(
+            driver.read(),
+            SampleRead::Unavailable(InputStatus::Missing)
+        );
+        let mut odr_marker = packet([0, 0, 0], [0, 0, 0], 0, 62);
+        odr_marker[0] |= 0x03;
+        driver.transport.bus.device.push_packet(odr_marker);
         assert_eq!(
             driver.read(),
             SampleRead::Unavailable(InputStatus::Missing)
