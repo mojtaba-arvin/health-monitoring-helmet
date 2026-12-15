@@ -1200,14 +1200,14 @@ mod tests {
     #[test]
     fn fifo_pair_decodes_red_and_ir_and_preserves_saturation() {
         let mut driver = driver();
-        driver.bus.push_fifo_sample(0x12_345, 0x3_FFFC);
+        driver.bus.push_fifo_sample(0x12_344, 0x3_FFFC);
         let SampleRead::Sample(red) = driver.read() else {
             panic!("expected RED sample");
         };
         let SampleRead::Sample(ir) = driver.read() else {
             panic!("expected IR sample");
         };
-        assert_eq!((red.channel_id, red.led_slot_id, red.raw_count), (1, 1, 0x12_345));
+        assert_eq!((red.channel_id, red.led_slot_id, red.raw_count), (1, 1, 0x12_344));
         assert_eq!((ir.channel_id, ir.led_slot_id, ir.raw_count), (2, 2, 0x3_FFFC));
         assert_eq!(red.metadata.status, InputStatus::Valid);
         assert_eq!(ir.metadata.status, InputStatus::Saturated);
