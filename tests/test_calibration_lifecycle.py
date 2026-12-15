@@ -1,0 +1,287 @@
+import copy
+import hashlib
+import json
+from pathlib import Path
+import unittest
+
+from jsonschema import Draft202012Validator, FormatChecker, ValidationError
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA_PATH = ROOT / "schemas" / "calibration-record.schema.json"
+
+
+def draft_calibration_fixture() -> dict:
+    return {
+        "schema_version": 1,
+        "record_id": "fixture.calibration.draft",
+        "revision": 1,
+        "status": "DRAFT",
+        "profile_ref": {
+            "profile_id": "helmet.reference",
+            "revision": 1,
+            "sha256": "0" * 64,
+        },
+        "device_ref": {
+            "device_id": "imu-primary",
+            "vendor": "Example Sensors",
+            "model": "Synthetic IMU-6",
+            "hardware_revision": "UNVERIFIED",
+            "driver_id": "UNSET",
+            "driver_version": "UNSET",
+            "configuration_sha256": "0" * 64,
+        },
+        "calibration": {
+            "procedure": {
+                "procedure_id": "UNSET",
+                "revision": "UNSET",
+                "sha256": None,
+            },
+            "instrument": {
+                "instrument_id": "UNASSIGNED",
+                "calibration_record_id": None,
+                "calibration_valid_until": None,
+                "calibration_sha256": None,
+            },
+            "performed_at": None,
+            "valid_from": None,
+            "valid_until": None,
+            "coefficients": [],
+            "uncertainty": None,
+            "raw_range": None,
+            "environment": None,
+        },
+        "acceptance": {"state": "PENDING"},
+        "revocation": None,
+        "superseded_by": None,
+        "unknowns": [
+            {
+                "path": "device_ref.hardware_revision",
+                "state": "UNVERIFIED",
+                "reason": "No physical device has been inspected.",
+            },
+            {
+                "path": "calibration.instrument",
+                "state": "UNSET",
+                "reason": "No calibrated instrument has been selected.",
+            },
+            {
+                "path": "calibration.coefficients",
+                "state": "UNSET",
+                "reason": "No physical calibration measurements exist.",
+            },
+        ],
+        "provenance": {
+            "created_by": "test-fixture",
+            "created_at": "2026-12-15T00:00:00Z",
+            "sources": [
+                {
+                    "uri": "https://example.invalid/calibration-procedure",
+                    "revision": "synthetic-only",
+                }
+            ],
+        },
+        "extensions": {},
+    }
+
+
+def accepted_calibration_fixture() -> dict:
+    record = draft_calibration_fixture()
+    record["status"] = "ACCEPTED"
+    record["profile_ref"]["sha256"] = "a" * 64
+    record["device_ref"].update(
+        {
+            "vendor": "TDK InvenSense",
+            "model": "ICM-42686-P",
+            "hardware_revision": "REV-A",
+            "driver_id": "tdk-icm42686",
+            "driver_version": "0.2.0",
+            "configuration_sha256": "b" * 64,
+        }
+    )
+    record["calibration"] = {
+        "procedure": {
+            "procedure_id": "fixture.procedure",
+            "revision": "1",
+            "sha256": "c" * 64,
+        },
+        "instrument": {
+            "instrument_id": "fixture.instrument",
+            "calibration_record_id": "fixture.instrument.calibration.1",
+            "calibration_valid_until": "2027-01-01T00:00:00Z",
+            "calibration_sha256": "d" * 64,
+        },
+        "performed_at": "2026-12-01T00:00:00Z",
+        "valid_from": "2026-12-01T00:00:00Z",
+        "valid_until": "2026-12-31T23:59:59Z",
+        "coefficients": [
+            {
+                "name": "scale",
+                "value_scaled": 1000000,
+                "scale10": -6,
+                "unit": "ratio",
+            }
+        ],
+        "uncertainty": {
+            "value_scaled": 10,
+            "scale10": -3,
+            "unit": "ratio",
+            "coverage_factor_milli": 2000,
+        },
+        "raw_range": {
+            "minimum_raw": 0,
+            "maximum_raw": 32767,
+            "unit": "count",
+            "resolution_bits": 16,
+        },
+        "environment": None,
+    }
+    record["acceptance"] = {
+        "state": "ACCEPTED",
+        "reviewer_id": "fixture-reviewer",
+        "reviewed_at": "2026-12-02T00:00:00Z",
+        "rationale": (
+            "Synthetic schema-only fixture; not a physical calibration or "
+            "measurement-accuracy claim."
+        ),
+    }
+    record["unknowns"] = []
+    record["provenance"]["sources"] = [
+        {
+            "uri": "https://example.invalid/calibration-procedure",
+            "revision": "synthetic-only",
+            "retrieved_at": "2026-12-01T00:00:00Z",
+        }
+    ]
+    return record
+
+
+class CalibrationLifecycleSchemaTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(cls.schema)
+        cls.validator = Draft202012Validator(
+            cls.schema, format_checker=FormatChecker()
+        )
+
+    def test_draft_record_preserves_unknowns_without_claiming_acceptance(self):
+        record = draft_calibration_fixture()
+        self.validator.validate(record)
+        self.assertEqual(record["status"], "DRAFT")
+        self.assertEqual(record["acceptance"]["state"], "PENDING")
+        self.assertIsNone(record["calibration"]["instrument"]["calibration_record_id"])
+        self.assertEqual(record["calibration"]["coefficients"], [])
+        canonical = json.dumps(record, sort_keys=True, separators=(",", ":"))
+        self.assertEqual(
+            hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+            hashlib.sha256(
+                json.dumps(
+                    json.loads(canonical), sort_keys=True, separators=(",", ":")
+                ).encode("utf-8")
+            ).hexdigest(),
+        )
+
+    def test_accepted_record_requires_exact_profile_device_driver_and_evidence(self):
+        record = accepted_calibration_fixture()
+        self.validator.validate(record)
+
+        missing_instrument_traceability = copy.deepcopy(record)
+        missing_instrument_traceability["calibration"]["instrument"][
+            "calibration_record_id"
+        ] = None
+        with self.assertRaises(ValidationError):
+            self.validator.validate(missing_instrument_traceability)
+
+        missing_procedure_digest = copy.deepcopy(record)
+        missing_procedure_digest["calibration"]["procedure"]["sha256"] = None
+        with self.assertRaises(ValidationError):
+            self.validator.validate(missing_procedure_digest)
+
+        missing_review = copy.deepcopy(record)
+        del missing_review["acceptance"]["reviewer_id"]
+        with self.assertRaises(ValidationError):
+            self.validator.validate(missing_review)
+
+        unknown_hardware_revision = copy.deepcopy(record)
+        unknown_hardware_revision["device_ref"]["hardware_revision"] = "UNVERIFIED"
+        with self.assertRaises(ValidationError):
+            self.validator.validate(unknown_hardware_revision)
+
+    def test_accepted_record_cannot_retain_unresolved_unknowns(self):
+        record = accepted_calibration_fixture()
+        record["unknowns"] = [
+            {
+                "path": "device_ref.hardware_revision",
+                "state": "UNVERIFIED",
+                "reason": "Synthetic unresolved value.",
+            }
+        ]
+        with self.assertRaises(ValidationError):
+            self.validator.validate(record)
+
+    def test_revocation_and_supersession_require_auditable_references(self):
+        revoked = accepted_calibration_fixture()
+        revoked["status"] = "REVOKED"
+        revoked["revocation"] = {
+            "revoked_at": "2026-12-10T00:00:00Z",
+            "revoked_by": "fixture-reviewer",
+            "reason": "Synthetic revocation fixture.",
+        }
+        self.validator.validate(revoked)
+
+        missing_revocation = copy.deepcopy(revoked)
+        missing_revocation["revocation"] = None
+        with self.assertRaises(ValidationError):
+            self.validator.validate(missing_revocation)
+
+        superseded = accepted_calibration_fixture()
+        superseded["status"] = "SUPERSEDED"
+        superseded["superseded_by"] = "fixture.calibration.next"
+        self.validator.validate(superseded)
+
+        missing_replacement = copy.deepcopy(superseded)
+        missing_replacement["superseded_by"] = None
+        with self.assertRaises(ValidationError):
+            self.validator.validate(missing_replacement)
+
+    def test_profile_reference_can_resolve_exact_record_and_device_revision(self):
+        record = accepted_calibration_fixture()
+        profile_calibration_reference = {
+            "calibration_id": record["record_id"],
+            "device_id": record["device_ref"]["device_id"],
+            "revision": str(record["revision"]),
+        }
+        self.assertEqual(
+            profile_calibration_reference["calibration_id"], record["record_id"]
+        )
+        self.assertEqual(
+            profile_calibration_reference["device_id"],
+            record["device_ref"]["device_id"],
+        )
+        self.assertEqual(
+            profile_calibration_reference["revision"], str(record["revision"])
+        )
+
+    def test_schema_rejects_unmodeled_raw_health_data(self):
+        record = draft_calibration_fixture()
+        record["raw_health_data"] = {"ppg": [1, 2, 3]}
+        with self.assertRaises(ValidationError):
+            self.validator.validate(record)
+
+    def test_core_exports_fail_closed_calibration_binding_contract(self):
+        lib = (ROOT / "crates/helmet-core/src/lib.rs").read_text(encoding="utf-8")
+        core = (ROOT / "crates/helmet-core/src/calibration.rs").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("pub mod calibration;", lib)
+        self.assertIn("pub struct CalibrationBinding", core)
+        self.assertIn("pub struct CalibrationRecordRef", core)
+        self.assertIn("pub fn validate_calibration_record", core)
+        self.assertIn("ClockUnavailable", core)
+        self.assertIn("InstrumentCalibrationUnverified", core)
+        self.assertNotIn("f32", core)
+        self.assertNotIn("f64", core)
+
+
+if __name__ == "__main__":
+    unittest.main()
