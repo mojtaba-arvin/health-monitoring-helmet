@@ -35,6 +35,10 @@ pub const MAX30102_RED_LED_SLOT_ID: u8 = 1;
 /// IR LED slot identifier emitted by this adapter.
 pub const MAX30102_IR_LED_SLOT_ID: u8 = 2;
 
+/// Interrupt status 1 register; reading acknowledges power-ready and FIFO flags.
+pub const REG_INTERRUPT_STATUS_1: u8 = 0x00;
+/// Interrupt status 2 register.
+pub const REG_INTERRUPT_STATUS_2: u8 = 0x01;
 /// FIFO write pointer register.
 pub const REG_FIFO_WRITE_POINTER: u8 = 0x04;
 /// FIFO overflow counter register.
@@ -506,7 +510,10 @@ where
         })
     }
 
-    /// Probe REV_ID and PART_ID; only PART_ID 0x15 is accepted.
+    /// Acknowledge interrupt status and probe REV_ID/PART_ID; only PART_ID 0x15 is accepted.
+    ///
+    /// The board-support layer must complete the power-rail sequence before
+    /// calling this method. The driver does not control sensor power rails.
     pub fn probe(&mut self) -> Result<Max30102Identity, DriverFault> {
         let result = self.probe_inner();
         match result {
@@ -650,6 +657,7 @@ where
     }
 
     fn probe_inner(&mut self) -> Result<Max30102Identity, DriverFault> {
+        let _interrupt_status = self.read_register(REG_INTERRUPT_STATUS_1)?;
         let mut bytes = [0u8; 2];
         self.read_registers(REG_REVISION_ID, &mut bytes)?;
         if bytes[1] != MAX30102_PART_ID {
@@ -1101,6 +1109,11 @@ mod tests {
                 return Err(BusError::InvalidArgument);
             }
             let register = write[0];
+            if register == REG_INTERRUPT_STATUS_1 && read.len() == 1 {
+                read[0] = self.registers[register as usize];
+                self.registers[register as usize] = 0;
+                return Ok(());
+            }
             if register == REG_FIFO_DATA {
                 if read.len() != MAX30102_FIFO_SAMPLE_BYTES {
                     return Err(BusError::InvalidArgument);
@@ -1161,6 +1174,7 @@ mod tests {
         let mut bus = MockI2c::default();
         bus.registers[REG_REVISION_ID as usize] = 1;
         bus.registers[REG_PART_ID as usize] = MAX30102_PART_ID;
+        bus.registers[REG_INTERRUPT_STATUS_1 as usize] = 0x01;
         let mut driver = Max30102Driver::new(
             bus,
             MockClock::new(),
@@ -1183,6 +1197,7 @@ mod tests {
         let identity = driver.identity().expect("identity");
         assert_eq!(identity.part_id, 0x15);
         assert_eq!(identity.revision_id, 1);
+        assert_eq!(driver.bus.registers[REG_INTERRUPT_STATUS_1 as usize], 0);
         assert_eq!(driver.bus.registers[REG_FIFO_CONFIGURATION as usize], 0x04);
         assert_eq!(driver.bus.registers[REG_SPO2_CONFIGURATION as usize], 0x35);
         assert_eq!(driver.bus.registers[REG_RED_LED_AMPLITUDE as usize], 0x0C);
