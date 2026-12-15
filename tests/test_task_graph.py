@@ -694,6 +694,7 @@ class TaskGraphTests(unittest.TestCase):
                 "crates/helmet-drivers-ppg-max30102/",
                 "tests/support/driver_conformance.py",
                 "tests/test_max30102_driver.py",
+                "tests/test_universal_hardware_plan.py",
                 "tests/test_task_graph.py",
                 "tools/ci_check.sh",
             ],
