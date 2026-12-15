@@ -194,6 +194,12 @@
             <label for="resolver-optional-capabilities">Optional platform capabilities
               <textarea id="resolver-optional-capabilities" rows="2" placeholder="dma, timer_capture"></textarea>
             </label>
+            <label for="resolver-required-ram">Required RAM (bytes)
+              <input id="resolver-required-ram" type="number" min="0" max="4294967295" step="1" inputmode="numeric">
+            </label>
+            <label for="resolver-required-flash">Required flash (bytes)
+              <input id="resolver-required-flash" type="number" min="0" max="4294967295" step="1" inputmode="numeric">
+            </label>
           </div>
           <div class="button-row">
             <button id="preview-button" type="button" class="secondary">Preview declarations</button>
