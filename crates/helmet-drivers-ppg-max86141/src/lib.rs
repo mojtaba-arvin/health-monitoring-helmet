@@ -394,7 +394,7 @@ where
 
     fn next_sample(&mut self) -> Result<PpgSample, DriverFault> {
         if self.pending_len == 0 {
-            return Err(DriverFault::NotStarted);
+            return Err(DriverFault::NoPendingSamples);
         }
         let word = self.pending_words[self.pending_head];
         self.pending_head = (self.pending_head + 1) % MAX_FIFO_WORDS;
