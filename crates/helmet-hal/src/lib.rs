@@ -25,6 +25,9 @@ pub mod power_management;
 /// Optional, profile-selected local alert output contracts.
 pub mod alert_output;
 
+/// Fail-closed, build-time driver trust and activation policy.
+pub mod driver_activation;
+
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
 
 /// Metadata shared by all raw sensor observations.
