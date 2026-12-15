@@ -246,7 +246,7 @@ class DashboardProfileBuilderTests(unittest.TestCase):
             role="operator",
             password="profile operator password",
             purposes={"view_profile", "manage_profile"},
-            device_ids={"helmet-01"},
+            device_ids=set(),
             profile_ids={"scoped-profile-01", "scoped-profile-new"},
         )
         session = self.identity.issue_session("profile-operator", "profile operator password")
