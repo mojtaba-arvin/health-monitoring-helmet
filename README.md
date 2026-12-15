@@ -65,6 +65,8 @@ The project software is licensed under the [Mozilla Public License 2.0](LICENSE)
 - [Engineering contract](docs/spec/ENGINEERING-CONTRACT.md) — implementation invariants.
 - [Requirements](docs/requirements/requirements.yaml) and [hazard register](docs/safety/hazards.yaml).
 - [Architecture decisions](docs/adr/) — recorded technical decisions and their rationale.
+- [Hardware profile user guide](docs/hardware/PROFILE-USER-GUIDE.md), [hardware contributor guide](docs/hardware/CONTRIBUTING-HARDWARE.md), and [driver authoring guide](docs/hardware/driver-authoring.md) — local profile onboarding, adding mixed-vendor hardware, driver conformance, and evidence boundaries.
+- [Synthetic mixed-vendor hardware profile](examples/hardware-profile/synthetic-mixed-vendor/) — schema-validated example; all component identities and physical values are explicitly fictional.
 - [Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues) — planned and active work.
 - [Pull requests](https://github.com/mojtaba-arvin/health-monitoring-helmet/pulls) — proposed changes and review history.
 
