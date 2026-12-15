@@ -62,6 +62,7 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
         self.assertFalse(simulator["maturity"]["physically_verified"])
         self.assertEqual(candidate["physical_status"], "UNVERIFIED")
         self.assertEqual(simulator["physical_status"], "UNVERIFIED")
+        self.assertEqual(validate_matrix({"schema_version": 1, "profiles": [simulator]}), [])
 
         forged = copy.deepcopy(simulator)
         forged["maturity"]["physically_verified"] = True
