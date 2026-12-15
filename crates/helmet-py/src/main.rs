@@ -541,6 +541,7 @@ fn diagnostic_code(code: helmet_hal::platform::profile_validation::DiagnosticCod
         Code::OptionalRoleUnavailable => "OPTIONAL_ROLE_UNAVAILABLE",
         Code::MissingBus => "MISSING_BUS",
         Code::UnsupportedBusInterface => "UNSUPPORTED_BUS_INTERFACE",
+        Code::UnknownInterface => "UNKNOWN_INTERFACE",
         Code::BusFrequencyUnknown => "BUS_FREQUENCY_UNKNOWN",
         Code::BusFrequencyInsufficient => "BUS_FREQUENCY_INSUFFICIENT",
         Code::DuplicateBusId => "DUPLICATE_BUS_ID",
@@ -1002,7 +1003,7 @@ fn run_resolver_cli() {
             },
         },
     };
-    let encoded = serde_json::to_vec(&response).unwrap_or_else(|| {
+    let encoded = serde_json::to_vec(&response).unwrap_or_else(|_| {
         b"{\"status\":\"invalid_request\",\"error\":{\"code\":\"SERIALIZATION_FAILED\"}}".to_vec()
     });
     if encoded.len() > MAX_RESOLVER_RESPONSE_BYTES {
