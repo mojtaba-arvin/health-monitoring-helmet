@@ -222,6 +222,11 @@ class CalibrationLifecycleSchemaTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.validator.validate(unknown_hardware_revision)
 
+        unassigned_hardware_revision = copy.deepcopy(record)
+        unassigned_hardware_revision["device_ref"]["hardware_revision"] = "UNASSIGNED"
+        with self.assertRaises(ValidationError):
+            self.validator.validate(unassigned_hardware_revision)
+
         unknown_record_id = copy.deepcopy(record)
         unknown_record_id["record_id"] = "UNSET"
         with self.assertRaises(ValidationError):
