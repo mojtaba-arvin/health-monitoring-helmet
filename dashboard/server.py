@@ -6,6 +6,7 @@ import ipaddress
 import json
 import mimetypes
 import os
+import re
 import subprocess
 import threading
 import time
@@ -14,7 +15,11 @@ from pathlib import Path
 from typing import Any, Callable
 from wsgiref.simple_server import make_server
 
-from gateway.http import create_app as create_gateway_app
+from gateway.http import (
+    _check_origin,
+    _require_session_csrf,
+    create_app as create_gateway_app,
+)
 from gateway.profile_registry import (
     ProfileConflictError,
     ProfileNotFoundError,
@@ -23,6 +28,7 @@ from gateway.profile_registry import (
     ProfileStateError,
     ProfileValidationError,
 )
+from gateway.identity import IdentityManager
 from gateway.service import GatewayService, Principal
 from gateway.store import SQLiteStore
 
@@ -371,6 +377,7 @@ def _profile_api(
     start_response: Callable,
     *,
     registry: ProfileRegistry | None,
+    service: GatewayService,
     operator_token: str | None,
     rate_limit_per_minute: int,
     request_times: dict[str, deque[float]],
@@ -379,7 +386,7 @@ def _profile_api(
 ) -> list[bytes]:
     method = environ.get("REQUEST_METHOD", "GET").upper()
     path = environ.get("PATH_INFO", "/")
-    if registry is None or not operator_token:
+    if registry is None:
         return _json_response(
             start_response, "503 Service Unavailable",
             {"error": "profile registry API is not configured"},
@@ -399,15 +406,41 @@ def _profile_api(
     scheme, separator, supplied = authorization.partition(" ")
     if not separator or scheme.lower() != "bearer":
         supplied = ""
-    if not supplied or not hmac.compare_digest(supplied, operator_token):
+    if not supplied:
         return _json_response(
             start_response, "401 Unauthorized", {"error": "operator authorization required"},
             [("WWW-Authenticate", "Bearer")],
         )
+    static_operator = bool(
+        operator_token and hmac.compare_digest(supplied, operator_token)
+    )
+    if method in {"POST", "PUT", "PATCH", "DELETE"}:
+        try:
+            origin_present = _check_origin(environ)
+            _require_session_csrf(service, supplied, environ, origin_present)
+        except PermissionError:
+            return _json_response(
+                start_response, "403 Forbidden", {"error": "origin or CSRF validation failed"},
+            )
 
+    def authorize_profile(
+        purpose: str, profile_id: str | None = None
+    ) -> tuple[str, Any | None]:
+        if static_operator:
+            return PROFILE_ACTOR, None
+        try:
+            principal = service.authenticate(
+                supplied, role="operator", purpose=purpose, profile_id=profile_id,
+            )
+        except PermissionError as exc:
+            raise ProfileApiError("403 Forbidden", "profile authorization denied") from exc
+        return principal.user_id or PROFILE_ACTOR, principal
+
+    subject = service.rate_limit_subject(supplied)
+    rate_key = subject if subject.startswith("user:") else remote
     now = time.monotonic()
     with request_lock:
-        history = request_times.setdefault(remote, deque())
+        history = request_times.setdefault(rate_key, deque())
         while history and history[0] <= now - 60:
             history.popleft()
         if len(history) >= rate_limit_per_minute:
@@ -421,9 +454,15 @@ def _profile_api(
     if path == prefix:
         if method == "GET":
             try:
+                _actor_id, principal = authorize_profile("view_profile")
+                profiles = registry.list_profiles(include_deprecated=False)
+                if principal is not None:
+                    profiles = [
+                        profile for profile in profiles
+                        if profile.get("profile_id") in principal.profile_ids
+                    ]
                 return _json_response(
-                    start_response, "200 OK",
-                    {"profiles": registry.list_profiles(include_deprecated=False)},
+                    start_response, "200 OK", {"profiles": profiles},
                 )
             except ProfileRegistryError:
                 return _json_response(
@@ -433,6 +472,10 @@ def _profile_api(
         if method == "POST":
             try:
                 profile = _read_json_object(environ)
+                profile_id = profile.get("profile_id")
+                if not isinstance(profile_id, str) or re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", profile_id) is None:
+                    raise ProfileApiError("400 Bad Request", "profile_id must be a lowercase stable identifier")
+                actor_id, _principal = authorize_profile("manage_profile", profile_id)
                 if profile.get("status", "DRAFT") != "DRAFT":
                     raise ProfileApiError("409 Conflict", "Dashboard can create DRAFT profiles only")
                 if profile.get("revision", 1) != 1:
@@ -440,12 +483,12 @@ def _profile_api(
                 provenance = profile.get("provenance")
                 if not isinstance(provenance, dict):
                     raise ProfileApiError("400 Bad Request", "profile provenance is required")
-                if provenance.get("created_by", PROFILE_ACTOR) != PROFILE_ACTOR:
-                    raise ProfileApiError("400 Bad Request", "profile actor must be dashboard-operator")
+                if provenance.get("created_by", actor_id) not in {PROFILE_ACTOR, actor_id}:
+                    raise ProfileApiError("400 Bad Request", "profile actor does not match the authorized principal")
                 profile["status"] = "DRAFT"
                 profile["revision"] = 1
-                provenance["created_by"] = PROFILE_ACTOR
-                record = registry.create(profile, actor_id=PROFILE_ACTOR)
+                provenance["created_by"] = actor_id
+                record = registry.create(profile, actor_id=actor_id)
                 return _json_response(
                     start_response, "201 Created", _revision_payload(record),
                     [("Location", f"/v1/profiles/{record.profile['profile_id']}")],
@@ -477,10 +520,18 @@ def _profile_api(
             if "payload" not in payload:
                 raise ProfileApiError("400 Bad Request", "payload is required")
             new_profile_id = payload.get("new_profile_id")
-            if new_profile_id is not None and not isinstance(new_profile_id, str):
-                raise ProfileApiError("400 Bad Request", "new_profile_id must be a string")
+            if new_profile_id is None and isinstance(payload["payload"], dict):
+                new_profile_id = payload["payload"].get("profile_id")
+            if new_profile_id is not None and (
+                not isinstance(new_profile_id, str)
+                or re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", new_profile_id) is None
+            ):
+                raise ProfileApiError("400 Bad Request", "new_profile_id must be a lowercase stable identifier")
+            if not static_operator and new_profile_id is None:
+                raise ProfileApiError("400 Bad Request", "new_profile_id is required for scoped session imports")
+            actor_id, _principal = authorize_profile("manage_profile", new_profile_id)
             record = registry.import_profile(
-                payload["payload"], actor_id=PROFILE_ACTOR, new_profile_id=new_profile_id,
+                payload["payload"], actor_id=actor_id, new_profile_id=new_profile_id,
             )
             return _json_response(start_response, "201 Created", _revision_payload(record))
         except ProfileApiError as exc:
@@ -500,10 +551,15 @@ def _profile_api(
     suffix = path[len(prefix) + 1:]
     parts = suffix.split("/")
     profile_id = parts[0]
-    if not profile_id or len(parts) > 2:
+    if (
+        not profile_id
+        or re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", profile_id) is None
+        or len(parts) > 2
+    ):
         return _json_response(start_response, "404 Not Found", {"error": "profile route not found"})
 
     try:
+        _actor_id, _principal = authorize_profile("view_profile", profile_id)
         if len(parts) == 1 and method == "GET":
             return _json_response(
                 start_response, "200 OK", _revision_payload(registry.get(profile_id)),
@@ -721,6 +777,7 @@ def create_app(
             return _profile_api(
                 environ, start_response,
                 registry=profile_registry,
+                service=service,
                 operator_token=profile_operator_token,
                 rate_limit_per_minute=rate_limit_per_minute,
                 request_times=request_times,
@@ -737,42 +794,75 @@ def service_from_environment() -> GatewayService:
     device = os.environ.get("GATEWAY_DEVICE_TOKEN", "")
     operator = os.environ.get("GATEWAY_OPERATOR_TOKEN", "")
     privacy = os.environ.get("GATEWAY_PRIVACY_TOKEN", "")
+    identity_admin = os.environ.get("GATEWAY_IDENTITY_ADMIN_TOKEN", "")
     device_ids = frozenset(
         item.strip() for item in os.environ.get("GATEWAY_DEVICE_IDS", "").split(",") if item.strip()
     )
     ttl = os.environ.get("GATEWAY_METADATA_TTL_SECONDS", "")
     tombstone_ttl = os.environ.get("GATEWAY_TOMBSTONE_TTL_SECONDS", "")
-    if not all((tenant, device, operator, privacy, device_ids, ttl, tombstone_ttl)):
-        raise SystemExit("configure tenant, distinct role tokens, device scopes, and both finite TTLs")
+    if not all((tenant, ttl, tombstone_ttl)):
+        raise SystemExit("configure tenant and finite event and tombstone TTLs")
     try:
         retention = int(ttl)
         tombstone_retention = int(tombstone_ttl)
+        audit_retention = int(os.environ.get("GATEWAY_AUDIT_TTL_SECONDS", ttl))
+        session_ttl = int(os.environ.get("GATEWAY_SESSION_TTL_SECONDS", "900"))
     except ValueError as exc:
-        raise SystemExit("metadata and tombstone TTLs must be positive integers") from exc
-    if retention <= 0 or tombstone_retention < retention:
-        raise SystemExit("tombstone TTL must be positive and at least the metadata TTL")
-    if len({device, operator, privacy}) != 3:
+        raise SystemExit("gateway TTLs must be positive integers") from exc
+    if retention <= 0 or tombstone_retention < retention or audit_retention <= 0:
+        raise SystemExit("tombstone TTL must be at least event TTL; audit TTL must be positive")
+    if not 60 <= session_ttl <= 86_400:
+        raise SystemExit("GATEWAY_SESSION_TTL_SECONDS must be between 60 and 86400")
+    static_tokens_present = any((device, operator, privacy))
+    if static_tokens_present and not device_ids:
+        raise SystemExit("GATEWAY_DEVICE_IDS is required when static role tokens are configured")
+    if static_tokens_present and not identity_admin and not all((device, operator, privacy)):
+        raise SystemExit("without an identity-admin token, configure all three local role tokens")
+    if not static_tokens_present and not identity_admin:
+        raise SystemExit("configure local role tokens or GATEWAY_IDENTITY_ADMIN_TOKEN")
+    static_tokens = [value for value in (device, operator, privacy) if value]
+    if len(set(static_tokens)) != len(static_tokens):
         raise SystemExit("device, operator, and privacy tokens must be distinct")
-    if any(len(token) < 32 for token in (device, operator, privacy)):
-        raise SystemExit("each role token must contain at least 32 characters")
+    if any(len(token) < 32 for token in static_tokens):
+        raise SystemExit("each configured role token must contain at least 32 characters")
+    if identity_admin and (
+        len(identity_admin) < 32 or identity_admin in static_tokens
+    ):
+        raise SystemExit("identity-admin token must be at least 32 characters and distinct")
     store = SQLiteStore(
         os.environ.get("GATEWAY_DB_PATH", "gateway-data.sqlite3"),
         retention_seconds=retention,
         tombstone_retention_seconds=tombstone_retention,
+        audit_retention_seconds=audit_retention,
     )
     stale_raw = os.environ.get("GATEWAY_STALE_AFTER_SECONDS", "")
     if stale_raw and (not stale_raw.isdigit() or int(stale_raw) <= 0):
         raise SystemExit("GATEWAY_STALE_AFTER_SECONDS must be positive when supplied")
-    return GatewayService(store, {
-        device: Principal(tenant, "device", frozenset({"operational_telemetry"}), device_ids),
-        operator: Principal(
+    tokens: dict[str, Principal] = {}
+    if device:
+        tokens[device] = Principal(
+            tenant, "device", frozenset({"operational_telemetry"}), device_ids
+        )
+    if operator:
+        tokens[operator] = Principal(
             tenant, "operator",
             frozenset({"view_operational_state", "replay_operational_state"}), device_ids,
-        ),
-        privacy: Principal(
+        )
+    if privacy:
+        tokens[privacy] = Principal(
             tenant, "privacy_operator", frozenset({"delete_operational_metadata"}), device_ids,
-        ),
-    }, stale_after_seconds=int(stale_raw) if stale_raw else None)
+        )
+    if identity_admin:
+        tokens[identity_admin] = Principal(
+            tenant, "identity_admin", frozenset({"manage_identities"}), frozenset()
+        )
+    identity_manager = IdentityManager(store, session_ttl_seconds=session_ttl)
+    return GatewayService(
+        store,
+        tokens,
+        stale_after_seconds=int(stale_raw) if stale_raw else None,
+        identity_manager=identity_manager,
+    )
 
 
 def serve(
@@ -807,7 +897,7 @@ def serve(
 def main() -> None:
     service = service_from_environment()
     operator = os.environ.get("GATEWAY_OPERATOR_TOKEN", "")
-    if len(operator) < 32:
+    if operator and len(operator) < 32:
         raise SystemExit("GATEWAY_OPERATOR_TOKEN must contain at least 32 characters")
     default_profile_db = Path.home() / ".health-monitoring-helmet" / "profile-registry.sqlite3"
     profile_db = Path(os.environ.get("GATEWAY_PROFILE_DB_PATH", str(default_profile_db))).expanduser()
@@ -820,7 +910,7 @@ def main() -> None:
         port=int(os.environ.get("GATEWAY_PORT", "8765")),
         rate_limit_per_minute=rate_limit,
         profile_registry=registry,
-        profile_operator_token=operator,
+        profile_operator_token=operator or None,
         profile_native_resolver=os.environ.get("HELMET_NATIVE_RESOLVER_BIN") or None,
     )
 
