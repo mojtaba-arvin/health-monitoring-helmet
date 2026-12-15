@@ -76,6 +76,7 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
 
     def test_physical_support_requires_accepted_profile_specific_evidence(self):
         profile = copy.deepcopy(self.document["profiles"][0])
+        profile["maturity"]["descriptor_valid"] = True
         profile["maturity"]["capability_compatible"] = True
         profile["maturity"]["driver_implemented"] = True
         profile["maturity"]["host_conformant"] = True
@@ -89,12 +90,26 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
             "procedure_id": "HIL-001",
         }
         profile["evidence"].update({
+            "descriptor_valid": {"test": "descriptor", "source_sha": profile["source"]["sha"]},
             "capability_compatible": {"test": "capability", "source_sha": profile["source"]["sha"]},
             "driver_implemented": {"test": "driver", "source_sha": profile["source"]["sha"]},
             "host_conformant": {"test": "host", "source_sha": profile["source"]["sha"]},
             "target_build_verified": {"workflow_run_id": 12345, "commit_sha": profile["source"]["sha"]},
-            "physically_verified": {"test": "accepted-hil", "source_sha": profile["source"]["sha"]},
+            "physically_verified": {
+                "test": "accepted-hil",
+                "source_sha": profile["source"]["sha"],
+                "manifest_id": "manifest-001",
+            },
         })
+        profile["accepted_manifest"] = {
+            "manifest_id": "manifest-001",
+            "review_state": "ACCEPTED",
+            "profile_id": profile["profile_id"],
+            "assembly_id": profile["assembly_id"],
+            "commit_sha": profile["source"]["sha"],
+            "instrument_ids": ["instrument-001"],
+            "procedure_id": "HIL-001",
+        }
         self.assertEqual(validate_matrix({"schema_version": 1, "profiles": [profile]}), [])
 
         profile["accepted_manifest"]["review_state"] = "PENDING"
