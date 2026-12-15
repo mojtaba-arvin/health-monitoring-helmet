@@ -445,6 +445,13 @@ mod tests {
             validate_calibration_record(Some(record()), expected, Some(NOW)),
             Err(CalibrationError::InvalidBinding)
         );
+
+        let mut expected = binding();
+        expected.hardware_revision = "UNASSIGNED";
+        assert_eq!(
+            validate_calibration_record(Some(record()), expected, Some(NOW)),
+            Err(CalibrationError::InvalidBinding)
+        );
     }
 
     /// Instrument traceability and verified provenance are mandatory.
