@@ -29,6 +29,7 @@ pub enum DiagnosticCode {
     MissingBus,
     /// A bus does not expose the requested interface.
     UnsupportedBusInterface,
+    /// The device interface kind is not recognized by the resolver.
     UnknownInterface,
     /// A bus maximum frequency is not declared.
     BusFrequencyUnknown,
@@ -294,7 +295,7 @@ impl<'a, const N: usize> CompatibilityReport<'a, N> {
     }
 }
 
-impl<'a, const N: usize> Default for CompatibilityReport<'a, N> {
+impl<const N: usize> Default for CompatibilityReport<'_, N> {
     fn default() -> Self {
         Self::new()
     }
