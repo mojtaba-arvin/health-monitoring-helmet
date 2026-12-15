@@ -330,7 +330,7 @@ where
             return self.fail(DriverFault::ClockUnavailable, InputStatus::DeviceFault);
         }
         let start = self.clock.now_ticks();
-        let timeout_ticks = ((frequency as u64 * RESET_TIMEOUT_US) + 999_999) / 1_000_000;
+        let timeout_ticks = (frequency as u64 * RESET_TIMEOUT_US).div_ceil(1_000_000);
         for _ in 0..MAX_RESET_POLLS {
             let control = self.read_register(REG_SYSTEM_CONTROL_1)?;
             if control & RESET_BIT == 0 {
