@@ -70,7 +70,9 @@
     if (!response.ok) {
       if (response.status === 401) {
         operatorToken = null;
+        csrfToken = null;
         tokenInput.value = "";
+        csrfInput.value = "";
         builderPanel.hidden = true;
         showStatus(connectionStatus, "Operator session expired. Reconnect to continue.", "error");
       }
