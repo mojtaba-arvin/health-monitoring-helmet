@@ -96,6 +96,8 @@ pub enum QualityError {
     InvalidInvalidFraction,
     /// More saturation codes were supplied than the fixed bounded capacity.
     TooManySaturationCodes,
+    /// At least one exact saturation code or threshold must be declared.
+    InvalidSaturationRule,
     /// Flatline assessment requires a bounded window of at least two samples.
     InvalidFlatlineWindow,
     /// No observations were supplied for assessment.
@@ -122,6 +124,9 @@ impl PpgQualityConfig {
         }
         if self.saturation.exact_code_count as usize > MAX_SATURATION_CODES {
             return Err(QualityError::TooManySaturationCodes);
+        }
+        if self.saturation.exact_code_count == 0 && self.saturation.minimum.is_none() {
+            return Err(QualityError::InvalidSaturationRule);
         }
         if let Some(rule) = self.flatline {
             if rule.window_samples < 2
@@ -593,5 +598,12 @@ mod tests {
             Err(QualityError::InvalidInvalidFraction)
         );
         assert_eq!(assess_window(&[], config()), Err(QualityError::EmptyWindow));
+        let mut no_saturation_rule = config();
+        no_saturation_rule.saturation.exact_code_count = 0;
+        no_saturation_rule.saturation.minimum = None;
+        assert_eq!(
+            assess_window(&[sample(1, 1, 1, InputStatus::Valid)], no_saturation_rule),
+            Err(QualityError::InvalidSaturationRule)
+        );
     }
 }
