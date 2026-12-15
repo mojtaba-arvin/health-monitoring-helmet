@@ -250,6 +250,8 @@ class DashboardProfileBuilderTests(unittest.TestCase):
             profile_ids={"scoped-profile-01", "scoped-profile-new"},
         )
         session = self.identity.issue_session("profile-operator", "profile operator password")
+        with self.assertRaises(PermissionError):
+            self.service.state(session.access_token, "helmet-01")
 
         status, _headers, body = self.request(
             "/v1/profiles/scoped-profile-01", token=session.access_token,
