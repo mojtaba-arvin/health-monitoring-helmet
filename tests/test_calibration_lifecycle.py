@@ -196,6 +196,10 @@ class CalibrationLifecycleSchemaTests(unittest.TestCase):
         record = accepted_calibration_fixture()
         self.validator.validate(record)
 
+        factory_calibration = copy.deepcopy(record)
+        factory_calibration["calibration"]["kind"] = "FACTORY_CALIBRATION"
+        self.validator.validate(factory_calibration)
+
         missing_instrument_traceability = copy.deepcopy(record)
         missing_instrument_traceability["calibration"]["instrument"][
             "calibration_record_id"
