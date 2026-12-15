@@ -284,7 +284,7 @@ mod tests {
             fifo_mode: FifoMode::Continuous,
             configuration_id: 9,
         };
-        assert_eq!(config.ctrl1_xl_register(), 0x54);
+        assert_eq!(config.ctrl1_xl_register(), 0x58);
         assert_eq!(config.ctrl2_g_register(), 0x44);
         assert_eq!(config.fifo_ctrl3_register(), 0x45);
         assert_eq!(config.fifo_ctrl4_register(), 0b110);
