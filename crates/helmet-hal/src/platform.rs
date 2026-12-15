@@ -56,6 +56,12 @@ pub enum PlatformCapability {
     Usb = 14,
     /// Bluetooth Low Energy radio.
     BleRadio = 15,
+    /// Interrupt controller or interrupt-line routing.
+    Interrupt = 16,
+    /// Monotonic time source.
+    MonotonicClock = 17,
+    /// Serial infrared interface.
+    IrdaSir = 18,
 }
 
 impl PlatformCapability {
@@ -82,7 +88,7 @@ impl CapabilitySet {
     }
 
     /// All capability bits currently defined by this schema.
-    pub const KNOWN_BITS: u32 = (1_u32 << 16) - 1;
+    pub const KNOWN_BITS: u32 = (1_u32 << 19) - 1;
 
     /// Return the raw, schema-versioned capability bitmap.
     pub const fn bits(self) -> u32 {
