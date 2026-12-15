@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -153,6 +154,27 @@ class MultiUserSecurityTests(unittest.TestCase):
                 alice_identity, role="operator", purpose="view_profile", profile_id="profile-b"
             )
 
+    def test_schema_v3_migrates_identity_tables(self):
+        legacy_path = self.path.parent / "schema-v3.sqlite3"
+        with sqlite3.connect(legacy_path) as db:
+            db.execute("PRAGMA user_version=3")
+        SQLiteStore(
+            legacy_path,
+            retention_seconds=3_600,
+            tombstone_retention_seconds=7_200,
+            audit_retention_seconds=86_400,
+            clock=lambda: self.now[0],
+        )
+        with sqlite3.connect(legacy_path) as db:
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            tables = {
+                row[0] for row in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                )
+            }
+        self.assertEqual(version, 4)
+        self.assertTrue({"identity_users", "identity_sessions", "security_audit"} <= tables)
+
     def test_session_expiry_revocation_and_atomic_rotation(self):
         self.identity.provision_user(
             user_id="operator-02",
@@ -164,6 +186,20 @@ class MultiUserSecurityTests(unittest.TestCase):
         )
         first = self.identity.issue_session("operator-02", PASSWORD)
         self.assertIsNotNone(self.identity.authenticate(first.access_token))
+        reopened_store = SQLiteStore(
+            self.path,
+            retention_seconds=3_600,
+            tombstone_retention_seconds=7_200,
+            audit_retention_seconds=86_400,
+            clock=lambda: self.now[0],
+        )
+        reopened_identity = IdentityManager(
+            reopened_store,
+            session_ttl_seconds=60,
+            password_iterations=100_000,
+            clock=lambda: self.now[0],
+        )
+        self.assertIsNotNone(reopened_identity.authenticate(first.access_token))
 
         second = self.identity.rotate_session(first.access_token, first.csrf_token)
         self.assertIsNone(self.identity.authenticate(first.access_token))
