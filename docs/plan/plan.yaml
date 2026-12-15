@@ -3855,7 +3855,11 @@
         "gateway/identity.py",
         "gateway/authorization.py",
         "gateway/audit.py",
-        "tests/test_gateway_multiuser_security.py"
+        "tests/test_gateway_multiuser_security.py",
+        "gateway/service.py",
+        "gateway/http.py",
+        "gateway/store.py",
+        "gateway/__main__.py"
       ],
       "depends_on": [
         "M4-ENTRY",
