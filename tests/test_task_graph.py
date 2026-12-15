@@ -753,6 +753,10 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(acquisition["completed_by_pr"], 686)
         self.assertFalse(acquisition["mandatory_gate"])
         remaining = {task["id"]: task for task in plan["tasks"] if task.get("status") != "verified"}
+        identity_audit = next(task for task in plan["tasks"] if task["id"] == "M4-IDENTITY-AUDIT")
+        self.assertEqual(identity_audit["status"], "verified")
+        self.assertEqual(identity_audit["completed_by_pr"], 688)
+        self.assertEqual(identity_audit["execution_readiness"], "COMPLETE")
 
         expected_external = {
             "M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL", "M4-GATE",
@@ -761,7 +765,7 @@ class TaskGraphTests(unittest.TestCase):
         }
         expected_agent = {
             "M4-DEVICE-INVENTORY", "M4-TELEMETRY-VIEW", "M4-DIAGNOSTICS",
-            "M4-CONFIG-ROLLOUT", "M4-IDENTITY-AUDIT", "M4-REMOTE-DEPLOYMENT",
+            "M4-CONFIG-ROLLOUT", "M4-REMOTE-DEPLOYMENT",
             "M4-FLEET-REPORTING", "M4-DATA-LIFECYCLE", "M4-COMPATIBILITY-MATRIX",
             "M4-HW-THREAT-MODEL",
             "M4-BLE-TRANSPORT", "M4-IRDA-TRANSPORT",
