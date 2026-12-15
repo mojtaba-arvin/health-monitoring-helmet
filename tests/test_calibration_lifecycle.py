@@ -181,7 +181,7 @@ class CalibrationLifecycleSchemaTests(unittest.TestCase):
             ).hexdigest(),
         )
 
-    def test_accepted_record_requires_exact_profile_device_driver_and_evidence(self):
+    def test_calibration_provenance_and_version_binding(self):
         record = accepted_calibration_fixture()
         self.validator.validate(record)
 
@@ -219,7 +219,7 @@ class CalibrationLifecycleSchemaTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.validator.validate(record)
 
-    def test_revocation_and_supersession_require_auditable_references(self):
+    def test_expired_or_revoked_calibration_fails_closed(self):
         revoked = accepted_calibration_fixture()
         revoked["status"] = "REVOKED"
         revoked["revocation"] = {
