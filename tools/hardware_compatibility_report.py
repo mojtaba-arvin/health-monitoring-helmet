@@ -160,9 +160,9 @@ def render_markdown(document: dict[str, Any]) -> str:
             record = profile["evidence"][dimension]
             details = []
             if record.get("source_path"):
-                details.append(f"source \`{record['source_path']}\`")
+                details.append(f"source `{record['source_path']}`")
             if record.get("source_sha"):
-                details.append(f"source SHA \`{record['source_sha']}\`")
+                details.append(f"source SHA `{record['source_sha']}`")
             if record.get("test"):
                 details.append(f"test `{record['test']}`")
             if record.get("workflow_run_id"):
