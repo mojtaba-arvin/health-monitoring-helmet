@@ -26,6 +26,18 @@ pub enum CalibrationState {
     Superseded,
 }
 
+/// Purpose of a calibration artifact. Algorithm tuning is deliberately
+/// ineligible as a substitute for physical sensor calibration.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CalibrationKind {
+    /// Calibration performed as part of sensor/assembly manufacture.
+    FactoryCalibration,
+    /// Traceable field verification of an installed sensor.
+    FieldVerification,
+    /// Algorithm parameter tuning; not a sensor calibration certificate.
+    AlgorithmTuning,
+}
+
 /// Immutable identity tuple to which a calibration record is bound.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct CalibrationBinding<'a> {
@@ -58,6 +70,8 @@ pub struct CalibrationRecordRef<'a> {
     pub record_id: &'a str,
     /// Revision of the calibration artifact itself.
     pub revision: u32,
+    /// Purpose of this calibration artifact.
+    pub kind: CalibrationKind,
     /// Review/lifecycle state from the canonical artifact.
     pub state: CalibrationState,
     /// Exact profile/device/driver/configuration binding.
@@ -92,6 +106,8 @@ pub enum CalibrationError {
     InvalidBinding,
     /// Draft or rejected records are not eligible for measurement processing.
     StateNotAccepted,
+    /// Algorithm-tuning records cannot satisfy physical sensor calibration.
+    WrongCalibrationKind,
     /// The record was explicitly revoked.
     Revoked,
     /// The record was superseded by a newer revision.
@@ -187,6 +203,10 @@ pub fn validate_calibration_record(
         CalibrationState::Superseded => return Err(CalibrationError::Superseded),
     }
 
+    if record.kind == CalibrationKind::AlgorithmTuning {
+        return Err(CalibrationError::WrongCalibrationKind);
+    }
+
     if record.binding.profile_id != expected.profile_id
         || record.binding.profile_revision != expected.profile_revision
         || record.binding.profile_sha256 != expected.profile_sha256
@@ -269,6 +289,7 @@ mod tests {
         CalibrationRecordRef {
             record_id: "calibration.imu-primary.3",
             revision: 3,
+            kind: CalibrationKind::FieldVerification,
             state: CalibrationState::Accepted,
             binding: binding(),
             performed_at: UnixTimeSeconds(850_000),
@@ -326,6 +347,17 @@ mod tests {
         assert_eq!(
             validate_calibration_record(Some(superseded), binding(), Some(NOW)),
             Err(CalibrationError::Superseded)
+        );
+    }
+
+    /// Algorithm tuning is never accepted as a physical sensor calibration.
+    #[test]
+    fn test_algorithm_tuning_cannot_be_used_as_sensor_calibration() {
+        let mut tuning = record();
+        tuning.kind = CalibrationKind::AlgorithmTuning;
+        assert_eq!(
+            validate_calibration_record(Some(tuning), binding(), Some(NOW)),
+            Err(CalibrationError::WrongCalibrationKind)
         );
     }
 
