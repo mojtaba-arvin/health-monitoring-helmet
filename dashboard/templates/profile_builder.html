@@ -29,8 +29,10 @@
     <section aria-labelledby="access-title" class="panel">
       <h2 id="access-title">Operator access</h2>
       <form id="profile-connect-form" method="post" action="/profile-builder">
-        <label for="profile-operator-token">Operator token (held in page memory only)</label>
+        <label for="profile-operator-token">Bearer token (static operator token or session access_token; held in page memory only)</label>
         <input id="profile-operator-token" type="password" autocomplete="off" required>
+        <label for="profile-csrf-token">Session CSRF token (paste csrf_token from POST /v1/sessions; required for session writes)</label>
+        <input id="profile-csrf-token" type="password" autocomplete="off">
         <button type="submit">Connect to local profile registry</button>
       </form>
       <p id="connection-status" class="status" role="status" aria-live="polite">
