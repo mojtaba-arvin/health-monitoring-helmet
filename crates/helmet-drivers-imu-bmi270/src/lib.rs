@@ -632,6 +632,11 @@ mod tests {
         assert_eq!(config.accel_conf_register(), 0x28);
         assert_eq!(config.gyro_conf_register(), 0x29);
         assert_eq!(config.fifo_config_1_register(), 0xD0);
+        let headerless = Configuration {
+            fifo_format: FifoFormat::Headerless,
+            ..config
+        };
+        assert_eq!(headerless.fifo_config_1_register(), 0xC0);
     }
 
     #[test]
