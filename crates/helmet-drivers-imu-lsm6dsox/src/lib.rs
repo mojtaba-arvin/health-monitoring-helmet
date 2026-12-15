@@ -124,22 +124,22 @@ pub enum Odr {
     Hz104,
     /// 208 Hz.
     Hz208,
-    /// 417 Hz.
-    Hz417,
+    /// 416 Hz.
+    Hz416,
     /// 833 Hz.
     Hz833,
-    /// 1667 Hz.
-    Hz1667,
-    /// 3333 Hz.
-    Hz3333,
-    /// 6667 Hz.
-    Hz6667,
+    /// 1660 Hz.
+    Hz1660,
+    /// 3330 Hz.
+    Hz3330,
+    /// 6660 Hz.
+    Hz6660,
 }
 
 impl Odr {
     /// CTRL1_XL/CTRL2_G ODR field encoding.
     pub const fn register_bits(self) -> u8 {
-        match self { Self::Hz12_5 => 1, Self::Hz26 => 2, Self::Hz52 => 3, Self::Hz104 => 4, Self::Hz208 => 5, Self::Hz417 => 6, Self::Hz833 => 7, Self::Hz1667 => 8, Self::Hz3333 => 9, Self::Hz6667 => 10 }
+        match self { Self::Hz12_5 => 1, Self::Hz26 => 2, Self::Hz52 => 3, Self::Hz104 => 4, Self::Hz208 => 5, Self::Hz416 => 6, Self::Hz833 => 7, Self::Hz1660 => 8, Self::Hz3330 => 9, Self::Hz6660 => 10 }
     }
 }
 
@@ -488,7 +488,7 @@ mod tests {
         assert_eq!(GyroRange::Dps125.register_bits(), 0b10);
         assert_eq!(GyroRange::Dps2000.register_bits(), 0b11 << 2);
         assert_eq!(Odr::Hz12_5.register_bits(), 1);
-        assert_eq!(Odr::Hz6667.register_bits(), 10);
+        assert_eq!(Odr::Hz6660.register_bits(), 10);
         assert_eq!(FifoMode::Continuous.register_bits(), 0b110);
         assert_eq!(FIFO_WORD_BYTES, 7);
         assert_eq!(FIFO_CAPACITY_BYTES, 3_072);
