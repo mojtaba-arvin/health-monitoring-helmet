@@ -26,7 +26,8 @@
     "record_id": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 160
+      "maxLength": 160,
+      "pattern": "\\S"
     },
     "revision": {
       "type": "integer",
@@ -52,7 +53,8 @@
       "properties": {
         "profile_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "revision": {
           "type": "integer",
@@ -79,27 +81,33 @@
       "properties": {
         "device_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "vendor": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "model": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "hardware_revision": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "driver_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "driver_version": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "configuration_sha256": {
           "type": "string",
@@ -136,11 +144,13 @@
           "properties": {
             "procedure_id": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "pattern": "\\S"
             },
             "revision": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "pattern": "\\S"
             },
             "sha256": {
               "type": [
@@ -166,14 +176,16 @@
           "properties": {
             "instrument_id": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "pattern": "\\S"
             },
             "calibration_record_id": {
               "type": [
                 "string",
                 "null"
               ],
-              "minLength": 1
+              "minLength": 1,
+              "pattern": "\\S"
             },
             "calibration_valid_until": {
               "type": [
@@ -226,7 +238,8 @@
             "properties": {
               "name": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "value_scaled": {
                 "type": "integer"
@@ -238,7 +251,8 @@
               },
               "unit": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               }
             }
           }
@@ -267,7 +281,8 @@
             },
             "unit": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "pattern": "\\S"
             },
             "coverage_factor_milli": {
               "type": "integer",
@@ -296,7 +311,8 @@
             },
             "unit": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "pattern": "\\S"
             },
             "resolution_bits": {
               "type": "integer",
@@ -336,7 +352,8 @@
             },
             "note": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "pattern": "\\S"
             }
           },
           "allOf": [
@@ -406,7 +423,8 @@
             "null"
           ],
           "minLength": 1,
-          "description": "Identity of the operator who performed the calibration or tuning; distinct from the independent reviewer."
+          "description": "Identity of the operator who performed the calibration or tuning; distinct from the independent reviewer.",
+          "pattern": "\\S"
         },
         "algorithm": {
           "type": [
@@ -423,11 +441,13 @@
           "properties": {
             "algorithm_id": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "pattern": "\\S"
             },
             "version": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "pattern": "\\S"
             },
             "source_sha256": {
               "type": "string",
@@ -444,11 +464,13 @@
               "properties": {
                 "dataset_id": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "pattern": "\\S"
                 },
                 "revision": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "pattern": "\\S"
                 },
                 "sha256": {
                   "type": "string",
@@ -477,7 +499,8 @@
         },
         "reviewer_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "reviewed_at": {
           "type": "string",
@@ -485,7 +508,8 @@
         },
         "rationale": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         }
       }
     },
@@ -507,11 +531,13 @@
         },
         "revoked_by": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "reason": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         }
       }
     },
@@ -520,7 +546,8 @@
         "string",
         "null"
       ],
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "unknowns": {
       "type": "array",
@@ -535,7 +562,8 @@
         "properties": {
           "path": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "state": {
             "enum": [
@@ -545,7 +573,8 @@
           },
           "reason": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           }
         }
       }
@@ -562,7 +591,8 @@
         "created_by": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 128
+          "maxLength": 128,
+          "pattern": "\\S"
         },
         "created_at": {
           "type": "string",
@@ -827,7 +857,8 @@
                     "UNKNOWN",
                     "UNASSIGNED"
                   ]
-                }
+                },
+                "pattern": "\\S"
               }
             }
           },
@@ -908,7 +939,8 @@
         "properties": {
           "superseded_by": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "acceptance": {
             "required": [
@@ -980,7 +1012,8 @@
                         "UNKNOWN",
                         "UNASSIGNED"
                       ]
-                    }
+                    },
+                    "pattern": "\\S"
                   },
                   "calibration_record_id": {
                     "type": "string",
@@ -992,7 +1025,8 @@
                         "UNKNOWN",
                         "UNASSIGNED"
                       ]
-                    }
+                    },
+                    "pattern": "\\S"
                   },
                   "calibration_valid_until": {
                     "type": "string",
@@ -1081,7 +1115,8 @@
                         "UNKNOWN",
                         "UNASSIGNED"
                       ]
-                    }
+                    },
+                    "pattern": "\\S"
                   },
                   "version": {
                     "type": "string",
@@ -1093,7 +1128,8 @@
                         "UNKNOWN",
                         "UNASSIGNED"
                       ]
-                    }
+                    },
+                    "pattern": "\\S"
                   },
                   "source_sha256": {
                     "type": "string",
