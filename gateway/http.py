@@ -1,7 +1,6 @@
 """Bounded standard-library WSGI API with default-deny auth and rate limiting."""
 from __future__ import annotations
 
-import hashlib
 import ipaddress
 import json
 import sqlite3
@@ -9,7 +8,7 @@ import time
 from collections.abc import Callable
 from http import HTTPStatus
 from typing import Any
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 from wsgiref.simple_server import make_server
 
 from .service import GatewayService
@@ -68,6 +67,39 @@ def _respond(start_response: Callable, status: HTTPStatus, value: dict[str, Any]
     return [body]
 
 
+
+def _check_origin(environ: dict[str, Any]) -> bool:
+    """Reject cross-origin browser mutations; return whether a browser Origin was supplied."""
+    origin = environ.get("HTTP_ORIGIN")
+    if not origin:
+        return False
+    host = str(environ.get("HTTP_HOST", ""))
+    scheme = str(environ.get("wsgi.url_scheme", "http"))
+    if not host or origin != f"{scheme}://{host}":
+        raise PermissionError("cross-origin request denied")
+    parsed = urlsplit(origin)
+    if parsed.scheme not in {"http", "https"} or parsed.path or parsed.query or parsed.fragment:
+        raise PermissionError("invalid request origin")
+    hostname = parsed.hostname or ""
+    if hostname.lower() != "localhost":
+        try:
+            if not ipaddress.ip_address(hostname).is_loopback:
+                raise PermissionError("non-loopback request origin denied")
+        except ValueError as exc:
+            raise PermissionError("non-loopback request origin denied") from exc
+    return True
+
+
+def _require_session_csrf(
+    service: GatewayService,
+    token: str | None,
+    environ: dict[str, Any],
+    origin_present: bool,
+) -> None:
+    if origin_present and service.is_session_token(token):
+        if not service.validate_csrf(token, environ.get("HTTP_X_CSRF_TOKEN")):
+            raise PermissionError("CSRF validation failed")
+
 def create_app(
     service: GatewayService,
     *,
@@ -90,16 +122,63 @@ def create_app(
             except sqlite3.Error:
                 return _respond(start_response, HTTPStatus.SERVICE_UNAVAILABLE, {"status": "unavailable"})
         token = _bearer(environ.get("HTTP_AUTHORIZATION"))
-        token_hash = hashlib.sha256((token or "anonymous").encode("utf-8")).hexdigest()
         minute = int(clock() // 60)
-        key = (str(environ.get("REMOTE_ADDR", "unknown")), token_hash, minute)
-        windows[key] = windows.get(key, 0) + 1
+        subject = service.rate_limit_subject(token)
+        keys = [(str(environ.get("REMOTE_ADDR", "unknown")), subject, minute)]
+        if subject.startswith("user:"):
+            keys.append(("global-user", subject, minute))
+        for key in keys:
+            windows[key] = windows.get(key, 0) + 1
         for old in list(windows):
             if old[2] < minute - 1:
                 del windows[old]
-        if windows[key] > rate_limit_per_minute:
+        if any(windows[key] > rate_limit_per_minute for key in keys):
             return _respond(start_response, HTTPStatus.TOO_MANY_REQUESTS, {"error": "rate_limit_exceeded"})
         try:
+            if method in {"POST", "PUT", "PATCH", "DELETE"}:
+                origin_present = _check_origin(environ)
+                _require_session_csrf(service, token, environ, origin_present)
+            if method == "POST" and path == "/v1/sessions":
+                body = _json_body(environ)
+                if set(body) != {"user_id", "password"}:
+                    raise GatewayError("session request requires only user_id and password")
+                credentials = service.issue_session(body["user_id"], body["password"])
+                return _respond(start_response, HTTPStatus.CREATED, credentials.as_dict())
+            if method == "POST" and path == "/v1/sessions/rotate":
+                if _json_body(environ) != {}:
+                    raise GatewayError("session rotation body must be an empty JSON object")
+                csrf = environ.get("HTTP_X_CSRF_TOKEN")
+                credentials = service.rotate_session(token, csrf)
+                return _respond(start_response, HTTPStatus.OK, credentials.as_dict())
+            if method == "DELETE" and path == "/v1/sessions/current":
+                service.revoke_session(token, environ.get("HTTP_X_CSRF_TOKEN"))
+                return _respond(start_response, HTTPStatus.OK, {"revoked": True})
+            if method == "POST" and path == "/v1/users":
+                body = _json_body(environ)
+                allowed = {"user_id", "tenant_id", "role", "password", "purposes", "device_ids", "profile_ids"}
+                required = {"user_id", "tenant_id", "role", "password", "purposes"}
+                if set(body) - allowed or not required <= set(body):
+                    raise GatewayError("user provisioning request has missing or unknown fields")
+                for name in ("purposes", "device_ids", "profile_ids"):
+                    if name in body and (
+                        not isinstance(body[name], list)
+                        or any(not isinstance(value, str) for value in body[name])
+                    ):
+                        raise GatewayError(f"{name} must be an array of opaque identifiers")
+                user_spec = {
+                    **body,
+                    "purposes": frozenset(body["purposes"]),
+                    "device_ids": frozenset(body.get("device_ids", [])),
+                    "profile_ids": frozenset(body.get("profile_ids", [])),
+                }
+                user = service.provision_user(token, user_spec)
+                return _respond(start_response, HTTPStatus.CREATED, user)
+            if method == "DELETE" and path.startswith("/v1/users/"):
+                user_id = path.removeprefix("/v1/users/")
+                if not user_id or "/" in user_id:
+                    raise GatewayError("user identifier is invalid")
+                result = service.disable_user(token, user_id)
+                return _respond(start_response, HTTPStatus.OK, result)
             if method == "POST" and path == "/v1/events":
                 result = service.ingest(token, _json_body(environ))
                 status = HTTPStatus.OK if result["duplicate"] else HTTPStatus.CREATED

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from dashboard.server import create_app
+from gateway.identity import IdentityManager
 from gateway.profile_registry import ProfileRegistry
 from gateway.service import GatewayService, Principal
 from gateway.store import SQLiteStore
@@ -137,13 +138,16 @@ class DashboardProfileBuilderTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
         root = Path(self.temp_dir.name)
-        store = SQLiteStore(
+        self.store = SQLiteStore(
             root / "gateway.sqlite3",
             retention_seconds=3600,
             tombstone_retention_seconds=7200,
         )
+        self.identity = IdentityManager(
+            self.store, session_ttl_seconds=900, password_iterations=100_000,
+        )
         self.service = GatewayService(
-            store,
+            self.store,
             {
                 DEVICE_TOKEN: Principal(
                     TENANT, "device", frozenset({"operational_telemetry"}),
@@ -160,6 +164,7 @@ class DashboardProfileBuilderTests(unittest.TestCase):
                     frozenset({"helmet-01"}),
                 ),
             },
+            identity_manager=self.identity,
         )
         self.registry = ProfileRegistry(root / "profiles.sqlite3")
         self.app = create_app(
@@ -181,6 +186,8 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         raw_body: bytes | None = None,
         remote_addr: str = "127.0.0.1",
         auth_scheme: str = "Bearer",
+        origin: str | None = None,
+        csrf: str | None = None,
     ) -> tuple[int, dict[str, str], bytes]:
         body = raw_body
         if body is None and payload is not None:
@@ -204,7 +211,12 @@ class DashboardProfileBuilderTests(unittest.TestCase):
             "CONTENT_LENGTH": str(len(body)),
             "CONTENT_TYPE": "application/json" if body else "",
             "REMOTE_ADDR": remote_addr,
+            "HTTP_HOST": "localhost:8765",
         }
+        if origin:
+            environ["HTTP_ORIGIN"] = origin
+        if csrf:
+            environ["HTTP_X_CSRF_TOKEN"] = csrf
         if token:
             environ["HTTP_AUTHORIZATION"] = auth_scheme + " " + token
         captured: dict[str, Any] = {}
@@ -225,6 +237,78 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         )
         self.assertEqual(status, 201, body.decode("utf-8"))
         return self.json_body(body)
+
+    def test_profile_session_scopes_and_csrf_are_enforced(self) -> None:
+        self.create_draft("scoped-profile-01")
+        self.identity.provision_user(
+            user_id="profile-operator",
+            tenant_id=TENANT,
+            role="operator",
+            password="profile operator password",
+            purposes={"view_profile", "manage_profile"},
+            device_ids=set(),
+            profile_ids={"scoped-profile-01", "scoped-profile-new"},
+        )
+        session = self.identity.issue_session("profile-operator", "profile operator password")
+        with self.assertRaises(PermissionError):
+            self.service.state(session.access_token, "helmet-01")
+
+        status, _headers, body = self.request(
+            "/v1/profiles/scoped-profile-01", token=session.access_token,
+        )
+        self.assertEqual(status, 200, body.decode("utf-8"))
+        status, _headers, body = self.request(
+            "/v1/profiles", token=session.access_token,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            [item["profile_id"] for item in self.json_body(body)["profiles"]],
+            ["scoped-profile-01"],
+        )
+        status, _headers, _body = self.request(
+            "/v1/profiles/dashboard-profile-01", token=session.access_token,
+        )
+        self.assertEqual(status, 403)
+
+        status, _headers, _body = self.request(
+            "/v1/profiles",
+            method="POST",
+            token=session.access_token,
+            payload=make_profile("scoped-profile-new"),
+            origin="http://localhost:8765",
+        )
+        self.assertEqual(status, 403)
+
+        status, _headers, _body = self.request(
+            "/v1/profiles",
+            method="POST",
+            token=session.access_token,
+            payload=make_profile("scoped-profile-new"),
+            origin="http://evil.example",
+            csrf=session.csrf_token,
+        )
+        self.assertEqual(status, 403)
+
+        status, _headers, body = self.request(
+            "/v1/profiles",
+            method="POST",
+            token=session.access_token,
+            payload=make_profile("scoped-profile-new"),
+            origin="http://localhost:8765",
+            csrf=session.csrf_token,
+        )
+        self.assertEqual(status, 201, body.decode("utf-8"))
+        self.assertEqual(self.json_body(body)["created_by"], "profile-operator")
+        audit_rows = self.store.list_security_audit(TENANT)
+        self.assertTrue(
+            any(
+                row["action"] == "profile_access"
+                and row["actor_user_id"] == "profile-operator"
+                and row["resource_id"] == "scoped-profile-new"
+                and row["purpose"] == "manage_profile"
+                for row in audit_rows
+            )
+        )
 
     def test_profile_builder_creates_valid_draft(self) -> None:
         result = self.create_draft()
@@ -280,7 +364,7 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         status, _headers, _body = self.request(
             "/v1/profiles", token=DEVICE_TOKEN,
         )
-        self.assertEqual(status, 401)
+        self.assertEqual(status, 403)
 
         status, _headers, _body = self.request(
             "/v1/profiles", auth_scheme="bearer",

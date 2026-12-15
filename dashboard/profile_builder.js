@@ -9,11 +9,13 @@
     "nonvolatile_storage", "power_control", "adc", "pwm", "usb", "ble_radio", "irda_sir"
   ]);
   let operatorToken = null;
+  let csrfToken = null;
   let lastSavedProfileId = null;
 
   const byId = (id) => document.getElementById(id);
   const connectForm = byId("profile-connect-form");
   const tokenInput = byId("profile-operator-token");
+  const csrfInput = byId("profile-csrf-token");
   const connectionStatus = byId("connection-status");
   const builderPanel = byId("builder-panel");
   const profileForm = byId("profile-form");
@@ -47,6 +49,7 @@
       throw new Error("Connect with the local operator token first.");
     }
     const headers = { Authorization: "Bearer " + operatorToken };
+    if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
     const request = {
       method: options.method || "GET",
       headers,
@@ -67,7 +70,9 @@
     if (!response.ok) {
       if (response.status === 401) {
         operatorToken = null;
+        csrfToken = null;
         tokenInput.value = "";
+        csrfInput.value = "";
         builderPanel.hidden = true;
         showStatus(connectionStatus, "Operator session expired. Reconnect to continue.", "error");
       }
@@ -839,16 +844,20 @@
   async function connect(event) {
     event.preventDefault();
     clearError();
-    const candidate = tokenInput.value;
+    const candidate = tokenInput.value.trim();
+    const candidateCsrf = csrfInput.value.trim();
     tokenInput.value = "";
+    csrfInput.value = "";
     operatorToken = candidate;
+    csrfToken = candidateCsrf || null;
     try {
       await apiRequest(API);
       builderPanel.hidden = false;
-      showStatus(connectionStatus, "Connected to the local profile registry. Token remains in page memory only.", "success");
+      showStatus(connectionStatus, "Connected. Bearer and CSRF tokens remain in page memory only.", "success");
       await loadProfiles();
     } catch (error) {
       operatorToken = null;
+      csrfToken = null;
       showStatus(connectionStatus, "Connection failed.", "error");
       showError(error.message);
     }
@@ -896,7 +905,9 @@
   byId("board-template").addEventListener("change", applyReferenceTemplate);
   window.addEventListener("pagehide", () => {
     operatorToken = null;
+    csrfToken = null;
     tokenInput.value = "";
+    csrfInput.value = "";
   });
 
   addDevice();

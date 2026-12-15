@@ -3855,12 +3855,24 @@
         "gateway/identity.py",
         "gateway/authorization.py",
         "gateway/audit.py",
-        "tests/test_gateway_multiuser_security.py"
+        "tests/test_gateway_multiuser_security.py",
+        "gateway/service.py",
+        "gateway/http.py",
+        "gateway/store.py",
+        "gateway/__main__.py",
+        "gateway/README.md",
+        "dashboard/server.py",
+        "dashboard/README.md",
+        "dashboard/profile_builder.js",
+        "dashboard/templates/profile_builder.html",
+        "tests/test_dashboard_profile_builder.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-ADR-0028",
-        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+        "M4-UPSTREAM-DELIVERY-SOFTWARE",
+        "M4-PROFILE-ONBOARDING",
+        "M4-PROFILE-DASHBOARD-RESOLVER"
       ],
       "acceptance": [
         "test_multiuser_scope_isolation",
