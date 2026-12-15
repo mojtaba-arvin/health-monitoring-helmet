@@ -336,7 +336,7 @@ class CalibrationLifecycleSchemaTests(unittest.TestCase):
         )
         self.assertIn("ALGORITHM_TUNING", guide)
         self.assertIn("WrongCalibrationKind", guide)
-        self.assertIn("does not perform calibration", guide)
+        self.assertIn("does not establish physical calibration", guide)
         self.assertIn("trusted UTC", guide)
 
     def test_schema_rejects_unmodeled_raw_health_data(self):
