@@ -18,6 +18,8 @@
   const builderPanel = byId("builder-panel");
   const profileForm = byId("profile-form");
   const profilePreview = byId("profile-preview");
+  const nativePreview = byId("native-preview");
+  const nativeStatus = byId("native-status");
   const builderStatus = byId("builder-status");
   const builderError = byId("builder-error");
   const selectionStatus = byId("selection-status");
@@ -651,6 +653,7 @@
           byId("selection-check").disabled = false;
           byId("activation-check").disabled = false;
           byId("export-profile").disabled = false;
+          byId("native-resolver").disabled = false;
           await refreshSavedPreview(item.profile_id);
           showStatus(builderStatus, "Loaded saved profile " + item.profile_id + ".", "success");
           clearError();
@@ -674,6 +677,7 @@
       byId("selection-check").disabled = false;
       byId("activation-check").disabled = false;
       byId("export-profile").disabled = false;
+      byId("native-resolver").disabled = false;
       showStatus(
         builderStatus,
         "Saved immutable DRAFT revision " + result.revision + " · SHA-256 " + result.sha256,
@@ -683,6 +687,42 @@
       await loadProfiles();
     } catch (error) {
       showStatus(builderStatus, "Draft was not saved.", "error");
+      showError(error.message);
+    }
+  }
+
+
+  async function runNativeResolver() {
+    if (!lastSavedProfileId) return;
+    clearError();
+    showStatus(nativeStatus, "Running native compatibility checks against the saved revision…", "neutral");
+    nativePreview.textContent = "";
+    try {
+      const result = await apiRequest(
+        API + "/" + encodeURIComponent(lastSavedProfileId) + "/native-compatibility",
+        {
+          method: "POST",
+          body: {
+            requirements: {
+              required_device_roles: csv(byId("resolver-required-roles").value),
+              required_capabilities: csv(byId("resolver-required-capabilities").value),
+              optional_capabilities: csv(byId("resolver-optional-capabilities").value)
+            }
+          }
+        }
+      );
+      nativePreview.textContent = JSON.stringify(result, null, 2);
+      const message = "Native resolver: " + result.status +
+        " · " + result.counts.errors + " errors · " +
+        result.counts.indeterminate + " indeterminate findings. " +
+        "Hardware activation was not performed; physical support is not established.";
+      showStatus(nativeStatus, message, result.status === "compatible" ? "success" : "warning");
+    } catch (error) {
+      if (error.status === 503) {
+        showStatus(nativeStatus, "Native resolver unavailable. No declarative fallback was treated as native evidence.", "error");
+      } else {
+        showStatus(nativeStatus, "Native compatibility request failed.", "error");
+      }
       showError(error.message);
     }
   }
@@ -776,6 +816,7 @@
       byId("selection-check").disabled = false;
       byId("activation-check").disabled = false;
       byId("export-profile").disabled = false;
+      byId("native-resolver").disabled = false;
       showStatus(builderStatus, "Imported as DRAFT revision " + result.revision + ".", "success");
       await refreshSavedPreview(lastSavedProfileId);
       await loadProfiles();
@@ -836,6 +877,7 @@
       showError(error.message);
     }
   });
+  byId("native-resolver").addEventListener("click", runNativeResolver);
   byId("selection-check").addEventListener("click", checkSelectionEligibility);
   byId("activation-check").addEventListener("click", requestActivation);
   byId("export-profile").addEventListener("click", exportProfile);
