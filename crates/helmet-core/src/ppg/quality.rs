@@ -67,6 +67,10 @@ pub struct FlatlineRule {
 /// Complete versioned-by-caller quality thresholds for one acquisition setup.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct PpgQualityConfig {
+    /// Stable identifier for this exact threshold set.
+    pub quality_config_id: u32,
+    /// Positive revision of this exact threshold set.
+    pub quality_config_version: u32,
     /// Minimum valid observations required for a usable window.
     pub minimum_valid_samples: u16,
     /// Maximum accepted sequence-number delta between adjacent observations.
@@ -86,6 +90,8 @@ pub struct PpgQualityConfig {
 pub enum QualityError {
     /// Required sample count or continuity bounds are zero or out of range.
     InvalidContinuityConfig,
+    /// Quality threshold configuration identity is incomplete.
+    InvalidConfigIdentity,
     /// Invalid-sample fraction must be in the inclusive range 0..=1000.
     InvalidInvalidFraction,
     /// More saturation codes were supplied than the fixed bounded capacity.
@@ -101,6 +107,9 @@ pub enum QualityError {
 impl PpgQualityConfig {
     /// Validate caller-supplied thresholds without adding defaults.
     pub const fn validate(self) -> Result<(), QualityError> {
+        if self.quality_config_id == 0 || self.quality_config_version == 0 {
+            return Err(QualityError::InvalidConfigIdentity);
+        }
         if self.minimum_valid_samples == 0
             || self.minimum_valid_samples as usize > MAX_PPG_WINDOW_SAMPLES
             || self.max_sequence_gap == 0
@@ -169,6 +178,8 @@ impl PpgQualityFlags {
     pub const FLATLINE: u32 = 1 << 11;
     /// Invalid observations exceeded the configured fraction.
     pub const EXCESSIVE_INVALID: u32 = 1 << 12;
+    /// Required device/profile/driver/configuration/clock provenance is incomplete.
+    pub const INCOMPLETE_PROVENANCE: u32 = 1 << 13;
 
     /// Test whether a flag is present.
     pub const fn contains(self, flag: u32) -> bool {
@@ -183,6 +194,10 @@ impl PpgQualityFlags {
 /// Deterministic quality summary. It never mutates or removes the raw samples.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct PpgQualityReport {
+    /// Exact quality-threshold configuration identifier and revision.
+    pub quality_config_id: u32,
+    /// Exact quality-threshold configuration revision.
+    pub quality_config_version: u32,
     /// Provenance of the first observation in the window.
     pub provenance: PpgProvenance,
     /// Channel represented by the window.
@@ -244,6 +259,14 @@ fn is_saturated(raw_count: u32, rule: SaturationRule) -> bool {
     false
 }
 
+fn provenance_complete(provenance: PpgProvenance) -> bool {
+    provenance.device_instance_id != 0
+        && provenance.profile_revision != 0
+        && provenance.driver_revision != 0
+        && provenance.configuration_id != 0
+        && provenance.source_clock_id != 0
+}
+
 fn same_source(first: PpgRawSample, current: PpgRawSample) -> bool {
     first.provenance == current.provenance
         && first.channel_id == current.channel_id
@@ -269,6 +292,8 @@ pub fn assess_window(
     let last = *samples.last().expect("non-empty window checked above");
 
     let mut report = PpgQualityReport {
+        quality_config_id: config.quality_config_id,
+        quality_config_version: config.quality_config_version,
         provenance: first.provenance,
         channel_id: first.channel_id,
         led_slot_id: first.led_slot_id,
@@ -294,6 +319,9 @@ pub fn assess_window(
 
     let mut previous: Option<PpgRawSample> = None;
     for sample in samples.iter().copied() {
+        if !provenance_complete(sample.provenance) {
+            report.flags.insert(PpgQualityFlags::INCOMPLETE_PROVENANCE);
+        }
         if !same_source(first, sample) {
             report.flags.insert(PpgQualityFlags::MIXED_PROVENANCE);
         }
@@ -398,6 +426,7 @@ pub fn assess_window(
 
     if report.flags.contains(PpgQualityFlags::NON_MONOTONIC)
         || report.flags.contains(PpgQualityFlags::MIXED_PROVENANCE)
+        || report.flags.contains(PpgQualityFlags::INCOMPLETE_PROVENANCE)
         || report.flags.contains(PpgQualityFlags::SATURATED)
         || report.flags.contains(PpgQualityFlags::INVALID_SAMPLE)
         || report.flags.contains(PpgQualityFlags::TRANSPORT_FAULT)
@@ -450,6 +479,8 @@ mod tests {
 
     fn config() -> PpgQualityConfig {
         PpgQualityConfig {
+            quality_config_id: 5,
+            quality_config_version: 1,
             minimum_valid_samples: 2,
             max_sequence_gap: 1,
             max_timestamp_gap_us: 2_000,
