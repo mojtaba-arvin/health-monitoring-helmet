@@ -84,7 +84,7 @@ It has no calibrated instrument or physical raw-range claim. It is useful for al
 
 It rejects missing records or clocks, unknown identity placeholders, malformed digests, mismatched revisions, non-accepted lifecycle states, unverified artifact provenance, unverified/expired instrument calibration, invalid time ordering and expired records. The adapter may set `provenance_verified` and `instrument_calibration_verified` only after verifying the referenced artifact and instrument-record digests.
 
-This core contract checks eligibility only. It does not parse JSON, apply coefficients, estimate measurement accuracy or establish physical calibration. The caller must fail closed if a trusted UTC clock or provenance verifier is unavailable.
+This core contract checks eligibility only. It does not parse JSON, apply coefficients, estimate measurement accuracy or establish physical calibration. The artifact and its repository fixtures do not establish physical calibration; only independently reviewed, traceable evidence from the identified physical device and calibrated instruments can do so. The caller must fail closed if a trusted UTC clock or provenance verifier is unavailable.
 
 ## Privacy and evidence boundary
 
