@@ -135,14 +135,20 @@ class GatewayService:
             )
             raise PermissionError("identity administrators are confined to their tenant")
         user = self.identity_manager.provision_user(**dict(user_spec))
-        self.audit_writer.record(
-            admin,
-            action="user_provision",
-            resource_type="user",
-            resource_id=user["user_id"],
-            purpose="manage_identities",
-            outcome="success",
-        )
+        try:
+            self.audit_writer.record(
+                admin,
+                action="user_provision",
+                resource_type="user",
+                resource_id=user["user_id"],
+                purpose="manage_identities",
+                outcome="success",
+            )
+        except Exception:
+            self.store.disable_identity_user(
+                user["user_id"], admin.tenant_id, float(self.store._clock())
+            )
+            raise
         return user
 
     def disable_user(self, token: str | None, user_id: str) -> dict[str, Any]:
