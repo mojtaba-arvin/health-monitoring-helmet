@@ -116,6 +116,8 @@ pub enum DriverFault {
     NotProbed,
     /// No explicit optical configuration has been supplied.
     NotConfigured,
+    /// The pending FIFO buffer has no sample to consume.
+    NoPendingSamples,
     /// The monotonic timestamp counter would overflow.
     TimestampOverflow,
     /// The per-device sample sequence would overflow.
