@@ -123,16 +123,16 @@ def create_app(
                 return _respond(start_response, HTTPStatus.SERVICE_UNAVAILABLE, {"status": "unavailable"})
         token = _bearer(environ.get("HTTP_AUTHORIZATION"))
         minute = int(clock() // 60)
-        key = (
-            str(environ.get("REMOTE_ADDR", "unknown")),
-            service.rate_limit_subject(token),
-            minute,
-        )
-        windows[key] = windows.get(key, 0) + 1
+        subject = service.rate_limit_subject(token)
+        keys = [(str(environ.get("REMOTE_ADDR", "unknown")), subject, minute)]
+        if subject.startswith("user:"):
+            keys.append(("global-user", subject, minute))
+        for key in keys:
+            windows[key] = windows.get(key, 0) + 1
         for old in list(windows):
             if old[2] < minute - 1:
                 del windows[old]
-        if windows[key] > rate_limit_per_minute:
+        if any(windows[key] > rate_limit_per_minute for key in keys):
             return _respond(start_response, HTTPStatus.TOO_MANY_REQUESTS, {"error": "rate_limit_exceeded"})
         try:
             if method in {"POST", "PUT", "PATCH", "DELETE"}:
