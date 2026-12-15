@@ -3348,6 +3348,7 @@
         "crates/helmet-drivers-ppg-max30102/",
         "tests/support/driver_conformance.py",
         "tests/test_max30102_driver.py",
+        "tests/test_universal_hardware_plan.py",
         "tests/test_task_graph.py",
         "tools/ci_check.sh"
       ],
@@ -3385,19 +3386,20 @@
       "human_gate": false,
       "research": false,
       "issue": 589,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-89",
       "issue_title": "feat(drivers): implement max30102 ppg alternative adapter",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the MAX30102 adapter, register the crate in the workspace, and include its no_std target check in CI.",
+      "next_action": "Completed by PR #676; MAX30102 RED/IR FIFO decoding, register limits, recovery, conformance, and second-vendor no_std checks are verified. Physical optical performance remains unverified.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 676
     },
     {
       "id": "M4-IMU-ICM42686",
