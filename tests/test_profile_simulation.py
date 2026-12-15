@@ -22,7 +22,7 @@ def profile_fixture():
     source = {"uri": "https://example.invalid/datasheet", "revision": "fixture"}
     provenance = {"created_by": "simulator-test", "sources": [source]}
 
-    def device(device_id, role, model, bus_id):
+    def device(device_id, role, model, bus_id, chip_select, pin):
         return {
             "schema_version": 1,
             "device_id": device_id,
@@ -40,27 +40,11 @@ def profile_fixture():
                 "interface_id": f"{device_id}-interface",
                 "kind": "spi",
                 "bus_id": bus_id,
-                "chip_select": 0,
-                "pins": ["P0.13"],
+                "chip_select": chip_select,
+                "pins": [pin],
                 "clock_hz": 1000000,
             }],
             "capabilities": ["spi"],
-            "electrical": {
-                "supply_voltage_v": {"min": 1.8, "max": 3.3},
-                "io_voltage_v": {"min": 1.8, "max": 3.3},
-                "max_current_ma": 20,
-                "level_shifting_required": False,
-                "isolation_required": False,
-                "power_rail_id": "VDD_SENSOR",
-            },
-            "measurement": {
-                "quantity": "opaque_raw_count",
-                "unit": "count",
-                "range": {"min": 0, "max": 4294967295},
-                "sample_rate_hz": {"min": 1, "max": 1},
-                "resolution_bits": 32,
-                "timestamp_semantics": "sample_time",
-            },
             "calibration": {"required": False, "references": []},
             "unknowns": [],
             "provenance": provenance,
@@ -90,8 +74,8 @@ def profile_fixture():
             "toolchain": "Rust 1.83.0",
         },
         "devices": [
-            device("ppg-front", "ppg", "opaque-optical-device", "spi0"),
-            device("imu-main", "imu", "opaque-inertial-device", "spi0"),
+            device("ppg-front", "ppg", "opaque-optical-device", "spi0", 0, "P0.13"),
+            device("imu-main", "imu", "opaque-inertial-device", "spi0", 1, "P0.14"),
         ],
         "bus_topology": [{
             "bus_id": "spi0",
@@ -100,13 +84,22 @@ def profile_fixture():
             "addressing": "chip_select",
             "optional": False,
         }],
-        "pin_assignments": [{
-            "pin_id": "P0.13",
-            "signal": "fixture_cs",
-            "direction": "output",
-            "voltage_domain": "VDD_IO",
-            "active_low": True,
-        }],
+        "pin_assignments": [
+            {
+                "pin_id": "P0.13",
+                "signal": "ppg_cs",
+                "direction": "output",
+                "voltage_domain": "VDD_IO",
+                "active_low": True,
+            },
+            {
+                "pin_id": "P0.14",
+                "signal": "imu_cs",
+                "direction": "output",
+                "voltage_domain": "VDD_IO",
+                "active_low": True,
+            },
+        ],
         "clock_domains": [{
             "clock_id": "HFCLK",
             "frequency_hz": 64000000,
