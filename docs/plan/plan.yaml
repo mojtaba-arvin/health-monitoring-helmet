@@ -3285,7 +3285,8 @@
         "Cargo.lock",
         "crates/helmet-drivers-ppg-max86141/",
         "tests/test_max86141_driver.py",
-        "tests/test_task_graph.py"
+        "tests/test_task_graph.py",
+        "tools/ci_check.sh"
       ],
       "depends_on": [
         "M1-PY",
