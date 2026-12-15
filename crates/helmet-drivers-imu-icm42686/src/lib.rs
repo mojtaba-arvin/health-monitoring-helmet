@@ -399,6 +399,8 @@ pub struct Icm42686Identity {
     pub who_am_i: u8,
     /// Physical transport selected by board wiring.
     pub interface: Icm42686Interface,
+    /// Declared physical bus frequency in hertz.
+    pub bus_frequency_hz: u32,
 }
 
 /// Per-device factory self-test reference bytes.
@@ -467,6 +469,8 @@ pub trait RegisterIo {
     /// Transport selected by the board.
     const INTERFACE: Icm42686Interface;
 
+    /// Declared physical bus frequency.
+    fn bus_frequency_hz(&self) -> u32;
     /// Configure the underlying peripheral when required.
     fn initialize(&mut self) -> Result<(), DriverFault>;
     /// Read a contiguous register range.
@@ -479,14 +483,19 @@ pub trait RegisterIo {
 pub struct Icm42686I2cTransport<B> {
     bus: B,
     address: I2cAddress,
+    bus_frequency_hz: u32,
     bounds: OperationBounds,
 }
 
 impl<B> Icm42686I2cTransport<B> {
     /// Construct an I2C transport using address 0x68 or 0x69.
+    ///
+    /// The board support package must configure the physical bus to the
+    /// declared frequency; the I2C HAL intentionally does not own bus timing.
     pub fn new(
         bus: B,
         address: I2cAddress,
+        bus_frequency_hz: u32,
         bounds: OperationBounds,
     ) -> Result<Self, DriverFault> {
         if !matches!(
@@ -496,12 +505,16 @@ impl<B> Icm42686I2cTransport<B> {
         ) {
             return Err(DriverFault::InvalidI2cAddress);
         }
+        if bus_frequency_hz == 0 || bus_frequency_hz > ICM42686_MAX_I2C_FREQUENCY_HZ {
+            return Err(DriverFault::InvalidBounds);
+        }
         if bounds.max_bytes < ICM42686_FIFO_PACKET_BYTES || bounds.timeout_us == 0 {
             return Err(DriverFault::InvalidBounds);
         }
         Ok(Self {
             bus,
             address,
+            bus_frequency_hz,
             bounds,
         })
     }
@@ -510,10 +523,19 @@ impl<B> Icm42686I2cTransport<B> {
     pub const fn address(&self) -> I2cAddress {
         self.address
     }
+
+    /// Return the I2C frequency declared by the board support package.
+    pub const fn bus_frequency_hz(&self) -> u32 {
+        self.bus_frequency_hz
+    }
 }
 
 impl<B: I2cBus> RegisterIo for Icm42686I2cTransport<B> {
     const INTERFACE: Icm42686Interface = Icm42686Interface::I2c;
+
+    fn bus_frequency_hz(&self) -> u32 {
+        self.bus_frequency_hz
+    }
 
     fn initialize(&mut self) -> Result<(), DriverFault> {
         Ok(())
@@ -574,6 +596,10 @@ impl<B> Icm42686SpiTransport<B> {
 
 impl<B: SpiBus> RegisterIo for Icm42686SpiTransport<B> {
     const INTERFACE: Icm42686Interface = Icm42686Interface::Spi;
+
+    fn bus_frequency_hz(&self) -> u32 {
+        self.config.frequency_hz
+    }
 
     fn initialize(&mut self) -> Result<(), DriverFault> {
         self.bus
@@ -687,6 +713,7 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         let identity = Icm42686Identity {
             who_am_i,
             interface: T::INTERFACE,
+            bus_frequency_hz: self.transport.bus_frequency_hz(),
         };
         self.identity = Some(identity);
         self.status = InputStatus::Missing;
@@ -1620,6 +1647,7 @@ mod tests {
         let transport = Icm42686I2cTransport::new(
             MockI2c::new(),
             I2cAddress::SevenBit(ICM42686_I2C_ADDRESS_AD0_LOW),
+            ICM42686_MAX_I2C_FREQUENCY_HZ,
             bounds(ICM42686_FIFO_PACKET_BYTES),
         )
         .expect("valid I2C transport");
@@ -1654,6 +1682,7 @@ mod tests {
         let identity = driver.probe().expect("probe");
         assert_eq!(identity.who_am_i, ICM42686_WHO_AM_I);
         assert_eq!(identity.interface, Icm42686Interface::I2c);
+        assert_eq!(identity.bus_frequency_hz, ICM42686_MAX_I2C_FREQUENCY_HZ);
         driver.configure(config()).expect("configure");
 
         let metadata = driver.configuration_metadata().expect("metadata");
@@ -1713,6 +1742,7 @@ mod tests {
             Icm42686I2cTransport::new(
                 MockI2c::new(),
                 I2cAddress::SevenBit(0x67),
+                ICM42686_MAX_I2C_FREQUENCY_HZ,
                 bounds(16)
             )
             .err(),
