@@ -13,7 +13,6 @@ path = "src/main.rs"
 helmet-core = { path = "../helmet-core" }
 helmet-hal = { path = "../helmet-hal" }
 helmet-proto = { path = "../helmet-proto" }
-serde = { version = "=1.0.193", features = ["std"] }
 serde_json = "=1.0.108"
 
 [lints]
