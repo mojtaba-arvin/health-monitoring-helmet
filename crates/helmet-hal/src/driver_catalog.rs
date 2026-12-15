@@ -430,12 +430,12 @@ mod tests {
     const HARDWARE: HardwareProfile<'static> = HardwareProfile {
         schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
         profile_id: "catalog-test-profile",
-        board: ComponentIdentity<'static> {
+        board: ComponentIdentity {
             vendor: "Example",
             model: "Reference Board",
             revision: None,
         },
-        processor: ComponentIdentity<'static> {
+        processor: ComponentIdentity {
             vendor: "Example",
             model: "Reference MCU",
             revision: None,
