@@ -255,13 +255,11 @@ def _run_native_resolver(
     if not payload or len(payload) > MAX_PROFILE_BODY_BYTES:
         return "413 Payload Too Large", {"error": "native resolver request exceeds the byte limit"}
     try:
-        completed = subprocess.run(
+        process = subprocess.Popen(
             [str(binary), "resolve-json"],
-            input=payload,
+            stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            timeout=NATIVE_RESOLVER_TIMEOUT_SECONDS,
-            check=False,
             shell=False,
             close_fds=True,
             cwd=str(ROOT.parent),
@@ -270,14 +268,71 @@ def _run_native_resolver(
                 "LANG": "C.UTF-8",
                 "LC_ALL": "C.UTF-8",
             },
+            bufsize=0,
         )
-    except (OSError, subprocess.TimeoutExpired):
+        output = bytearray()
+        output_limit = threading.Event()
+        io_failure = threading.Event()
+
+        def write_request() -> None:
+            try:
+                stream = process.stdin
+                if stream is None:
+                    raise OSError("native resolver stdin is unavailable")
+                remaining = memoryview(payload)
+                while remaining:
+                    written = stream.write(remaining)
+                    if written is None or written <= 0:
+                        raise OSError("native resolver request write was incomplete")
+                    remaining = remaining[written:]
+            except (BrokenPipeError, OSError):
+                io_failure.set()
+            finally:
+                if process.stdin is not None:
+                    process.stdin.close()
+
+        def read_response() -> None:
+            try:
+                stream = process.stdout
+                if stream is None:
+                    raise OSError("native resolver stdout is unavailable")
+                while True:
+                    chunk = stream.read(4096)
+                    if not chunk:
+                        break
+                    if len(output) + len(chunk) > MAX_NATIVE_RESOLVER_RESPONSE_BYTES:
+                        output_limit.set()
+                        process.kill()
+                        break
+                    output.extend(chunk)
+            except OSError:
+                io_failure.set()
+
+        writer = threading.Thread(target=write_request, daemon=True)
+        reader = threading.Thread(target=read_response, daemon=True)
+        writer.start()
+        reader.start()
+        try:
+            return_code = process.wait(timeout=NATIVE_RESOLVER_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+            raise TimeoutError("native resolver timed out")
+        writer.join(timeout=1)
+        reader.join(timeout=1)
+        if writer.is_alive() or reader.is_alive():
+            process.kill()
+            return _native_resolver_unavailable("native resolver exceeded its I/O deadline")
+        if output_limit.is_set():
+            return _native_resolver_unavailable("native resolver exceeded its output limit")
+        if io_failure.is_set() or return_code != 0:
+            return _native_resolver_unavailable("native resolver failed to read or process the request")
+        stdout = bytes(output)
+    except (OSError, subprocess.TimeoutExpired, TimeoutError):
         return _native_resolver_unavailable()
-    if completed.returncode != 0 or len(completed.stdout) > MAX_NATIVE_RESOLVER_RESPONSE_BYTES:
-        return _native_resolver_unavailable("native resolver failed or exceeded its output limit")
     try:
         response = json.loads(
-            completed.stdout.decode("utf-8"),
+            stdout.decode("utf-8"),
             object_pairs_hook=_unique_json_object,
             parse_constant=_reject_json_constant,
         )
