@@ -70,3 +70,14 @@ returns `physical_support: NOT_ESTABLISHED` and
 `hardware_activation: NOT_PERFORMED`. It does not promote the profile from
 `DRAFT`, authorize target selection, activate a device, or replace the
 separate physical HIL gate.
+
+Application resource requirements may be supplied in the request as
+`requirements.resources.required_ram_bytes` and
+`requirements.resources.required_flash_bytes`. A profile may publish available
+capacities in the versioned extension
+`profile.extensions["org.health-monitoring-helmet.resource-budget.v1"]` using
+`available_ram_bytes` and `available_flash_bytes`. The protocol also accepts
+additional typed `requirements.devices` entries for bus, clock, DMA, timer,
+rail-voltage, logic-level, power-sequence, and isolation constraints. These
+values are passed to the same HAL resolver; the Dashboard does not implement a
+second compatibility algorithm.
