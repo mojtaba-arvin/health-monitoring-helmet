@@ -847,3 +847,9 @@ impl<const N: usize> BleAdapter<N> {
         }
     }
 }
+
+#[cfg(test)]
+extern crate std;
+
+#[cfg(test)]
+mod tests;
