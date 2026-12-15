@@ -73,7 +73,7 @@ class Max30102ConformanceAdapter:
         self._queue.clear()
         self._queue.extend(
             (
-                (0x0100, 0x0200),
+                (0x0000, 0x0200),
                 (0x0300, 0x0400),
                 (0x0500, 0x0600),
                 (0x0700, 0x0800),
@@ -189,6 +189,12 @@ class Max30102DriverTests(unittest.TestCase):
             resolution_bits=16,
         )
         self.assertEqual(decoded, (red, infrared))
+        adapter, _, configuration = conformance_fixture()
+        adapter.configure(configuration)
+        zero_count = adapter.read(50)
+        self.assertIsNotNone(zero_count)
+        self.assertEqual(zero_count.raw_values[0], 0)
+        self.assertEqual(zero_count.status, SampleStatus.VALID)
         self.assertIn('MAX30102_DATASHEET_REVISION: &str = "Rev 1 (10/18)"', DRIVER_SOURCE)
         self.assertIn("MAX30102_I2C_ADDRESS: u8 = 0x57", DRIVER_SOURCE)
         self.assertIn("MAX30102_PART_ID: u8 = 0x15", DRIVER_SOURCE)
