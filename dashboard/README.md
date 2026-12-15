@@ -63,7 +63,7 @@ and digest mismatch return `503 NATIVE_RESOLVER_UNAVAILABLE`; the declarative
 preview is never substituted for native evidence.
 
 Native reports distinguish `compatible`, `incompatible`, and
-`indeterminate`. Unknown bus or power-rail assignments and unavailable
+`indeterminate`. Unknown bus or power-rail assignments, unrecognized interface kinds, and unavailable
 electrical facts remain indeterminate rather than being treated as compatible.
 A compatible report is a software compatibility result only: the API always
 returns `physical_support: NOT_ESTABLISHED` and
