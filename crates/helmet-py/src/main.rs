@@ -416,9 +416,9 @@ fn parse_revision(value: &serde_json::Value) -> Option<&str> {
     }
 }
 
-fn parse_identity<'a>(
-    value: &'a serde_json::Value,
-) -> Result<helmet_hal::platform::ComponentIdentity<'a>, String> {
+fn parse_identity(
+    value: &serde_json::Value,
+) -> Result<helmet_hal::platform::ComponentIdentity<'_>, String> {
     Ok(helmet_hal::platform::ComponentIdentity {
         vendor: required_string(value, "vendor")?,
         model: required_string(value, "model")?,
@@ -1008,8 +1008,7 @@ fn run_resolver_cli() {
     });
     if encoded.len() > MAX_RESOLVER_RESPONSE_BYTES {
         println!(
-            "{}",
-            "{\"schema_version\":1,\"resolver_version\":\"1.0.0\",\"status\":\"invalid_request\",\"error\":{\"code\":\"RESPONSE_TOO_LARGE\"}}"
+            r#"{{"schema_version":1,"resolver_version":"1.0.0","status":"invalid_request","error":{{"code":"RESPONSE_TOO_LARGE"}}}}"#
         );
     } else {
         println!("{}", String::from_utf8_lossy(&encoded));
