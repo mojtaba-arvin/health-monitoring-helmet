@@ -13,9 +13,7 @@
 //! to the host monotonic clock for the first packet of each acquisition epoch.
 
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
-use helmet_hal::bus::{
-    BusError, I2cAddress, I2cBus, OperationBounds, SpiBus, SpiConfig, SpiMode,
-};
+use helmet_hal::bus::{BusError, I2cAddress, I2cBus, OperationBounds, SpiBus, SpiConfig, SpiMode};
 use helmet_hal::peripherals::MonotonicClock;
 use helmet_hal::{ImuPort, ImuSample, SampleMetadata, SampleRead};
 
