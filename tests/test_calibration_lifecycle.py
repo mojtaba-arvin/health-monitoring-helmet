@@ -298,6 +298,14 @@ class CalibrationLifecycleSchemaTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.validator.validate(missing_replacement)
 
+        core = (ROOT / "crates/helmet-core/src/calibration.rs").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("CalibrationError::Expired", core)
+        self.assertIn("CalibrationError::Revoked", core)
+        self.assertIn("test_calibration_validity_and_expiry_are_checked", core)
+        self.assertIn("test_calibration_lifecycle_states_fail_closed", core)
+
     def test_profile_reference_can_resolve_exact_record_and_device_revision(self):
         record = accepted_calibration_fixture()
         profile_calibration_reference = {
