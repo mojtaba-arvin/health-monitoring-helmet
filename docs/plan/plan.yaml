@@ -3859,7 +3859,8 @@
         "gateway/service.py",
         "gateway/http.py",
         "gateway/store.py",
-        "gateway/__main__.py"
+        "gateway/__main__.py",
+        "gateway/README.md"
       ],
       "depends_on": [
         "M4-ENTRY",
