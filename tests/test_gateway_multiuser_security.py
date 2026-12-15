@@ -240,8 +240,59 @@ class MultiUserSecurityTests(unittest.TestCase):
         self.assertNotIn(PASSWORD, serialized)
         self.assertNotIn(session.access_token, serialized)
         self.assertNotIn(session.csrf_token, serialized)
+        self.assertNotIn("human_data", serialized)
+        with sqlite3.connect(self.path) as db:
+            token_hash, csrf_hash = db.execute(
+                "SELECT token_hash, csrf_hash FROM identity_sessions WHERE session_id=?",
+                (session.session_id,),
+            ).fetchone()
+        self.assertEqual(len(token_hash), 64)
+        self.assertEqual(len(csrf_hash), 64)
+        self.assertNotEqual(token_hash, session.access_token)
+        self.assertNotEqual(csrf_hash, session.csrf_token)
         stored_user = self.store.get_identity_user("privacy-01")
         self.assertNotIn(PASSWORD, json.dumps({k: v for k, v in stored_user.items() if isinstance(v, str)}))
+
+    def test_role_purpose_matrix_is_default_deny(self):
+        self.identity.provision_user(
+            user_id="device-user",
+            tenant_id=TENANT_A,
+            role="device",
+            password=PASSWORD,
+            purposes={"operational_telemetry"},
+            device_ids={DEVICE_A},
+        )
+        device_session = self.identity.issue_session("device-user", PASSWORD)
+        self.service.ingest(device_session.access_token, event())
+        with self.assertRaises(PermissionError):
+            self.service.state(device_session.access_token, DEVICE_A)
+        with self.assertRaises(PermissionError):
+            self.service.delete(device_session.access_token, DEVICE_A)
+
+        operator_session = self.provision_operator(
+            "operator-matrix", TENANT_A, {DEVICE_A}
+        )
+        self.assertEqual(self.service.state(operator_session.access_token, DEVICE_A)["state"], "current")
+        with self.assertRaises(PermissionError):
+            self.service.delete(operator_session.access_token, DEVICE_A)
+        with self.assertRaises(PermissionError):
+            self.service.ingest(operator_session.access_token, event(2))
+
+        self.identity.provision_user(
+            user_id="privacy-matrix",
+            tenant_id=TENANT_A,
+            role="privacy_operator",
+            password=PASSWORD,
+            purposes={"delete_operational_metadata"},
+            device_ids={DEVICE_A},
+        )
+        privacy_session = self.identity.issue_session("privacy-matrix", PASSWORD)
+        with self.assertRaises(PermissionError):
+            self.service.state(privacy_session.access_token, DEVICE_A)
+        self.assertEqual(
+            self.service.delete(privacy_session.access_token, DEVICE_A)["status"],
+            "tombstoned",
+        )
 
     def test_identity_admin_least_privilege_and_duplicate_user_rejection(self):
         created = self.service.provision_user(
