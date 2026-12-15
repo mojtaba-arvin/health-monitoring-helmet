@@ -128,7 +128,7 @@ pub enum Max30102SampleRate {
     Sps1000,
     /// 1600 samples per second.
     Sps1600,
-    /// 3200 samples per second.
+    /// 3200 samples per second; supported by HR mode, not this dual-channel SpO2 adapter.
     Sps3200,
 }
 
@@ -327,7 +327,6 @@ impl Max30102Config {
                 | (Max30102SampleRate::Sps1000, Max30102PulseWidth::Us69)
                 | (Max30102SampleRate::Sps1000, Max30102PulseWidth::Us118)
                 | (Max30102SampleRate::Sps1600, Max30102PulseWidth::Us69)
-                | (Max30102SampleRate::Sps3200, Max30102PulseWidth::Us69)
         )
     }
 
@@ -1218,11 +1217,11 @@ mod tests {
     }
 
     #[test]
-    fn unsupported_rate_pulse_width_pair_is_rejected() {
+    fn hr_only_rate_is_rejected_in_spo2_mode() {
         let mut driver = driver();
         let mut invalid = config();
         invalid.sample_rate = Max30102SampleRate::Sps3200;
-        invalid.pulse_width = Max30102PulseWidth::Us411;
+        invalid.pulse_width = Max30102PulseWidth::Us69;
         assert_eq!(
             driver.configure(invalid),
             Err(DriverFault::InvalidConfiguration)
