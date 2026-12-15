@@ -1036,7 +1036,7 @@ mod tests {
     fn native_resolver_emits_compatible_report_for_matching_profile() {
         let response = resolve_json_request(&native_resolver_request(Some("spi-0"))).unwrap();
         assert_eq!(response["status"], "compatible");
-        assert_eq!(response["startup_allowed"], true);
+        assert!(response["startup_allowed"].as_bool().unwrap());
         assert_eq!(
             response["profile_sha256"],
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -1047,7 +1047,7 @@ mod tests {
     fn native_resolver_emits_incompatible_report_for_missing_bus() {
         let response = resolve_json_request(&native_resolver_request(Some("missing-spi"))).unwrap();
         assert_eq!(response["status"], "incompatible");
-        assert_eq!(response["startup_allowed"], false);
+        assert!(!response["startup_allowed"].as_bool().unwrap());
         assert_eq!(response["diagnostics"][0]["code"], "MISSING_BUS");
     }
 
