@@ -559,6 +559,8 @@ where
                 self.config = Some(config);
                 self.status = InputStatus::Missing;
                 self.last_fault = None;
+                self.next_sequence = 0;
+                self.last_timestamp_us = None;
                 Ok(())
             }
             Err(fault) => Err(self.latch_fault(fault)),
@@ -676,8 +678,6 @@ where
                 self.config = None;
                 self.status = InputStatus::Missing;
                 self.last_fault = None;
-                self.next_sequence = 0;
-                self.last_timestamp_us = None;
                 return Ok(());
             }
             let elapsed = self
