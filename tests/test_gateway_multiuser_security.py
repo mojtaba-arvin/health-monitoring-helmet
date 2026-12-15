@@ -1,0 +1,309 @@
+from __future__ import annotations
+
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from gateway.authorization import AuthorizationPolicy
+from gateway.http import create_app
+from gateway.identity import IdentityManager
+from gateway.service import GatewayService, Principal
+from gateway.store import GatewayError, SQLiteStore
+
+TENANT_A = "workspace-a"
+TENANT_B = "workspace-b"
+DEVICE_A = "device-a"
+DEVICE_B = "device-b"
+PASSWORD = "correct horse battery staple"
+DEVICE_TOKEN = "device-token-" + "d" * 40
+ADMIN_TOKEN = "identity-admin-" + "i" * 40
+
+
+def event(sequence: int = 1, device_id: str = DEVICE_A) -> dict:
+    return {
+        "event_id": f"event-{device_id}-{sequence}",
+        "device_id": device_id,
+        "sequence": sequence,
+        "device_timestamp_ms": sequence * 10,
+        "state": "current",
+        "fault_code": None,
+        "source_class": "synthetic",
+        "human_data": False,
+    }
+
+
+def request(
+    app,
+    method: str,
+    path: str,
+    *,
+    token: str | None = None,
+    body: dict | None = None,
+    origin: str | None = None,
+    host: str = "127.0.0.1:8765",
+    csrf: str | None = None,
+    remote_addr: str = "127.0.0.1",
+):
+    raw = b"" if body is None else json.dumps(body).encode("utf-8")
+    environ = {
+        "REQUEST_METHOD": method,
+        "PATH_INFO": path,
+        "QUERY_STRING": "",
+        "CONTENT_TYPE": "application/json",
+        "CONTENT_LENGTH": str(len(raw)),
+        "wsgi.input": io.BytesIO(raw),
+        "REMOTE_ADDR": remote_addr,
+        "HTTP_HOST": host,
+        "wsgi.url_scheme": "http",
+    }
+    if token:
+        environ["HTTP_AUTHORIZATION"] = f"Bearer {token}"
+    if origin:
+        environ["HTTP_ORIGIN"] = origin
+    if csrf:
+        environ["HTTP_X_CSRF_TOKEN"] = csrf
+    response = {}
+
+    def start_response(status, headers):
+        response["status"] = int(status.split(" ", 1)[0])
+        response["headers"] = dict(headers)
+
+    payload = b"".join(app(environ, start_response))
+    response["body"] = json.loads(payload)
+    return response["status"], response["body"]
+
+
+class MultiUserSecurityTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.path = Path(self.temp.name) / "identity.sqlite3"
+        self.now = [1_000.0]
+        self.store = SQLiteStore(
+            self.path,
+            retention_seconds=3_600,
+            tombstone_retention_seconds=7_200,
+            audit_retention_seconds=86_400,
+            clock=lambda: self.now[0],
+        )
+        self.identity = IdentityManager(
+            self.store,
+            session_ttl_seconds=60,
+            password_iterations=100_000,
+            clock=lambda: self.now[0],
+        )
+        self.device_token = DEVICE_TOKEN
+        self.admin_token = ADMIN_TOKEN
+        self.service = GatewayService(
+            self.store,
+            {
+                self.device_token: Principal(
+                    TENANT_A, "device", frozenset({"operational_telemetry"}),
+                    frozenset({DEVICE_A}),
+                ),
+                self.admin_token: Principal(
+                    TENANT_A, "identity_admin", frozenset({"manage_identities"}),
+                    frozenset(),
+                ),
+            },
+            identity_manager=self.identity,
+        )
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def provision_operator(
+        self,
+        user_id: str,
+        tenant_id: str,
+        device_ids: set[str],
+        profile_ids: set[str] | None = None,
+    ):
+        self.identity.provision_user(
+            user_id=user_id,
+            tenant_id=tenant_id,
+            role="operator",
+            password=PASSWORD,
+            purposes={"view_operational_state", "replay_operational_state"},
+            device_ids=device_ids,
+            profile_ids=profile_ids or set(),
+        )
+        return self.identity.issue_session(user_id, PASSWORD)
+
+    def test_multiuser_tenant_device_and_profile_scope_isolation(self):
+        alice = self.provision_operator("alice-01", TENANT_A, {DEVICE_A}, {"profile-a"})
+        bob = self.provision_operator("bob-01", TENANT_B, {DEVICE_A}, {"profile-b"})
+        charlie = self.provision_operator("charlie-01", TENANT_A, {DEVICE_B}, {"profile-b"})
+        self.service.ingest(self.device_token, event())
+
+        self.assertEqual(self.service.state(alice.access_token, DEVICE_A)["state"], "current")
+        self.assertEqual(self.service.state(bob.access_token, DEVICE_A)["state"], "unavailable")
+        with self.assertRaises(PermissionError):
+            self.service.state(charlie.access_token, DEVICE_A)
+
+        policy = AuthorizationPolicy()
+        alice_identity = self.identity.authenticate(alice.access_token)
+        self.assertIsNotNone(alice_identity)
+        policy.authorize(
+            alice_identity, role="operator", purpose="view_profile", profile_id="profile-a"
+        )
+        with self.assertRaises(PermissionError):
+            policy.authorize(
+                alice_identity, role="operator", purpose="view_profile", profile_id="profile-b"
+            )
+
+    def test_session_expiry_revocation_and_atomic_rotation(self):
+        self.identity.provision_user(
+            user_id="operator-02",
+            tenant_id=TENANT_A,
+            role="operator",
+            password=PASSWORD,
+            purposes={"view_operational_state"},
+            device_ids={DEVICE_A},
+        )
+        first = self.identity.issue_session("operator-02", PASSWORD)
+        self.assertIsNotNone(self.identity.authenticate(first.access_token))
+
+        second = self.identity.rotate_session(first.access_token, first.csrf_token)
+        self.assertIsNone(self.identity.authenticate(first.access_token))
+        self.assertIsNotNone(self.identity.authenticate(second.access_token))
+        self.assertFalse(self.identity.validate_csrf(first.access_token, first.csrf_token))
+
+        self.identity.revoke_session(second.access_token, second.csrf_token)
+        self.assertIsNone(self.identity.authenticate(second.access_token))
+
+        third = self.identity.issue_session("operator-02", PASSWORD)
+        self.now[0] += 61
+        self.assertIsNone(self.identity.authenticate(third.access_token))
+
+        actions = {row["action"] for row in self.store.list_security_audit(TENANT_A)}
+        self.assertTrue({"session_issue", "session_rotate", "session_revoke"} <= actions)
+
+    def test_sensitive_actions_are_audited_without_credentials_or_payloads(self):
+        self.identity.provision_user(
+            user_id="privacy-01",
+            tenant_id=TENANT_A,
+            role="privacy_operator",
+            password=PASSWORD,
+            purposes={"delete_operational_metadata"},
+            device_ids={DEVICE_A},
+        )
+        session = self.identity.issue_session("privacy-01", PASSWORD)
+        self.service.ingest(self.device_token, event())
+        self.service.delete(session.access_token, DEVICE_A)
+
+        rows = self.store.list_security_audit(TENANT_A)
+        deletion = next(row for row in rows if row["action"] == "device_delete")
+        self.assertEqual(deletion["actor_user_id"], "privacy-01")
+        self.assertEqual(deletion["resource_id"], DEVICE_A)
+        self.assertEqual(deletion["purpose"], "delete_operational_metadata")
+        self.assertEqual(deletion["outcome"], "tombstoned")
+
+        serialized = json.dumps(rows)
+        self.assertNotIn(PASSWORD, serialized)
+        self.assertNotIn(session.access_token, serialized)
+        self.assertNotIn(session.csrf_token, serialized)
+        stored_user = self.store.get_identity_user("privacy-01")
+        self.assertNotIn(PASSWORD, json.dumps({k: v for k, v in stored_user.items() if isinstance(v, str)}))
+
+    def test_identity_admin_least_privilege_and_duplicate_user_rejection(self):
+        created = self.service.provision_user(
+            self.admin_token,
+            {
+                "user_id": "operator-03",
+                "tenant_id": TENANT_A,
+                "role": "operator",
+                "password": PASSWORD,
+                "purposes": {"view_operational_state"},
+                "device_ids": {DEVICE_A},
+                "profile_ids": set(),
+            },
+        )
+        self.assertEqual(created["user_id"], "operator-03")
+        with self.assertRaises(GatewayError):
+            self.service.provision_user(
+                self.admin_token,
+                {
+                    "user_id": "operator-03",
+                    "tenant_id": TENANT_A,
+                    "role": "operator",
+                    "password": PASSWORD,
+                    "purposes": {"view_operational_state"},
+                    "device_ids": {DEVICE_A},
+                },
+            )
+        with self.assertRaises(PermissionError):
+            self.service.state(self.admin_token, DEVICE_A)
+
+    def test_http_origin_csrf_login_rotation_and_revocation(self):
+        app = create_app(self.service, rate_limit_per_minute=20, clock=lambda: self.now[0])
+        status, _ = request(
+            app,
+            "POST",
+            "/v1/users",
+            token=self.admin_token,
+            body={
+                "user_id": "operator-http",
+                "tenant_id": TENANT_A,
+                "role": "operator",
+                "password": PASSWORD,
+                "purposes": ["view_operational_state"],
+                "device_ids": [DEVICE_A],
+                "profile_ids": ["profile-a"],
+            },
+            origin="http://127.0.0.1:8765",
+        )
+        self.assertEqual(status, 201)
+
+        status, login = request(
+            app,
+            "POST",
+            "/v1/sessions",
+            body={"user_id": "operator-http", "password": PASSWORD},
+            origin="http://127.0.0.1:8765",
+        )
+        self.assertEqual(status, 201)
+        first_token = login["access_token"]
+
+        status, _ = request(
+            app, "POST", "/v1/sessions/rotate", token=first_token, body={},
+            origin="http://127.0.0.1:8765",
+        )
+        self.assertEqual(status, 403)
+
+        status, _ = request(
+            app, "POST", "/v1/sessions/rotate", token=first_token, body={},
+            origin="http://evil.example",
+        )
+        self.assertEqual(status, 403)
+
+        status, rotated = request(
+            app, "POST", "/v1/sessions/rotate", token=first_token, body={},
+            origin="http://127.0.0.1:8765", csrf=login["csrf_token"],
+        )
+        self.assertEqual(status, 200)
+        self.assertIsNone(self.identity.authenticate(first_token))
+
+        status, result = request(
+            app, "DELETE", "/v1/sessions/current", token=rotated["access_token"],
+            origin="http://127.0.0.1:8765", csrf=rotated["csrf_token"],
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(result["revoked"])
+        self.assertIsNone(self.identity.authenticate(rotated["access_token"]))
+
+    def test_rate_limit_is_shared_across_sessions_for_one_user(self):
+        self.provision_operator("operator-rate", TENANT_A, {DEVICE_A})
+        first = self.identity.issue_session("operator-rate", PASSWORD)
+        second = self.identity.issue_session("operator-rate", PASSWORD)
+        app = create_app(self.service, rate_limit_per_minute=1, clock=lambda: self.now[0])
+
+        status, _ = request(app, "GET", f"/v1/devices/{DEVICE_A}/state", token=first.access_token)
+        self.assertEqual(status, 200)
+        status, _ = request(app, "GET", f"/v1/devices/{DEVICE_A}/state", token=second.access_token)
+        self.assertEqual(status, 429)
+
+
+if __name__ == "__main__":
+    unittest.main()
