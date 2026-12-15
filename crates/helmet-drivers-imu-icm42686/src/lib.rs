@@ -14,7 +14,7 @@
 
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
 use helmet_hal::bus::{
-    BusError, I2cAddress, I2cBus, OperationBounds, SpiBitOrder, SpiBus, SpiConfig, SpiMode,
+    BusError, I2cAddress, I2cBus, OperationBounds, SpiBus, SpiConfig, SpiMode,
 };
 use helmet_hal::peripherals::MonotonicClock;
 use helmet_hal::{ImuPort, ImuSample, SampleMetadata, SampleRead};
@@ -566,8 +566,8 @@ pub struct Icm42686SpiTransport<B> {
 }
 
 impl<B> Icm42686SpiTransport<B> {
-    /// Construct an SPI transport using mode 0 or mode 3, MSB-first, and an
-    /// active-low chip select. The device supports up to 24 MHz.
+    /// Construct an SPI transport using mode 0 or mode 3 and an active-low
+    /// chip select. The device supports up to 24 MHz.
     pub fn new(
         bus: B,
         chip_select: u16,
@@ -577,7 +577,6 @@ impl<B> Icm42686SpiTransport<B> {
         if config.frequency_hz == 0
             || config.frequency_hz > ICM42686_MAX_SPI_FREQUENCY_HZ
             || !matches!(config.mode, SpiMode::Mode0 | SpiMode::Mode3)
-            || config.bit_order != SpiBitOrder::MsbFirst
             || !config.chip_select_active_low
         {
             return Err(DriverFault::InvalidSpiConfiguration);
@@ -1693,10 +1692,9 @@ mod tests {
         let config = SpiConfig {
             frequency_hz: ICM42686_MAX_SPI_FREQUENCY_HZ,
             mode: SpiMode::Mode0,
-            bit_order: SpiBitOrder::MsbFirst,
             chip_select_active_low: true,
-            setup_time_us: 1,
-            hold_time_us: 1,
+            chip_select_setup_us: 1,
+            chip_select_hold_us: 1,
         };
         let transport = Icm42686SpiTransport::new(
             MockSpi::new(),
