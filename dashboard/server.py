@@ -326,6 +326,8 @@ def _run_native_resolver(
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
+            writer.join(timeout=1)
+            reader.join(timeout=1)
             raise TimeoutError("native resolver timed out")
         writer.join(timeout=1)
         reader.join(timeout=1)
