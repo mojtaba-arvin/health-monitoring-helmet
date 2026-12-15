@@ -57,6 +57,7 @@ class HardwareIntegrationDocumentationTests(unittest.TestCase):
         self.assertIn("[hardware contributor guide](docs/hardware/CONTRIBUTING-HARDWARE.md)", readme)
         self.assertIn("[driver authoring guide](docs/hardware/driver-authoring.md)", readme)
         self.assertIn("examples/hardware-profile/synthetic-mixed-vendor/", readme)
+        self.assertIn("no physical sensor assembly, HIL, or production hardware support is established", readme)
 
 
 if __name__ == "__main__":
