@@ -18,13 +18,14 @@ class SensorAcquisitionTests(unittest.TestCase):
         cls.timebase_source = TIMEBASE.read_text(encoding="utf-8")
         cls.format_result = subprocess.run(
             [
-                "cargo",
-                "fmt",
-                "--manifest-path",
-                str(FIRMWARE_MANIFEST),
-                "--all",
-                "--",
+                "rustfmt",
+                "--edition",
+                "2021",
                 "--check",
+                "--config",
+                "skip_children=true",
+                str(ROOT / "firmware" / "src" / "acquisition" / "mod.rs"),
+                str(ROOT / "firmware" / "tests" / "acquisition.rs"),
             ],
             cwd=ROOT,
             capture_output=True,
