@@ -16,6 +16,7 @@ from .authorization import ROLE_PURPOSES
 from .store import GatewayError
 
 IDENTITY_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")
+PROFILE_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 TOKEN_BYTES = 32
 PASSWORD_ITERATIONS = 310_000
 
@@ -98,8 +99,10 @@ class IdentityManager:
             raise GatewayError("identity role and purpose scopes are not an allowed least-privilege combination")
         if not device_set:
             raise GatewayError("operational roles require explicit device scopes")
-        if any(not isinstance(item, str) or not IDENTITY_ID.fullmatch(item) for item in device_set | profile_set):
-            raise GatewayError("device and profile scopes must be explicit opaque identifiers")
+        if any(not isinstance(item, str) or not IDENTITY_ID.fullmatch(item) for item in device_set):
+            raise GatewayError("device scopes must be explicit opaque identifiers")
+        if any(not isinstance(item, str) or not PROFILE_ID.fullmatch(item) for item in profile_set):
+            raise GatewayError("profile scopes must be lowercase stable identifiers")
         if "*" in device_set or "*" in profile_set or "*" in purpose_set:
             raise GatewayError("wildcard scopes are forbidden")
         if not isinstance(password, str) or not 12 <= len(password) <= 256:
