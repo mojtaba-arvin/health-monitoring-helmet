@@ -266,13 +266,28 @@ mod tests {
     #[test]
     fn lsm6dsox_range_odr_and_fifo_contract_is_distinct() {
         assert_eq!(AccelRange::G16.full_scale_g(), 16);
+        assert_eq!(AccelRange::G16.register_bits(), 0b01);
         assert_eq!(GyroRange::Dps125.full_scale_dps(), 125);
+        assert_eq!(GyroRange::Dps125.register_bits(), 0b10);
+        assert_eq!(GyroRange::Dps2000.register_bits(), 0b11 << 2);
         assert_eq!(Odr::Hz12_5.register_bits(), 1);
         assert_eq!(Odr::Hz6667.register_bits(), 10);
         assert_eq!(FifoMode::Continuous.register_bits(), 0b110);
         assert_eq!(FIFO_WORD_BYTES, 7);
         assert_eq!(FIFO_CAPACITY_BYTES, 3_072);
         assert_eq!(FIFO_COMPRESSED_CAPACITY_BYTES, 9_216);
+        let config = Configuration {
+            accel_range: AccelRange::G4,
+            gyro_range: GyroRange::Dps500,
+            accel_odr: Odr::Hz208,
+            gyro_odr: Odr::Hz104,
+            fifo_mode: FifoMode::Continuous,
+            configuration_id: 9,
+        };
+        assert_eq!(config.ctrl1_xl_register(), 0x54);
+        assert_eq!(config.ctrl2_g_register(), 0x44);
+        assert_eq!(config.fifo_ctrl3_register(), 0x45);
+        assert_eq!(config.fifo_ctrl4_register(), 0b110);
     }
 
     #[test]
