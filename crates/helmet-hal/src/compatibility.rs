@@ -260,8 +260,8 @@ pub fn resolve_compatibility<'a, const N: usize>(
 }
 
 /// Ensure a report is compatible before a hardware-dependent task starts.
-pub fn startup_gate<'a, const N: usize>(
-    report: &CompatibilityReport<'a, N>,
+pub fn startup_gate<const N: usize>(
+    report: &CompatibilityReport<'_, N>,
 ) -> Result<(), CompatibilityStatus> {
     super::profile_validation::require_compatible(report)
 }
@@ -610,10 +610,10 @@ fn check_device_power<'a, const N: usize>(
     }
 }
 
-fn check_resource_budget<'a, const N: usize>(
+fn check_resource_budget<const N: usize>(
     available: Option<ResourceBudget>,
     required: Option<ResourceBudget>,
-    report: &mut CompatibilityReport<'a, N>,
+    report: &mut CompatibilityReport<'_, N>,
 ) {
     let Some(required) = required else {
         return;
