@@ -282,6 +282,12 @@ impl<const SENSORS: usize, const QUEUE: usize> AcquisitionEngine<SENSORS, QUEUE>
         if !self.running {
             return Err(AcquisitionError::EngineStopped);
         }
+        if schedule.instance_id == 0 {
+            return Err(AcquisitionError::InvalidInstanceId);
+        }
+        if schedule.period_us == 0 {
+            return Err(AcquisitionError::InvalidPeriod);
+        }
         if self
             .sensors
             .iter()
@@ -536,7 +542,7 @@ impl<const SENSORS: usize, const QUEUE: usize> AcquisitionEngine<SENSORS, QUEUE>
     ///
     /// Existing sequences and last accepted timestamps are retained. The caller
     /// must call recover_sensor when a device clock has reset or changed.
-    pub fn recover(&mut self, now_us: u64) -> Result<(), AcquisitionError> {
+    pub fn recover(&mut self, now_us: u64) -> Result<usize, AcquisitionError> {
         let mut next_sensors = self.sensors;
         for sensor in next_sensors.iter_mut().flatten() {
             sensor.next_due_us = now_us
@@ -545,10 +551,10 @@ impl<const SENSORS: usize, const QUEUE: usize> AcquisitionEngine<SENSORS, QUEUE>
             sensor.pending_due_us = None;
             sensor.active = true;
         }
-        self.queue.clear();
+        let discarded = self.queue.clear();
         self.sensors = next_sensors;
         self.running = true;
-        Ok(())
+        Ok(discarded)
     }
 
     /// Remove and return the oldest completed record.
