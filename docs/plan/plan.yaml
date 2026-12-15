@@ -3125,19 +3125,20 @@
       "human_gate": false,
       "research": false,
       "issue": 669,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW2-30",
       "issue_title": "feat(dashboard): expose the native hardware profile compatibility resolver",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Define a safe runtime-owned Rust resolver boundary and integrate it with the local Dashboard. Keep native diagnostics distinct from the declarative preview and fail closed when the resolver is unavailable or malformed; do not probe or activate hardware.",
+      "next_action": "Verified: PR #672 merged at fed8117c54a2b27dc4553ef0db7e6eb34885607a; exact-head T1 CI, documentation validation and authorized merge gate passed.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 672
     },
     {
       "id": "M4-DRIVER-CATALOG",
@@ -3231,7 +3232,8 @@
       "next_action": "Verified: PR #671 merged at b9ba65b9d89895359f8f806a4c4f96d2d7ccd4c8; exact-head T1 CI and authorized merge gate passed.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 671
     },
     {
       "id": "M4-BUS-ABSTRACTIONS",
@@ -3279,10 +3281,15 @@
       "area": "firmware",
       "tier": "T1",
       "paths": [
+        "Cargo.toml",
+        "Cargo.lock",
         "crates/helmet-drivers-ppg-max86141/",
-        "tests/test_max86141_driver.py"
+        "tests/test_max86141_driver.py",
+        "tests/test_task_graph.py"
       ],
       "depends_on": [
+        "M1-PY",
+        "M2-PROTO",
         "M4-ENTRY",
         "M4-BUS-ABSTRACTIONS",
         "M4-DRIVER-CATALOG"
