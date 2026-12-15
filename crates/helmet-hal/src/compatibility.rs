@@ -347,6 +347,15 @@ fn check_device_bus<'a, const N: usize>(
     device: &DeviceRequirement<'a>,
     report: &mut CompatibilityReport<'a, N>,
 ) {
+    if device.interface == Some(Interface::Other) {
+        report.push(Diagnostic::new(
+            DiagnosticCode::UnknownInterface,
+            DiagnosticSeverity::Indeterminate,
+            Some(device.role),
+            device.bus_id,
+        ));
+        return;
+    }
     let Some(bus_id) = device.bus_id else {
         if device.interface.is_some() {
             report.push(Diagnostic::new(
