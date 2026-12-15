@@ -274,7 +274,7 @@ pub struct PpgQualityReport {
     pub state: PpgQualityState,
 }
 
-fn is_saturated(raw_count: u32, rule: SaturationRule) -> bool {
+pub(super) fn is_saturated(raw_count: u32, rule: SaturationRule) -> bool {
     if let Some(minimum) = rule.minimum {
         if raw_count >= minimum {
             return true;
