@@ -692,6 +692,7 @@ class TaskGraphTests(unittest.TestCase):
                 "crates/helmet-drivers-ppg-max86141/",
                 "tests/test_max86141_driver.py",
                 "tests/test_task_graph.py",
+                "tools/ci_check.sh",
             ],
         )
         self.assertTrue(ppg["agent_executable"])
