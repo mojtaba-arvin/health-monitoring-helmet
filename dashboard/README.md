@@ -34,9 +34,39 @@ The profile API is same-origin and loopback-only:
 - `GET /v1/profiles/{profile_id}/export` — export a profile bundle.
 - `POST /v1/profiles/import` — import a bundle as a new `DRAFT`.
 - `GET /v1/profiles/{profile_id}/compatibility-preview` — return a declarative summary of declared capabilities, driver metadata, and unresolved fields.
+- `POST /v1/profiles/{profile_id}/native-compatibility` — invoke the native Rust resolver for the saved immutable profile revision. The optional JSON body accepts `requirements.required_device_roles`, `requirements.required_capabilities`, and `requirements.optional_capabilities` arrays.
 - `POST /v1/profiles/{profile_id}/selection-check` — check eligibility for target-build configuration selection; requires the exact `TARGET_BUILD_VERIFIED` status.
 - `POST /v1/profiles/{profile_id}/activate` — intentionally does not activate hardware. Drafts are rejected; even target-build-verified profiles receive `501 Not Implemented` because runtime activation and physical HIL are outside this Dashboard operation.
 
 Every profile API request requires the operator bearer token from `GATEWAY_OPERATOR_TOKEN`. Enter it in the builder page; it is held in page memory only and is not written to local storage, session storage, cookies, or URLs. The server applies loopback checks, a request-size limit, duplicate-key-safe JSON parsing, operator-only authorization, and a per-client rate limit.
 
 The compatibility preview is explicitly **declarative only**. It does not invoke the native Rust resolver, establish driver implementation or trust, prove a target build, or establish physical/electrical/clinical suitability. A saved profile remains a `DRAFT`; the builder cannot promote lifecycle status. Physical deployment remains behind the separate hardware-in-the-loop gate.
+
+
+### Native compatibility resolver
+
+Build the `helmet-py` binary from the workspace and configure
+`HELMET_NATIVE_RESOLVER_BIN` with its absolute executable path before starting
+the Dashboard. The Dashboard invokes it as an argument array with the
+`resolve-json` subcommand; it never uses a shell or a user-supplied executable
+path. The native CLI accepts one versioned JSON request on stdin and emits one
+versioned JSON report on stdout. It uses borrowed HAL descriptors backed by
+the parsed request and does not leak or promote runtime strings to
+`'static`.
+
+The resolver protocol is bounded to a 1 MB request, 64 KB response, 256
+descriptors per collection, 64 diagnostics, and a five-second process timeout.
+The Dashboard checks the resolver version, response schema, exact saved-profile
+SHA-256 digest, diagnostic shape, and startup decision. Missing or non-executable
+binary, timeout, non-zero exit, malformed output, output overflow, or version
+and digest mismatch return `503 NATIVE_RESOLVER_UNAVAILABLE`; the declarative
+preview is never substituted for native evidence.
+
+Native reports distinguish `compatible`, `incompatible`, and
+`indeterminate`. Unknown bus or power-rail assignments and unavailable
+electrical facts remain indeterminate rather than being treated as compatible.
+A compatible report is a software compatibility result only: the API always
+returns `physical_support: NOT_ESTABLISHED` and
+`hardware_activation: NOT_PERFORMED`. It does not promote the profile from
+`DRAFT`, authorize target selection, activate a device, or replace the
+separate physical HIL gate.
