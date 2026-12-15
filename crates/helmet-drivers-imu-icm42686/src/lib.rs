@@ -9,8 +9,8 @@
 //! The HAL `ImuSample` contract carries signed 16-bit axes, so this driver
 //! explicitly selects the sensor's 16-bit FIFO packet format. The 20-bit FIFO
 //! format is not silently truncated. FIFO timestamps use the sensor's 16-us
-//! delta mode and are anchored to the host monotonic clock for the first packet
-//! of each acquisition epoch.
+//! nominal delta mode with the datasheet's 32/30 clock scaling and are anchored
+//! to the host monotonic clock for the first packet of each acquisition epoch.
 
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
 use helmet_hal::bus::{
@@ -38,8 +38,12 @@ pub const ICM42686_FIFO_PACKET_BYTES: usize = 16;
 /// Maximum complete 16-bit FIFO packets.
 pub const ICM42686_FIFO_PACKET_CAPACITY: usize =
     ICM42686_FIFO_CAPACITY_BYTES / ICM42686_FIFO_PACKET_BYTES;
-/// Sensor timestamp resolution selected by this driver.
+/// Nominal sensor timestamp resolution selected by this driver.
 pub const ICM42686_TIMESTAMP_RESOLUTION_US: u32 = 16;
+/// Timestamp scaling numerator for 16-us FIFO ticks in internal-clock mode.
+pub const ICM42686_TIMESTAMP_SCALE_NUMERATOR: u32 = 16 * 32;
+/// Timestamp scaling denominator for 16-us FIFO ticks in internal-clock mode.
+pub const ICM42686_TIMESTAMP_SCALE_DENOMINATOR: u32 = 30;
 /// Minimum accelerometer start-up interval.
 pub const ICM42686_ACCEL_STARTUP_US: u64 = 10_000;
 /// Minimum gyro start-up interval before FIFO acquisition is enabled.
@@ -69,6 +73,8 @@ pub const REG_FIFO_DATA: u8 = 0x30;
 pub const REG_SIGNAL_PATH_RESET: u8 = 0x4B;
 /// Interface configuration 0 register.
 pub const REG_INTF_CONFIG0: u8 = 0x4C;
+/// RTC configuration register; bit 2 selects the external RTC mode.
+pub const REG_RTC_CONFIG: u8 = 0x4D;
 /// Power management register.
 pub const REG_PWR_MGMT0: u8 = 0x4E;
 /// Gyroscope full-scale and ODR register.
@@ -340,6 +346,8 @@ impl Icm42686Config {
             fifo_packet_bytes: ICM42686_FIFO_PACKET_BYTES as u8,
             fifo_capacity_bytes: ICM42686_FIFO_CAPACITY_BYTES as u16,
             timestamp_resolution_us: ICM42686_TIMESTAMP_RESOLUTION_US as u8,
+            timestamp_scale_numerator: ICM42686_TIMESTAMP_SCALE_NUMERATOR as u16,
+            timestamp_scale_denominator: ICM42686_TIMESTAMP_SCALE_DENOMINATOR as u8,
             accel_startup_us: ICM42686_ACCEL_STARTUP_US as u32,
             gyro_startup_us: ICM42686_GYRO_STARTUP_US as u32,
             register_write_guard_us: ICM42686_REGISTER_WRITE_GUARD_US as u32,
@@ -366,8 +374,12 @@ pub struct Icm42686ConfigMetadata {
     pub fifo_packet_bytes: u8,
     /// Hardware FIFO capacity in bytes.
     pub fifo_capacity_bytes: u16,
-    /// Sensor timestamp resolution in microseconds.
+    /// Nominal sensor timestamp resolution in microseconds.
     pub timestamp_resolution_us: u8,
+    /// Numerator applied to nominal FIFO timestamp ticks.
+    pub timestamp_scale_numerator: u16,
+    /// Denominator applied to nominal FIFO timestamp ticks.
+    pub timestamp_scale_denominator: u8,
     /// Accelerometer start-up interval in microseconds.
     pub accel_startup_us: u32,
     /// Gyroscope start-up interval in microseconds.
@@ -618,6 +630,7 @@ pub struct Icm42686Driver<T, C> {
     last_temperature_raw: Option<i8>,
     next_sequence: u64,
     last_timestamp_us: Option<u64>,
+    timestamp_remainder: u8,
 }
 
 impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
@@ -651,6 +664,7 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
             last_temperature_raw: None,
             next_sequence: 0,
             last_timestamp_us: None,
+            timestamp_remainder: 0,
         })
     }
 
@@ -702,6 +716,7 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         self.config = Some(config);
         self.next_sequence = 0;
         self.last_timestamp_us = None;
+        self.timestamp_remainder = 0;
         self.last_temperature_raw = None;
         self.status = InputStatus::Missing;
         self.last_fault = None;
@@ -736,6 +751,7 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         self.starting = true;
         self.started = false;
         self.last_timestamp_us = None;
+        self.timestamp_remainder = 0;
         self.last_temperature_raw = None;
         self.status = InputStatus::Missing;
         self.last_fault = None;
@@ -764,6 +780,7 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         self.power_on_timestamp_us = None;
         self.startup_deadline_us = None;
         self.last_timestamp_us = None;
+        self.timestamp_remainder = 0;
         self.status = InputStatus::Missing;
         Ok(())
     }
@@ -846,6 +863,8 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         self.select_bank(0)?;
         self.write_register(REG_PWR_MGMT0, 0)?;
         self.write_register(REG_INTF_CONFIG0, 0x30)?;
+        let rtc_config = self.read_register(REG_RTC_CONFIG)? & !(1 << 2);
+        self.write_register(REG_RTC_CONFIG, rtc_config)?;
         self.write_register(REG_TMST_CONFIG, 0x0D)?;
         self.write_register(REG_GYRO_CONFIG0, config.gyro_config0())?;
         self.write_register(REG_ACCEL_CONFIG0, config.accel_config0())?;
@@ -882,7 +901,7 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
                 self.write_register(BANK1_REG_INTF_CONFIG6, 0x10)?;
                 self.write_register(BANK1_REG_INTF_CONFIG4, 0x02)?;
                 self.select_bank(0)?;
-                self.write_register(REG_DRIVE_CONFIG, 0x08)?;
+                self.write_register(REG_DRIVE_CONFIG, 0x09)?;
             }
             Icm42686Interface::Spi => {
                 self.write_register(BANK1_REG_INTF_CONFIG6, 0x13)?;
@@ -1105,21 +1124,27 @@ impl<T: RegisterIo, C: MonotonicClock> Icm42686Driver<T, C> {
         SampleRead::Sample(sample)
     }
 
-    fn next_timestamp(&self, delta_ticks: u16) -> Result<u64, DriverFault> {
+    fn next_timestamp(&mut self, delta_ticks: u16) -> Result<u64, DriverFault> {
         match self.last_timestamp_us {
             Some(previous) => {
                 if delta_ticks == 0 {
                     return Err(DriverFault::InvalidFifoPacket);
                 }
+                let scaled_ticks = (delta_ticks as u64)
+                    .checked_mul(ICM42686_TIMESTAMP_SCALE_NUMERATOR as u64)
+                    .and_then(|value| value.checked_add(self.timestamp_remainder as u64))
+                    .ok_or(DriverFault::TimestampOverflow)?;
+                let delta_us = scaled_ticks / ICM42686_TIMESTAMP_SCALE_DENOMINATOR as u64;
+                self.timestamp_remainder =
+                    (scaled_ticks % ICM42686_TIMESTAMP_SCALE_DENOMINATOR as u64) as u8;
                 previous
-                    .checked_add(
-                        (delta_ticks as u64)
-                            .checked_mul(ICM42686_TIMESTAMP_RESOLUTION_US as u64)
-                            .ok_or(DriverFault::TimestampOverflow)?,
-                    )
+                    .checked_add(delta_us)
                     .ok_or(DriverFault::TimestampOverflow)
             }
-            None => self.now_us(),
+            None => {
+                self.timestamp_remainder = 0;
+                self.now_us()
+            }
         }
     }
 }
