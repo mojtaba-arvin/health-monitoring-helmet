@@ -116,17 +116,7 @@ fn test_acquisition_timebase_and_overflow() {
 
     let mut overflow_schedule = AcquisitionEngine::<1, 1>::new();
     overflow_schedule
-        .add_sensor(
-            SensorSchedule::new(
-                2,
-                SensorRole::Ppg,
-                10,
-                7,
-                u64::MAX - 5,
-                clock(0),
-            )
-            .unwrap(),
-        )
+        .add_sensor(SensorSchedule::new(2, SensorRole::Ppg, 10, 7, u64::MAX - 5, clock(0)).unwrap())
         .unwrap();
     assert_eq!(
         overflow_schedule.due(u64::MAX - 5),
