@@ -60,8 +60,7 @@ impl ClockDomain {
             .checked_mul(1_000_000)
             .ok_or(TimebaseError::TimestampOverflow)?;
         let elapsed_us = scaled / self.frequency_hz as u128;
-        let elapsed_us =
-            u64::try_from(elapsed_us).map_err(|_| TimebaseError::TimestampOverflow)?;
+        let elapsed_us = u64::try_from(elapsed_us).map_err(|_| TimebaseError::TimestampOverflow)?;
         let timestamp_us = self
             .anchor_timestamp_us
             .checked_add(elapsed_us)
@@ -154,10 +153,7 @@ mod tests {
 
     #[test]
     fn rejects_zero_frequency_pre_anchor_and_timestamp_overflow() {
-        assert_eq!(
-            ClockDomain::new(0, 0, 0),
-            Err(TimebaseError::ZeroFrequency)
-        );
+        assert_eq!(ClockDomain::new(0, 0, 0), Err(TimebaseError::ZeroFrequency));
         let domain = ClockDomain::new(1_000_000, 10, 0).unwrap();
         assert_eq!(
             domain.convert_ticks(9),
@@ -175,10 +171,7 @@ mod tests {
         let domain = ClockDomain::new(2_000_000, 0, 0).unwrap();
         let mut timebase = MonotonicTimebase::new(domain);
         assert_eq!(timebase.observe(2), Ok(TimestampMicros(1)));
-        assert_eq!(
-            timebase.observe(1),
-            Err(TimebaseError::NonMonotonicTicks)
-        );
+        assert_eq!(timebase.observe(1), Err(TimebaseError::NonMonotonicTicks));
         assert_eq!(
             timebase.observe(3),
             Err(TimebaseError::InsufficientResolution)
