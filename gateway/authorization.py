@@ -7,6 +7,8 @@ ROLE_PURPOSES = {
     "device": frozenset({"operational_telemetry"}),
     "operator": frozenset({
         "view_operational_state", "replay_operational_state", "view_profile", "manage_profile",
+        "view_device_inventory", "manage_device_inventory",
+        "manage_device_profile_binding", "decommission_device",
     }),
     "privacy_operator": frozenset({"delete_operational_metadata"}),
     "identity_admin": frozenset({"manage_identities"}),
