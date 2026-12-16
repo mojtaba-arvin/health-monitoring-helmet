@@ -47,6 +47,11 @@ class MemoryTestKeyProvider:
     def provision(self, binding, *, key_epoch, challenge_nonce):
         return self._issue(key_epoch, challenge_nonce)
 
+    def import_key(self, binding, *, source_handle_id, key_epoch, challenge_nonce):
+        if source_handle_id not in self._keys:
+            raise RuntimeError("source test key handle is unavailable")
+        return self._issue(key_epoch, challenge_nonce)
+
     def rotate(self, binding, *, current_handle_id, key_epoch, challenge_nonce):
         if current_handle_id not in self._keys:
             raise RuntimeError("current test key is unavailable")
@@ -67,7 +72,12 @@ class MemoryTestKeyProvider:
 class MemoryProfileRegistry:
     def __init__(self):
         self.revision = SimpleNamespace(
-            profile={"devices": [{"instance_id": "helmet-unit-001"}]},
+            profile={
+                "devices": [
+                    {"instance_id": "helmet-unit-001"},
+                    {"instance_id": "helmet-unit-002"},
+                ]
+            },
             revision=1,
             sha256="a" * 64,
             status="CAPABILITY_COMPATIBLE",
@@ -107,6 +117,7 @@ class DeviceProvisioningTests(unittest.TestCase):
         self.profile_registry = MemoryProfileRegistry()
         self.profile_registry.bind("device-001")
         self.profile_registry.bind("device-002")
+        self.profile_registry.bind("device-003", device_instance_id="helmet-unit-002")
         self.service = ProvisioningService(
             self.store,
             self.provider,
@@ -252,6 +263,31 @@ class DeviceProvisioningTests(unittest.TestCase):
                 profile_revision_sha256="b" * 64,
                 assembly_id="assembly-002",
             ))
+
+    def test_import_uses_opaque_provider_handle_not_private_key_bytes(self):
+        source = self.provider._issue(7, b"source-challenge")
+        binding = DeviceBinding(
+            tenant_id="tenant-a",
+            device_id="device-003",
+            device_instance_id="helmet-unit-002",
+            profile_id="helmet-reference",
+            profile_revision=1,
+            profile_revision_sha256="a" * 64,
+            assembly_id="assembly-002",
+        )
+        challenge = self.service.begin_enrollment(self.admin, binding)
+        identity = self.service.complete_enrollment(
+            self.admin,
+            challenge.challenge_id,
+            challenge.nonce,
+            source_handle_id=source.handle_id,
+        )
+        self.assertNotEqual(identity["key_handle_id"], source.handle_id)
+        self.assertEqual(identity["current_key_epoch"], 1)
+        self.assertIn(source.handle_id, self.provider._keys)
+        serialized = json.dumps(identity, sort_keys=True)
+        self.assertNotIn(source.handle_id, serialized)
+        self.assertNotIn("private_key", serialized)
 
     def test_profile_binding_is_rechecked_before_key_creation(self):
         challenge = self.service.begin_enrollment(self.admin, self.binding)
