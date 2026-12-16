@@ -501,7 +501,9 @@ pub fn assess_window_with_motion(
 
     if report.flags.contains(PpgQualityFlags::NON_MONOTONIC)
         || report.flags.contains(PpgQualityFlags::MIXED_PROVENANCE)
-        || report.flags.contains(PpgQualityFlags::INCOMPLETE_PROVENANCE)
+        || report
+            .flags
+            .contains(PpgQualityFlags::INCOMPLETE_PROVENANCE)
         || report.flags.contains(PpgQualityFlags::SATURATED)
         || report.flags.contains(PpgQualityFlags::INVALID_SAMPLE)
         || report.flags.contains(PpgQualityFlags::TRANSPORT_FAULT)
@@ -590,8 +592,11 @@ mod tests {
     #[test]
     fn missing_status_is_not_misclassified_by_its_placeholder_raw_code() {
         let missing = sample(1, 1_000, 0x7_FFFF, InputStatus::Missing);
-        let report = assess_window(&[missing, sample(2, 2_000, 100, InputStatus::Valid)], config())
-            .unwrap();
+        let report = assess_window(
+            &[missing, sample(2, 2_000, 100, InputStatus::Valid)],
+            config(),
+        )
+        .unwrap();
         assert_eq!(report.missing_samples, 1);
         assert_eq!(report.saturated_samples, 0);
         assert!(report.flags.contains(PpgQualityFlags::MISSING));
@@ -657,12 +662,11 @@ mod tests {
     fn incomplete_device_or_profile_provenance_invalidates_window() {
         let mut incomplete = sample(1, 1_000, 100, InputStatus::Valid);
         incomplete.provenance.source_clock_id = 0;
-        let samples = [
-            incomplete,
-            sample(2, 2_000, 200, InputStatus::Valid),
-        ];
+        let samples = [incomplete, sample(2, 2_000, 200, InputStatus::Valid)];
         let report = assess_window(&samples, config()).unwrap();
-        assert!(report.flags.contains(PpgQualityFlags::INCOMPLETE_PROVENANCE));
+        assert!(report
+            .flags
+            .contains(PpgQualityFlags::INCOMPLETE_PROVENANCE));
         assert_eq!(report.quality_config_id, 5);
         assert_eq!(report.quality_config_version, 1);
         assert_eq!(report.state, PpgQualityState::Invalid);
