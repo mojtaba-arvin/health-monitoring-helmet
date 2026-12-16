@@ -82,6 +82,82 @@ pub struct ImuScale {
     pub angular_rate_micro_rad_s_per_count: u32,
 }
 
+/// Version of the deterministic motion-feature implementation.
+pub const IMU_MOTION_ALGORITHM_VERSION: u16 = 1;
+
+/// Exact source profile, driver, and calibration provenance supplied by acquisition.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct MotionSourceMetadata {
+    /// Stable profile identity.
+    pub profile_id: u32,
+    /// Immutable profile revision.
+    pub profile_revision: u32,
+    /// Stable driver identity.
+    pub driver_id: u32,
+    /// Driver implementation revision.
+    pub driver_version: u32,
+    /// Calibration reference, absent only when the profile explicitly has no calibration.
+    pub calibration_id: Option<u32>,
+}
+
+impl MotionSourceMetadata {
+    /// Reject incomplete source provenance and invalid zero identifiers.
+    pub const fn is_valid(self) -> bool {
+        self.profile_id != 0
+            && self.profile_revision != 0
+            && self.driver_id != 0
+            && self.driver_version != 0
+            && !matches!(self.calibration_id, Some(0))
+    }
+}
+
+/// Algorithm/configuration/source provenance attached to every feature record.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct MotionProvenance {
+    /// Deterministic algorithm version.
+    pub algorithm_version: u16,
+    /// Active acquisition configuration identity.
+    pub configuration_id: u32,
+    /// Exact profile, driver, and calibration source.
+    pub source: MotionSourceMetadata,
+}
+
+/// Explicit feature quality; it is not a physiological diagnosis.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MotionQuality {
+    /// Features are usable under the supplied software contract.
+    Valid,
+    /// The first usable sample after reset has no delta feature yet.
+    Warmup,
+    /// Input was rejected or unavailable.
+    Unavailable,
+}
+
+/// Confidence is deliberately unassessed until a validated profile-specific model exists.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MotionConfidence {
+    /// No probability or clinical confidence is asserted by this software stage.
+    Unassessed,
+}
+
+/// Raw-count quantization resolution; each bound is one full count LSB.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct MotionUncertainty {
+    /// Acceleration resolution in micro-metres per second squared per count.
+    pub acceleration_lsb_micro_m_s2: u32,
+    /// Angular-rate resolution in micro-radians per second per count.
+    pub angular_rate_lsb_micro_rad_s: u32,
+}
+
+/// Dominant instantaneous acceleration axis; this is not an attitude estimate.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct AccelerationDirection {
+    /// Dominant body-frame axis.
+    pub axis: Axis,
+    /// Direction along the dominant axis; -1 or +1.
+    pub polarity: i8,
+}
+
 /// Configuration for one exact acquisition profile.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct MotionConfig {
@@ -93,6 +169,8 @@ pub struct MotionConfig {
     pub mounting: AxisMapping,
     /// Explicit scale conversion for the selected sensor ranges.
     pub scale: ImuScale,
+    /// Exact source profile, driver, and calibration expected for every sample.
+    pub expected_source: MotionSourceMetadata,
 }
 
 impl MotionConfig {
@@ -105,6 +183,9 @@ impl MotionConfig {
             || self.scale.angular_rate_micro_rad_s_per_count == 0
         {
             return Err(MotionConfigError::InvalidScale);
+        }
+        if !self.expected_source.is_valid() {
+            return Err(MotionConfigError::InvalidSourceMetadata);
         }
         self.mounting.validate()
     }
@@ -123,6 +204,8 @@ pub struct RawImuSample {
     pub angular_rate_counts: [i16; 3],
     /// Acquisition configuration used by the producing driver.
     pub configuration_id: u32,
+    /// Exact source profile, driver, and calibration metadata.
+    pub source: MotionSourceMetadata,
 }
 
 /// Result status for one raw observation.
@@ -142,6 +225,8 @@ pub enum MotionStatus {
     SampleGapExceeded,
     /// A bounded feature calculation could not be represented.
     ArithmeticOverflow,
+    /// The raw sample has incomplete source profile/driver provenance.
+    InvalidSourceMetadata,
 }
 
 /// Typed errors for profile configuration.
@@ -155,6 +240,8 @@ pub enum MotionConfigError {
     InvalidAxisSign,
     /// Two body axes map to the same source axis.
     DuplicateAxis,
+    /// Required source profile/driver metadata is incomplete.
+    InvalidSourceMetadata,
 }
 
 /// Converted motion features with the original raw observation retained.
@@ -162,8 +249,20 @@ pub enum MotionConfigError {
 pub struct MotionFeatures {
     /// Original input; never normalized, rewritten, or discarded.
     pub raw: RawImuSample,
+    /// Algorithm, configuration, and source provenance.
+    pub provenance: MotionProvenance,
     /// Feature validity for this exact input.
     pub status: MotionStatus,
+    /// Explicit feature quality, separate from physiological validity.
+    pub quality: MotionQuality,
+    /// No confidence probability is asserted by this stage.
+    pub confidence: MotionConfidence,
+    /// Source-count resolution bounds when converted features are available.
+    pub uncertainty: Option<MotionUncertainty>,
+    /// Instantaneous dominant acceleration axis, not a full orientation estimate.
+    pub acceleration_direction: Option<AccelerationDirection>,
+    /// Explicit rejection reason for unavailable feature records.
+    pub rejection_reason: Option<MotionStatus>,
     /// Body-frame acceleration in micro-metres per second squared.
     pub acceleration_micro_m_s2: Option<[i64; 3]>,
     /// Body-frame angular rate in micro-radians per second.
@@ -201,7 +300,17 @@ impl MotionProcessor {
     fn unavailable(raw: RawImuSample, status: MotionStatus) -> MotionFeatures {
         MotionFeatures {
             raw,
+            provenance: MotionProvenance {
+                algorithm_version: IMU_MOTION_ALGORITHM_VERSION,
+                configuration_id: raw.configuration_id,
+                source: raw.source,
+            },
             status,
+            quality: MotionQuality::Unavailable,
+            confidence: MotionConfidence::Unassessed,
+            uncertainty: None,
+            acceleration_direction: None,
+            rejection_reason: Some(status),
             acceleration_micro_m_s2: None,
             angular_rate_micro_rad_s: None,
             angular_rate_l1_micro_rad_s: None,
@@ -223,6 +332,32 @@ impl MotionProcessor {
             .checked_add(current[2].abs_diff(previous[2]))
     }
 
+    fn acceleration_direction(values: [i64; 3]) -> Option<AccelerationDirection> {
+        let mut dominant_index = 0;
+        let mut dominant_magnitude = values[0].unsigned_abs();
+        let mut index = 1;
+        while index < 3 {
+            let magnitude = values[index].unsigned_abs();
+            if magnitude > dominant_magnitude {
+                dominant_index = index;
+                dominant_magnitude = magnitude;
+            }
+            index += 1;
+        }
+        if dominant_magnitude == 0 {
+            return None;
+        }
+        let axis = match dominant_index {
+            0 => Axis::X,
+            1 => Axis::Y,
+            _ => Axis::Z,
+        };
+        Some(AccelerationDirection {
+            axis,
+            polarity: if values[dominant_index] < 0 { -1 } else { 1 },
+        })
+    }
+
     /// Convert one raw observation while preserving its exact source record.
     ///
     /// The L1 magnitudes are deliberately named and documented; they are not
@@ -233,7 +368,13 @@ impl MotionProcessor {
             self.reset();
             return Self::unavailable(raw, MotionStatus::Unavailable(raw.status));
         }
-        if raw.configuration_id != self.config.configuration_id {
+        if !raw.source.is_valid() {
+            self.reset();
+            return Self::unavailable(raw, MotionStatus::InvalidSourceMetadata);
+        }
+        if raw.configuration_id != self.config.configuration_id
+            || raw.source != self.config.expected_source
+        {
             self.reset();
             return Self::unavailable(raw, MotionStatus::ConfigurationMismatch);
         }
@@ -286,13 +427,31 @@ impl MotionProcessor {
         self.last_cursor = Some(raw.cursor);
         self.previous_acceleration = Some(acceleration);
 
+        let status = if acceleration_delta.is_some() {
+            MotionStatus::Valid
+        } else {
+            MotionStatus::Warmup
+        };
         MotionFeatures {
             raw,
-            status: if acceleration_delta.is_some() {
-                MotionStatus::Valid
-            } else {
-                MotionStatus::Warmup
+            provenance: MotionProvenance {
+                algorithm_version: IMU_MOTION_ALGORITHM_VERSION,
+                configuration_id: raw.configuration_id,
+                source: raw.source,
             },
+            status,
+            quality: if status == MotionStatus::Valid {
+                MotionQuality::Valid
+            } else {
+                MotionQuality::Warmup
+            },
+            confidence: MotionConfidence::Unassessed,
+            uncertainty: Some(MotionUncertainty {
+                acceleration_lsb_micro_m_s2: self.config.scale.acceleration_micro_m_s2_per_count,
+                angular_rate_lsb_micro_rad_s: self.config.scale.angular_rate_micro_rad_s_per_count,
+            }),
+            acceleration_direction: Self::acceleration_direction(acceleration),
+            rejection_reason: None,
             acceleration_micro_m_s2: Some(acceleration),
             angular_rate_micro_rad_s: Some(angular_rate),
             angular_rate_l1_micro_rad_s: Some(angular_rate_l1),
@@ -321,6 +480,17 @@ mod tests {
             acceleration_counts: acceleration,
             angular_rate_counts: gyro,
             configuration_id: 7,
+            source: source_metadata(),
+        }
+    }
+
+    fn source_metadata() -> MotionSourceMetadata {
+        MotionSourceMetadata {
+            profile_id: 1,
+            profile_revision: 2,
+            driver_id: 3,
+            driver_version: 4,
+            calibration_id: None,
         }
     }
 
@@ -336,6 +506,7 @@ mod tests {
                 acceleration_micro_m_s2_per_count: 100,
                 angular_rate_micro_rad_s_per_count: 200,
             },
+            expected_source: source_metadata(),
         }
     }
 
@@ -349,6 +520,23 @@ mod tests {
         assert_eq!(second.status, MotionStatus::Valid);
         assert_eq!(second.acceleration_delta_l1_micro_m_s2, Some(700));
         assert_eq!(second.angular_rate_l1_micro_rad_s, Some(1_800));
+        assert_eq!(second.provenance.algorithm_version, IMU_MOTION_ALGORITHM_VERSION);
+        assert_eq!(second.provenance.source, source_metadata());
+        assert_eq!(second.confidence, MotionConfidence::Unassessed);
+        assert_eq!(
+            second.uncertainty,
+            Some(MotionUncertainty {
+                acceleration_lsb_micro_m_s2: 100,
+                angular_rate_lsb_micro_rad_s: 200,
+            })
+        );
+        assert_eq!(
+            second.acceleration_direction,
+            Some(AccelerationDirection {
+                axis: Axis::Y,
+                polarity: -1,
+            })
+        );
         let replay = {
             let mut other = MotionProcessor::new(config()).unwrap();
             let _ = other.process_sample(sample(1, 1_000, [10, 20, 30], [1, 2, 3]));
@@ -365,6 +553,8 @@ mod tests {
         invalid.status = InputStatus::FifoOverrun;
         let result = processor.process_sample(invalid);
         assert_eq!(result.raw, invalid);
+        assert_eq!(result.quality, MotionQuality::Unavailable);
+        assert_eq!(result.rejection_reason, Some(result.status));
         assert_eq!(
             result.status,
             MotionStatus::Unavailable(InputStatus::FifoOverrun)
@@ -404,5 +594,11 @@ mod tests {
         let mut no_scale = config();
         no_scale.scale.acceleration_micro_m_s2_per_count = 0;
         assert_eq!(no_scale.validate(), Err(MotionConfigError::InvalidScale));
+        let mut invalid_source = config();
+        invalid_source.expected_source.profile_revision = 0;
+        assert_eq!(
+            invalid_source.validate(),
+            Err(MotionConfigError::InvalidSourceMetadata)
+        );
     }
 }
