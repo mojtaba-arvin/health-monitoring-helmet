@@ -478,6 +478,7 @@ version = "0.1.0"
 dependencies = [
  "helmet-core",
  "helmet-hal",
+ "helmet-transport-irda-sir",
  "cortex-m",
  "cortex-m-rt",
  "defmt",
@@ -496,6 +497,13 @@ name = "helmet-hal"
 version = "0.1.0"
 dependencies = [
  "helmet-core",
+]
+
+[[package]]
+name = "helmet-transport-irda-sir"
+version = "0.1.0"
+dependencies = [
+ "helmet-hal",
 ]
 
 [[package]]
