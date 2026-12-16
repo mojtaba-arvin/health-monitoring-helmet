@@ -826,6 +826,10 @@ class ProvisioningService:
             profile_revision_sha256=challenge["profile_revision_sha256"],
             assembly_id=challenge["assembly_id"],
         )
+        binding.validate()
+        if binding.tenant_id != principal.tenant_id:
+            raise PermissionError("access denied")
+        self._verify_profile_binding(binding)
         key = self.key_provider.provision(
             binding,
             key_epoch=1,
