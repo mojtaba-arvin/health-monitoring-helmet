@@ -334,10 +334,7 @@ pub fn assess_window_with_motion(
         Some(sample) => *sample,
         None => return Err(QualityError::EmptyWindow),
     };
-    let last = samples
-        .last()
-        .copied()
-        .ok_or(QualityError::EmptyWindow)?;
+    let last = samples.last().copied().ok_or(QualityError::EmptyWindow)?;
 
     let mut report = PpgQualityReport {
         quality_config_id: config.quality_config_id,
