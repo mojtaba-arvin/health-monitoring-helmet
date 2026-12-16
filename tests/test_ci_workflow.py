@@ -123,7 +123,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("result=${PIPESTATUS[0]}", verify_step)
 
     def test_authorized_merge_gate_builds_static_job_graph_and_filters_at_step_level(self):
-        workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
+        workflow = (WORKFLOWS / "authorized-merge-v2.yml").read_text(encoding="utf-8")
         self.assertIn('workflows: ["ci-pr", "ci-docs", "Commit identity"]', workflow)
         self.assertIn("types: [completed]", workflow)
         self.assertNotIn("concurrency:", workflow.split("jobs:", 1)[0])
@@ -140,7 +140,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("sleep 10", workflow)
 
     def test_authorized_merge_gate_rechecks_exact_head_base_and_idempotency(self):
-        workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
+        workflow = (WORKFLOWS / "authorized-merge-v2.yml").read_text(encoding="utf-8")
         self.assertIn('PR_NUMBER="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls?per_page=100"', workflow)
         self.assertIn(".head.sha == $head", workflow)
         self.assertIn('.base.ref == "main"', workflow)
@@ -152,7 +152,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("sleep 10", workflow)
 
     def test_merge_gate_requires_code_ci_for_protected_markdown_paths(self):
-        workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
+        workflow = (WORKFLOWS / "authorized-merge-v2.yml").read_text(encoding="utf-8")
         self.assertIn("firmware/*|hil/*|sim/*|contracts/*|proto/*|crates/*|tests/*|tools/*|.github/*", workflow)
         self.assertIn("docs/*|evidence/protocols/*", workflow)
 
