@@ -54,14 +54,24 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn("NEED_DOCS=0", workflow)
         self.assertIn('if [[ "$NEED_DOCS" -eq 1 ]]; then', workflow)
 
-    def test_authorized_merge_serializes_exact_head_after_job_admission(self):
+    def test_authorized_merge_serializes_after_static_job_admission(self):
         workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
-        self.assertNotIn("\\nconcurrency:\\n", workflow.split("jobs:", 1)[0])
+        self.assertIn("concurrency:\n  group: helmet-authorized-merge-global\n  cancel-in-progress: false", workflow)
+        self.assertNotIn("${{", workflow.split("concurrency:", 1)[1].split("jobs:", 1)[0])
         job = workflow.split("jobs:", 1)[1].split("steps:", 1)[0]
-        self.assertIn("group: helmet-authorized-merge-${{ github.event.workflow_run.head_sha }}", job)
-        self.assertIn("cancel-in-progress: false", job)
-        self.assertIn("if: github.event.workflow_run.conclusion == 'success'", job)
-        self.assertNotIn("github.run_id", workflow)
+        self.assertIn("runs-on: ubuntu-latest", job)
+        self.assertNotIn("concurrency:", job)
+        self.assertNotIn("if:", job)
+        self.assertIn("Ignore unsuccessful source workflow completions", workflow)
+        self.assertIn("if: ${{ github.event.workflow_run.conclusion != 'success' }}", workflow)
+        self.assertIn("if: ${{ github.event.workflow_run.conclusion == 'success' }}", workflow)
+
+        merge_script = (ROOT / "tools" / "merge.sh").read_text()
+        self.assertIn('LOCK_WAIT_SECONDS="${MERGE_LOCK_WAIT_SECONDS:-240}"', merge_script)
+        self.assertIn('[[ "$LOCK_WAIT_SECONDS" =~ ^[0-9]+$ ]]', merge_script)
+        self.assertIn('for ((elapsed=0; elapsed<=LOCK_WAIT_SECONDS; elapsed+=2)); do', merge_script)
+        self.assertIn('if mkdir "$LOCK_DIR" 2>/dev/null; then', merge_script)
+        self.assertIn('sleep 2', merge_script)
 
 
 if __name__ == "__main__":

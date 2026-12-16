@@ -14,18 +14,25 @@ permissions:
   issues: read
   pull-requests: write
 
+# Serialize all authorized merges across separate hosted runner VMs. The
+# static group avoids evaluating workflow_run payload fields during admission.
+concurrency:
+  group: helmet-authorized-merge-global
+  cancel-in-progress: false
+
 jobs:
   merge:
-    # Serialize duplicate completion events for the same exact PR head.
-    # Job-level concurrency avoids evaluating the event payload before job creation.
-    concurrency:
-      group: helmet-authorized-merge-${{ github.event.workflow_run.head_sha }}
-      cancel-in-progress: false
-    if: github.event.workflow_run.conclusion == 'success'
+    # Keep the job graph static for workflow_run events. Filter unsuccessful
+    # source runs in steps so GitHub can always materialize the job graph.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Ignore unsuccessful source workflow completions
+        if: ${{ github.event.workflow_run.conclusion != 'success' }}
+        run: echo "Source workflow did not succeed; no merge evaluation is needed."
+
       - name: Checkout trusted merge-gate implementation
+        if: ${{ github.event.workflow_run.conclusion == 'success' }}
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: main
@@ -33,6 +40,7 @@ jobs:
           fetch-depth: 0
 
       - name: Resolve exact PR and evaluate completed CI
+        if: ${{ github.event.workflow_run.conclusion == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
