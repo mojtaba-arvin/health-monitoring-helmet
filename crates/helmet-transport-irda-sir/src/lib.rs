@@ -367,7 +367,10 @@ where
         if frame.is_empty() || frame.len() > TX_PULSES {
             return Err(IrdaSirError::FrameTooLarge);
         }
-        let rx_idle = self.config.rx_idle_level().ok_or(IrdaSirError::InvalidConfig)?;
+        let rx_idle = self
+            .config
+            .rx_idle_level()
+            .ok_or(IrdaSirError::InvalidConfig)?;
         let line_idle = self
             .controller
             .line_idle(
@@ -405,19 +408,18 @@ where
                 }
             };
             let mut encoded = [E::Pulse::empty(); 10];
-            let count = match self.engine.encode_byte(
-                byte,
-                frame_offset,
-                self.config.timing,
-                &mut encoded,
-            ) {
-                Ok(count) => count,
-                Err(error) => {
-                    self.engine.reset();
-                    self.clear_tx();
-                    return Err(IrdaSirError::Engine(error));
-                }
-            };
+            let count =
+                match self
+                    .engine
+                    .encode_byte(byte, frame_offset, self.config.timing, &mut encoded)
+                {
+                    Ok(count) => count,
+                    Err(error) => {
+                        self.engine.reset();
+                        self.clear_tx();
+                        return Err(IrdaSirError::Engine(error));
+                    }
+                };
             if count > encoded.len() || self.tx_len + count > TX_PULSES {
                 self.engine.reset();
                 self.clear_tx();
@@ -534,7 +536,10 @@ where
         if self.state != IrdaSirLinkState::Idle {
             return Err(IrdaSirError::InvalidState);
         }
-        let idle = self.config.rx_idle_level().ok_or(IrdaSirError::InvalidConfig)?;
+        let idle = self
+            .config
+            .rx_idle_level()
+            .ok_or(IrdaSirError::InvalidConfig)?;
         let line_idle = self
             .controller
             .line_idle(
@@ -563,10 +568,11 @@ where
         if self.state != IrdaSirLinkState::Receiving {
             return Err(IrdaSirError::InvalidState);
         }
-        let edge = match self
-            .controller
-            .capture_rx_edge(self.config.timer, self.config.rx_capture_channel, bounds)
-        {
+        let edge = match self.controller.capture_rx_edge(
+            self.config.timer,
+            self.config.rx_capture_channel,
+            bounds,
+        ) {
             Ok(Some(edge)) => edge,
             Ok(None) => return Ok(false),
             Err(error) => {
@@ -672,11 +678,9 @@ where
             self.abort_receive();
             return Err(IrdaSirError::CounterOverflow);
         }
-        let result = self.engine.finish_receive(
-            expected_bytes,
-            elapsed as u32,
-            self.config.timing,
-        );
+        let result = self
+            .engine
+            .finish_receive(expected_bytes, elapsed as u32, self.config.timing);
         self.rx_frame_start = None;
         self.rx_pending_start = None;
         self.state = IrdaSirLinkState::Idle;
@@ -786,13 +790,14 @@ where
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use helmet_hal::platform::{
+        ComponentIdentity, DeviceDescriptor, HARDWARE_PROFILE_SCHEMA_VERSION,
+    };
     use std::vec;
     use std::vec::Vec;
-    use helmet_hal::platform::{ComponentIdentity, DeviceDescriptor, HARDWARE_PROFILE_SCHEMA_VERSION};
 
     const REQUIRED: CapabilitySet = CapabilitySet::EMPTY
         .with(PlatformCapability::IrdaSir)
@@ -808,11 +813,17 @@ mod tests {
 
     impl SirPulse for TestPulse {
         fn empty() -> Self {
-            Self { offset: 0, width: 0 }
+            Self {
+                offset: 0,
+                width: 0,
+            }
         }
 
         fn from_capture(offset_ticks: u32, width_ticks: u16) -> Self {
-            Self { offset: offset_ticks, width: width_ticks }
+            Self {
+                offset: offset_ticks,
+                width: width_ticks,
+            }
         }
 
         fn offset_ticks(self) -> u32 {
@@ -1119,13 +1130,8 @@ mod tests {
             capabilities: REQUIRED,
             devices: core::slice::from_ref(&device),
         };
-        IrdaSirHardwareAdapter::new(
-            &profile,
-            config(),
-            TestEngine::new(),
-            controller,
-        )
-        .expect("profile and timing are valid")
+        IrdaSirHardwareAdapter::new(&profile, config(), TestEngine::new(), controller)
+            .expect("profile and timing are valid")
     }
 
     fn bounds() -> OperationBounds {
@@ -1139,7 +1145,9 @@ mod tests {
             adapter.support_claim(),
             IrdaSirSupportClaim::ProfileDeclaredSoftwareOnly
         );
-        adapter.start_transmit(&[0x55], bounds()).expect("TX starts");
+        adapter
+            .start_transmit(&[0x55], bounds())
+            .expect("TX starts");
         assert_eq!(adapter.state(), IrdaSirLinkState::Transmitting);
         assert_eq!(adapter.controller.scheduled.len(), 1);
         assert_eq!(adapter.controller.scheduled[0].offset_ticks, 61);
@@ -1189,7 +1197,10 @@ mod tests {
             TestEngine::new(),
             TestController::new(),
         );
-        assert!(matches!(result, Err(IrdaSirError::DeviceCapabilitiesMissing)));
+        assert!(matches!(
+            result,
+            Err(IrdaSirError::DeviceCapabilitiesMissing)
+        ));
     }
 
     #[test]
@@ -1267,16 +1278,22 @@ mod tests {
         let mut adapter = make_adapter(TestController::new());
         adapter.begin_receive(bounds()).expect("RX begins");
         adapter
-            .capture_receive_edge(CapturedEdge {
-                counter_ticks: 1_061,
-                edge: InterruptEdge::Falling,
-            }, bounds())
+            .capture_receive_edge(
+                CapturedEdge {
+                    counter_ticks: 1_061,
+                    edge: InterruptEdge::Falling,
+                },
+                bounds(),
+            )
             .expect("first edge");
         assert_eq!(
-            adapter.capture_receive_edge(CapturedEdge {
-                counter_ticks: 1_071,
-                edge: InterruptEdge::Falling,
-            }, bounds()),
+            adapter.capture_receive_edge(
+                CapturedEdge {
+                    counter_ticks: 1_071,
+                    edge: InterruptEdge::Falling,
+                },
+                bounds()
+            ),
             Err(IrdaSirError::MalformedCapture)
         );
         assert_eq!(adapter.state(), IrdaSirLinkState::Fault);
@@ -1299,10 +1316,7 @@ mod tests {
             adapter.start_transmit(&[0x55], bounds()),
             Err(IrdaSirError::LineBusy)
         );
-        assert_eq!(
-            adapter.begin_receive(bounds()),
-            Err(IrdaSirError::LineBusy)
-        );
+        assert_eq!(adapter.begin_receive(bounds()), Err(IrdaSirError::LineBusy));
         assert_eq!(adapter.state(), IrdaSirLinkState::Idle);
     }
 }
