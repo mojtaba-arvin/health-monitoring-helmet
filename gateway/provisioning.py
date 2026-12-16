@@ -154,6 +154,9 @@ class ProvisioningRepository:
                 CREATE UNIQUE INDEX IF NOT EXISTS one_pending_device_enrollment
                     ON device_identity_challenges(tenant_id, device_instance_id)
                     WHERE consumed_at IS NULL;
+                CREATE UNIQUE INDEX IF NOT EXISTS one_pending_device_identity_id
+                    ON device_identity_challenges(device_id)
+                    WHERE consumed_at IS NULL;
                 CREATE TABLE IF NOT EXISTS device_identities (
                     tenant_id TEXT NOT NULL,
                     device_id TEXT NOT NULL,
@@ -175,6 +178,7 @@ class ProvisioningRepository:
                     updated_at REAL NOT NULL,
                     revoked_at REAL,
                     PRIMARY KEY(tenant_id, device_id),
+                    UNIQUE(device_id),
                     UNIQUE(tenant_id, device_instance_id)
                 );
                 CREATE TABLE IF NOT EXISTS device_identity_keys (
