@@ -108,8 +108,12 @@
 
   connectionForm.addEventListener("submit", async event => {
     event.preventDefault();
-    state.token = document.querySelector("#operator-token").value.trim();
-    state.csrf = document.querySelector("#csrf-token").value.trim();
+    const tokenInput = document.querySelector("#operator-token");
+    const csrfInput = document.querySelector("#csrf-token");
+    state.token = tokenInput.value.trim();
+    state.csrf = csrfInput.value.trim();
+    tokenInput.value = "";
+    csrfInput.value = "";
     if (!state.token) {
       setStatus("An operator token is required.", true);
       return;
@@ -126,6 +130,8 @@
   document.querySelector("#disconnect-button").addEventListener("click", () => {
     state.token = "";
     state.csrf = "";
+    document.querySelector("#operator-token").value = "";
+    document.querySelector("#csrf-token").value = "";
     state.devices = [];
     renderDevices();
     setStatus("Disconnected. Credentials were cleared from page memory.");
@@ -206,5 +212,7 @@
   window.addEventListener("pagehide", () => {
     state.token = "";
     state.csrf = "";
+    document.querySelector("#operator-token").value = "";
+    document.querySelector("#csrf-token").value = "";
   });
 })();
