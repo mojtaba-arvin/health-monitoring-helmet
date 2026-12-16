@@ -74,6 +74,9 @@ pub trait SirPulseEngine {
     /// Supply one complete captured optical pulse.
     fn capture_rx(&mut self, pulse: Self::Pulse) -> Result<(), Self::Error>;
     /// Complete receive and expose only a fully decoded frame.
+    ///
+    /// If elapsed_ticks exceeds the profile frame timeout, discard all partial
+    /// receive state and return a timeout error.
     fn finish_receive<'a>(
         &'a mut self,
         expected_bytes: usize,
@@ -874,6 +877,7 @@ mod tests {
     #[derive(Debug, Eq, PartialEq)]
     enum TestEngineError {
         InvalidState,
+        Timeout,
     }
 
     struct TestEngine {
@@ -953,13 +957,18 @@ mod tests {
         fn finish_receive<'a>(
             &'a mut self,
             expected_bytes: usize,
-            _elapsed_ticks: u32,
-            _timing: Self::Timing,
+            elapsed_ticks: u32,
+            timing: Self::Timing,
         ) -> Result<&'a [u8], Self::Error> {
             if !self.rx || expected_bytes > self.frame.len() {
                 return Err(TestEngineError::InvalidState);
             }
             self.rx = false;
+            if elapsed_ticks > timing.frame_timeout_ticks() {
+                self.pulses = 0;
+                self.last_pulse = None;
+                return Err(TestEngineError::Timeout);
+            }
             Ok(&self.frame[..expected_bytes])
         }
 
@@ -1321,6 +1330,31 @@ mod tests {
         assert_eq!(adapter.state(), IrdaSirLinkState::Suspended);
         adapter.resume(bounds()).expect("resume starts fresh");
         assert_eq!(adapter.state(), IrdaSirLinkState::Idle);
+    }
+
+    #[test]
+    fn frame_timeout_discards_partial_receive_state() {
+        let mut adapter = make_adapter(TestController::new());
+        adapter.begin_receive(bounds()).expect("RX begins");
+        adapter
+            .capture_receive_edge(
+                CapturedEdge {
+                    counter_ticks: 1_061,
+                    edge: InterruptEdge::Falling,
+                },
+                bounds(),
+            )
+            .expect("frame start edge");
+        adapter.controller.now = 21_001;
+
+        assert_eq!(
+            adapter.finish_receive(1),
+            Err(IrdaSirError::Engine(TestEngineError::Timeout))
+        );
+        assert_eq!(adapter.state(), IrdaSirLinkState::Idle);
+        assert!(!adapter.engine.rx);
+        assert_eq!(adapter.engine.pulses, 0);
+        assert_eq!(adapter.engine.last_pulse, None);
     }
 
     #[test]
