@@ -22,7 +22,7 @@ class ProfileStoreNotFound(ProfileStoreError):
 class SQLiteProfileStore:
     """Append-only profile revisions and device-binding history in a WAL database."""
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
     def __init__(self, path: str | Path) -> None:
         if str(path) == ":memory:":
@@ -191,43 +191,91 @@ class SQLiteProfileStore:
                 except Exception:
                     db.rollback()
                     raise
-            elif version != self.SCHEMA_VERSION:
+                version = 1
+
+            if version == 1:
+                migration_sql = """
+                    BEGIN IMMEDIATE;
+                    ALTER TABLE device_bindings ADD COLUMN device_instance_id TEXT;
+                    ALTER TABLE device_bindings ADD COLUMN profile_device_id TEXT;
+                    ALTER TABLE device_bindings ADD COLUMN assembly_id TEXT;
+                    DROP TRIGGER device_bindings_identity_immutable;
+                    CREATE TRIGGER device_bindings_identity_immutable
+                    BEFORE UPDATE OF device_id, device_instance_id, profile_device_id,
+                        assembly_id, profile_id, revision, profile_sha256,
+                        compatibility_report_sha256, binding_sha256, bound_at, bound_by
+                    ON device_bindings
+                    BEGIN
+                        SELECT RAISE(ABORT, 'device binding identity is immutable');
+                    END;
+                """
+                checksum = hashlib.sha256(migration_sql.encode("utf-8")).hexdigest()
+                migration_script = migration_sql + f"""
+                    INSERT INTO schema_migrations(version, applied_at, description, checksum)
+                    VALUES(
+                        2,
+                        strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+                        'bind device instance, profile descriptor and assembly identity',
+                        '{checksum}'
+                    );
+                    PRAGMA user_version=2;
+                    COMMIT;
+                """
+                try:
+                    db.executescript(migration_script)
+                except Exception:
+                    db.rollback()
+                    raise
+                version = 2
+
+            if version != self.SCHEMA_VERSION:
                 raise ProfileStoreError(
                     f"unsupported profile database schema version: {version}"
                 )
-            else:
-                required = {
-                    "schema_migrations",
-                    "profiles",
-                    "profile_revisions",
-                    "device_bindings",
-                    "audit_log",
-                }
-                if not required.issubset(tables):
-                    raise ProfileStoreError("profile database schema is incomplete")
-                migration = db.execute(
-                    "SELECT checksum FROM schema_migrations WHERE version=?",
-                    (self.SCHEMA_VERSION,),
-                ).fetchone()
-                if migration is None or len(migration["checksum"]) != 64:
-                    raise ProfileStoreError("profile database migration record is missing")
-                triggers = {
-                    row[0]
-                    for row in db.execute(
-                        "SELECT name FROM sqlite_master WHERE type='trigger'"
-                    ).fetchall()
-                }
-                required_triggers = {
-                    "profile_revisions_no_update",
-                    "profile_revisions_no_delete",
-                    "profiles_no_delete",
-                    "device_bindings_no_delete",
-                    "device_bindings_identity_immutable",
-                    "audit_log_no_update",
-                    "audit_log_no_delete",
-                }
-                if not required_triggers.issubset(triggers):
-                    raise ProfileStoreError("profile database immutability triggers are incomplete")
+            tables = {
+                row[0]
+                for row in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            }
+            required = {
+                "schema_migrations",
+                "profiles",
+                "profile_revisions",
+                "device_bindings",
+                "audit_log",
+            }
+            if not required.issubset(tables):
+                raise ProfileStoreError("profile database schema is incomplete")
+            columns = {
+                row[1]
+                for row in db.execute("PRAGMA table_info(device_bindings)").fetchall()
+            }
+            if not {"device_instance_id", "profile_device_id", "assembly_id"}.issubset(columns):
+                raise ProfileStoreError("device binding identity columns are incomplete")
+            migration = db.execute(
+                "SELECT checksum FROM schema_migrations WHERE version=?",
+                (self.SCHEMA_VERSION,),
+            ).fetchone()
+            if migration is None or len(migration["checksum"]) != 64:
+                raise ProfileStoreError("profile database migration record is missing")
+            triggers = {
+                row[0]
+                for row in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='trigger'"
+                ).fetchall()
+            }
+            required_triggers = {
+                "profile_revisions_no_update",
+                "profile_revisions_no_delete",
+                "profiles_no_delete",
+                "device_bindings_no_delete",
+                "device_bindings_identity_immutable",
+                "audit_log_no_update",
+                "audit_log_no_delete",
+            }
+            if not required_triggers.issubset(triggers):
+                raise ProfileStoreError("profile database immutability triggers are incomplete")
 
     @staticmethod
     def _dict(row: sqlite3.Row | None) -> dict[str, Any] | None:
