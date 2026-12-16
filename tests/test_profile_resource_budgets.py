@@ -113,7 +113,6 @@ class ProfileResourceBudgetTests(unittest.TestCase):
         Draft202012Validator(schema, format_checker=FormatChecker()).validate(budget)
 
     def test_cli_writes_schema_valid_json(self):
-        profile, _ = load_profile()
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "budget.json"
             raw = PROFILE_PATH.read_bytes()
