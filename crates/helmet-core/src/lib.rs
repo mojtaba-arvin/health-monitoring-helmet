@@ -14,6 +14,9 @@ pub mod power;
 /// Versioned calibration binding and validity contracts.
 pub mod calibration;
 
+/// Hardware-neutral IMU motion features and candidate event policy.
+pub mod imu;
+
 /// Monotonic device timestamp in microseconds.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub struct TimestampMicros(pub u64);
