@@ -210,6 +210,29 @@ class DeviceProvisioningTests(unittest.TestCase):
         with self.assertRaises(ProvisioningError):
             self.service.begin_enrollment(self.admin, wrong_revision)
 
+        other_tenant_admin = AuthenticatedIdentity(
+            tenant_id="tenant-b",
+            role="identity_admin",
+            purposes=frozenset({"manage_identities"}),
+            device_ids=frozenset(),
+            profile_ids=frozenset(),
+            user_id="admin-2",
+            session_id="session-3",
+        )
+        with self.assertRaises(ProvisioningError):
+            self.service.begin_enrollment(
+                other_tenant_admin,
+                DeviceBinding(
+                    tenant_id="tenant-b",
+                    device_id="device-001",
+                    device_instance_id="helmet-unit-001",
+                    profile_id="helmet-reference",
+                    profile_revision=1,
+                    profile_revision_sha256="a" * 64,
+                    assembly_id="assembly-001",
+                ),
+            )
+
         operator = AuthenticatedIdentity(
             tenant_id="tenant-a",
             role="operator",
