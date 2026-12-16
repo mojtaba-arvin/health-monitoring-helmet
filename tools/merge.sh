@@ -13,6 +13,7 @@ fail() { printf 'merge-gate: %s\n' "$*" >&2; exit 1; }
 # of racing and failing before the canonical idempotency checks can run.
 LOCK_DIR="${ROOT}/.orchestrator/merge.lock.d"
 LOCK_WAIT_SECONDS="${MERGE_LOCK_WAIT_SECONDS:-240}"
+[[ "$LOCK_WAIT_SECONDS" =~ ^[0-9]+$ ]] || fail "MERGE_LOCK_WAIT_SECONDS must be a non-negative integer"
 mkdir -p "$(dirname "$LOCK_DIR")"
 LOCK_ACQUIRED=0
 for ((elapsed=0; elapsed<=LOCK_WAIT_SECONDS; elapsed+=2)); do
