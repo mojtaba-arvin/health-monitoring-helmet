@@ -1,0 +1,490 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/health-monitoring-helmet/schemas/profile-resource-budget.schema.json",
+  "title": "Declared hardware profile resource budget v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "budget_status",
+    "profile",
+    "rails",
+    "devices",
+    "firmware_resources",
+    "assumptions",
+    "unknowns",
+    "provenance"
+  ],
+  "$defs": {
+    "declared_metric": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "value"
+          ],
+          "properties": {
+            "state": {
+              "const": "DECLARED"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "reason"
+          ],
+          "properties": {
+            "state": {
+              "const": "UNKNOWN"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "measured_metric": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "value",
+            "evidence"
+          ],
+          "properties": {
+            "state": {
+              "const": "MEASURED"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+            },
+            "evidence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "evidence_id",
+                "uri",
+                "sha256",
+                "review_state"
+              ],
+              "properties": {
+                "evidence_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uri": {
+                  "type": "string",
+                  "format": "uri-reference"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "review_state": {
+                  "const": "ACCEPTED"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "reason"
+          ],
+          "properties": {
+            "state": {
+              "const": "UNKNOWN"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "measured_rail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "average_current_ma",
+        "peak_current_ma",
+        "startup_peak_current_ma",
+        "duty_cycle_percent"
+      ],
+      "properties": {
+        "average_current_ma": {
+          "$ref": "#/$defs/measured_metric"
+        },
+        "peak_current_ma": {
+          "$ref": "#/$defs/measured_metric"
+        },
+        "startup_peak_current_ma": {
+          "$ref": "#/$defs/measured_metric"
+        },
+        "duty_cycle_percent": {
+          "$ref": "#/$defs/measured_metric"
+        }
+      }
+    },
+    "measured_device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "average_current_ma",
+        "peak_current_ma",
+        "startup_peak_current_ma",
+        "duty_cycle_percent",
+        "flash_bytes",
+        "ram_bytes",
+        "runtime_cost_us"
+      ],
+      "properties": {
+        "average_current_ma": {
+          "$ref": "#/$defs/measured_metric"
+        },
+        "peak_current_ma": {
+          "$ref": "#/$defs/measured_metric"
+        },
+        "startup_peak_current_ma": {
+          "$ref": "#/$defs/measured_metric"
+        },
+        "duty_cycle_percent": {
+          "$ref": "#/$defs/measured_metric"
+        },
+        "flash_bytes": {
+          "$ref": "#/$defs/measured_metric"
+        },
+        "ram_bytes": {
+          "$ref": "#/$defs/measured_metric"
+        },
+        "runtime_cost_us": {
+          "$ref": "#/$defs/measured_metric"
+        }
+      }
+    },
+    "unknown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "reason"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "budget_status": {
+      "enum": [
+        "DECLARED_LIMITS_ONLY",
+        "PARTIAL"
+      ]
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile_id",
+        "revision",
+        "status",
+        "sha256"
+      ],
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "DRAFT",
+            "SCHEMA_VALID",
+            "CAPABILITY_COMPATIBLE",
+            "DRIVER_IMPLEMENTED",
+            "HOST_CONFORMANT",
+            "TARGET_BUILD_VERIFIED",
+            "SIMULATOR_VERIFIED",
+            "DEPRECATED",
+            "UNKNOWN"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "rails": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rail_id",
+          "declared_voltage_v",
+          "declared_max_current_ma",
+          "declared_max_power_mw",
+          "assigned_device_ids",
+          "declared_device_current_total_ma",
+          "declared_current_headroom_ma",
+          "capacity_status",
+          "measured",
+          "unknowns"
+        ],
+        "properties": {
+          "rail_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "declared_voltage_v": {
+            "$ref": "#/$defs/declared_metric"
+          },
+          "declared_max_current_ma": {
+            "$ref": "#/$defs/declared_metric"
+          },
+          "declared_max_power_mw": {
+            "$ref": "#/$defs/declared_metric"
+          },
+          "assigned_device_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "declared_device_current_total_ma": {
+            "$ref": "#/$defs/declared_metric"
+          },
+          "declared_current_headroom_ma": {
+            "$ref": "#/$defs/declared_metric"
+          },
+          "capacity_status": {
+            "enum": [
+              "WITHIN_DECLARED_LIMIT",
+              "EXCEEDS_DECLARED_LIMIT",
+              "UNKNOWN"
+            ]
+          },
+          "measured": {
+            "$ref": "#/$defs/measured_rail"
+          },
+          "unknowns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/unknown"
+            }
+          }
+        }
+      }
+    },
+    "devices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "device_id",
+          "role",
+          "power_rail_id",
+          "declared_max_current_ma",
+          "measurement",
+          "measured",
+          "unknowns"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "power_rail_id": {
+            "$ref": "#/$defs/declared_metric"
+          },
+          "declared_max_current_ma": {
+            "$ref": "#/$defs/declared_metric"
+          },
+          "measurement": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "quantity",
+              "sample_rate_hz_max",
+              "resolution_bits",
+              "per_channel_payload_bps",
+              "aggregate_payload_bps"
+            ],
+            "properties": {
+              "quantity": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sample_rate_hz_max": {
+                "$ref": "#/$defs/declared_metric"
+              },
+              "resolution_bits": {
+                "$ref": "#/$defs/declared_metric"
+              },
+              "per_channel_payload_bps": {
+                "$ref": "#/$defs/declared_metric"
+              },
+              "aggregate_payload_bps": {
+                "$ref": "#/$defs/declared_metric"
+              }
+            }
+          },
+          "measured": {
+            "$ref": "#/$defs/measured_device"
+          },
+          "unknowns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/unknown"
+            }
+          }
+        }
+      }
+    },
+    "firmware_resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "measured",
+        "unknowns"
+      ],
+      "properties": {
+        "measured": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "flash_bytes",
+            "ram_bytes",
+            "runtime_cost_us"
+          ],
+          "properties": {
+            "flash_bytes": {
+              "$ref": "#/$defs/measured_metric"
+            },
+            "ram_bytes": {
+              "$ref": "#/$defs/measured_metric"
+            },
+            "runtime_cost_us": {
+              "$ref": "#/$defs/measured_metric"
+            }
+          }
+        },
+        "unknowns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/unknown"
+          }
+        }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "assumption_id",
+          "statement",
+          "basis",
+          "evidence_state",
+          "evidence_refs"
+        ],
+        "properties": {
+          "assumption_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_state": {
+            "enum": [
+              "DECLARED_PROFILE_ONLY",
+              "UNVERIFIED",
+              "ACCEPTED_MEASUREMENT"
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unknown"
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tool_id",
+        "tool_version",
+        "profile_sha256"
+      ],
+      "properties": {
+        "tool_id": {
+          "const": "health-monitoring-helmet-profile-budget"
+        },
+        "tool_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}
