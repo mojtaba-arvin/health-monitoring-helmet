@@ -126,7 +126,7 @@ class CiWorkflowTests(unittest.TestCase):
         workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
         self.assertIn('workflows: ["ci-pr", "ci-docs", "Commit identity"]', workflow)
         self.assertIn("types: [completed]", workflow)
-        self.assertIn("concurrency:\\n  group: helmet-authorized-merge-global\\n  cancel-in-progress: false", workflow)
+        self.assertIn("concurrency:\n  group: helmet-authorized-merge-global\n  cancel-in-progress: false", workflow)
         self.assertNotIn("${{", workflow.split("concurrency:", 1)[1].split("jobs:", 1)[0])
         job = workflow.split("jobs:", 1)[1].split("steps:", 1)[0]
         self.assertIn("runs-on: ubuntu-latest", job)
