@@ -3712,7 +3712,9 @@
       ],
       "acceptance": [
         "test_device_enrollment_and_profile_binding",
-        "test_device_scope_isolation"
+        "test_device_scope_isolation",
+        "test_static_read_only_operator_cannot_enroll_but_scoped_session_can",
+        "test_device_inventory_page_and_script_are_served_without_credentials"
       ],
       "evidence_required": false,
       "human_gate": false,
