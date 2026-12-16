@@ -10,8 +10,10 @@ use crate::platform::HardwareProfile;
 /// Immutable hardware/profile/assembly binding for one device identity.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DeviceIdentityBinding<'a> {
-    /// Stable profile-local device instance identifier.
+    /// Stable hardware-instance device identifier.
     pub device_instance_id: &'a str,
+    /// Profile-local device descriptor identifier from the immutable profile revision.
+    pub profile_device_id: &'a str,
     /// Stable hardware profile identifier.
     pub profile_id: &'a str,
     /// Immutable revision number selected from the profile registry.
@@ -29,7 +31,11 @@ impl DeviceIdentityBinding<'_> {
         profile: &HardwareProfile<'_>,
         expected_assembly_id: &str,
     ) -> Result<(), DeviceIdentityError> {
-        if self.device_instance_id.is_empty() || self.profile_id.is_empty() || self.assembly_id.is_empty() {
+        if self.device_instance_id.is_empty()
+            || self.profile_device_id.is_empty()
+            || self.profile_id.is_empty()
+            || self.assembly_id.is_empty()
+        {
             return Err(DeviceIdentityError::InvalidBinding);
         }
         if self.profile_id != profile.profile_id {
@@ -43,7 +49,7 @@ impl DeviceIdentityBinding<'_> {
         {
             return Err(DeviceIdentityError::InvalidProfileRevision);
         }
-        if !profile.devices.iter().any(|device| device.instance_id == self.device_instance_id) {
+        if !profile.devices.iter().any(|device| device.instance_id == self.profile_device_id) {
             return Err(DeviceIdentityError::DeviceInstanceMissing);
         }
         Ok(())
@@ -288,7 +294,8 @@ mod tests {
 
     fn binding() -> DeviceIdentityBinding<'static> {
         DeviceIdentityBinding {
-            device_instance_id: "ppg-front",
+            device_instance_id: "ppg-front-instance",
+            profile_device_id: "ppg-front",
             profile_id: "helmet-test",
             profile_revision: 1,
             profile_revision_sha256: [0x11; 32],
