@@ -903,7 +903,12 @@ class ProvisioningService:
             self._cleanup_provider_key(key)
             raise
         try:
-            self._audit(principal, "device_enroll", device_id, "success")
+            self._audit(
+                principal,
+                "device_key_import" if source_handle_id is not None else "device_enroll",
+                device_id,
+                "success",
+            )
         except Exception as exc:
             self.repository.mark_recovery_required(binding.tenant_id, device_id, now)
             try:
