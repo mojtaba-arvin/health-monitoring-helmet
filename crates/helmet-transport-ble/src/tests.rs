@@ -15,7 +15,11 @@ const DEVICE_ID: u64 = 7;
 fn profile(with_ble: bool) -> HardwareProfile<'static> {
     HardwareProfile {
         schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
-        profile_id: if with_ble { "test-ble-profile" } else { "test-no-ble-profile" },
+        profile_id: if with_ble {
+            "test-ble-profile"
+        } else {
+            "test-no-ble-profile"
+        },
         board: ComponentIdentity {
             vendor: "Test",
             model: "Synthetic carrier",
@@ -116,7 +120,10 @@ fn ble_transport_fragmentation_and_reconnect() {
     }
     assert_eq!(adapter.state(), LinkState::ConnectedAuthenticated);
     let mut output = [0u8; MAX_FRAME_LEN];
-    let received = adapter.dequeue_rx(&mut output).expect("dequeue").expect("frame");
+    let received = adapter
+        .dequeue_rx(&mut output)
+        .expect("dequeue")
+        .expect("frame");
     assert_eq!(received.authenticated.sequence, 1);
     assert_eq!(received.authenticated.clock_uncertainty_us, Some(250));
     assert_eq!(&output[..received.len], frame.as_slice());
@@ -142,7 +149,10 @@ fn ble_transport_fragmentation_and_reconnect() {
     let _ = adapter.on_disconnected();
     assert_eq!(adapter.state(), LinkState::Disconnected);
     adapter.on_connected().expect("reconnect");
-    assert_eq!(adapter.enqueue_tx(&outbound), Err(BleError::NotAuthenticated));
+    assert_eq!(
+        adapter.enqueue_tx(&outbound),
+        Err(BleError::NotAuthenticated)
+    );
 }
 
 #[test]
@@ -180,8 +190,8 @@ fn receive_queue_backpressure_retains_completed_authenticated_frame() {
         let frame = make_frame(DEVICE_ID, 1, sequence);
         let fragments = fragment_frame(&frame, 24, sequence as u32 + 20);
         for (index, fragment) in fragments.iter().enumerate() {
-            let status = adapter
-                .receive_fragment(sequence * 100 + index as u64, fragment, &mut auth);
+            let status =
+                adapter.receive_fragment(sequence * 100 + index as u64, fragment, &mut auth);
             if sequence == 2 && index + 1 == fragments.len() {
                 assert!(matches!(
                     status,
@@ -195,12 +205,22 @@ fn receive_queue_backpressure_retains_completed_authenticated_frame() {
     assert_eq!(adapter.rx_queue_len(), 1);
     let mut output = [0u8; MAX_FRAME_LEN];
     assert_eq!(
-        adapter.dequeue_rx(&mut output).expect("first dequeue").unwrap().authenticated.sequence,
+        adapter
+            .dequeue_rx(&mut output)
+            .expect("first dequeue")
+            .unwrap()
+            .authenticated
+            .sequence,
         1
     );
     assert_eq!(adapter.rx_queue_len(), 1);
     assert_eq!(
-        adapter.dequeue_rx(&mut output).expect("second dequeue").unwrap().authenticated.sequence,
+        adapter
+            .dequeue_rx(&mut output)
+            .expect("second dequeue")
+            .unwrap()
+            .authenticated
+            .sequence,
         2
     );
 }
@@ -269,7 +289,9 @@ fn power_suspension_blocks_queue_and_resume_keeps_authenticated_link() {
     assert_eq!(adapter.enqueue_tx(&outbound), Err(BleError::PowerSuspended));
     let _ = adapter.set_power_state(PowerState::Available);
     assert!(adapter.enqueue_tx(&outbound).is_ok());
-    let report = adapter.set_power_state(PowerState::Fault).expect("fault report");
+    let report = adapter
+        .set_power_state(PowerState::Fault)
+        .expect("fault report");
     assert_eq!(report.dropped_tx_frames, 1);
     assert_eq!(adapter.state(), LinkState::Disconnected);
 }
@@ -319,10 +341,7 @@ fn tx_fragment_is_not_committed_when_gatt_send_fails() {
         fail_send: true,
         last_sent: None,
     };
-    assert_eq!(
-        adapter.pump_tx(&mut port),
-        Err(BleTransportError::Port(()))
-    );
+    assert_eq!(adapter.pump_tx(&mut port), Err(BleTransportError::Port(())));
     assert_eq!(adapter.tx_queue_len(), 1);
     port.fail_send = false;
     assert_eq!(adapter.pump_tx(&mut port), Ok(PumpStatus::Progress));
@@ -362,7 +381,10 @@ fn key_epoch_rollback_is_rejected_after_reconnect() {
             .expect("new epoch");
     }
     let mut output = [0u8; MAX_FRAME_LEN];
-    adapter.dequeue_rx(&mut output).expect("dequeue").expect("frame");
+    adapter
+        .dequeue_rx(&mut output)
+        .expect("dequeue")
+        .expect("frame");
     let _ = adapter.on_disconnected();
     adapter.on_connected().expect("reconnect");
     let older = make_frame(DEVICE_ID, 1, 100);

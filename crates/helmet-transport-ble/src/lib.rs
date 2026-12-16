@@ -162,10 +162,7 @@ pub trait BleGattPort {
     fn send_notification(&mut self, value: &[u8]) -> Result<(), Self::Error>;
 
     /// Receive one complete GATT characteristic value; None means no data.
-    fn receive_notification(
-        &mut self,
-        output: &mut [u8],
-    ) -> Result<Option<usize>, Self::Error>;
+    fn receive_notification(&mut self, output: &mut [u8]) -> Result<Option<usize>, Self::Error>;
 }
 
 /// Error separating adapter policy failures from BSP/stack failures.
@@ -409,10 +406,7 @@ pub struct BleAdapter<const N: usize> {
 
 impl<const N: usize> BleAdapter<N> {
     /// Create an adapter only for a valid profile that explicitly declares BLE.
-    pub fn new(
-        profile: &HardwareProfile<'_>,
-        config: BleConfig,
-    ) -> Result<Self, BleError> {
+    pub fn new(profile: &HardwareProfile<'_>, config: BleConfig) -> Result<Self, BleError> {
         if N == 0 {
             return Err(BleError::InvalidCapacity);
         }
@@ -525,7 +519,9 @@ impl<const N: usize> BleAdapter<N> {
         slot.len = frame.len() as u16;
         slot.frame_id = frame_id;
         slot.fragment_count = count as u8;
-        self.tx_queue.push(slot).map_err(|_| BleError::Backpressure)?;
+        self.tx_queue
+            .push(slot)
+            .map_err(|_| BleError::Backpressure)?;
         Ok(frame_id)
     }
 
@@ -635,7 +631,8 @@ impl<const N: usize> BleAdapter<N> {
         if self.state == LinkState::Disconnected {
             return Err(BleTransportError::Adapter(BleError::NotConnected));
         }
-        self.ensure_operational().map_err(BleTransportError::Adapter)?;
+        self.ensure_operational()
+            .map_err(BleTransportError::Adapter)?;
         if self.reassembly.complete {
             self.flush_completed();
             if self.reassembly.complete {
@@ -684,9 +681,7 @@ impl<const N: usize> BleAdapter<N> {
             self.reassembly.reset();
             return Err(BleError::ReassemblyTimeout);
         }
-        if value.len() <= FRAGMENT_HEADER_LEN
-            || value.len() > self.config.max_gatt_value_len
-        {
+        if value.len() <= FRAGMENT_HEADER_LEN || value.len() > self.config.max_gatt_value_len {
             self.reassembly.reset();
             return Err(BleError::MalformedFragment);
         }
@@ -790,10 +785,7 @@ impl<const N: usize> BleAdapter<N> {
     }
 
     /// Dequeue one authenticated complete frame into caller-owned storage.
-    pub fn dequeue_rx(
-        &mut self,
-        output: &mut [u8],
-    ) -> Result<Option<ReceivedFrame>, BleError> {
+    pub fn dequeue_rx(&mut self, output: &mut [u8]) -> Result<Option<ReceivedFrame>, BleError> {
         let slot = match self.rx_queue.front().copied() {
             Some(slot) => slot,
             None => return Ok(None),
