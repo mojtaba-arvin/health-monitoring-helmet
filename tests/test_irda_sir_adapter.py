@@ -27,6 +27,11 @@ class IrdaSirAdapterTests(unittest.TestCase):
                 "cargo", "test", "--manifest-path", str(ADAPTER_MANIFEST),
                 "--locked", "--offline",
             ],
+            # Prefetch the pinned lockfile before the offline embedded-target check.
+            [
+                "cargo", "+1.88.0", "fetch", "--manifest-path", str(ADAPTER_MANIFEST),
+                "--locked",
+            ],
             [
                 "cargo", "+1.88.0", "check", "--manifest-path", str(ADAPTER_MANIFEST),
                 "--target", "thumbv8m.main-none-eabihf", "--locked", "--offline",
@@ -38,6 +43,11 @@ class IrdaSirAdapterTests(unittest.TestCase):
             [
                 "cargo", "test", "--manifest-path", str(FIRMWARE_MANIFEST),
                 "--locked", "--offline",
+            ],
+            # Firmware has its own lockfile; prefetch it independently.
+            [
+                "cargo", "+1.88.0", "fetch", "--manifest-path", str(FIRMWARE_MANIFEST),
+                "--locked",
             ],
             [
                 "cargo", "+1.88.0", "check", "--manifest-path", str(FIRMWARE_MANIFEST),
