@@ -4,7 +4,7 @@
 //! threshold values are explicit profile inputs; no sensor range, sample rate,
 //! orientation, or physiological threshold is inferred here.
 
-use crate::{InputStatus, SampleCursor, validate_observation};
+use crate::{validate_observation, InputStatus, SampleCursor};
 
 /// Source axis selected for one body-frame axis.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -306,7 +306,12 @@ mod tests {
     use super::*;
     use crate::{SequenceNumber, TimestampMicros};
 
-    fn sample(sequence: u64, timestamp: u64, acceleration: [i16; 3], gyro: [i16; 3]) -> RawImuSample {
+    fn sample(
+        sequence: u64,
+        timestamp: u64,
+        acceleration: [i16; 3],
+        gyro: [i16; 3],
+    ) -> RawImuSample {
         RawImuSample {
             cursor: SampleCursor {
                 timestamp: TimestampMicros(timestamp),
@@ -360,9 +365,14 @@ mod tests {
         invalid.status = InputStatus::FifoOverrun;
         let result = processor.process_sample(invalid);
         assert_eq!(result.raw, invalid);
-        assert_eq!(result.status, MotionStatus::Unavailable(InputStatus::FifoOverrun));
         assert_eq!(
-            processor.process_sample(sample(3, 3_000, [0; 3], [0; 3])).status,
+            result.status,
+            MotionStatus::Unavailable(InputStatus::FifoOverrun)
+        );
+        assert_eq!(
+            processor
+                .process_sample(sample(3, 3_000, [0; 3], [0; 3]))
+                .status,
             MotionStatus::Warmup
         );
     }
@@ -372,12 +382,16 @@ mod tests {
         let mut processor = MotionProcessor::new(config()).unwrap();
         let _ = processor.process_sample(sample(1, 1_000, [0; 3], [0; 3]));
         assert_eq!(
-            processor.process_sample(sample(1, 2_000, [0; 3], [0; 3])).status,
+            processor
+                .process_sample(sample(1, 2_000, [0; 3], [0; 3]))
+                .status,
             MotionStatus::OrderingFault
         );
         let _ = processor.process_sample(sample(1, 1_000, [0; 3], [0; 3]));
         assert_eq!(
-            processor.process_sample(sample(2, 30_000, [0; 3], [0; 3])).status,
+            processor
+                .process_sample(sample(2, 30_000, [0; 3], [0; 3]))
+                .status,
             MotionStatus::SampleGapExceeded
         );
     }
