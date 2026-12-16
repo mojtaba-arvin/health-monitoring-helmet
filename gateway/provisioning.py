@@ -143,75 +143,20 @@ class ProvisioningRepository:
         self._initialize()
 
     def _initialize(self) -> None:
+        required = {
+            "device_identity_challenges",
+            "device_identities",
+            "device_identity_keys",
+        }
         with closing(self.store._connect()) as db:
-            db.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS device_identity_challenges (
-                    challenge_id TEXT PRIMARY KEY,
-                    tenant_id TEXT NOT NULL,
-                    device_id TEXT NOT NULL,
-                    device_instance_id TEXT NOT NULL,
-                    profile_id TEXT NOT NULL,
-                    profile_revision INTEGER NOT NULL,
-                    profile_revision_sha256 TEXT NOT NULL,
-                    assembly_id TEXT NOT NULL,
-                    nonce_sha256 TEXT NOT NULL,
-                    expires_at REAL NOT NULL,
-                    consumed_at REAL,
-                    actor_user_id TEXT NOT NULL,
-                    created_at REAL NOT NULL
-                );
-                CREATE UNIQUE INDEX IF NOT EXISTS one_pending_device_enrollment
-                    ON device_identity_challenges(tenant_id, device_instance_id)
-                    WHERE consumed_at IS NULL;
-                CREATE UNIQUE INDEX IF NOT EXISTS one_pending_device_identity_id
-                    ON device_identity_challenges(device_id)
-                    WHERE consumed_at IS NULL;
-                CREATE TABLE IF NOT EXISTS device_identities (
-                    tenant_id TEXT NOT NULL,
-                    device_id TEXT NOT NULL,
-                    device_instance_id TEXT NOT NULL,
-                    profile_id TEXT NOT NULL,
-                    profile_revision INTEGER NOT NULL,
-                    profile_revision_sha256 TEXT NOT NULL,
-                    assembly_id TEXT NOT NULL,
-                    state TEXT NOT NULL CHECK(state IN (
-                        'active', 'rotation_pending', 'recovery_required',
-                        'revoked', 'factory_reset'
-                    )),
-                    current_key_epoch INTEGER NOT NULL,
-                    key_provider_id TEXT NOT NULL,
-                    key_handle_id TEXT NOT NULL,
-                    public_key_sha256 TEXT NOT NULL,
-                    attestation_sha256 TEXT NOT NULL,
-                    created_at REAL NOT NULL,
-                    updated_at REAL NOT NULL,
-                    revoked_at REAL,
-                    PRIMARY KEY(tenant_id, device_id),
-                    UNIQUE(device_id),
-                    UNIQUE(tenant_id, device_instance_id)
-                );
-                CREATE TABLE IF NOT EXISTS device_identity_keys (
-                    tenant_id TEXT NOT NULL,
-                    device_id TEXT NOT NULL,
-                    key_epoch INTEGER NOT NULL,
-                    provider_id TEXT NOT NULL,
-                    handle_id TEXT NOT NULL,
-                    public_key_sha256 TEXT NOT NULL,
-                    attestation_sha256 TEXT NOT NULL,
-                    state TEXT NOT NULL CHECK(state IN (
-                        'active', 'revocation_pending', 'revoked', 'destroyed'
-                    )),
-                    created_at REAL NOT NULL,
-                    revoked_at REAL,
-                    destroyed_at REAL,
-                    PRIMARY KEY(tenant_id, device_id, key_epoch),
-                    UNIQUE(tenant_id, provider_id, handle_id),
-                    FOREIGN KEY(tenant_id, device_id)
-                        REFERENCES device_identities(tenant_id, device_id)
-                );
-                """
-            )
+            tables = {
+                row[0]
+                for row in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            }
+        if not required <= tables:
+            raise ProvisioningError("gateway database schema lacks device identity tables")
 
     def create_challenge(
         self,
