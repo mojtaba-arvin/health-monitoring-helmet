@@ -141,6 +141,8 @@ pub trait IrdaSirController {
         compare_channel: TimerChannel,
     ) -> Result<bool, Self::Error>;
     /// Capture one receive edge from the configured timer channel.
+    ///
+    /// Return Ok(None) when the bounded poll expires without an edge.
     fn capture_rx_edge(
         &mut self,
         timer: TimerId,
@@ -549,7 +551,7 @@ where
         Ok(())
     }
 
-    /// Capture one hardware timer edge and add a complete pulse to the engine.
+    /// Poll one hardware timer edge; return false when the bounded poll has no edge.
     pub fn poll_receive_edge(
         &mut self,
         bounds: OperationBounds,
