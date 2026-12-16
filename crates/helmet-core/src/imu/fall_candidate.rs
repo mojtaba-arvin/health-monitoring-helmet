@@ -78,6 +78,10 @@ pub struct CandidateWindow {
     pub start_sequence: u64,
     /// Sequence number of the sample that completed or extended the window.
     pub end_sequence: u64,
+    /// Timestamp of the first sample in microseconds.
+    pub start_timestamp_us: u64,
+    /// Timestamp of the last sample in microseconds.
+    pub end_timestamp_us: u64,
     /// Number of consecutive candidate samples represented.
     pub sample_count: u8,
 }
@@ -100,6 +104,7 @@ pub struct FallCandidateDetector {
     config: FallCandidateConfig,
     consecutive_candidates: u8,
     candidate_window_start_sequence: Option<u64>,
+    candidate_window_start_timestamp_us: Option<u64>,
     refractory_remaining: u16,
 }
 
@@ -111,6 +116,7 @@ impl FallCandidateDetector {
             config,
             consecutive_candidates: 0,
             candidate_window_start_sequence: None,
+            candidate_window_start_timestamp_us: None,
             refractory_remaining: 0,
         })
     }
@@ -119,6 +125,7 @@ impl FallCandidateDetector {
     pub fn reset(&mut self) {
         self.consecutive_candidates = 0;
         self.candidate_window_start_sequence = None;
+        self.candidate_window_start_timestamp_us = None;
         self.refractory_remaining = 0;
     }
 
@@ -151,6 +158,7 @@ impl FallCandidateDetector {
             MotionStatus::Warmup => {
                 self.consecutive_candidates = 0;
                 self.candidate_window_start_sequence = None;
+                self.candidate_window_start_timestamp_us = None;
                 return Self::output(motion, FallCandidateState::Warmup, false, None);
             }
             MotionStatus::Valid => {}
@@ -175,6 +183,7 @@ impl FallCandidateDetector {
             self.refractory_remaining -= 1;
             self.consecutive_candidates = 0;
             self.candidate_window_start_sequence = None;
+            self.candidate_window_start_timestamp_us = None;
             return Self::output(motion, FallCandidateState::Refractory, false, None);
         }
 
@@ -184,6 +193,7 @@ impl FallCandidateDetector {
         let candidate_window = if candidate_hit {
             if self.consecutive_candidates == 0 {
                 self.candidate_window_start_sequence = Some(motion.raw.cursor.sequence.0);
+                self.candidate_window_start_timestamp_us = Some(motion.raw.cursor.timestamp.0);
             }
             self.consecutive_candidates = self.consecutive_candidates.saturating_add(1);
             let window = CandidateWindow {
@@ -191,11 +201,16 @@ impl FallCandidateDetector {
                     .candidate_window_start_sequence
                     .unwrap_or(motion.raw.cursor.sequence.0),
                 end_sequence: motion.raw.cursor.sequence.0,
+                start_timestamp_us: self
+                    .candidate_window_start_timestamp_us
+                    .unwrap_or(motion.raw.cursor.timestamp.0),
+                end_timestamp_us: motion.raw.cursor.timestamp.0,
                 sample_count: self.consecutive_candidates,
             };
             if self.consecutive_candidates >= self.config.confirmation_samples {
                 self.consecutive_candidates = 0;
                 self.candidate_window_start_sequence = None;
+                self.candidate_window_start_timestamp_us = None;
                 self.refractory_remaining = self.config.refractory_samples;
                 return Self::output(motion, FallCandidateState::Candidate, true, Some(window));
             }
@@ -203,6 +218,7 @@ impl FallCandidateDetector {
         } else {
             self.consecutive_candidates = 0;
             self.candidate_window_start_sequence = None;
+            self.candidate_window_start_timestamp_us = None;
             None
         };
 
@@ -295,6 +311,8 @@ mod tests {
             Some(CandidateWindow {
                 start_sequence: 3,
                 end_sequence: 4,
+                start_timestamp_us: 3_000,
+                end_timestamp_us: 4_000,
                 sample_count: 2,
             })
         );
