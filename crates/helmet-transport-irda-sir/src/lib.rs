@@ -146,7 +146,7 @@ pub trait IrdaSirController {
         timer: TimerId,
         capture_channel: TimerChannel,
         bounds: OperationBounds,
-    ) -> Result<CapturedEdge, Self::Error>;
+    ) -> Result<Option<CapturedEdge>, Self::Error>;
     /// Cancel all pending capture/compare work and leave TX at idle.
     fn abort(
         &mut self,
@@ -553,15 +553,22 @@ where
     pub fn poll_receive_edge(
         &mut self,
         bounds: OperationBounds,
-    ) -> Result<(), IrdaSirError<E::Error, C::Error>> {
+    ) -> Result<bool, IrdaSirError<E::Error, C::Error>> {
         if self.state != IrdaSirLinkState::Receiving {
             return Err(IrdaSirError::InvalidState);
         }
-        let edge = self
+        let edge = match self
             .controller
             .capture_rx_edge(self.config.timer, self.config.rx_capture_channel, bounds)
-            .map_err(IrdaSirError::Controller)?;
-        self.capture_receive_edge(edge, bounds)
+        {
+            Ok(Some(edge)) => edge,
+            Ok(None) => return Ok(false),
+            Err(error) => {
+                let _ = self.fault(bounds);
+                return Err(IrdaSirError::Controller(error));
+            }
+        };
+        self.capture_receive_edge(edge, bounds).map(|()| true)
     }
 
     /// Accept an edge delivered by an ISR or a timer-capture poll.
@@ -1039,11 +1046,11 @@ mod tests {
             _timer: TimerId,
             _capture_channel: TimerChannel,
             _bounds: OperationBounds,
-        ) -> Result<CapturedEdge, Self::Error> {
+        ) -> Result<Option<CapturedEdge>, Self::Error> {
             if self.captured.is_empty() {
-                return Err(TestControllerError::NoCapturedEdge);
+                return Ok(None);
             }
-            Ok(self.captured.remove(0))
+            Ok(Some(self.captured.remove(0)))
         }
 
         fn abort(
