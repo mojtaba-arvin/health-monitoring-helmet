@@ -7,6 +7,9 @@
 /// Vendor-neutral board, processor, device and capability profile contracts.
 pub mod platform;
 
+/// Per-device identity binding and opaque key-provider lifecycle contracts.
+pub mod device_identity;
+
 /// Vendor-neutral bounded bus transaction interfaces.
 pub mod bus;
 
