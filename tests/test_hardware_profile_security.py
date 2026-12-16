@@ -153,18 +153,19 @@ class HardwareProfileSecurityTests(unittest.TestCase):
             self.assertIn(term.lower(), threat_model.lower())
 
     def test_malicious_profiles_and_driver_tampering_fail_closed(self):
-        registry = ProfileRegistry(":memory:")
-        profile = profile_fixture()
-        profile["provenance"]["created_by"] = "security-test"
-        profile["password"] = "must-never-be-stored"
-        with self.assertRaises(ProfileValidationError):
-            registry._prepare(profile)
+        with tempfile.TemporaryDirectory(prefix="helmet-profile-security-") as directory:
+            registry = ProfileRegistry(Path(directory) / "profiles.sqlite3")
+            profile = profile_fixture()
+            profile["provenance"]["created_by"] = "security-test"
+            profile["password"] = "must-never-be-stored"
+            with self.assertRaises(ProfileValidationError):
+                registry._prepare(profile)
 
-        unknown_field = profile_fixture()
-        unknown_field["provenance"]["created_by"] = "security-test"
-        unknown_field["unreviewed_activation_command"] = "execute"
-        with self.assertRaises(ProfileValidationError):
-            registry._prepare(unknown_field)
+            unknown_field = profile_fixture()
+            unknown_field["provenance"]["created_by"] = "security-test"
+            unknown_field["unreviewed_activation_command"] = "execute"
+            with self.assertRaises(ProfileValidationError):
+                registry._prepare(unknown_field)
 
         manifest, artifacts, policy = self._driver_fixture()
         signature = self._sign(manifest)
