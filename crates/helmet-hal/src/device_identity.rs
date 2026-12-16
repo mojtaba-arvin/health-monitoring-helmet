@@ -325,6 +325,7 @@ mod tests {
         assert!(active.authorizes_key(2, "opaque-handle-2"));
         assert!(!active.authorizes_key(1, "opaque-handle-2"));
         assert!(!active.authorizes_key(2, "old-handle"));
+        assert!(identity(DeviceIdentityState::RotationPending).authorizes_key(2, "opaque-handle-2"));
         assert!(!identity(DeviceIdentityState::Revoked).authorizes_key(2, "opaque-handle-2"));
     }
 
