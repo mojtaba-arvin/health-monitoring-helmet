@@ -37,6 +37,8 @@ pub trait SirTimingProfile: Copy {
     fn is_valid(self) -> bool;
     /// Timer ticks in one encoded UART bit cell.
     fn bit_ticks(self) -> u16;
+    /// Nominal pulse offset from the beginning of a zero bit cell.
+    fn pulse_offset_ticks(self) -> u16;
     /// Maximum receive-frame duration in timer ticks.
     fn frame_timeout_ticks(self) -> u32;
 }
@@ -324,6 +326,14 @@ where
         if frame.is_empty() || frame.len() > TX_PULSES {
             return Err(IrdaSirError::FrameTooLarge);
         }
+        let rx_idle = self.config.rx_idle_level().ok_or(IrdaSirError::InvalidConfig)?;
+        let rx_level = self
+            .input
+            .read(self.config.rx_pin, bounds)
+            .map_err(IrdaSirError::Input)?;
+        if rx_level != rx_idle {
+            return Err(IrdaSirError::LineBusy);
+        }
         let bit_ticks = self.config.timing.bit_ticks() as u64;
         let frame_ticks = (frame.len() as u64)
             .checked_mul(10)
@@ -346,6 +356,7 @@ where
                 Some(offset) => offset,
                 None => {
                     self.engine.reset();
+                    self.clear_tx();
                     return Err(IrdaSirError::CounterOverflow);
                 }
             };
@@ -359,6 +370,7 @@ where
                 Ok(count) => count,
                 Err(error) => {
                     self.engine.reset();
+                    self.clear_tx();
                     return Err(IrdaSirError::Engine(error));
                 }
             };
@@ -551,7 +563,12 @@ where
                 return Err(IrdaSirError::MalformedCapture);
             }
             if self.rx_frame_start.is_none() {
-                self.rx_frame_start = Some(edge.counter_ticks);
+                let pulse_offset = self.config.timing.pulse_offset_ticks() as u64;
+                if edge.counter_ticks < pulse_offset {
+                    self.abort_receive();
+                    return Err(IrdaSirError::CounterRegression);
+                }
+                self.rx_frame_start = Some(edge.counter_ticks - pulse_offset);
             }
             self.rx_pending_start = Some(edge.counter_ticks);
             return Ok(());
