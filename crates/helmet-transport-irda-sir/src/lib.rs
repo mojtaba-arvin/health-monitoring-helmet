@@ -561,19 +561,14 @@ where
             .controller
             .capture_rx_edge(self.config.timer, self.config.rx_capture_channel, bounds)
             .map_err(IrdaSirError::Controller)?;
-        match self.capture_receive_edge(edge) {
-            Ok(()) => Ok(()),
-            Err(error) => {
-                let _ = self.fault(bounds);
-                Err(error)
-            }
-        }
+        self.capture_receive_edge(edge, bounds)
     }
 
     /// Accept an edge delivered by an ISR or a timer-capture poll.
     pub fn capture_receive_edge(
         &mut self,
         edge: CapturedEdge,
+        bounds: OperationBounds,
     ) -> Result<(), IrdaSirError<E::Error, C::Error>> {
         if self.state != IrdaSirLinkState::Receiving {
             return Err(IrdaSirError::InvalidState);
@@ -582,7 +577,7 @@ where
             InterruptEdge::Falling => InterruptEdge::Rising,
             InterruptEdge::Rising => InterruptEdge::Falling,
             InterruptEdge::Both => {
-                self.abort_receive();
+                let _ = self.fault(bounds);
                 return Err(IrdaSirError::InvalidConfig);
             }
         };
@@ -1224,13 +1219,13 @@ mod tests {
             .capture_receive_edge(CapturedEdge {
                 counter_ticks: 1_061,
                 edge: InterruptEdge::Falling,
-            })
+            }, bounds())
             .expect("first edge");
         assert_eq!(
             adapter.capture_receive_edge(CapturedEdge {
                 counter_ticks: 1_071,
                 edge: InterruptEdge::Falling,
-            }),
+            }, bounds()),
             Err(IrdaSirError::MalformedCapture)
         );
         assert_eq!(adapter.state(), IrdaSirLinkState::Idle);
