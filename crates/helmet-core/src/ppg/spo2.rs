@@ -708,8 +708,8 @@ mod tests {
 
     fn red_samples() -> [PpgRawSample; 32] {
         let mut values = [sample(0, 1, 1, 1_000, 1, 0); 32];
-        for index in 0..values.len() {
-            values[index] = sample(
+        for (index, value) in values.iter_mut().enumerate() {
+            *value = sample(
                 index,
                 1,
                 1,
@@ -723,8 +723,8 @@ mod tests {
 
     fn infrared_samples() -> [PpgRawSample; 32] {
         let mut values = [sample(0, 2, 2, 2_000, 2, 1_000); 32];
-        for index in 0..values.len() {
-            values[index] = sample(
+        for (index, value) in values.iter_mut().enumerate() {
+            *value = sample(
                 index,
                 2,
                 2,
