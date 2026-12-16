@@ -504,6 +504,36 @@ class ProvisioningRepository:
                     (float(self.store._clock()), tenant_id, device_id),
                 )
 
+    def list_pending_handles(self, tenant_id: str, device_id: str) -> list[tuple[str, str]]:
+        with closing(self.store._connect()) as db:
+            rows = db.execute(
+                """
+                SELECT provider_id, handle_id FROM device_identity_keys
+                WHERE tenant_id=? AND device_id=? AND state='revocation_pending'
+                """,
+                (tenant_id, device_id),
+            ).fetchall()
+        return [(row["provider_id"], row["handle_id"]) for row in rows]
+
+    def finish_pending_rotation(self, tenant_id: str, device_id: str, now: float) -> None:
+        with closing(self.store._connect()) as db:
+            pending = db.execute(
+                """
+                SELECT 1 FROM device_identity_keys
+                WHERE tenant_id=? AND device_id=? AND state='revocation_pending'
+                LIMIT 1
+                """,
+                (tenant_id, device_id),
+            ).fetchone()
+            if pending is None:
+                db.execute(
+                    """
+                    UPDATE device_identities SET state='active', updated_at=?
+                    WHERE tenant_id=? AND device_id=? AND state='rotation_pending'
+                    """,
+                    (now, tenant_id, device_id),
+                )
+
     def set_key_state(
         self, tenant_id: str, device_id: str, handle_id: str, state: str, now: float
     ) -> None:
@@ -831,6 +861,37 @@ class ProvisioningService:
                 raise ProvisioningError(
                     "audit persistence failed; rotated identity disabled for recovery"
                 ) from exc
+        return self.repository.get_identity(principal.tenant_id, device_id) or {}
+
+    def retry_pending_revocations(self, principal: Any, device_id: str) -> dict[str, Any]:
+        self._authorize(principal)
+        self._validate_device_id(device_id)
+        identity = self.repository.get_identity(principal.tenant_id, device_id)
+        if identity is None or identity["state"] != "rotation_pending":
+            raise ProvisioningError("device identity has no pending key rotation")
+        failures = 0
+        for provider_id, handle_id in self.repository.list_pending_handles(
+            principal.tenant_id, device_id
+        ):
+            if provider_id != self.key_provider.provider_id:
+                failures += 1
+                continue
+            try:
+                self.key_provider.revoke_key(handle_id)
+                self.repository.set_key_state(
+                    principal.tenant_id, device_id, handle_id, "revoked", float(self.clock())
+                )
+            except Exception:
+                failures += 1
+        self.repository.finish_pending_rotation(
+            principal.tenant_id, device_id, float(self.clock())
+        )
+        self._audit(
+            principal,
+            "device_key_retry",
+            device_id,
+            "accepted" if failures else "success",
+        )
         return self.repository.get_identity(principal.tenant_id, device_id) or {}
 
     def revoke_device(self, principal: Any, device_id: str) -> dict[str, Any]:
