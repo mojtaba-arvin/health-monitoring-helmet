@@ -1,15 +1,14 @@
 #![no_std]
-//! Optional profile-declared IrDA SIR timer/GPIO adapter.
+//! Optional profile-declared IrDA SIR timer/controller adapter.
 //!
-//! The crate bridges a hardware-independent pulse engine to explicit timer
-//! capture/compare and GPIO HAL contracts. It does not select a transceiver,
-//! configure a vendor stack, or claim physical optical-link support. The caller
-//! must construct the hardware configuration from the selected profile.
+//! The crate bridges the existing bounded pulse engine to a controller that
+//! owns timer capture/compare and hardware-timed output routing (for example,
+//! GPIOTE/PPI). It deliberately does not bit-bang pulses in a software loop or
+//! per-edge ISR, select a transceiver, or claim physical optical-link support.
 
 use helmet_hal::bus::OperationBounds;
 use helmet_hal::peripherals::{
-    CapturedEdge, DigitalInput, DigitalLevel, DigitalOutput, InterruptEdge, MonotonicClock,
-    PeripheralError, PinId, TimerCapture, TimerChannel, TimerCompare, TimerId,
+    CapturedEdge, DigitalLevel, InterruptEdge, PinId, TimerChannel, TimerId,
 };
 use helmet_hal::platform::{
     validate_profile, CapabilitySet, HardwareProfile, PlatformCapability, ProfileRequirements,
@@ -81,6 +80,83 @@ pub trait SirPulseEngine {
     fn reset(&mut self);
 }
 
+/// One pulse in a bounded hardware-timed transmit schedule.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct ScheduledPulse {
+    /// Pulse start relative to the frame start.
+    pub offset_ticks: u32,
+    /// Active pulse width in timer ticks.
+    pub width_ticks: u16,
+}
+
+/// Profile-declared physical controller/timer interface.
+///
+/// Implementations must arm the complete bounded pulse schedule using timer
+/// compare and hardware event routing (GPIOTE/PPI or an equivalent controller).
+/// They must not generate timing-critical edges in a software loop or per-edge
+/// interrupt. RX capture must use the selected hardware timer counter.
+pub trait IrdaSirController {
+    /// Controller-specific error.
+    type Error;
+
+    /// Counter frequency used by capture, compare, and now_ticks.
+    fn timer_frequency_hz(&self) -> u32;
+    /// Current value of the shared hardware timer counter.
+    fn now_ticks(&self) -> u64;
+    /// Whether the receive line is at its configured idle level.
+    fn line_idle(
+        &mut self,
+        timer: TimerId,
+        rx_channel: TimerChannel,
+        rx_pin: PinId,
+        idle_level: DigitalLevel,
+        bounds: OperationBounds,
+    ) -> Result<bool, Self::Error>;
+    /// Drive the TX line to its inactive level.
+    fn set_tx_idle(
+        &mut self,
+        timer: TimerId,
+        tx_pin: PinId,
+        idle_level: DigitalLevel,
+        bounds: OperationBounds,
+    ) -> Result<(), Self::Error>;
+    /// Atomically arm all pulses and the frame-complete event in hardware.
+    fn schedule_tx_frame(
+        &mut self,
+        timer: TimerId,
+        compare_channel: TimerChannel,
+        tx_pin: PinId,
+        active_level: DigitalLevel,
+        frame_start_ticks: u64,
+        frame_end_ticks: u64,
+        pulses: &[ScheduledPulse],
+        bounds: OperationBounds,
+    ) -> Result<(), Self::Error>;
+    /// Report whether the hardware-timed transmit sequence has completed.
+    fn tx_complete(
+        &mut self,
+        timer: TimerId,
+        compare_channel: TimerChannel,
+    ) -> Result<bool, Self::Error>;
+    /// Capture one receive edge from the configured timer channel.
+    fn capture_rx_edge(
+        &mut self,
+        timer: TimerId,
+        capture_channel: TimerChannel,
+        bounds: OperationBounds,
+    ) -> Result<CapturedEdge, Self::Error>;
+    /// Cancel all pending capture/compare work and leave TX at idle.
+    fn abort(
+        &mut self,
+        timer: TimerId,
+        capture_channel: TimerChannel,
+        compare_channel: TimerChannel,
+        tx_pin: PinId,
+        idle_level: DigitalLevel,
+        bounds: OperationBounds,
+    ) -> Result<(), Self::Error>;
+}
+
 /// Explicit controller/timer route selected from the active hardware profile.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct IrdaSirHardwareConfig<'a, T: SirTimingProfile> {
@@ -92,11 +168,11 @@ pub struct IrdaSirHardwareConfig<'a, T: SirTimingProfile> {
     pub rx_capture_channel: TimerChannel,
     /// Output-compare channel used to schedule transmit pulses.
     pub tx_compare_channel: TimerChannel,
-    /// Profile-local receive pin used to check the idle line before RX.
+    /// Profile-local receive pin connected to the capture channel.
     pub rx_pin: PinId,
-    /// Profile-local transmit pin controlled by the adapter.
+    /// Profile-local transmit pin controlled by the hardware route.
     pub tx_pin: PinId,
-    /// Counter frequency of the timer and supplied monotonic clock.
+    /// Counter frequency of the selected hardware timer.
     pub timer_frequency_hz: u32,
     /// Logical output level that emits an optical pulse.
     pub tx_active_level: DigitalLevel,
@@ -147,9 +223,9 @@ pub enum IrdaSirSupportClaim {
     ProfileDeclaredSoftwareOnly,
 }
 
-/// Fail-closed errors from profile validation, the pulse engine, or HAL adapters.
+/// Fail-closed errors from profile validation, the pulse engine, or controller.
 #[derive(Debug, Eq, PartialEq)]
-pub enum IrdaSirError<EE, CE, TE, IE, OE> {
+pub enum IrdaSirError<EE, CE> {
     /// The hardware profile failed declarative validation.
     Profile(ProfileValidationError),
     /// The selected profile has no matching IrDA SIR device instance.
@@ -158,11 +234,11 @@ pub enum IrdaSirError<EE, CE, TE, IE, OE> {
     DeviceCapabilitiesMissing,
     /// Timer, pin, edge, timing, or fixed-capacity configuration is invalid.
     InvalidConfig,
-    /// The selected timer frequency differs from the monotonic counter frequency.
+    /// The selected timer frequency differs from the timing profile.
     TimerFrequencyMismatch,
     /// The requested operation is invalid in the current half-duplex/power state.
     InvalidState,
-    /// The receive line is not idle when a new frame is requested.
+    /// The receive line is not idle when a new frame or transmit is requested.
     LineBusy,
     /// A timer counter moved backwards or an edge arrived out of order.
     CounterRegression,
@@ -176,64 +252,30 @@ pub enum IrdaSirError<EE, CE, TE, IE, OE> {
     FrameTooLarge,
     /// The existing pulse engine rejected the operation or frame.
     Engine(EE),
-    /// Timer input-capture operation failed.
-    Capture(PeripheralError<CE>),
-    /// Timer output-compare operation failed.
-    Compare(PeripheralError<TE>),
-    /// GPIO input operation failed.
-    Input(PeripheralError<IE>),
-    /// GPIO output operation failed.
-    Output(PeripheralError<OE>),
+    /// The selected physical timer/controller rejected the operation.
+    Controller(CE),
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum TxEvent {
-    PulseStart,
-    PulseEnd,
-    FrameComplete,
-}
-
-/// Bounded hardware adapter for an existing SIR pulse engine.
-///
-/// Capture and compare use the same profile-declared timer counter as the
-/// supplied monotonic clock. The platform ISR calls on_compare_interrupt;
-/// the receive task calls poll_receive_edge or forwards captured edges.
-pub struct IrdaSirHardwareAdapter<'a, E, TC, TM, DI, DO, C, const TX_PULSES: usize>
+/// Bounded adapter joining the existing SIR engine to a profile-declared controller.
+pub struct IrdaSirHardwareAdapter<'a, E, C, const TX_PULSES: usize>
 where
     E: SirPulseEngine,
-    TC: TimerCapture,
-    TM: TimerCompare,
-    DI: DigitalInput,
-    DO: DigitalOutput,
-    C: MonotonicClock,
+    C: IrdaSirController,
 {
     engine: E,
-    capture: TC,
-    compare: TM,
-    input: DI,
-    output: DO,
-    clock: C,
+    controller: C,
     config: IrdaSirHardwareConfig<'a, E::Timing>,
     state: IrdaSirLinkState,
-    tx_pulses: [Option<E::Pulse>; TX_PULSES],
+    tx_pulses: [ScheduledPulse; TX_PULSES],
     tx_len: usize,
-    tx_index: usize,
-    tx_event: Option<TxEvent>,
-    tx_frame_start: u64,
-    tx_frame_end: u64,
     rx_frame_start: Option<u64>,
     rx_pending_start: Option<u64>,
 }
 
-impl<'a, E, TC, TM, DI, DO, C, const TX_PULSES: usize>
-    IrdaSirHardwareAdapter<'a, E, TC, TM, DI, DO, C, TX_PULSES>
+impl<'a, E, C, const TX_PULSES: usize> IrdaSirHardwareAdapter<'a, E, C, TX_PULSES>
 where
     E: SirPulseEngine,
-    TC: TimerCapture,
-    TM: TimerCompare,
-    DI: DigitalInput,
-    DO: DigitalOutput,
-    C: MonotonicClock,
+    C: IrdaSirController,
 {
     /// Validate profile capabilities, exact device instance, timer frequency,
     /// and timing before constructing the hardware adapter.
@@ -241,17 +283,12 @@ where
         profile: &HardwareProfile<'_>,
         config: IrdaSirHardwareConfig<'a, E::Timing>,
         engine: E,
-        capture: TC,
-        compare: TM,
-        input: DI,
-        output: DO,
-        clock: C,
-    ) -> Result<Self, IrdaSirError<E::Error, TC::Error, TM::Error, DI::Error, DO::Error>> {
+        controller: C,
+    ) -> Result<Self, IrdaSirError<E::Error, C::Error>> {
         let required = CapabilitySet::EMPTY
             .with(PlatformCapability::IrdaSir)
             .with(PlatformCapability::TimerCapture)
             .with(PlatformCapability::TimerOutput)
-            .with(PlatformCapability::GpioInput)
             .with(PlatformCapability::GpioOutput)
             .with(PlatformCapability::MonotonicClock);
         let roles = [IRDA_SIR_DEVICE_ROLE];
@@ -271,7 +308,7 @@ where
         if !device.required_capabilities.contains(required) {
             return Err(IrdaSirError::DeviceCapabilitiesMissing);
         }
-        if config.timer_frequency_hz != clock.frequency_hz()
+        if config.timer_frequency_hz != controller.timer_frequency_hz()
             || config.timer_frequency_hz != config.timing.timer_frequency_hz()
         {
             return Err(IrdaSirError::TimerFrequencyMismatch);
@@ -283,6 +320,7 @@ where
             || config.rx_capture_channel == config.tx_compare_channel
             || !config.timing.is_valid()
             || config.timing.bit_ticks() == 0
+            || config.timing.pulse_offset_ticks() == 0
             || config.timing.frame_timeout_ticks() == 0
             || TX_PULSES == 0
         {
@@ -290,19 +328,11 @@ where
         }
         Ok(Self {
             engine,
-            capture,
-            compare,
-            input,
-            output,
-            clock,
+            controller,
             config,
             state: IrdaSirLinkState::Idle,
-            tx_pulses: [None; TX_PULSES],
+            tx_pulses: [ScheduledPulse::default(); TX_PULSES],
             tx_len: 0,
-            tx_index: 0,
-            tx_event: None,
-            tx_frame_start: 0,
-            tx_frame_end: 0,
             rx_frame_start: None,
             rx_pending_start: None,
         })
@@ -318,12 +348,12 @@ where
         IrdaSirSupportClaim::ProfileDeclaredSoftwareOnly
     }
 
-    /// Start a bounded transmit frame and schedule its first optical pulse.
+    /// Start a bounded transmit frame and atomically arm its hardware pulse schedule.
     pub fn start_transmit(
         &mut self,
         frame: &[u8],
         bounds: OperationBounds,
-    ) -> Result<(), IrdaSirError<E::Error, TC::Error, TM::Error, DI::Error, DO::Error>> {
+    ) -> Result<(), IrdaSirError<E::Error, C::Error>> {
         if self.state != IrdaSirLinkState::Idle {
             return Err(IrdaSirError::InvalidState);
         }
@@ -331,11 +361,17 @@ where
             return Err(IrdaSirError::FrameTooLarge);
         }
         let rx_idle = self.config.rx_idle_level().ok_or(IrdaSirError::InvalidConfig)?;
-        let rx_level = self
-            .input
-            .read(self.config.rx_pin, bounds)
-            .map_err(IrdaSirError::Input)?;
-        if rx_level != rx_idle {
+        let line_idle = self
+            .controller
+            .line_idle(
+                self.config.timer,
+                self.config.rx_capture_channel,
+                self.config.rx_pin,
+                rx_idle,
+                bounds,
+            )
+            .map_err(IrdaSirError::Controller)?;
+        if !line_idle {
             return Err(IrdaSirError::LineBusy);
         }
         let bit_ticks = self.config.timing.bit_ticks() as u64;
@@ -343,15 +379,12 @@ where
             .checked_mul(10)
             .and_then(|bits| bits.checked_mul(bit_ticks))
             .ok_or(IrdaSirError::CounterOverflow)?;
-        let frame_start = self.clock.now_ticks();
+        let frame_start = self.controller.now_ticks();
         let frame_end = frame_start
             .checked_add(frame_ticks)
             .ok_or(IrdaSirError::CounterOverflow)?;
-
         self.engine.begin_transmit().map_err(IrdaSirError::Engine)?;
-        self.tx_pulses = [None; TX_PULSES];
         self.tx_len = 0;
-        self.tx_index = 0;
         for (byte_index, byte) in frame.iter().copied().enumerate() {
             let frame_offset = (byte_index as u32)
                 .checked_mul(10)
@@ -384,11 +417,9 @@ where
                 return Err(IrdaSirError::PulseCapacityExceeded);
             }
             for pulse in encoded.iter().take(count).copied() {
-                let previous_offset = if self.tx_len == 0 {
-                    None
-                } else {
-                    self.tx_pulses[self.tx_len - 1].map(|value| value.offset_ticks())
-                };
+                let previous_offset = self.tx_len.checked_sub(1).map(|index| {
+                    self.tx_pulses[index].offset_ticks
+                });
                 if pulse.width_ticks() == 0
                     || pulse.offset_ticks() as u64 >= frame_ticks
                     || previous_offset.is_some_and(|previous| pulse.offset_ticks() <= previous)
@@ -397,130 +428,99 @@ where
                     self.clear_tx();
                     return Err(IrdaSirError::MalformedCapture);
                 }
-                self.tx_pulses[self.tx_len] = Some(pulse);
+                self.tx_pulses[self.tx_len] = ScheduledPulse {
+                    offset_ticks: pulse.offset_ticks(),
+                    width_ticks: pulse.width_ticks(),
+                };
                 self.tx_len += 1;
             }
         }
-        if let Err(error) = self.output.write(
+        if self.tx_len == 0 {
+            self.engine.reset();
+            self.clear_tx();
+            return Err(IrdaSirError::MalformedCapture);
+        }
+        if let Err(error) = self.controller.set_tx_idle(
+            self.config.timer,
             self.config.tx_pin,
             self.config.tx_idle_level(),
             bounds,
         ) {
             self.engine.reset();
             self.clear_tx();
-            return Err(IrdaSirError::Output(error));
+            return Err(IrdaSirError::Controller(error));
         }
-        self.tx_frame_start = frame_start;
-        self.tx_frame_end = frame_end;
+        if let Err(error) = self.controller.schedule_tx_frame(
+            self.config.timer,
+            self.config.tx_compare_channel,
+            self.config.tx_pin,
+            self.config.tx_active_level,
+            frame_start,
+            frame_end,
+            &self.tx_pulses[..self.tx_len],
+            bounds,
+        ) {
+            self.engine.reset();
+            self.clear_tx();
+            let _ = self.controller.abort(
+                self.config.timer,
+                self.config.rx_capture_channel,
+                self.config.tx_compare_channel,
+                self.config.tx_pin,
+                self.config.tx_idle_level(),
+                bounds,
+            );
+            self.state = IrdaSirLinkState::Fault;
+            return Err(IrdaSirError::Controller(error));
+        }
         self.state = IrdaSirLinkState::Transmitting;
-        let event = if self.tx_len == 0 {
-            self.schedule_event(TxEvent::FrameComplete, frame_end, bounds)
-        } else {
-            let pulse = self.tx_pulses[0].ok_or(IrdaSirError::PulseCapacityExceeded)?;
-            let target = frame_start
-                .checked_add(pulse.offset_ticks() as u64)
-                .ok_or(IrdaSirError::CounterOverflow)?;
-            self.schedule_event(TxEvent::PulseStart, target, bounds)
-        };
-        if let Err(error) = event {
-            self.fail_tx(bounds);
-            return Err(error);
-        }
         Ok(())
     }
 
-    /// Called by the platform compare ISR when the scheduled timer event fires.
-    pub fn on_compare_interrupt(
+    /// Poll the hardware completion flag and return the engine to idle after TX.
+    pub fn poll_transmit(
         &mut self,
-        bounds: OperationBounds,
-    ) -> Result<(), IrdaSirError<E::Error, TC::Error, TM::Error, DI::Error, DO::Error>> {
+    ) -> Result<bool, IrdaSirError<E::Error, C::Error>> {
         if self.state != IrdaSirLinkState::Transmitting {
             return Err(IrdaSirError::InvalidState);
         }
-        let event = self.tx_event.ok_or(IrdaSirError::InvalidState)?;
-        match event {
-            TxEvent::PulseStart => {
-                let pulse = self.tx_pulses[self.tx_index].ok_or(IrdaSirError::PulseCapacityExceeded)?;
-                if let Err(error) = self.output.write(
-                    self.config.tx_pin,
-                    self.config.tx_active_level,
-                    bounds,
-                ) {
-                    self.fail_tx(bounds);
-                    return Err(IrdaSirError::Output(error));
-                }
-                let target = self
-                    .tx_frame_start
-                    .checked_add(pulse.offset_ticks() as u64)
-                    .and_then(|start| start.checked_add(pulse.width_ticks() as u64))
-                    .ok_or(IrdaSirError::CounterOverflow)?;
-                if let Err(error) = self.schedule_event(TxEvent::PulseEnd, target, bounds) {
-                    self.fail_tx(bounds);
-                    return Err(error);
-                }
-            }
-            TxEvent::PulseEnd => {
-                if let Err(error) = self.output.write(
-                    self.config.tx_pin,
-                    self.config.tx_idle_level(),
-                    bounds,
-                ) {
-                    self.fail_tx(bounds);
-                    return Err(IrdaSirError::Output(error));
-                }
-                self.tx_index += 1;
-                if self.tx_index < self.tx_len {
-                    let pulse = self.tx_pulses[self.tx_index]
-                        .ok_or(IrdaSirError::PulseCapacityExceeded)?;
-                    let target = self
-                        .tx_frame_start
-                        .checked_add(pulse.offset_ticks() as u64)
-                        .ok_or(IrdaSirError::CounterOverflow)?;
-                    if let Err(error) = self.schedule_event(TxEvent::PulseStart, target, bounds) {
-                        self.fail_tx(bounds);
-                        return Err(error);
-                    }
-                } else if let Err(error) =
-                    self.schedule_event(TxEvent::FrameComplete, self.tx_frame_end, bounds)
-                {
-                    self.fail_tx(bounds);
-                    return Err(error);
-                }
-            }
-            TxEvent::FrameComplete => {
-                if let Err(error) = self.output.write(
-                    self.config.tx_pin,
-                    self.config.tx_idle_level(),
-                    bounds,
-                ) {
-                    self.fail_tx(bounds);
-                    return Err(IrdaSirError::Output(error));
-                }
-                if let Err(error) = self.engine.finish_transmit() {
-                    self.fail_tx(bounds);
-                    return Err(IrdaSirError::Engine(error));
-                }
-                self.clear_tx();
-                self.state = IrdaSirLinkState::Idle;
-            }
+        let complete = self
+            .controller
+            .tx_complete(self.config.timer, self.config.tx_compare_channel)
+            .map_err(IrdaSirError::Controller)?;
+        if !complete {
+            return Ok(false);
         }
-        Ok(())
+        if let Err(error) = self.engine.finish_transmit() {
+            self.engine.reset();
+            self.state = IrdaSirLinkState::Fault;
+            return Err(IrdaSirError::Engine(error));
+        }
+        self.clear_tx();
+        self.state = IrdaSirLinkState::Idle;
+        Ok(true)
     }
 
     /// Begin receive only when the configured physical input is at its idle level.
     pub fn begin_receive(
         &mut self,
         bounds: OperationBounds,
-    ) -> Result<(), IrdaSirError<E::Error, TC::Error, TM::Error, DI::Error, DO::Error>> {
+    ) -> Result<(), IrdaSirError<E::Error, C::Error>> {
         if self.state != IrdaSirLinkState::Idle {
             return Err(IrdaSirError::InvalidState);
         }
         let idle = self.config.rx_idle_level().ok_or(IrdaSirError::InvalidConfig)?;
-        let level = self
-            .input
-            .read(self.config.rx_pin, bounds)
-            .map_err(IrdaSirError::Input)?;
-        if level != idle {
+        let line_idle = self
+            .controller
+            .line_idle(
+                self.config.timer,
+                self.config.rx_capture_channel,
+                self.config.rx_pin,
+                idle,
+                bounds,
+            )
+            .map_err(IrdaSirError::Controller)?;
+        if !line_idle {
             return Err(IrdaSirError::LineBusy);
         }
         self.engine.begin_receive().map_err(IrdaSirError::Engine)?;
@@ -534,14 +534,14 @@ where
     pub fn poll_receive_edge(
         &mut self,
         bounds: OperationBounds,
-    ) -> Result<(), IrdaSirError<E::Error, TC::Error, TM::Error, DI::Error, DO::Error>> {
+    ) -> Result<(), IrdaSirError<E::Error, C::Error>> {
         if self.state != IrdaSirLinkState::Receiving {
             return Err(IrdaSirError::InvalidState);
         }
         let edge = self
-            .capture
-            .capture(self.config.timer, self.config.rx_capture_channel, bounds)
-            .map_err(IrdaSirError::Capture)?;
+            .controller
+            .capture_rx_edge(self.config.timer, self.config.rx_capture_channel, bounds)
+            .map_err(IrdaSirError::Controller)?;
         self.capture_receive_edge(edge)
     }
 
@@ -549,7 +549,7 @@ where
     pub fn capture_receive_edge(
         &mut self,
         edge: CapturedEdge,
-    ) -> Result<(), IrdaSirError<E::Error, TC::Error, TM::Error, DI::Error, DO::Error>> {
+    ) -> Result<(), IrdaSirError<E::Error, C::Error>> {
         if self.state != IrdaSirLinkState::Receiving {
             return Err(IrdaSirError::InvalidState);
         }
@@ -617,7 +617,7 @@ where
     pub fn finish_receive<'b>(
         &'b mut self,
         expected_bytes: usize,
-    ) -> Result<&'b [u8], IrdaSirError<E::Error, TC::Error, TM::Error, DI::Error, DO::Error>> {
+    ) -> Result<&'b [u8], IrdaSirError<E::Error, C::Error>> {
         if self.state != IrdaSirLinkState::Receiving || self.rx_pending_start.is_some() {
             self.abort_receive();
             return Err(IrdaSirError::InvalidState);
@@ -629,7 +629,7 @@ where
                 return Err(IrdaSirError::MalformedCapture);
             }
         };
-        let now = self.clock.now_ticks();
+        let now = self.controller.now_ticks();
         if now < frame_start {
             self.abort_receive();
             return Err(IrdaSirError::CounterRegression);
@@ -650,22 +650,25 @@ where
         result.map_err(IrdaSirError::Engine)
     }
 
-    /// Suspend transport and discard any partial TX/RX state.
+    /// Suspend transport, cancel hardware work, and discard partial TX/RX state.
     pub fn suspend(
         &mut self,
         bounds: OperationBounds,
-    ) -> Result<(), IrdaSirError<E::Error, TC::Error, TM::Error, DI::Error, DO::Error>> {
+    ) -> Result<(), IrdaSirError<E::Error, C::Error>> {
         self.engine.reset();
         self.clear_tx();
         self.rx_frame_start = None;
         self.rx_pending_start = None;
-        if let Err(error) = self.output.write(
+        if let Err(error) = self.controller.abort(
+            self.config.timer,
+            self.config.rx_capture_channel,
+            self.config.tx_compare_channel,
             self.config.tx_pin,
             self.config.tx_idle_level(),
             bounds,
         ) {
             self.state = IrdaSirLinkState::Fault;
-            return Err(IrdaSirError::Output(error));
+            return Err(IrdaSirError::Controller(error));
         }
         self.state = IrdaSirLinkState::Suspended;
         Ok(())
@@ -675,34 +678,42 @@ where
     pub fn resume(
         &mut self,
         bounds: OperationBounds,
-    ) -> Result<(), IrdaSirError<E::Error, TC::Error, TM::Error, DI::Error, DO::Error>> {
+    ) -> Result<(), IrdaSirError<E::Error, C::Error>> {
         if self.state != IrdaSirLinkState::Suspended {
             return Err(IrdaSirError::InvalidState);
         }
-        self.output
-            .write(self.config.tx_pin, self.config.tx_idle_level(), bounds)
-            .map_err(IrdaSirError::Output)?;
+        self.controller
+            .set_tx_idle(
+                self.config.timer,
+                self.config.tx_pin,
+                self.config.tx_idle_level(),
+                bounds,
+            )
+            .map_err(IrdaSirError::Controller)?;
         self.engine.reset();
         self.state = IrdaSirLinkState::Idle;
         Ok(())
     }
 
-    /// Latch a hardware fault, reset the pulse engine, and drive TX to idle.
+    /// Latch a hardware fault, reset the pulse engine, and cancel timer work.
     pub fn fault(
         &mut self,
         bounds: OperationBounds,
-    ) -> Result<(), IrdaSirError<E::Error, TC::Error, TM::Error, DI::Error, DO::Error>> {
+    ) -> Result<(), IrdaSirError<E::Error, C::Error>> {
         self.engine.reset();
         self.clear_tx();
         self.rx_frame_start = None;
         self.rx_pending_start = None;
-        if let Err(error) = self.output.write(
+        if let Err(error) = self.controller.abort(
+            self.config.timer,
+            self.config.rx_capture_channel,
+            self.config.tx_compare_channel,
             self.config.tx_pin,
             self.config.tx_idle_level(),
             bounds,
         ) {
             self.state = IrdaSirLinkState::Fault;
-            return Err(IrdaSirError::Output(error));
+            return Err(IrdaSirError::Controller(error));
         }
         self.state = IrdaSirLinkState::Fault;
         Ok(())
@@ -712,48 +723,21 @@ where
     pub fn recover_from_fault(
         &mut self,
         bounds: OperationBounds,
-    ) -> Result<(), IrdaSirError<E::Error, TC::Error, TM::Error, DI::Error, DO::Error>> {
+    ) -> Result<(), IrdaSirError<E::Error, C::Error>> {
         if self.state != IrdaSirLinkState::Fault {
             return Err(IrdaSirError::InvalidState);
         }
-        self.output
-            .write(self.config.tx_pin, self.config.tx_idle_level(), bounds)
-            .map_err(IrdaSirError::Output)?;
+        self.controller
+            .set_tx_idle(
+                self.config.timer,
+                self.config.tx_pin,
+                self.config.tx_idle_level(),
+                bounds,
+            )
+            .map_err(IrdaSirError::Controller)?;
         self.engine.reset();
         self.state = IrdaSirLinkState::Idle;
         Ok(())
-    }
-
-    fn schedule_event(
-        &mut self,
-        event: TxEvent,
-        target_ticks: u64,
-        bounds: OperationBounds,
-    ) -> Result<(), IrdaSirError<E::Error, TC::Error, TM::Error, DI::Error, DO::Error>> {
-        if target_ticks <= self.clock.now_ticks() {
-            return Err(IrdaSirError::CounterRegression);
-        }
-        self.compare
-            .schedule(
-                self.config.timer,
-                self.config.tx_compare_channel,
-                target_ticks,
-                bounds,
-            )
-            .map_err(IrdaSirError::Compare)?;
-        self.tx_event = Some(event);
-        Ok(())
-    }
-
-    fn fail_tx(&mut self, bounds: OperationBounds) {
-        self.engine.reset();
-        let _ = self.output.write(
-            self.config.tx_pin,
-            self.config.tx_idle_level(),
-            bounds,
-        );
-        self.clear_tx();
-        self.state = IrdaSirLinkState::Fault;
     }
 
     fn abort_receive(&mut self) {
@@ -764,11 +748,7 @@ where
     }
 
     fn clear_tx(&mut self) {
-        self.tx_pulses = [None; TX_PULSES];
+        self.tx_pulses = [ScheduledPulse::default(); TX_PULSES];
         self.tx_len = 0;
-        self.tx_index = 0;
-        self.tx_event = None;
-        self.tx_frame_start = 0;
-        self.tx_frame_end = 0;
     }
 }
