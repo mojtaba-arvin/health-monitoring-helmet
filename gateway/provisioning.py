@@ -94,6 +94,16 @@ class DeviceKeyProvider(Protocol):
     ) -> ProviderKeyRecord:
         """Create a key inside the provider and verify its enrollment challenge."""
 
+    def import_key(
+        self,
+        binding: DeviceBinding,
+        *,
+        source_handle_id: str,
+        key_epoch: int,
+        challenge_nonce: bytes,
+    ) -> ProviderKeyRecord:
+        """Import an opaque provider-local handle without accepting private key bytes."""
+
     def rotate(
         self,
         binding: DeviceBinding,
@@ -810,7 +820,12 @@ class ProvisioningService:
         return EnrollmentChallenge(challenge_id, nonce, expires_at)
 
     def complete_enrollment(
-        self, principal: Any, challenge_id: str, nonce: str
+        self,
+        principal: Any,
+        challenge_id: str,
+        nonce: str,
+        *,
+        source_handle_id: str | None = None,
     ) -> dict[str, Any]:
         self._authorize(principal)
         if (
@@ -844,11 +859,23 @@ class ProvisioningService:
         if binding.tenant_id != principal.tenant_id:
             raise PermissionError("access denied")
         self._verify_profile_binding(binding)
-        key = self.key_provider.provision(
-            binding,
-            key_epoch=1,
-            challenge_nonce=nonce.encode("utf-8"),
-        )
+        if source_handle_id is None:
+            key = self.key_provider.provision(
+                binding,
+                key_epoch=1,
+                challenge_nonce=nonce.encode("utf-8"),
+            )
+        else:
+            if not isinstance(source_handle_id, str) or not IDENTITY_ID.fullmatch(
+                source_handle_id
+            ):
+                raise ProvisioningError("source key handle must be an opaque provider identifier")
+            key = self.key_provider.import_key(
+                binding,
+                source_handle_id=source_handle_id,
+                key_epoch=1,
+                challenge_nonce=nonce.encode("utf-8"),
+            )
         try:
             self._validate_provider_record(key, 1)
         except Exception:
