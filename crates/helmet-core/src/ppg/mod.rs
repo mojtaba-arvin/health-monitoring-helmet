@@ -6,6 +6,7 @@
 pub mod heart_rate;
 pub mod preprocess;
 pub mod quality;
+pub mod spo2;
 
 pub use heart_rate::{
     estimate_heart_rate, HeartRateConfidence, HeartRateConfig, HeartRateConfigError,
@@ -19,4 +20,9 @@ pub use quality::{
     assess_window, assess_window_with_motion, FlatlineRule, MotionIndicator, PpgProvenance,
     PpgQualityConfig, PpgQualityFlags, PpgQualityReport, PpgQualityState, PpgRawSample,
     QualityError, SaturationRule, MAX_PPG_WINDOW_SAMPLES, MAX_SATURATION_CODES, PPG_RAW_UNIT,
+};
+
+pub use spo2::{
+    estimate_spo2, Spo2AlgorithmCalibration, Spo2CalibrationContext, Spo2Config, Spo2ConfigError,
+    Spo2Estimate, Spo2OpticalBinding, Spo2Unavailable,
 };
