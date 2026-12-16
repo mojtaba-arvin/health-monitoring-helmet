@@ -315,26 +315,29 @@ pub fn fuse<'a>(
     }
 
     let event = match (motion_candidate, input.motion) {
-        (Some(candidate), Some(motion)) => candidate.observation.candidate_window.map(|window| {
-            FusionEvent {
-                id: event_id(motion, window),
-                kind: FusionEventKind::MotionCandidate,
-                motion_window: window,
-                motion_provenance: motion.observation.motion.provenance,
-                motion_common_timestamp_us: motion.common_timestamp_us,
-                heart_rate: if heart_rate_status == FusionSourceStatus::Fresh {
-                    input.heart_rate.map(|source| source.estimate)
-                } else {
-                    None
-                },
-                spo2: if spo2_status == FusionSourceStatus::Fresh {
-                    input.spo2.map(|source| source.estimate)
-                } else {
-                    None
-                },
-                created_at_common_us: input.now_common_us,
-            }
-        }),
+        (Some(candidate), Some(motion)) => {
+            candidate
+                .observation
+                .candidate_window
+                .map(|window| FusionEvent {
+                    id: event_id(motion, window),
+                    kind: FusionEventKind::MotionCandidate,
+                    motion_window: window,
+                    motion_provenance: motion.observation.motion.provenance,
+                    motion_common_timestamp_us: motion.common_timestamp_us,
+                    heart_rate: if heart_rate_status == FusionSourceStatus::Fresh {
+                        input.heart_rate.map(|source| source.estimate)
+                    } else {
+                        None
+                    },
+                    spo2: if spo2_status == FusionSourceStatus::Fresh {
+                        input.spo2.map(|source| source.estimate)
+                    } else {
+                        None
+                    },
+                    created_at_common_us: input.now_common_us,
+                })
+        },
         _ => None,
     };
 
@@ -535,7 +538,8 @@ mod tests {
             algorithm_tuning_revision: 1,
             algorithm_id: "spo2-ratio-candidate",
             algorithm_version: "1.0.0",
-            algorithm_source_sha256: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            algorithm_source_sha256:
+                "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
             dataset_id: "synthetic-red-ir-reference",
             dataset_revision: "1",
             dataset_sha256: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
@@ -545,7 +549,8 @@ mod tests {
             hardware_revision: "REV-A",
             driver_id: "max86141",
             driver_version: "0.1.0",
-            configuration_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            configuration_sha256:
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             red_wavelength_nm: 660,
             infrared_wavelength_nm: 940,
             red_channel_id: 1,
@@ -680,7 +685,10 @@ mod tests {
         let result = fuse(source, config()).unwrap();
         assert_eq!(result.state, FusionState::MotionCandidate);
         assert_eq!(result.heart_rate_status, FusionSourceStatus::Misaligned);
-        assert_eq!(result.disagreement, FusionDisagreement::TemporalMisalignment);
+        assert_eq!(
+            result.disagreement,
+            FusionDisagreement::TemporalMisalignment
+        );
         let event = result.event.unwrap();
         assert!(event.heart_rate.is_none());
         assert!(event.spo2.is_some());
