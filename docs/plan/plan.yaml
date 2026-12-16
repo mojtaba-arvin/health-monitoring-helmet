@@ -3695,7 +3695,12 @@
         "dashboard/device_inventory.js",
         "dashboard/device_inventory.css",
         "dashboard/templates/device_inventory.html",
+        "dashboard/server.py",
+        "dashboard/README.md",
         "gateway/device_registry.py",
+        "gateway/authorization.py",
+        "gateway/audit.py",
+        "gateway/README.md",
         "tests/test_device_inventory.py"
       ],
       "depends_on": [
