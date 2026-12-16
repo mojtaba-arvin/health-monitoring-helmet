@@ -1228,7 +1228,10 @@ mod tests {
             }, bounds()),
             Err(IrdaSirError::MalformedCapture)
         );
-        assert_eq!(adapter.state(), IrdaSirLinkState::Idle);
+        assert_eq!(adapter.state(), IrdaSirLinkState::Fault);
+        adapter
+            .recover_from_fault(bounds())
+            .expect("fault recovery starts a fresh session");
         adapter.begin_receive(bounds()).expect("RX restarts");
         adapter.suspend(bounds()).expect("suspend cancels capture");
         assert_eq!(adapter.state(), IrdaSirLinkState::Suspended);
