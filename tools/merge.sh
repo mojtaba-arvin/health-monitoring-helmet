@@ -7,18 +7,24 @@ EXPECTED_BASE="${3:?expected event base SHA is required}"
 [[ "$EXPECTED_BASE" =~ ^[0-9a-f]{40}$ ]] || { printf 'merge-gate: invalid expected base SHA\n' >&2; exit 1; }
 REPO="${GITHUB_REPOSITORY:-mojtaba-arvin/health-monitoring-helmet}"
 ROOT="$(git rev-parse --show-toplevel)"
-# Use mkdir as a portable atomic lock across macOS and Linux.
-# A concurrent invocation fails closed; remove the directory only after
-# confirming no merge-gate process is still running.
+fail() { printf 'merge-gate: %s\n' "$*" >&2; exit 1; }
+# Use mkdir as a portable atomic lock across macOS and Linux. Duplicate
+# workflow_run events wait for the active exact-head merge evaluation instead
+# of racing and failing before the canonical idempotency checks can run.
 LOCK_DIR="${ROOT}/.orchestrator/merge.lock.d"
+LOCK_WAIT_SECONDS="${MERGE_LOCK_WAIT_SECONDS:-240}"
 mkdir -p "$(dirname "$LOCK_DIR")"
-if ! mkdir "$LOCK_DIR" 2>/dev/null; then
-  printf 'merge-gate: another merge invocation holds %s; if stale, inspect processes and remove it manually\n' "$LOCK_DIR" >&2
-  exit 1
-fi
+LOCK_ACQUIRED=0
+for ((elapsed=0; elapsed<=LOCK_WAIT_SECONDS; elapsed+=2)); do
+  if mkdir "$LOCK_DIR" 2>/dev/null; then
+    LOCK_ACQUIRED=1
+    break
+  fi
+  sleep 2
+done
+[[ "$LOCK_ACQUIRED" -eq 1 ]] || fail "timed out waiting for another merge invocation to release $LOCK_DIR; inspect processes and stale lock ownership"
 cleanup_lock() { rmdir "$LOCK_DIR" 2>/dev/null || true; }
 trap cleanup_lock EXIT INT TERM
-fail() { printf 'merge-gate: %s\n' "$*" >&2; exit 1; }
 extract_owned_paths() {
   awk '
     tolower($0) ~ /^##[[:space:]]+paths owned[[:space:]]*$/ { owned=1; next }
