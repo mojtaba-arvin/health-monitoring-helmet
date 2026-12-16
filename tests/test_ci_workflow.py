@@ -141,7 +141,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base)", workflow)
         self.assertIn('for spec in "ci-pr:pull_request" "Commit identity:pull_request_target"; do', workflow)
         self.assertIn("later workflow completion will re-evaluate this PR", workflow)
-        self.assertIn("No eligible open maintainer PR targets main; nothing to merge.", workflow)
+        self.assertIn("No eligible open maintainer PR targets main at this workflow head; nothing to merge.", workflow)
         self.assertNotIn("sleep 10", workflow)
 
     def test_merge_gate_requires_code_ci_for_protected_markdown_paths(self):
