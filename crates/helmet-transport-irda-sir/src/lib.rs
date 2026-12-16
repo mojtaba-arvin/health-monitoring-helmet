@@ -948,11 +948,6 @@ mod tests {
         }
     }
 
-    #[derive(Debug, Eq, PartialEq)]
-    enum TestControllerError {
-        NoCapturedEdge,
-    }
-
     struct TestController {
         frequency: u32,
         now: u64,
@@ -984,7 +979,7 @@ mod tests {
     }
 
     impl IrdaSirController for TestController {
-        type Error = TestControllerError;
+        type Error = ();
 
         fn timer_frequency_hz(&self) -> u32 {
             self.frequency
