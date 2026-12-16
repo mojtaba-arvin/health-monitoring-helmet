@@ -1,0 +1,171 @@
+.device-inventory {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 2rem auto 4rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.device-inventory .page-heading h1 {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.device-inventory .eyebrow {
+  color: var(--muted, #526174);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.device-inventory .privacy-note {
+  border-left: 3px solid var(--accent, #245c9b);
+  padding: 0.65rem 0.9rem;
+  background: var(--surface-muted, #f1f4f8);
+  color: var(--text, #152238);
+}
+
+.device-inventory .panel {
+  border: 1px solid var(--border, #cbd4df);
+  border-radius: 0.8rem;
+  padding: 1.25rem;
+  background: var(--surface, #fff);
+}
+
+.device-inventory h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+}
+
+.device-inventory .field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 0.9rem;
+}
+
+.device-inventory label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.device-inventory input,
+.device-inventory textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border, #aeb9c7);
+  border-radius: 0.45rem;
+  padding: 0.65rem 0.7rem;
+  color: var(--text, #152238);
+  background: var(--surface, #fff);
+  font: inherit;
+}
+
+.device-inventory textarea {
+  margin: 0.35rem 0 0.9rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+}
+
+.device-inventory input:focus-visible,
+.device-inventory textarea:focus-visible,
+.device-inventory button:focus-visible,
+.device-inventory a:focus-visible {
+  outline: 3px solid var(--focus, #1d70c9);
+  outline-offset: 2px;
+}
+
+.device-inventory .actions,
+.device-inventory .section-heading,
+.device-inventory .device-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.device-inventory button {
+  border: 1px solid var(--accent, #245c9b);
+  border-radius: 0.45rem;
+  padding: 0.65rem 0.9rem;
+  color: #fff;
+  background: var(--accent, #245c9b);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.device-inventory button.secondary {
+  color: var(--accent, #245c9b);
+  background: transparent;
+}
+
+.device-inventory button.danger {
+  border-color: #9c2f35;
+  background: #9c2f35;
+}
+
+.device-inventory .status {
+  min-height: 1.4rem;
+  margin-bottom: 0;
+}
+
+.device-inventory .status[data-state="error"] {
+  color: #9c2f35;
+}
+
+.device-inventory .device-list {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.device-inventory .device-card {
+  border: 1px solid var(--border, #cbd4df);
+  border-radius: 0.65rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.device-inventory .device-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.device-inventory .device-card p {
+  margin: 0.45rem 0;
+}
+
+.device-inventory .revision {
+  color: var(--muted, #526174);
+  font-size: 0.85rem;
+}
+
+.device-inventory .profile-reference {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+}
+
+.device-inventory .empty-state {
+  color: var(--muted, #526174);
+  padding: 1rem;
+}
+
+.device-inventory .page-footer {
+  color: var(--muted, #526174);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .device-inventory {
+    width: min(100% - 1rem, 1120px);
+    margin-top: 1rem;
+  }
+
+  .device-inventory .panel {
+    padding: 0.9rem;
+  }
+}
