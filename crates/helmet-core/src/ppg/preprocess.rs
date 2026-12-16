@@ -391,6 +391,8 @@ mod tests {
             status: PreprocessStatus::Warmup,
             filter_id: 99,
             filter_version: 99,
+            coefficient_source_id: 99,
+            coefficient_source_revision: 99,
         };
         let mut too_small = [before];
         assert_eq!(
