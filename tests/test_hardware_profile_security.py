@@ -147,7 +147,7 @@ class HardwareProfileSecurityTests(unittest.TestCase):
             ):
                 self.assertIn(field, block)
         for term in (
-            "physical HIL", "fail closed", "does not import or execute",
+            "physical HIL", "fail closed", "never imports or executes",
             "cross-device", "anti-downgrade", "synthetic/non-human",
         ):
             self.assertIn(term.lower(), threat_model.lower())
