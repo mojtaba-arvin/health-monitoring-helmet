@@ -41,6 +41,18 @@ class BleTransportTests(unittest.TestCase):
                 "--locked",
                 "--offline",
             ],
+            # Prefetch the exact embedded-target dependency set with the pinned
+            # toolchain; subsequent cross-target checks remain strictly offline.
+            [
+                "cargo",
+                "+1.88.0",
+                "fetch",
+                "--manifest-path",
+                str(MANIFEST),
+                "--target",
+                "thumbv8m.main-none-eabihf",
+                "--locked",
+            ],
             [
                 "cargo",
                 "+1.88.0",
