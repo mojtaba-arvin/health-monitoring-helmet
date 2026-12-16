@@ -324,6 +324,19 @@ mod tests {
     }
 
     #[test]
+    fn local_alert_policy_rejects_non_monotonic_time() {
+        let mut policy = LocalAlertPolicy::new(config()).unwrap();
+        let fusion = fusion_result();
+        let _ = policy
+            .process(&fusion, 10_000_000, NetworkStatus::Offline)
+            .unwrap();
+        assert_eq!(
+            policy.process(&fusion, 9_999_999, NetworkStatus::Offline),
+            Err(LocalAlertPolicyError::NonMonotonicTime)
+        );
+    }
+
+    #[test]
     fn local_candidate_notice_expires_even_while_motion_candidate_persists() {
         let mut policy = LocalAlertPolicy::new(config()).unwrap();
         let fusion = fusion_result();
