@@ -44,12 +44,15 @@ impl DeviceIdentityBinding<'_> {
         if self.assembly_id != expected_assembly_id {
             return Err(DeviceIdentityError::AssemblyMismatch);
         }
-        if self.profile_revision == 0
-            || self.profile_revision_sha256.iter().all(|byte| *byte == 0)
+        if self.profile_revision == 0 || self.profile_revision_sha256.iter().all(|byte| *byte == 0)
         {
             return Err(DeviceIdentityError::InvalidProfileRevision);
         }
-        if !profile.devices.iter().any(|device| device.instance_id == self.profile_device_id) {
+        if !profile
+            .devices
+            .iter()
+            .any(|device| device.instance_id == self.profile_device_id)
+        {
             return Err(DeviceIdentityError::DeviceInstanceMissing);
         }
         Ok(())
@@ -103,8 +106,10 @@ impl DeviceIdentity<'_> {
         profile: &HardwareProfile<'_>,
         expected_assembly_id: &str,
     ) -> Result<(), DeviceIdentityError> {
-        self.binding.validate_against(profile, expected_assembly_id)?;
-        if self.device_id.is_empty() || self.provider_id.is_empty() || self.key_handle_id.is_empty() {
+        self.binding
+            .validate_against(profile, expected_assembly_id)?;
+        if self.device_id.is_empty() || self.provider_id.is_empty() || self.key_handle_id.is_empty()
+        {
             return Err(DeviceIdentityError::InvalidIdentity);
         }
         if self.key_epoch == 0
@@ -118,8 +123,10 @@ impl DeviceIdentity<'_> {
 
     /// Whether this record currently authorizes the supplied provider handle/epoch.
     pub fn authorizes_key(&self, key_epoch: u32, key_handle_id: &str) -> bool {
-        matches!(self.state, DeviceIdentityState::Active | DeviceIdentityState::RotationPending)
-            && self.key_epoch == key_epoch
+        matches!(
+            self.state,
+            DeviceIdentityState::Active | DeviceIdentityState::RotationPending
+        ) && self.key_epoch == key_epoch
             && self.key_handle_id == key_handle_id
     }
 }
@@ -252,7 +259,6 @@ pub enum DeviceIdentityError {
     AttestationRejected,
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -319,10 +325,7 @@ mod tests {
     #[test]
     fn identity_binding_requires_exact_profile_device_and_assembly() {
         let profile = profile();
-        assert_eq!(
-            binding().validate_against(&profile, "assembly-001"),
-            Ok(())
-        );
+        assert_eq!(binding().validate_against(&profile, "assembly-001"), Ok(()));
         assert_eq!(
             binding().validate_against(&profile, "assembly-other"),
             Err(DeviceIdentityError::AssemblyMismatch)
