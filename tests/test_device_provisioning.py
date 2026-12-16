@@ -288,6 +288,11 @@ class DeviceProvisioningTests(unittest.TestCase):
         serialized = json.dumps(identity, sort_keys=True)
         self.assertNotIn(source.handle_id, serialized)
         self.assertNotIn("private_key", serialized)
+        actions = {
+            row["action"]
+            for row in self.store.list_security_audit("tenant-a", limit=100)
+        }
+        self.assertIn("device_key_import", actions)
 
     def test_profile_binding_is_rechecked_before_key_creation(self):
         challenge = self.service.begin_enrollment(self.admin, self.binding)
