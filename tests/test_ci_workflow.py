@@ -122,14 +122,19 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("shell: bash", verify_step)
         self.assertIn("result=${PIPESTATUS[0]}", verify_step)
 
-    def test_authorized_merge_gate_serializes_after_job_admission(self):
+    def test_authorized_merge_gate_builds_static_job_graph_and_filters_at_step_level(self):
         workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
         self.assertIn('workflows: ["ci-pr", "ci-docs", "Commit identity"]', workflow)
         self.assertIn("types: [completed]", workflow)
+        self.assertIn("concurrency:\n  group: helmet-authorized-merge-global\n  cancel-in-progress: false", workflow)
+        self.assertNotIn("${{", workflow.split("concurrency:", 1)[1].split("jobs:", 1)[0])
         job = workflow.split("jobs:", 1)[1].split("steps:", 1)[0]
-        self.assertIn("group: helmet-authorized-merge-${{ github.event.workflow_run.head_sha }}", job)
-        self.assertIn("cancel-in-progress: false", job)
-        self.assertIn("if: github.event.workflow_run.conclusion == 'success'", job)
+        self.assertIn("runs-on: ubuntu-latest", job)
+        self.assertNotIn("concurrency:", job)
+        self.assertNotIn("if:", job)
+        self.assertIn("Ignore unsuccessful source workflow completions", workflow)
+        self.assertIn("if: ${{ github.event.workflow_run.conclusion != 'success' }}", workflow)
+        self.assertIn("if: ${{ github.event.workflow_run.conclusion == 'success' }}", workflow)
         self.assertIn("HEAD_SHA: ${{ github.event.workflow_run.head_sha }}", workflow)
         self.assertIn('tools/merge.sh "$PR_NUMBER" "$HEAD_SHA" "$BASE_SHA"', workflow)
         self.assertNotIn("sleep 10", workflow)
