@@ -2,7 +2,7 @@
 
 - **Status:** M4 software threat model; implementation and verification tracked by Issue #607.
 - **Scope:** profile authoring and validation, driver package admission, device enrollment, configuration rollout, firmware lifecycle, calibration metadata, Gateway transport, and fleet operations.
-- **Boundary:** this is not a hardware safety assessment, penetration-test report, formal safety case, or evidence of physical support. Electrical, timing, mechanical, and HIL evidence remains profile-specific.
+- **Boundary:** this is not a hardware safety assessment, penetration-test report, formal safety case, or evidence of physical support. Electrical, timing, mechanical, and physical HIL evidence remains profile-specific.
 
 ## Security objectives
 
