@@ -14,6 +14,12 @@ permissions:
   issues: read
   pull-requests: write
 
+# Serialize all authorized merges across separate hosted runner VMs. The
+# static group avoids evaluating workflow_run payload fields during admission.
+concurrency:
+  group: helmet-authorized-merge-global
+  cancel-in-progress: false
+
 jobs:
   merge:
     # Keep the job graph static for workflow_run events. Filter unsuccessful
