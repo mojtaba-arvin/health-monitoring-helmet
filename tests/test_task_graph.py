@@ -776,14 +776,26 @@ class TaskGraphTests(unittest.TestCase):
             "M4-DEVICE-INVENTORY", "M4-TELEMETRY-VIEW", "M4-DIAGNOSTICS",
             "M4-CONFIG-ROLLOUT", "M4-REMOTE-DEPLOYMENT",
             "M4-FLEET-REPORTING", "M4-DATA-LIFECYCLE",
-            "M4-HW-THREAT-MODEL",
-            "M4-BLE-TRANSPORT", "M4-IRDA-TRANSPORT",
-            "M4-DEVICE-PROVISIONING",
-            "M4-FIRMWARE-UPDATE", "M4-FIRMWARE-MATRIX", "M4-PPG-QUALITY",
-            "M4-HR-ESTIMATOR", "M4-SPO2-ESTIMATOR", "M4-IMU-FALL-CANDIDATE",
+            "M4-FIRMWARE-UPDATE", "M4-FIRMWARE-MATRIX",
             "M4-SENSOR-FUSION", "M4-PROFILE-BUDGETS", "M4-DASHBOARD-ACCESSIBILITY",
 
         }
+        completed_hardware = {
+            "M4-HW-THREAT-MODEL": 709,
+            "M4-BLE-TRANSPORT": 698,
+            "M4-IRDA-TRANSPORT": 703,
+            "M4-DEVICE-PROVISIONING": 700,
+            "M4-PPG-QUALITY": 702,
+            "M4-HR-ESTIMATOR": 715,
+            "M4-SPO2-ESTIMATOR": 716,
+            "M4-IMU-FALL-CANDIDATE": 714,
+        }
+        for task_id, pr_number in completed_hardware.items():
+            task = next(item for item in plan["tasks"] if item["id"] == task_id)
+            self.assertEqual(task["status"], "verified")
+            self.assertEqual(task["completed_by_pr"], pr_number)
+            self.assertEqual(task["execution_readiness"], "COMPLETE")
+
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"]},
             expected_external,
