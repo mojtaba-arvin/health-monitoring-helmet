@@ -89,7 +89,7 @@ class Event:
 class SQLiteStore:
     """Durable event store with explicit event and tombstone retention lifetimes."""
 
-    SCHEMA_VERSION = 4
+    SCHEMA_VERSION = 5
 
     def __init__(
         self,
@@ -154,7 +154,7 @@ class SQLiteStore:
                     )
                 for table in sorted(legacy):
                     db.execute(f"DROP TABLE {table}")
-            elif version not in {0, 2, 3, self.SCHEMA_VERSION}:
+            elif version not in {0, 2, 3, 4, self.SCHEMA_VERSION}:
                 raise GatewayError(f"unsupported gateway database schema version: {version}")
 
             db.executescript("""
@@ -274,6 +274,70 @@ class SQLiteStore:
                     ON security_audit(tenant_id, occurred_at);
                 CREATE INDEX IF NOT EXISTS security_audit_actor_time
                     ON security_audit(tenant_id, actor_user_id, occurred_at);
+                CREATE TABLE IF NOT EXISTS device_identity_challenges (
+                    challenge_id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    device_instance_id TEXT NOT NULL,
+                    profile_id TEXT NOT NULL,
+                    profile_revision INTEGER NOT NULL,
+                    profile_revision_sha256 TEXT NOT NULL,
+                    assembly_id TEXT NOT NULL,
+                    nonce_sha256 TEXT NOT NULL,
+                    expires_at REAL NOT NULL,
+                    consumed_at REAL,
+                    actor_user_id TEXT NOT NULL,
+                    created_at REAL NOT NULL
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS one_pending_device_enrollment
+                    ON device_identity_challenges(tenant_id, device_instance_id)
+                    WHERE consumed_at IS NULL;
+                CREATE UNIQUE INDEX IF NOT EXISTS one_pending_device_identity_id
+                    ON device_identity_challenges(device_id)
+                    WHERE consumed_at IS NULL;
+                CREATE TABLE IF NOT EXISTS device_identities (
+                    tenant_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    device_instance_id TEXT NOT NULL,
+                    profile_id TEXT NOT NULL,
+                    profile_revision INTEGER NOT NULL,
+                    profile_revision_sha256 TEXT NOT NULL,
+                    assembly_id TEXT NOT NULL,
+                    state TEXT NOT NULL CHECK(state IN (
+                        'active', 'rotation_pending', 'recovery_required',
+                        'revoked', 'factory_reset'
+                    )),
+                    current_key_epoch INTEGER NOT NULL,
+                    key_provider_id TEXT NOT NULL,
+                    key_handle_id TEXT NOT NULL,
+                    public_key_sha256 TEXT NOT NULL,
+                    attestation_sha256 TEXT NOT NULL,
+                    created_at REAL NOT NULL,
+                    updated_at REAL NOT NULL,
+                    revoked_at REAL,
+                    PRIMARY KEY(tenant_id, device_id),
+                    UNIQUE(device_id),
+                    UNIQUE(tenant_id, device_instance_id)
+                );
+                CREATE TABLE IF NOT EXISTS device_identity_keys (
+                    tenant_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    key_epoch INTEGER NOT NULL,
+                    provider_id TEXT NOT NULL,
+                    handle_id TEXT NOT NULL,
+                    public_key_sha256 TEXT NOT NULL,
+                    attestation_sha256 TEXT NOT NULL,
+                    state TEXT NOT NULL CHECK(state IN (
+                        'active', 'revocation_pending', 'revoked', 'destroyed'
+                    )),
+                    created_at REAL NOT NULL,
+                    revoked_at REAL,
+                    destroyed_at REAL,
+                    PRIMARY KEY(tenant_id, device_id, key_epoch),
+                    UNIQUE(tenant_id, provider_id, handle_id),
+                    FOREIGN KEY(tenant_id, device_id)
+                        REFERENCES device_identities(tenant_id, device_id)
+                );
             """)
             db.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
 
