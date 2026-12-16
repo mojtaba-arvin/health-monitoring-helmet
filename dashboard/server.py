@@ -20,6 +20,14 @@ from gateway.http import (
     _require_session_csrf,
     create_app as create_gateway_app,
 )
+from gateway.device_registry import (
+    DeviceRegistry,
+    DeviceRegistryConflictError,
+    DeviceRegistryError,
+    DeviceRegistryNotFoundError,
+    DeviceRegistryStateError,
+    DeviceRegistryValidationError,
+)
 from gateway.profile_registry import (
     ProfileConflictError,
     ProfileNotFoundError,
@@ -47,8 +55,11 @@ ASSETS = {
     "/styles.css": ROOT / "styles.css",
     "/profile_builder.js": ROOT / "profile_builder.js",
     "/profile_builder.css": ROOT / "profile_builder.css",
+    "/device_inventory.js": ROOT / "device_inventory.js",
+    "/device_inventory.css": ROOT / "device_inventory.css",
 }
 PROFILE_TEMPLATE = ROOT / "templates" / "profile_builder.html"
+DEVICE_TEMPLATE = ROOT / "templates" / "device_inventory.html"
 SECURITY_HEADERS = [
     ("Cache-Control", "no-store"),
     ("X-Content-Type-Options", "nosniff"),
@@ -747,6 +758,313 @@ def _profile_api(
         )
 
 
+
+
+def _device_api(
+    environ: dict[str, Any],
+    start_response: Callable,
+    *,
+    registry: DeviceRegistry | None,
+    profile_registry: ProfileRegistry | None,
+    service: GatewayService,
+    operator_token: str | None,
+    rate_limit_per_minute: int,
+    request_times: dict[str, deque[float]],
+    request_lock: threading.Lock,
+) -> list[bytes]:
+    method = environ.get("REQUEST_METHOD", "GET").upper()
+    path = environ.get("PATH_INFO", "/")
+    if registry is None:
+        return _json_response(
+            start_response, "503 Service Unavailable",
+            {"error": "device inventory API is not configured"},
+        )
+    remote = environ.get("REMOTE_ADDR", "127.0.0.1")
+    try:
+        if not ipaddress.ip_address(remote).is_loopback:
+            return _json_response(
+                start_response, "403 Forbidden", {"error": "device inventory API is loopback-only"},
+            )
+    except ValueError:
+        return _json_response(
+            start_response, "403 Forbidden", {"error": "device inventory API is loopback-only"},
+        )
+
+    authorization = environ.get("HTTP_AUTHORIZATION", "")
+    scheme, separator, supplied = authorization.partition(" ")
+    if not separator or scheme.lower() != "bearer":
+        supplied = ""
+    if not supplied:
+        return _json_response(
+            start_response, "401 Unauthorized", {"error": "operator authorization required"},
+            [("WWW-Authenticate", "Bearer")],
+        )
+    static_operator = bool(
+        operator_token and hmac.compare_digest(supplied, operator_token)
+    )
+    if method in {"POST", "PUT", "PATCH", "DELETE"}:
+        try:
+            origin_present = _check_origin(environ)
+            _require_session_csrf(service, supplied, environ, origin_present)
+        except PermissionError:
+            return _json_response(
+                start_response, "403 Forbidden", {"error": "origin or CSRF validation failed"},
+            )
+
+    def authorize_device(
+        purpose: str,
+        action: str,
+        *,
+        device_id: str | None = None,
+        profile_id: str | None = None,
+    ) -> tuple[Any, str]:
+        try:
+            if static_operator:
+                principal = service.authenticate(
+                    supplied,
+                    role="operator",
+                    purpose="view_operational_state",
+                    device_id=device_id,
+                )
+            else:
+                principal = service.authenticate(
+                    supplied,
+                    role="operator",
+                    purpose=purpose,
+                    device_id=device_id,
+                    profile_id=profile_id,
+                )
+        except PermissionError as exc:
+            raise ProfileApiError("403 Forbidden", "device inventory authorization denied") from exc
+        service.audit_writer.record(
+            principal,
+            action=action,
+            resource_type="device",
+            resource_id=device_id,
+            purpose=purpose,
+            outcome="accepted",
+        )
+        return principal, principal.user_id or PROFILE_ACTOR
+
+    subject = service.rate_limit_subject(supplied)
+    rate_keys = [remote]
+    if subject.startswith("user:"):
+        rate_keys.append(subject)
+    now = time.monotonic()
+    with request_lock:
+        for rate_key in rate_keys:
+            history = request_times.setdefault(rate_key, deque())
+            while history and history[0] <= now - 60:
+                history.popleft()
+            history.append(now)
+        if any(len(request_times[rate_key]) > rate_limit_per_minute for rate_key in rate_keys):
+            return _json_response(
+                start_response, "429 Too Many Requests",
+                {"error": "device inventory API rate limit exceeded"},
+            )
+
+    prefix = "/v1/devices"
+    if path == prefix and method == "GET":
+        try:
+            principal, _actor = authorize_device(
+                "view_device_inventory", "device_inventory_read",
+            )
+            devices = registry.list_devices(
+                principal.tenant_id,
+                device_ids=principal.device_ids,
+            )
+            return _json_response(start_response, "200 OK", {"devices": devices})
+        except ProfileApiError as exc:
+            return _json_response(start_response, exc.status, {"error": exc.message})
+        except DeviceRegistryError:
+            return _json_response(
+                start_response, "500 Internal Server Error",
+                {"error": "device inventory operation failed"},
+            )
+
+    if path == prefix and method == "POST":
+        try:
+            payload = _read_json_object(environ)
+            allowed = {
+                "device_instance_id", "board", "components", "firmware_version",
+                "driver_versions", "groups",
+            }
+            if set(payload) - allowed:
+                raise ProfileApiError("400 Bad Request", "unsupported device enrollment fields")
+            device_id = payload.get("device_instance_id")
+            if not isinstance(device_id, str):
+                raise ProfileApiError("400 Bad Request", "device_instance_id is required")
+            _principal, actor_id = authorize_device(
+                "manage_device_inventory", "device_enroll", device_id=device_id,
+            )
+            record = registry.enroll_device(
+                _principal.tenant_id,
+                device_id,
+                actor_id=actor_id,
+                board=payload.get("board"),
+                components=payload.get("components"),
+                firmware_version=payload.get("firmware_version"),
+                driver_versions=payload.get("driver_versions"),
+                groups=payload.get("groups"),
+            )
+            return _json_response(
+                start_response, "201 Created", {"device": record},
+                [("Location", f"/v1/devices/{device_id}")],
+            )
+        except ProfileApiError as exc:
+            return _json_response(start_response, exc.status, {"error": exc.message})
+        except DeviceRegistryValidationError as exc:
+            return _json_response(start_response, "400 Bad Request", {"error": str(exc)})
+        except DeviceRegistryConflictError as exc:
+            return _json_response(start_response, "409 Conflict", {"error": str(exc)})
+        except DeviceRegistryError:
+            return _json_response(
+                start_response, "500 Internal Server Error",
+                {"error": "device enrollment failed"},
+            )
+
+    match = re.fullmatch(
+        r"/v1/devices/([A-Za-z0-9][A-Za-z0-9._-]{0,63})(?:/(profile-binding|decommission))?",
+        path,
+    )
+    if match is None:
+        return _json_response(start_response, "404 Not Found", {"error": "device endpoint not found"})
+    device_id, action = match.groups()
+
+    if method == "GET" and action is None:
+        try:
+            principal, _actor = authorize_device(
+                "view_device_inventory", "device_inventory_read", device_id=device_id,
+            )
+            record = registry.get_device(principal.tenant_id, device_id)
+            return _json_response(start_response, "200 OK", {"device": record})
+        except ProfileApiError as exc:
+            return _json_response(start_response, exc.status, {"error": exc.message})
+        except DeviceRegistryNotFoundError:
+            return _json_response(start_response, "404 Not Found", {"error": "device instance not found"})
+        except DeviceRegistryError:
+            return _json_response(
+                start_response, "500 Internal Server Error",
+                {"error": "device inventory operation failed"},
+            )
+
+    if method == "PATCH" and action is None:
+        try:
+            payload = _read_json_object(environ)
+            allowed = {
+                "expected_revision", "groups", "firmware_version",
+                "driver_versions", "board", "components",
+            }
+            if set(payload) - allowed or "expected_revision" not in payload:
+                raise ProfileApiError("400 Bad Request", "expected_revision and supported update fields are required")
+            principal, actor_id = authorize_device(
+                "manage_device_inventory", "device_update", device_id=device_id,
+            )
+            record = registry.update_device(
+                principal.tenant_id,
+                device_id,
+                expected_revision=payload["expected_revision"],
+                actor_id=actor_id,
+                groups=payload.get("groups"),
+                firmware_version=payload.get("firmware_version"),
+                driver_versions=payload.get("driver_versions"),
+                board=payload.get("board"),
+                components=payload.get("components"),
+            )
+            return _json_response(start_response, "200 OK", {"device": record})
+        except ProfileApiError as exc:
+            return _json_response(start_response, exc.status, {"error": exc.message})
+        except DeviceRegistryNotFoundError:
+            return _json_response(start_response, "404 Not Found", {"error": "device instance not found"})
+        except DeviceRegistryValidationError as exc:
+            return _json_response(start_response, "400 Bad Request", {"error": str(exc)})
+        except (DeviceRegistryConflictError, DeviceRegistryStateError) as exc:
+            return _json_response(start_response, "409 Conflict", {"error": str(exc)})
+        except DeviceRegistryError:
+            return _json_response(
+                start_response, "500 Internal Server Error",
+                {"error": "device update failed"},
+            )
+
+    if method == "POST" and action == "profile-binding":
+        if profile_registry is None:
+            return _json_response(
+                start_response, "503 Service Unavailable",
+                {"error": "profile registry is required for profile assignment"},
+            )
+        try:
+            payload = _read_json_object(environ)
+            allowed = {"expected_revision", "profile_id", "profile_revision", "profile_sha256"}
+            if set(payload) != allowed:
+                raise ProfileApiError("400 Bad Request", "profile assignment requires exact profile revision and hash")
+            profile_id = payload.get("profile_id")
+            if not isinstance(profile_id, str):
+                raise ProfileApiError("400 Bad Request", "profile_id is required")
+            principal, actor_id = authorize_device(
+                "manage_device_profile_binding",
+                "device_profile_assign",
+                device_id=device_id,
+                profile_id=profile_id,
+            )
+            record = registry.bind_profile(
+                principal.tenant_id,
+                device_id,
+                profile_registry,
+                profile_id=profile_id,
+                profile_revision=payload["profile_revision"],
+                profile_sha256=payload["profile_sha256"],
+                expected_revision=payload["expected_revision"],
+                actor_id=actor_id,
+            )
+            return _json_response(start_response, "200 OK", {"device": record})
+        except ProfileApiError as exc:
+            return _json_response(start_response, exc.status, {"error": exc.message})
+        except ProfileNotFoundError:
+            return _json_response(start_response, "404 Not Found", {"error": "profile revision not found"})
+        except (ProfileRegistryError, DeviceRegistryConflictError, DeviceRegistryStateError) as exc:
+            return _json_response(start_response, "409 Conflict", {"error": str(exc)})
+        except DeviceRegistryNotFoundError:
+            return _json_response(start_response, "404 Not Found", {"error": "device instance not found"})
+        except DeviceRegistryValidationError as exc:
+            return _json_response(start_response, "400 Bad Request", {"error": str(exc)})
+        except DeviceRegistryError:
+            return _json_response(
+                start_response, "500 Internal Server Error",
+                {"error": "device profile assignment failed"},
+            )
+
+    if method == "POST" and action == "decommission":
+        try:
+            payload = _read_json_object(environ)
+            if set(payload) != {"expected_revision"}:
+                raise ProfileApiError("400 Bad Request", "decommission requires expected_revision")
+            principal, actor_id = authorize_device(
+                "decommission_device", "device_decommission", device_id=device_id,
+            )
+            record = registry.decommission_device(
+                principal.tenant_id,
+                device_id,
+                expected_revision=payload["expected_revision"],
+                actor_id=actor_id,
+            )
+            return _json_response(start_response, "200 OK", {"device": record})
+        except ProfileApiError as exc:
+            return _json_response(start_response, exc.status, {"error": exc.message})
+        except DeviceRegistryNotFoundError:
+            return _json_response(start_response, "404 Not Found", {"error": "device instance not found"})
+        except DeviceRegistryValidationError as exc:
+            return _json_response(start_response, "400 Bad Request", {"error": str(exc)})
+        except (DeviceRegistryConflictError, DeviceRegistryStateError) as exc:
+            return _json_response(start_response, "409 Conflict", {"error": str(exc)})
+        except DeviceRegistryError:
+            return _json_response(
+                start_response, "500 Internal Server Error",
+                {"error": "device decommission failed"},
+            )
+
+    return _json_response(start_response, "405 Method Not Allowed", {"error": "method not allowed"})
+
+
 def create_app(
     service: GatewayService,
     *,
@@ -754,6 +1072,7 @@ def create_app(
     profile_registry: ProfileRegistry | None = None,
     profile_operator_token: str | None = None,
     profile_native_resolver: str | None = None,
+    device_registry: DeviceRegistry | None = None,
 ) -> Callable:
     if rate_limit_per_minute < 1:
         raise ValueError("rate_limit_per_minute must be positive")
@@ -766,6 +1085,19 @@ def create_app(
     def app(environ: dict[str, Any], start_response: Callable):
         method = environ.get("REQUEST_METHOD", "GET").upper()
         path = environ.get("PATH_INFO", "/")
+        if method == "GET" and path == "/device-inventory":
+            try:
+                content = DEVICE_TEMPLATE.read_bytes()
+            except OSError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "device inventory page not found"},
+                )
+            start_response("200 OK", [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Length", str(len(content))),
+                *SECURITY_HEADERS,
+            ])
+            return [content]
         if method == "GET" and path == "/profile-builder":
             try:
                 content = PROFILE_TEMPLATE.read_bytes()
@@ -794,6 +1126,17 @@ def create_app(
                 *SECURITY_HEADERS,
             ])
             return [content]
+        if path == "/v1/devices" or path.startswith("/v1/devices/"):
+            return _device_api(
+                environ, start_response,
+                registry=device_registry,
+                profile_registry=profile_registry,
+                service=service,
+                operator_token=profile_operator_token,
+                rate_limit_per_minute=rate_limit_per_minute,
+                request_times=request_times,
+                request_lock=request_lock,
+            )
         if path == "/v1/profiles" or path.startswith("/v1/profiles/"):
             return _profile_api(
                 environ, start_response,
@@ -895,6 +1238,7 @@ def serve(
     profile_registry: ProfileRegistry | None = None,
     profile_operator_token: str | None = None,
     profile_native_resolver: str | None = None,
+    device_registry: DeviceRegistry | None = None,
 ) -> None:
     try:
         loopback = ipaddress.ip_address(host).is_loopback
@@ -910,6 +1254,7 @@ def serve(
             profile_registry=profile_registry,
             profile_operator_token=profile_operator_token,
             profile_native_resolver=profile_native_resolver,
+            device_registry=device_registry,
         ),
     ) as server:
         server.serve_forever()
@@ -924,6 +1269,11 @@ def main() -> None:
     profile_db = Path(os.environ.get("GATEWAY_PROFILE_DB_PATH", str(default_profile_db))).expanduser()
     profile_db.parent.mkdir(parents=True, exist_ok=True)
     registry = ProfileRegistry(profile_db)
+    default_device_db = Path.home() / ".health-monitoring-helmet" / "device-registry.sqlite3"
+    device_db = Path(os.environ.get("GATEWAY_DEVICE_DB_PATH", str(default_device_db))).expanduser()
+    device_db.parent.mkdir(parents=True, exist_ok=True)
+    location_enabled = os.environ.get("GATEWAY_DEVICE_LOCATION_ENABLED", "").lower() == "true"
+    device_registry = DeviceRegistry(device_db, allow_location=location_enabled)
     rate_limit = int(os.environ.get("GATEWAY_RATE_LIMIT_PER_MINUTE", "60"))
     serve(
         service,
@@ -933,6 +1283,7 @@ def main() -> None:
         profile_registry=registry,
         profile_operator_token=operator or None,
         profile_native_resolver=os.environ.get("HELMET_NATIVE_RESOLVER_BIN") or None,
+        device_registry=device_registry,
     )
 
 
