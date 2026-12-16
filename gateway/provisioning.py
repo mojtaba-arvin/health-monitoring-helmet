@@ -196,16 +196,17 @@ class ProvisioningRepository:
                     """
                     INSERT INTO device_identity_challenges(
                         challenge_id, tenant_id, device_id, device_instance_id,
-                        profile_id, profile_revision, profile_revision_sha256,
-                        assembly_id, nonce_sha256, expires_at, consumed_at,
-                        actor_user_id, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+                        profile_device_id, profile_id, profile_revision,
+                        profile_revision_sha256, assembly_id, nonce_sha256, expires_at,
+                        consumed_at, actor_user_id, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
                     """,
                     (
                         challenge_id,
                         binding.tenant_id,
                         binding.device_id,
                         binding.device_instance_id,
+                        binding.profile_device_id,
                         binding.profile_id,
                         binding.profile_revision,
                         binding.profile_revision_sha256,
@@ -307,6 +308,7 @@ class ProvisioningRepository:
                     or challenge["tenant_id"] != identity["tenant_id"]
                     or challenge["device_id"] != identity["device_id"]
                     or challenge["device_instance_id"] != identity["device_instance_id"]
+                    or challenge["profile_device_id"] != identity["profile_device_id"]
                     or challenge["profile_id"] != identity["profile_id"]
                     or challenge["profile_revision"] != identity["profile_revision"]
                     or challenge["profile_revision_sha256"] != identity["profile_revision_sha256"]
@@ -328,17 +330,18 @@ class ProvisioningRepository:
                 db.execute(
                     """
                     INSERT INTO device_identities(
-                        tenant_id, device_id, device_instance_id, profile_id,
+                        tenant_id, device_id, device_instance_id, profile_device_id, profile_id,
                         profile_revision, profile_revision_sha256, assembly_id,
                         state, current_key_epoch,
                         key_provider_id, key_handle_id, public_key_sha256,
                         attestation_sha256, created_at, updated_at, revoked_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, NULL)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, NULL)
                     """,
                     (
                         identity["tenant_id"],
                         identity["device_id"],
                         identity["device_instance_id"],
+                        identity["profile_device_id"],
                         identity["profile_id"],
                         identity["profile_revision"],
                         identity["profile_revision_sha256"],
@@ -678,6 +681,7 @@ class ProvisioningService:
             tenant_id=row["tenant_id"],
             device_id=row["device_id"],
             device_instance_id=row["device_instance_id"],
+            profile_device_id=row["profile_device_id"],
             profile_id=row["profile_id"],
             profile_revision=row["profile_revision"],
             profile_revision_sha256=row["profile_revision_sha256"],
@@ -842,6 +846,7 @@ class ProvisioningService:
             "tenant_id": binding.tenant_id,
             "device_id": device_id,
             "device_instance_id": binding.device_instance_id,
+            "profile_device_id": binding.profile_device_id,
             "profile_id": binding.profile_id,
             "profile_revision": binding.profile_revision,
             "profile_revision_sha256": binding.profile_revision_sha256,
