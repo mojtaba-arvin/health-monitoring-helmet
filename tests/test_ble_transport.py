@@ -41,6 +41,17 @@ class BleTransportTests(unittest.TestCase):
                 "--locked",
                 "--offline",
             ],
+            [
+                "cargo",
+                "+1.88.0",
+                "check",
+                "--manifest-path",
+                str(MANIFEST),
+                "--target",
+                "thumbv8m.main-none-eabihf",
+                "--locked",
+                "--offline",
+            ],
         ]
         output = []
         cls.failure = None
