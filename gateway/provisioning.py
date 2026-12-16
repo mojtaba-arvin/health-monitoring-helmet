@@ -899,12 +899,16 @@ class ProvisioningService:
         except Exception:
             self._cleanup_provider_key(new_key)
             raise
-        old_handle = self.repository.rotate_identity(
-            tenant_id=principal.tenant_id,
-            device_id=device_id,
-            key=new_key,
-            now=float(self.clock()),
-        )
+        try:
+            old_handle = self.repository.rotate_identity(
+                tenant_id=principal.tenant_id,
+                device_id=device_id,
+                key=new_key,
+                now=float(self.clock()),
+            )
+        except Exception:
+            self._cleanup_provider_key(new_key)
+            raise
         revoked = True
         try:
             self.key_provider.revoke_key(old_handle)
@@ -1007,12 +1011,16 @@ class ProvisioningService:
         except Exception:
             self._cleanup_provider_key(new_key)
             raise
-        old_handles = self.repository.recover_identity(
-            tenant_id=principal.tenant_id,
-            device_id=device_id,
-            key=new_key,
-            now=float(self.clock()),
-        )
+        try:
+            old_handles = self.repository.recover_identity(
+                tenant_id=principal.tenant_id,
+                device_id=device_id,
+                key=new_key,
+                now=float(self.clock()),
+            )
+        except Exception:
+            self._cleanup_provider_key(new_key)
+            raise
         failures = 0
         for handle_id in old_handles:
             try:
