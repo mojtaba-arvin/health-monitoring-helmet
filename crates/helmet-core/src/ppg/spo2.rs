@@ -658,7 +658,7 @@ mod tests {
         }
     }
 
-    fn sample(index: usize, channel: u8, led: u8, raw: u32, sequence: u64, timestamp: u64) -> PpgRawSample {
+    fn sample(_index: usize, channel: u8, led: u8, raw: u32, sequence: u64, timestamp: u64) -> PpgRawSample {
         PpgRawSample {
             cursor: SampleCursor {
                 timestamp: TimestampMicros(timestamp),
