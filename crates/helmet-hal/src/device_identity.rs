@@ -14,6 +14,8 @@ pub struct DeviceIdentityBinding<'a> {
     pub device_instance_id: &'a str,
     /// Stable hardware profile identifier.
     pub profile_id: &'a str,
+    /// Immutable revision number selected from the profile registry.
+    pub profile_revision: u32,
     /// SHA-256 digest of the immutable profile revision used at provisioning.
     pub profile_revision_sha256: [u8; 32],
     /// Stable assembly identifier; unknown assembly must not be fabricated.
@@ -36,7 +38,9 @@ impl DeviceIdentityBinding<'_> {
         if self.assembly_id != expected_assembly_id {
             return Err(DeviceIdentityError::AssemblyMismatch);
         }
-        if self.profile_revision_sha256.iter().all(|byte| *byte == 0) {
+        if self.profile_revision == 0
+            || self.profile_revision_sha256.iter().all(|byte| *byte == 0)
+        {
             return Err(DeviceIdentityError::InvalidProfileRevision);
         }
         if !profile.devices.iter().any(|device| device.instance_id == self.device_instance_id) {
@@ -277,6 +281,7 @@ mod tests {
         DeviceIdentityBinding {
             device_instance_id: "ppg-front",
             profile_id: "helmet-test",
+            profile_revision: 1,
             profile_revision_sha256: [0x11; 32],
             assembly_id: "assembly-001",
         }
