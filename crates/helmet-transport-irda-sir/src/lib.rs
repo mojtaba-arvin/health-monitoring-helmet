@@ -1,13 +1,14 @@
 #![no_std]
 
-#[cfg(test)]
-extern crate std;
 //! Optional profile-declared IrDA SIR timer/controller adapter.
 //!
 //! The crate bridges the existing bounded pulse engine to a controller that
 //! owns timer capture/compare and hardware-timed output routing (for example,
 //! GPIOTE/PPI). It deliberately does not bit-bang pulses in a software loop or
 //! per-edge ISR, select a transceiver, or claim physical optical-link support.
+
+#[cfg(test)]
+extern crate std;
 
 use helmet_hal::bus::OperationBounds;
 use helmet_hal::peripherals::{
@@ -431,7 +432,7 @@ where
                 if pulse.width_ticks() == 0
                     || pulse.offset_ticks() as u64 >= frame_ticks
                     || pulse_end > frame_ticks
-                    || previous_end.is_some_and(|end| pulse.offset_ticks() as u64 < end)
+                    || previous_end.is_some_and(|end| (pulse.offset_ticks() as u64) < end)
                 {
                     self.engine.reset();
                     self.clear_tx();
