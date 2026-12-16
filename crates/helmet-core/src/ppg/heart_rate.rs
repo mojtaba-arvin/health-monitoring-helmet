@@ -489,6 +489,8 @@ mod tests {
         let quality = assess_window(&input, quality_config()).unwrap();
         let mut config = estimator_config();
         config.maximum_interval_spread_permille = 0;
+        config.moderate_confidence_max_spread_permille = 0;
+        config.high_confidence_max_spread_permille = 0;
         let mut variable = input;
         variable[12].cursor.timestamp = TimestampMicros(1_250_000);
         let variable_quality = assess_window(&variable, quality_config()).unwrap();
