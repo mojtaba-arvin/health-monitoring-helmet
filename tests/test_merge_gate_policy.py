@@ -56,6 +56,8 @@ class MergeGatePolicyTests(unittest.TestCase):
 
     def test_authorized_merge_serializes_after_static_job_admission(self):
         workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
+        self.assertIn("concurrency:\\n  group: helmet-authorized-merge-global\\n  cancel-in-progress: false", workflow)
+        self.assertNotIn("${{", workflow.split("concurrency:", 1)[1].split("jobs:", 1)[0])
         job = workflow.split("jobs:", 1)[1].split("steps:", 1)[0]
         self.assertIn("runs-on: ubuntu-latest", job)
         self.assertNotIn("concurrency:", job)
