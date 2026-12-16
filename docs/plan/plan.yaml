@@ -3707,6 +3707,7 @@
         "M4-ENTRY",
         "M4-PROFILE-REGISTRY",
         "M4-IDENTITY-AUDIT",
+        "M4-DEVICE-PROVISIONING",
         "M4-UPSTREAM-DELIVERY-SOFTWARE"
       ],
       "acceptance": [
