@@ -207,8 +207,8 @@ impl LocalAlertPolicy {
 mod tests {
     use super::*;
     use crate::fusion::{
-        FusionConfidence, FusionDisagreement, FusionEvent, FusionEventKind, FusionResult,
-        FusionSourceStatus, FusionState,
+        FusionConfidence, FusionDisagreement, FusionEvent, FusionEventId, FusionEventKind,
+        FusionResult, FusionSourceStatus, FusionState,
     };
     use crate::imu::fall_candidate::CandidateWindow;
     use crate::imu::motion::MotionProvenance;
