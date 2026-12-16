@@ -89,7 +89,7 @@ class Event:
 class SQLiteStore:
     """Durable event store with explicit event and tombstone retention lifetimes."""
 
-    SCHEMA_VERSION = 5
+    SCHEMA_VERSION = 6
 
     def __init__(
         self,
@@ -154,7 +154,7 @@ class SQLiteStore:
                     )
                 for table in sorted(legacy):
                     db.execute(f"DROP TABLE {table}")
-            elif version not in {0, 2, 3, 4, self.SCHEMA_VERSION}:
+            elif version not in {0, 2, 3, 4, 5, self.SCHEMA_VERSION}:
                 raise GatewayError(f"unsupported gateway database schema version: {version}")
 
             db.executescript("""
@@ -279,6 +279,7 @@ class SQLiteStore:
                     tenant_id TEXT NOT NULL,
                     device_id TEXT NOT NULL,
                     device_instance_id TEXT NOT NULL,
+                    profile_device_id TEXT NOT NULL,
                     profile_id TEXT NOT NULL,
                     profile_revision INTEGER NOT NULL,
                     profile_revision_sha256 TEXT NOT NULL,
@@ -299,6 +300,7 @@ class SQLiteStore:
                     tenant_id TEXT NOT NULL,
                     device_id TEXT NOT NULL,
                     device_instance_id TEXT NOT NULL,
+                    profile_device_id TEXT NOT NULL,
                     profile_id TEXT NOT NULL,
                     profile_revision INTEGER NOT NULL,
                     profile_revision_sha256 TEXT NOT NULL,
@@ -339,6 +341,12 @@ class SQLiteStore:
                         REFERENCES device_identities(tenant_id, device_id)
                 );
             """)
+            for table in ("device_identity_challenges", "device_identities"):
+                columns = {
+                    row[1] for row in db.execute(f"PRAGMA table_info({table})").fetchall()
+                }
+                if "profile_device_id" not in columns:
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN profile_device_id TEXT")
             db.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
 
     def journal_mode(self) -> str:
