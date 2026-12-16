@@ -36,10 +36,8 @@ impl FallCandidateConfig {
         {
             return Err(FallCandidateConfigError::UnsetParameter);
         }
-        if self.candidate_acceleration_delta_micro_m_s2
-            < self.motion_acceleration_delta_micro_m_s2
-            || self.candidate_angular_rate_micro_rad_s
-                < self.motion_angular_rate_micro_rad_s
+        if self.candidate_acceleration_delta_micro_m_s2 < self.motion_acceleration_delta_micro_m_s2
+            || self.candidate_angular_rate_micro_rad_s < self.motion_angular_rate_micro_rad_s
         {
             return Err(FallCandidateConfigError::CandidateBelowMotionThreshold);
         }
@@ -173,8 +171,7 @@ impl FallCandidateDetector {
             self.consecutive_candidates = 0;
         }
 
-        let motion_hit = acceleration_delta
-            >= self.config.motion_acceleration_delta_micro_m_s2
+        let motion_hit = acceleration_delta >= self.config.motion_acceleration_delta_micro_m_s2
             || angular_rate >= self.config.motion_angular_rate_micro_rad_s;
         Self::output(
             motion,
@@ -191,9 +188,7 @@ impl FallCandidateDetector {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::imu::motion::{
-        AxisMapping, ImuScale, MotionConfig, MotionProcessor, RawImuSample,
-    };
+    use crate::imu::motion::{AxisMapping, ImuScale, MotionConfig, MotionProcessor, RawImuSample};
     use crate::{InputStatus, SampleCursor, SequenceNumber, TimestampMicros};
 
     fn detector_config() -> FallCandidateConfig {
