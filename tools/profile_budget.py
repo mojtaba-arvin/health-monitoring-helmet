@@ -139,7 +139,11 @@ def build_budget(profile: dict[str, Any], profile_sha256: str | None = None) -> 
     devices_by_rail: dict[str, list[dict[str, Any]]] = {rail_id: [] for rail_id in rail_by_id}
     device_outputs: list[dict[str, Any]] = []
     unknowns: list[dict[str, str]] = []
-    declarations_complete = True
+    declarations_complete = bool(raw_rails) and bool(raw_devices)
+    if not raw_rails:
+        unknowns.append(_unknown("power_rails", "No power rails are declared in the profile."))
+    if not raw_devices:
+        unknowns.append(_unknown("devices", "No device descriptors are declared in the profile."))
 
     for device in raw_devices:
         device_id = _identifier(device.get("device_id"), "devices[].device_id")
