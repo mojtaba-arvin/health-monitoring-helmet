@@ -1,4 +1,5 @@
 from copy import deepcopy
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -11,7 +12,11 @@ from gateway.device_registry import (
     DeviceRegistryStateError,
     DeviceRegistryValidationError,
 )
+from dashboard.server import create_app
+from gateway.identity import IdentityManager
 from gateway.profile_registry import ProfileRegistry
+from gateway.service import GatewayService, Principal
+from gateway.store import SQLiteStore
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE_PATH = ROOT / "examples" / "hardware-profile" / "synthetic-mixed-vendor" / "profile.json"
@@ -291,6 +296,133 @@ class DeviceInventoryTests(unittest.TestCase):
             reopened = DeviceRegistry(path)
             self.assertEqual(reopened.get_device("tenant-a", "helmet-001")["groups"], ["pilot-b"])
             self.assertEqual(reopened.list_audit("tenant-a")[0]["action"], "update")
+
+
+
+class DeviceInventoryApiAuthorizationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        root = Path(self.temp_dir.name)
+        self.store = SQLiteStore(
+            root / "gateway.sqlite3",
+            retention_seconds=3600,
+            tombstone_retention_seconds=7200,
+            audit_retention_seconds=3600,
+        )
+        self.identity = IdentityManager(
+            self.store, session_ttl_seconds=900, password_iterations=100_000,
+        )
+        self.operator_token = "device-inventory-read-only-token-0123456789"
+        self.service = GatewayService(
+            self.store,
+            {
+                self.operator_token: Principal(
+                    "tenant-a",
+                    "operator",
+                    frozenset({
+                        "view_operational_state",
+                        "replay_operational_state",
+                        "view_device_inventory",
+                    }),
+                    frozenset({"helmet-001"}),
+                ),
+            },
+            identity_manager=self.identity,
+        )
+        self.registry = DeviceRegistry(root / "devices.sqlite3")
+        self.app = create_app(
+            self.service,
+            profile_operator_token=self.operator_token,
+            device_registry=self.registry,
+        )
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def request(
+        self, path, *, method="GET", token=None, payload=None, origin=None, csrf=None,
+    ):
+        body = json.dumps(payload).encode("utf-8") if payload is not None else b""
+        environ = {
+            "REQUEST_METHOD": method,
+            "PATH_INFO": path,
+            "QUERY_STRING": "",
+            "SERVER_NAME": "localhost",
+            "SERVER_PORT": "8765",
+            "SERVER_PROTOCOL": "HTTP/1.1",
+            "wsgi.version": (1, 0),
+            "wsgi.url_scheme": "http",
+            "wsgi.input": io.BytesIO(body),
+            "wsgi.errors": io.StringIO(),
+            "wsgi.multithread": False,
+            "wsgi.multiprocess": False,
+            "wsgi.run_once": False,
+            "CONTENT_LENGTH": str(len(body)),
+            "CONTENT_TYPE": "application/json" if body else "",
+            "REMOTE_ADDR": "127.0.0.1",
+            "HTTP_HOST": "localhost:8765",
+        }
+        if token:
+            environ["HTTP_AUTHORIZATION"] = "Bearer " + token
+        if origin:
+            environ["HTTP_ORIGIN"] = origin
+        if csrf:
+            environ["HTTP_X_CSRF_TOKEN"] = csrf
+        response = {}
+
+        def start_response(status, headers):
+            response["status"] = int(status.split(" ", 1)[0])
+            response["headers"] = dict(headers)
+
+        payload_bytes = b"".join(self.app(environ, start_response))
+        decoded = json.loads(payload_bytes.decode("utf-8")) if payload_bytes else {}
+        return response["status"], decoded
+
+    def test_static_read_only_operator_cannot_enroll_but_scoped_session_can(self):
+        status, _body = self.request("/v1/devices", token=self.operator_token)
+        self.assertEqual(status, 200)
+
+        enrollment = {
+            "device_instance_id": "helmet-001",
+            "board": {"vendor": "UNSPECIFIED", "model": "UNSPECIFIED"},
+            "components": [{"component_id": "imu-001", "role": "imu"}],
+            "driver_versions": {},
+            "groups": [],
+        }
+        status, _body = self.request(
+            "/v1/devices", method="POST", token=self.operator_token, payload=enrollment,
+        )
+        self.assertEqual(status, 403)
+        self.assertEqual(self.registry.list_devices("tenant-a"), [])
+
+        self.identity.provision_user(
+            user_id="inventory-manager",
+            tenant_id="tenant-a",
+            role="operator",
+            password="inventory manager password",
+            purposes={"view_device_inventory", "manage_device_inventory"},
+            device_ids={"helmet-001"},
+        )
+        session = self.identity.issue_session(
+            "inventory-manager", "inventory manager password",
+        )
+        status, body = self.request(
+            "/v1/devices",
+            method="POST",
+            token=session.access_token,
+            csrf=session.csrf_token,
+            origin="http://localhost:8765",
+            payload=enrollment,
+        )
+        self.assertEqual(status, 201, body)
+        self.assertEqual(body["device"]["device_instance_id"], "helmet-001")
+        self.assertTrue(
+            any(
+                row["action"] == "device_enroll"
+                and row["purpose"] == "manage_device_inventory"
+                for row in self.store.list_security_audit("tenant-a")
+            )
+        )
 
 
 if __name__ == "__main__":
