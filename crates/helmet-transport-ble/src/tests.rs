@@ -59,7 +59,7 @@ fn make_frame(device_id: u64, epoch: u32, sequence: u64) -> Vec<u8> {
 
 fn fragment_frame(frame: &[u8], value_len: usize, frame_id: u32) -> Vec<Vec<u8>> {
     let capacity = value_len - FRAGMENT_HEADER_LEN;
-    let count = (frame.len() + capacity - 1) / capacity;
+    let count = frame.len().div_ceil(capacity);
     let mut fragments = Vec::new();
     for index in 0..count {
         let start = index * capacity;
@@ -263,9 +263,9 @@ fn power_suspension_blocks_queue_and_resume_keeps_authenticated_link() {
             .expect("auth");
     }
     let outbound = make_frame(DEVICE_ID, 1, 2);
-    adapter.set_power_state(PowerState::Suspended);
+    let _ = adapter.set_power_state(PowerState::Suspended);
     assert_eq!(adapter.enqueue_tx(&outbound), Err(BleError::PowerSuspended));
-    adapter.set_power_state(PowerState::Available);
+    let _ = adapter.set_power_state(PowerState::Available);
     assert!(adapter.enqueue_tx(&outbound).is_ok());
     let report = adapter.set_power_state(PowerState::Fault).expect("fault report");
     assert_eq!(report.dropped_tx_frames, 1);
