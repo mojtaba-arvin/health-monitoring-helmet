@@ -4620,7 +4620,7 @@
       "human_gate": false,
       "research": false,
       "issue": 621,
-      "status": "verified",
+      "status": "ready",
       "parallel_group": "HW2-21",
       "issue_title": "feat(build): generate profile-specific firmware builds and artifacts",
       "work_class": "CORE_IMPLEMENTATION",

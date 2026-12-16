@@ -74,8 +74,7 @@ class MemoryProfileRegistry:
         self.revision = SimpleNamespace(
             profile={
                 "devices": [
-                    {"instance_id": "helmet-unit-001"},
-                    {"instance_id": "helmet-unit-002"},
+                    {"device_id": "helmet-ppg-001"},
                 ]
             },
             revision=1,
@@ -84,7 +83,7 @@ class MemoryProfileRegistry:
         )
         self.bindings = {}
 
-    def bind(self, device_id, device_instance_id="helmet-unit-001"):
+    def bind(self, device_id, device_instance_id="helmet-unit-001", assembly_id="assembly-001"):
         self.bindings[device_id] = SimpleNamespace(
             device_id=device_id,
             profile_id="helmet-reference",
@@ -92,6 +91,8 @@ class MemoryProfileRegistry:
             profile_sha256="a" * 64,
             state="ACTIVE",
             device_instance_id=device_instance_id,
+            profile_device_id="helmet-ppg-001",
+            assembly_id=assembly_id,
         )
 
     def get(self, profile_id, revision):
@@ -116,8 +117,8 @@ class DeviceProvisioningTests(unittest.TestCase):
         self.provider = MemoryTestKeyProvider()
         self.profile_registry = MemoryProfileRegistry()
         self.profile_registry.bind("device-001")
-        self.profile_registry.bind("device-002")
-        self.profile_registry.bind("device-003", device_instance_id="helmet-unit-002")
+        self.profile_registry.bind("device-002", assembly_id="assembly-002")
+        self.profile_registry.bind("device-003", device_instance_id="helmet-unit-002", assembly_id="assembly-002")
         self.service = ProvisioningService(
             self.store,
             self.provider,
@@ -138,6 +139,7 @@ class DeviceProvisioningTests(unittest.TestCase):
             tenant_id="tenant-a",
             device_id="device-001",
             device_instance_id="helmet-unit-001",
+            profile_device_id="helmet-ppg-001",
             profile_id="helmet-reference",
             profile_revision=1,
             profile_revision_sha256="a" * 64,
@@ -213,6 +215,7 @@ class DeviceProvisioningTests(unittest.TestCase):
             tenant_id="tenant-a",
             device_id="device-002",
             device_instance_id="helmet-unit-001",
+            profile_device_id="helmet-ppg-001",
             profile_id="helmet-reference",
             profile_revision=1,
             profile_revision_sha256="b" * 64,
@@ -237,6 +240,7 @@ class DeviceProvisioningTests(unittest.TestCase):
                     tenant_id="tenant-b",
                     device_id="device-001",
                     device_instance_id="helmet-unit-001",
+                    profile_device_id="helmet-ppg-001",
                     profile_id="helmet-reference",
                     profile_revision=1,
                     profile_revision_sha256="a" * 64,
@@ -258,6 +262,7 @@ class DeviceProvisioningTests(unittest.TestCase):
                 tenant_id="tenant-a",
                 device_id="device-002",
                 device_instance_id="helmet-unit-001",
+                profile_device_id="helmet-ppg-001",
                 profile_id="helmet-reference",
                 profile_revision=1,
                 profile_revision_sha256="b" * 64,
@@ -270,6 +275,7 @@ class DeviceProvisioningTests(unittest.TestCase):
             tenant_id="tenant-a",
             device_id="device-003",
             device_instance_id="helmet-unit-002",
+            profile_device_id="helmet-ppg-001",
             profile_id="helmet-reference",
             profile_revision=1,
             profile_revision_sha256="a" * 64,

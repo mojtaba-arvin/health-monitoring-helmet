@@ -172,8 +172,18 @@ class MultiUserSecurityTests(unittest.TestCase):
                     "SELECT name FROM sqlite_master WHERE type='table'"
                 )
             }
-        self.assertEqual(version, 4)
-        self.assertTrue({"identity_users", "identity_sessions", "security_audit"} <= tables)
+        self.assertEqual(version, SQLiteStore.SCHEMA_VERSION)
+        self.assertTrue(
+            {
+                "identity_users",
+                "identity_sessions",
+                "security_audit",
+                "device_identity_challenges",
+                "device_identities",
+                "device_identity_keys",
+            }
+            <= tables
+        )
 
     def test_session_expiry_revocation_and_atomic_rotation(self):
         self.identity.provision_user(
