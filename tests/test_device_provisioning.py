@@ -337,6 +337,13 @@ class DeviceProvisioningTests(unittest.TestCase):
             )
         )
 
+        revoked_again = self.service.revoke_device(self.admin, device_id)
+        self.assertEqual(revoked_again["state"], "revoked")
+        self.assertEqual(
+            revoked_again["current_key_epoch"], revoked["current_key_epoch"]
+        )
+        self.assertEqual(self.provider._keys, {})
+
         recovered = self.service.recover_device(self.admin, device_id)
         recovery_handle = recovered["key_handle_id"]
         self.assertEqual(recovered["state"], "active")
@@ -356,10 +363,15 @@ class DeviceProvisioningTests(unittest.TestCase):
         )
         self.assertEqual(self.provider._keys, {})
 
-        actions = {
-            row["action"]
-            for row in self.store.list_security_audit("tenant-a", limit=100)
-        }
+        reset_again = self.service.factory_reset(self.admin, device_id)
+        self.assertEqual(reset_again["state"], "factory_reset")
+        self.assertEqual(self.provider._keys, {})
+
+        audit_rows = self.store.list_security_audit("tenant-a", limit=100)
+        audit_actions = [row["action"] for row in audit_rows]
+        self.assertEqual(audit_actions.count("device_key_revoke"), 2)
+        self.assertEqual(audit_actions.count("device_factory_reset"), 2)
+        actions = set(audit_actions)
         self.assertTrue(
             {
                 "device_enroll",
