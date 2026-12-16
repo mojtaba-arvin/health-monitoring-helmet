@@ -11,7 +11,28 @@ MANIFEST = ROOT / "crates" / "helmet-transport-ble" / "Cargo.toml"
 class BleTransportTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.result = subprocess.run(
+        commands = [
+            [
+                "cargo",
+                "fmt",
+                "--manifest-path",
+                str(MANIFEST),
+                "--all",
+                "--",
+                "--check",
+            ],
+            [
+                "cargo",
+                "clippy",
+                "--manifest-path",
+                str(MANIFEST),
+                "--all-targets",
+                "--locked",
+                "--offline",
+                "--",
+                "-D",
+                "warnings",
+            ],
             [
                 "cargo",
                 "test",
@@ -20,27 +41,39 @@ class BleTransportTests(unittest.TestCase):
                 "--locked",
                 "--offline",
             ],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=300,
-        )
+        ]
+        output = []
+        cls.failure = None
+        for command in commands:
+            result = subprocess.run(
+                command,
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=300,
+            )
+            output.append(
+                "$ " + " ".join(command) + "\n" + result.stdout + "\n" + result.stderr
+            )
+            if result.returncode:
+                cls.failure = result.returncode
+                break
+        cls.output = "\n".join(output)
 
-    def _assert_cargo_tests_passed(self):
-        self.assertEqual(
-            self.result.returncode,
-            0,
-            msg=f"BLE transport Rust tests failed:\n{self.result.stdout}\n{self.result.stderr}",
+    def _assert_cargo_checks_passed(self):
+        self.assertIsNone(
+            self.failure,
+            msg=f"BLE transport Rust checks failed:\n{self.output}",
         )
 
     def test_ble_transport_fragmentation_and_reconnect(self):
-        self._assert_cargo_tests_passed()
-        self.assertIn("ble_transport_fragmentation_and_reconnect", self.result.stdout)
+        self._assert_cargo_checks_passed()
+        self.assertIn("ble_transport_fragmentation_and_reconnect", self.output)
 
     def test_ble_profile_is_optional_and_authenticated(self):
-        self._assert_cargo_tests_passed()
-        self.assertIn("ble_profile_is_optional_and_authenticated", self.result.stdout)
+        self._assert_cargo_checks_passed()
+        self.assertIn("ble_profile_is_optional_and_authenticated", self.output)
 
 
 if __name__ == "__main__":
