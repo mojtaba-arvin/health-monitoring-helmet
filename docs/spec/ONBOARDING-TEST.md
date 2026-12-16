@@ -75,7 +75,7 @@ M0: #48 only. Later blocked-human/research: #54, #55, #56, #58, #67, #68, #73, #
 Evidence: open Issues list, [HUMAN-GATES.md](https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/ed935bddf0c9821a7863db70fa6d5b6233c7da08/docs/spec/HUMAN-GATES.md).
 
 **F. Exact-head CI checks before merge**  
-Exact-head ci-pr and ci-docs (or T1/docs equivalent) green on the proposed PR head SHA; supervisor-owned T0 (`just check`) attestation; merge only via authorized-merge.yml → tools/merge.sh. Main-guard is detective only. Evidence is SHA-specific.  
+Exact-head ci-pr and ci-docs (or T1/docs equivalent) green on the proposed PR head SHA; supervisor-owned T0 (`just check`) attestation; merge only via authorized-merge-v2.yml → tools/merge.sh. Main-guard is detective only. Evidence is SHA-specific.  
 Evidence: AGENTS.md, STATUS.md, ENGINEERING-CONTRACT.md §10.
 
 **G. Evidence classification of important claims**  
