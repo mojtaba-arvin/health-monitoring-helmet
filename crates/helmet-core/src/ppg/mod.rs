@@ -6,7 +6,9 @@
 pub mod preprocess;
 pub mod quality;
 
-pub use preprocess::{FirConfig, PpgPreprocessor, PreprocessError, PreprocessStatus, ProcessedPpgSample, MAX_FIR_TAPS};
+pub use preprocess::{
+    FirConfig, PpgPreprocessor, PreprocessError, PreprocessStatus, ProcessedPpgSample, MAX_FIR_TAPS,
+};
 pub use quality::{
     assess_window, assess_window_with_motion, FlatlineRule, MotionIndicator, PpgProvenance,
     PpgQualityConfig, PpgQualityFlags, PpgQualityReport, PpgQualityState, PpgRawSample,
