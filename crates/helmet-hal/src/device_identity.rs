@@ -107,11 +107,10 @@ impl DeviceIdentity<'_> {
     }
 
     /// Whether this record currently authorizes the supplied provider handle/epoch.
-    pub const fn authorizes_key(&self, key_epoch: u32, key_handle_id: &str) -> bool {
+    pub fn authorizes_key(&self, key_epoch: u32, key_handle_id: &str) -> bool {
         matches!(self.state, DeviceIdentityState::Active)
             && self.key_epoch == key_epoch
-            && self.key_handle_id.as_bytes().len() == key_handle_id.as_bytes().len()
-            && self.key_handle_id.as_bytes() == key_handle_id.as_bytes()
+            && self.key_handle_id == key_handle_id
     }
 }
 
@@ -128,7 +127,7 @@ pub struct ProvisioningChallenge<'a> {
 
 impl ProvisioningChallenge<'_> {
     /// Whether this challenge is structurally valid and not expired at now_ms.
-    pub const fn is_valid_at(&self, now_ms: u64) -> bool {
+    pub fn is_valid_at(&self, now_ms: u64) -> bool {
         !self.challenge_id.is_empty()
             && self.nonce.iter().any(|byte| *byte != 0)
             && self.expires_at_ms > now_ms
@@ -232,4 +231,129 @@ pub enum DeviceIdentityError {
     InvalidKeyMetadata,
     /// Provider identity, epoch, digest, or attestation verification failed.
     AttestationRejected,
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::platform::{
+        CapabilitySet, ComponentIdentity, DeviceDescriptor, HARDWARE_PROFILE_SCHEMA_VERSION,
+    };
+
+    static DEVICES: [DeviceDescriptor<'static>; 1] = [DeviceDescriptor {
+        instance_id: "ppg-front",
+        role: "ppg",
+        identity: ComponentIdentity {
+            vendor: "Test",
+            model: "PPG module",
+            revision: None,
+        },
+        driver_id: "test-ppg",
+        driver_version: "test-rev",
+        required_capabilities: CapabilitySet::EMPTY,
+    }];
+
+    fn profile() -> HardwareProfile<'static> {
+        HardwareProfile {
+            schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
+            profile_id: "helmet-test",
+            board: ComponentIdentity {
+                vendor: "Test",
+                model: "Carrier",
+                revision: None,
+            },
+            processor: ComponentIdentity {
+                vendor: "Test",
+                model: "MCU",
+                revision: None,
+            },
+            capabilities: CapabilitySet::EMPTY,
+            devices: &DEVICES,
+        }
+    }
+
+    fn binding() -> DeviceIdentityBinding<'static> {
+        DeviceIdentityBinding {
+            device_instance_id: "ppg-front",
+            profile_id: "helmet-test",
+            profile_revision_sha256: [0x11; 32],
+            assembly_id: "assembly-001",
+        }
+    }
+
+    fn identity(state: DeviceIdentityState) -> DeviceIdentity<'static> {
+        DeviceIdentity {
+            device_id: "device-test-001",
+            binding: binding(),
+            key_epoch: 2,
+            provider_id: "secure-element-test",
+            key_handle_id: "opaque-handle-2",
+            public_key_sha256: [0x22; 32],
+            attestation_sha256: [0x33; 32],
+            state,
+        }
+    }
+
+    #[test]
+    fn identity_binding_requires_exact_profile_device_and_assembly() {
+        let profile = profile();
+        assert_eq!(
+            binding().validate_against(&profile, "assembly-001"),
+            Ok(())
+        );
+        assert_eq!(
+            binding().validate_against(&profile, "assembly-other"),
+            Err(DeviceIdentityError::AssemblyMismatch)
+        );
+        let mut wrong_profile = binding();
+        wrong_profile.profile_id = "other-profile";
+        assert_eq!(
+            wrong_profile.validate_against(&profile, "assembly-001"),
+            Err(DeviceIdentityError::ProfileMismatch)
+        );
+    }
+
+    #[test]
+    fn identity_authorizes_only_the_active_current_provider_key() {
+        let active = identity(DeviceIdentityState::Active);
+        assert!(active.authorizes_key(2, "opaque-handle-2"));
+        assert!(!active.authorizes_key(1, "opaque-handle-2"));
+        assert!(!active.authorizes_key(2, "old-handle"));
+        assert!(!identity(DeviceIdentityState::Revoked).authorizes_key(2, "opaque-handle-2"));
+    }
+
+    #[test]
+    fn provider_metadata_requires_matching_verified_attestation() {
+        let metadata = ProviderKeyMetadata {
+            provider_id: "secure-element-test",
+            handle_id: "opaque-handle-2",
+            key_epoch: 2,
+            public_key_sha256: [0x22; 32],
+            attestation_sha256: [0x33; 32],
+            attestation_verified: true,
+        };
+        assert_eq!(metadata.validate("secure-element-test", 2), Ok(()));
+        assert_eq!(
+            metadata.validate("other-provider", 2),
+            Err(DeviceIdentityError::AttestationRejected)
+        );
+        let mut unverified = metadata;
+        unverified.attestation_verified = false;
+        assert_eq!(
+            unverified.validate("secure-element-test", 2),
+            Err(DeviceIdentityError::AttestationRejected)
+        );
+    }
+
+    #[test]
+    fn provisioning_challenge_expires_without_default_clock_assumptions() {
+        let challenge = ProvisioningChallenge {
+            challenge_id: "challenge-001",
+            nonce: [0x44; 32],
+            expires_at_ms: 500,
+        };
+        assert!(challenge.is_valid_at(499));
+        assert!(!challenge.is_valid_at(500));
+    }
 }
