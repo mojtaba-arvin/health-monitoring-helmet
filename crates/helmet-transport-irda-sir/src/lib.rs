@@ -289,8 +289,7 @@ where
             .with(PlatformCapability::IrdaSir)
             .with(PlatformCapability::TimerCapture)
             .with(PlatformCapability::TimerOutput)
-            .with(PlatformCapability::GpioOutput)
-            .with(PlatformCapability::MonotonicClock);
+            .with(PlatformCapability::GpioOutput);
         let roles = [IRDA_SIR_DEVICE_ROLE];
         let requirements = ProfileRequirements {
             platform_capabilities: required,
