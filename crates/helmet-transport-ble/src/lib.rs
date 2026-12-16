@@ -113,11 +113,18 @@ pub struct AuthenticatedFrame {
     pub key_epoch: u32,
     /// Authenticated per-epoch sequence number.
     pub sequence: u64,
+    /// Caller-derived source-clock uncertainty in microseconds; None means unknown.
+    pub clock_uncertainty_us: Option<u64>,
 }
 
 impl AuthenticatedFrame {
     /// Construct non-zero authenticated metadata after successful frame verification.
-    pub const fn new(device_id: u64, key_epoch: u32, sequence: u64) -> Option<Self> {
+    pub const fn new(
+        device_id: u64,
+        key_epoch: u32,
+        sequence: u64,
+        clock_uncertainty_us: Option<u64>,
+    ) -> Option<Self> {
         if device_id == 0 || key_epoch == 0 || sequence == 0 {
             None
         } else {
@@ -125,6 +132,7 @@ impl AuthenticatedFrame {
                 device_id,
                 key_epoch,
                 sequence,
+                clock_uncertainty_us,
             })
         }
     }
