@@ -4510,6 +4510,7 @@
         "crates/helmet-hal/src/lib.rs",
         "crates/helmet-hal/src/device_identity.rs",
         "gateway/audit.py",
+        "gateway/store.py",
         "gateway/provisioning.py",
         "schemas/device-identity.schema.json",
         "tests/test_device_provisioning.py"
