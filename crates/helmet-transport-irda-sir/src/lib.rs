@@ -126,7 +126,10 @@ pub trait IrdaSirController {
     ) -> Result<(), Self::Error>;
     /// Atomically arm all pulses and the frame-complete event in hardware.
     ///
-    /// The controller must return TX to its inactive level at frame_end_ticks.
+    /// The controller must copy the schedule into controller-owned storage
+    /// before returning; it must not retain this borrowed slice or a pointer
+    /// to the adapter's buffer. It must return TX to its inactive level at
+    /// frame_end_ticks.
     fn schedule_tx_frame(
         &mut self,
         timer: TimerId,
