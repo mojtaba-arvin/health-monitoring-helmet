@@ -8,7 +8,7 @@
 use crate::imu::fall_candidate::{
     CandidateWindow, FallCandidateObservation, FallCandidateState,
 };
-use crate::imu::motion::{MotionConfidence, MotionProvenance, MotionQuality, MotionStatus};
+use crate::imu::motion::{MotionProvenance, MotionQuality, MotionStatus};
 use crate::ppg::heart_rate::HeartRateEstimate;
 use crate::ppg::spo2::Spo2Estimate;
 
