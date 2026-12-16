@@ -15,17 +15,21 @@ permissions:
   pull-requests: write
 
 concurrency:
-  # Serialize duplicate completion events for the same exact PR head.
-  group: helmet-authorized-merge-${{ github.event.workflow_run.head_sha }}
+  # Use only the universally available run identifier at workflow startup.
+  # Exact-PR serialization and idempotency are enforced by tools/merge.sh.
+  group: helmet-authorized-merge-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
   merge:
-    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Ignore unsuccessful prerequisite workflow completions
+        if: github.event.workflow_run.conclusion != 'success'
+        run: echo "Prerequisite workflow did not succeed; merge evaluation is skipped."
       - name: Checkout trusted merge-gate implementation
+        if: github.event.workflow_run.conclusion == 'success'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: main
