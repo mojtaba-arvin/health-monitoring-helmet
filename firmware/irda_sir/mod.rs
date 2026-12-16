@@ -490,6 +490,95 @@ impl<const CAPTURE: usize, const FRAME: usize> Default for IrdaSirAdapter<CAPTUR
     }
 }
 
+impl helmet_transport_irda_sir::SirPulse for Pulse {
+    fn empty() -> Self {
+        Self {
+            offset_ticks: 0,
+            width_ticks: 0,
+        }
+    }
+
+    fn from_capture(offset_ticks: u32, width_ticks: u16) -> Self {
+        Self {
+            offset_ticks,
+            width_ticks,
+        }
+    }
+
+    fn offset_ticks(self) -> u32 {
+        self.offset_ticks
+    }
+
+    fn width_ticks(self) -> u16 {
+        self.width_ticks
+    }
+}
+
+impl helmet_transport_irda_sir::SirTimingProfile for TimingProfile {
+    fn is_valid(self) -> bool {
+        self.validate().is_ok()
+    }
+
+    fn bit_ticks(self) -> u16 {
+        self.bit_ticks
+    }
+
+    fn pulse_offset_ticks(self) -> u16 {
+        self.pulse_offset_ticks
+    }
+
+    fn frame_timeout_ticks(self) -> u32 {
+        self.frame_timeout_ticks
+    }
+}
+
+impl<const CAPTURE: usize, const FRAME: usize>
+    helmet_transport_irda_sir::SirPulseEngine for IrdaSirAdapter<CAPTURE, FRAME>
+{
+    type Pulse = Pulse;
+    type Timing = TimingProfile;
+    type Error = SirError;
+
+    fn begin_transmit(&mut self) -> Result<(), Self::Error> {
+        IrdaSirAdapter::begin_transmit(self)
+    }
+
+    fn encode_byte(
+        &self,
+        byte: u8,
+        frame_offset_ticks: u32,
+        timing: Self::Timing,
+        output: &mut [Self::Pulse; 10],
+    ) -> Result<usize, Self::Error> {
+        encode_byte(byte, frame_offset_ticks, timing, output)
+    }
+
+    fn finish_transmit(&mut self) -> Result<(), Self::Error> {
+        IrdaSirAdapter::finish_transmit(self)
+    }
+
+    fn begin_receive(&mut self) -> Result<(), Self::Error> {
+        IrdaSirAdapter::begin_receive(self)
+    }
+
+    fn capture_rx(&mut self, pulse: Self::Pulse) -> Result<(), Self::Error> {
+        IrdaSirAdapter::capture_rx(self, pulse)
+    }
+
+    fn finish_receive<'a>(
+        &'a mut self,
+        expected_bytes: usize,
+        elapsed_ticks: u32,
+        timing: Self::Timing,
+    ) -> Result<&'a [u8], Self::Error> {
+        IrdaSirAdapter::finish_receive(self, expected_bytes, elapsed_ticks, timing)
+    }
+
+    fn reset(&mut self) {
+        IrdaSirAdapter::reset(self)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
