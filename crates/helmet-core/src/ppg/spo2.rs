@@ -662,10 +662,11 @@ fn valid_sha256(value: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::quality::{assess_window, PpgQualityConfig, SaturationRule};
+    use super::*;
     use crate::calibration::{
-        CalibrationState, CalibrationKind, CalibrationBinding, CalibrationRecordRef, UnixTimeSeconds,
+        CalibrationBinding, CalibrationKind, CalibrationRecordRef, CalibrationState,
+        UnixTimeSeconds,
     };
     use crate::{SequenceNumber, TimestampMicros};
 
@@ -685,7 +686,14 @@ mod tests {
         }
     }
 
-    fn sample(_index: usize, channel: u8, led: u8, raw: u32, sequence: u64, timestamp: u64) -> PpgRawSample {
+    fn sample(
+        _index: usize,
+        channel: u8,
+        led: u8,
+        raw: u32,
+        sequence: u64,
+        timestamp: u64,
+    ) -> PpgRawSample {
         PpgRawSample {
             cursor: SampleCursor {
                 timestamp: TimestampMicros(timestamp),
@@ -876,7 +884,14 @@ mod tests {
         let infrared = infrared_samples();
         let (red_quality, infrared_quality) = qualities(&red, &infrared);
         assert_eq!(
-            estimate_spo2(&red, &infrared, red_quality, infrared_quality, None, config()),
+            estimate_spo2(
+                &red,
+                &infrared,
+                red_quality,
+                infrared_quality,
+                None,
+                config()
+            ),
             Err(Spo2Unavailable::MissingCalibrationContext)
         );
 
