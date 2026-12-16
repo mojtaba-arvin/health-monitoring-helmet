@@ -53,19 +53,6 @@ def _decimal_text(value: Decimal) -> str:
     return rendered or "0"
 
 
-def _declared(value: Any, reason: str) -> dict[str, str]:
-    parsed = _decimal(value)
-    if parsed is None:
-        return {"state": "UNKNOWN", "reason": reason}
-    return {"state": "DECLARED", "value": _decimal_text(parsed)}
-
-
-def _declared_integer(value: Any, reason: str) -> dict[str, str]:
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        return {"state": "UNKNOWN", "reason": reason}
-    return {"state": "DECLARED", "value": str(value)}
-
-
 def _measured_unknown(scope: str, metric: str) -> dict[str, str]:
     return {
         "state": "UNKNOWN",
