@@ -112,7 +112,7 @@ def _validate_components(value: Any) -> list[dict[str, Any]]:
             raise DeviceRegistryConflictError("component identifiers must be unique within a device")
         seen.add(component_id)
         role = item.get("role")
-        if role not in COMPONENT_ROLES:
+        if not isinstance(role, str) or role not in COMPONENT_ROLES:
             raise DeviceRegistryValidationError(f"components[{index}].role is not supported")
         descriptor_id = item.get("descriptor_id")
         if descriptor_id is not None:
