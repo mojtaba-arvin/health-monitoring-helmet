@@ -17,9 +17,6 @@ from .identity import IDENTITY_ID, PROFILE_ID
 from .store import GatewayError
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
-_ALLOWED_STATES = {"active", "rotation_pending", "recovery_required", "revoked", "factory_reset"}
-
-
 class ProvisioningError(GatewayError):
     """Fail-closed device provisioning or key lifecycle error."""
 
@@ -867,8 +864,10 @@ class ProvisioningService:
         self._authorize(principal)
         self._validate_device_id(device_id)
         identity = self.repository.get_identity(principal.tenant_id, device_id)
-        if identity is None or identity["state"] != "rotation_pending":
-            raise ProvisioningError("device identity has no pending key rotation")
+        if identity is None or identity["state"] not in {
+            "rotation_pending", "revoked", "factory_reset"
+        }:
+            raise ProvisioningError("device identity has no pending key revocation")
         failures = 0
         for provider_id, handle_id in self.repository.list_pending_handles(
             principal.tenant_id, device_id
