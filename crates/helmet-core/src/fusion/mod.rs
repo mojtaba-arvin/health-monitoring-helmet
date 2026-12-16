@@ -5,9 +5,7 @@
 //! This module does not interpret physiological values, apply medical
 //! thresholds, confirm falls, or infer a common clock from device timestamps.
 
-use crate::imu::fall_candidate::{
-    CandidateWindow, FallCandidateObservation, FallCandidateState,
-};
+use crate::imu::fall_candidate::{CandidateWindow, FallCandidateObservation, FallCandidateState};
 use crate::imu::motion::{MotionProvenance, MotionQuality, MotionStatus};
 use crate::ppg::heart_rate::HeartRateEstimate;
 use crate::ppg::spo2::Spo2Estimate;
@@ -337,7 +335,7 @@ pub fn fuse<'a>(
                     },
                     created_at_common_us: input.now_common_us,
                 })
-        },
+        }
         _ => None,
     };
 
