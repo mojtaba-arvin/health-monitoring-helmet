@@ -64,7 +64,12 @@ class ProviderKeyRecord:
 
     def validate(self, expected_provider_id: str, expected_epoch: int) -> None:
         if (
-            not IDENTITY_ID.fullmatch(self.provider_id)
+            not isinstance(self.provider_id, str)
+            or not isinstance(self.handle_id, str)
+            or not isinstance(self.public_key_sha256, str)
+            or not isinstance(self.attestation_sha256, str)
+            or type(self.key_epoch) is not int
+            or not IDENTITY_ID.fullmatch(self.provider_id)
             or not IDENTITY_ID.fullmatch(self.handle_id)
             or self.provider_id != expected_provider_id
             or self.key_epoch != expected_epoch
@@ -617,7 +622,7 @@ class ProvisioningService:
     ) -> None:
         if type(challenge_ttl_seconds) is not int or challenge_ttl_seconds <= 0:
             raise ProvisioningError("challenge TTL must be explicitly positive")
-        if not IDENTITY_ID.fullmatch(key_provider.provider_id):
+        if not isinstance(key_provider.provider_id, str) or not IDENTITY_ID.fullmatch(key_provider.provider_id):
             raise ProvisioningError("key provider identifier is invalid")
         self.store = store
         self.repository = ProvisioningRepository(store)
@@ -661,6 +666,23 @@ class ProvisioningService:
             raise ProvisioningError("key provider returned an unsupported record type")
         record.validate(self.key_provider.provider_id, expected_epoch)
 
+    def _cleanup_provider_key(self, record: Any) -> None:
+        if not isinstance(record, ProviderKeyRecord) or not isinstance(record.handle_id, str):
+            return
+        try:
+            self.key_provider.revoke_key(record.handle_id)
+        except Exception:
+            pass
+        try:
+            self.key_provider.destroy_key(record.handle_id)
+        except Exception:
+            pass
+
+    @staticmethod
+    def _validate_device_id(device_id: str) -> None:
+        if not isinstance(device_id, str) or not IDENTITY_ID.fullmatch(device_id):
+            raise ProvisioningError("device identity identifier is invalid")
+
     def begin_enrollment(
         self, principal: Any, binding: DeviceBinding
     ) -> EnrollmentChallenge:
@@ -695,7 +717,12 @@ class ProvisioningService:
         self, principal: Any, challenge_id: str, nonce: str
     ) -> dict[str, Any]:
         self._authorize(principal)
-        if not IDENTITY_ID.fullmatch(challenge_id) or not isinstance(nonce, str) or len(nonce) < 32:
+        if (
+            not isinstance(challenge_id, str)
+            or not IDENTITY_ID.fullmatch(challenge_id)
+            or not isinstance(nonce, str)
+            or len(nonce) < 32
+        ):
             raise ProvisioningError("enrollment challenge response is malformed")
         challenge = self.repository.get_challenge(challenge_id)
         now = float(self.clock())
@@ -720,7 +747,11 @@ class ProvisioningService:
             key_epoch=1,
             challenge_nonce=nonce.encode("utf-8"),
         )
-        self._validate_provider_record(key, 1)
+        try:
+            self._validate_provider_record(key, 1)
+        except Exception:
+            self._cleanup_provider_key(key)
+            raise
         device_id = "device_" + secrets.token_urlsafe(18)
         identity = {
             "tenant_id": binding.tenant_id,
@@ -739,11 +770,8 @@ class ProvisioningService:
                 key=key,
             )
         except Exception:
-            try:
-                self.key_provider.revoke_key(key.handle_id)
-                self.key_provider.destroy_key(key.handle_id)
-            finally:
-                raise
+            self._cleanup_provider_key(key)
+            raise
         try:
             self._audit(principal, "device_enroll", device_id, "success")
         except Exception as exc:
@@ -758,9 +786,12 @@ class ProvisioningService:
 
     def rotate_key(self, principal: Any, device_id: str) -> dict[str, Any]:
         self._authorize(principal)
+        self._validate_device_id(device_id)
         identity = self.repository.get_identity(principal.tenant_id, device_id)
         if identity is None or identity["state"] != "active":
             raise ProvisioningError("only an active device identity can rotate")
+        if identity["key_provider_id"] != self.key_provider.provider_id:
+            raise ProvisioningError("provider migration requires an explicit cross-provider workflow")
         new_epoch = int(identity["current_key_epoch"]) + 1
         nonce = secrets.token_bytes(32)
         binding = self._binding_from_row(identity)
@@ -770,7 +801,11 @@ class ProvisioningService:
             key_epoch=new_epoch,
             challenge_nonce=nonce,
         )
-        self._validate_provider_record(new_key, new_epoch)
+        try:
+            self._validate_provider_record(new_key, new_epoch)
+        except Exception:
+            self._cleanup_provider_key(new_key)
+            raise
         old_handle = self.repository.rotate_identity(
             tenant_id=principal.tenant_id,
             device_id=device_id,
@@ -800,6 +835,7 @@ class ProvisioningService:
 
     def revoke_device(self, principal: Any, device_id: str) -> dict[str, Any]:
         self._authorize(principal)
+        self._validate_device_id(device_id)
         if self.repository.get_identity(principal.tenant_id, device_id) is None:
             raise ProvisioningError("device identity does not exist")
         handles = self.repository.mark_revoked(
@@ -827,9 +863,12 @@ class ProvisioningService:
 
     def recover_device(self, principal: Any, device_id: str) -> dict[str, Any]:
         self._authorize(principal)
+        self._validate_device_id(device_id)
         identity = self.repository.get_identity(principal.tenant_id, device_id)
         if identity is None or identity["state"] not in {"revoked", "recovery_required"}:
             raise ProvisioningError("device identity is not in a recoverable state")
+        if identity["key_provider_id"] != self.key_provider.provider_id:
+            raise ProvisioningError("provider migration requires an explicit cross-provider workflow")
         new_epoch = int(identity["current_key_epoch"]) + 1
         binding = self._binding_from_row(identity)
         new_key = self.key_provider.recover(
@@ -837,7 +876,11 @@ class ProvisioningService:
             key_epoch=new_epoch,
             challenge_nonce=secrets.token_bytes(32),
         )
-        self._validate_provider_record(new_key, new_epoch)
+        try:
+            self._validate_provider_record(new_key, new_epoch)
+        except Exception:
+            self._cleanup_provider_key(new_key)
+            raise
         old_handles = self.repository.recover_identity(
             tenant_id=principal.tenant_id,
             device_id=device_id,
@@ -878,6 +921,7 @@ class ProvisioningService:
 
     def factory_reset(self, principal: Any, device_id: str) -> dict[str, Any]:
         self._authorize(principal)
+        self._validate_device_id(device_id)
         if self.repository.get_identity(principal.tenant_id, device_id) is None:
             raise ProvisioningError("device identity does not exist")
         handles = self.repository.mark_factory_reset(
@@ -906,6 +950,7 @@ class ProvisioningService:
 
     def get_identity(self, principal: Any, device_id: str) -> dict[str, Any] | None:
         self._authorize(principal)
+        self._validate_device_id(device_id)
         return self.repository.get_identity(principal.tenant_id, device_id)
 
     def is_current_key(
@@ -916,6 +961,10 @@ class ProvisioningService:
         provider_id: str,
         handle_id: str,
     ) -> bool:
+        try:
+            self._validate_device_id(device_id)
+        except ProvisioningError:
+            return False
         return self.repository.is_current_key(
             tenant_id, device_id, key_epoch, provider_id, handle_id
         )
