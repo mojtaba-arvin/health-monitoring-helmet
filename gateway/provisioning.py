@@ -28,6 +28,7 @@ class DeviceBinding:
     tenant_id: str
     device_id: str
     device_instance_id: str
+    profile_device_id: str
     profile_id: str
     profile_revision: int
     profile_revision_sha256: str
@@ -38,6 +39,7 @@ class DeviceBinding:
             self.tenant_id,
             self.device_id,
             self.device_instance_id,
+            self.profile_device_id,
             self.profile_id,
             self.assembly_id,
         )
@@ -725,14 +727,17 @@ class ProvisioningService:
         devices = revision.profile.get("devices", [])
         if not isinstance(devices, list) or not any(
             isinstance(device, dict)
-            and device.get("instance_id") == binding.device_instance_id
+            and device.get("device_id") == binding.profile_device_id
             for device in devices
         ):
-            raise ProvisioningError("device instance is not present in the selected profile revision")
+            raise ProvisioningError("profile device descriptor is not present in the selected immutable revision")
         if (
             registered is None
             or registered.state != "ACTIVE"
             or registered.device_id != binding.device_id
+            or registered.device_instance_id != binding.device_instance_id
+            or registered.profile_device_id != binding.profile_device_id
+            or registered.assembly_id != binding.assembly_id
             or registered.profile_id != binding.profile_id
             or registered.revision != binding.profile_revision
             or registered.profile_sha256 != binding.profile_revision_sha256
