@@ -715,7 +715,7 @@ where
             .engine
             .finish_receive(expected_bytes, elapsed as u32, self.config.timing);
         if result.is_err() {
-            self.record_error();
+            self.error_count = self.error_count.saturating_add(1);
         }
         self.rx_frame_start = None;
         self.rx_pending_start = None;
