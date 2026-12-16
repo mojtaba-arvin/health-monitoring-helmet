@@ -40,8 +40,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          PR_NUMBER="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls?per_page=100" \
-            --jq --arg repo "$GH_REPO" '[.[] |
+          PR_NUMBER="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls?per_page=100" | \
+            jq -r --arg repo "$GH_REPO" '[.[] |
               select(.state == "open" and .draft == false and
                 .user.login == "mojtaba-arvin" and
                 .head.repo.full_name == $repo and .base.ref == "main")][0].number // empty')"
