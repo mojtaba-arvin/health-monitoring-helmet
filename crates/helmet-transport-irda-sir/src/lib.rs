@@ -760,3 +760,483 @@ where
         self.tx_len = 0;
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::vec;
+    use std::vec::Vec;
+    use helmet_hal::platform::{ComponentIdentity, DeviceDescriptor, HARDWARE_PROFILE_SCHEMA_VERSION};
+
+    const REQUIRED: CapabilitySet = CapabilitySet::EMPTY
+        .with(PlatformCapability::IrdaSir)
+        .with(PlatformCapability::TimerCapture)
+        .with(PlatformCapability::TimerOutput)
+        .with(PlatformCapability::GpioOutput);
+
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    struct TestPulse {
+        offset: u32,
+        width: u16,
+    }
+
+    impl SirPulse for TestPulse {
+        fn empty() -> Self {
+            Self { offset: 0, width: 0 }
+        }
+
+        fn from_capture(offset_ticks: u32, width_ticks: u16) -> Self {
+            Self { offset: offset_ticks, width: width_ticks }
+        }
+
+        fn offset_ticks(self) -> u32 {
+            self.offset
+        }
+
+        fn width_ticks(self) -> u16 {
+            self.width
+        }
+    }
+
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    struct TestTiming {
+        frequency: u32,
+        bit: u16,
+        pulse_offset: u16,
+        timeout: u32,
+    }
+
+    impl SirTimingProfile for TestTiming {
+        fn is_valid(self) -> bool {
+            self.frequency > 0 && self.bit > 0 && self.pulse_offset > 0 && self.timeout > 0
+        }
+
+        fn timer_frequency_hz(self) -> u32 {
+            self.frequency
+        }
+
+        fn bit_ticks(self) -> u16 {
+            self.bit
+        }
+
+        fn pulse_offset_ticks(self) -> u16 {
+            self.pulse_offset
+        }
+
+        fn frame_timeout_ticks(self) -> u32 {
+            self.timeout
+        }
+    }
+
+    #[derive(Debug, Eq, PartialEq)]
+    enum TestEngineError {
+        InvalidState,
+    }
+
+    struct TestEngine {
+        tx: bool,
+        rx: bool,
+        pulses: usize,
+        last_pulse: Option<TestPulse>,
+        frame: [u8; 2],
+    }
+
+    impl TestEngine {
+        fn new() -> Self {
+            Self {
+                tx: false,
+                rx: false,
+                pulses: 0,
+                last_pulse: None,
+                frame: [0xA5, 0x5A],
+            }
+        }
+    }
+
+    impl SirPulseEngine for TestEngine {
+        type Pulse = TestPulse;
+        type Timing = TestTiming;
+        type Error = TestEngineError;
+
+        fn begin_transmit(&mut self) -> Result<(), Self::Error> {
+            if self.tx || self.rx {
+                return Err(TestEngineError::InvalidState);
+            }
+            self.tx = true;
+            Ok(())
+        }
+
+        fn encode_byte(
+            &self,
+            _byte: u8,
+            frame_offset_ticks: u32,
+            timing: Self::Timing,
+            output: &mut [Self::Pulse; 10],
+        ) -> Result<usize, Self::Error> {
+            output[0] = TestPulse {
+                offset: frame_offset_ticks + timing.pulse_offset_ticks(),
+                width: 10,
+            };
+            Ok(1)
+        }
+
+        fn finish_transmit(&mut self) -> Result<(), Self::Error> {
+            if !self.tx {
+                return Err(TestEngineError::InvalidState);
+            }
+            self.tx = false;
+            Ok(())
+        }
+
+        fn begin_receive(&mut self) -> Result<(), Self::Error> {
+            if self.tx || self.rx {
+                return Err(TestEngineError::InvalidState);
+            }
+            self.rx = true;
+            self.pulses = 0;
+            self.last_pulse = None;
+            Ok(())
+        }
+
+        fn capture_rx(&mut self, pulse: Self::Pulse) -> Result<(), Self::Error> {
+            if !self.rx {
+                return Err(TestEngineError::InvalidState);
+            }
+            self.pulses += 1;
+            self.last_pulse = Some(pulse);
+            Ok(())
+        }
+
+        fn finish_receive<'a>(
+            &'a mut self,
+            expected_bytes: usize,
+            _elapsed_ticks: u32,
+            _timing: Self::Timing,
+        ) -> Result<&'a [u8], Self::Error> {
+            if !self.rx || expected_bytes > self.frame.len() {
+                return Err(TestEngineError::InvalidState);
+            }
+            self.rx = false;
+            Ok(&self.frame[..expected_bytes])
+        }
+
+        fn reset(&mut self) {
+            self.tx = false;
+            self.rx = false;
+            self.pulses = 0;
+            self.last_pulse = None;
+        }
+    }
+
+    #[derive(Debug, Eq, PartialEq)]
+    enum TestControllerError {
+        NoCapturedEdge,
+    }
+
+    struct TestController {
+        frequency: u32,
+        now: u64,
+        line_is_idle: bool,
+        tx_is_complete: bool,
+        scheduled: Vec<ScheduledPulse>,
+        frame_start: u64,
+        frame_end: u64,
+        captured: Vec<CapturedEdge>,
+        idle_writes: usize,
+        aborts: usize,
+    }
+
+    impl TestController {
+        fn new() -> Self {
+            Self {
+                frequency: 16_000_000,
+                now: 1_000,
+                line_is_idle: true,
+                tx_is_complete: false,
+                scheduled: Vec::new(),
+                frame_start: 0,
+                frame_end: 0,
+                captured: Vec::new(),
+                idle_writes: 0,
+                aborts: 0,
+            }
+        }
+    }
+
+    impl IrdaSirController for TestController {
+        type Error = TestControllerError;
+
+        fn timer_frequency_hz(&self) -> u32 {
+            self.frequency
+        }
+
+        fn now_ticks(&self) -> u64 {
+            self.now
+        }
+
+        fn line_idle(
+            &mut self,
+            _timer: TimerId,
+            _rx_channel: TimerChannel,
+            _rx_pin: PinId,
+            _idle_level: DigitalLevel,
+            _bounds: OperationBounds,
+        ) -> Result<bool, Self::Error> {
+            Ok(self.line_is_idle)
+        }
+
+        fn set_tx_idle(
+            &mut self,
+            _timer: TimerId,
+            _tx_pin: PinId,
+            _idle_level: DigitalLevel,
+            _bounds: OperationBounds,
+        ) -> Result<(), Self::Error> {
+            self.idle_writes += 1;
+            Ok(())
+        }
+
+        fn schedule_tx_frame(
+            &mut self,
+            _timer: TimerId,
+            _compare_channel: TimerChannel,
+            _tx_pin: PinId,
+            _active_level: DigitalLevel,
+            frame_start_ticks: u64,
+            frame_end_ticks: u64,
+            pulses: &[ScheduledPulse],
+            _bounds: OperationBounds,
+        ) -> Result<(), Self::Error> {
+            self.frame_start = frame_start_ticks;
+            self.frame_end = frame_end_ticks;
+            self.scheduled = pulses.to_vec();
+            Ok(())
+        }
+
+        fn tx_complete(
+            &mut self,
+            _timer: TimerId,
+            _compare_channel: TimerChannel,
+        ) -> Result<bool, Self::Error> {
+            Ok(self.tx_is_complete)
+        }
+
+        fn capture_rx_edge(
+            &mut self,
+            _timer: TimerId,
+            _capture_channel: TimerChannel,
+            _bounds: OperationBounds,
+        ) -> Result<CapturedEdge, Self::Error> {
+            if self.captured.is_empty() {
+                return Err(TestControllerError::NoCapturedEdge);
+            }
+            Ok(self.captured.remove(0))
+        }
+
+        fn abort(
+            &mut self,
+            _timer: TimerId,
+            _capture_channel: TimerChannel,
+            _compare_channel: TimerChannel,
+            _tx_pin: PinId,
+            _idle_level: DigitalLevel,
+            _bounds: OperationBounds,
+        ) -> Result<(), Self::Error> {
+            self.aborts += 1;
+            Ok(())
+        }
+    }
+
+    fn config() -> IrdaSirHardwareConfig<'static, TestTiming> {
+        IrdaSirHardwareConfig {
+            device_instance_id: "irda0",
+            timer: TimerId(1),
+            rx_capture_channel: TimerChannel(0),
+            tx_compare_channel: TimerChannel(1),
+            rx_pin: PinId(2),
+            tx_pin: PinId(3),
+            timer_frequency_hz: 16_000_000,
+            tx_active_level: DigitalLevel::Low,
+            rx_active_edge: InterruptEdge::Falling,
+            timing: TestTiming {
+                frequency: 16_000_000,
+                bit: 139,
+                pulse_offset: 61,
+                timeout: 20_000,
+            },
+        }
+    }
+
+    fn make_adapter(
+        controller: TestController,
+    ) -> IrdaSirHardwareAdapter<'static, TestEngine, TestController, 32> {
+        let device = DeviceDescriptor {
+            instance_id: "irda0",
+            role: IRDA_SIR_DEVICE_ROLE,
+            identity: ComponentIdentity {
+                vendor: "Example",
+                model: "SIR controller",
+                revision: Some("A"),
+            },
+            driver_id: "test-irda-sir",
+            driver_version: "test",
+            required_capabilities: REQUIRED,
+        };
+        let profile = HardwareProfile {
+            schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
+            profile_id: "test-profile",
+            board: ComponentIdentity {
+                vendor: "Example",
+                model: "test-board",
+                revision: Some("A"),
+            },
+            processor: ComponentIdentity {
+                vendor: "Example",
+                model: "test-mcu",
+                revision: Some("A"),
+            },
+            capabilities: REQUIRED,
+            devices: core::slice::from_ref(&device),
+        };
+        IrdaSirHardwareAdapter::new(
+            &profile,
+            config(),
+            TestEngine::new(),
+            controller,
+        )
+        .expect("profile and timing are valid")
+    }
+
+    fn bounds() -> OperationBounds {
+        OperationBounds::new(1, 100)
+    }
+
+    #[test]
+    fn adapter_schedules_complete_tx_in_hardware_and_never_claims_physical() {
+        let mut adapter = make_adapter(TestController::new());
+        assert_eq!(
+            adapter.support_claim(),
+            IrdaSirSupportClaim::ProfileDeclaredSoftwareOnly
+        );
+        adapter.start_transmit(&[0x55], bounds()).expect("TX starts");
+        assert_eq!(adapter.state(), IrdaSirLinkState::Transmitting);
+        assert_eq!(adapter.controller.scheduled.len(), 1);
+        assert_eq!(adapter.controller.scheduled[0].offset_ticks, 61);
+        assert_eq!(adapter.controller.scheduled[0].width_ticks, 10);
+        adapter.controller.tx_is_complete = true;
+        assert!(adapter.poll_transmit(bounds()).expect("TX completes"));
+        assert_eq!(adapter.state(), IrdaSirLinkState::Idle);
+    }
+
+    #[test]
+    fn timer_frequency_must_match_the_selected_timing_profile() {
+        let device = DeviceDescriptor {
+            instance_id: "irda0",
+            role: IRDA_SIR_DEVICE_ROLE,
+            identity: ComponentIdentity {
+                vendor: "Example",
+                model: "SIR controller",
+                revision: Some("A"),
+            },
+            driver_id: "test-irda-sir",
+            driver_version: "test",
+            required_capabilities: REQUIRED,
+        };
+        let profile = HardwareProfile {
+            schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
+            profile_id: "test-profile",
+            board: ComponentIdentity {
+                vendor: "Example",
+                model: "test-board",
+                revision: Some("A"),
+            },
+            processor: ComponentIdentity {
+                vendor: "Example",
+                model: "test-mcu",
+                revision: Some("A"),
+            },
+            capabilities: REQUIRED,
+            devices: core::slice::from_ref(&device),
+        };
+        let mut controller = TestController::new();
+        controller.frequency = 8_000_000;
+        let result = IrdaSirHardwareAdapter::<TestEngine, TestController, 32>::new(
+            &profile,
+            config(),
+            TestEngine::new(),
+            controller,
+        );
+        assert!(matches!(result, Err(IrdaSirError::TimerFrequencyMismatch)));
+    }
+
+    #[test]
+    fn receive_pulses_are_aligned_to_the_profile_frame_origin() {
+        let mut controller = TestController::new();
+        controller.captured = vec![
+            CapturedEdge {
+                counter_ticks: 1_061,
+                edge: InterruptEdge::Falling,
+            },
+            CapturedEdge {
+                counter_ticks: 1_071,
+                edge: InterruptEdge::Rising,
+            },
+        ];
+        controller.now = 2_390;
+        let mut adapter = make_adapter(controller);
+        adapter.begin_receive(bounds()).expect("RX begins");
+        adapter.poll_receive_edge(bounds()).expect("active edge");
+        adapter.poll_receive_edge(bounds()).expect("inactive edge");
+        let frame = adapter.finish_receive(1).expect("complete frame");
+        assert_eq!(frame, &[0xA5]);
+        assert_eq!(
+            adapter.engine.last_pulse,
+            Some(TestPulse {
+                offset: 61,
+                width: 10,
+            })
+        );
+    }
+
+    #[test]
+    fn malformed_edges_and_suspend_discard_partial_receive_state() {
+        let mut adapter = make_adapter(TestController::new());
+        adapter.begin_receive(bounds()).expect("RX begins");
+        adapter
+            .capture_receive_edge(CapturedEdge {
+                counter_ticks: 1_061,
+                edge: InterruptEdge::Falling,
+            })
+            .expect("first edge");
+        assert_eq!(
+            adapter.capture_receive_edge(CapturedEdge {
+                counter_ticks: 1_071,
+                edge: InterruptEdge::Falling,
+            }),
+            Err(IrdaSirError::MalformedCapture)
+        );
+        assert_eq!(adapter.state(), IrdaSirLinkState::Idle);
+        adapter.begin_receive(bounds()).expect("RX restarts");
+        adapter.suspend(bounds()).expect("suspend cancels capture");
+        assert_eq!(adapter.state(), IrdaSirLinkState::Suspended);
+        adapter.resume(bounds()).expect("resume starts fresh");
+        assert_eq!(adapter.state(), IrdaSirLinkState::Idle);
+    }
+
+    #[test]
+    fn busy_line_blocks_tx_and_rx() {
+        let mut controller = TestController::new();
+        controller.line_is_idle = false;
+        let mut adapter = make_adapter(controller);
+        assert_eq!(
+            adapter.start_transmit(&[0x55], bounds()),
+            Err(IrdaSirError::LineBusy)
+        );
+        assert_eq!(
+            adapter.begin_receive(bounds()),
+            Err(IrdaSirError::LineBusy)
+        );
+        assert_eq!(adapter.state(), IrdaSirLinkState::Idle);
+    }
+}
