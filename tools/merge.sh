@@ -8,9 +8,8 @@ EXPECTED_BASE="${3:?expected event base SHA is required}"
 REPO="${GITHUB_REPOSITORY:-mojtaba-arvin/health-monitoring-helmet}"
 ROOT="$(git rev-parse --show-toplevel)"
 fail() { printf 'merge-gate: %s\n' "$*" >&2; exit 1; }
-# Use mkdir as a portable atomic lock across macOS and Linux. Duplicate
-# workflow_run events wait for the active exact-head merge evaluation instead
-# of racing and failing before the canonical idempotency checks can run.
+# Runner-local defense-in-depth lock. Cross-runner serialization is provided
+# by the static GitHub Actions workflow concurrency group.
 LOCK_DIR="${ROOT}/.orchestrator/merge.lock.d"
 LOCK_WAIT_SECONDS="${MERGE_LOCK_WAIT_SECONDS:-240}"
 [[ "$LOCK_WAIT_SECONDS" =~ ^[0-9]+$ ]] || fail "MERGE_LOCK_WAIT_SECONDS must be a non-negative integer"
