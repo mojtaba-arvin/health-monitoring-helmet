@@ -520,7 +520,10 @@ mod tests {
         assert_eq!(second.status, MotionStatus::Valid);
         assert_eq!(second.acceleration_delta_l1_micro_m_s2, Some(700));
         assert_eq!(second.angular_rate_l1_micro_rad_s, Some(1_800));
-        assert_eq!(second.provenance.algorithm_version, IMU_MOTION_ALGORITHM_VERSION);
+        assert_eq!(
+            second.provenance.algorithm_version,
+            IMU_MOTION_ALGORITHM_VERSION
+        );
         assert_eq!(second.provenance.source, source_metadata());
         assert_eq!(second.confidence, MotionConfidence::Unassessed);
         assert_eq!(
