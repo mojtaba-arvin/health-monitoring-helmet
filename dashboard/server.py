@@ -767,7 +767,6 @@ def _device_api(
     registry: DeviceRegistry | None,
     profile_registry: ProfileRegistry | None,
     service: GatewayService,
-    operator_token: str | None,
     rate_limit_per_minute: int,
     request_times: dict[str, deque[float]],
     request_lock: threading.Lock,
@@ -799,9 +798,6 @@ def _device_api(
             start_response, "401 Unauthorized", {"error": "operator authorization required"},
             [("WWW-Authenticate", "Bearer")],
         )
-    static_operator = bool(
-        operator_token and hmac.compare_digest(supplied, operator_token)
-    )
     if method in {"POST", "PUT", "PATCH", "DELETE"}:
         try:
             origin_present = _check_origin(environ)
@@ -819,21 +815,13 @@ def _device_api(
         profile_id: str | None = None,
     ) -> tuple[Any, str]:
         try:
-            if static_operator:
-                principal = service.authenticate(
-                    supplied,
-                    role="operator",
-                    purpose="view_operational_state",
-                    device_id=device_id,
-                )
-            else:
-                principal = service.authenticate(
-                    supplied,
-                    role="operator",
-                    purpose=purpose,
-                    device_id=device_id,
-                    profile_id=profile_id,
-                )
+            principal = service.authenticate(
+                supplied,
+                role="operator",
+                purpose=purpose,
+                device_id=device_id,
+                profile_id=profile_id,
+            )
         except PermissionError as exc:
             raise ProfileApiError("403 Forbidden", "device inventory authorization denied") from exc
         service.audit_writer.record(
@@ -1132,7 +1120,6 @@ def create_app(
                 registry=device_registry,
                 profile_registry=profile_registry,
                 service=service,
-                operator_token=profile_operator_token,
                 rate_limit_per_minute=rate_limit_per_minute,
                 request_times=request_times,
                 request_lock=request_lock,
@@ -1210,7 +1197,7 @@ def service_from_environment() -> GatewayService:
     if operator:
         tokens[operator] = Principal(
             tenant, "operator",
-            frozenset({"view_operational_state", "replay_operational_state"}), device_ids,
+            frozenset({"view_operational_state", "replay_operational_state", "view_device_inventory"}), device_ids,
         )
     if privacy:
         tokens[privacy] = Principal(
