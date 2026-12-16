@@ -532,8 +532,8 @@ mod tests {
         assert_eq!(
             second.acceleration_direction,
             Some(AccelerationDirection {
-                axis: Axis::Y,
-                polarity: -1,
+                axis: Axis::Z,
+                polarity: 1,
             })
         );
         let replay = {
