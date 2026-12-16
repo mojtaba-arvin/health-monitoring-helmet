@@ -153,10 +153,7 @@ pub trait IrdaSirController {
     /// before returning; it must not retain this borrowed slice or a pointer
     /// to the adapter's buffer. It must return TX to its inactive level at
     /// frame_end_ticks.
-    fn schedule_tx_frame(
-        &mut self,
-        schedule: TxFrameSchedule<'_>,
-    ) -> Result<(), Self::Error>;
+    fn schedule_tx_frame(&mut self, schedule: TxFrameSchedule<'_>) -> Result<(), Self::Error>;
     /// Report whether the hardware-timed transmit sequence has completed.
     fn tx_complete(
         &mut self,
@@ -1063,10 +1060,7 @@ mod tests {
             Ok(())
         }
 
-        fn schedule_tx_frame(
-            &mut self,
-            schedule: TxFrameSchedule<'_>,
-        ) -> Result<(), Self::Error> {
+        fn schedule_tx_frame(&mut self, schedule: TxFrameSchedule<'_>) -> Result<(), Self::Error> {
             self.frame_start = schedule.frame_start_ticks;
             self.frame_end = schedule.frame_end_ticks;
             self.scheduled = schedule.pulses.to_vec();
