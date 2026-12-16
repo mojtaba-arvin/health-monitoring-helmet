@@ -78,6 +78,19 @@ class ProfileResourceBudgetTests(unittest.TestCase):
         self.assertEqual(budget["rails"][0]["declared_device_current_total_ma"]["state"], "UNKNOWN")
         self.assertEqual(budget["rails"][0]["capacity_status"], "UNKNOWN")
 
+    def test_empty_resource_inventory_is_partial_not_zero(self):
+        profile, raw = load_profile()
+        profile = deepcopy(profile)
+        profile["power_rails"] = []
+        profile["devices"] = []
+        budget = profile_budget.build_budget(profile, hashlib.sha256(raw).hexdigest())
+
+        self.assertEqual(budget["budget_status"], "PARTIAL")
+        self.assertEqual(budget["rails"], [])
+        self.assertEqual(budget["devices"], [])
+        self.assertIn("power_rails", {item["path"] for item in budget["unknowns"]})
+        self.assertIn("devices", {item["path"] for item in budget["unknowns"]})
+
     def test_declared_overcommit_is_reported_without_clamping(self):
         profile, raw = load_profile()
         profile = deepcopy(profile)
