@@ -23,17 +23,20 @@ class ProvisioningError(GatewayError):
 
 @dataclass(frozen=True)
 class DeviceBinding:
-    """Immutable tenant/device/profile/assembly binding."""
+    """Immutable tenant/device/profile-revision/assembly binding."""
 
     tenant_id: str
+    device_id: str
     device_instance_id: str
     profile_id: str
+    profile_revision: int
     profile_revision_sha256: str
     assembly_id: str
 
     def validate(self) -> None:
         identifiers = (
             self.tenant_id,
+            self.device_id,
             self.device_instance_id,
             self.profile_id,
             self.assembly_id,
@@ -42,6 +45,8 @@ class DeviceBinding:
             raise ProvisioningError("device binding identifiers must be bounded opaque values")
         if not PROFILE_ID.fullmatch(self.profile_id):
             raise ProvisioningError("profile identifier is invalid")
+        if type(self.profile_revision) is not int or self.profile_revision < 1:
+            raise ProvisioningError("profile revision must be a positive integer")
         if not isinstance(self.profile_revision_sha256, str) or not _SHA256.fullmatch(
             self.profile_revision_sha256
         ):
@@ -134,8 +139,10 @@ class ProvisioningRepository:
                 CREATE TABLE IF NOT EXISTS device_identity_challenges (
                     challenge_id TEXT PRIMARY KEY,
                     tenant_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
                     device_instance_id TEXT NOT NULL,
                     profile_id TEXT NOT NULL,
+                    profile_revision INTEGER NOT NULL,
                     profile_revision_sha256 TEXT NOT NULL,
                     assembly_id TEXT NOT NULL,
                     nonce_sha256 TEXT NOT NULL,
@@ -152,6 +159,7 @@ class ProvisioningRepository:
                     device_id TEXT NOT NULL,
                     device_instance_id TEXT NOT NULL,
                     profile_id TEXT NOT NULL,
+                    profile_revision INTEGER NOT NULL,
                     profile_revision_sha256 TEXT NOT NULL,
                     assembly_id TEXT NOT NULL,
                     state TEXT NOT NULL CHECK(state IN (
@@ -220,16 +228,19 @@ class ProvisioningRepository:
                 db.execute(
                     """
                     INSERT INTO device_identity_challenges(
-                        challenge_id, tenant_id, device_instance_id, profile_id,
-                        profile_revision_sha256, assembly_id, nonce_sha256,
-                        expires_at, consumed_at, actor_user_id, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+                        challenge_id, tenant_id, device_id, device_instance_id,
+                        profile_id, profile_revision, profile_revision_sha256,
+                        assembly_id, nonce_sha256, expires_at, consumed_at,
+                        actor_user_id, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
                     """,
                     (
                         challenge_id,
                         binding.tenant_id,
+                        binding.device_id,
                         binding.device_instance_id,
                         binding.profile_id,
+                        binding.profile_revision,
                         binding.profile_revision_sha256,
                         binding.assembly_id,
                         nonce_sha256,
@@ -319,8 +330,10 @@ class ProvisioningRepository:
                 if (
                     challenge is None
                     or challenge["tenant_id"] != identity["tenant_id"]
+                    or challenge["device_id"] != identity["device_id"]
                     or challenge["device_instance_id"] != identity["device_instance_id"]
                     or challenge["profile_id"] != identity["profile_id"]
+                    or challenge["profile_revision"] != identity["profile_revision"]
                     or challenge["profile_revision_sha256"] != identity["profile_revision_sha256"]
                     or challenge["assembly_id"] != identity["assembly_id"]
                     or challenge["nonce_sha256"] != nonce_sha256
@@ -341,16 +354,18 @@ class ProvisioningRepository:
                     """
                     INSERT INTO device_identities(
                         tenant_id, device_id, device_instance_id, profile_id,
-                        profile_revision_sha256, assembly_id, state, current_key_epoch,
+                        profile_revision, profile_revision_sha256, assembly_id,
+                        state, current_key_epoch,
                         key_provider_id, key_handle_id, public_key_sha256,
                         attestation_sha256, created_at, updated_at, revoked_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, NULL)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, NULL)
                     """,
                     (
                         identity["tenant_id"],
                         identity["device_id"],
                         identity["device_instance_id"],
                         identity["profile_id"],
+                        identity["profile_revision"],
                         identity["profile_revision_sha256"],
                         identity["assembly_id"],
                         key.key_epoch,
@@ -641,6 +656,7 @@ class ProvisioningService:
         self,
         store: Any,
         key_provider: DeviceKeyProvider,
+        profile_registry: Any,
         *,
         challenge_ttl_seconds: int,
         audit_writer: AuditWriter | None = None,
@@ -654,6 +670,7 @@ class ProvisioningService:
         self.store = store
         self.repository = ProvisioningRepository(store)
         self.key_provider = key_provider
+        self.profile_registry = profile_registry
         self.challenge_ttl_seconds = challenge_ttl_seconds
         self.audit = audit_writer or AuditWriter(store, clock=clock)
         self.authorization = authorization or AuthorizationPolicy()
@@ -682,8 +699,10 @@ class ProvisioningService:
     def _binding_from_row(row: dict[str, Any]) -> DeviceBinding:
         return DeviceBinding(
             tenant_id=row["tenant_id"],
+            device_id=row["device_id"],
             device_instance_id=row["device_instance_id"],
             profile_id=row["profile_id"],
+            profile_revision=row["profile_revision"],
             profile_revision_sha256=row["profile_revision_sha256"],
             assembly_id=row["assembly_id"],
         )
@@ -710,6 +729,41 @@ class ProvisioningService:
         if not isinstance(device_id, str) or not IDENTITY_ID.fullmatch(device_id):
             raise ProvisioningError("device identity identifier is invalid")
 
+    def _verify_profile_binding(self, binding: DeviceBinding) -> None:
+        try:
+            revision = self.profile_registry.get(binding.profile_id, binding.profile_revision)
+            registered = self.profile_registry.get_device_binding(binding.device_id)
+        except Exception as exc:
+            raise ProvisioningError("trusted profile registry verification failed") from exc
+        if (
+            revision.revision != binding.profile_revision
+            or revision.sha256 != binding.profile_revision_sha256
+            or revision.status not in {
+                "CAPABILITY_COMPATIBLE",
+                "DRIVER_IMPLEMENTED",
+                "HOST_CONFORMANT",
+                "TARGET_BUILD_VERIFIED",
+                "SIMULATOR_VERIFIED",
+            }
+        ):
+            raise ProvisioningError("device identity does not match a bindable immutable profile revision")
+        devices = revision.profile.get("devices", [])
+        if not isinstance(devices, list) or not any(
+            isinstance(device, dict)
+            and device.get("instance_id") == binding.device_instance_id
+            for device in devices
+        ):
+            raise ProvisioningError("device instance is not present in the selected profile revision")
+        if (
+            registered is None
+            or registered.state != "ACTIVE"
+            or registered.device_id != binding.device_id
+            or registered.profile_id != binding.profile_id
+            or registered.revision != binding.profile_revision
+            or registered.profile_sha256 != binding.profile_revision_sha256
+        ):
+            raise ProvisioningError("device identity requires an exact active profile-registry binding")
+
     def begin_enrollment(
         self, principal: Any, binding: DeviceBinding
     ) -> EnrollmentChallenge:
@@ -717,7 +771,8 @@ class ProvisioningService:
         binding.validate()
         if binding.tenant_id != principal.tenant_id:
             raise PermissionError("access denied")
-        if self.repository.get_identity_by_instance(
+        self._verify_profile_binding(binding)
+        if self.repository.get_identity(binding.tenant_id, binding.device_id) or self.repository.get_identity_by_instance(
             binding.tenant_id, binding.device_instance_id
         ):
             raise ProvisioningError("device instance is already bound to an identity")
@@ -779,12 +834,13 @@ class ProvisioningService:
         except Exception:
             self._cleanup_provider_key(key)
             raise
-        device_id = "device_" + secrets.token_urlsafe(18)
+        device_id = binding.device_id
         identity = {
             "tenant_id": binding.tenant_id,
             "device_id": device_id,
             "device_instance_id": binding.device_instance_id,
             "profile_id": binding.profile_id,
+            "profile_revision": binding.profile_revision,
             "profile_revision_sha256": binding.profile_revision_sha256,
             "assembly_id": binding.assembly_id,
         }
