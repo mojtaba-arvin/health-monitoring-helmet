@@ -950,12 +950,21 @@ class ProvisioningService:
         self.repository.finish_pending_rotation(
             principal.tenant_id, device_id, float(self.clock())
         )
-        self._audit(
-            principal,
-            "device_key_retry",
-            device_id,
-            "accepted" if failures else "success",
-        )
+        try:
+            self._audit(
+                principal,
+                "device_key_retry",
+                device_id,
+                "accepted" if failures else "success",
+            )
+        except Exception as exc:
+            if identity["state"] == "rotation_pending":
+                self.repository.mark_recovery_required(
+                    principal.tenant_id, device_id, float(self.clock())
+                )
+            raise ProvisioningError(
+                "audit persistence failed during key-revocation retry"
+            ) from exc
         return self.repository.get_identity(principal.tenant_id, device_id) or {}
 
     def revoke_device(self, principal: Any, device_id: str) -> dict[str, Any]:
