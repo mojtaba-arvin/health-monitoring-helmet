@@ -476,6 +476,9 @@ class SQLiteProfileStore:
         self,
         *,
         device_id: str,
+        device_instance_id: str,
+        profile_device_id: str,
+        assembly_id: str,
         profile_id: str,
         revision: int,
         profile_sha256: str,
@@ -522,12 +525,16 @@ class SQLiteProfileStore:
             db.execute(
                 """
                 INSERT INTO device_bindings(
-                    device_id, profile_id, revision, profile_sha256,
-                    compatibility_report_sha256, binding_sha256, state, bound_at, bound_by
-                ) VALUES(?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?)
+                    device_id, device_instance_id, profile_device_id, assembly_id,
+                    profile_id, revision, profile_sha256, compatibility_report_sha256,
+                    binding_sha256, state, bound_at, bound_by
+                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?)
                 """,
                 (
                     device_id,
+                    device_instance_id,
+                    profile_device_id,
+                    assembly_id,
                     profile_id,
                     revision,
                     profile_sha256,
