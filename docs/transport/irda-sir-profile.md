@@ -22,7 +22,7 @@ A BSP implements `IrdaSirController` using the selected timer capture/compare re
 - `schedule_tx_frame` receives the complete bounded pulse schedule and must arm it atomically in hardware.
 - Timing-critical edges must not be generated in a software loop or a per-edge interrupt.
 - The controller returns TX to its inactive level at the declared frame-end counter value.
-- RX capture reports timer-counter edge timestamps from the same counter used by TX scheduling.
+- RX capture reports timer-counter edge timestamps from the same counter used by TX scheduling; a bounded poll with no edge returns an empty result, not a fabricated pulse.
 - `line_idle`, `abort`, and the completion flag are part of the controller's fail-closed contract.
 
 No UARTE-based IrDA approximation is permitted by this adapter. A board-specific controller implementation remains a separate BSP responsibility.
