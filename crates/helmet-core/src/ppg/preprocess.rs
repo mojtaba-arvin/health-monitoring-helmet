@@ -214,10 +214,7 @@ impl PpgPreprocessor {
 
         self.history[self.history_head] = raw.raw_count;
         self.history_head = (self.history_head + 1) % self.config.tap_count as usize;
-        self.history_len = core::cmp::min(
-            self.history_len + 1,
-            self.config.tap_count as usize,
-        );
+        self.history_len = core::cmp::min(self.history_len + 1, self.config.tap_count as usize);
         self.last_cursor = Some(raw.cursor);
 
         if self.history_len < self.config.tap_count as usize {
@@ -229,8 +226,8 @@ impl PpgPreprocessor {
         while tap < self.config.tap_count as usize {
             let history_index = (self.history_head + self.config.tap_count as usize - 1 - tap)
                 % self.config.tap_count as usize;
-            accumulator += self.history[history_index] as i64
-                * self.config.coefficients_q15[tap] as i64;
+            accumulator +=
+                self.history[history_index] as i64 * self.config.coefficients_q15[tap] as i64;
             tap += 1;
         }
         self.output(raw, Some(accumulator), PreprocessStatus::Filtered)
@@ -307,10 +304,7 @@ mod tests {
                 exact_code_count: 1,
                 minimum: None,
             },
-            coefficients_q15: [
-                16_384, 16_384, 0, 0, 0, 0, 0, 0,
-                0, 0, 0, 0, 0, 0, 0, 0,
-            ],
+            coefficients_q15: [16_384, 16_384, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
             tap_count: 2,
         }
     }
