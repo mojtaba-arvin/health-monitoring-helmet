@@ -327,10 +327,11 @@ pub fn estimate_heart_rate(
     }
 
     let spread_permille =
-        (((maximum_interval - minimum_interval) as u128 * 1000) / median_interval as u128) as u16;
-    if spread_permille > config.maximum_interval_spread_permille {
+        ((maximum_interval - minimum_interval) as u128 * 1000) / median_interval as u128;
+    if spread_permille > config.maximum_interval_spread_permille as u128 {
         return Err(HeartRateUnavailable::ExcessiveVariability);
     }
+    let spread_permille = spread_permille as u16;
 
     let rate = MICROBPM_NUMERATOR / median_interval;
     let minimum_rate = MICROBPM_NUMERATOR / maximum_interval;
