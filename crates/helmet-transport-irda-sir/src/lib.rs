@@ -1,4 +1,7 @@
 #![no_std]
+
+#[cfg(test)]
+extern crate std;
 //! Optional profile-declared IrDA SIR timer/controller adapter.
 //!
 //! The crate bridges the existing bounded pulse engine to a controller that
