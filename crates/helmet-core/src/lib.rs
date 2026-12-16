@@ -8,6 +8,9 @@
 /// Non-numeric alert state machine and its typed transition contract.
 pub mod alert;
 
+/// Network-independent local candidate notice policy.
+pub mod alert_policy;
+
 /// Hardware-independent energy degradation, power-fail and recovery policy.
 pub mod power;
 
@@ -16,6 +19,9 @@ pub mod calibration;
 
 /// Hardware-neutral IMU motion features and candidate event policy.
 pub mod imu;
+
+/// Auditable time-aligned fusion of PPG and IMU candidate outputs.
+pub mod fusion;
 
 /// Raw-preserving PPG signal quality and bounded preprocessing.
 pub mod ppg;
