@@ -128,7 +128,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("types: [completed]", workflow)
         self.assertNotIn("concurrency:", workflow.split("jobs:", 1)[0])
         job = workflow.split("jobs:", 1)[1].split("steps:", 1)[0]
-        self.assertIn("concurrency:\n  group: helmet-authorized-merge-global\n  cancel-in-progress: false", job)
+        self.assertIn("concurrency:\n      group: helmet-authorized-merge-global\n      cancel-in-progress: false", job)
         self.assertNotIn("${{", job.split("concurrency:", 1)[1].split("runs-on:", 1)[0])
         self.assertIn("runs-on: ubuntu-latest", job)
         self.assertNotIn("if:", job)
