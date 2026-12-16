@@ -15,8 +15,8 @@ SCHEMA_PATH = ROOT / "schemas" / "profile-resource-budget.schema.json"
 TOOL_PATH = ROOT / "tools" / "profile_budget.py"
 
 SPEC = importlib.util.spec_from_file_location("profile_budget", TOOL_PATH)
-profile_budget = importlib.util.module_from_spec(SPEC)
 assert SPEC is not None and SPEC.loader is not None
+profile_budget = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(profile_budget)
 
 
