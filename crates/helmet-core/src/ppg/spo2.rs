@@ -921,6 +921,38 @@ mod tests {
             ),
             Err(Spo2Unavailable::OpticalBindingMismatch)
         );
+
+        let mut revoked_sensor = context();
+        let mut sensor_record = sensor_record();
+        sensor_record.state = CalibrationState::Revoked;
+        revoked_sensor.sensor_record = Some(sensor_record);
+        assert_eq!(
+            estimate_spo2(
+                &red,
+                &infrared,
+                red_quality,
+                infrared_quality,
+                Some(revoked_sensor),
+                config()
+            ),
+            Err(Spo2Unavailable::SensorCalibrationIneligible)
+        );
+
+        let mut revoked_algorithm = context();
+        let mut algorithm_record = algorithm_record();
+        algorithm_record.state = CalibrationState::Revoked;
+        revoked_algorithm.algorithm_record = Some(algorithm_record);
+        assert_eq!(
+            estimate_spo2(
+                &red,
+                &infrared,
+                red_quality,
+                infrared_quality,
+                Some(revoked_algorithm),
+                config()
+            ),
+            Err(Spo2Unavailable::AlgorithmCalibrationIneligible)
+        );
     }
 
     #[test]
