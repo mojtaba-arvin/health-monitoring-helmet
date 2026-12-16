@@ -10,6 +10,7 @@
     "device_id",
     "device_instance_id",
     "profile_id",
+    "profile_revision",
     "profile_revision_sha256",
     "assembly_id",
     "state",
@@ -29,7 +30,7 @@
     },
     "device_id": {
       "type": "string",
-      "pattern": "^device_[A-Za-z0-9_-]{20,}$"
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
     },
     "device_instance_id": {
       "type": "string",
@@ -87,8 +88,16 @@
       "minimum": 0
     },
     "revoked_at": {
-      "type": ["number", "null"],
+      "type": [
+        "number",
+        "null"
+      ],
       "minimum": 0
+    },
+    "profile_revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
     }
   }
 }
