@@ -18,6 +18,8 @@ class ImuMotionCandidateTests(unittest.TestCase):
                 "-p",
                 "helmet-core",
                 "imu::",
+                "--locked",
+                "--offline",
             ],
             cwd=ROOT,
             capture_output=True,
