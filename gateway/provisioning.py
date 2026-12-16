@@ -463,7 +463,9 @@ class ProvisioningRepository:
                     "SELECT * FROM device_identities WHERE tenant_id=? AND device_id=?",
                     (tenant_id, device_id),
                 ).fetchone()
-                if row is None or row["state"] not in {"revoked", "recovery_required"}:
+                if row is None or row["state"] not in {
+                    "revoked", "recovery_required", "rotation_pending"
+                }:
                     raise ProvisioningError("device identity is not in a recoverable state")
                 if key.key_epoch != int(row["current_key_epoch"]) + 1:
                     raise ProvisioningError("recovery key epoch must advance exactly once")
@@ -1003,7 +1005,9 @@ class ProvisioningService:
         self._authorize(principal)
         self._validate_device_id(device_id)
         identity = self.repository.get_identity(principal.tenant_id, device_id)
-        if identity is None or identity["state"] not in {"revoked", "recovery_required"}:
+        if identity is None or identity["state"] not in {
+            "revoked", "recovery_required", "rotation_pending"
+        }:
             raise ProvisioningError("device identity is not in a recoverable state")
         if identity["key_provider_id"] != self.key_provider.provider_id:
             raise ProvisioningError("provider migration requires an explicit cross-provider workflow")
