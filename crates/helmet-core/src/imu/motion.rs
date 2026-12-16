@@ -388,10 +388,6 @@ impl MotionProcessor {
                     raw.acceleration_counts,
                     self.config.scale.acceleration_micro_m_s2_per_count,
                 );
-                let angular_rate = self.config.mounting.apply(
-                    raw.angular_rate_counts,
-                    self.config.scale.angular_rate_micro_rad_s_per_count,
-                );
                 self.last_cursor = Some(raw.cursor);
                 self.previous_acceleration = Some(acceleration);
                 return Self::unavailable(raw, MotionStatus::SampleGapExceeded);
