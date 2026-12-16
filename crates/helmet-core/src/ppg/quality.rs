@@ -334,7 +334,10 @@ pub fn assess_window_with_motion(
         Some(sample) => *sample,
         None => return Err(QualityError::EmptyWindow),
     };
-    let last = *samples.last().expect("non-empty window checked above");
+    let last = samples
+        .last()
+        .copied()
+        .ok_or(QualityError::EmptyWindow)?;
 
     let mut report = PpgQualityReport {
         quality_config_id: config.quality_config_id,
@@ -446,7 +449,11 @@ pub fn assess_window_with_motion(
                 report.invalid_samples += 1;
                 report.flags.insert(PpgQualityFlags::INVALID_SAMPLE);
             }
-            InputStatus::Saturated => unreachable!("saturation handled above"),
+            InputStatus::Saturated => {
+                report.saturated_samples += 1;
+                report.invalid_samples += 1;
+                report.flags.insert(PpgQualityFlags::SATURATED);
+            }
         }
     }
 

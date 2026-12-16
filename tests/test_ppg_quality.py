@@ -25,6 +25,9 @@ class PpgQualityTests(unittest.TestCase):
         self.assertIn("aligned_motion_context_can_degrade_window_without_dropping_samples", source)
         self.assertIn("saturated_raw_samples_are_reported_and_preserved", source)
         self.assertIn("mixed_profile_or_channel_provenance_invalidates_window", source)
+        production = source.split("#[cfg(test)]", 1)[0]
+        self.assertNotIn(".expect(", production)
+        self.assertNotIn("unreachable!(", production)
 
     def test_ppg_preprocessing_preserves_raw_provenance(self):
         source = PREPROCESS.read_text(encoding="utf-8")
