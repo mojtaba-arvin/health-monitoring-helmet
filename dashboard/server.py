@@ -1114,7 +1114,11 @@ def create_app(
                 *SECURITY_HEADERS,
             ])
             return [content]
-        if path == "/v1/devices" or path.startswith("/v1/devices/"):
+        device_inventory_path = path == "/v1/devices" or re.fullmatch(
+            r"/v1/devices/[A-Za-z0-9][A-Za-z0-9._-]{0,63}(?:/(?:profile-binding|decommission))?",
+            path,
+        ) is not None
+        if device_inventory_path:
             return _device_api(
                 environ, start_response,
                 registry=device_registry,
