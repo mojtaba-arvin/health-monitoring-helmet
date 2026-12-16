@@ -35,6 +35,8 @@ pub trait SirPulse: Copy {
 pub trait SirTimingProfile: Copy {
     /// Whether all timing windows and pulse positions are internally valid.
     fn is_valid(self) -> bool;
+    /// Counter frequency required by this timing profile.
+    fn timer_frequency_hz(self) -> u32;
     /// Timer ticks in one encoded UART bit cell.
     fn bit_ticks(self) -> u16;
     /// Nominal pulse offset from the beginning of a zero bit cell.
@@ -269,7 +271,9 @@ where
         if !device.required_capabilities.contains(required) {
             return Err(IrdaSirError::DeviceCapabilitiesMissing);
         }
-        if config.timer_frequency_hz != clock.frequency_hz() {
+        if config.timer_frequency_hz != clock.frequency_hz()
+            || config.timer_frequency_hz != config.timing.timer_frequency_hz()
+        {
             return Err(IrdaSirError::TimerFrequencyMismatch);
         }
         if config.device_instance_id.is_empty()
