@@ -48,27 +48,7 @@ pub struct HeartRateConfig {
     /// Minimum interval count for a moderate confidence classification.
     pub moderate_confidence_minimum_intervals: u8,
     /// Minimum interval count for a high confidence classification.
-    pub high_confidence_minimum_intervals: u8,
-    #[test]
-    fn invalid_configuration_and_mismatched_quality_report_fail_closed() {
-        let input = samples();
-        let quality = assess_window(&input, quality_config()).unwrap();
-        let mut invalid_config = estimator_config();
-        invalid_config.algorithm_id = 0;
-        assert_eq!(
-            estimate_heart_rate(&input, quality, invalid_config),
-            Err(HeartRateUnavailable::InvalidConfiguration)
-        );
-
-        let mut mismatched_quality = quality;
-        mismatched_quality.window_end.sequence = SequenceNumber(999);
-        assert_eq!(
-            estimate_heart_rate(&input, mismatched_quality, estimator_config()),
-            Err(HeartRateUnavailable::QualityReportMismatch)
-        );
-    }
-
-}
+    pub high_confidence_minimum_intervals: u8,}
 
 impl HeartRateConfig {
     /// Validate every explicit bound before processing any samples.
@@ -543,4 +523,23 @@ mod tests {
             Err(HeartRateUnavailable::QualityNotGood)
         );
     }
+    #[test]
+    fn invalid_configuration_and_mismatched_quality_report_fail_closed() {
+        let input = samples();
+        let quality = assess_window(&input, quality_config()).unwrap();
+        let mut invalid_config = estimator_config();
+        invalid_config.algorithm_id = 0;
+        assert_eq!(
+            estimate_heart_rate(&input, quality, invalid_config),
+            Err(HeartRateUnavailable::InvalidConfiguration)
+        );
+
+        let mut mismatched_quality = quality;
+        mismatched_quality.window_end.sequence = SequenceNumber(999);
+        assert_eq!(
+            estimate_heart_rate(&input, mismatched_quality, estimator_config()),
+            Err(HeartRateUnavailable::QualityReportMismatch)
+        );
+    }
+
 }
