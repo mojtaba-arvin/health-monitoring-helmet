@@ -149,7 +149,10 @@ pub trait IrdaSirController {
     ) -> Result<bool, Self::Error>;
     /// Capture one receive edge from the configured timer channel.
     ///
-    /// Return Ok(None) when the bounded poll expires without an edge.
+    /// Copy peripheral captures into a bounded controller-owned queue before
+    /// the next edge can overwrite the capture register. Return Ok(None) when
+    /// the bounded poll expires without an edge; return an explicit error on
+    /// queue overflow rather than silently dropping or replacing an edge.
     fn capture_rx_edge(
         &mut self,
         timer: TimerId,
@@ -968,10 +971,16 @@ mod tests {
         }
     }
 
+    #[derive(Debug, Eq, PartialEq)]
+    enum TestControllerError {
+        CaptureOverrun,
+    }
+
     struct TestController {
         frequency: u32,
         now: u64,
         line_is_idle: bool,
+        capture_overrun: bool,
         tx_is_complete: bool,
         scheduled: Vec<ScheduledPulse>,
         frame_start: u64,
@@ -987,6 +996,7 @@ mod tests {
                 frequency: 16_000_000,
                 now: 1_000,
                 line_is_idle: true,
+                capture_overrun: false,
                 tx_is_complete: false,
                 scheduled: Vec::new(),
                 frame_start: 0,
@@ -999,7 +1009,7 @@ mod tests {
     }
 
     impl IrdaSirController for TestController {
-        type Error = ();
+        type Error = TestControllerError;
 
         fn timer_frequency_hz(&self) -> u32 {
             self.frequency
@@ -1062,6 +1072,9 @@ mod tests {
             _capture_channel: TimerChannel,
             _bounds: OperationBounds,
         ) -> Result<Option<CapturedEdge>, Self::Error> {
+            if self.capture_overrun {
+                return Err(TestControllerError::CaptureOverrun);
+            }
             if self.captured.is_empty() {
                 return Ok(None);
             }
@@ -1308,6 +1321,23 @@ mod tests {
         assert_eq!(adapter.state(), IrdaSirLinkState::Suspended);
         adapter.resume(bounds()).expect("resume starts fresh");
         assert_eq!(adapter.state(), IrdaSirLinkState::Idle);
+    }
+
+    #[test]
+    fn controller_capture_overrun_faults_and_aborts_partial_frame() {
+        let mut controller = TestController::new();
+        controller.capture_overrun = true;
+        let mut adapter = make_adapter(controller);
+        adapter.begin_receive(bounds()).expect("RX begins");
+
+        assert_eq!(
+            adapter.poll_receive_edge(bounds()),
+            Err(IrdaSirError::Controller(
+                TestControllerError::CaptureOverrun
+            ))
+        );
+        assert_eq!(adapter.state(), IrdaSirLinkState::Fault);
+        assert_eq!(adapter.controller.aborts, 1);
     }
 
     #[test]

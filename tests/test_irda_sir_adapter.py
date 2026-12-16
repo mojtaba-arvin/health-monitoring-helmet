@@ -84,6 +84,7 @@ class IrdaSirAdapterTests(unittest.TestCase):
         self.assertIn("adapter_schedules_complete_tx_in_hardware", self.output)
         self.assertIn("receive_pulses_are_aligned_to_the_profile_frame_origin", self.output)
         self.assertIn("malformed_edges_and_suspend_discard_partial_receive_state", self.output)
+        self.assertIn("controller_capture_overrun_faults_and_aborts_partial_frame", self.output)
 
     def test_irda_requires_profile_declared_timer(self):
         self._assert_cargo_checks_passed()
