@@ -121,6 +121,8 @@ pub trait IrdaSirController {
         bounds: OperationBounds,
     ) -> Result<(), Self::Error>;
     /// Atomically arm all pulses and the frame-complete event in hardware.
+    ///
+    /// The controller must return TX to its inactive level at frame_end_ticks.
     fn schedule_tx_frame(
         &mut self,
         timer: TimerId,
@@ -450,6 +452,15 @@ where
         ) {
             self.engine.reset();
             self.clear_tx();
+            let _ = self.controller.abort(
+                self.config.timer,
+                self.config.rx_capture_channel,
+                self.config.tx_compare_channel,
+                self.config.tx_pin,
+                self.config.tx_idle_level(),
+                bounds,
+            );
+            self.state = IrdaSirLinkState::Fault;
             return Err(IrdaSirError::Controller(error));
         }
         if let Err(error) = self.controller.schedule_tx_frame(
@@ -550,7 +561,13 @@ where
             .controller
             .capture_rx_edge(self.config.timer, self.config.rx_capture_channel, bounds)
             .map_err(IrdaSirError::Controller)?;
-        self.capture_receive_edge(edge)
+        match self.capture_receive_edge(edge) {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                let _ = self.fault(bounds);
+                Err(error)
+            }
+        }
     }
 
     /// Accept an edge delivered by an ISR or a timer-capture poll.
@@ -1109,7 +1126,7 @@ mod tests {
     }
 
     fn bounds() -> OperationBounds {
-        OperationBounds::new(1, 100)
+        OperationBounds::new(1, 100).expect("valid operation bounds")
     }
 
     #[test]
