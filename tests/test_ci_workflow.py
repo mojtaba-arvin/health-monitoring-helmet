@@ -122,12 +122,14 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("shell: bash", verify_step)
         self.assertIn("result=${PIPESTATUS[0]}", verify_step)
 
-    def test_authorized_merge_gate_serializes_without_cancelling_active_runs(self):
+    def test_authorized_merge_gate_serializes_after_job_admission(self):
         workflow = (WORKFLOWS / "authorized-merge.yml").read_text(encoding="utf-8")
         self.assertIn('workflows: ["ci-pr", "ci-docs", "Commit identity"]', workflow)
         self.assertIn("types: [completed]", workflow)
-        self.assertIn("group: helmet-authorized-merge-${{ github.event.workflow_run.head_sha }}", workflow)
-        self.assertIn("cancel-in-progress: false", workflow)
+        job = workflow.split("jobs:", 1)[1].split("steps:", 1)[0]
+        self.assertIn("group: helmet-authorized-merge-${{ github.event.workflow_run.head_sha }}", job)
+        self.assertIn("cancel-in-progress: false", job)
+        self.assertIn("if: github.event.workflow_run.conclusion == 'success'", job)
         self.assertIn("HEAD_SHA: ${{ github.event.workflow_run.head_sha }}", workflow)
         self.assertIn('tools/merge.sh "$PR_NUMBER" "$HEAD_SHA" "$BASE_SHA"', workflow)
         self.assertNotIn("sleep 10", workflow)

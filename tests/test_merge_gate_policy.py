@@ -54,6 +54,15 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn("NEED_DOCS=0", workflow)
         self.assertIn('if [[ "$NEED_DOCS" -eq 1 ]]; then', workflow)
 
+    def test_authorized_merge_serializes_exact_head_after_job_admission(self):
+        workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
+        self.assertNotIn("\\nconcurrency:\\n", workflow.split("jobs:", 1)[0])
+        job = workflow.split("jobs:", 1)[1].split("steps:", 1)[0]
+        self.assertIn("group: helmet-authorized-merge-${{ github.event.workflow_run.head_sha }}", job)
+        self.assertIn("cancel-in-progress: false", job)
+        self.assertIn("if: github.event.workflow_run.conclusion == 'success'", job)
+        self.assertNotIn("github.run_id", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()
