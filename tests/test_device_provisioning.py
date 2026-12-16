@@ -253,6 +253,15 @@ class DeviceProvisioningTests(unittest.TestCase):
                 assembly_id="assembly-002",
             ))
 
+    def test_profile_binding_is_rechecked_before_key_creation(self):
+        challenge = self.service.begin_enrollment(self.admin, self.binding)
+        self.profile_registry.bindings["device-001"].state = "RETIRED"
+        with self.assertRaises(ProvisioningError):
+            self.service.complete_enrollment(
+                self.admin, challenge.challenge_id, challenge.nonce
+            )
+        self.assertEqual(self.provider._keys, {})
+
     def test_provisioning_rotation_and_revocation(self):
         _, identity = self.enroll()
         device_id = identity["device_id"]
