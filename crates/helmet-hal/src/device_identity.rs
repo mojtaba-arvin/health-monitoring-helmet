@@ -164,6 +164,7 @@ impl ProviderKeyMetadata<'_> {
     ) -> Result<(), DeviceIdentityError> {
         if self.provider_id.is_empty()
             || self.handle_id.is_empty()
+            || expected_key_epoch == 0
             || self.provider_id != expected_provider_id
             || self.key_epoch != expected_key_epoch
             || self.public_key_sha256.iter().all(|byte| *byte == 0)
