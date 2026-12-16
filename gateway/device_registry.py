@@ -463,6 +463,10 @@ class DeviceRegistry:
             record = json.loads(row["record_json"])
             if record["lifecycle_state"] == "DECOMMISSIONED":
                 raise DeviceRegistryStateError("decommissioned device instances are immutable")
+            hardware_identity_changed = any(
+                value is not None
+                for value in (firmware_version, driver_versions, board, components)
+            )
             if groups is not None:
                 record["groups"] = _validate_groups(groups)
             if firmware_version is not None:
@@ -479,6 +483,9 @@ class DeviceRegistry:
                 record["driver_versions"] = _validate_driver_versions(
                     record["driver_versions"], component_ids
                 )
+            if hardware_identity_changed and record["profile_binding_state"] == "ASSIGNED":
+                record["profile_ref"] = None
+                record["profile_binding_state"] = "UNASSIGNED"
             now = self._now()
             record["revision"] += 1
             record["updated_at"] = now
@@ -536,6 +543,8 @@ class DeviceRegistry:
             for item in profile.profile.get("devices", [])
             if isinstance(item, dict) and isinstance(item.get("device_id"), str)
         }
+        if not profile_device_ids:
+            raise DeviceRegistryStateError("selected profile revision contains no device descriptors")
 
         with self._transaction() as db:
             row = db.execute(
