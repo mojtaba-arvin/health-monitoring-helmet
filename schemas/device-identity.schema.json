@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/health-monitoring-helmet/schemas/device-identity.schema.json",
+  "title": "Device Identity Record",
+  "description": "Public, tenant-scoped device identity metadata. Private keys and raw credentials are never represented.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_id",
+    "device_id",
+    "device_instance_id",
+    "profile_id",
+    "profile_revision_sha256",
+    "assembly_id",
+    "state",
+    "current_key_epoch",
+    "key_provider_id",
+    "key_handle_id",
+    "public_key_sha256",
+    "attestation_sha256",
+    "created_at",
+    "updated_at",
+    "revoked_at"
+  ],
+  "properties": {
+    "tenant_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "device_id": {
+      "type": "string",
+      "pattern": "^device_[A-Za-z0-9_-]{20,}$"
+    },
+    "device_instance_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "profile_revision_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "assembly_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "active",
+        "rotation_pending",
+        "recovery_required",
+        "revoked",
+        "factory_reset"
+      ]
+    },
+    "current_key_epoch": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "key_provider_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "key_handle_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "public_key_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "attestation_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "created_at": {
+      "type": "number",
+      "minimum": 0
+    },
+    "updated_at": {
+      "type": "number",
+      "minimum": 0
+    },
+    "revoked_at": {
+      "type": ["number", "null"],
+      "minimum": 0
+    }
+  }
+}
