@@ -141,7 +141,9 @@ class ProfileRegistryTests(unittest.TestCase):
         self.temporary.cleanup()
 
     def test_profile_registry_immutable_revisions(self) -> None:
-        first = self.registry.create(make_profile(), actor_id="test-agent")
+        profile = make_profile()
+        profile["devices"] = [make_device()]
+        first = self.registry.create(profile, actor_id="test-agent")
         candidate = copy.deepcopy(first.profile)
         candidate["status"] = "SCHEMA_VALID"
         candidate["unknowns"][0]["reason"] = "Schema validation completed."
@@ -387,7 +389,9 @@ os._exit(0)
             self.registry.select_profile("test-profile")
 
     def test_device_binding_requires_exact_compatible_revision_and_trusted_verifier(self) -> None:
-        first = self.registry.create(make_profile(), actor_id="test-agent")
+        profile = make_profile()
+        profile["devices"] = [make_device()]
+        first = self.registry.create(profile, actor_id="test-agent")
         schema_valid_profile = copy.deepcopy(first.profile)
         schema_valid_profile["status"] = "SCHEMA_VALID"
         second = self.registry.update(
@@ -411,12 +415,52 @@ os._exit(0)
             "profile_sha256": third.sha256,
             "resolver_id": "test-compatibility-resolver",
         }
+        device_instance_id = "helmet-unit-001"
+        profile_device_id = "test-sensor"
+        assembly_id = "assembly-001"
+
+        def hardware_instance(revision: int, sha256: str) -> dict:
+            unknown = {"state": "UNVERIFIED", "reason": "Not captured in this fixture."}
+            return {
+                "schema_version": 1,
+                "instance_id": "hardware-instance-001",
+                "profile_ref": {
+                    "profile_id": "test-profile",
+                    "revision": revision,
+                    "sha256": sha256,
+                },
+                "lifecycle_state": "ACTIVE",
+                "physical_identity": {
+                    "assembly_id": {"state": "KNOWN", "value": assembly_id},
+                    "board_serial": unknown,
+                    "asset_tag": unknown,
+                    "lot_number": unknown,
+                },
+                "device_instances": [
+                    {
+                        "instance_id": device_instance_id,
+                        "descriptor_id": profile_device_id,
+                        "serial_number": unknown,
+                        "lot_number": unknown,
+                        "observed_revision": {"state": "KNOWN", "value": "1"},
+                        "installed": True,
+                    }
+                ],
+                "observed_at": "2026-12-16T00:00:00Z",
+                "observed_by": "test-agent",
+                "provenance": {"created_by": "test-agent", "sources": []},
+                "extensions": {},
+            }
         with self.assertRaises(ProfileStateError):
             self.registry.bind_device(
                 "helmet-001",
                 "test-profile",
                 revision=third.revision,
                 profile_sha256=third.sha256,
+                device_instance_id=device_instance_id,
+                profile_device_id=profile_device_id,
+                assembly_id=assembly_id,
+                hardware_instance=hardware_instance(third.revision, third.sha256),
                 compatibility_report=report,
                 actor_id="test-agent",
             )
@@ -431,6 +475,10 @@ os._exit(0)
             "test-profile",
             revision=third.revision,
             profile_sha256=third.sha256,
+            device_instance_id=device_instance_id,
+            profile_device_id=profile_device_id,
+            assembly_id=assembly_id,
+            hardware_instance=hardware_instance(third.revision, third.sha256),
             compatibility_report=report,
             actor_id="test-agent",
         )
@@ -458,6 +506,10 @@ os._exit(0)
                 "test-profile",
                 revision=fourth.revision,
                 profile_sha256=fourth.sha256,
+                device_instance_id=device_instance_id,
+                profile_device_id=profile_device_id,
+                assembly_id=assembly_id,
+                hardware_instance=hardware_instance(fourth.revision, fourth.sha256),
                 compatibility_report=next_report,
                 actor_id="test-agent",
                 expected_binding_sha256="0" * 64,
@@ -468,6 +520,10 @@ os._exit(0)
             "test-profile",
             revision=fourth.revision,
             profile_sha256=fourth.sha256,
+            device_instance_id=device_instance_id,
+            profile_device_id=profile_device_id,
+            assembly_id=assembly_id,
+            hardware_instance=hardware_instance(fourth.revision, fourth.sha256),
             compatibility_report=next_report,
             actor_id="test-agent",
             expected_binding_sha256=first_binding.binding_sha256,

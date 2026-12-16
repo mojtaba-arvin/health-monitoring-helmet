@@ -66,6 +66,9 @@ class DeviceBinding:
     bound_at: str
     bound_by: str
     retired_at: str | None = None
+    device_instance_id: str | None = None
+    profile_device_id: str | None = None
+    assembly_id: str | None = None
 
 
 def _canonical_json(value: Any) -> str:
@@ -160,19 +163,24 @@ class _ProfileSchemaValidator:
         self.schema_dir = Path(schema_dir).resolve()
         self.root_path = self.schema_dir / "hardware-profile.schema.json"
         external_path = self.schema_dir / "device-descriptor.schema.json"
+        self.hardware_instance_path = self.schema_dir / "hardware-instance.schema.json"
         try:
             root_bytes = self.root_path.read_bytes()
             external_bytes = external_path.read_bytes()
+            hardware_instance_bytes = self.hardware_instance_path.read_bytes()
             self.root = json.loads(root_bytes)
             self.external = json.loads(external_bytes)
+            self.hardware_instance = json.loads(hardware_instance_bytes)
         except (OSError, json.JSONDecodeError) as exc:
-            raise ProfileValidationError("canonical hardware profile schemas are unavailable") from exc
+            raise ProfileValidationError("canonical hardware profile and instance schemas are unavailable") from exc
         self.external_cache = {external_path.resolve(): self.external}
         self.schema_sha256 = hashlib.sha256(
             root_bytes + b"\0" + external_bytes
         ).hexdigest()
+        self.hardware_instance_schema_sha256 = hashlib.sha256(hardware_instance_bytes).hexdigest()
         self._check_schema(self.root)
         self._check_schema(self.external)
+        self._check_schema(self.hardware_instance)
 
     def _check_schema(self, schema: Any) -> None:
         if not isinstance(schema, dict):
@@ -197,6 +205,17 @@ class _ProfileSchemaValidator:
     def validate(self, profile: Mapping[str, Any]) -> str:
         self._validate(self.root, profile, "$", self.root, self.root_path)
         return self.schema_sha256
+
+    def validate_hardware_instance(self, instance: Mapping[str, Any]) -> dict[str, Any]:
+        candidate = _json_copy(instance)
+        self._validate(
+            self.hardware_instance,
+            candidate,
+            "$",
+            self.hardware_instance,
+            self.hardware_instance_path,
+        )
+        return candidate
 
     def _load_external(self, path: Path) -> dict[str, Any]:
         resolved = path.resolve()
@@ -875,6 +894,10 @@ class ProfileRegistry:
         *,
         revision: int,
         profile_sha256: str,
+        device_instance_id: str,
+        profile_device_id: str,
+        assembly_id: str,
+        hardware_instance: Mapping[str, Any],
         compatibility_report: Mapping[str, Any],
         actor_id: str,
         expected_binding_sha256: str | None = None,
@@ -887,6 +910,13 @@ class ProfileRegistry:
             self._assert_sha256(expected_binding_sha256, "expected_binding_sha256")
         if type(revision) is not int or revision < 1:
             raise ProfileValidationError("revision must be a positive integer")
+        for field, value in (
+            ("device_instance_id", device_instance_id),
+            ("profile_device_id", profile_device_id),
+            ("assembly_id", assembly_id),
+        ):
+            if not isinstance(value, str) or _DEVICE_ID_RE.fullmatch(value) is None:
+                raise ProfileValidationError(f"{field} must be an opaque stable identifier")
         if self._compatibility_check is None:
             raise ProfileStateError("a trusted compatibility verifier is required for device binding")
 
@@ -895,6 +925,36 @@ class ProfileRegistry:
             raise ProfileConflictError("profile hash does not match the selected revision")
         if record.status not in _BINDABLE_STATUSES:
             raise ProfileStateError("profile must be capability-compatible before device binding")
+
+        instance = self._schema.validate_hardware_instance(hardware_instance)
+        if instance.get("lifecycle_state") not in {"ENROLLED", "ACTIVE"}:
+            raise ProfileStateError("hardware instance must be enrolled or active before binding")
+        profile_ref = instance.get("profile_ref", {})
+        if (
+            profile_ref.get("profile_id") != profile_id
+            or profile_ref.get("revision") != revision
+            or profile_ref.get("sha256") != profile_sha256
+        ):
+            raise ProfileStateError("hardware instance does not reference the exact immutable profile revision")
+        assembly = instance.get("physical_identity", {}).get("assembly_id", {})
+        if assembly.get("state") != "KNOWN" or assembly.get("value") != assembly_id:
+            raise ProfileStateError("hardware instance does not attest the requested known assembly")
+        instance_matches = [
+            item
+            for item in instance.get("device_instances", [])
+            if item.get("instance_id") == device_instance_id
+            and item.get("descriptor_id") == profile_device_id
+            and item.get("installed") is True
+        ]
+        if len(instance_matches) != 1:
+            raise ProfileStateError("hardware instance must contain exactly one installed matching device instance")
+        profile_matches = [
+            item
+            for item in record.profile.get("devices", [])
+            if item.get("device_id") == profile_device_id
+        ]
+        if len(profile_matches) != 1:
+            raise ProfileStateError("profile revision must contain exactly one matching device descriptor")
 
         report = _json_copy(compatibility_report)
         self._assert_privacy_safe(report)
@@ -914,6 +974,9 @@ class ProfileRegistry:
         now = self._now()
         binding_body = {
             "device_id": device_id,
+            "device_instance_id": device_instance_id,
+            "profile_device_id": profile_device_id,
+            "assembly_id": assembly_id,
             "profile_id": profile_id,
             "revision": revision,
             "profile_sha256": profile_sha256,
@@ -926,6 +989,9 @@ class ProfileRegistry:
         try:
             row = self.store.bind_device(
                 device_id=device_id,
+                device_instance_id=device_instance_id,
+                profile_device_id=profile_device_id,
+                assembly_id=assembly_id,
                 profile_id=profile_id,
                 revision=revision,
                 profile_sha256=profile_sha256,
