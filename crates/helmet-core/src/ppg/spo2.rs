@@ -273,10 +273,28 @@ pub struct Spo2Estimate<'a> {
     pub algorithm_id: &'a str,
     /// Exact algorithm version.
     pub algorithm_version: &'a str,
+    /// SHA-256 of the exact algorithm source.
+    pub algorithm_source_sha256: &'a str,
     /// Non-human reference dataset identifier.
     pub dataset_id: &'a str,
     /// Exact reference dataset revision.
     pub dataset_revision: &'a str,
+    /// SHA-256 of the exact non-human reference dataset.
+    pub dataset_sha256: &'a str,
+    /// Exact profile identifier.
+    pub profile_id: &'a str,
+    /// Exact profile revision.
+    pub profile_revision: u32,
+    /// Stable device identifier from the calibration binding.
+    pub device_id: &'a str,
+    /// Exact inspected hardware revision.
+    pub hardware_revision: &'a str,
+    /// Exact driver catalog identifier.
+    pub driver_id: &'a str,
+    /// Exact driver version.
+    pub driver_version: &'a str,
+    /// SHA-256 of the exact device/driver configuration.
+    pub configuration_sha256: &'a str,
     /// Exact red wavelength declared by the profile.
     pub red_wavelength_nm: u16,
     /// Exact infrared wavelength declared by the profile.
@@ -542,8 +560,17 @@ pub fn estimate_spo2<'a>(
         algorithm_tuning_revision: algorithm_record.revision,
         algorithm_id: algorithm.algorithm_id,
         algorithm_version: algorithm.algorithm_version,
+        algorithm_source_sha256: algorithm.source_sha256,
         dataset_id: algorithm.dataset_id,
         dataset_revision: algorithm.dataset_revision,
+        dataset_sha256: algorithm.dataset_sha256,
+        profile_id: optical.profile_id,
+        profile_revision: optical.profile_revision,
+        device_id: optical.device_id,
+        hardware_revision: optical.hardware_revision,
+        driver_id: optical.driver_id,
+        driver_version: optical.driver_version,
+        configuration_sha256: optical.configuration_sha256,
         red_wavelength_nm: optical.red_wavelength_nm,
         infrared_wavelength_nm: optical.infrared_wavelength_nm,
         red_channel_id: optical.red_channel_id,
@@ -919,6 +946,10 @@ mod tests {
         assert_eq!(estimate.infrared_wavelength_nm, 940);
         assert_eq!(estimate.sample_count_per_channel, 32);
         assert_eq!(estimate.calibration_id, 11);
+        assert_eq!(estimate.algorithm_source_sha256, SOURCE_SHA);
+        assert_eq!(estimate.dataset_sha256, DATASET_SHA);
+        assert_eq!(estimate.profile_id, "helmet.reference");
+        assert_eq!(estimate.configuration_sha256, CONFIG_SHA);
 
         let mut degraded = red_quality;
         degraded.state = PpgQualityState::Degraded;
