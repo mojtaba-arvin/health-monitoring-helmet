@@ -1,9 +1,10 @@
 #![no_std]
 //! Deterministic platform-independent processing primitives.
 //!
-//! This crate defines transport-independent sample ordering and validity
-//! contracts. It intentionally contains no physiological estimators,
-//! thresholds, sensor drivers, or alert policy.
+//! This crate defines deterministic transport-independent sample ordering,
+//! signal quality, calibrated candidate estimators, source fusion, and local
+//! notice policy. It contains no sensor drivers or platform I/O and does not
+//! infer clinical thresholds, diagnoses, or emergency escalation.
 
 /// Non-numeric alert state machine and its typed transition contract.
 pub mod alert;
