@@ -297,6 +297,7 @@ where
     tx_len: usize,
     rx_frame_start: Option<u64>,
     rx_pending_start: Option<u64>,
+    error_count: u32,
 }
 
 impl<'a, E, C, const TX_PULSES: usize> IrdaSirHardwareAdapter<'a, E, C, TX_PULSES>
@@ -361,12 +362,25 @@ where
             tx_len: 0,
             rx_frame_start: None,
             rx_pending_start: None,
+            error_count: 0,
         })
     }
 
     /// Current half-duplex/power state.
     pub const fn state(&self) -> IrdaSirLinkState {
         self.state
+    }
+
+    /// Saturating count of fail-closed transport errors since construction.
+    ///
+    /// Caller misuse and a busy line do not increment this counter; malformed
+    /// captures, controller faults, and receive-engine failures do.
+    pub const fn error_count(&self) -> u32 {
+        self.error_count
+    }
+
+    fn record_error(&mut self) {
+        self.error_count = self.error_count.saturating_add(1);
     }
 
     /// This adapter never promotes a profile declaration or simulator to physical support.
@@ -700,6 +714,9 @@ where
         let result = self
             .engine
             .finish_receive(expected_bytes, elapsed as u32, self.config.timing);
+        if result.is_err() {
+            self.record_error();
+        }
         self.rx_frame_start = None;
         self.rx_pending_start = None;
         self.state = IrdaSirLinkState::Idle;
@@ -723,6 +740,7 @@ where
             self.config.tx_idle_level(),
             bounds,
         ) {
+            self.record_error();
             self.state = IrdaSirLinkState::Fault;
             return Err(IrdaSirError::Controller(error));
         }
@@ -756,6 +774,7 @@ where
         &mut self,
         bounds: OperationBounds,
     ) -> Result<(), IrdaSirError<E::Error, C::Error>> {
+        self.record_error();
         self.engine.reset();
         self.clear_tx();
         self.rx_frame_start = None;
@@ -783,20 +802,22 @@ where
         if self.state != IrdaSirLinkState::Fault {
             return Err(IrdaSirError::InvalidState);
         }
-        self.controller
-            .set_tx_idle(
-                self.config.timer,
-                self.config.tx_pin,
-                self.config.tx_idle_level(),
-                bounds,
-            )
-            .map_err(IrdaSirError::Controller)?;
+        if let Err(error) = self.controller.set_tx_idle(
+            self.config.timer,
+            self.config.tx_pin,
+            self.config.tx_idle_level(),
+            bounds,
+        ) {
+            self.record_error();
+            return Err(IrdaSirError::Controller(error));
+        }
         self.engine.reset();
         self.state = IrdaSirLinkState::Idle;
         Ok(())
     }
 
     fn abort_receive(&mut self) {
+        self.record_error();
         self.engine.reset();
         self.rx_frame_start = None;
         self.rx_pending_start = None;
@@ -1322,6 +1343,7 @@ mod tests {
             Err(IrdaSirError::MalformedCapture)
         );
         assert_eq!(adapter.state(), IrdaSirLinkState::Idle);
+        assert_eq!(adapter.error_count(), 1);
         assert_eq!(adapter.rx_frame_start, None);
         assert_eq!(adapter.rx_pending_start, None);
         assert!(!adapter.engine.rx);
@@ -1364,6 +1386,7 @@ mod tests {
             Err(IrdaSirError::Engine(TestEngineError::Timeout))
         );
         assert_eq!(adapter.state(), IrdaSirLinkState::Idle);
+        assert_eq!(adapter.error_count(), 1);
         assert!(!adapter.engine.rx);
         assert_eq!(adapter.engine.pulses, 0);
         assert_eq!(adapter.engine.last_pulse, None);
@@ -1384,6 +1407,7 @@ mod tests {
         );
         assert_eq!(adapter.state(), IrdaSirLinkState::Fault);
         assert_eq!(adapter.controller.aborts, 1);
+        assert_eq!(adapter.error_count(), 1);
     }
 
     #[test]
