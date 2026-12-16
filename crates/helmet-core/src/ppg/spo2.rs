@@ -507,9 +507,8 @@ pub fn estimate_spo2<'a>(
         return Err(Spo2Unavailable::RatioOutsideCalibrationRange);
     }
 
-    let calibrated_delta = (algorithm.slope_millipercent_per_ratio_q16 as i128
-        * ratio_q16 as i128)
-        / RATIO_Q32_SCALE;
+    let calibrated_delta =
+        (algorithm.slope_millipercent_per_ratio_q16 as i128 * ratio_q16 as i128) / RATIO_Q32_SCALE;
     let estimate = algorithm.offset_millipercent as i128 + calibrated_delta;
     if estimate < 0
         || estimate > MAX_SPO2_MILLIPERCENT as i128

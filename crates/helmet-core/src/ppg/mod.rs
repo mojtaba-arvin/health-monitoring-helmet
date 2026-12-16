@@ -5,8 +5,8 @@
 
 pub mod heart_rate;
 pub mod preprocess;
-pub mod spo2;
 pub mod quality;
+pub mod spo2;
 
 pub use heart_rate::{
     estimate_heart_rate, HeartRateConfidence, HeartRateConfig, HeartRateConfigError,
@@ -23,6 +23,6 @@ pub use quality::{
 };
 
 pub use spo2::{
-    estimate_spo2, Spo2AlgorithmCalibration, Spo2CalibrationContext, Spo2Config,
-    Spo2ConfigError, Spo2Estimate, Spo2OpticalBinding, Spo2Unavailable,
+    estimate_spo2, Spo2AlgorithmCalibration, Spo2CalibrationContext, Spo2Config, Spo2ConfigError,
+    Spo2Estimate, Spo2OpticalBinding, Spo2Unavailable,
 };
