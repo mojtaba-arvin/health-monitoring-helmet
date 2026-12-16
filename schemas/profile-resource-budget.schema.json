@@ -197,6 +197,44 @@
           "minLength": 1
         }
       }
+    },
+    "declared_identifier": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "value"
+          ],
+          "properties": {
+            "state": {
+              "const": "DECLARED"
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "reason"
+          ],
+          "properties": {
+            "state": {
+              "const": "UNKNOWN"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
     }
   },
   "properties": {
@@ -334,7 +372,7 @@
             "minLength": 1
           },
           "power_rail_id": {
-            "$ref": "#/$defs/declared_metric"
+            "$ref": "#/$defs/declared_identifier"
           },
           "declared_max_current_ma": {
             "$ref": "#/$defs/declared_metric"
