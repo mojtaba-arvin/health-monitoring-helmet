@@ -1321,11 +1321,14 @@ mod tests {
             ),
             Err(IrdaSirError::MalformedCapture)
         );
-        assert_eq!(adapter.state(), IrdaSirLinkState::Fault);
+        assert_eq!(adapter.state(), IrdaSirLinkState::Idle);
+        assert_eq!(adapter.rx_frame_start, None);
+        assert_eq!(adapter.rx_pending_start, None);
+        assert!(!adapter.engine.rx);
+        assert_eq!(adapter.engine.pulses, 0);
         adapter
-            .recover_from_fault(bounds())
-            .expect("fault recovery starts a fresh session");
-        adapter.begin_receive(bounds()).expect("RX restarts");
+            .begin_receive(bounds())
+            .expect("RX restarts after malformed frame");
         adapter.suspend(bounds()).expect("suspend cancels capture");
         assert_eq!(adapter.state(), IrdaSirLinkState::Suspended);
         adapter.resume(bounds()).expect("resume starts fresh");
@@ -1345,6 +1348,15 @@ mod tests {
                 bounds(),
             )
             .expect("frame start edge");
+        adapter
+            .capture_receive_edge(
+                CapturedEdge {
+                    counter_ticks: 1_087,
+                    edge: InterruptEdge::Rising,
+                },
+                bounds(),
+            )
+            .expect("complete the captured pulse");
         adapter.controller.now = 21_001;
 
         assert_eq!(
