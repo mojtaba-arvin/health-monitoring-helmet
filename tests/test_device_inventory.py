@@ -22,18 +22,12 @@ def compatible_profile_registry(directory):
     profile = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
     created = registry.create(profile, actor_id="test-operator")
 
-    schema_valid = registry.update(
-        created.profile,
-        expected_revision=created.revision,
-        expected_sha256=created.sha256,
-        actor_id="test-operator",
-    )
-    schema_candidate = deepcopy(schema_valid.profile)
+    schema_candidate = deepcopy(created.profile)
     schema_candidate["status"] = "SCHEMA_VALID"
     schema_valid = registry.update(
         schema_candidate,
-        expected_revision=schema_valid.revision,
-        expected_sha256=schema_valid.sha256,
+        expected_revision=created.revision,
+        expected_sha256=created.sha256,
         actor_id="test-operator",
     )
     compatible_candidate = deepcopy(schema_valid.profile)
@@ -169,6 +163,22 @@ class DeviceInventoryTests(unittest.TestCase):
             compatible_profiles, compatible = compatible_profile_registry(
                 Path(directory) / "compatible"
             )
+            mismatched = registry.update_device(
+                "tenant-a",
+                "helmet-001",
+                expected_revision=enrolled["revision"],
+                actor_id="test-operator",
+                components=[
+                    {
+                        "component_id": "imu-001",
+                        "descriptor_id": "different-profile-device",
+                        "role": "imu",
+                        "vendor": "Acme",
+                        "model": "IMU-X",
+                        "installed": True,
+                    }
+                ],
+            )
             with self.assertRaises(DeviceRegistryStateError):
                 registry.bind_profile(
                     "tenant-a",
@@ -177,7 +187,7 @@ class DeviceInventoryTests(unittest.TestCase):
                     profile_id=compatible.profile["profile_id"],
                     profile_revision=compatible.revision,
                     profile_sha256=compatible.sha256,
-                    expected_revision=enrolled["revision"],
+                    expected_revision=mismatched["revision"],
                     actor_id="test-operator",
                 )
 
@@ -280,7 +290,7 @@ class DeviceInventoryTests(unittest.TestCase):
             )
             reopened = DeviceRegistry(path)
             self.assertEqual(reopened.get_device("tenant-a", "helmet-001")["groups"], ["pilot-b"])
-            self.assertEqual(reopened.list_audit("tenant-a")[-1]["action"], "update")
+            self.assertEqual(reopened.list_audit("tenant-a")[0]["action"], "update")
 
 
 if __name__ == "__main__":
