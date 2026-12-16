@@ -71,6 +71,8 @@ class ProviderKeyRecord:
             or not isinstance(self.public_key_sha256, str)
             or not isinstance(self.attestation_sha256, str)
             or type(self.key_epoch) is not int
+            or self.key_epoch < 1
+            or self.key_epoch > 0xFFFFFFFF
             or not IDENTITY_ID.fullmatch(self.provider_id)
             or not IDENTITY_ID.fullmatch(self.handle_id)
             or self.provider_id != expected_provider_id
@@ -872,6 +874,8 @@ class ProvisioningService:
             raise ProvisioningError("only an active device identity can rotate")
         if identity["key_provider_id"] != self.key_provider.provider_id:
             raise ProvisioningError("provider migration requires an explicit cross-provider workflow")
+        if int(identity["current_key_epoch"]) >= 0xFFFFFFFF:
+            raise ProvisioningError("device key epoch is exhausted")
         new_epoch = int(identity["current_key_epoch"]) + 1
         nonce = secrets.token_bytes(32)
         binding = self._binding_from_row(identity)
@@ -988,6 +992,8 @@ class ProvisioningService:
             raise ProvisioningError("device identity is not in a recoverable state")
         if identity["key_provider_id"] != self.key_provider.provider_id:
             raise ProvisioningError("provider migration requires an explicit cross-provider workflow")
+        if int(identity["current_key_epoch"]) >= 0xFFFFFFFF:
+            raise ProvisioningError("device key epoch is exhausted")
         new_epoch = int(identity["current_key_epoch"]) + 1
         binding = self._binding_from_row(identity)
         new_key = self.key_provider.recover(
