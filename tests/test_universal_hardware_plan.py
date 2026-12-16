@@ -46,7 +46,7 @@ class UniversalHardwarePlanTests(unittest.TestCase):
             "M4-MECHANICAL-INTEGRATION": 618, "M4-DEVICE-PROVISIONING": 619,
             "M4-FIRMWARE-UPDATE": 620, "M4-FIRMWARE-MATRIX": 621,
             "M4-PPG-QUALITY": 622, "M4-HR-ESTIMATOR": 623,
-            "M4-SPO2-ESTIMATOR": 624, "M4-IMU-FALL-CANDIDATE": 625,
+            "M4-SPO2-ESTIMATOR": 624, "M4-IMU-FALL-CANDIDATE": 711,
             "M4-SENSOR-FUSION": 626, "M4-PROFILE-BUDGETS": 627,
             "M4-DASHBOARD-ACCESSIBILITY": 628, "M4-PLAN-EXTENSION": 629,
             "M4-PLAN-SEED-RETRY": 631, "M0-PLAN-SEED-BOUNDED-EXECUTION": 634,
@@ -156,7 +156,7 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         tasks = [task for task in self.plan["tasks"] if task.get("parent_issue") == 611]
         self.assertEqual(len(tasks), 18)
         self.assertEqual({task["milestone"] for task in tasks}, {"M4"})
-        self.assertTrue(all(task["issue"] in set(range(612, 630)) for task in tasks))
+        self.assertTrue(all(task["issue"] in set(range(612, 630)) | {711} for task in tasks))
 
     def test_merged_architecture_and_plan_ci_provenance_is_exact(self):
         adr = self.tasks["M4-ADR-0028"]
