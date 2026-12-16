@@ -819,8 +819,10 @@ class ProvisioningService:
             raise ProvisioningError("enrollment challenge is invalid, expired, or already consumed")
         binding = DeviceBinding(
             tenant_id=challenge["tenant_id"],
+            device_id=challenge["device_id"],
             device_instance_id=challenge["device_instance_id"],
             profile_id=challenge["profile_id"],
+            profile_revision=challenge["profile_revision"],
             profile_revision_sha256=challenge["profile_revision_sha256"],
             assembly_id=challenge["assembly_id"],
         )
