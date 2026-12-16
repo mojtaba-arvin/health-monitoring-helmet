@@ -108,7 +108,7 @@ impl DeviceIdentity<'_> {
 
     /// Whether this record currently authorizes the supplied provider handle/epoch.
     pub fn authorizes_key(&self, key_epoch: u32, key_handle_id: &str) -> bool {
-        matches!(self.state, DeviceIdentityState::Active)
+        matches!(self.state, DeviceIdentityState::Active | DeviceIdentityState::RotationPending)
             && self.key_epoch == key_epoch
             && self.key_handle_id == key_handle_id
     }
