@@ -375,8 +375,24 @@ class DeviceInventoryApiAuthorizationTests(unittest.TestCase):
             response["headers"] = dict(headers)
 
         payload_bytes = b"".join(self.app(environ, start_response))
-        decoded = json.loads(payload_bytes.decode("utf-8")) if payload_bytes else {}
+        if not payload_bytes:
+            decoded = {}
+        else:
+            try:
+                decoded = json.loads(payload_bytes.decode("utf-8"))
+            except json.JSONDecodeError:
+                decoded = payload_bytes
         return response["status"], decoded
+
+    def test_device_inventory_page_and_script_are_served_without_credentials(self):
+        status, page = self.request("/device-inventory")
+        self.assertEqual(status, 200)
+        self.assertIn(b"Device inventory", page)
+
+        status, script = self.request("/device_inventory.js")
+        self.assertEqual(status, 200)
+        self.assertIn(b"textContent", script)
+        self.assertNotIn(b"innerHTML", script)
 
     def test_static_read_only_operator_cannot_enroll_but_scoped_session_can(self):
         status, _body = self.request("/v1/devices", token=self.operator_token)
@@ -416,6 +432,36 @@ class DeviceInventoryApiAuthorizationTests(unittest.TestCase):
         )
         self.assertEqual(status, 201, body)
         self.assertEqual(body["device"]["device_instance_id"], "helmet-001")
+
+        status, _body = self.request(
+            "/v1/devices",
+            method="POST",
+            token=session.access_token,
+            csrf=session.csrf_token,
+            origin="http://localhost:8765",
+            payload=enrollment,
+        )
+        self.assertEqual(status, 409)
+
+        status, _body = self.request(
+            "/v1/devices/helmet-001",
+            method="PATCH",
+            token=session.access_token,
+            csrf=session.csrf_token,
+            origin="http://localhost:8765",
+            payload={"expected_revision": 99, "groups": ["pilot-b"]},
+        )
+        self.assertEqual(status, 409)
+
+        status, body = self.request(
+            "/v1/devices", token=session.access_token,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            [device["device_instance_id"] for device in body["devices"]],
+            ["helmet-001"],
+        )
+
         self.assertTrue(
             any(
                 row["action"] == "device_enroll"
