@@ -8,7 +8,7 @@ pub mod preprocess;
 pub mod quality;
 
 pub use heart_rate::{
-    estimate_heart_rate, HeartRateConfig, HeartRateConfigError, HeartRateConfidence,
+    estimate_heart_rate, HeartRateConfidence, HeartRateConfig, HeartRateConfigError,
     HeartRateEstimate, HeartRateUnavailable, MAX_HEART_RATE_INTERVALS,
 };
 
