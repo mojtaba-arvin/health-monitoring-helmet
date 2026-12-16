@@ -121,6 +121,16 @@ impl LocalAlertPolicy {
         network_status: NetworkStatus,
     ) -> Result<LocalAlertDecision, LocalAlertPolicyError> {
         let mut action = LocalAlertAction::NoChange;
+        if self
+            .last_notice_at_us
+            .is_some_and(|last_notice| now_common_us < last_notice)
+            || self
+                .started_at_us
+                .is_some_and(|started_at| now_common_us < started_at)
+        {
+            return Err(LocalAlertPolicyError::NonMonotonicTime);
+        }
+
         if let Some(event) = fusion.event {
             if self.event_id != Some(event.id) {
                 self.event_id = Some(event.id);
@@ -129,26 +139,28 @@ impl LocalAlertPolicy {
                 self.last_notice_at_us = Some(now_common_us);
                 action = LocalAlertAction::PresentCandidateNotice;
             } else if self.lifecycle == LocalAlertLifecycle::Candidate {
-                let last_notice = self
-                    .last_notice_at_us
+                let started_at = self
+                    .started_at_us
                     .ok_or(LocalAlertPolicyError::NonMonotonicTime)?;
-                if now_common_us < last_notice {
-                    return Err(LocalAlertPolicyError::NonMonotonicTime);
-                }
-                if now_common_us - last_notice
-                    >= self.config.candidate_notice_repeat_interval_us
-                {
-                    self.last_notice_at_us = Some(now_common_us);
-                    action = LocalAlertAction::RepeatCandidateNotice;
+                if now_common_us - started_at >= self.config.candidate_notice_ttl_us {
+                    self.lifecycle = LocalAlertLifecycle::Expired;
+                    action = LocalAlertAction::ExpireCandidateNotice;
+                } else {
+                    let last_notice = self
+                        .last_notice_at_us
+                        .ok_or(LocalAlertPolicyError::NonMonotonicTime)?;
+                    if now_common_us - last_notice
+                        >= self.config.candidate_notice_repeat_interval_us
+                    {
+                        self.last_notice_at_us = Some(now_common_us);
+                        action = LocalAlertAction::RepeatCandidateNotice;
+                    }
                 }
             }
         } else if self.lifecycle == LocalAlertLifecycle::Candidate {
             let started_at = self
                 .started_at_us
                 .ok_or(LocalAlertPolicyError::NonMonotonicTime)?;
-            if now_common_us < started_at {
-                return Err(LocalAlertPolicyError::NonMonotonicTime);
-            }
             if now_common_us - started_at >= self.config.candidate_notice_ttl_us {
                 self.lifecycle = LocalAlertLifecycle::Expired;
                 action = LocalAlertAction::ExpireCandidateNotice;
