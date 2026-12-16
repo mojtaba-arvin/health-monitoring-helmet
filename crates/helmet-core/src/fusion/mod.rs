@@ -418,6 +418,8 @@ fn assess_motion(
     if observation.state == FallCandidateState::Unavailable
         || !motion.raw.status.is_usable()
         || !motion.provenance.source.is_valid()
+        || motion.provenance.algorithm_version == 0
+        || motion.provenance.configuration_id == 0
         || motion.raw.source != motion.provenance.source
         || motion.raw.configuration_id != motion.provenance.configuration_id
         || !matches!(motion.status, MotionStatus::Valid | MotionStatus::Warmup)
