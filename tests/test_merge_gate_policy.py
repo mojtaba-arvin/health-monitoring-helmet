@@ -54,6 +54,16 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn("NEED_DOCS=0", workflow)
         self.assertIn('if [[ "$NEED_DOCS" -eq 1 ]]; then', workflow)
 
+    def test_authorized_merge_startup_uses_run_id_and_step_level_admission(self):
+        workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
+        concurrency = workflow.split("concurrency:", 1)[1].split("jobs:", 1)[0]
+        job = workflow.split("jobs:", 1)[1].split("steps:", 1)[0]
+        self.assertIn("github.run_id", concurrency)
+        self.assertNotIn("github.event.workflow_run", concurrency)
+        self.assertNotIn("    if:", job)
+        self.assertIn("if: github.event.workflow_run.conclusion == 'success'", workflow)
+        self.assertIn("if: github.event.workflow_run.conclusion != 'success'", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()
