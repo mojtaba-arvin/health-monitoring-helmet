@@ -45,7 +45,11 @@ class DeviceBinding:
             raise ProvisioningError("device binding identifiers must be bounded opaque values")
         if not PROFILE_ID.fullmatch(self.profile_id):
             raise ProvisioningError("profile identifier is invalid")
-        if type(self.profile_revision) is not int or self.profile_revision < 1:
+        if (
+            type(self.profile_revision) is not int
+            or self.profile_revision < 1
+            or self.profile_revision > 0xFFFFFFFF
+        ):
             raise ProvisioningError("profile revision must be a positive integer")
         if not isinstance(self.profile_revision_sha256, str) or not _SHA256.fullmatch(
             self.profile_revision_sha256
