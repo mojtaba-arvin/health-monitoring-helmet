@@ -389,3 +389,75 @@ fn transmit_queue_capacity_is_explicit_backpressure() {
     adapter.enqueue_tx(&first).expect("first queued");
     assert_eq!(adapter.enqueue_tx(&second), Err(BleError::Backpressure));
 }
+
+#[test]
+fn deterministic_fragment_mutation_corpus_is_fail_closed() {
+    let frame = make_frame(DEVICE_ID, 1, 1);
+    let valid = fragment_frame(&frame, 24, 110);
+    let first = &valid[0];
+    let mut mutations = Vec::new();
+
+    let mut value = first.clone();
+    value[..4].fill(0);
+    mutations.push(value);
+
+    let mut value = first.clone();
+    value[4] = 1;
+    mutations.push(value);
+
+    let mut value = first.clone();
+    value[5] = 0;
+    mutations.push(value);
+
+    let mut value = first.clone();
+    value[6..8].fill(0);
+    mutations.push(value);
+
+    let mut value = first.clone();
+    value[6..8].copy_from_slice(&((MAX_FRAME_LEN + 1) as u16).to_be_bytes());
+    mutations.push(value);
+
+    let mut value = first.clone();
+    value.pop();
+    mutations.push(value);
+
+    let mut value = first.clone();
+    value.push(0);
+    mutations.push(value);
+
+    let mut value = first.clone();
+    value[5] = 1;
+    mutations.push(value);
+
+    let mut value = first.clone();
+    value[4] = u8::MAX;
+    value[5] = u8::MAX;
+    mutations.push(value);
+
+    for (index, mutation) in mutations.iter().enumerate() {
+        let mut adapter = BleAdapter::<1>::new(&profile(true), config()).expect("profile");
+        adapter.on_connected().expect("connect");
+        let mut auth = TestAuthenticator;
+        assert!(
+            adapter.receive_fragment(10, mutation, &mut auth).is_err(),
+            "mutation {index} must be rejected"
+        );
+        assert_eq!(adapter.state(), LinkState::ConnectedUnauthenticated);
+    }
+
+    let mut adapter = BleAdapter::<1>::new(&profile(true), config()).expect("profile");
+    adapter.on_connected().expect("connect");
+    let mut auth = TestAuthenticator;
+    assert_eq!(
+        adapter.receive_fragment(10, &valid[1], &mut auth),
+        Err(BleError::FragmentOutOfOrder)
+    );
+    assert_eq!(
+        adapter.receive_fragment(11, &valid[0], &mut auth),
+        Ok(ReceiveStatus::FragmentAccepted)
+    );
+    assert_eq!(
+        adapter.receive_fragment(12, &valid[0], &mut auth),
+        Err(BleError::FragmentOutOfOrder)
+    );
+}
