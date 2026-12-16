@@ -133,9 +133,7 @@ impl PpgQualityConfig {
             return Err(QualityError::InvalidSaturationRule);
         }
         if let Some(rule) = self.flatline {
-            if rule.window_samples < 2
-                || rule.window_samples as usize > MAX_PPG_WINDOW_SAMPLES
-            {
+            if rule.window_samples < 2 || rule.window_samples as usize > MAX_PPG_WINDOW_SAMPLES {
                 return Err(QualityError::InvalidFlatlineWindow);
             }
         }
@@ -452,9 +450,7 @@ pub fn assess_window_with_motion(
         }
     }
 
-    if let (Some(minimum), Some(maximum)) =
-        (report.minimum_raw_count, report.maximum_raw_count)
-    {
+    if let (Some(minimum), Some(maximum)) = (report.minimum_raw_count, report.maximum_raw_count) {
         report.peak_to_peak_raw_count = Some(maximum - minimum);
     }
 
@@ -493,8 +489,7 @@ pub fn assess_window_with_motion(
         }
     }
 
-    let invalid_permille =
-        (report.invalid_samples as u64 * 1000) / report.total_samples as u64;
+    let invalid_permille = (report.invalid_samples as u64 * 1000) / report.total_samples as u64;
     if invalid_permille > config.max_invalid_permille as u64 {
         report.flags.insert(PpgQualityFlags::EXCESSIVE_INVALID);
     }
