@@ -28,7 +28,7 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn('exact-head reuse has no prior same-PR/head/base T1 run with executed Supervisor T0 evidence', merge_script)
 
     def test_authorized_merge_is_completion_driven_and_does_not_poll(self):
-        workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
+        workflow = (ROOT / ".github" / "workflows" / "authorized-merge-v2.yml").read_text()
         self.assertIn("workflow_run:", workflow)
         self.assertIn('workflows: ["ci-pr", "ci-docs", "Commit identity"]', workflow)
         self.assertIn("types: [completed]", workflow)
@@ -39,7 +39,7 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn('tools/merge.sh "$PR_NUMBER" "$HEAD_SHA" "$BASE_SHA"', workflow)
 
     def test_authorized_merge_requires_exact_head_base_and_successful_workflows(self):
-        workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
+        workflow = (ROOT / ".github" / "workflows" / "authorized-merge-v2.yml").read_text()
         self.assertIn('.head.sha == $head', workflow)
         self.assertIn('.base.ref == "main"', workflow)
         self.assertIn('for spec in "ci-pr:pull_request" "Commit identity:pull_request_target"; do', workflow)
@@ -49,13 +49,13 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn('later workflow completion will re-evaluate this PR', workflow)
 
     def test_authorized_merge_keeps_docs_only_and_code_path_classification(self):
-        workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
+        workflow = (ROOT / ".github" / "workflows" / "authorized-merge-v2.yml").read_text()
         self.assertIn("NEED_CODE=0", workflow)
         self.assertIn("NEED_DOCS=0", workflow)
         self.assertIn('if [[ "$NEED_DOCS" -eq 1 ]]; then', workflow)
 
     def test_authorized_merge_serializes_after_static_job_admission(self):
-        workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
+        workflow = (ROOT / ".github" / "workflows" / "authorized-merge-v2.yml").read_text()
         self.assertNotIn("concurrency:", workflow.split("jobs:", 1)[0])
         job = workflow.split("jobs:", 1)[1].split("steps:", 1)[0]
         self.assertIn("concurrency:\n      group: helmet-authorized-merge-global\n      cancel-in-progress: false", job)

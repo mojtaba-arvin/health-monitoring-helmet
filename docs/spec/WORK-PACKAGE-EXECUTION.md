@@ -53,7 +53,7 @@ The final worker report must distinguish implementation progress from integratio
 - T4 execution remains exclusive to the dedicated fail-closed evidence workflow after every required approval and protocol/data-rights/ethics gate.
 - No health data, raw recordings, restricted datasets, credentials, private research plans, budgets, prompts, or agent conversations may enter Git, Actions artifacts, or Releases.
 - Simulation is software implementation verification only; it is not physiological accuracy, hardware, or scientific validation.
-- Preserve exact-head supervisor T0 evidence, required hosted CI, and the sole `tools/merge.sh` / `.github/workflows/authorized-merge.yml` merge path. Never use a direct merge API or push to `main`.
+- Preserve exact-head supervisor T0 evidence, required hosted CI, and the sole `tools/merge.sh` / `.github/workflows/authorized-merge-v2.yml` merge path. Never use a direct merge API or push to `main`.
 
 ## Stop conditions
 
