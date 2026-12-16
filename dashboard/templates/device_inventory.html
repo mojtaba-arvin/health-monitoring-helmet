@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Device inventory · Health Monitoring Helmet</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/device_inventory.css">
+  <script src="/device_inventory.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Health Monitoring Helmet</a>
+    <nav aria-label="Primary navigation">
+      <a href="/">Overview</a>
+      <a href="/profile-builder">Profile builder</a>
+      <a href="/device-inventory" aria-current="page">Device inventory</a>
+    </nav>
+  </header>
+  <main class="device-inventory">
+    <section class="page-heading" aria-labelledby="page-title">
+      <p class="eyebrow">Hardware operations</p>
+      <h1 id="page-title">Device inventory</h1>
+      <p>Register pseudonymous hardware instances, group them, inspect lifecycle state and assign an exact compatible profile revision.</p>
+      <p class="privacy-note">Manual inventory only. Serial numbers, personal identifiers, precise location and sensor payloads are not collected by this page. Location is disabled unless the local deployment explicitly enables it with an approval reference.</p>
+    </section>
+
+    <section class="panel connection-panel" aria-labelledby="connection-title">
+      <h2 id="connection-title">Operator connection</h2>
+      <form id="connection-form">
+        <div class="field-grid">
+          <label for="operator-token">Operator bearer token
+            <input id="operator-token" name="operator-token" type="password" autocomplete="off" required>
+          </label>
+          <label for="csrf-token">Session CSRF token (session operators)
+            <input id="csrf-token" name="csrf-token" type="password" autocomplete="off">
+          </label>
+        </div>
+        <div class="actions">
+          <button type="submit">Connect and load inventory</button>
+          <button type="button" class="secondary" id="disconnect-button">Disconnect</button>
+        </div>
+      </form>
+      <p id="connection-status" class="status" role="status" aria-live="polite">Not connected.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="enroll-title">
+      <h2 id="enroll-title">Enroll a device instance</h2>
+      <p>Use a stable opaque ID, such as <code>helmet-assembly-017</code>. Component descriptor IDs must match the selected hardware profile before assignment.</p>
+      <form id="enroll-form">
+        <div class="field-grid">
+          <label for="device-instance-id">Pseudonymous device instance ID
+            <input id="device-instance-id" name="device-instance-id" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,63}" maxlength="64" required>
+          </label>
+          <label for="firmware-version">Firmware version (if known)
+            <input id="firmware-version" name="firmware-version" maxlength="128">
+          </label>
+          <label for="board-vendor">Board vendor
+            <input id="board-vendor" name="board-vendor" maxlength="128" required>
+          </label>
+          <label for="board-model">Board model
+            <input id="board-model" name="board-model" maxlength="128" required>
+          </label>
+          <label for="board-revision">Board revision (if known)
+            <input id="board-revision" name="board-revision" maxlength="128">
+          </label>
+          <label for="groups">Groups (comma-separated opaque IDs)
+            <input id="groups" name="groups" placeholder="pilot-a, lab-west">
+          </label>
+        </div>
+        <label for="components-json">Installed components JSON
+          <textarea id="components-json" name="components-json" rows="7" required spellcheck="false">[
+  {
+    "component_id": "imu-001",
+    "descriptor_id": "imu-demo-1",
+    "role": "imu",
+    "vendor": "UNSPECIFIED",
+    "model": "UNSPECIFIED",
+    "installed": true
+  }
+]</textarea>
+        </label>
+        <label for="driver-versions-json">Driver versions JSON
+          <textarea id="driver-versions-json" name="driver-versions-json" rows="3" spellcheck="false">{ "imu-001": "UNSPECIFIED" }</textarea>
+        </label>
+        <button type="submit">Enroll device</button>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="assignment-title">
+      <h2 id="assignment-title">Assign a profile revision</h2>
+      <p>Assignment references an immutable profile revision and digest. It is not a physical compatibility attestation or a completed hardware validation.</p>
+      <form id="profile-binding-form">
+        <div class="field-grid">
+          <label for="binding-device-id">Device instance ID
+            <input id="binding-device-id" name="binding-device-id" required>
+          </label>
+          <label for="profile-id">Profile ID
+            <input id="profile-id" name="profile-id" pattern="[a-z0-9][a-z0-9._-]{0,63}" required>
+          </label>
+          <label for="profile-revision">Profile revision
+            <input id="profile-revision" name="profile-revision" type="number" min="1" step="1" required>
+          </label>
+          <label for="profile-sha256">Profile SHA-256
+            <input id="profile-sha256" name="profile-sha256" pattern="[a-f0-9]{64}" minlength="64" maxlength="64" required>
+          </label>
+          <label for="expected-device-revision">Expected device record revision
+            <input id="expected-device-revision" name="expected-device-revision" type="number" min="1" step="1" required>
+          </label>
+        </div>
+        <button type="submit">Assign exact profile revision</button>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="inventory-title">
+      <div class="section-heading">
+        <h2 id="inventory-title">Registered devices</h2>
+        <button type="button" class="secondary" id="refresh-button">Refresh</button>
+      </div>
+      <ul id="device-list" class="device-list" aria-live="polite">
+        <li class="empty-state">Connect to load the tenant-scoped inventory.</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="page-footer">
+    <p>Inventory records are tenant-scoped and revisioned. Decommissioning creates a retained tombstone; it does not delete the record.</p>
+  </footer>
+</body>
+</html>
