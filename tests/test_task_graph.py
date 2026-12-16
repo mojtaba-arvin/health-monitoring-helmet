@@ -777,7 +777,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-CONFIG-ROLLOUT", "M4-REMOTE-DEPLOYMENT",
             "M4-FLEET-REPORTING", "M4-DATA-LIFECYCLE",
             "M4-FIRMWARE-UPDATE", "M4-FIRMWARE-MATRIX",
-            "M4-SENSOR-FUSION", "M4-PROFILE-BUDGETS", "M4-DASHBOARD-ACCESSIBILITY",
+            "M4-PROFILE-BUDGETS", "M4-DASHBOARD-ACCESSIBILITY",
 
         }
         completed_hardware = {
@@ -789,6 +789,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-HR-ESTIMATOR": 715,
             "M4-SPO2-ESTIMATOR": 716,
             "M4-IMU-FALL-CANDIDATE": 714,
+            "M4-SENSOR-FUSION": 717,
         }
         for task_id, pr_number in completed_hardware.items():
             task = next(item for item in plan["tasks"] if item["id"] == task_id)

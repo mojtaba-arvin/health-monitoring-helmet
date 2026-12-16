@@ -1,12 +1,16 @@
 #![no_std]
 //! Deterministic platform-independent processing primitives.
 //!
-//! This crate defines transport-independent sample ordering and validity
-//! contracts. It intentionally contains no physiological estimators,
-//! thresholds, sensor drivers, or alert policy.
+//! This crate defines deterministic transport-independent sample ordering,
+//! signal quality, calibrated candidate estimators, source fusion, and local
+//! notice policy. It contains no sensor drivers or platform I/O and does not
+//! infer clinical thresholds, diagnoses, or emergency escalation.
 
 /// Non-numeric alert state machine and its typed transition contract.
 pub mod alert;
+
+/// Network-independent local candidate notice policy.
+pub mod alert_policy;
 
 /// Hardware-independent energy degradation, power-fail and recovery policy.
 pub mod power;
@@ -16,6 +20,9 @@ pub mod calibration;
 
 /// Hardware-neutral IMU motion features and candidate event policy.
 pub mod imu;
+
+/// Auditable time-aligned fusion of PPG and IMU candidate outputs.
+pub mod fusion;
 
 /// Raw-preserving PPG signal quality and bounded preprocessing.
 pub mod ppg;
