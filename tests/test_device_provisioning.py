@@ -7,6 +7,7 @@ import secrets
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from gateway.identity import AuthenticatedIdentity
 from gateway.provisioning import (
@@ -63,6 +64,35 @@ class MemoryTestKeyProvider:
         self._keys.pop(handle_id, None)
 
 
+class MemoryProfileRegistry:
+    def __init__(self):
+        self.revision = SimpleNamespace(
+            profile={"devices": [{"instance_id": "helmet-unit-001"}]},
+            revision=1,
+            sha256="a" * 64,
+            status="CAPABILITY_COMPATIBLE",
+        )
+        self.bindings = {}
+
+    def bind(self, device_id, device_instance_id="helmet-unit-001"):
+        self.bindings[device_id] = SimpleNamespace(
+            device_id=device_id,
+            profile_id="helmet-reference",
+            revision=1,
+            profile_sha256="a" * 64,
+            state="ACTIVE",
+            device_instance_id=device_instance_id,
+        )
+
+    def get(self, profile_id, revision):
+        if profile_id != "helmet-reference" or revision != 1:
+            raise KeyError("profile revision not found")
+        return self.revision
+
+    def get_device_binding(self, device_id):
+        return self.bindings.get(device_id)
+
+
 class DeviceProvisioningTests(unittest.TestCase):
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
@@ -74,9 +104,13 @@ class DeviceProvisioningTests(unittest.TestCase):
             clock=lambda: self.now,
         )
         self.provider = MemoryTestKeyProvider()
+        self.profile_registry = MemoryProfileRegistry()
+        self.profile_registry.bind("device-001")
+        self.profile_registry.bind("device-002")
         self.service = ProvisioningService(
             self.store,
             self.provider,
+            self.profile_registry,
             challenge_ttl_seconds=30,
             clock=lambda: self.now,
         )
@@ -91,8 +125,10 @@ class DeviceProvisioningTests(unittest.TestCase):
         )
         self.binding = DeviceBinding(
             tenant_id="tenant-a",
+            device_id="device-001",
             device_instance_id="helmet-unit-001",
             profile_id="helmet-reference",
+            profile_revision=1,
             profile_revision_sha256="a" * 64,
             assembly_id="assembly-001",
         )
@@ -162,6 +198,18 @@ class DeviceProvisioningTests(unittest.TestCase):
         with self.assertRaises(ProvisioningError):
             self.service.begin_enrollment(self.admin, self.binding)
 
+        wrong_revision = DeviceBinding(
+            tenant_id="tenant-a",
+            device_id="device-002",
+            device_instance_id="helmet-unit-001",
+            profile_id="helmet-reference",
+            profile_revision=1,
+            profile_revision_sha256="b" * 64,
+            assembly_id="assembly-002",
+        )
+        with self.assertRaises(ProvisioningError):
+            self.service.begin_enrollment(self.admin, wrong_revision)
+
         operator = AuthenticatedIdentity(
             tenant_id="tenant-a",
             role="operator",
@@ -174,8 +222,10 @@ class DeviceProvisioningTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.service.begin_enrollment(operator, DeviceBinding(
                 tenant_id="tenant-a",
-                device_instance_id="helmet-unit-002",
+                device_id="device-002",
+                device_instance_id="helmet-unit-001",
                 profile_id="helmet-reference",
+                profile_revision=1,
                 profile_revision_sha256="b" * 64,
                 assembly_id="assembly-002",
             ))
