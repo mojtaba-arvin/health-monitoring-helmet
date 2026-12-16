@@ -71,6 +71,17 @@ pub enum FallCandidateState {
     Refractory,
 }
 
+/// Bounded consecutive-sample window that produced a candidate.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CandidateWindow {
+    /// Sequence number of the first consecutive candidate sample.
+    pub start_sequence: u64,
+    /// Sequence number of the sample that completed or extended the window.
+    pub end_sequence: u64,
+    /// Number of consecutive candidate samples represented.
+    pub sample_count: u8,
+}
+
 /// One state-machine output, retaining the exact feature record.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FallCandidateObservation {
@@ -80,12 +91,15 @@ pub struct FallCandidateObservation {
     pub state: FallCandidateState,
     /// True only on the observation that emits a candidate event.
     pub candidate_event: bool,
+    /// Consecutive candidate window, when one is being accumulated or emitted.
+    pub candidate_window: Option<CandidateWindow>,
 }
 
 /// Stateful bounded candidate detector for one profile.
 pub struct FallCandidateDetector {
     config: FallCandidateConfig,
     consecutive_candidates: u8,
+    candidate_window_start_sequence: Option<u64>,
     refractory_remaining: u16,
 }
 
@@ -96,6 +110,7 @@ impl FallCandidateDetector {
         Ok(Self {
             config,
             consecutive_candidates: 0,
+            candidate_window_start_sequence: None,
             refractory_remaining: 0,
         })
     }
@@ -103,6 +118,7 @@ impl FallCandidateDetector {
     /// Clear debounce and refractory state after an input discontinuity.
     pub fn reset(&mut self) {
         self.consecutive_candidates = 0;
+        self.candidate_window_start_sequence = None;
         self.refractory_remaining = 0;
     }
 
@@ -110,11 +126,13 @@ impl FallCandidateDetector {
         motion: MotionFeatures,
         state: FallCandidateState,
         candidate_event: bool,
+        candidate_window: Option<CandidateWindow>,
     ) -> FallCandidateObservation {
         FallCandidateObservation {
             motion,
             state,
             candidate_event,
+            candidate_window,
         }
     }
 
@@ -125,13 +143,15 @@ impl FallCandidateDetector {
             | MotionStatus::ConfigurationMismatch
             | MotionStatus::OrderingFault
             | MotionStatus::SampleGapExceeded
-            | MotionStatus::ArithmeticOverflow => {
+            | MotionStatus::ArithmeticOverflow
+            | MotionStatus::InvalidSourceMetadata => {
                 self.reset();
-                return Self::output(motion, FallCandidateState::Unavailable, false);
+                return Self::output(motion, FallCandidateState::Unavailable, false, None);
             }
             MotionStatus::Warmup => {
                 self.consecutive_candidates = 0;
-                return Self::output(motion, FallCandidateState::Warmup, false);
+                self.candidate_window_start_sequence = None;
+                return Self::output(motion, FallCandidateState::Warmup, false, None);
             }
             MotionStatus::Valid => {}
         }
@@ -140,36 +160,51 @@ impl FallCandidateDetector {
             Some(value) => value,
             None => {
                 self.reset();
-                return Self::output(motion, FallCandidateState::Unavailable, false);
+                return Self::output(motion, FallCandidateState::Unavailable, false, None);
             }
         };
         let angular_rate = match motion.angular_rate_l1_micro_rad_s {
             Some(value) => value,
             None => {
                 self.reset();
-                return Self::output(motion, FallCandidateState::Unavailable, false);
+                return Self::output(motion, FallCandidateState::Unavailable, false, None);
             }
         };
 
         if self.refractory_remaining > 0 {
             self.refractory_remaining -= 1;
             self.consecutive_candidates = 0;
-            return Self::output(motion, FallCandidateState::Refractory, false);
+            self.candidate_window_start_sequence = None;
+            return Self::output(motion, FallCandidateState::Refractory, false, None);
         }
 
         let candidate_hit = acceleration_delta
             >= self.config.candidate_acceleration_delta_micro_m_s2
             || angular_rate >= self.config.candidate_angular_rate_micro_rad_s;
-        if candidate_hit {
+        let candidate_window = if candidate_hit {
+            if self.consecutive_candidates == 0 {
+                self.candidate_window_start_sequence = Some(motion.raw.cursor.sequence.0);
+            }
             self.consecutive_candidates = self.consecutive_candidates.saturating_add(1);
+            let window = CandidateWindow {
+                start_sequence: self
+                    .candidate_window_start_sequence
+                    .unwrap_or(motion.raw.cursor.sequence.0),
+                end_sequence: motion.raw.cursor.sequence.0,
+                sample_count: self.consecutive_candidates,
+            };
             if self.consecutive_candidates >= self.config.confirmation_samples {
                 self.consecutive_candidates = 0;
+                self.candidate_window_start_sequence = None;
                 self.refractory_remaining = self.config.refractory_samples;
-                return Self::output(motion, FallCandidateState::Candidate, true);
+                return Self::output(motion, FallCandidateState::Candidate, true, Some(window));
             }
+            Some(window)
         } else {
             self.consecutive_candidates = 0;
-        }
+            self.candidate_window_start_sequence = None;
+            None
+        };
 
         let motion_hit = acceleration_delta >= self.config.motion_acceleration_delta_micro_m_s2
             || angular_rate >= self.config.motion_angular_rate_micro_rad_s;
@@ -181,6 +216,7 @@ impl FallCandidateDetector {
                 FallCandidateState::Stationary
             },
             false,
+            candidate_window,
         )
     }
 }
@@ -212,6 +248,17 @@ mod tests {
             acceleration_counts: acceleration,
             angular_rate_counts: [0; 3],
             configuration_id: 9,
+            source: source_metadata(),
+        }
+    }
+
+    fn source_metadata() -> super::super::motion::MotionSourceMetadata {
+        super::super::motion::MotionSourceMetadata {
+            profile_id: 9,
+            profile_revision: 1,
+            driver_id: 2,
+            driver_version: 1,
+            calibration_id: None,
         }
     }
 
@@ -224,6 +271,7 @@ mod tests {
                 acceleration_micro_m_s2_per_count: 100,
                 angular_rate_micro_rad_s_per_count: 100,
             },
+            expected_source: source_metadata(),
         })
         .unwrap()
     }
@@ -242,6 +290,14 @@ mod tests {
         let third = detector.process(processor.process_sample(motion_sample(4, 4_000, [14, 0, 0])));
         assert_eq!(third.state, FallCandidateState::Candidate);
         assert!(third.candidate_event);
+        assert_eq!(
+            third.candidate_window,
+            Some(CandidateWindow {
+                start_sequence: 3,
+                end_sequence: 4,
+                sample_count: 2,
+            })
+        );
         let after = detector.process(processor.process_sample(motion_sample(5, 5_000, [20, 0, 0])));
         assert_eq!(after.state, FallCandidateState::Refractory);
         assert!(!after.candidate_event);
