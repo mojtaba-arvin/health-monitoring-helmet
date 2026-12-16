@@ -17,6 +17,9 @@ pub mod calibration;
 /// Hardware-neutral IMU motion features and candidate event policy.
 pub mod imu;
 
+/// Raw-preserving PPG signal quality and bounded preprocessing.
+pub mod ppg;
+
 /// Monotonic device timestamp in microseconds.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub struct TimestampMicros(pub u64);
