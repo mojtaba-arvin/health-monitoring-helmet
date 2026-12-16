@@ -810,6 +810,7 @@ class ProvisioningService:
             tenant_id=challenge["tenant_id"],
             device_id=challenge["device_id"],
             device_instance_id=challenge["device_instance_id"],
+            profile_device_id=challenge["profile_device_id"],
             profile_id=challenge["profile_id"],
             profile_revision=challenge["profile_revision"],
             profile_revision_sha256=challenge["profile_revision_sha256"],

@@ -389,7 +389,9 @@ os._exit(0)
             self.registry.select_profile("test-profile")
 
     def test_device_binding_requires_exact_compatible_revision_and_trusted_verifier(self) -> None:
-        first = self.registry.create(make_profile(), actor_id="test-agent")
+        profile = make_profile()
+        profile["devices"] = [make_device()]
+        first = self.registry.create(profile, actor_id="test-agent")
         schema_valid_profile = copy.deepcopy(first.profile)
         schema_valid_profile["status"] = "SCHEMA_VALID"
         second = self.registry.update(
