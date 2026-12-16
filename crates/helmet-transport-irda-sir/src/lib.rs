@@ -1149,6 +1149,49 @@ mod tests {
     }
 
     #[test]
+    fn selected_device_must_declare_the_exact_timer_route() {
+        let device_capabilities = CapabilitySet::EMPTY
+            .with(PlatformCapability::IrdaSir)
+            .with(PlatformCapability::TimerCapture)
+            .with(PlatformCapability::GpioOutput);
+        let device = DeviceDescriptor {
+            instance_id: "irda0",
+            role: IRDA_SIR_DEVICE_ROLE,
+            identity: ComponentIdentity {
+                vendor: "Example",
+                model: "SIR controller",
+                revision: Some("A"),
+            },
+            driver_id: "test-irda-sir",
+            driver_version: "test",
+            required_capabilities: device_capabilities,
+        };
+        let profile = HardwareProfile {
+            schema_version: HARDWARE_PROFILE_SCHEMA_VERSION,
+            profile_id: "test-profile",
+            board: ComponentIdentity {
+                vendor: "Example",
+                model: "test-board",
+                revision: Some("A"),
+            },
+            processor: ComponentIdentity {
+                vendor: "Example",
+                model: "test-mcu",
+                revision: Some("A"),
+            },
+            capabilities: REQUIRED,
+            devices: core::slice::from_ref(&device),
+        };
+        let result = IrdaSirHardwareAdapter::<TestEngine, TestController, 32>::new(
+            &profile,
+            config(),
+            TestEngine::new(),
+            TestController::new(),
+        );
+        assert!(matches!(result, Err(IrdaSirError::DeviceCapabilitiesMissing)));
+    }
+
+    #[test]
     fn timer_frequency_must_match_the_selected_timing_profile() {
         let device = DeviceDescriptor {
             instance_id: "irda0",
