@@ -192,6 +192,14 @@ pub trait DeviceKeyProvider {
         challenge: &ProvisioningChallenge<'_>,
     ) -> Result<ProviderKeyMetadata<'a>, Self::Error>;
 
+    /// Import an opaque provider-local handle without exposing private key bytes.
+    fn import_key<'a>(
+        &'a mut self,
+        binding: &DeviceIdentityBinding<'_>,
+        source_handle_id: &str,
+        challenge: &ProvisioningChallenge<'_>,
+    ) -> Result<ProviderKeyMetadata<'a>, Self::Error>;
+
     /// Create and attest a replacement key without exporting private material.
     fn rotate<'a>(
         &'a mut self,
