@@ -7,6 +7,9 @@ pub mod platform;
 /// Firmware adapter for the shared hardware-independent power lifecycle.
 pub mod power;
 
+/// Fail-closed signed firmware update and boot-recovery state machine.
+pub mod update;
+
 /// Profile-driven power monitor orchestration and fresh-session recovery.
 pub mod power_management;
 
