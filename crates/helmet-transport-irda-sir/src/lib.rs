@@ -417,12 +417,15 @@ where
                 return Err(IrdaSirError::PulseCapacityExceeded);
             }
             for pulse in encoded.iter().take(count).copied() {
-                let previous_offset = self.tx_len.checked_sub(1).map(|index| {
-                    self.tx_pulses[index].offset_ticks
+                let previous_end = self.tx_len.checked_sub(1).map(|index| {
+                    self.tx_pulses[index].offset_ticks as u64
+                        + self.tx_pulses[index].width_ticks as u64
                 });
+                let pulse_end = pulse.offset_ticks() as u64 + pulse.width_ticks() as u64;
                 if pulse.width_ticks() == 0
                     || pulse.offset_ticks() as u64 >= frame_ticks
-                    || previous_offset.is_some_and(|previous| pulse.offset_ticks() <= previous)
+                    || pulse_end > frame_ticks
+                    || previous_end.is_some_and(|end| pulse.offset_ticks() as u64 < end)
                 {
                     self.engine.reset();
                     self.clear_tx();
@@ -480,20 +483,26 @@ where
     /// Poll the hardware completion flag and return the engine to idle after TX.
     pub fn poll_transmit(
         &mut self,
+        bounds: OperationBounds,
     ) -> Result<bool, IrdaSirError<E::Error, C::Error>> {
         if self.state != IrdaSirLinkState::Transmitting {
             return Err(IrdaSirError::InvalidState);
         }
-        let complete = self
+        let complete = match self
             .controller
             .tx_complete(self.config.timer, self.config.tx_compare_channel)
-            .map_err(IrdaSirError::Controller)?;
+        {
+            Ok(complete) => complete,
+            Err(error) => {
+                let _ = self.fault(bounds);
+                return Err(IrdaSirError::Controller(error));
+            }
+        };
         if !complete {
             return Ok(false);
         }
         if let Err(error) = self.engine.finish_transmit() {
-            self.engine.reset();
-            self.state = IrdaSirLinkState::Fault;
+            let _ = self.fault(bounds);
             return Err(IrdaSirError::Engine(error));
         }
         self.clear_tx();
