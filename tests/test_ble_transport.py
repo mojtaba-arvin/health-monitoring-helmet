@@ -49,8 +49,6 @@ class BleTransportTests(unittest.TestCase):
                 "fetch",
                 "--manifest-path",
                 str(MANIFEST),
-                "--target",
-                "thumbv8m.main-none-eabihf",
                 "--locked",
             ],
             [
