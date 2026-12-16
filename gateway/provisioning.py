@@ -281,6 +281,14 @@ class ProvisioningRepository:
             ).fetchone()
         return dict(row) if row else None
 
+    def get_identity_by_device_id(self, device_id: str) -> dict[str, Any] | None:
+        with closing(self.store._connect()) as db:
+            row = db.execute(
+                "SELECT * FROM device_identities WHERE device_id=?",
+                (device_id,),
+            ).fetchone()
+        return dict(row) if row else None
+
     def get_identity_by_instance(
         self, tenant_id: str, device_instance_id: str
     ) -> dict[str, Any] | None:
@@ -776,7 +784,7 @@ class ProvisioningService:
         if binding.tenant_id != principal.tenant_id:
             raise PermissionError("access denied")
         self._verify_profile_binding(binding)
-        if self.repository.get_identity(binding.tenant_id, binding.device_id) or self.repository.get_identity_by_instance(
+        if self.repository.get_identity_by_device_id(binding.device_id) or self.repository.get_identity_by_instance(
             binding.tenant_id, binding.device_instance_id
         ):
             raise ProvisioningError("device instance is already bound to an identity")
