@@ -78,6 +78,7 @@ class IrdaSirAdapterTests(unittest.TestCase):
     def test_irda_requires_profile_declared_timer(self):
         self._assert_cargo_checks_passed()
         self.assertIn("timer_frequency_must_match_the_selected_timing_profile", self.output)
+        self.assertIn("selected_device_must_declare_the_exact_timer_route", self.output)
         self.assertIn("TimerCapture", ADAPTER_SOURCE.read_text())
         self.assertIn("TimerOutput", ADAPTER_SOURCE.read_text())
         self.assertIn("GpioOutput", ADAPTER_SOURCE.read_text())
