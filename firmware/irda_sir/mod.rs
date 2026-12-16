@@ -573,12 +573,12 @@ impl<const CAPTURE: usize, const FRAME: usize>
         IrdaSirAdapter::capture_rx(self, pulse)
     }
 
-    fn finish_receive<'a>(
-        &'a mut self,
+    fn finish_receive(
+        &mut self,
         expected_bytes: usize,
         elapsed_ticks: u32,
         timing: Self::Timing,
-    ) -> Result<&'a [u8], Self::Error> {
+    ) -> Result<&[u8], Self::Error> {
         IrdaSirAdapter::finish_receive(self, expected_bytes, elapsed_ticks, timing)
     }
 

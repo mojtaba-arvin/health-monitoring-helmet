@@ -77,12 +77,12 @@ pub trait SirPulseEngine {
     ///
     /// If elapsed_ticks exceeds the profile frame timeout, discard all partial
     /// receive state and return a timeout error.
-    fn finish_receive<'a>(
-        &'a mut self,
+    fn finish_receive(
+        &mut self,
         expected_bytes: usize,
         elapsed_ticks: u32,
         timing: Self::Timing,
-    ) -> Result<&'a [u8], Self::Error>;
+    ) -> Result<&[u8], Self::Error>;
     /// Discard all partial state after a line, timing, power, or hardware fault.
     fn reset(&mut self);
 }
@@ -94,6 +94,26 @@ pub struct ScheduledPulse {
     pub offset_ticks: u32,
     /// Active pulse width in timer ticks.
     pub width_ticks: u16,
+}
+
+/** One bounded, profile-routed hardware transmit schedule. */
+pub struct TxFrameSchedule<'a> {
+    /// Selected hardware timer.
+    pub timer: TimerId,
+    /// Timer output-compare channel.
+    pub compare_channel: TimerChannel,
+    /// Profile-local TX output pin.
+    pub tx_pin: PinId,
+    /// Logical level that emits a pulse.
+    pub active_level: DigitalLevel,
+    /// Absolute frame start on the shared timer counter.
+    pub frame_start_ticks: u64,
+    /// Absolute frame end on the shared timer counter.
+    pub frame_end_ticks: u64,
+    /// Bounded pulse sequence; controllers copy it before returning.
+    pub pulses: &'a [ScheduledPulse],
+    /// Maximum work budget for arming the schedule.
+    pub bounds: OperationBounds,
 }
 
 /// Profile-declared physical controller/timer interface.
@@ -135,14 +155,7 @@ pub trait IrdaSirController {
     /// frame_end_ticks.
     fn schedule_tx_frame(
         &mut self,
-        timer: TimerId,
-        compare_channel: TimerChannel,
-        tx_pin: PinId,
-        active_level: DigitalLevel,
-        frame_start_ticks: u64,
-        frame_end_ticks: u64,
-        pulses: &[ScheduledPulse],
-        bounds: OperationBounds,
+        schedule: TxFrameSchedule<'_>,
     ) -> Result<(), Self::Error>;
     /// Report whether the hardware-timed transmit sequence has completed.
     fn tx_complete(
@@ -480,16 +493,16 @@ where
             self.state = IrdaSirLinkState::Fault;
             return Err(IrdaSirError::Controller(error));
         }
-        if let Err(error) = self.controller.schedule_tx_frame(
-            self.config.timer,
-            self.config.tx_compare_channel,
-            self.config.tx_pin,
-            self.config.tx_active_level,
-            frame_start,
-            frame_end,
-            &self.tx_pulses[..self.tx_len],
+        if let Err(error) = self.controller.schedule_tx_frame(TxFrameSchedule {
+            timer: self.config.timer,
+            compare_channel: self.config.tx_compare_channel,
+            tx_pin: self.config.tx_pin,
+            active_level: self.config.tx_active_level,
+            frame_start_ticks: frame_start,
+            frame_end_ticks: frame_end,
+            pulses: &self.tx_pulses[..self.tx_len],
             bounds,
-        ) {
+        }) {
             self.engine.reset();
             self.clear_tx();
             let _ = self.controller.abort(
@@ -662,10 +675,10 @@ where
     }
 
     /// Finish a bounded receive frame. The engine exposes no partial bytes.
-    pub fn finish_receive<'b>(
-        &'b mut self,
+    pub fn finish_receive(
+        &mut self,
         expected_bytes: usize,
-    ) -> Result<&'b [u8], IrdaSirError<E::Error, C::Error>> {
+    ) -> Result<&[u8], IrdaSirError<E::Error, C::Error>> {
         if self.state != IrdaSirLinkState::Receiving || self.rx_pending_start.is_some() {
             self.abort_receive();
             return Err(IrdaSirError::InvalidState);
@@ -921,7 +934,7 @@ mod tests {
             output: &mut [Self::Pulse; 10],
         ) -> Result<usize, Self::Error> {
             output[0] = TestPulse {
-                offset: frame_offset_ticks + timing.pulse_offset_ticks(),
+                offset: frame_offset_ticks.saturating_add(u32::from(timing.pulse_offset_ticks())),
                 width: 10,
             };
             Ok(1)
@@ -954,12 +967,12 @@ mod tests {
             Ok(())
         }
 
-        fn finish_receive<'a>(
-            &'a mut self,
+        fn finish_receive(
+            &mut self,
             expected_bytes: usize,
             elapsed_ticks: u32,
             timing: Self::Timing,
-        ) -> Result<&'a [u8], Self::Error> {
+        ) -> Result<&[u8], Self::Error> {
             if !self.rx || expected_bytes > self.frame.len() {
                 return Err(TestEngineError::InvalidState);
             }
@@ -1052,18 +1065,11 @@ mod tests {
 
         fn schedule_tx_frame(
             &mut self,
-            _timer: TimerId,
-            _compare_channel: TimerChannel,
-            _tx_pin: PinId,
-            _active_level: DigitalLevel,
-            frame_start_ticks: u64,
-            frame_end_ticks: u64,
-            pulses: &[ScheduledPulse],
-            _bounds: OperationBounds,
+            schedule: TxFrameSchedule<'_>,
         ) -> Result<(), Self::Error> {
-            self.frame_start = frame_start_ticks;
-            self.frame_end = frame_end_ticks;
-            self.scheduled = pulses.to_vec();
+            self.frame_start = schedule.frame_start_ticks;
+            self.frame_end = schedule.frame_end_ticks;
+            self.scheduled = schedule.pulses.to_vec();
             Ok(())
         }
 
