@@ -25,6 +25,7 @@ PROFILE_PATH = ROOT / "examples" / "hardware-profile" / "synthetic-mixed-vendor"
 def compatible_profile_registry(directory):
     registry = ProfileRegistry(Path(directory) / "profiles.sqlite3")
     profile = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+    profile["provenance"]["created_by"] = "test-operator"
     created = registry.create(profile, actor_id="test-operator")
 
     schema_candidate = deepcopy(created.profile)
