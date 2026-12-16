@@ -12,6 +12,7 @@
 /// These are software timing parameters derived from ADR 0011, not measured
 /// hardware conformance or a selected-transceiver guarantee.
 pub const SIR_115200_16MHZ: TimingProfile = TimingProfile {
+    timer_frequency_hz: 16_000_000,
     bit_ticks: 139,
     pulse_offset_ticks: 61,
     tx_pulse_width_ticks: 26,
@@ -25,6 +26,8 @@ pub const SIR_115200_16MHZ: TimingProfile = TimingProfile {
 /// Explicit integer timing parameters for one SIR profile.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TimingProfile {
+    /// Required hardware timer counter frequency in ticks per second.
+    pub timer_frequency_hz: u32,
     /// Duration of one encoded UART bit cell.
     pub bit_ticks: u16,
     /// TX pulse offset from the beginning of a zero bit cell.
@@ -47,7 +50,8 @@ impl TimingProfile {
     /// Reject profiles that could overflow, place pulses outside a cell, or
     /// accept impossible pulse-width ranges.
     pub const fn validate(self) -> Result<(), SirError> {
-        if self.bit_ticks == 0
+        if self.timer_frequency_hz == 0
+            || self.bit_ticks == 0
             || self.tx_pulse_width_ticks == 0
             || self.rx_pulse_min_ticks == 0
             || self.rx_pulse_min_ticks > self.rx_pulse_max_ticks
@@ -517,6 +521,10 @@ impl helmet_transport_irda_sir::SirPulse for Pulse {
 impl helmet_transport_irda_sir::SirTimingProfile for TimingProfile {
     fn is_valid(self) -> bool {
         self.validate().is_ok()
+    }
+
+    fn timer_frequency_hz(self) -> u32 {
+        self.timer_frequency_hz
     }
 
     fn bit_ticks(self) -> u16 {
