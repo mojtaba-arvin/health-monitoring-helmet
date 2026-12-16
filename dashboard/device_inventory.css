@@ -161,7 +161,7 @@
 
 @media (max-width: 600px) {
   .device-inventory {
-    width: min(100% - 1rem, 1120px);
+    width: min(calc(100% - 1rem), 1120px);
     margin-top: 1rem;
   }
 
