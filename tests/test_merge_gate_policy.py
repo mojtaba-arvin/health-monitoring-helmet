@@ -27,17 +27,32 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn('PRIOR_T0_OK', merge_script)
         self.assertIn('exact-head reuse has no prior same-PR/head/base T1 run with executed Supervisor T0 evidence', merge_script)
 
-    def test_authorized_merge_waits_for_exact_head_ci_and_commit_identity(self):
+    def test_authorized_merge_is_completion_driven_and_does_not_poll(self):
         workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
-        self.assertNotIn('[[ "$workflow" == "ci-pr" && "$NEED_CODE" -eq 0 ]] && continue', workflow)
-        self.assertIn('for spec in "ci-pr:pull_request" "ci-docs:pull_request" "Commit identity:pull_request_target"; do', workflow)
-        self.assertIn('IFS=: read -r workflow expected_event', workflow)
-        self.assertIn('event == $event', workflow)
-        self.assertIn('any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base)', workflow)
+        self.assertIn("workflow_run:", workflow)
+        self.assertIn('workflows: ["ci-pr", "ci-docs", "Commit identity"]', workflow)
+        self.assertIn("types: [completed]", workflow)
+        self.assertNotIn("pull_request_target:", workflow)
+        self.assertNotIn("sleep 10", workflow)
+        self.assertNotIn("seq 1 150", workflow)
+        self.assertIn("github.event.workflow_run.head_sha", workflow)
+        self.assertIn('tools/merge.sh "$PR_NUMBER" "$HEAD_SHA" "$BASE_SHA"', workflow)
 
-    def test_authorized_merge_rechecks_after_pr_metadata_and_label_changes(self):
+    def test_authorized_merge_requires_exact_head_base_and_successful_workflows(self):
         workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
-        self.assertIn('types: [opened, synchronize, reopened, ready_for_review, edited, labeled, unlabeled]', workflow)
+        self.assertIn('.head.sha == $head', workflow)
+        self.assertIn('.base.ref == "main"', workflow)
+        self.assertIn('for spec in "ci-pr:pull_request" "Commit identity:pull_request_target"; do', workflow)
+        self.assertIn('if [[ "$NEED_DOCS" -eq 1 ]]; then', workflow)
+        self.assertIn('check_state "ci-docs" "pull_request"', workflow)
+        self.assertIn('any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base)', workflow)
+        self.assertIn('later workflow completion will re-evaluate this PR', workflow)
+
+    def test_authorized_merge_keeps_docs_only_and_code_path_classification(self):
+        workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
+        self.assertIn("NEED_CODE=0", workflow)
+        self.assertIn("NEED_DOCS=0", workflow)
+        self.assertIn('if [[ "$NEED_DOCS" -eq 1 ]]; then', workflow)
 
 
 if __name__ == "__main__":
