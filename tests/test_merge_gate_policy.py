@@ -52,7 +52,7 @@ class MergeGatePolicyTests(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "authorized-merge.yml").read_text()
         self.assertIn("NEED_CODE=0", workflow)
         self.assertIn("NEED_DOCS=0", workflow)
-        self.assertIn("if [[ "$NEED_DOCS" -eq 1 ]]; then", workflow)
+        self.assertIn('if [[ "$NEED_DOCS" -eq 1 ]]; then', workflow)
 
 
 if __name__ == "__main__":
