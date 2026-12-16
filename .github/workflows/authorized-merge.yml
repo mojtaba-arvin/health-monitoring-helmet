@@ -14,14 +14,13 @@ permissions:
   issues: read
   pull-requests: write
 
-# Serialize all authorized merges across separate hosted runner VMs. The
-# static group avoids evaluating workflow_run payload fields during admission.
-concurrency:
-  group: helmet-authorized-merge-global
-  cancel-in-progress: false
-
 jobs:
   merge:
+    # Static job-level concurrency runs after GitHub has materialized the
+    # workflow_run job graph; the group deliberately uses no event fields.
+    concurrency:
+      group: helmet-authorized-merge-global
+      cancel-in-progress: false
     # Keep the job graph static for workflow_run events. Filter unsuccessful
     # source runs in steps so GitHub can always materialize the job graph.
     runs-on: ubuntu-latest
