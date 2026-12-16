@@ -1,0 +1,18 @@
+name: Authorized merge gate startup probe
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["ci-pr"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm workflow graph and runner startup
+        run: echo "Authorized merge gate workflow-run probe started successfully."
