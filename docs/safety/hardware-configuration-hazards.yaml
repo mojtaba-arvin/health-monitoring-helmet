@@ -1,0 +1,106 @@
+schema_version: 1
+document_type: hardware_configuration_hazard_register
+status: preliminary_software_threat_model
+scope: profile_driver_device_lifecycle
+safety_boundary: software_controls_do_not_establish_physical_safety_or_support
+hazards:
+  - id: HAZ-HW-01
+    title: Malicious or ambiguous hardware profile
+    assets: [profile_integrity, configuration_safety]
+    causes: [unknown_critical_fields, duplicate_keys, invalid_schema_reference, secret_injection, conflicting_pins, impossible_clock_or_rail]
+    effects: [unsafe_activation, resource_conflict, privacy_leakage, device_unavailability]
+    prevention: [strict_schema_validation, duplicate_key_rejection, privacy_scan, bounded_parsing, fail_closed_unknowns]
+    detection: [profile_digest, compatibility_report, schema_validation_result]
+    mitigation: [reject_before_persistence_or_activation, retain_previous_immutable_revision]
+    verification: [test_malicious_profile_is_rejected, test_unknown_critical_fields_fail_closed, test_profile_compatibility_conflicts]
+    residual_risk: physical wiring and electrical correctness require profile-specific inspection and HIL
+  - id: HAZ-HW-02
+    title: Driver package substitution or tampering
+    assets: [driver_authenticity, firmware_integrity, supply_chain]
+    causes: [modified_manifest, altered_blob, unexpected_package_file, revoked_key, source_revision_substitution]
+    effects: [malicious_or_incompatible_driver_admission, firmware_corruption, device_failure]
+    prevention: [ed25519_signature, canonical_manifest, immutable_source_pin, per_blob_sha256, package_sha256, strict_manifest_fields]
+    detection: [signature_verification, package_digest_comparison, trust_policy_check]
+    mitigation: [reject_package, preserve_active_package, audit_redacted_failure]
+    verification: [test_driver_manifest_tampering_fails, test_driver_blob_tampering_fails, test_revoked_trust_root_fails]
+    residual_risk: vendor build pipeline and physical silicon behavior require independent assessment
+  - id: HAZ-HW-03
+    title: Unauthorized trust-root mutation
+    assets: [trust_roots, driver_authorization]
+    causes: [public_key_registration, privilege_escalation, unauthorized_root_rotation, revocation_bypass]
+    effects: [malicious_driver_admission, persistent_supply_chain_compromise]
+    prevention: [local_identity_admin, purpose_scoped_authorization, no_public_registration, immutable_policy_revision]
+    detection: [security_audit, trust_root_revision_check]
+    mitigation: [revoke_compromised_root, reject_unknown_or_inactive_root]
+    verification: [test_trust_root_change_requires_admin, test_revoked_root_is_rejected]
+    residual_risk: private key compromise requires out-of-band rotation and incident response
+  - id: HAZ-HW-04
+    title: Counterfeit identity, enrollment replay, or cross-device access
+    assets: [device_identity, tenant_isolation, enrollment_state]
+    causes: [cloned_identifier, stale_challenge, retired_identity_reuse, missing_scope_check]
+    effects: [device_impersonation, cross_tenant_disclosure, unauthorized_control]
+    prevention: [opaque_device_identity, fresh_one_time_challenge, per_device_authorization, lifecycle_state]
+    detection: [replay_check, identity_binding_check, audit]
+    mitigation: [reject_enrollment_or_request, revoke_identity, preserve_scope_boundary]
+    verification: [test_enrollment_replay_fails, test_cross_device_access_is_denied]
+    residual_risk: physical identity provisioning requires device-specific trust establishment
+  - id: HAZ-HW-05
+    title: Unsafe configuration rollout or downgrade
+    assets: [configuration_integrity, device_availability]
+    causes: [stale_revision, profile_digest_mismatch, wrong_target, replayed_rollout, downgrade]
+    effects: [incompatible_configuration, unsafe_behavior, unrecoverable_device]
+    prevention: [immutable_revision, expected_revision_precondition, staged_activation, version_floor]
+    detection: [rollout_state, digest_check, target_identity_check]
+    mitigation: [abort_activation, retain_last_known_good, allow_only_policy_approved_rollback]
+    verification: [test_stale_rollout_is_rejected, test_wrong_target_is_rejected, test_downgrade_is_rejected]
+    residual_risk: monotonic anti-rollback depends on target hardware support
+  - id: HAZ-HW-06
+    title: Firmware or boot-chain substitution
+    assets: [firmware_authenticity, boot_integrity]
+    causes: [forged_signature, wrong_target_image, truncated_image, interrupted_update, corrupted_rollback_state]
+    effects: [bricked_device, unauthorized_code, downgrade]
+    prevention: [signed_manifest, target_compatibility, image_digest, atomic_slot_commit, anti_rollback_when_supported]
+    detection: [signature_and_hash_verification, boot_slot_state]
+    mitigation: [reject_image, boot_last_known_good, enter_recovery_state]
+    verification: [test_wrong_target_firmware_is_rejected, test_interrupted_update_recovers]
+    residual_risk: secure boot and flash atomicity require physical target validation
+  - id: HAZ-HW-07
+    title: Calibration or physical-evidence tampering
+    assets: [calibration_integrity, evidence_provenance]
+    causes: [modified_artifact, cross_instance_replay, stale_profile_revision, unreviewed_result]
+    effects: [false_support_claim, invalid_sensor_interpretation]
+    prevention: [artifact_digest, exact_instance_profile_firmware_binding, separate_review_state]
+    detection: [binding_validation, digest_verification, freshness_check]
+    mitigation: [reject_record, retain_pending_or_rejected_state, prohibit_support_claim]
+    verification: [test_evidence_profile_instance_mismatch_fails, test_modified_calibration_is_rejected]
+    residual_risk: instrument calibration and physical procedure validity require independent review
+  - id: HAZ-HW-08
+    title: Parser or resource exhaustion
+    assets: [availability, bounded_resource_use]
+    causes: [oversized_input, deep_nesting, excessive_files, unbounded_queue, retry_storm]
+    effects: [gateway_unavailability, dropped_fault_events, storage_exhaustion]
+    prevention: [input_and_package_limits, bounded_batches, reserved_fault_capacity, retry_backoff]
+    detection: [limit_counters, queue_depth, quarantine_metrics]
+    mitigation: [reject_or_quarantine_input, preserve_fault_capacity, shed_noncritical_work]
+    verification: [test_profile_size_limits, test_driver_package_file_limit, test_delivery_queue_is_bounded]
+    residual_risk: platform-specific capacity requires deployment load testing
+  - id: HAZ-HW-09
+    title: Telemetry exfiltration or retention abuse
+    assets: [telemetry_confidentiality, privacy, audit_integrity]
+    causes: [unredacted_logs, overbroad_export, stale_backup, unauthorized_retention_override]
+    effects: [sensitive_data_disclosure, persistent_data_exposure]
+    prevention: [synthetic_only_default, data_minimization, scoped_export, retention_policy, backup_expiry]
+    detection: [privacy_scan, access_audit, deletion_reconciliation]
+    mitigation: [redact_before_persist_or_export, revoke_access, delete_expired_data]
+    verification: [test_export_scope_is_enforced, test_backup_expiry_and_tombstones_reconcile]
+    residual_risk: human-data use requires separate legal, ethics, consent, and data-rights approvals
+  - id: HAZ-HW-10
+    title: Remote command abuse or transport downgrade
+    assets: [command_integrity, device_safety, transport_authenticity]
+    causes: [forged_command, replay, unsafe_proxy, csrf, missing_tls]
+    effects: [unauthorized_configuration, unsafe_remote_action, privacy_leakage]
+    prevention: [explicit_remote_opt_in, tls_or_mtls, origin_and_proxy_allowlists, csrf, per_device_scope, idempotency]
+    detection: [freshness_and_sequence_checks, audit, transport_policy_validation]
+    mitigation: [reject_command, keep_local_interlocks_authoritative, disable_remote_path]
+    verification: [test_remote_command_replay_fails, test_unsafe_proxy_and_redirect_are_rejected]
+    residual_risk: remote deployment requires target-specific operational security review

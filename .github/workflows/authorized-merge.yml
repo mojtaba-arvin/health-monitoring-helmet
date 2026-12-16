@@ -14,13 +14,13 @@ permissions:
   issues: read
   pull-requests: write
 
-concurrency:
-  # Serialize duplicate completion events for the same exact PR head.
-  group: helmet-authorized-merge-${{ github.event.workflow_run.head_sha }}
-  cancel-in-progress: false
-
 jobs:
   merge:
+    # Serialize duplicate completion events for the same exact PR head.
+    # Job-level concurrency avoids evaluating the event payload before job creation.
+    concurrency:
+      group: helmet-authorized-merge-${{ github.event.workflow_run.head_sha }}
+      cancel-in-progress: false
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -14,6 +14,9 @@ pub mod power;
 /// Versioned calibration binding and validity contracts.
 pub mod calibration;
 
+/// Hardware-neutral IMU motion features and candidate event policy.
+pub mod imu;
+
 /// Raw-preserving PPG signal quality and bounded preprocessing.
 pub mod ppg;
 
