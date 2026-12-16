@@ -10,7 +10,7 @@ SAFE_ACTIONS = {
     "event_ingest", "state_read", "event_replay", "device_delete",
     "user_provision", "user_disable", "session_issue", "session_revoke", "session_rotate",
     "authorization_denied", "login_denied", "profile_access",
-    "device_enroll", "device_key_rotate", "device_key_revoke",
+    "device_enroll", "device_key_import", "device_key_rotate", "device_key_revoke",
     "device_recover", "device_factory_reset", "device_key_retry",
 }
 SAFE_RESOURCES = {"device", "profile", "user", "session", "service"}
