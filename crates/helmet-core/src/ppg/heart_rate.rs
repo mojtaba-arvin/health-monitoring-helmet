@@ -48,7 +48,8 @@ pub struct HeartRateConfig {
     /// Minimum interval count for a moderate confidence classification.
     pub moderate_confidence_minimum_intervals: u8,
     /// Minimum interval count for a high confidence classification.
-    pub high_confidence_minimum_intervals: u8,}
+    pub high_confidence_minimum_intervals: u8,
+}
 
 impl HeartRateConfig {
     /// Validate every explicit bound before processing any samples.
@@ -84,7 +85,8 @@ impl HeartRateConfig {
         }
         if self.maximum_interval_spread_permille > 1000
             || self.moderate_confidence_max_spread_permille > self.maximum_interval_spread_permille
-            || self.high_confidence_max_spread_permille > self.moderate_confidence_max_spread_permille
+            || self.high_confidence_max_spread_permille
+                > self.moderate_confidence_max_spread_permille
         {
             return Err(HeartRateConfigError::InvalidVariabilityBounds);
         }
@@ -387,9 +389,9 @@ pub fn estimate_heart_rate(
 
 #[cfg(test)]
 mod tests {
+    use super::super::quality::{assess_window, PpgQualityConfig, SaturationRule};
     use super::*;
     use crate::{SequenceNumber, TimestampMicros};
-    use super::super::quality::{assess_window, PpgQualityConfig, SaturationRule};
 
     fn provenance() -> PpgProvenance {
         PpgProvenance {
@@ -541,5 +543,4 @@ mod tests {
             Err(HeartRateUnavailable::QualityReportMismatch)
         );
     }
-
 }
