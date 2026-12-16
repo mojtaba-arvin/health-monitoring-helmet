@@ -228,10 +228,10 @@ pub struct FusionResult<'a> {
 /// misaligned. PPG values never independently create an alert/event. The
 /// caller must supply common-clock mappings from the acquisition/timebase
 /// layer; device timestamps are never compared across clock domains directly.
-pub fn fuse<'a>(
-    input: FusionInput<'a>,
+pub fn fuse(
+    input: FusionInput<'_>,
     config: FusionConfig,
-) -> Result<FusionResult<'a>, FusionConfigError> {
+) -> Result<FusionResult<'_>, FusionConfigError> {
     config.validate()?;
     if input.clock_domain_id == 0 {
         return Err(FusionConfigError::InvalidClockDomain);
