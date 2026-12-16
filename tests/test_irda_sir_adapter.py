@@ -104,7 +104,8 @@ class IrdaSirAdapterTests(unittest.TestCase):
     def test_irda_reuses_existing_pulse_engine_without_duplicate_codec(self):
         self._assert_cargo_checks_passed()
         engine = ENGINE_SOURCE.read_text()
-        self.assertIn("impl helmet_transport_irda_sir::SirPulseEngine", engine)
+        normalized = " ".join(engine.split())
+        self.assertIn("helmet_transport_irda_sir::SirPulseEngine for IrdaSirAdapter", normalized)
         self.assertIn("encode_byte(byte, frame_offset_ticks, timing, output)", engine)
 
 
