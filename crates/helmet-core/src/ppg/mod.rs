@@ -3,8 +3,14 @@
 //! This module stops before heart-rate/SpO2 estimation and before any
 //! physiological, clinical, worker-safety or diagnostic claim.
 
+pub mod heart_rate;
 pub mod preprocess;
 pub mod quality;
+
+pub use heart_rate::{
+    estimate_heart_rate, HeartRateConfig, HeartRateConfigError, HeartRateConfidence,
+    HeartRateEstimate, HeartRateUnavailable, MAX_HEART_RATE_INTERVALS,
+};
 
 pub use preprocess::{
     FirConfig, PpgPreprocessor, PreprocessError, PreprocessStatus, ProcessedPpgSample, MAX_FIR_TAPS,
