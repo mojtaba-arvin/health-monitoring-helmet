@@ -4512,8 +4512,11 @@
         "gateway/audit.py",
         "gateway/store.py",
         "gateway/provisioning.py",
+        "gateway/profile_registry.py",
+        "gateway/profile_store.py",
         "schemas/device-identity.schema.json",
-        "tests/test_device_provisioning.py"
+        "tests/test_device_provisioning.py",
+        "tests/test_profile_registry.py"
       ],
       "depends_on": [
         "M4-ENTRY",
