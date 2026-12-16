@@ -23,6 +23,10 @@ CURRENT TELEMETRY is not a physiological or clinical health determination.
 On request failure the UI displays UNAVAILABLE; it never re-labels last-known
 state as current. Replay is read-only and sequence-ordered.
 
+### Device inventory
+
+Open `/device-inventory` to inspect the tenant-scoped device inventory. The static `GATEWAY_OPERATOR_TOKEN` can read inventory but cannot enroll, update, bind profiles, or decommission devices. Those mutations require a local session operator provisioned with the matching `manage_device_inventory`, `manage_device_profile_binding`, or `decommission_device` purpose, explicit device IDs, and explicit profile IDs for profile binding. Browser mutations require the same-origin Origin and matching session CSRF token.
+
 
 ## Hardware profile builder
 
