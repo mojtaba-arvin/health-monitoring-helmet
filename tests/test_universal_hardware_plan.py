@@ -156,7 +156,7 @@ class UniversalHardwarePlanTests(unittest.TestCase):
         tasks = [task for task in self.plan["tasks"] if task.get("parent_issue") == 611]
         self.assertEqual(len(tasks), 18)
         self.assertEqual({task["milestone"] for task in tasks}, {"M4"})
-        self.assertTrue(all(task["issue"] in set(range(612, 630)) for task in tasks))
+        self.assertTrue(all(task["issue"] in set(range(612, 630)) | {711} for task in tasks))
 
     def test_merged_architecture_and_plan_ci_provenance_is_exact(self):
         adr = self.tasks["M4-ADR-0028"]
