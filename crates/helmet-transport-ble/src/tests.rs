@@ -85,6 +85,7 @@ impl FrameAuthenticator for TestAuthenticator {
             decoded.header.device_id,
             decoded.header.key_epoch,
             decoded.header.sequence,
+            Some(250),
         )
     }
 }
@@ -117,6 +118,7 @@ fn ble_transport_fragmentation_and_reconnect() {
     let mut output = [0u8; MAX_FRAME_LEN];
     let received = adapter.dequeue_rx(&mut output).expect("dequeue").expect("frame");
     assert_eq!(received.authenticated.sequence, 1);
+    assert_eq!(received.authenticated.clock_uncertainty_us, Some(250));
     assert_eq!(&output[..received.len], frame.as_slice());
 
     let outbound = make_frame(DEVICE_ID, 1, 2);
