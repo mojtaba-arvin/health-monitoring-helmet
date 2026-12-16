@@ -503,7 +503,7 @@ impl<const N: usize> BleAdapter<N> {
             return Err(BleError::FrameTooLarge);
         }
         let payload_capacity = self.config.max_gatt_value_len - FRAGMENT_HEADER_LEN;
-        let count = (frame.len() + payload_capacity - 1) / payload_capacity;
+        let count = frame.len().div_ceil(payload_capacity);
         if count == 0 || count > u8::MAX as usize {
             return Err(BleError::FrameTooLarge);
         }
@@ -697,7 +697,7 @@ impl<const N: usize> BleAdapter<N> {
             self.reassembly.reset();
             return Err(BleError::MalformedFragment);
         }
-        let expected_count = (total_len + payload_capacity - 1) / payload_capacity;
+        let expected_count = total_len.div_ceil(payload_capacity);
         if expected_count != fragment_count as usize || expected_count > u8::MAX as usize {
             self.reassembly.reset();
             return Err(BleError::MalformedFragment);
