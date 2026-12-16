@@ -66,6 +66,9 @@ class DeviceBinding:
     bound_at: str
     bound_by: str
     retired_at: str | None = None
+    device_instance_id: str | None = None
+    profile_device_id: str | None = None
+    assembly_id: str | None = None
 
 
 def _canonical_json(value: Any) -> str:
@@ -160,19 +163,24 @@ class _ProfileSchemaValidator:
         self.schema_dir = Path(schema_dir).resolve()
         self.root_path = self.schema_dir / "hardware-profile.schema.json"
         external_path = self.schema_dir / "device-descriptor.schema.json"
+        self.hardware_instance_path = self.schema_dir / "hardware-instance.schema.json"
         try:
             root_bytes = self.root_path.read_bytes()
             external_bytes = external_path.read_bytes()
+            hardware_instance_bytes = self.hardware_instance_path.read_bytes()
             self.root = json.loads(root_bytes)
             self.external = json.loads(external_bytes)
+            self.hardware_instance = json.loads(hardware_instance_bytes)
         except (OSError, json.JSONDecodeError) as exc:
-            raise ProfileValidationError("canonical hardware profile schemas are unavailable") from exc
+            raise ProfileValidationError("canonical hardware profile and instance schemas are unavailable") from exc
         self.external_cache = {external_path.resolve(): self.external}
         self.schema_sha256 = hashlib.sha256(
             root_bytes + b"\0" + external_bytes
         ).hexdigest()
+        self.hardware_instance_schema_sha256 = hashlib.sha256(hardware_instance_bytes).hexdigest()
         self._check_schema(self.root)
         self._check_schema(self.external)
+        self._check_schema(self.hardware_instance)
 
     def _check_schema(self, schema: Any) -> None:
         if not isinstance(schema, dict):
@@ -197,6 +205,17 @@ class _ProfileSchemaValidator:
     def validate(self, profile: Mapping[str, Any]) -> str:
         self._validate(self.root, profile, "$", self.root, self.root_path)
         return self.schema_sha256
+
+    def validate_hardware_instance(self, instance: Mapping[str, Any]) -> dict[str, Any]:
+        candidate = _json_copy(instance)
+        self._validate(
+            self.hardware_instance,
+            candidate,
+            "$",
+            self.hardware_instance,
+            self.hardware_instance_path,
+        )
+        return candidate
 
     def _load_external(self, path: Path) -> dict[str, Any]:
         resolved = path.resolve()
