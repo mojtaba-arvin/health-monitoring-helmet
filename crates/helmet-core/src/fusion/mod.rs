@@ -88,6 +88,8 @@ impl FusionConfig {
 pub enum FusionConfigError {
     /// Freshness and cross-modal skew limits must both be explicit and nonzero.
     UnsetTimeBound,
+    /// A common clock-domain identifier must be nonzero.
+    InvalidClockDomain,
 }
 
 /// Status for one modality after source, clock, freshness and window checks.
@@ -234,7 +236,7 @@ pub fn fuse<'a>(
 ) -> Result<FusionResult<'a>, FusionConfigError> {
     config.validate()?;
     if input.clock_domain_id == 0 {
-        return Err(FusionConfigError::UnsetTimeBound);
+        return Err(FusionConfigError::InvalidClockDomain);
     }
 
     let mut heart_rate_status = match input.heart_rate {
@@ -313,12 +315,8 @@ pub fn fuse<'a>(
     }
 
     let event = match (motion_candidate, input.motion) {
-        (Some(candidate), Some(motion)) => {
-            let window = candidate
-                .observation
-                .candidate_window
-                .expect("candidate window validated by assess_motion");
-            Some(FusionEvent {
+        (Some(candidate), Some(motion)) => candidate.observation.candidate_window.map(|window| {
+            FusionEvent {
                 id: event_id(motion, window),
                 kind: FusionEventKind::MotionCandidate,
                 motion_window: window,
@@ -335,8 +333,8 @@ pub fn fuse<'a>(
                     None
                 },
                 created_at_common_us: input.now_common_us,
-            })
-        }
+            }
+        }),
         _ => None,
     };
 
@@ -431,8 +429,11 @@ fn assess_motion(
         return FusionSourceStatus::Stale;
     }
     if observation.candidate_event {
-        if observation.state != FallCandidateState::Candidate {
-            return FusionSourceStatus::InvalidWindow;
+        if observation.state != FallCandidateState::Candidate
+            || motion.status != MotionStatus::Valid
+            || motion.quality != MotionQuality::Valid
+        {
+            return FusionSourceStatus::Unavailable;
         }
         if let Some(window) = observation.candidate_window {
             if window.sample_count == 0
@@ -688,6 +689,7 @@ mod tests {
     fn test_fusion_marks_stale_sources_and_does_not_infer_a_physiological_event() {
         let mut source = input();
         let mut spo2 = source.spo2.unwrap();
+        spo2.common_window_start_us = 7_500_000;
         spo2.common_window_end_us = 8_000_000;
         source.spo2 = Some(spo2);
         let result = fuse(source, config()).unwrap();
