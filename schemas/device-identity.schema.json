@@ -9,6 +9,7 @@
     "tenant_id",
     "device_id",
     "device_instance_id",
+    "profile_device_id",
     "profile_id",
     "profile_revision",
     "profile_revision_sha256",
@@ -33,6 +34,10 @@
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
     },
     "device_instance_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "profile_device_id": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
     },
