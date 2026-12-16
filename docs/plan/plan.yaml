@@ -4337,7 +4337,12 @@
       "area": "firmware",
       "tier": "T1",
       "paths": [
-        "crates/helmet-transport-irda-sir/",
+        "crates/helmet-transport-irda-sir/Cargo.toml",
+        "crates/helmet-transport-irda-sir/Cargo.lock",
+        "crates/helmet-transport-irda-sir/src/lib.rs",
+        "firmware/Cargo.toml",
+        "firmware/Cargo.lock",
+        "firmware/irda_sir/mod.rs",
         "tests/test_irda_sir_adapter.py",
         "docs/transport/irda-sir-profile.md"
       ],

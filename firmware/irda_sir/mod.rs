@@ -12,6 +12,7 @@
 /// These are software timing parameters derived from ADR 0011, not measured
 /// hardware conformance or a selected-transceiver guarantee.
 pub const SIR_115200_16MHZ: TimingProfile = TimingProfile {
+    timer_frequency_hz: 16_000_000,
     bit_ticks: 139,
     pulse_offset_ticks: 61,
     tx_pulse_width_ticks: 26,
@@ -25,6 +26,8 @@ pub const SIR_115200_16MHZ: TimingProfile = TimingProfile {
 /// Explicit integer timing parameters for one SIR profile.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TimingProfile {
+    /// Required hardware timer counter frequency in ticks per second.
+    pub timer_frequency_hz: u32,
     /// Duration of one encoded UART bit cell.
     pub bit_ticks: u16,
     /// TX pulse offset from the beginning of a zero bit cell.
@@ -47,7 +50,8 @@ impl TimingProfile {
     /// Reject profiles that could overflow, place pulses outside a cell, or
     /// accept impossible pulse-width ranges.
     pub const fn validate(self) -> Result<(), SirError> {
-        if self.bit_ticks == 0
+        if self.timer_frequency_hz == 0
+            || self.bit_ticks == 0
             || self.tx_pulse_width_ticks == 0
             || self.rx_pulse_min_ticks == 0
             || self.rx_pulse_min_ticks > self.rx_pulse_max_ticks
@@ -183,7 +187,10 @@ pub struct FrameBuffer<const N: usize> {
 impl<const N: usize> FrameBuffer<N> {
     /// Create an empty frame buffer.
     pub const fn new() -> Self {
-        Self { bytes: [0; N], len: 0 }
+        Self {
+            bytes: [0; N],
+            len: 0,
+        }
     }
 
     /// Clear the buffer so no partial or stale frame can be observed.
@@ -272,7 +279,9 @@ pub fn decode_frame<'a, const N: usize>(
         return Err(SirError::InvalidFrameLength);
     }
     let bit_ticks = profile.bit_ticks as u32;
-    let frame_bits = expected_bytes.checked_mul(10).ok_or(SirError::InvalidFrameLength)?;
+    let frame_bits = expected_bytes
+        .checked_mul(10)
+        .ok_or(SirError::InvalidFrameLength)?;
     let mut cursor = 0usize;
 
     for byte_index in 0..expected_bytes {
@@ -454,13 +463,22 @@ impl<const CAPTURE: usize, const FRAME: usize> IrdaSirAdapter<CAPTURE, FRAME> {
             self.state = LinkState::Idle;
             return Err(SirError::MalformedFrame);
         }
-        let mut pulses = [Pulse { offset_ticks: 0, width_ticks: 0 }; CAPTURE];
+        let mut pulses = [Pulse {
+            offset_ticks: 0,
+            width_ticks: 0,
+        }; CAPTURE];
         let count = self.capture.len();
         let captured = self.capture.as_slice()?;
         for index in 0..count {
             pulses[index] = captured[index].ok_or(SirError::MalformedFrame)?;
         }
-        let result = decode_frame(0, expected_bytes, &pulses[..count], profile, &mut self.frame);
+        let result = decode_frame(
+            0,
+            expected_bytes,
+            &pulses[..count],
+            profile,
+            &mut self.frame,
+        );
         self.capture.clear();
         self.state = LinkState::Idle;
         match result {
@@ -490,12 +508,108 @@ impl<const CAPTURE: usize, const FRAME: usize> Default for IrdaSirAdapter<CAPTUR
     }
 }
 
+impl helmet_transport_irda_sir::SirPulse for Pulse {
+    fn empty() -> Self {
+        Self {
+            offset_ticks: 0,
+            width_ticks: 0,
+        }
+    }
+
+    fn from_capture(offset_ticks: u32, width_ticks: u16) -> Self {
+        Self {
+            offset_ticks,
+            width_ticks,
+        }
+    }
+
+    fn offset_ticks(self) -> u32 {
+        self.offset_ticks
+    }
+
+    fn width_ticks(self) -> u16 {
+        self.width_ticks
+    }
+}
+
+impl helmet_transport_irda_sir::SirTimingProfile for TimingProfile {
+    fn is_valid(self) -> bool {
+        self.validate().is_ok()
+    }
+
+    fn timer_frequency_hz(self) -> u32 {
+        self.timer_frequency_hz
+    }
+
+    fn bit_ticks(self) -> u16 {
+        self.bit_ticks
+    }
+
+    fn pulse_offset_ticks(self) -> u16 {
+        self.pulse_offset_ticks
+    }
+
+    fn frame_timeout_ticks(self) -> u32 {
+        self.frame_timeout_ticks
+    }
+}
+
+impl<const CAPTURE: usize, const FRAME: usize> helmet_transport_irda_sir::SirPulseEngine
+    for IrdaSirAdapter<CAPTURE, FRAME>
+{
+    type Pulse = Pulse;
+    type Timing = TimingProfile;
+    type Error = SirError;
+
+    fn begin_transmit(&mut self) -> Result<(), Self::Error> {
+        IrdaSirAdapter::begin_transmit(self)
+    }
+
+    fn encode_byte(
+        &self,
+        byte: u8,
+        frame_offset_ticks: u32,
+        timing: Self::Timing,
+        output: &mut [Self::Pulse; 10],
+    ) -> Result<usize, Self::Error> {
+        encode_byte(byte, frame_offset_ticks, timing, output)
+    }
+
+    fn finish_transmit(&mut self) -> Result<(), Self::Error> {
+        IrdaSirAdapter::finish_transmit(self)
+    }
+
+    fn begin_receive(&mut self) -> Result<(), Self::Error> {
+        IrdaSirAdapter::begin_receive(self)
+    }
+
+    fn capture_rx(&mut self, pulse: Self::Pulse) -> Result<(), Self::Error> {
+        IrdaSirAdapter::capture_rx(self, pulse)
+    }
+
+    fn finish_receive(
+        &mut self,
+        expected_bytes: usize,
+        elapsed_ticks: u32,
+        timing: Self::Timing,
+    ) -> Result<&[u8], Self::Error> {
+        IrdaSirAdapter::finish_receive(self, expected_bytes, elapsed_ticks, timing)
+    }
+
+    fn reset(&mut self) {
+        IrdaSirAdapter::reset(self)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn encoded(byte: u8) -> ([Pulse; 10], usize) {
-        let mut pulses = [Pulse { offset_ticks: 0, width_ticks: 0 }; 10];
+        let mut pulses = [Pulse {
+            offset_ticks: 0,
+            width_ticks: 0,
+        }; 10];
         let count = encode_byte(byte, 0, SIR_115200_16MHZ, &mut pulses).unwrap();
         (pulses, count)
     }
@@ -504,7 +618,13 @@ mod tests {
     fn sir_tx_tick_schedule_is_deterministic_and_bounded() {
         let (pulses, count) = encoded(0x55);
         assert_eq!(count, 5);
-        assert_eq!(pulses[0], Pulse { offset_ticks: 61, width_ticks: 26 });
+        assert_eq!(
+            pulses[0],
+            Pulse {
+                offset_ticks: 61,
+                width_ticks: 26
+            }
+        );
         assert_eq!(pulses[1].offset_ticks, 61 + 2 * 139);
         assert_eq!(SIR_115200_16MHZ.validate(), Ok(()));
     }
@@ -518,17 +638,34 @@ mod tests {
             pulse.width_ticks = 35;
         }
         let mut output = FrameBuffer::<2>::new();
-        assert_eq!(decode_frame(0, 1, &shifted[..count], SIR_115200_16MHZ, &mut output), Ok(&[0xA5][..]));
+        assert_eq!(
+            decode_frame(0, 1, &shifted[..count], SIR_115200_16MHZ, &mut output),
+            Ok(&[0xA5][..])
+        );
         shifted[0].offset_ticks += 100;
-        assert_eq!(decode_frame(0, 1, &shifted[..count], SIR_115200_16MHZ, &mut output), Err(SirError::MalformedFrame));
+        assert_eq!(
+            decode_frame(0, 1, &shifted[..count], SIR_115200_16MHZ, &mut output),
+            Err(SirError::MalformedFrame)
+        );
         assert!(output.as_slice().is_empty());
     }
 
     #[test]
     fn sir_capture_and_frame_buffers_are_bounded_and_fail_closed() {
         let mut capture = PulseBuffer::<1>::new();
-        capture.push(Pulse { offset_ticks: 1, width_ticks: 30 }).unwrap();
-        assert_eq!(capture.push(Pulse { offset_ticks: 2, width_ticks: 30 }), Err(SirError::BufferOverflow));
+        capture
+            .push(Pulse {
+                offset_ticks: 1,
+                width_ticks: 30,
+            })
+            .unwrap();
+        assert_eq!(
+            capture.push(Pulse {
+                offset_ticks: 2,
+                width_ticks: 30
+            }),
+            Err(SirError::BufferOverflow)
+        );
         assert!(capture.is_empty());
         assert_eq!(capture.as_slice(), Err(SirError::BufferOverflow));
     }
@@ -537,20 +674,39 @@ mod tests {
     fn sir_timeout_reset_echo_and_resynchronization_are_deterministic() {
         let mut adapter = IrdaSirAdapter::<16, 4>::new();
         adapter.begin_transmit().unwrap();
-        adapter.capture_rx(Pulse { offset_ticks: 1, width_ticks: 30 }).unwrap();
+        adapter
+            .capture_rx(Pulse {
+                offset_ticks: 1,
+                width_ticks: 30,
+            })
+            .unwrap();
         assert_eq!(adapter.counters().suppressed_echo_pulses, 1);
         assert_eq!(adapter.begin_receive(), Err(SirError::InvalidState));
         adapter.finish_transmit().unwrap();
         adapter.begin_receive().unwrap();
-        assert_eq!(adapter.finish_receive(1, SIR_115200_16MHZ.frame_timeout_ticks + 1, SIR_115200_16MHZ), Err(SirError::Timeout));
+        assert_eq!(
+            adapter.finish_receive(
+                1,
+                SIR_115200_16MHZ.frame_timeout_ticks + 1,
+                SIR_115200_16MHZ
+            ),
+            Err(SirError::Timeout)
+        );
         assert_eq!(adapter.state(), LinkState::Idle);
         adapter.begin_receive().unwrap();
         adapter.reset();
         assert_eq!(adapter.state(), LinkState::Idle);
         adapter.begin_receive().unwrap();
         let (pulses, count) = encoded(0x3C);
-        for pulse in pulses.iter().take(count) { let mut rx = *pulse; rx.width_ticks = 35; adapter.capture_rx(rx).unwrap(); }
-        assert_eq!(adapter.finish_receive(1, 2000, SIR_115200_16MHZ), Ok(&[0x3C][..]));
+        for pulse in pulses.iter().take(count) {
+            let mut rx = *pulse;
+            rx.width_ticks = 35;
+            adapter.capture_rx(rx).unwrap();
+        }
+        assert_eq!(
+            adapter.finish_receive(1, 2000, SIR_115200_16MHZ),
+            Ok(&[0x3C][..])
+        );
     }
 
     #[test]
@@ -558,16 +714,34 @@ mod tests {
         let mut adapter = IrdaSirAdapter::<16, 4>::new();
         adapter.begin_receive().unwrap();
         let (pulses, count) = encoded(0x12);
-        for pulse in pulses.iter().take(count - 1) { let mut rx = *pulse; rx.width_ticks = 35; adapter.capture_rx(rx).unwrap(); }
-        assert_eq!(adapter.finish_receive(1, 1000, SIR_115200_16MHZ), Err(SirError::MalformedFrame));
+        for pulse in pulses.iter().take(count - 1) {
+            let mut rx = *pulse;
+            rx.width_ticks = 35;
+            adapter.capture_rx(rx).unwrap();
+        }
+        assert_eq!(
+            adapter.finish_receive(1, 1000, SIR_115200_16MHZ),
+            Err(SirError::MalformedFrame)
+        );
         assert!(adapter.frame.as_slice().is_empty());
     }
 
     #[test]
     fn duplicate_and_out_of_order_edges_discard_the_frame() {
         let mut capture = PulseBuffer::<4>::new();
-        capture.push(Pulse { offset_ticks: 10, width_ticks: 30 }).unwrap();
-        assert_eq!(capture.push(Pulse { offset_ticks: 10, width_ticks: 30 }), Err(SirError::MalformedFrame));
+        capture
+            .push(Pulse {
+                offset_ticks: 10,
+                width_ticks: 30,
+            })
+            .unwrap();
+        assert_eq!(
+            capture.push(Pulse {
+                offset_ticks: 10,
+                width_ticks: 30
+            }),
+            Err(SirError::MalformedFrame)
+        );
         assert!(capture.is_empty());
     }
 }
