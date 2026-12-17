@@ -39,7 +39,7 @@ def build_device_diagnostics(
         state = event.get("state")
         timestamp = event.get("device_timestamp_ms")
         if (
-            fault_code not in allowed_faults
+            not isinstance(fault_code, str) or fault_code not in allowed_faults
             or type(sequence) is not int or sequence <= 0
             or not isinstance(state, str)
             or type(timestamp) is not int or timestamp < 0
