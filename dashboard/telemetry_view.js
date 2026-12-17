@@ -10,6 +10,7 @@
   function classifyTelemetry(record) {
     if (!record || typeof record !== "object") return "UNAVAILABLE";
     if (record.state === "unavailable" || record.freshness === "missing") return "UNAVAILABLE";
+    if (record.state === "invalid") return "INVALID";
     if (record.state === "stale" || record.freshness === "stale") return "STALE";
     if (record.freshness === "current") return "LIVE";
     return "UNKNOWN";
