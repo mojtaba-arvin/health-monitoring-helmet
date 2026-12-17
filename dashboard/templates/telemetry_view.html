@@ -25,7 +25,7 @@
       <p class="eyebrow">Operational telemetry · synthetic / bench trace inspection</p>
       <h1 id="page-title">Telemetry and trace inspection</h1>
       <p>Inspect scoped device freshness, delivery timing, sequence continuity and fault markers. Replay is historical and is never presented as live.</p>
-      <p class="privacy-note">Raw physiological data is disabled. Only local synthetic or bench PPG/IMU trace files with explicit non-human provenance are accepted. Trace files stay in this browser session and are never uploaded. This view does not establish sensor validity, calibration, clinical status or physical acceptance.</p>
+      <p class="privacy-note">Raw physiological data is disabled. Only repository-pinned synthetic or bench PPG/IMU fixtures with verified file and payload hashes are accepted. Trace data stays in this browser session and is never uploaded. Provenance is checked against the repository manifest; this does not establish physical calibration. This view does not establish sensor validity, calibration, clinical status or physical acceptance.</p>
     </section>
     <section class="panel" aria-labelledby="connect-title">
       <h2 id="connect-title">Connect to an authorized device</h2>
@@ -69,9 +69,12 @@
     <section class="panel" aria-labelledby="trace-title">
       <h2 id="trace-title">Synthetic / bench PPG and IMU trace</h2>
       <p>Choose a local JSON fixture whose device and immutable profile binding match the connected inventory record. Human-derived data is rejected.</p>
-      <label for="trace-file">Local trace JSON (not uploaded)
-        <input id="trace-file" type="file" accept="application/json,.json" disabled>
+      <label for="trace-fixture-select">Trusted repository fixture
+        <select id="trace-fixture-select" disabled>
+          <option value="">Connect an authorized device first</option>
+        </select>
       </label>
+      <button id="trace-load-fixture" type="button" disabled>Load verified fixture</button>
       <div id="trace-channel-options" class="trace-channel-options"></div>
       <div class="telemetry-controls">
         <label for="trace-from">Trace start (UTC milliseconds)
