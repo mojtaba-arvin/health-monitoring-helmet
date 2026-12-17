@@ -63,6 +63,8 @@ ASSETS = {
     "/telemetry_view.js": ROOT / "telemetry_view.js",
     "/telemetry_view.css": ROOT / "telemetry_view.css",
     "/trace_inspector.js": ROOT / "trace_inspector.js",
+    "/trace-fixtures/manifest.json": ROOT / "trace-fixtures" / "manifest.json",
+    "/trace-fixtures/synthetic-demo.json": ROOT / "trace-fixtures" / "synthetic-demo.json",
 }
 PROFILE_TEMPLATE = ROOT / "templates" / "profile_builder.html"
 DEVICE_TEMPLATE = ROOT / "templates" / "device_inventory.html"
