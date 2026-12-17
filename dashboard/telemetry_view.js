@@ -261,7 +261,8 @@
                   entry.device_id !== state.deviceId ||
                   !sameProfileBinding(entry.profile_binding, state.inventory.profile_ref) ||
                   typeof entry.fixture_id !== "string" || !DEVICE_ID.test(entry.fixture_id) ||
-                  typeof entry.path !== "string" || !/^\/trace-fixtures\/[A-Za-z0-9._/-]+$/.test(entry.path) ||
+                  typeof entry.path !== "string" || entry.path.includes("..") ||
+                  !/^\/trace-fixtures\/[A-Za-z0-9._/-]+$/.test(entry.path) ||
                   !/^[a-f0-9]{64}$/.test(entry.sha256 || "")) continue;
               const option = createElement("option", "", entry.fixture_id + " · " + entry.source_class.toUpperCase());
               option.value = entry.fixture_id;
@@ -367,6 +368,13 @@
         return;
       }
       state.deviceId = deviceId;
+      state.trace = null;
+      state.fixtureSha256 = "";
+      state.fixtureSourceClass = "";
+      traceOutput.replaceChildren();
+      traceMetadata.replaceChildren();
+      traceMarkers.replaceChildren();
+      traceApply.disabled = true;
       await refresh();
     });
     refreshButton.addEventListener("click", refresh);
