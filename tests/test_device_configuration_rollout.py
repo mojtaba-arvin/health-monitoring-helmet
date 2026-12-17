@@ -233,12 +233,13 @@ class ConfigurationRolloutTests(unittest.TestCase):
         self.assertEqual(result["targets"][0]["state"], "ROLLED_BACK")
 
     def test_configuration_rejects_threshold_and_algorithm_controls(self):
+        self._draft("unsafe", "unsafe-key", devices=("helmet-01",), settings={
+            "telemetry_enabled": True, "telemetry_batch_size": 10,
+            "display_locale": "en", "status_refresh_seconds": 5,
+            "heart_rate_threshold": 120,
+        })
         with self.assertRaises(ConfigurationValidationError):
-            self._draft("unsafe", "unsafe-key", devices=("helmet-01",), settings={
-                "telemetry_enabled": True, "telemetry_batch_size": 10,
-                "display_locale": "en", "status_refresh_seconds": 5,
-                "heart_rate_threshold": 120,
-            })
+            self.manager.validate(TOKEN, "tenant-a", "unsafe")
 
     def test_device_revision_change_invalidates_staged_rollout(self):
         staged = self._ready("stale", "stale-key", devices=("helmet-01",))
