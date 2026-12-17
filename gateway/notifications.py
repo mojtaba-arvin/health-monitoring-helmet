@@ -48,6 +48,7 @@ class NotificationPolicy:
     retry_max_seconds: int
     quiet_hours_start_utc: str | None = None
     quiet_hours_end_utc: str | None = None
+    escalation_after_attempts: int | None = None
 
     def __post_init__(self) -> None:
         if type(self.max_attempts) is not int or not 1 <= self.max_attempts <= 20:
@@ -65,6 +66,11 @@ class NotificationPolicy:
             raise FleetEventValidationError("quiet hours require both start and end")
         if self.quiet_hours_start_utc is not None and self.quiet_hours_start_utc == self.quiet_hours_end_utc:
             raise FleetEventValidationError("quiet hours start and end must differ")
+        if self.escalation_after_attempts is not None and (
+            type(self.escalation_after_attempts) is not int
+            or not 1 <= self.escalation_after_attempts <= self.max_attempts
+        ):
+            raise FleetEventValidationError("escalation_after_attempts must be within the retry budget")
 
 
 class NotificationProvider:
@@ -341,11 +347,17 @@ class FleetNotificationManager:
                 counts["quiet_deferred"] += 1
                 continue
             payload = json.loads(row["payload_json"])
+            attempts = row["attempts"] + 1
+            threshold = self.policy.escalation_after_attempts
+            payload["delivery"] = {
+                "attempt": attempts,
+                "escalated": threshold is not None and attempts >= threshold,
+                "escalation_after_attempts": threshold,
+            }
             try:
                 accepted = provider.send(row["notification_id"], payload) is True
             except Exception:
                 accepted = False
-            attempts = row["attempts"] + 1
             if accepted:
                 status, next_at, delivered_at, error = "delivered", now, now, None
                 counts["delivered"] += 1
