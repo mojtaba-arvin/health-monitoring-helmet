@@ -66,6 +66,12 @@ class DataLifecycleManager:
             raise GatewayError("export path escaped the configured root")
         return path
 
+    def _recorded_export_path(self, record: dict[str, Any]) -> Path:
+        path = self._export_path(record["export_id"])
+        if Path(record["destination"]).resolve() != path:
+            raise GatewayError("export destination does not match the configured private root")
+        return path
+
     def export_device(self, token: str, device_id: str) -> dict[str, Any]:
         principal = self.service.authenticate(
             token,
@@ -142,7 +148,7 @@ class DataLifecycleManager:
             purpose="delete_operational_metadata",
             device_id=record["device_id"],
         )
-        path = self._export_path(export_id)
+        path = self._recorded_export_path(record)
         self.service.audit_writer.record(
             principal,
             action="export_delete",
@@ -184,7 +190,7 @@ class DataLifecycleManager:
                     purpose="export_retention_expiry",
                     outcome="accepted",
                 )
-                self._export_path(record["export_id"]).unlink(missing_ok=True)
+                self._recorded_export_path(record).unlink(missing_ok=True)
                 self.store.update_export_status(tenant_id, record["export_id"], "expired")
                 self.service.audit_writer.record_identity(
                     tenant_id=tenant_id,
