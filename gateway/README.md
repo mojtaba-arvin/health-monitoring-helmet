@@ -1,6 +1,6 @@
 # Gateway package — local-first operational gateway
 
-The gateway is implemented as a standard-library Python WSGI service backed by SQLite WAL. A physical gateway deployment is not implemented. The Gateway API binds to loopback by default; the separate Dashboard WSGI server remains loopback-only. Remote Gateway API access requires the explicit TLS deployment profile.
+The gateway is implemented as a standard-library Python WSGI service backed by SQLite WAL. A physical gateway deployment is not implemented. The Gateway API binds to localhost by default; the separate Dashboard WSGI server remains loopback-only. Remote Gateway API access requires the explicit TLS deployment profile.
 Remote binding is intentionally disabled unless the explicit TLS deployment profile in [remote Gateway deployment](../docs/deployment/remote-gateway.md) is configured.
 
 ## Privacy and data boundary
