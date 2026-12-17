@@ -1,4 +1,4 @@
-"""Run the gateway on loopback with explicit scoped tokens and retention policy."""
+"""Run the Gateway locally or through an explicitly configured TLS deployment."""
 from __future__ import annotations
 
 import os
