@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Telemetry and trace inspection · Health Monitoring Helmet</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/telemetry_view.css">
+  <script src="/trace_inspector.js" defer></script>
+  <script src="/telemetry_view.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Health Monitoring Helmet</a>
+    <nav aria-label="Primary navigation">
+      <a href="/">Overview</a>
+      <a href="/device-inventory">Device inventory</a>
+      <a href="/device-diagnostics">Device diagnostics</a>
+      <a href="/telemetry-view" aria-current="page">Telemetry and traces</a>
+    </nav>
+  </header>
+  <main class="telemetry-page">
+    <section class="page-heading" aria-labelledby="page-title">
+      <p class="eyebrow">Operational telemetry · synthetic / bench trace inspection</p>
+      <h1 id="page-title">Telemetry and trace inspection</h1>
+      <p>Inspect scoped device freshness, delivery timing, sequence continuity and fault markers. Replay is historical and is never presented as live.</p>
+      <p class="privacy-note">Raw physiological data is disabled. Only local synthetic or bench PPG/IMU trace files with explicit non-human provenance are accepted. Trace files stay in this browser session and are never uploaded. This view does not establish sensor validity, calibration, clinical status or physical acceptance.</p>
+    </section>
+    <section class="panel" aria-labelledby="connect-title">
+      <h2 id="connect-title">Connect to an authorized device</h2>
+      <form id="telemetry-connect-form">
+        <label for="telemetry-device-id">Pseudonymous device ID
+          <input id="telemetry-device-id" maxlength="64" autocomplete="off" required>
+        </label>
+        <label for="telemetry-token">Operator bearer token (memory only)
+          <input id="telemetry-token" type="password" autocomplete="off" required>
+        </label>
+        <button type="submit">Load telemetry</button>
+      </form>
+      <p id="telemetry-status" class="status" role="status" aria-live="polite">Not connected.</p>
+    </section>
+    <section class="panel" aria-labelledby="live-title">
+      <h2 id="live-title">Current state and freshness</h2>
+      <p id="telemetry-live-status" class="telemetry-state" role="status" aria-live="polite">UNAVAILABLE</p>
+      <dl id="telemetry-state-details" class="telemetry-metrics"></dl>
+      <p class="telemetry-boundary">A LIVE label means only that the latest committed operational event is within the configured freshness window. It is not a physiological measurement or medical determination.</p>
+    </section>
+    <section class="panel" aria-labelledby="replay-title">
+      <h2 id="replay-title">Operational event timeline</h2>
+      <div class="telemetry-controls">
+        <button id="telemetry-refresh" type="button" disabled>Refresh state and replay</button>
+        <label for="replay-from">From sequence
+          <input id="replay-from" type="number" min="1" step="1" value="1">
+        </label>
+        <label for="replay-to">To sequence
+          <input id="replay-to" type="number" min="1" step="1">
+        </label>
+        <button id="replay-apply-range" type="button" disabled>Apply range</button>
+      </div>
+      <div id="telemetry-operational-chart" class="telemetry-chart" aria-label="Operational delivery latency chart"></div>
+      <dl id="replay-metrics" class="telemetry-metrics"></dl>
+      <label for="replay-cursor">Replay cursor
+        <input id="replay-cursor" type="range" min="0" max="0" value="0" disabled>
+      </label>
+      <output id="replay-cursor-value" for="replay-cursor">No replay loaded</output>
+      <ol id="telemetry-event-list" class="telemetry-events" aria-live="polite"></ol>
+    </section>
+    <section class="panel" aria-labelledby="trace-title">
+      <h2 id="trace-title">Synthetic / bench PPG and IMU trace</h2>
+      <p>Choose a local JSON fixture whose device and immutable profile binding match the connected inventory record. Human-derived data is rejected.</p>
+      <label for="trace-file">Local trace JSON (not uploaded)
+        <input id="trace-file" type="file" accept="application/json,.json" disabled>
+      </label>
+      <div id="trace-channel-options" class="trace-channel-options"></div>
+      <div class="telemetry-controls">
+        <label for="trace-from">Trace start (UTC milliseconds)
+          <input id="trace-from" type="number" step="1">
+        </label>
+        <label for="trace-to">Trace end (UTC milliseconds)
+          <input id="trace-to" type="number" step="1">
+        </label>
+        <label for="trace-cursor">Trace cursor sequence
+          <input id="trace-cursor" type="number" min="1" step="1">
+        </label>
+        <button id="trace-apply" type="button" disabled>Apply trace view</button>
+      </div>
+      <p id="trace-status" class="status" role="status" aria-live="polite">No trace loaded.</p>
+      <dl id="trace-metadata" class="telemetry-metrics"></dl>
+      <div id="trace-output" class="trace-output" aria-live="polite"></div>
+      <ul id="trace-markers" class="telemetry-events"></ul>
+    </section>
+  </main>
+  <footer class="page-footer">
+    <p>Local-first, tenant-scoped inspection. No physiological data upload, remote sensor control or clinical interpretation.</p>
+  </footer>
+</body>
+</html>
