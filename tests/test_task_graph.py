@@ -773,12 +773,9 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-DEVICE-INVENTORY", "M4-TELEMETRY-VIEW", "M4-DIAGNOSTICS",
-            "M4-CONFIG-ROLLOUT", "M4-REMOTE-DEPLOYMENT",
-            "M4-FLEET-REPORTING", "M4-DATA-LIFECYCLE",
+            "M4-DEVICE-INVENTORY", "M4-TELEMETRY-VIEW",
             "M4-FIRMWARE-UPDATE", "M4-FIRMWARE-MATRIX",
             "M4-DASHBOARD-ACCESSIBILITY",
-
         }
         completed_hardware = {
             "M4-HW-THREAT-MODEL": 709,
