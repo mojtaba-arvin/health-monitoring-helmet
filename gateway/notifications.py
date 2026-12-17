@@ -4,9 +4,9 @@ from __future__ import annotations
 import json
 import math
 import os
-import stat
 import re
 import sqlite3
+import stat
 import time
 from contextlib import closing
 from dataclasses import dataclass
