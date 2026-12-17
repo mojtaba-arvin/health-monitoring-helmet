@@ -31,7 +31,15 @@
       list.append(item);
     }
     section.append(list);
-    add(section, "p", "Fault observations: NOT AVAILABLE from inventory metadata.");
+    add(section, "h3", "Recorded fault history");
+    const faults = document.createElement("ul");
+    for (const fault of report.fault_history || []) {
+      const item = document.createElement("li");
+      item.textContent = `Sequence ${fault.sequence} · ${fault.fault_code} · ${fault.state} · device timestamp ${fault.device_timestamp_ms}`;
+      faults.append(item);
+    }
+    section.append(faults);
+    add(section, "p", "Fault history is limited to the newest 100 retained synthetic events; an empty window is not proof that no fault occurred.");
     add(section, "p", `Evidence source: ${report.evidence_boundary.source} · Physical acceptance: ${report.evidence_boundary.physical_acceptance}`);
     output.append(section);
     window.renderMaintenanceReport(report.maintenance, maintenance);
