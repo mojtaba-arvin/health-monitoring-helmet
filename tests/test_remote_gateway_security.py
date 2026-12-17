@@ -170,6 +170,9 @@ class RemoteGatewaySecurityTests(unittest.TestCase):
 
         accepted["env"]["HTTP_ORIGIN"] = "https://gateway.example.test:9443"
         self.assertTrue(_check_origin(accepted["env"]))
+        accepted["env"].pop("HTTP_ORIGIN")
+        with self.assertRaises(PermissionError):
+            _check_origin(accepted["env"])
 
     def test_gateway_serve_requires_explicit_remote_profile(self):
         root = Path(self.temp.name)
