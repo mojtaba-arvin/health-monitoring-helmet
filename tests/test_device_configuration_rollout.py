@@ -241,6 +241,14 @@ class ConfigurationRolloutTests(unittest.TestCase):
         with self.assertRaises(ConfigurationValidationError):
             self.manager.validate(TOKEN, "tenant-a", "unsafe")
 
+    def test_unapplied_rollout_expires_without_dispatch(self):
+        self._draft("expires", "expires-key", devices=("helmet-01",))
+        self.now[0] += 121
+        self.assertEqual(self.manager.expire_unapplied(), 1)
+        self.assertEqual(self.manager.get_rollout("tenant-a", "expires")["state"], "EXPIRED")
+        with self.assertRaises(ConfigurationConflictError):
+            self.manager.validate(TOKEN, "tenant-a", "expires")
+
     def test_device_revision_change_invalidates_staged_rollout(self):
         staged = self._ready("stale", "stale-key", devices=("helmet-01",))
         self.devices.update_device(
