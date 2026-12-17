@@ -239,7 +239,7 @@ class FleetNotificationManager:
                         attempts,next_attempt_at
                     ) VALUES(?,?,?,?,?,'pending',0,?)
                 """, (
-                    principal.tenant_id, event["event_id"], event["event_id"],
+                    principal.tenant_id, f"{principal.tenant_id}:{event['event_id']}", event["event_id"],
                     event["device_id"], payload_json, now,
                 ))
                 db.commit()
