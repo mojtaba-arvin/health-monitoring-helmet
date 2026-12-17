@@ -134,8 +134,14 @@ class DataLifecycleManager:
             token, role="privacy_operator", purpose="delete_operational_metadata"
         )
         record = self.store.get_export(principal.tenant_id, export_id)
-        if record is None or record["device_id"] not in principal.device_ids:
+        if record is None:
             raise PermissionError("access denied")
+        principal = self.service.authenticate(
+            token,
+            role="privacy_operator",
+            purpose="delete_operational_metadata",
+            device_id=record["device_id"],
+        )
         path = self._export_path(export_id)
         path.unlink(missing_ok=True)
         self.store.update_export_status(principal.tenant_id, export_id, "deleted")
