@@ -222,6 +222,13 @@
     async function refresh() {
       if (!state.token || !state.deviceId) return;
       status.textContent = "Loading authorized state and replay…";
+      state.trace = null;
+      state.fixtureSha256 = "";
+      state.fixtureSourceClass = "";
+      traceApply.disabled = true;
+      traceOutput.replaceChildren();
+      traceMetadata.replaceChildren();
+      traceMarkers.replaceChildren();
       try {
         const encoded = encodeURIComponent(state.deviceId);
         const [snapshot, replay] = await Promise.all([
@@ -450,6 +457,9 @@
       state.deviceId = "";
       state.inventory = null;
       state.trace = null;
+      state.fixtureManifest = null;
+      state.fixtureSha256 = "";
+      state.fixtureSourceClass = "";
       rootNode.querySelector("#telemetry-token").value = "";
       traceFixtureSelect.value = "";
       traceFixtureSelect.disabled = true;
