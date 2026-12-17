@@ -373,5 +373,17 @@
     return { refresh, getState: () => ({ deviceId: state.deviceId, snapshot: state.snapshot, replay: state.replay }) };
   }
 
+  if (typeof document !== "undefined") {
+    const boot = () => {
+      const rootNode = document.querySelector(".telemetry-page");
+      if (rootNode) createTelemetryView(rootNode);
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", boot, { once: true });
+    } else {
+      boot();
+    }
+  }
+
   return { classifyTelemetry, summarizeReplay, createTelemetryView };
 });
