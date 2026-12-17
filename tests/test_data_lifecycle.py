@@ -173,6 +173,16 @@ class DataLifecycleTests(unittest.TestCase):
     def test_restore_refuses_missing_or_corrupt_tombstone_ledger(self):
         backup_path = self.root / "backup.sqlite3"
         backup = create_backup(self.store, backup_path)
+        valid_ledger = self.root / "valid-ledger.json"
+        export_deletion_ledger(self.store, valid_ledger)
+        with self.assertRaises(GatewayError):
+            restore_backup(
+                backup_path,
+                self.root / "wrong-checksum-restore.sqlite3",
+                valid_ledger,
+                now=self.now[0],
+                expected_backup_sha256="0" * 64,
+            )
         with self.assertRaises(GatewayError):
             restore_backup(
                 backup_path,
