@@ -1,0 +1,149 @@
+:root {
+  color-scheme: light;
+  --a11y-focus: #005fcc;
+  --a11y-text: #171717;
+  --a11y-surface: #ffffff;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 1000;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  padding: 0.75rem 1rem;
+  color: #ffffff;
+  background: #111111;
+  border-radius: 0.25rem;
+  transform: translateY(-180%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.accessibility-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.5rem clamp(1rem, 3vw, 2rem);
+  color: var(--a11y-text);
+  background: var(--a11y-surface);
+  border-block-end: 1px solid #767676;
+}
+
+.accessibility-toolbar label,
+.accessibility-toolbar select {
+  font: inherit;
+}
+
+.accessibility-toolbar select {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.6rem;
+  color: #171717;
+  background: #ffffff;
+  border: 1px solid #595959;
+  border-radius: 0.25rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--a11y-focus);
+  outline-offset: 3px;
+  scroll-margin-block: 1rem;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+input,
+select,
+textarea,
+a {
+  touch-action: manipulation;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+
+main[id="main-content"] {
+  scroll-margin-block-start: 1rem;
+}
+
+[dir="rtl"] {
+  direction: rtl;
+  text-align: start;
+}
+
+[dir="rtl"] .accessibility-toolbar {
+  justify-content: flex-start;
+}
+
+[dir="rtl"] .topbar,
+[dir="rtl"] .section-heading,
+[dir="rtl"] .actions {
+  direction: rtl;
+}
+
+[dir="rtl"] input,
+[dir="rtl"] textarea,
+[dir="rtl"] select {
+  text-align: start;
+}
+
+.state,
+.status,
+.privacy-note,
+.privacy-notice,
+.notice,
+.error,
+[role="alert"],
+[role="status"] {
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+
+  button,
+  input,
+  select,
+  textarea,
+  .panel,
+  .accessibility-toolbar {
+    border: 1px solid CanvasText;
+  }
+
+  .state,
+  .status {
+    color: CanvasText;
+    border-inline-start: 0.3rem solid CanvasText;
+  }
+}
+
+@media (min-width: 48rem) {
+  .accessibility-toolbar {
+    padding-inline: clamp(1.5rem, 5vw, 3rem);
+  }
+}
