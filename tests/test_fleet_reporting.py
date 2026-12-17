@@ -101,6 +101,20 @@ class FleetReportingTests(unittest.TestCase):
         )
         self.assertTrue(csv_report["content"].startswith("event_id,device_id,event_type"))
 
+    def test_event_details_reject_raw_or_identifying_fields(self):
+        with self.assertRaises(FleetEventValidationError):
+            self.manager.record_event(DEVICE_TOKEN, {
+                "event_id": "unsafe-event", "device_id": "helmet-01",
+                "event_type": "link_lost", "deduplication_key": "unsafe-key",
+                "details": {"raw_samples": "not-allowed"},
+            })
+        with self.assertRaises(FleetEventValidationError):
+            self.manager.record_event(DEVICE_TOKEN, {
+                "event_id": "unsafe-event-2", "device_id": "helmet-01",
+                "event_type": "link_lost", "deduplication_key": "unsafe-key-2",
+                "details": {"email": "operator@example.invalid"},
+            })
+
     def test_notification_retry_is_bounded_and_idempotent(self):
         self._event()
         provider = FakeProvider([False, False, True])
