@@ -113,6 +113,7 @@ class DataLifecycleTests(unittest.TestCase):
             self.manager.export_device(no_export, "helmet-001")
 
     def test_backup_restore_reconciles_separate_deletion_tombstones(self):
+        exported = self.manager.export_device(TOKEN, "helmet-001")
         backup_path = self.root / "gateway-backup.sqlite3"
         backup = create_backup(self.store, backup_path)
         self.assertEqual(backup["integrity"], "ok")
@@ -141,6 +142,8 @@ class DataLifecycleTests(unittest.TestCase):
             clock=lambda: self.now[0] + 1,
         )
         self.assertEqual(restored_store.replay("tenant-a", "helmet-001"), [])
+        restored_export = restored_store.get_export("tenant-a", exported["export_id"])
+        self.assertEqual(restored_export["status"], "failed")
         with self.assertRaises(DeviceDeletedError):
             restored_store.append("tenant-a", event("event-after-restore", 2), actor_role="device")
 
