@@ -346,8 +346,8 @@
           traceMarkers.append(createElement("li", "", "TRACE EVENT · Sequence " + marker.sequence +
             " · " + marker.state.toUpperCase() + (marker.fault_code ? " · " + marker.fault_code : "")));
         }
-        traceStatus.textContent = "Validated " + inspection.source_class.toUpperCase() +
-          " trace. Provenance preserved; trace remains local to this browser.";
+        traceStatus.textContent = "Manifest-verified " + inspection.source_class.toUpperCase() +
+          " trace. Source provenance preserved; no human data is loaded or uploaded.";
       } catch (error) {
         traceStatus.textContent = error.message;
         traceOutput.replaceChildren();
