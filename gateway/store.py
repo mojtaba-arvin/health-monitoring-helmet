@@ -1082,7 +1082,7 @@ class SQLiteStore:
         with closing(self._connect()) as db:
             cursor = db.execute("""
                 UPDATE export_ledger SET status=?
-                WHERE tenant_id=? AND export_id=? AND status IN ('available', 'expired')
+                WHERE tenant_id=? AND export_id=? AND status IN ('available', 'expired', 'failed')
             """, (status, tenant_id, export_id))
             return cursor.rowcount == 1
 
