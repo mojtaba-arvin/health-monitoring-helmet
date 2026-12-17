@@ -105,9 +105,7 @@ def resolve_main_guard_range(
 
     valid_runs = [
         item for item in successful_runs
-        if isinstance(item, dict)
-        and isinstance(item.get("run_number"), int)
-        and isinstance(item.get("head_sha"), str)
+        if isinstance(item, dict) and isinstance(item.get("run_number"), int)
     ]
     latest_run = max(valid_runs, key=lambda item: item["run_number"], default=None)
     if latest_run is not None:
@@ -148,6 +146,8 @@ def main() -> int:
     root = Path(os.environ.get("MAIN_GUARD_ROOT", Path(__file__).resolve().parents[1])).resolve()
     repository = os.environ.get("GITHUB_REPOSITORY", "")
     head_sha = os.environ.get("HEAD_SHA", "")
+    if not FULL_SHA.fullmatch(head_sha):
+        raise RuntimeError("HEAD_SHA must be a full lowercase commit SHA")
     if not REPOSITORY.fullmatch(repository):
         raise RuntimeError("GITHUB_REPOSITORY must be owner/repository")
     associated_prs = gh_json(root, repository, f"commits/{head_sha}/pulls")
