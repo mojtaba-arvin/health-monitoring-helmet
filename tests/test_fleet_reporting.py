@@ -115,6 +115,27 @@ class FleetReportingTests(unittest.TestCase):
         self.assertEqual(third["delivered"], 1)
         self.assertEqual([x[0] for x in provider.sent], ["tenant-a:event-01"] * 3)
 
+    def test_notification_escalation_is_explicit_after_configured_attempts(self):
+        manager = FleetNotificationManager(
+            self.service, self.root / "escalation.sqlite3",
+            NotificationPolicy(
+                max_attempts=3, retry_base_seconds=5, retry_max_seconds=20,
+                escalation_after_attempts=2,
+            ),
+            clock=lambda: self.now[0],
+        )
+        manager.record_event(DEVICE_TOKEN, {
+            "event_id": "escalate-01", "device_id": "helmet-01", "event_type": "storage_fault",
+            "deduplication_key": "escalate-key", "details": {},
+        })
+        provider = FakeProvider([False, True])
+        manager.dispatch_due(provider)
+        self.now[0] += 5
+        manager.dispatch_due(provider)
+        self.assertFalse(provider.sent[0][1]["delivery"]["escalated"])
+        self.assertTrue(provider.sent[1][1]["delivery"]["escalated"])
+        self.assertEqual(provider.sent[1][1]["delivery"]["attempt"], 2)
+
     def test_quiet_hours_defer_without_consuming_attempts(self):
         policy = NotificationPolicy(
             max_attempts=2, retry_base_seconds=5, retry_max_seconds=10,
