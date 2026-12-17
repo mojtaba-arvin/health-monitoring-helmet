@@ -753,6 +753,14 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(acquisition["completed_by_pr"], 686)
         self.assertFalse(acquisition["mandatory_gate"])
         remaining = {task["id"]: task for task in plan["tasks"] if task.get("status") != "verified"}
+        firmware_update = next(task for task in plan["tasks"] if task["id"] == "M4-FIRMWARE-UPDATE")
+        self.assertEqual(firmware_update["status"], "verified")
+        self.assertEqual(firmware_update["completed_by_pr"], 725)
+        self.assertEqual(firmware_update["execution_readiness"], "COMPLETE")
+        firmware_matrix = next(task for task in plan["tasks"] if task["id"] == "M4-FIRMWARE-MATRIX")
+        self.assertEqual(firmware_matrix["status"], "verified")
+        self.assertEqual(firmware_matrix["completed_by_pr"], 696)
+        self.assertEqual(firmware_matrix["execution_readiness"], "COMPLETE")
         accessibility = next(task for task in plan["tasks"] if task["id"] == "M4-DASHBOARD-ACCESSIBILITY")
         self.assertEqual(accessibility["status"], "verified")
         self.assertEqual(accessibility["completed_by_pr"], 736)
@@ -790,7 +798,6 @@ class TaskGraphTests(unittest.TestCase):
         }
         expected_agent = {
 
-            "M4-FIRMWARE-UPDATE", "M4-FIRMWARE-MATRIX",
         }
         completed_hardware = {
             "M4-HW-THREAT-MODEL": 709,
