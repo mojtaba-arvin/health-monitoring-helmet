@@ -413,10 +413,6 @@ class SQLiteStore:
             "UPDATE export_ledger SET status='expired' WHERE status='available' AND expires_at <= ?",
             (now,),
         ).rowcount
-        old_exports = db.execute(
-            "DELETE FROM export_ledger WHERE status IN ('deleted', 'expired', 'failed') AND exported_at <= ?",
-            (now - self.audit_retention_seconds,),
-        ).rowcount
         return {
             "devices": len(expired),
             "events": old_events,
@@ -425,7 +421,6 @@ class SQLiteStore:
             "sessions": expired_sessions,
             "tombstones": old_tombstones,
             "exports_expired": expired_exports,
-            "exports_purged": old_exports,
         }
 
     def purge_expired(self) -> dict[str, int]:
@@ -1089,4 +1084,16 @@ class SQLiteStore:
                 ORDER BY tenant_id, device_id
             """, (now,)).fetchall()
         return [dict(row) for row in rows]
+
+    def prune_export_metadata(self, *, now: float | None = None) -> int:
+        current = self._clock() if now is None else now
+        if type(current) not in (int, float) or not math.isfinite(current):
+            raise GatewayError("export metadata pruning requires a finite timestamp")
+        with closing(self._connect()) as db:
+            cursor = db.execute("""
+                DELETE FROM export_ledger
+                WHERE status IN ('deleted', 'expired', 'failed')
+                  AND exported_at <= ?
+            """, (current - self.audit_retention_seconds,))
+            return cursor.rowcount
 
