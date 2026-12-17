@@ -3992,14 +3992,20 @@
       "area": "gateway",
       "tier": "T1",
       "paths": [
-        "gateway/data_lifecycle.py",
         "docs/privacy/data-lifecycle.md",
+        "gateway/audit.py",
+        "gateway/authorization.py",
+        "gateway/data_lifecycle.py",
+        "gateway/identity.py",
+        "gateway/store.py",
         "tests/test_data_lifecycle.py"
       ],
       "depends_on": [
+        "M4-DEVICE-INVENTORY",
+        "M4-DEVICE-PROVISIONING",
         "M4-ENTRY",
-        "M4-IDENTITY-AUDIT",
         "M4-HW-THREAT-MODEL",
+        "M4-IDENTITY-AUDIT",
         "M4-UPSTREAM-DELIVERY-SOFTWARE"
       ],
       "acceptance": [
