@@ -4,7 +4,7 @@
     {
       "fixture_id": "synthetic-demo-ppg-imu",
       "path": "/trace-fixtures/synthetic-demo.json",
-      "sha256": "018b062bc2b0230b4ff0ed5ff5c5692f2a6a380cb718b22ab552a7799104e727",
+      "sha256": "52a9281807a052c47fb77f3131abdb8d64d44506e73ca187b9191107596822a9",
       "source_class": "synthetic",
       "human_data": false,
       "device_id": "demo-helmet-01",
