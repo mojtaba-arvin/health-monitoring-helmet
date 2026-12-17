@@ -161,7 +161,8 @@ class DataLifecycleManager:
             self._export_path(record["export_id"]).unlink(missing_ok=True)
             self.store.update_export_status(tenant_id, record["export_id"], "expired")
             removed += 1
-        return {"expired_exports_removed": removed}
+        pruned = self.store.prune_export_metadata(now=now)
+        return {"expired_exports_removed": removed, "export_metadata_pruned": pruned}
 
 
 def create_backup(store: SQLiteStore, destination: str | Path) -> dict[str, Any]:
