@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 import unittest
 from pathlib import Path
 
@@ -241,6 +242,44 @@ class ConfigurationRolloutTests(unittest.TestCase):
         })
         with self.assertRaises(ConfigurationValidationError):
             self.manager.validate(TOKEN, "tenant-a", "unsafe")
+
+    def test_rollout_survives_manager_restart(self):
+        draft = self._draft("restart", "restart-key", devices=("helmet-01",))
+        recovered = DeviceConfigurationManager(
+            self.service, self.devices, self.profiles,
+            self.root / "configurations.sqlite3", clock=lambda: self.now[0],
+        )
+        self.assertEqual(recovered.get_rollout("tenant-a", "restart")["request_sha256"], draft["request_sha256"])
+        self.assertEqual(recovered.get_rollout("tenant-a", "restart")["state"], "DRAFT")
+
+    def test_concurrent_duplicate_draft_requests_are_idempotent(self):
+        revision = self.devices.get_device("tenant-a", "helmet-01")["revision"]
+        def submit(_):
+            return self.manager.create_draft(
+                TOKEN, tenant_id="tenant-a", rollout_id="parallel",
+                device_ids=["helmet-01"], expected_revisions={"helmet-01": revision},
+                settings={
+                    "telemetry_enabled": True, "telemetry_batch_size": 10,
+                    "display_locale": "en", "status_refresh_seconds": 5,
+                },
+                idempotency_key="parallel-key", expires_at=self.now[0] + 120,
+            )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(submit, range(2)))
+        self.assertEqual([item["rollout_id"] for item in results], ["parallel", "parallel"])
+        self.assertEqual(results[0]["request_sha256"], results[1]["request_sha256"])
+
+    def test_configuration_authorization_requires_exact_device_scope(self):
+        with self.assertRaises(PermissionError):
+            self.manager.create_draft(
+                TOKEN, tenant_id="tenant-a", rollout_id="out-of-scope",
+                device_ids=["helmet-03"], expected_revisions={"helmet-03": 1},
+                settings={
+                    "telemetry_enabled": True, "telemetry_batch_size": 10,
+                    "display_locale": "en", "status_refresh_seconds": 5,
+                },
+                idempotency_key="out-of-scope-key", expires_at=self.now[0] + 120,
+            )
 
     def test_rollback_failure_remains_visible(self):
         baseline = self._ready("baseline-fail", "baseline-fail-key", devices=("helmet-01",))
