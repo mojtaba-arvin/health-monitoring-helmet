@@ -14,7 +14,7 @@ For mutual TLS, supply `GATEWAY_TLS_CLIENT_CA_FILE` and set `GATEWAY_TLS_REQUIRE
 
 A loopback-bound Gateway can accept a reverse proxy only when the proxy CIDR is explicitly configured in `GATEWAY_TRUSTED_PROXY_CIDRS`, the proxy-to-Gateway connection uses mutual TLS, and the proxy supplies exactly one `X-Forwarded-For`, `X-Forwarded-Proto: https` and `X-Forwarded-Host`. The forwarded host must be allow-listed. Forwarded headers from any untrusted source, incomplete proxy metadata, an untrusted host, or a request directly reaching the loopback listener are rejected. Do not share a proxy CIDR with ordinary clients.
 
-The Gateway does not trust `Forwarded`, `X-Real-IP`, arbitrary proxy chains, wildcard origins, or client-supplied forwarding headers. Rate limits use the validated client address. Browser mutations require an exact allowed HTTPS Origin; session mutations also require the CSRF token.
+The Gateway does not trust `Forwarded`, `X-Real-IP`, arbitrary proxy chains, wildcard origins, or client-supplied forwarding headers. Rate limits use the validated client address. Remote mutations require an exact allowed HTTPS Origin; session mutations also require the CSRF token.
 
 ## Configuration reference
 
