@@ -70,7 +70,7 @@ class DataLifecycleTests(unittest.TestCase):
         record = self.store.get_export("tenant-a", exported["export_id"])
         self.assertEqual(record["purpose"], "export_operational_metadata")
         self.assertEqual(record["status"], "available")
-        self.assertEqual(record["destination"], "managed-local-export-root")
+        self.assertEqual(record["destination"], exported["path"])
 
         deleted = self.manager.delete_export(TOKEN, exported["export_id"])
         self.assertEqual(deleted["status"], "deleted")
@@ -127,6 +127,7 @@ class DataLifecycleTests(unittest.TestCase):
             restored_path,
             ledger_path,
             now=self.now[0] + 1,
+            expected_backup_sha256=backup["sha256"],
         )
         self.assertEqual(restored["integrity"], "ok")
         self.assertEqual(restored["tombstones_reconciled"], 1)
@@ -161,6 +162,7 @@ class DataLifecycleTests(unittest.TestCase):
                 self.root / "corrupt-ledger-restore.sqlite3",
                 ledger,
                 now=self.now[0],
+                expected_backup_sha256="0" * 64,
             )
 
 
