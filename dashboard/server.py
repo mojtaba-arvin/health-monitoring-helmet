@@ -940,7 +940,8 @@ def _device_api(
                 outcome="accepted",
             )
             from gateway.diagnostics import build_device_diagnostics
-            report = build_device_diagnostics(record)
+            events = service.store.recent_events(principal.tenant_id, device_id, limit=100)
+            report = build_device_diagnostics(record, events=events)
             return _json_response(start_response, "200 OK", {"diagnostics": report})
         except PermissionError:
             return _json_response(start_response, "403 Forbidden", {"error": "device diagnostics authorization denied"})
