@@ -3981,7 +3981,7 @@
       "human_gate": false,
       "research": false,
       "issue": 602,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-02",
       "issue_title": "feat(gateway): add fleet events alerts and operational reporting",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3990,10 +3990,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement operational fleet events, alerts and reporting..",
+      "next_action": "Merged PR #731; exact-head T1 and Commit Identity checks passed.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 731
     },
     {
       "id": "M4-DATA-LIFECYCLE",
