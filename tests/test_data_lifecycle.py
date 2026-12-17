@@ -87,6 +87,11 @@ class DataLifecycleTests(unittest.TestCase):
         result = self.manager.expire_exports("tenant-a")
         self.assertGreaterEqual(result["expired_exports_removed"], 1)
         self.assertFalse(expiring_path.exists())
+        expiry_audit = [
+            row for row in self.store.list_security_audit("tenant-a")
+            if row["purpose"] == "export_retention_expiry"
+        ]
+        self.assertTrue(expiry_audit)
         self.store.purge_expired()
         self.assertEqual(self.store.replay("tenant-a", "helmet-001"), [])
         self.assertTrue(self.store.list_active_tombstones())
