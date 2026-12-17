@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tools.resolve_main_guard_range import resolve_main_guard_range
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools" / "main_guard.py"
 
@@ -38,6 +40,7 @@ class MainGuardTests(unittest.TestCase):
         self.git("add", "change.txt")
         self.git("commit", "--quiet", "-m", "docs(guard): exercise the main guard")
         self.after = self.git("rev-parse", "HEAD")
+        self.git("update-ref", "refs/remotes/origin/main", self.after)
 
     def tearDown(self) -> None:
         self.temp.cleanup()
@@ -49,6 +52,75 @@ class MainGuardTests(unittest.TestCase):
             capture_output=True,
             text=True,
         ).stdout.strip()
+
+    def resolve_range(
+        self,
+        *,
+        head_sha: str,
+        associated_prs: list[dict[str, object]] | None = None,
+        successful_runs: list[dict[str, object]] | None = None,
+    ) -> dict[str, str]:
+        return resolve_main_guard_range(
+            self.root,
+            head_sha=head_sha,
+            associated_prs=associated_prs or [],
+            successful_runs=successful_runs or [],
+        )
+
+    def test_resolves_pre_merge_workflow_run_head_from_current_main(self) -> None:
+        result = self.resolve_range(head_sha=self.before)
+        self.assertEqual(result["before_sha"], self.before)
+        self.assertEqual(result["after_sha"], self.after)
+        self.assertEqual(result["pr_number"], "")
+
+    def test_resolves_post_merge_workflow_run_head_from_exact_merge_commit(self) -> None:
+        prs = [{
+            "number": 42,
+            "merge_commit_sha": self.after,
+            "merged_at": "2026-12-17T00:00:00Z",
+            "base": {"ref": "main"},
+        }]
+        result = self.resolve_range(head_sha=self.after, associated_prs=prs)
+        self.assertEqual(result["before_sha"], self.before)
+        self.assertEqual(result["after_sha"], self.after)
+        self.assertEqual(result["pr_number"], "42")
+
+    def test_noop_workflow_run_with_current_guard_baseline_is_empty(self) -> None:
+        runs = [{"run_number": 10, "head_sha": self.after}]
+        result = self.resolve_range(head_sha=self.after, successful_runs=runs)
+        self.assertEqual(result["before_sha"], self.after)
+        self.assertEqual(result["after_sha"], self.after)
+
+    def test_unassociated_current_main_commit_is_included_from_first_parent(self) -> None:
+        result = self.resolve_range(head_sha=self.after)
+        self.assertEqual(result["before_sha"], self.before)
+        self.assertEqual(result["after_sha"], self.after)
+
+    def test_latest_successful_guard_baseline_is_reused_when_ancestor(self) -> None:
+        (self.root / "later.txt").write_text("later\\n", encoding="utf-8")
+        self.git("add", "later.txt")
+        self.git("commit", "--quiet", "-m", "chore(test): later main commit")
+        later = self.git("rev-parse", "HEAD")
+        self.git("update-ref", "refs/remotes/origin/main", later)
+        result = self.resolve_range(
+            head_sha=self.before,
+            successful_runs=[{"run_number": 10, "head_sha": self.after}],
+        )
+        self.assertEqual(result["before_sha"], self.after)
+        self.assertEqual(result["after_sha"], later)
+
+    def test_latest_successful_guard_baseline_must_be_ancestor(self) -> None:
+        self.git("checkout", "-b", "unrelated")
+        (self.root / "unrelated.txt").write_text("unrelated\\n", encoding="utf-8")
+        self.git("add", "unrelated.txt")
+        self.git("commit", "--quiet", "-m", "chore(test): unrelated baseline")
+        unrelated = self.git("rev-parse", "HEAD")
+        self.git("checkout", "main")
+        with self.assertRaisesRegex(RuntimeError, "not an ancestor"):
+            self.resolve_range(
+                head_sha=self.before,
+                successful_runs=[{"run_number": 11, "head_sha": unrelated}],
+            )
 
     def valid_pr(self) -> list[dict[str, object]]:
         return [{

@@ -169,7 +169,7 @@ class CiWorkflowTests(unittest.TestCase):
     def test_main_guard_supports_gateway_dispatch_request_correlation(self):
         workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
         self.assertIn(
-            "run-name: Main guard / ${{ inputs.gateway_request_id || (github.event_name == 'workflow_run' && format('pr-{0}', github.event.workflow_run.head_branch)) || github.event_name }} / ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}",
+            "run-name: Main guard / ${{ inputs.gateway_request_id || (github.event_name == 'workflow_run' && format('merge-{0}', github.event.workflow_run.head_sha)) || github.event_name }} / ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}",
             workflow,
         )
         dispatch = workflow.split("workflow_dispatch:", 1)[1]
@@ -189,6 +189,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("github.event.workflow_run.name == 'Authorized merge gate'", workflow)
         self.assertIn("github.event.workflow_run.event == 'workflow_run'", workflow)
         self.assertIn("github.event.workflow_run.conclusion == 'success'", workflow)
+        self.assertIn("python3 tools/resolve_main_guard_range.py", workflow)
         self.assertIn("python3 tools/main_guard.py", workflow)
         self.assertNotIn("\n  pull_request_target:\n", workflow)
         self.assertIn("permissions:\n  actions: read\n  contents: read\n  pull-requests: read", workflow)
@@ -196,25 +197,25 @@ class CiWorkflowTests(unittest.TestCase):
 
     def test_main_guard_resolves_merged_pr_by_workflow_run_head_and_merge_parent(self):
         workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
-        self.assertIn("HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}", workflow)
+        resolver = (ROOT / "tools" / "resolve_main_guard_range.py").read_text(encoding="utf-8")
         self.assertIn("HEAD_SHA: ${{ github.event.workflow_run.head_sha }}", workflow)
-        self.assertIn('CLOSED_PRS="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&per_page=100")"', workflow)
-        self.assertIn(".head.sha == $sha and .head.ref == $branch", workflow)
-        self.assertIn(".head.repo.full_name == $repository", workflow)
-        self.assertIn("MERGE_SHA=\"$(jq -r '.merge_commit_sha // empty' <<<\"$PR\")\"", workflow)
-        self.assertIn('PARENT_LINE="$(git rev-list --parents -n 1 "$MERGE_SHA")"', workflow)
-        self.assertIn('[[ "$(wc -w <<<"$PARENT_LINE")" -eq 2 ]]', workflow)
-        self.assertIn('git merge-base --is-ancestor "$MERGE_SHA" origin/main', workflow)
+        self.assertNotIn("HEAD_BRANCH:", workflow)
+        self.assertIn("git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main", workflow)
+        self.assertIn("python3 tools/resolve_main_guard_range.py", workflow)
+        self.assertIn("merge_commit_sha", resolver)
+        self.assertIn("head_sha", resolver)
+        self.assertIn("first_parent(root, head_sha)", resolver)
+        self.assertIn("origin/main", resolver)
+        self.assertIn("is_ancestor(root, head_sha, after_sha)", resolver)
         self.assertIn("AFTER_SHA: ${{ github.event_name == 'workflow_run' && steps.baseline.outputs.after_sha || github.sha }}", workflow)
 
     def test_main_guard_uses_last_successful_main_guard_baseline(self):
-        workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
-        self.assertIn("actions/workflows/main-guard.yml/runs?branch=main&status=success&per_page=100", workflow)
-        self.assertIn("sort_by(.run_number)", workflow)
-        self.assertIn('git merge-base --is-ancestor "$LAST_GUARD_SHA" "$PARENT_SHA"', workflow)
-        self.assertIn('BEFORE_SHA="$LAST_GUARD_SHA"', workflow)
-        self.assertIn('BEFORE_SHA="$PARENT_SHA"', workflow)
-        self.assertIn("No prior successful main-guard run", workflow)
+        resolver = (ROOT / "tools" / "resolve_main_guard_range.py").read_text(encoding="utf-8")
+        self.assertIn("actions/workflows/main-guard.yml/runs?branch=main&status=success&per_page=100", resolver)
+        self.assertIn('max(valid_runs, key=lambda item: item["run_number"], default=None)', resolver)
+        self.assertIn("latest successful main-guard baseline is not an ancestor of current main", resolver)
+        self.assertIn('before_sha', resolver)
+        self.assertIn("No prior successful main-guard run", resolver)
 
     def test_tier3_reads_published_manifest_commit_not_originating_source_commit(self):
         workflow = (WORKFLOWS / "ci-tier3.yml").read_text(encoding="utf-8")

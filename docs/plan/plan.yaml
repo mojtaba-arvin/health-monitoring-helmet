@@ -5095,6 +5095,48 @@
       "description": "Reliability hardening discovered while reconciling the 129-task plan; does not change task acceptance or physical/scientific gates.",
       "parent_issue": 4,
       "completed_by_pr": 635
+    },
+    {
+      "id": "M4-MAIN-GUARD-RANGE",
+      "issue": 733,
+      "issue_title": "fix(ci): resolve post-merge audit range from the authorized merge sha",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Completed and verified in PR #734.",
+      "external_prerequisites": [],
+      "milestone": "M4",
+      "tier": "T1",
+      "area": "governance",
+      "parallel_group": "J",
+      "status": "verified",
+      "depends_on": [
+        "M4-MAIN-GUARD-POST-MERGE"
+      ],
+      "paths": [
+        ".github/workflows/main-guard.yml",
+        "docs/adr/0026-post-merge-main-guard.md",
+        "docs/plan/plan.yaml",
+        "tests/test_ci_workflow.py",
+        "tests/test_main_guard.py",
+        "tools/resolve_main_guard_range.py"
+      ],
+      "acceptance": [
+        "test_resolves_pre_merge_workflow_run_head_from_current_main",
+        "test_resolves_post_merge_workflow_run_head_from_exact_merge_commit",
+        "test_noop_workflow_run_with_current_guard_baseline_is_empty",
+        "test_unassociated_current_main_commit_is_included_from_first_parent",
+        "test_latest_successful_guard_baseline_must_be_ancestor"
+      ],
+      "research": false,
+      "evidence_required": false,
+      "human_gate": false,
+      "title": "Resolve main-guard audit ranges from authorized merge workflow metadata",
+      "description": "Replace the incorrect assumption that Authorized merge gate workflow_run metadata identifies the PR head branch/SHA. Resolve either a pre-merge main baseline or an exact merged main commit, use the latest successful detective-guard baseline when ancestral, detect unassociated current-main commits, and make no-op gate completions harmless. Preserve push and Gateway dispatch behavior.",
+      "completed_by_pr": 734
     }
   ]
 }

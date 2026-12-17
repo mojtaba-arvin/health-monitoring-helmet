@@ -1,58 +1,70 @@
-# ADR 0026 — Post-merge main-branch audit trigger
+# ADR 0026 — Post-merge main-branch detective audit
 
 - **Status:** ACCEPTED — EVIDENCE-BASED GOVERNANCE DECISION
-- **Date:** 2026-12-13
-- **Issue:** #552
+- **Date:** 2026-12-17
+- **Issues:** #552, #733
 - **Decision method:** Agent-owned decision under ADR 0017
 - **Scope:** Main-branch detective audit after authorized pull-request merges
 
 ## Context
 
-The repository's `.github/workflows/main-guard.yml` originally ran on `push` to `main` and on Gateway `workflow_dispatch`. The canonical authorized merge workflow uses `github.token` to merge pull requests. GitHub suppresses follow-on workflow triggers from actions performed with `GITHUB_TOKEN`, so a successful canonical merge can bypass a push-triggered detective workflow even though exact-head CI, Commit Identity, and the authorized merge gate all pass.
+The repository's `.github/workflows/main-guard.yml` runs on pushes to `main`, successful Authorized merge gate workflow-run completions, and Gateway `workflow_dispatch`. The canonical authorized merge workflow uses `github.token` to merge pull requests. GitHub suppresses follow-on workflow triggers caused by actions performed with `GITHUB_TOKEN`, so a push-only detective workflow can miss an otherwise authorized merge.
 
-PR #551 merged at `a6f18be9a689bde8f0219ef9e086347b95ae64d8` without a main-guard run. PR #553 then tested a `pull_request_target` closed-event trigger; it merged at `a7c1b88609adae8483d692cf7f48c7f5d82b9e1d`, but no main-guard run was created. In contrast, the `workflow_run` event after the same Authorized merge gate completion did fire: M1/M2 gate acceptance run #49065379661 was created and correctly skipped because the merged PR was not an M1/M2 evidence branch. The triggering workflow-run metadata exposed the PR head branch and SHA, while its `pull_requests` array was empty. PR #554 then exercised the new main-guard workflow_run trigger at run #49065979671; it resolved the PR and exact merge range, but exposed a false positive because the guard did not recognize PR #521's valid `Fixes owner/repo#520` reference.
+PR #551 merged without a main-guard run. PR #553 tested a `pull_request_target` closed-event trigger; it also failed to create the required post-merge audit. The `workflow_run` completion event did fire: run #49065379661 demonstrated delivery of the Authorized merge gate completion event, and PR #554 implemented the trigger. Run #49065979671 resolved the merge range but exposed a separate false positive for PR #521's valid `Fixes owner/repo#520` reference. PR #555 corrected that parser behavior, and run #49066343695 successfully audited 28 commits.
+
+A later live merge exposed a different resolver defect. Authorized merge gate run #50002009073 completed successfully, but main-guard run #50002018625 received `HEAD_BRANCH=main` and `HEAD_SHA=fd0199a2820667459244e1a9dea7d1729794a380`. The workflow incorrectly treated those values as the PR head branch and PR head SHA, searched for a merged PR with that head pair, and failed. A `workflow_run` event for the Authorized merge gate describes the main-branch commit associated with that workflow run; it does not guarantee that its `head_branch` and `head_sha` identify the PR source branch and source commit. The metadata may refer to a pre-merge main baseline or to a main commit that already contains the merge. The event's `pull_requests` array may also be empty.
 
 ## Decision
 
-1. **Use the proven `workflow_run` trigger.** The existing `.github/workflows/main-guard.yml` also handles `workflow_run` completions for `Authorized merge gate`. The job runs only when the triggering workflow is `Authorized merge gate`, its event is `pull_request_target`, and its conclusion is `success`. This completion event is independent of the suppressed `GITHUB_TOKEN` push/close events.
+1. **Keep the verified `workflow_run` trigger.** Run the detective job only after a successful Authorized merge gate workflow-run completion. Preserve the existing `push` trigger and Gateway `workflow_dispatch` interface. The workflow-run event remains independent of the suppressed `GITHUB_TOKEN` push/close events.
 
-2. **Resolve the exact merged PR without trusting an absent payload association.** Use `workflow_run.head_branch` and `workflow_run.head_sha` to locate the closed PR on `main`. Require an exact head branch/SHA match and non-null `merged_at`. Obtain `AFTER_SHA` from the PR's `merge_commit_sha`; derive the exact previous-main `BEFORE_SHA` from the merge commit's sole first parent. Verify both SHAs, one-parent history, and that the merge SHA is an ancestor of current `origin/main`.
+2. **Interpret the workflow-run SHA as a main-history anchor, not a PR head.** Refresh `origin/main`, require the workflow-run `head_sha` to be a full lowercase commit SHA, and require it to be an ancestor of current `origin/main`. Do not require a PR head branch name or compare the workflow-run SHA with `.head.sha`.
 
-3. **Cover any gap since the last successful guard.** Look up the latest successful `main-guard.yml` run on `main`. If its `head_sha` is an ancestor of the merge first parent, use it as the audit baseline so commits missed since that run are included. If no prior successful run exists, start at the merge first parent and emit an explicit warning. A non-ancestor baseline fails closed.
+3. **Resolve the event start safely.**
+   - Query PRs associated with the exact workflow-run commit and accept a PR association only when its `merge_commit_sha` equals that commit, it is merged, and its base is `main`. When found, the event start is the commit's sole first parent.
+   - If no exact merged-PR association exists and the workflow-run SHA is current `origin/main`, use that commit's first parent as the event start. This ensures an unassociated current-main commit is audited instead of silently skipped.
+   - If the workflow-run SHA is an ancestor older than current `origin/main`, treat it as the pre-merge main baseline. Audit all main commits after it.
 
-4. **Reuse and correct the existing detector.** Invoke `tools/main_guard.py` with the resolved before/after SHA range. Keep Conventional Commit, one-parent history, and merged-PR association checks. Recognize GitHub's valid qualified issue-closing syntax (`Fixes owner/repo#123`) alongside existing unqualified Issue markers; do not mutate a historical PR whose reference is already valid.
+4. **Prefer the latest successful detective baseline when it is on current main.** Look up the latest successful `main-guard.yml` run on `main`. If its `head_sha` is a valid ancestor of current `origin/main`, use it as `BEFORE_SHA`; this covers any missed commits and handles multiple or delayed workflow-run completions. If the baseline is not on current main history, fail closed. If no successful guard run exists, use the event start from Decision 3 and emit an explicit warning.
 
-5. **Preserve least privilege and Gateway compatibility.** The workflow receives only read permissions needed for contents, pull requests, and workflow-run metadata. Existing `push` detection and Gateway `workflow_dispatch` with `gateway_request_id` remain intact. No `actions:write`, PAT, or new Gateway permission is required.
+5. **Audit through current main.** Set `AFTER_SHA` to the refreshed `origin/main` head, not merely the one merge commit named by a workflow-run event. This covers any additional authorized merges that arrived while the guard was queued. When the resolved before and after SHAs are equal, the detector reports an empty range as a successful no-op rather than a false failure.
+
+6. **Reuse the existing detector.** Invoke `tools/main_guard.py` over the resolved range. Keep the one-parent linear-history, Conventional Commit, merged-PR association, and Issue-reference checks. Recognize valid GitHub-qualified closing syntax such as `Fixes owner/repo#123`; do not rewrite historical PRs whose references are already valid.
+
+7. **Preserve least privilege and Gateway compatibility.** The workflow retains read-only contents, pull-request, and actions permissions. Existing Gateway `workflow_dispatch` inputs, including `gateway_request_id`, remain unchanged. No PAT, `actions:write`, or additional Gateway permission is required.
 
 ## Consequences
 
-- Every successful Authorized merge gate completion for a merged PR targeting `main` receives a post-merge detective audit, including merges performed with `GITHUB_TOKEN`.
-- The first audit after this change can include earlier commits since the last successful main-guard run, including PRs #551, #553, #554, and #555.
-- The `pull_request_target` closed-event approach is explicitly rejected by live evidence from PR #553; the `workflow_run` completion event is the verified trigger.
-- The first live workflow_run audit identified a parser false positive on PR #521, whose `Fixes mojtaba-arvin/health-monitoring-helmet#520` reference is valid GitHub syntax. PR #555 corrected the parser and added regression coverage without rewriting PR #521. The next live run #49066343695 succeeded and verified all 28 commits in the audited range.
-- Direct pushes by write-authorized actors remain detectable only when the `push` event is delivered; this workflow does not provide preventive branch protection.
-- Exact-head T1/Supervisor T0, docs CI, Commit Identity, and the authorized merge gate remain independent required controls.
-- The M5-ETHICS ADR path is reserved as `docs/adr/0027-ethics-and-data-rights.md`; ADR 0026 records this post-merge guard decision.
+- Successful Authorized merge gate completions continue to trigger a detective audit even when GitHub suppresses the corresponding `GITHUB_TOKEN` push event.
+- The resolver handles both pre-merge main anchors and already-merged main commits without confusing either with a PR source branch.
+- The latest successful guard baseline prevents gaps across delayed or duplicate workflow-run completions. A non-ancestor baseline remains a fail-closed condition.
+- A successful no-op Authorized merge gate completion does not create a false failure when current main is already covered by the latest successful guard.
+- An unassociated current-main commit is included from its first parent and is then rejected by the existing merged-PR association detector.
+- Direct pushes remain detectable only when GitHub delivers the `push` event; this workflow is detective and does not replace preventive branch protection.
+- Exact-head T1/Supervisor T0, docs CI, Commit Identity, and the authorized merge gate remain independent controls.
+- The M5-ETHICS ADR path remains reserved as `docs/adr/0027-ethics-and-data-rights.md`.
 
 ## Alternatives considered
 
-- **Use `pull_request_target` with `types: [closed]`.** Rejected: the event did not create a main-guard run for PR #553's `GITHUB_TOKEN` merge.
-- **Grant `actions:write` to the authorized merge workflow and dispatch another workflow.** Rejected: the proven `workflow_run` completion event avoids adding write permission to the merge token.
-- **Trust `workflow_run.pull_requests` for PR association.** Rejected: the live authorized merge run exposed an empty array; exact `head_branch` and `head_sha` lookup against merged PRs is used instead.
-- **Rewrite PR #521 to use an unqualified `#520` reference.** Rejected: `Fixes owner/repo#520` is valid GitHub syntax; the detector must recognize it rather than changing valid historical evidence.
-- **Trust `pull_request.base.sha` as the previous main SHA.** Rejected: the base ref can reflect the post-merge main head; the merge commit's first parent is unambiguous.
-- **Rely on `push` only.** Rejected: `GITHUB_TOKEN` suppresses the event that would trigger the detector.
-- **Treat this as a preventive control.** Rejected: the main guard is detective and cannot replace server-side branch protection.
+- **Treat `workflow_run.head_branch` and `workflow_run.head_sha` as PR head metadata.** Rejected by live run #50002018625, which supplied `main` and a main commit SHA.
+- **Trust `workflow_run.pull_requests`.** Rejected because the observed completion payload can expose an empty association array.
+- **Use only the exact merge commit as `AFTER_SHA`.** Rejected because other merges may reach main while the guard is queued; current `origin/main` is the complete audit endpoint.
+- **Use `pull_request_target` with `types: [closed]`.** Rejected by PR #553's live negative evidence.
+- **Grant `actions:write` to dispatch a second workflow.** Rejected because the successful `workflow_run` completion event already provides the trigger without widening permissions.
+- **Rely on `push` only.** Rejected because `GITHUB_TOKEN` suppresses the follow-on push trigger.
+- **Treat this workflow as preventive protection.** Rejected: the main guard is detective and cannot replace server-side branch protection.
 
 ## Evidence references
 
-- Issue #552 — post-merge main-guard trigger gap and live event evidence.
-- PR #551 — merge SHA demonstrating the original missing post-merge run.
-- PR #553 — live negative evidence for `pull_request_target` close and positive evidence for `workflow_run`.
-- PR #554 — implementation of the workflow_run trigger.
-- M1/M2 gate acceptance run #49065379661 — proof that the Authorized merge gate `workflow_run` completion event was delivered.
-- Main-guard run #49065979671 — resolved PR #554 and exact audit range; exposed the PR #521 qualified-reference parser gap.
-- Main-guard run #49066343695 — successful post-PR #555 audit; verified 28 linear Conventional Commits from the latest successful baseline through merge SHA `f02358615753b279fd689ccf210520347cc0e756`.
-- ADR 0014 — CI admission and exact-head validation policy.
-- ADR 0025 — shared plan-registry path ownership.
-- `.github/workflows/main-guard.yml`, `tools/main_guard.py`, and `tests/test_ci_workflow.py` — executable implementation and contract tests.
+- Issue #552 — original post-merge trigger gap and event evidence.
+- Issue #733 — workflow-run main-SHA resolution regression and correction.
+- PR #551 — merge without the original push-triggered audit.
+- PR #553 — negative evidence for `pull_request_target` close.
+- PR #554 — implementation of the Authorized merge gate `workflow_run` trigger.
+- PR #555 — correction for valid fully qualified GitHub Issue references.
+- Run #49065379661 — proof that the Authorized merge gate completion event is delivered.
+- Run #49065979671 — initial resolver execution and qualified-reference parser finding.
+- Run #49066343695 — successful audit of 28 linear Conventional Commits.
+- Run #50002009073 — successful Authorized merge gate completion.
+- Run #50002018625 — failing resolver evidence: workflow-run metadata identified `main` and a main commit SHA, not the PR source branch/head.
+- `.github/workflows/main-guard.yml`, `tools/resolve_main_guard_range.py`, `tools/main_guard.py`, and `tests/test_main_guard.py` — executable trigger, range resolver, detector, and regression coverage.

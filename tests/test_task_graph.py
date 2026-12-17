@@ -753,6 +753,10 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(acquisition["completed_by_pr"], 686)
         self.assertFalse(acquisition["mandatory_gate"])
         remaining = {task["id"]: task for task in plan["tasks"] if task.get("status") != "verified"}
+        main_guard = next(task for task in plan["tasks"] if task["id"] == "M4-MAIN-GUARD-RANGE")
+        self.assertEqual(main_guard["status"], "verified")
+        self.assertEqual(main_guard["completed_by_pr"], 734)
+        self.assertEqual(main_guard["execution_readiness"], "COMPLETE")
         identity_audit = next(task for task in plan["tasks"] if task["id"] == "M4-IDENTITY-AUDIT")
         self.assertEqual(identity_audit["status"], "verified")
         self.assertEqual(identity_audit["completed_by_pr"], 688)
