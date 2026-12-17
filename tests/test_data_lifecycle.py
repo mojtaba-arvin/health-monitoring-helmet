@@ -162,7 +162,7 @@ class DataLifecycleTests(unittest.TestCase):
                 self.root / "corrupt-ledger-restore.sqlite3",
                 ledger,
                 now=self.now[0],
-                expected_backup_sha256="0" * 64,
+                expected_backup_sha256=backup["sha256"],
             )
 
 
