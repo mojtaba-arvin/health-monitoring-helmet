@@ -4,13 +4,16 @@ import tempfile
 import unittest
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 
 from gateway.deployment import (
     RemoteDeploymentConfig,
     create_remote_app,
     remote_config_from_environment,
 )
-from gateway.http import _check_origin
+from gateway.http import _check_origin, serve
+from gateway.service import GatewayService, Principal
+from gateway.store import SQLiteStore
 from gateway.transport_tls import TlsServerConfig
 
 
@@ -147,6 +150,33 @@ class RemoteGatewaySecurityTests(unittest.TestCase):
 
         accepted["env"]["HTTP_ORIGIN"] = "https://gateway.example.test:9443"
         self.assertTrue(_check_origin(accepted["env"]))
+
+    def test_gateway_serve_requires_explicit_remote_profile(self):
+        root = Path(self.temp.name)
+        store = SQLiteStore(
+            root / "gateway.sqlite3",
+            retention_seconds=60,
+            tombstone_retention_seconds=120,
+        )
+        token = "remote-operator-" + "r" * 40
+        service = GatewayService(
+            store,
+            {token: Principal(
+                "tenant-a", "operator",
+                frozenset({"view_operational_state"}),
+                frozenset({"device-a"}),
+            )},
+        )
+        with self.assertRaises(ValueError):
+            serve(service, host="0.0.0.0", port=9443)
+        with patch("gateway.deployment.serve_remote") as remote_server:
+            serve(
+                service,
+                host=self.config.bind_host,
+                port=self.config.port,
+                remote_config=self.config,
+            )
+        remote_server.assert_called_once()
 
     def test_environment_remote_mode_requires_all_security_inputs(self):
         values = {
