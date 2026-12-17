@@ -80,6 +80,26 @@ class RemoteGatewaySecurityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             TlsServerConfig(self.cert, self.key, require_client_certificate=True)
 
+    def test_remote_profile_rejects_wildcards_and_overbroad_proxy_networks(self):
+        with self.assertRaises(ValueError):
+            RemoteDeploymentConfig(
+                "0.0.0.0", 9443, self.tls,
+                ("*",),
+                ("https://*",),
+                exposure_acknowledged=True,
+            )
+        proxy_tls = TlsServerConfig(
+            self.cert, self.key, self.ca, require_client_certificate=True
+        )
+        with self.assertRaises(ValueError):
+            RemoteDeploymentConfig(
+                "127.0.0.1", 9443, proxy_tls,
+                ("gateway.example.test:9443",),
+                ("https://gateway.example.test:9443",),
+                trusted_proxy_cidrs=("0.0.0.0/0",),
+                exposure_acknowledged=True,
+            )
+
     def test_direct_remote_requests_are_host_bound_and_forwarded_headers_rejected(self):
         env = {
             "REMOTE_ADDR": "198.51.100.24",
