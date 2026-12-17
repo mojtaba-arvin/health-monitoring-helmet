@@ -6,29 +6,33 @@
   <meta name="referrer" content="no-referrer">
   <title>Telemetry and trace inspection · Health Monitoring Helmet</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/accessibility.css">
   <link rel="stylesheet" href="/telemetry_view.css">
   <script src="/trace_inspector.js" defer></script>
   <script src="/telemetry_view.js" defer></script>
+  <script src="/accessibility.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content" data-i18n="skip.main">Skip to main content</a>
+  <div class="accessibility-toolbar"><label for="locale-selector" data-i18n="language.label">Display language</label><select id="locale-selector" aria-label="Display language" data-i18n-aria-label="language.label"><option value="en">English</option><option value="fa">فارسی</option></select></div>
   <header class="topbar">
     <a class="brand" href="/">Health Monitoring Helmet</a>
-    <nav aria-label="Primary navigation">
-      <a href="/">Overview</a>
-      <a href="/device-inventory">Device inventory</a>
-      <a href="/device-diagnostics">Device diagnostics</a>
-      <a href="/telemetry-view" aria-current="page">Telemetry and traces</a>
+    <nav aria-label="Primary navigation" data-i18n-aria-label="nav.primary">
+      <a href="/" data-i18n="nav.overview">Overview</a>
+      <a href="/device-inventory" data-i18n="nav.inventory">Device inventory</a>
+      <a href="/device-diagnostics" data-i18n="nav.diagnostics">Device diagnostics</a>
+      <a href="/telemetry-view" aria-current="page" data-i18n="nav.telemetry">Telemetry and traces</a>
     </nav>
   </header>
-  <main class="telemetry-page">
+  <main id="main-content" class="telemetry-page" tabindex="-1">
     <section class="page-heading" aria-labelledby="page-title">
       <p class="eyebrow">Operational telemetry · synthetic / bench trace inspection</p>
-      <h1 id="page-title">Telemetry and trace inspection</h1>
+      <h1 id="page-title" data-i18n="page.telemetry">Telemetry and trace inspection</h1>
       <p>Inspect scoped device freshness, delivery timing, sequence continuity and fault markers. Replay is historical and is never presented as live.</p>
       <p class="privacy-note">Raw physiological data is disabled. Only repository-pinned synthetic or bench PPG/IMU fixtures with verified file and payload hashes are accepted. Trace data stays in this browser session and is never uploaded. Provenance is checked against the repository manifest; this does not establish physical calibration. This view does not establish sensor validity, calibration, clinical status or physical acceptance.</p>
     </section>
     <section class="panel" aria-labelledby="connect-title">
-      <h2 id="connect-title">Connect to an authorized device</h2>
+      <h2 id="connect-title" data-i18n="section.connect">Connect to an authorized device</h2>
       <form id="telemetry-connect-form">
         <label for="telemetry-device-id">Pseudonymous device ID
           <input id="telemetry-device-id" maxlength="64" autocomplete="off" required>
@@ -36,20 +40,20 @@
         <label for="telemetry-token">Operator bearer token (memory only)
           <input id="telemetry-token" type="password" autocomplete="off" required>
         </label>
-        <button type="submit">Load telemetry</button>
+        <button type="submit" data-i18n="button.load_telemetry">Load telemetry</button>
       </form>
       <p id="telemetry-status" class="status" role="status" aria-live="polite">Not connected.</p>
     </section>
     <section class="panel" aria-labelledby="live-title">
-      <h2 id="live-title">Current state and freshness</h2>
+      <h2 id="live-title" data-i18n="section.live">Current state and freshness</h2>
       <p id="telemetry-live-status" class="telemetry-state" role="status" aria-live="polite">UNAVAILABLE</p>
       <dl id="telemetry-state-details" class="telemetry-metrics"></dl>
       <p class="telemetry-boundary">A LIVE label means only that the latest committed operational event is within the configured freshness window. It is not a physiological measurement or medical determination.</p>
     </section>
     <section class="panel" aria-labelledby="replay-title">
-      <h2 id="replay-title">Operational event timeline</h2>
+      <h2 id="replay-title" data-i18n="section.replay">Operational event timeline</h2>
       <div class="telemetry-controls">
-        <button id="telemetry-refresh" type="button" disabled>Refresh state and replay</button>
+        <button id="telemetry-refresh" type="button" disabled data-i18n="button.refresh">Refresh state and replay</button>
         <label for="replay-from">From sequence
           <input id="replay-from" type="number" min="1" step="1" value="1">
         </label>
