@@ -5,7 +5,9 @@ from collections.abc import Mapping
 from typing import Any
 
 
-def build_device_diagnostics(record: Mapping[str, Any]) -> dict[str, Any]:
+def build_device_diagnostics(
+    record: Mapping[str, Any], *, events: list[Mapping[str, Any]] | None = None
+) -> dict[str, Any]:
     """Build a bounded diagnostics view without probing or mutating hardware.
 
     Inventory metadata is not live device telemetry. Unknown observations remain
@@ -18,6 +20,38 @@ def build_device_diagnostics(record: Mapping[str, Any]) -> dict[str, Any]:
     drivers = record.get("driver_versions", {})
     if not isinstance(components, list) or not isinstance(drivers, Mapping):
         raise ValueError("device component metadata is invalid")
+    if events is None:
+        events = []
+    if not isinstance(events, list) or len(events) > 100:
+        raise ValueError("diagnostic event window must contain at most 100 records")
+    fault_history = []
+    allowed_faults = {
+        "sensor_disconnected", "link_lost", "clock_invalid", "frame_invalid",
+        "storage_fault", "watchdog_reset", "brownout",
+    }
+    for event in events:
+        if not isinstance(event, Mapping):
+            raise ValueError("diagnostic event record is invalid")
+        fault_code = event.get("fault_code")
+        if fault_code is None:
+            continue
+        sequence = event.get("sequence")
+        state = event.get("state")
+        timestamp = event.get("device_timestamp_ms")
+        if (
+            fault_code not in allowed_faults
+            or type(sequence) is not int or sequence <= 0
+            or not isinstance(state, str)
+            or type(timestamp) is not int or timestamp < 0
+        ):
+            raise ValueError("diagnostic fault event is invalid")
+        fault_history.append({
+            "sequence": sequence,
+            "state": state,
+            "fault_code": fault_code,
+            "device_timestamp_ms": timestamp,
+            "received_at": event.get("received_at"),
+        })
     rendered_components = []
     for component in components:
         if not isinstance(component, Mapping):
@@ -59,6 +93,8 @@ def build_device_diagnostics(record: Mapping[str, Any]) -> dict[str, Any]:
             "profile_binding_state": record.get("profile_binding_state", "UNKNOWN"),
         },
         "components": rendered_components,
+        "fault_history": fault_history,
+        "fault_history_limit": 100,
         "maintenance": {
             "status": "NOT_ASSESSED",
             "reason": "No maintenance schedule or physical inspection record is configured.",
