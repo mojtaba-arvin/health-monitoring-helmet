@@ -149,6 +149,24 @@ class DataLifecycleTests(unittest.TestCase):
         self.assertEqual(restored_store.replay("tenant-a", "helmet-001"), [])
         restored_export = restored_store.get_export("tenant-a", exported["export_id"])
         self.assertEqual(restored_export["status"], "failed")
+        restored_service = GatewayService(
+            restored_store,
+            {TOKEN: Principal(
+                "tenant-a",
+                "privacy_operator",
+                frozenset({"export_operational_metadata", "delete_operational_metadata"}),
+                frozenset({"helmet-001"}),
+            )},
+        )
+        restored_manager = DataLifecycleManager(
+            restored_service, self.root / "private-exports"
+        )
+        restored_manager.delete_export(TOKEN, exported["export_id"])
+        self.assertFalse(Path(exported["path"]).exists())
+        self.assertEqual(
+            restored_store.get_export("tenant-a", exported["export_id"])["status"],
+            "deleted",
+        )
         with self.assertRaises(DeviceDeletedError):
             restored_store.append("tenant-a", event("event-after-restore", 2), actor_role="device")
 
