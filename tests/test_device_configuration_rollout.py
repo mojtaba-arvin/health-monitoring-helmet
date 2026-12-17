@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import tempfile
 import unittest
 from pathlib import Path
@@ -46,19 +47,79 @@ class ConfigurationRolloutTests(unittest.TestCase):
         self.temp.cleanup()
 
     def _provision_profile(self):
+        descriptor = {
+            "schema_version": 1,
+            "device_id": "processor-01",
+            "role": "other",
+            "role_extension": "processor-fixture",
+            "vendor": "Test Vendor",
+            "model": "Test Processor",
+            "hardware_revision": {
+                "state": "UNVERIFIED",
+                "reason": "Synthetic software fixture; no physical revision is asserted.",
+            },
+            "driver": {
+                "id": "test-driver",
+                "version": "0.1.0",
+                "source": "urn:config-rollout:test-driver",
+                "license": "UNLICENSED",
+            },
+            "interfaces": [{
+                "interface_id": "spi0", "kind": "spi", "bus_id": "spi0",
+                "chip_select": 0, "pins": ["SCK", "MOSI", "MISO", "CS"],
+                "clock_hz": 1000000,
+            }],
+            "capabilities": ["spi"],
+            "calibration": {"required": False, "references": []},
+            "unknowns": [],
+            "provenance": {"created_by": "maintainer", "sources": []},
+            "extensions": {},
+        }
         profile = {
             "schema_version": 1,
             "profile_id": "helmet-profile",
-            "name": "Synthetic profile",
-            "devices": [{"device_id": "processor-01", "role": "processor"}],
-            "capabilities": {"available": [], "required": []},
-            "unknowns": [],
+            "revision": 1,
+            "status": "DRAFT",
+            "board": {
+                "vendor": "Test Vendor", "model": "Test Board",
+                "revision": {"state": "UNVERIFIED", "reason": "Synthetic fixture only."},
+            },
+            "processor": {
+                "vendor": "Test Vendor", "model": "Test MCU",
+                "revision": {"state": "UNVERIFIED", "reason": "Synthetic fixture only."},
+            },
+            "bsp": {"id": "test-bsp", "version": "0.1.0", "source": "urn:test:bsp", "license": "UNLICENSED"},
+            "devices": [descriptor],
+            "bus_topology": [{
+                "bus_id": "spi0", "kind": "spi", "frequency_hz": 1000000,
+                "addressing": "chip_select", "optional": False,
+            }],
+            "pin_assignments": [],
+            "clock_domains": [],
+            "power_rails": [],
+            "capabilities": {"available": ["spi"], "required": ["spi"], "optional": []},
+            "firmware_constraints": {
+                "target_triples": [], "required_features": ["spi"], "forbidden_features": [],
+            },
+            "unknowns": [{
+                "path": "physical.assembly", "state": "UNVERIFIED",
+                "reason": "No physical assembly is claimed.",
+            }],
+            "provenance": {"created_by": "maintainer", "sources": []},
+            "extensions": {},
         }
         result = self.profiles.create(profile, actor_id="maintainer")
-        self.profile = self.profiles.transition(
-            "helmet-profile", expected_revision=result.revision,
-            expected_sha256=result.sha256, new_status="CAPABILITY_COMPATIBLE",
-            actor_id="maintainer",
+        schema_valid = copy.deepcopy(result.profile)
+        schema_valid["status"] = "SCHEMA_VALID"
+        result = self.profiles.update(
+            schema_valid, expected_revision=result.revision,
+            expected_sha256=result.sha256, actor_id="maintainer",
+        )
+        compatible = copy.deepcopy(result.profile)
+        compatible["status"] = "CAPABILITY_COMPATIBLE"
+        self.profile = self.profiles.update(
+            compatible, expected_revision=result.revision,
+            expected_sha256=result.sha256, actor_id="maintainer",
         )
 
     def _enroll(self, device_id):
@@ -66,7 +127,7 @@ class ConfigurationRolloutTests(unittest.TestCase):
             "tenant-a", device_id, actor_id="maintainer",
             board={"vendor": "UNSPECIFIED", "model": "UNSPECIFIED"},
             components=[{
-                "component_id": "processor-01", "role": "processor",
+                "component_id": "processor-01", "descriptor_id": "processor-01", "role": "processor",
                 "vendor": "UNSPECIFIED", "model": "UNSPECIFIED",
             }],
             firmware_version="0.1.0",
