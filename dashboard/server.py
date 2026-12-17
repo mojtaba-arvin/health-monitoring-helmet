@@ -7,6 +7,7 @@ import json
 import mimetypes
 import os
 import re
+import sqlite3
 import subprocess
 import threading
 import time
@@ -38,7 +39,7 @@ from gateway.profile_registry import (
 )
 from gateway.identity import IdentityManager
 from gateway.service import GatewayService, Principal
-from gateway.store import SQLiteStore
+from gateway.store import GatewayError, SQLiteStore
 
 ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
@@ -951,6 +952,11 @@ def _device_api(
             return _json_response(
                 start_response, "500 Internal Server Error",
                 {"error": "device diagnostics operation failed"},
+            )
+        except (GatewayError, sqlite3.Error, ValueError):
+            return _json_response(
+                start_response, "503 Service Unavailable",
+                {"error": "device diagnostics data unavailable"},
             )
 
     if method == "GET" and action is None:
