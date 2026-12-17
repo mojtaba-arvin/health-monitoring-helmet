@@ -104,6 +104,7 @@ class IdentityManager:
             "view_operational_state",
             "replay_operational_state",
             "delete_operational_metadata",
+            "export_operational_metadata",
         }
         if purpose_set & device_bound_purposes and not device_set:
             raise GatewayError("device operations require explicit device scopes")
