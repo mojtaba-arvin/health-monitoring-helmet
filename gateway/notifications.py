@@ -216,11 +216,8 @@ class FleetNotificationManager:
                     WHERE tenant_id=? AND device_id=? AND event_type=? AND deduplication_key=?
                 """, (principal.tenant_id, event["device_id"], event_type, event["deduplication_key"])).fetchone()
                 if duplicate is not None:
-                    if duplicate["event_id"] != event["event_id"]:
-                        db.commit()
-                        return self._event_dict(duplicate)
                     if duplicate["details_json"] != json.dumps(details, sort_keys=True, separators=(",", ":")):
-                        raise FleetEventConflictError("event identity was reused with different details")
+                        raise FleetEventConflictError("deduplication key was reused with different event details")
                     db.commit()
                     return self._event_dict(duplicate)
                 db.execute("""
