@@ -44,7 +44,13 @@ class RemoteDeploymentConfig:
         for host in self.allowed_hosts:
             if not isinstance(host, str) or not host or host != host.strip():
                 raise ValueError("allowed host entries must be non-empty authorities")
-            parsed = urlsplit("https://" + host)
+            if "*" in host:
+                raise ValueError("wildcard allowed hosts are forbidden")
+            try:
+                parsed = urlsplit("https://" + host)
+                _ = parsed.port
+            except ValueError as exc:
+                raise ValueError("allowed host authority is invalid") from exc
             if (
                 parsed.hostname is None
                 or parsed.username is not None
@@ -73,9 +79,11 @@ class RemoteDeploymentConfig:
                 raise ValueError("allowed origins must exactly match an allowed HTTPS host")
         for cidr in self.trusted_proxy_cidrs:
             try:
-                ipaddress.ip_network(cidr, strict=True)
+                network = ipaddress.ip_network(cidr, strict=True)
+                if network.num_addresses > 256:
+                    raise ValueError("trusted proxy networks must be narrowly scoped")
             except ValueError as exc:
-                raise ValueError("trusted proxy entries must be strict IP networks") from exc
+                raise ValueError("trusted proxy entries must be strict, narrow IP networks") from exc
 
 
 def _proxy_networks(config: RemoteDeploymentConfig):
@@ -170,7 +178,10 @@ def remote_config_from_environment(
     if not certificate or not private_key:
         raise ValueError("remote TLS mode requires GATEWAY_TLS_CERT_FILE and GATEWAY_TLS_KEY_FILE")
     client_ca = values.get("GATEWAY_TLS_CLIENT_CA_FILE", "") or None
-    require_client = values.get("GATEWAY_TLS_REQUIRE_CLIENT_CERT", "").lower() == "true"
+    require_raw = values.get("GATEWAY_TLS_REQUIRE_CLIENT_CERT", "").lower()
+    if require_raw not in {"", "true", "false"}:
+        raise ValueError("GATEWAY_TLS_REQUIRE_CLIENT_CERT must be true or false")
+    require_client = require_raw == "true"
     tls = TlsServerConfig(
         Path(certificate),
         Path(private_key),
