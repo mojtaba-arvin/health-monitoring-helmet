@@ -10,7 +10,7 @@ from dashboard.server import create_app
 from gateway.diagnostics import build_device_diagnostics
 from gateway.device_registry import DeviceRegistry
 from gateway.service import GatewayService, Principal
-from gateway.store import SQLiteStore
+from gateway.store import Event, SQLiteStore
 
 TOKEN = "diagnostics-operator-" + "x" * 40
 
@@ -89,13 +89,48 @@ class DeviceDiagnosticsTests(unittest.TestCase):
         self.assertNotIn("created_by", serialized)
         self.assertNotIn("raw_samples", serialized)
 
-    def test_diagnostics_api_is_scoped_audited_and_read_only(self):
+    def test_device_diagnostics_preserve_fault_codes(self):
+        self.store.append(
+            "tenant-a",
+            Event(
+                event_id="fault-event-1",
+                device_id="helmet-001",
+                sequence=1,
+                device_timestamp_ms=1234,
+                state="fault",
+                fault_code="link_lost",
+                source_class="synthetic",
+                human_data=False,
+            ),
+            actor_role="device",
+        )
+        events = self.store.recent_events("tenant-a", "helmet-001", limit=100)
+        report = build_device_diagnostics(self.record, events=events)
+        self.assertEqual(report["fault_history"][0]["fault_code"], "link_lost")
+        self.assertEqual(report["fault_history"][0]["sequence"], 1)
+
+    def test_diagnostic_commands_are_scoped_and_audited(self):
+        self.store.append(
+            "tenant-a",
+            Event(
+                event_id="fault-event-1",
+                device_id="helmet-001",
+                sequence=1,
+                device_timestamp_ms=1234,
+                state="fault",
+                fault_code="link_lost",
+                source_class="synthetic",
+                human_data=False,
+            ),
+            actor_role="device",
+        )
         before = self.registry.get_device("tenant-a", "helmet-001")
         status, body, headers = self.invoke("/v1/devices/helmet-001/diagnostics")
         self.assertEqual(status, "200 OK")
         self.assertEqual(headers["Cache-Control"], "no-store")
         report = json.loads(body)["diagnostics"]
         self.assertEqual(report["device"]["revision"], before["revision"])
+        self.assertEqual(report["fault_history"][0]["fault_code"], "link_lost")
         after = self.registry.get_device("tenant-a", "helmet-001")
         self.assertEqual(after, before)
         rows = self.store.list_security_audit("tenant-a")
