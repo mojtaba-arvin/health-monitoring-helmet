@@ -86,7 +86,8 @@ assert.throws(() => summarizeReplay([
     def test_trace_inspector_preserves_source_provenance(self):
         self.run_node(r"""
 const assert = require("node:assert/strict");
-const { inspectTrace } = require("./dashboard/trace_inspector.js");
+const { inspectTrace, canonicalJSON, tracePayload } = require("./dashboard/trace_inspector.js");
+const { createHash } = require("node:crypto");
 const binding = {profile_id: "helmet-profile", revision: 2, sha256: "a".repeat(64)};
 const provenance = {
   source_id: "synthetic-generator",
@@ -120,9 +121,13 @@ const trace = {
     fault_code: "sensor_disconnected", source_class: "synthetic", human_data: false
   }]
 };
+const fixtureSha256 = createHash("sha256").update(canonicalJSON(tracePayload(trace))).digest("hex");
+trace.provenance.fixture_sha256 = fixtureSha256;
 const result = inspectTrace(trace, {
   deviceId: "helmet-01",
   profileBinding: binding,
+  fixtureSha256,
+  sourceClass: "synthetic",
   channelIds: ["ppg-ir"],
   fromMs: 1000,
   toMs: 3000,
@@ -137,23 +142,50 @@ assert.deepEqual(result.sequence_gaps, [
 assert.equal(result.markers.length, 1);
 assert.equal(result.replay_cursor, 2);
 assert.throws(() => inspectTrace({...trace, human_data: true}, {
-  deviceId: "helmet-01", profileBinding: binding
+  deviceId: "helmet-01", profileBinding: binding,
+  fixtureSha256, sourceClass: "synthetic"
 }), /non-human/);
 assert.throws(() => inspectTrace({...trace, profile_binding: {...binding, sha256: "c".repeat(64)}}, {
-  deviceId: "helmet-01", profileBinding: binding
+  deviceId: "helmet-01", profileBinding: binding,
+  fixtureSha256, sourceClass: "synthetic"
 }), /profile binding/);
 assert.throws(() => inspectTrace({...trace, raw_payload: {samples: [1, 2, 3]}}, {
-  deviceId: "helmet-01", profileBinding: binding
+  deviceId: "helmet-01", profileBinding: binding,
+  fixtureSha256, sourceClass: "synthetic"
 }), /unknown fields/);
 """)
+
+    def test_pinned_fixture_hashes_and_payload_provenance_match(self):
+        manifest_path = ROOT / "dashboard" / "trace-fixtures" / "manifest.json"
+        manifest = __import__("json").loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(manifest["schema_version"], 1)
+        self.assertEqual(len(manifest["fixtures"]), 1)
+        entry = manifest["fixtures"][0]
+        fixture_path = ROOT / "dashboard" / "trace-fixtures" / "synthetic-demo.json"
+        raw = fixture_path.read_bytes()
+        import hashlib
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), entry["sha256"])
+        trace = __import__("json").loads(raw)
+        provenance = trace.pop("provenance")
+        canonical = __import__("json").dumps(
+            trace, sort_keys=True, separators=(",", ":"), ensure_ascii=True
+        ).encode("utf-8")
+        self.assertEqual(hashlib.sha256(canonical).hexdigest(), provenance["fixture_sha256"])
+        self.assertFalse(trace["human_data"])
+        self.assertEqual(trace["source_class"], "synthetic")
+        self.assertEqual(entry["human_data"], False)
 
     def test_telemetry_page_and_assets_are_served_with_security_headers(self):
         page, html = self.request("/telemetry-view")
         self.assertEqual(page["status"], "200 OK")
         self.assertIn("Content-Security-Policy", page["headers"])
         self.assertIn(b"Raw physiological data is disabled", html)
-        self.assertIn(b"Trace files stay in this browser session", html)
-        for path in ("/telemetry_view.js", "/telemetry_view.css", "/trace_inspector.js"):
+        self.assertIn(b"repository-pinned synthetic or bench", html)
+        self.assertNotIn(b'type="file"', html)
+        for path in (
+            "/telemetry_view.js", "/telemetry_view.css", "/trace_inspector.js",
+            "/trace-fixtures/manifest.json", "/trace-fixtures/synthetic-demo.json",
+        ):
             response, content = self.request(path)
             self.assertEqual(response["status"], "200 OK", path)
             self.assertTrue(content, path)
