@@ -291,6 +291,10 @@ def restore_backup(
         if not {"events", "device_cursors", "deletion_ledger"} <= tables:
             raise GatewayError("backup does not contain the supported Gateway lifecycle schema")
         restored.execute("BEGIN IMMEDIATE")
+        if "export_ledger" in tables:
+            restored.execute(
+                "UPDATE export_ledger SET status='failed' WHERE status='available'"
+            )
         reconciled = 0
         events_removed = 0
         for row in tombstones:
