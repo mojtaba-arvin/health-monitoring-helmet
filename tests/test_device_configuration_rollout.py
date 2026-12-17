@@ -242,6 +242,30 @@ class ConfigurationRolloutTests(unittest.TestCase):
         with self.assertRaises(ConfigurationValidationError):
             self.manager.validate(TOKEN, "tenant-a", "unsafe")
 
+    def test_rollback_failure_remains_visible(self):
+        baseline = self._ready("baseline-fail", "baseline-fail-key", devices=("helmet-01",))
+        self.manager.apply(TOKEN, "tenant-a", "baseline-fail")
+        self.manager.acknowledge(
+            TOKEN, "tenant-a", "baseline-fail", "helmet-01",
+            settings_sha256=baseline["settings_sha256"], success=True,
+        )
+        changed = self._ready("changed-fail", "changed-fail-key", devices=("helmet-01",), settings={
+            "telemetry_enabled": False, "telemetry_batch_size": 20,
+            "display_locale": "fa", "status_refresh_seconds": 10,
+        })
+        self.manager.apply(TOKEN, "tenant-a", "changed-fail")
+        self.manager.acknowledge(
+            TOKEN, "tenant-a", "changed-fail", "helmet-01",
+            settings_sha256=changed["settings_sha256"], success=True,
+        )
+        rollback = self.manager.rollback(TOKEN, "tenant-a", "changed-fail")
+        failed = self.manager.acknowledge_rollback(
+            TOKEN, "tenant-a", "changed-fail", "helmet-01",
+            settings_sha256=rollback[0]["settings_sha256"], success=False,
+        )
+        self.assertEqual(failed["state"], "PARTIALLY_APPLIED")
+        self.assertEqual(failed["targets"][0]["state"], "ROLLBACK_FAILED")
+
     def test_unapplied_rollout_expires_without_dispatch(self):
         self._draft("expires", "expires-key", devices=("helmet-01",))
         self.now[0] += 121
