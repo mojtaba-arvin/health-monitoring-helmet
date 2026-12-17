@@ -143,6 +143,14 @@ class DataLifecycleManager:
             device_id=record["device_id"],
         )
         path = self._export_path(export_id)
+        self.service.audit_writer.record(
+            principal,
+            action="export_delete",
+            resource_type="export",
+            resource_id=export_id,
+            purpose="delete_operational_metadata",
+            outcome="accepted",
+        )
         path.unlink(missing_ok=True)
         self.store.update_export_status(principal.tenant_id, export_id, "deleted")
         self.service.audit_writer.record(
@@ -166,6 +174,16 @@ class DataLifecycleManager:
             if not batch:
                 break
             for record in batch:
+                self.service.audit_writer.record_identity(
+                    tenant_id=tenant_id,
+                    actor_user_id="system-export-expirer",
+                    actor_role="system",
+                    action="export_delete",
+                    resource_type="export",
+                    resource_id=record["export_id"],
+                    purpose="export_retention_expiry",
+                    outcome="accepted",
+                )
                 self._export_path(record["export_id"]).unlink(missing_ok=True)
                 self.store.update_export_status(tenant_id, record["export_id"], "expired")
                 self.service.audit_writer.record_identity(
