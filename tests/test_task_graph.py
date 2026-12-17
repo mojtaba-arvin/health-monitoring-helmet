@@ -753,6 +753,14 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(acquisition["completed_by_pr"], 686)
         self.assertFalse(acquisition["mandatory_gate"])
         remaining = {task["id"]: task for task in plan["tasks"] if task.get("status") != "verified"}
+        inventory = next(task for task in plan["tasks"] if task["id"] == "M4-DEVICE-INVENTORY")
+        self.assertEqual(inventory["status"], "verified")
+        self.assertEqual(inventory["completed_by_pr"], 719)
+        self.assertEqual(inventory["execution_readiness"], "COMPLETE")
+        telemetry = next(task for task in plan["tasks"] if task["id"] == "M4-TELEMETRY-VIEW")
+        self.assertEqual(telemetry["status"], "verified")
+        self.assertEqual(telemetry["completed_by_pr"], 732)
+        self.assertEqual(telemetry["execution_readiness"], "COMPLETE")
         main_guard = next(task for task in plan["tasks"] if task["id"] == "M4-MAIN-GUARD-RANGE")
         self.assertEqual(main_guard["status"], "verified")
         self.assertEqual(main_guard["completed_by_pr"], 734)
@@ -777,7 +785,7 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-DEVICE-INVENTORY", "M4-TELEMETRY-VIEW",
+
             "M4-FIRMWARE-UPDATE", "M4-FIRMWARE-MATRIX",
             "M4-DASHBOARD-ACCESSIBILITY",
         }
