@@ -176,6 +176,7 @@ class ConfigurationRolloutTests(unittest.TestCase):
         staged = self.manager.stage(TOKEN, "tenant-a", "rollout-001")
         self.assertEqual(staged["state"], "STAGED")
         commands = self.manager.apply(TOKEN, "tenant-a", "rollout-001")
+        self.assertEqual(self.manager.apply(TOKEN, "tenant-a", "rollout-001"), commands)
         self.assertEqual(len(commands), 2)
         self.assertEqual(commands[0]["settings_sha256"], staged["settings_sha256"])
         with self.assertRaises(ConfigurationConflictError):
