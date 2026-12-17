@@ -64,7 +64,9 @@
         !SHA.test(provenance.fixture_sha256 || "") ||
         !finite(provenance.captured_at) ||
         !["simulation", "bench_fixture"].includes(provenance.method) ||
-        !["UNVERIFIED", "BENCH_VERIFIED"].includes(provenance.calibration_state)) {
+        !["UNVERIFIED", "BENCH_VERIFIED"].includes(provenance.calibration_state) ||
+        (trace.source_class === "synthetic" && provenance.method !== "simulation") ||
+        (trace.source_class === "bench" && provenance.method !== "bench_fixture")) {
       fail("Trace source provenance is incomplete or invalid.");
     }
     if (!Array.isArray(trace.channels) || trace.channels.length < 1 || trace.channels.length > 16) {
@@ -150,8 +152,12 @@
       (event.state === "stale" || event.state === "fault" || event.state === "danger" || event.fault_code)
     ).map(event => clone(event)).sort((left, right) => left.timestamp_ms - right.timestamp_ms);
     const sequences = channels.flatMap(channel => channel.samples.map(sample => sample.sequence));
-    const minimumSequence = sequences.reduce((value, sequence) => Math.min(value, sequence), Number.POSITIVE_INFINITY);
-    const maximumSequence = sequences.reduce((value, sequence) => Math.max(value, sequence), 0);
+    const minimumSequence = sequences.length
+      ? sequences.reduce((value, sequence) => Math.min(value, sequence), Number.POSITIVE_INFINITY)
+      : 0;
+    const maximumSequence = sequences.length
+      ? sequences.reduce((value, sequence) => Math.max(value, sequence), 0)
+      : 0;
     const requestedCursor = options.cursorSequence;
     const replayCursor = Number.isInteger(requestedCursor) && requestedCursor >= minimumSequence &&
       requestedCursor <= maximumSequence ? requestedCursor : minimumSequence;
@@ -183,25 +189,6 @@
   function renderTraceInspection(rootNode, inspection) {
     if (!rootNode || !record(inspection)) fail("Trace rendering requires a root and validated inspection.");
     rootNode.replaceChildren();
-    const metadata = document.createElement("dl");
-    for (const [label, value] of [
-      ["Trace", inspection.trace_id],
-      ["Device", inspection.device_id],
-      ["Source class", inspection.source_class.toUpperCase()],
-      ["Human data", "DISABLED"],
-      ["Profile", inspection.profile_binding.profile_id + "@" + inspection.profile_binding.revision],
-      ["Profile SHA-256", inspection.profile_binding.sha256],
-      ["Source", inspection.provenance.source_id + "@" + inspection.provenance.source_version],
-      ["Fixture SHA-256", inspection.provenance.fixture_sha256],
-      ["Calibration evidence", inspection.provenance.calibration_state],
-      ["Replay cursor", inspection.replay_cursor || "—"],
-    ]) {
-      const wrapper = document.createElement("div");
-      text(wrapper, "dt", label);
-      text(wrapper, "dd", value);
-      metadata.append(wrapper);
-    }
-    rootNode.append(metadata);
     for (const channel of inspection.channels) {
       const section = document.createElement("section");
       section.className = "trace-channel";
