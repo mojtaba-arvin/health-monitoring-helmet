@@ -2583,7 +2583,7 @@
     {
       "id": "M4-MAIN-GUARD-RANGE",
       "issue": 733,
-      "issue_title": "fix(ci): resolve post-merge audit range from the authorized merge SHA",
+      "issue_title": "fix(ci): resolve post-merge audit range from the authorized merge sha",
       "milestone": "M4",
       "tier": "T1",
       "area": "governance",
