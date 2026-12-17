@@ -12,7 +12,7 @@
   "provenance": {
     "source_id": "synthetic-generator-v1",
     "source_version": "1.0.0",
-    "fixture_sha256": "c12392c2569690aed1190efdb0c58976655f917ce9c20ef54b2319129bab91cd",
+    "fixture_sha256": "73a32652b57b2638a9548bede999e587bda07c6d3582bbd067ba78966f2b9b31",
     "captured_at": 1700000000,
     "method": "simulation",
     "calibration_state": "UNVERIFIED"
@@ -38,13 +38,13 @@
     {
       "channel_id": "imu-x",
       "modality": "imu",
-      "unit": "m_s2",
+      "unit": "milli_g",
       "samples": [
-        {"sequence": 1, "timestamp_ms": 1000, "value": 0.1},
-        {"sequence": 2, "timestamp_ms": 1200, "value": 0.2},
+        {"sequence": 1, "timestamp_ms": 1000, "value": 100},
+        {"sequence": 2, "timestamp_ms": 1200, "value": 200},
         {"sequence": 3, "timestamp_ms": 1400, "value": 0.1},
-        {"sequence": 4, "timestamp_ms": 1600, "value": -0.1},
-        {"sequence": 5, "timestamp_ms": 1800, "value": 0.0}
+        {"sequence": 4, "timestamp_ms": 1600, "value": -100},
+        {"sequence": 5, "timestamp_ms": 1800, "value": 0}
       ]
     }
   ],
