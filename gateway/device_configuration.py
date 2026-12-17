@@ -9,9 +9,9 @@ import hashlib
 import json
 import math
 import os
-import stat
 import re
 import sqlite3
+import stat
 import time
 from contextlib import closing
 from pathlib import Path
