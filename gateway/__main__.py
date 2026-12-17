@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 
 from .http import serve
+from .deployment import remote_config_from_environment
 from .identity import IdentityManager
 from .service import GatewayService, Principal
 from .store import SQLiteStore
@@ -92,11 +93,15 @@ def main() -> None:
         stale_after_seconds=int(stale_raw) if stale_raw else None,
         identity_manager=identity_manager,
     )
+    host = os.environ.get("GATEWAY_HOST", "127.0.0.1")
+    port = positive_int("GATEWAY_PORT") if os.environ.get("GATEWAY_PORT") else 8765
+    remote_config = remote_config_from_environment(host=host, port=port)
     serve(
         service,
-        host=os.environ.get("GATEWAY_HOST", "127.0.0.1"),
-        port=positive_int("GATEWAY_PORT") if os.environ.get("GATEWAY_PORT") else 8765,
+        host=host,
+        port=port,
         rate_limit_per_minute=positive_int("GATEWAY_RATE_LIMIT_PER_MINUTE"),
+        remote_config=remote_config,
     )
 
 
