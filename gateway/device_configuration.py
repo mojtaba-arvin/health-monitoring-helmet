@@ -15,8 +15,8 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
-from gateway.device_registry import DeviceRegistry
-from gateway.profile_registry import BINDABLE_PROFILE_STATUSES, ProfileRegistry
+from gateway.device_registry import BINDABLE_PROFILE_STATUSES, DeviceRegistry
+from gateway.profile_registry import ProfileRegistry
 from gateway.service import GatewayService
 
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
