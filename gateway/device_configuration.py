@@ -322,10 +322,12 @@ class DeviceConfigurationManager:
                         UPDATE rollout_targets SET binding_json=?, binding_sha256=?
                         WHERE tenant_id=? AND rollout_id=? AND device_id=? AND state='PENDING'
                     """, (_canonical(binding), _sha(_canonical(binding)), tenant_id, rollout_id, device_id))
-                db.execute("""
+                cursor = db.execute("""
                     UPDATE rollouts SET settings_json=?, settings_sha256=?, state='VALIDATED', revision=revision+1
                     WHERE tenant_id=? AND rollout_id=? AND state IN ('DRAFT','VALIDATED')
                 """, (_canonical(settings), _sha(_canonical(settings)), tenant_id, rollout_id))
+                if cursor.rowcount != 1:
+                    raise ConfigurationConflictError("rollout state changed during validation")
                 db.commit()
             except Exception:
                 db.rollback()
@@ -341,7 +343,13 @@ class DeviceConfigurationManager:
             binding = self._binding(tenant_id, target["device_id"], target["expected_device_revision"])
             if _sha(_canonical(binding)) != target["binding_sha256"]:
                 raise ConfigurationConflictError("device/profile/firmware binding changed after validation")
-        self._set_state(tenant_id, rollout_id, "STAGED")
+        with closing(self._connect()) as db:
+            cursor = db.execute("""
+                UPDATE rollouts SET state='STAGED', revision=revision+1
+                WHERE tenant_id=? AND rollout_id=? AND state='VALIDATED' AND expires_at>?
+            """, (tenant_id, rollout_id, float(self.clock())))
+            if cursor.rowcount != 1:
+                raise ConfigurationConflictError("rollout state changed or expired before staging")
         return self.get_rollout(tenant_id, rollout_id)
 
     def apply(self, token: str, tenant_id: str, rollout_id: str) -> list[dict[str, Any]]:
@@ -362,6 +370,7 @@ class DeviceConfigurationManager:
                     payload = {
                         "schema_version": 1,
                         "rollout_id": rollout_id,
+                        "command_id": f"{rollout_id}:{target['device_id']}:{rollout['settings_sha256']}",
                         "device_instance_id": target["device_id"],
                         "settings": rollout["settings"],
                         "settings_sha256": rollout["settings_sha256"],
@@ -373,10 +382,12 @@ class DeviceConfigurationManager:
                         principal, action="device_update", resource_type="device",
                         resource_id=target["device_id"], purpose="manage_device_inventory", outcome="accepted",
                     )
-                db.execute("""
+                cursor = db.execute("""
                     UPDATE rollouts SET state='APPLYING', revision=revision+1
-                    WHERE tenant_id=? AND rollout_id=? AND state IN ('STAGED','APPLYING')
-                """, (tenant_id, rollout_id))
+                    WHERE tenant_id=? AND rollout_id=? AND state IN ('STAGED','APPLYING') AND expires_at>?
+                """, (tenant_id, rollout_id, float(self.clock())))
+                if cursor.rowcount != 1:
+                    raise ConfigurationConflictError("rollout expired or changed before dispatch")
                 db.commit()
             except Exception:
                 db.rollback()
@@ -494,6 +505,12 @@ class DeviceConfigurationManager:
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
+                current = db.execute(
+                    "SELECT state FROM rollouts WHERE tenant_id=? AND rollout_id=?",
+                    (tenant_id, rollout_id),
+                ).fetchone()
+                if current is None or current["state"] not in {"APPLIED", "PARTIALLY_APPLIED"}:
+                    raise ConfigurationConflictError("rollout state changed before rollback")
                 for target in rollout["targets"]:
                     if target["state"] != "ACKNOWLEDGED":
                         continue
@@ -510,6 +527,7 @@ class DeviceConfigurationManager:
                     commands.append({
                         "schema_version": 1,
                         "rollout_id": rollout_id,
+                        "command_id": f"{rollout_id}:{target['device_id']}:rollback:{target['previous_settings_sha256']}",
                         "device_instance_id": target["device_id"],
                         "settings": target["previous_settings"],
                         "settings_sha256": target["previous_settings_sha256"],
