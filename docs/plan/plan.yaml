@@ -3746,6 +3746,8 @@
         "dashboard/telemetry_view.css",
         "dashboard/telemetry_view.js",
         "dashboard/templates/telemetry_view.html",
+        "dashboard/trace-fixtures/manifest.json",
+        "dashboard/trace-fixtures/synthetic-demo.json",
         "dashboard/trace_inspector.js",
         "tests/test_dashboard_telemetry.py"
       ],
