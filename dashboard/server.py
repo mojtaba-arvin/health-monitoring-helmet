@@ -924,15 +924,26 @@ def _device_api(
 
     if method == "GET" and action == "diagnostics":
         try:
-            principal, _actor = authorize_device(
-                "view_device_diagnostics", "device_diagnostics_read", device_id=device_id,
+            principal = service.authenticate(
+                supplied,
+                role="operator",
+                purpose="view_device_diagnostics",
+                device_id=device_id,
             )
             record = registry.get_device(principal.tenant_id, device_id)
+            service.audit_writer.record(
+                principal,
+                action="device_diagnostics_read",
+                resource_type="device",
+                resource_id=device_id,
+                purpose="view_device_diagnostics",
+                outcome="accepted",
+            )
             from gateway.diagnostics import build_device_diagnostics
             report = build_device_diagnostics(record)
             return _json_response(start_response, "200 OK", {"diagnostics": report})
-        except ProfileApiError as exc:
-            return _json_response(start_response, exc.status, {"error": exc.message})
+        except PermissionError:
+            return _json_response(start_response, "403 Forbidden", {"error": "device diagnostics authorization denied"})
         except DeviceRegistryNotFoundError:
             return _json_response(start_response, "404 Not Found", {"error": "device instance not found"})
         except DeviceRegistryError:
