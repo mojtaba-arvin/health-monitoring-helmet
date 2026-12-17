@@ -258,7 +258,11 @@ def restore_backup(
             payload, sort_keys=True, separators=(",", ":"), allow_nan=False
         ).encode("ascii")
         if (
-            set(envelope) != {"payload", "sha256"}
+            not isinstance(envelope, dict)
+            or not isinstance(payload, dict)
+            or set(envelope) != {"payload", "sha256"}
+            or set(payload) != {"schema_version", "tombstones"}
+            or not isinstance(envelope["sha256"], str)
             or hashlib.sha256(canonical).hexdigest() != envelope["sha256"]
             or payload.get("schema_version") != 1
             or not isinstance(payload.get("tombstones"), list)
