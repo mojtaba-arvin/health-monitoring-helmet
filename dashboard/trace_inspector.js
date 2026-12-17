@@ -26,6 +26,22 @@
     return JSON.parse(JSON.stringify(value));
   }
 
+  function canonicalJSON(value) {
+    if (Array.isArray(value)) return "[" + value.map(canonicalJSON).join(",") + "]";
+    if (record(value)) {
+      return "{" + Object.keys(value).sort().map(key =>
+        JSON.stringify(key) + ":" + canonicalJSON(value[key])
+      ).join(",") + "}";
+    }
+    return JSON.stringify(value);
+  }
+
+  function tracePayload(trace) {
+    const payload = clone(trace);
+    delete payload.provenance;
+    return payload;
+  }
+
   function validateTrace(trace, expected = {}) {
     if (!record(trace) || trace.schema_version !== 1 ||
         Object.keys(trace).some(key => !["schema_version", "trace_id", "device_id", "source_class",
@@ -37,6 +53,10 @@
     }
     if (!["synthetic", "bench"].includes(trace.source_class) || trace.human_data !== false) {
       fail("Only explicitly non-human synthetic or bench traces are accepted.");
+    }
+    if (!expected.deviceId || !record(expected.profileBinding) ||
+        !SHA.test(expected.fixtureSha256 || "") || expected.sourceClass !== trace.source_class) {
+      fail("A manifest-verified device, profile and source context is required.");
     }
     if (expected.deviceId && trace.device_id !== expected.deviceId) {
       fail("Trace device does not match the authorized device.");
@@ -65,6 +85,7 @@
         !finite(provenance.captured_at) ||
         !["simulation", "bench_fixture"].includes(provenance.method) ||
         !["UNVERIFIED", "BENCH_VERIFIED"].includes(provenance.calibration_state) ||
+        provenance.fixture_sha256 !== expected.fixtureSha256 ||
         (trace.source_class === "synthetic" && provenance.method !== "simulation") ||
         (trace.source_class === "bench" && provenance.method !== "bench_fixture")) {
       fail("Trace source provenance is incomplete or invalid.");
@@ -225,5 +246,5 @@
     return inspection;
   }
 
-  return { validateTrace, inspectTrace, renderTraceInspection };
+  return { canonicalJSON, tracePayload, validateTrace, inspectTrace, renderTraceInspection };
 });
