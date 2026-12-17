@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import hashlib
-import ipaddress
 import json
 import math
 import os
 import re
 import sqlite3
+import stat
 import uuid
 from pathlib import Path
 from typing import Any
@@ -53,8 +53,8 @@ class DataLifecycleManager:
         self.service = service
         self.store: SQLiteStore = service.store
         root = Path(export_root).expanduser()
-        root.mkdir(parents=True, exist_ok=True)
-        if root.is_symlink() or not root.is_dir():
+        root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if root.is_symlink() or not root.is_dir() or stat.S_IMODE(root.stat().st_mode) & 0o077:
             raise GatewayError("export root must be a real private directory")
         self.export_root = root.resolve()
 
@@ -155,12 +155,14 @@ class DataLifecycleManager:
             raise GatewayError("export expiry requires one opaque tenant identifier")
         now = float(self.store._clock())
         removed = 0
-        for record in self.store.list_exports(tenant_id, limit=1000):
-            if record["expires_at"] > now or record["status"] in {"deleted", "failed"}:
-                continue
-            self._export_path(record["export_id"]).unlink(missing_ok=True)
-            self.store.update_export_status(tenant_id, record["export_id"], "expired")
-            removed += 1
+        while True:
+            batch = self.store.list_expired_exports(tenant_id, now=now, limit=1000)
+            if not batch:
+                break
+            for record in batch:
+                self._export_path(record["export_id"]).unlink(missing_ok=True)
+                self.store.update_export_status(tenant_id, record["export_id"], "expired")
+                removed += 1
         pruned = self.store.prune_export_metadata(now=now)
         return {"expired_exports_removed": removed, "export_metadata_pruned": pruned}
 
