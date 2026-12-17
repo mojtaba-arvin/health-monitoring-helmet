@@ -777,7 +777,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-CONFIG-ROLLOUT", "M4-REMOTE-DEPLOYMENT",
             "M4-FLEET-REPORTING", "M4-DATA-LIFECYCLE",
             "M4-FIRMWARE-UPDATE", "M4-FIRMWARE-MATRIX",
-            "M4-DASHBOARD-ACCESSIBILITY",
+            "M4-DASHBOARD-ACCESSIBILITY", "M4-MAIN-GUARD-RANGE",
 
         }
         completed_hardware = {
