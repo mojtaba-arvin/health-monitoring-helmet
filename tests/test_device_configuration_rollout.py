@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import copy
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from gateway.device_configuration import (
