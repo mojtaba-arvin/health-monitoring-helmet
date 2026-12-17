@@ -6,7 +6,7 @@
 .privacy-note, .telemetry-boundary { padding: .75rem; border-left: .25rem solid #b7791f; }
 .telemetry-page form, .telemetry-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
 .telemetry-page label { display: grid; gap: .25rem; min-width: 12rem; }
-.telemetry-page input, .telemetry-page button { font: inherit; padding: .6rem; }
+.telemetry-page input, .telemetry-page select, .telemetry-page button { font: inherit; padding: .6rem; }
 .telemetry-state { border: 2px solid currentColor; border-radius: .5rem; padding: .8rem; font-weight: 700; }
 .telemetry-state[data-state="LIVE"] { border-color: #287a45; }
 .telemetry-state[data-state="STALE"], .telemetry-state[data-state="UNAVAILABLE"], .telemetry-state[data-state="FAULT"] { border-color: #b7791f; }
