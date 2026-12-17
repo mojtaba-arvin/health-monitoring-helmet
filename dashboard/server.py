@@ -7,6 +7,7 @@ import json
 import mimetypes
 import os
 import re
+import sqlite3
 import subprocess
 import threading
 import time
@@ -38,7 +39,7 @@ from gateway.profile_registry import (
 )
 from gateway.identity import IdentityManager
 from gateway.service import GatewayService, Principal
-from gateway.store import SQLiteStore
+from gateway.store import GatewayError, SQLiteStore
 
 ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
@@ -57,9 +58,12 @@ ASSETS = {
     "/profile_builder.css": ROOT / "profile_builder.css",
     "/device_inventory.js": ROOT / "device_inventory.js",
     "/device_inventory.css": ROOT / "device_inventory.css",
+    "/diagnostics.js": ROOT / "diagnostics.js",
+    "/maintenance.js": ROOT / "maintenance.js",
 }
 PROFILE_TEMPLATE = ROOT / "templates" / "profile_builder.html"
 DEVICE_TEMPLATE = ROOT / "templates" / "device_inventory.html"
+DIAGNOSTICS_TEMPLATE = ROOT / "templates" / "device_diagnostics.html"
 SECURITY_HEADERS = [
     ("Cache-Control", "no-store"),
     ("X-Content-Type-Options", "nosniff"),
@@ -912,12 +916,48 @@ def _device_api(
             )
 
     match = re.fullmatch(
-        r"/v1/devices/([A-Za-z0-9][A-Za-z0-9._-]{0,63})(?:/(profile-binding|decommission))?",
+        r"/v1/devices/([A-Za-z0-9][A-Za-z0-9._-]{0,63})(?:/(profile-binding|decommission|diagnostics))?",
         path,
     )
     if match is None:
         return _json_response(start_response, "404 Not Found", {"error": "device endpoint not found"})
     device_id, action = match.groups()
+
+    if method == "GET" and action == "diagnostics":
+        try:
+            principal = service.authenticate(
+                supplied,
+                role="operator",
+                purpose="view_device_diagnostics",
+                device_id=device_id,
+            )
+            record = registry.get_device(principal.tenant_id, device_id)
+            service.audit_writer.record(
+                principal,
+                action="device_diagnostics_read",
+                resource_type="device",
+                resource_id=device_id,
+                purpose="view_device_diagnostics",
+                outcome="accepted",
+            )
+            from gateway.diagnostics import build_device_diagnostics
+            events = service.store.recent_events(principal.tenant_id, device_id, limit=100)
+            report = build_device_diagnostics(record, events=events)
+            return _json_response(start_response, "200 OK", {"diagnostics": report})
+        except PermissionError:
+            return _json_response(start_response, "403 Forbidden", {"error": "device diagnostics authorization denied"})
+        except DeviceRegistryNotFoundError:
+            return _json_response(start_response, "404 Not Found", {"error": "device instance not found"})
+        except DeviceRegistryError:
+            return _json_response(
+                start_response, "500 Internal Server Error",
+                {"error": "device diagnostics operation failed"},
+            )
+        except (GatewayError, sqlite3.Error, ValueError):
+            return _json_response(
+                start_response, "503 Service Unavailable",
+                {"error": "device diagnostics data unavailable"},
+            )
 
     if method == "GET" and action is None:
         try:
@@ -1086,6 +1126,19 @@ def create_app(
                 *SECURITY_HEADERS,
             ])
             return [content]
+        if method == "GET" and path == "/device-diagnostics":
+            try:
+                content = DIAGNOSTICS_TEMPLATE.read_bytes()
+            except OSError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "device diagnostics page not found"},
+                )
+            start_response("200 OK", [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Length", str(len(content))),
+                *SECURITY_HEADERS,
+            ])
+            return [content]
         if method == "GET" and path == "/profile-builder":
             try:
                 content = PROFILE_TEMPLATE.read_bytes()
@@ -1115,7 +1168,7 @@ def create_app(
             ])
             return [content]
         device_inventory_path = path == "/v1/devices" or re.fullmatch(
-            r"/v1/devices/[A-Za-z0-9][A-Za-z0-9._-]{0,63}(?:/(?:profile-binding|decommission))?",
+            r"/v1/devices/[A-Za-z0-9][A-Za-z0-9._-]{0,63}(?:/(?:profile-binding|decommission|diagnostics))?",
             path,
         ) is not None
         if device_inventory_path:
@@ -1201,7 +1254,7 @@ def service_from_environment() -> GatewayService:
     if operator:
         tokens[operator] = Principal(
             tenant, "operator",
-            frozenset({"view_operational_state", "replay_operational_state", "view_device_inventory"}), device_ids,
+            frozenset({"view_operational_state", "replay_operational_state", "view_device_inventory", "view_device_diagnostics"}), device_ids,
         )
     if privacy:
         tokens[privacy] = Principal(

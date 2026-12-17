@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Device diagnostics · Health Monitoring Helmet</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/device_inventory.css">
+  <script src="/maintenance.js" defer></script>
+  <script src="/diagnostics.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Health Monitoring Helmet</a>
+    <nav aria-label="Primary navigation">
+      <a href="/">Overview</a>
+      <a href="/device-inventory">Device inventory</a>
+      <a href="/device-diagnostics" aria-current="page">Device diagnostics</a>
+    </nav>
+  </header>
+  <main class="device-inventory">
+    <section class="page-heading" aria-labelledby="page-title">
+      <p class="eyebrow">Read-only device operations</p>
+      <h1 id="page-title">Device diagnostics</h1>
+      <p>Inspect registered component metadata, profile binding, lifecycle and evidence state for one authorized device.</p>
+      <p class="privacy-note">This view does not probe hardware or run remote commands. Inventory metadata is not live communication, a self-test, calibration evidence, physical acceptance or a medical assessment.</p>
+    </section>
+    <section class="panel" aria-labelledby="connection-title">
+      <h2 id="connection-title">Authorized device lookup</h2>
+      <form id="diagnostics-form">
+        <label for="diagnostics-device-id">Pseudonymous device ID
+          <input id="diagnostics-device-id" name="device-id" maxlength="64" required>
+        </label>
+        <label for="diagnostics-token">Operator bearer token with diagnostics-read scope
+          <input id="diagnostics-token" name="token" type="password" autocomplete="off" required>
+        </label>
+        <label for="diagnostics-csrf">Session CSRF token (session operators)
+          <input id="diagnostics-csrf" name="csrf" type="password" autocomplete="off">
+        </label>
+        <button type="submit">Load diagnostics</button>
+      </form>
+      <p id="diagnostics-status" class="status" role="status" aria-live="polite">No device diagnostics loaded.</p>
+    </section>
+    <section id="diagnostics-output" class="panel" aria-live="polite" aria-label="Device diagnostic details"></section>
+    <section id="maintenance-output" class="panel" aria-live="polite" aria-label="Maintenance assessment"></section>
+  </main>
+  <footer class="page-footer">
+    <p>Read-only, tenant-scoped metadata view. No state-changing maintenance action is exposed.</p>
+  </footer>
+</body>
+</html>

@@ -733,6 +733,41 @@ class SQLiteStore:
             result.append(event)
         return result
 
+    def recent_events(
+        self, tenant_id: str, device_id: str, *, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        """Return a bounded newest-first window in ascending sequence order."""
+        if (
+            not isinstance(tenant_id, str) or not tenant_id
+            or not isinstance(device_id, str) or not device_id
+            or type(limit) is not int or not 1 <= limit <= 100
+        ):
+            raise GatewayError("recent event query requires tenant, device, and a limit from 1 to 100")
+        now = self._clock()
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._purge(db, now)
+                rows = db.execute("""
+                    SELECT canonical_json, received_at, commit_marker_at
+                    FROM events
+                    WHERE tenant_id=? AND device_id=?
+                    ORDER BY sequence DESC
+                    LIMIT ?
+                """, (tenant_id, device_id, limit)).fetchall()
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+        result = []
+        for row in rows:
+            event = json.loads(row["canonical_json"])
+            event["received_at"] = row["received_at"]
+            event["commit_marker_at"] = row["commit_marker_at"]
+            result.append(event)
+        result.reverse()
+        return result
+
     def delete_device(
         self, tenant_id: str, device_id: str, *, actor_role: str
     ) -> dict[str, Any]:
