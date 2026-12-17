@@ -6,13 +6,13 @@ The Gateway baseline stores only allow-listed synthetic operational events. Phys
 
 ## Export and deletion
 
-A privacy operator must hold the explicit `export_operational_metadata` purpose and the exact device scope. Exports are written under a configured local export root with owner-only file permissions, carry a purpose, scope, timestamp and expiry, and receive a separate export-inventory record plus a payload-free security audit event. The configured operational retention TTL is used as the export TTL; no legal duration is inferred.
+A privacy operator must hold the explicit `export_operational_metadata` purpose and the exact device scope. Exports are written under a configured local export root with owner-only file permissions, carry a purpose, scope, destination path, timestamp and expiry, and receive a separate export-inventory record plus a payload-free security audit event. The configured operational retention TTL is used as the export TTL; no legal duration is inferred.
 
 Deletion requires `delete_operational_metadata` and the same tenant/device scope. It removes the managed export file and marks the inventory record deleted. The scheduled `expire_exports` operation removes expired managed files and prunes inventory metadata only after the configured audit-retention interval. Copies sent to destinations outside the managed export root are not controlled by this component and must be inventoried and deleted by the deployment controller.
 
 ## Backup and restore
 
-`create_backup` uses SQLite's online backup API and checks database integrity. The full database backup can contain identity password hashes, token hashes, operational metadata and audit records; store it encrypted at rest in a separately access-controlled destination. It is not a sanitized export and must never be published to GitHub or committed to the repository.
+`create_backup` uses SQLite's online backup API and checks database integrity; restore requires the exact SHA-256 from the backup manifest and checks it before opening the database. The full database backup can contain identity password hashes, token hashes, operational metadata and audit records; store it encrypted at rest in a separately access-controlled destination. It is not a sanitized export and must never be published to GitHub or committed to the repository.
 
 `export_deletion_ledger` writes active pseudonymous tenant/device tombstones to a separate private file with a SHA-256 corruption check. Keep this ledger independently from the database backup and protect it with equivalent access controls. During restore, the current tombstone ledger is mandatory: active tombstones are merged into the restored database before it is returned, and matching events, cursors and delivery-outbox rows are removed. Restore targets must be new paths; the live database is never overwritten in place.
 
