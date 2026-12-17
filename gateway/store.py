@@ -409,10 +409,6 @@ class SQLiteStore:
         old_tombstones = db.execute(
             "DELETE FROM deletion_ledger WHERE expires_at <= ?", (now,)
         ).rowcount
-        expired_exports = db.execute(
-            "UPDATE export_ledger SET status='expired' WHERE status='available' AND expires_at <= ?",
-            (now,),
-        ).rowcount
         return {
             "devices": len(expired),
             "events": old_events,
@@ -420,7 +416,6 @@ class SQLiteStore:
             "security_audit": old_security_audit,
             "sessions": expired_sessions,
             "tombstones": old_tombstones,
-            "exports_expired": expired_exports,
         }
 
     def purge_expired(self) -> dict[str, int]:
@@ -1063,6 +1058,22 @@ class SQLiteStore:
                 SELECT * FROM export_ledger WHERE tenant_id=?
                 ORDER BY exported_at DESC, export_id ASC LIMIT ?
             """, (tenant_id, limit)).fetchall()
+        return [dict(row) for row in rows]
+
+    def list_expired_exports(
+        self, tenant_id: str, *, now: float, limit: int = 1000
+    ) -> list[dict[str, Any]]:
+        if (
+            not tenant_id or type(now) not in (int, float) or not math.isfinite(now)
+            or type(limit) is not int or not 1 <= limit <= 1000
+        ):
+            raise GatewayError("expired export query requires tenant, finite time, and bounded limit")
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT * FROM export_ledger
+                WHERE tenant_id=? AND status='available' AND expires_at <= ?
+                ORDER BY expires_at ASC, export_id ASC LIMIT ?
+            """, (tenant_id, now, limit)).fetchall()
         return [dict(row) for row in rows]
 
     def update_export_status(self, tenant_id: str, export_id: str, status: str) -> bool:
