@@ -6,13 +6,17 @@
   <meta name="referrer" content="no-referrer">
   <title>Hardware profile builder</title>
   <link rel="stylesheet" href="/profile_builder.css">
+  <link rel="stylesheet" href="/accessibility.css">
   <script defer src="/profile_builder.js"></script>
+  <script defer src="/accessibility.js"></script>
 </head>
 <body>
-  <main class="profile-builder">
+  <a class="skip-link" href="#main-content" data-i18n="skip.main">Skip to main content</a>
+  <div class="accessibility-toolbar"><label for="locale-selector" data-i18n="language.label">Display language</label><select id="locale-selector" aria-label="Display language" data-i18n-aria-label="language.label"><option value="en">English</option><option value="fa">فارسی</option></select></div>
+  <main id="main-content" class="profile-builder" tabindex="-1">
     <header class="page-header">
       <p class="eyebrow">LOCAL OPERATIONS · HARDWARE METADATA ONLY</p>
-      <h1>Hardware profile builder</h1>
+      <h1 data-i18n="page.profile">Hardware profile builder</h1>
       <p class="notice">
         Create and review a versioned hardware profile draft. This tool does not discover hardware,
         load drivers, activate devices, establish electrical safety, or prove physical support.
@@ -21,19 +25,19 @@
         Do not enter patient data, personal identifiers, credentials, raw physiological samples, or
         clinical measurements. Record hardware specifications and source references only.
       </p>
-      <nav aria-label="Dashboard navigation">
-        <a href="/">Return to operational dashboard</a>
+      <nav aria-label="Dashboard navigation" data-i18n-aria-label="nav.primary">
+        <a href="/" data-i18n="nav.overview">Return to operational dashboard</a>
       </nav>
     </header>
 
     <section aria-labelledby="access-title" class="panel">
-      <h2 id="access-title">Operator access</h2>
+      <h2 id="access-title" data-i18n="section.operator">Operator access</h2>
       <form id="profile-connect-form" method="post" action="/profile-builder">
         <label for="profile-operator-token">Bearer token (static operator token or session access_token; held in page memory only)</label>
         <input id="profile-operator-token" type="password" autocomplete="off" required>
         <label for="profile-csrf-token">Session CSRF token (paste csrf_token from POST /v1/sessions; required for session writes)</label>
         <input id="profile-csrf-token" type="password" autocomplete="off">
-        <button type="submit">Connect to local profile registry</button>
+        <button type="submit" data-i18n="button.connect">Connect to local profile registry</button>
       </form>
       <p id="connection-status" class="status" role="status" aria-live="polite">
         Disconnected. No profile data has been loaded.

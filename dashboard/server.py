@@ -63,6 +63,10 @@ ASSETS = {
     "/telemetry_view.js": ROOT / "telemetry_view.js",
     "/telemetry_view.css": ROOT / "telemetry_view.css",
     "/trace_inspector.js": ROOT / "trace_inspector.js",
+    "/accessibility.js": ROOT / "accessibility.js",
+    "/accessibility.css": ROOT / "accessibility.css",
+    "/i18n/en.json": ROOT / "i18n" / "en.json",
+    "/i18n/fa.json": ROOT / "i18n" / "fa.json",
     "/trace-fixtures/manifest.json": ROOT / "trace-fixtures" / "manifest.json",
     "/trace-fixtures/synthetic-demo.json": ROOT / "trace-fixtures" / "synthetic-demo.json",
 }
