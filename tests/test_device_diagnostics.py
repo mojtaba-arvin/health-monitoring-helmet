@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 import tempfile
 import unittest
 from io import BytesIO
@@ -99,15 +98,12 @@ class DeviceDiagnosticsTests(unittest.TestCase):
         self.assertEqual(report["device"]["revision"], before["revision"])
         after = self.registry.get_device("tenant-a", "helmet-001")
         self.assertEqual(after, before)
-        with sqlite3.connect(self.store_path) as db:
-            row = db.execute(
-                "SELECT action, resource_type, resource_id, purpose, outcome FROM audit "
-                "ORDER BY id DESC LIMIT 1"
-            ).fetchone()
-        self.assertEqual(
-            row,
-            ("device_diagnostics_read", "device", "helmet-001", "view_device_diagnostics", "accepted"),
-        )
+        rows = self.store.list_security_audit("tenant-a")
+        row = next(item for item in rows if item["action"] == "device_diagnostics_read")
+        self.assertEqual(row["resource_type"], "device")
+        self.assertEqual(row["resource_id"], "helmet-001")
+        self.assertEqual(row["purpose"], "view_device_diagnostics")
+        self.assertEqual(row["outcome"], "accepted")
 
     def test_diagnostics_requires_authentication_and_exact_device_scope(self):
         status, _, _ = self.invoke("/v1/devices/helmet-001/diagnostics", token=None)
