@@ -104,7 +104,7 @@ class DataLifecycleManager:
                 tenant_id=principal.tenant_id,
                 device_id=device_id,
                 purpose="export_operational_metadata",
-                destination="managed-local-export-root",
+                destination=str(path),
                 exported_at=now,
                 expires_at=expires_at,
             )
@@ -223,6 +223,7 @@ def restore_backup(
     tombstone_ledger_path: str | Path,
     *,
     now: float,
+    expected_backup_sha256: str,
 ) -> dict[str, Any]:
     """Restore into a new DB and reconcile an independently retained tombstone ledger."""
     backup = Path(backup_path).expanduser()
@@ -230,6 +231,12 @@ def restore_backup(
     target = Path(destination).expanduser()
     if not backup.is_file() or not ledger_path.is_file():
         raise GatewayError("restore requires both a database backup and a separate tombstone ledger")
+    if (
+        not isinstance(expected_backup_sha256, str)
+        or not re.fullmatch(r"[a-f0-9]{64}", expected_backup_sha256)
+        or _sha256(backup) != expected_backup_sha256
+    ):
+        raise GatewayError("database backup checksum does not match the supplied manifest")
     if target.exists() or target.resolve() in {backup.resolve(), ledger_path.resolve()}:
         raise GatewayError("restore destination must be a new file separate from its sources")
     if type(now) not in (int, float) or not math.isfinite(now):
