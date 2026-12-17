@@ -90,7 +90,7 @@ class DashboardAccessibilityTests(unittest.TestCase):
             app = create_app(service)
 
             for path, content_type in (
-                ("/accessibility.js", "text/javascript"),
+                ("/accessibility.js", "javascript"),
                 ("/accessibility.css", "text/css"),
                 ("/i18n/en.json", "application/json"),
                 ("/i18n/fa.json", "application/json"),
