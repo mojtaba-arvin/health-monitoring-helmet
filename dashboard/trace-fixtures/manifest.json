@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "fixtures": [
+    {
+      "fixture_id": "synthetic-demo-ppg-imu",
+      "path": "/trace-fixtures/synthetic-demo.json",
+      "sha256": "018b062bc2b0230b4ff0ed5ff5c5692f2a6a380cb718b22ab552a7799104e727",
+      "source_class": "synthetic",
+      "human_data": false,
+      "device_id": "demo-helmet-01",
+      "profile_binding": {
+        "profile_id": "demo-helmet-profile",
+        "revision": 1,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  ]
+}
