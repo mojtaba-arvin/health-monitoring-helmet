@@ -1022,7 +1022,7 @@ class SQLiteStore:
             """, (tenant_id, limit)).fetchall()
         return [dict(row) for row in rows]
 
-def export_events(
+    def export_events(
         self, tenant_id: str, device_id: str, *, max_events: int = 10000
     ) -> list[dict[str, Any]]:
         if (
