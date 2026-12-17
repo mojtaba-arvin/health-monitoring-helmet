@@ -106,6 +106,21 @@
     target.append(svg);
   }
 
+  async function sha256Hex(value) {
+    if (!globalThis.crypto?.subtle || typeof TextEncoder === "undefined") {
+      throw new Error("Verified trace fixtures require Web Crypto in a secure browser context.");
+    }
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  function sameProfileBinding(left, right) {
+    return !!left && !!right &&
+      left.profile_id === right.profile_id &&
+      left.revision === right.revision &&
+      left.sha256 === right.sha256;
+  }
+
   function createTelemetryView(rootNode) {
     if (!rootNode) throw new TypeError("Telemetry view requires a root element.");
     const form = rootNode.querySelector("#telemetry-connect-form");
@@ -121,7 +136,8 @@
     const cursor = rootNode.querySelector("#replay-cursor");
     const cursorValue = rootNode.querySelector("#replay-cursor-value");
     const eventList = rootNode.querySelector("#telemetry-event-list");
-    const traceFile = rootNode.querySelector("#trace-file");
+    const traceFixtureSelect = rootNode.querySelector("#trace-fixture-select");
+    const traceLoadButton = rootNode.querySelector("#trace-load-fixture");
     const traceStatus = rootNode.querySelector("#trace-status");
     const traceChannels = rootNode.querySelector("#trace-channel-options");
     const traceFrom = rootNode.querySelector("#trace-from");
@@ -134,6 +150,7 @@
     const state = {
       token: "", deviceId: "", snapshot: null, inventory: null,
       events: [], replay: null, trace: null, selectedChannels: [],
+      fixtureManifest: null, fixtureSha256: "", fixtureSourceClass: "",
     };
 
     async function request(path) {
@@ -223,13 +240,44 @@
         fromInput.value = state.events.length ? String(state.events[0].sequence) : "1";
         renderReplay();
         state.inventory = null;
-        traceFile.disabled = true;
+        state.fixtureManifest = null;
+        traceFixtureSelect.replaceChildren();
+        traceFixtureSelect.disabled = true;
+        traceLoadButton.disabled = true;
         try {
           const inventory = await request("/v1/devices/" + encoded);
           state.inventory = inventory.device;
-          traceFile.disabled = !state.inventory?.profile_ref;
+          if (state.inventory?.profile_ref) {
+            const manifest = await request("/trace-fixtures/manifest.json");
+            if (manifest.schema_version !== 1 || !Array.isArray(manifest.fixtures) || manifest.fixtures.length > 100) {
+              throw new Error("Trusted trace fixture manifest is invalid.");
+            }
+            state.fixtureManifest = manifest;
+            const placeholder = createElement("option", "", "Select a repository-pinned fixture");
+            placeholder.value = "";
+            traceFixtureSelect.append(placeholder);
+            for (const entry of manifest.fixtures) {
+              if (entry.human_data !== false || !["synthetic", "bench"].includes(entry.source_class) ||
+                  entry.device_id !== state.deviceId ||
+                  !sameProfileBinding(entry.profile_binding, state.inventory.profile_ref) ||
+                  typeof entry.fixture_id !== "string" || !DEVICE_ID.test(entry.fixture_id) ||
+                  typeof entry.path !== "string" || !/^\/trace-fixtures\/[A-Za-z0-9._/-]+$/.test(entry.path) ||
+                  !/^[a-f0-9]{64}$/.test(entry.sha256 || "")) continue;
+              const option = createElement("option", "", entry.fixture_id + " · " + entry.source_class.toUpperCase());
+              option.value = entry.fixture_id;
+              traceFixtureSelect.append(option);
+            }
+            const available = traceFixtureSelect.options.length > 1;
+            traceFixtureSelect.disabled = !available;
+            traceLoadButton.disabled = !available;
+            traceStatus.textContent = available
+              ? "Repository-pinned fixtures are available for this exact device and profile binding."
+              : "No trusted synthetic or bench fixture is pinned for this device/profile.";
+          } else {
+            traceStatus.textContent = "A bound device profile is required before trace inspection.";
+          }
         } catch (_error) {
-          traceStatus.textContent = "Device inventory scope is unavailable; local trace inspection remains disabled.";
+          traceStatus.textContent = "Device inventory or trusted fixture manifest is unavailable; trace inspection remains disabled.";
         }
         status.textContent = "Authorized operational snapshot and bounded replay loaded.";
         refreshButton.disabled = false;
@@ -272,6 +320,8 @@
         const inspection = inspector.inspectTrace(state.trace, {
           deviceId: state.deviceId,
           profileBinding: state.inventory.profile_ref,
+          fixtureSha256: state.fixtureSha256,
+          sourceClass: state.fixtureSourceClass,
           channelIds: state.selectedChannels,
           fromMs,
           toMs,
@@ -328,19 +378,40 @@
       const event = events[Number(cursor.value)];
       cursorValue.textContent = event ? "REPLAY · Sequence " + event.sequence : "No replay event selected.";
     });
-    traceFile.addEventListener("change", async () => {
-      const file = traceFile.files && traceFile.files[0];
+    async function loadPinnedFixture() {
       const inspector = globalThis.HelmetTraceInspector;
-      if (!file || !state.inventory?.profile_ref || !inspector) return;
+      const fixtureId = traceFixtureSelect.value;
+      const entry = state.fixtureManifest?.fixtures?.find(item => item.fixture_id === fixtureId);
+      if (!entry || !state.inventory?.profile_ref || !inspector) return;
       try {
-        if (file.size > 2_000_000) throw new Error("Trace fixture exceeds the 2 MB local inspection limit.");
-        const parsed = JSON.parse(await file.text());
-        const validated = inspector.validateTrace(parsed, {
-          deviceId: state.deviceId, profileBinding: state.inventory.profile_ref,
+        if (entry.human_data !== false || !["synthetic", "bench"].includes(entry.source_class) ||
+            entry.device_id !== state.deviceId ||
+            !sameProfileBinding(entry.profile_binding, state.inventory.profile_ref)) {
+          throw new Error("Fixture is not authorized for this exact device/profile binding.");
+        }
+        const response = await fetch(entry.path, {
+          method: "GET", headers: { Authorization: "Bearer " + state.token, Accept: "application/json" },
+          cache: "no-store", credentials: "same-origin",
         });
-        state.trace = validated;
-        state.selectedChannels = validated.channels.map(channel => channel.channel_id);
-        const samples = validated.channels.flatMap(channel => channel.samples);
+        if (!response.ok) throw new Error("Trusted fixture could not be loaded.");
+        const raw = await response.text();
+        if (raw.length > 2_000_000) throw new Error("Trusted fixture exceeds the 2 MB inspection limit.");
+        if (await sha256Hex(raw) !== entry.sha256) throw new Error("Fixture file hash does not match the repository manifest.");
+        const parsed = JSON.parse(raw);
+        const payloadSha256 = await sha256Hex(inspector.canonicalJSON(inspector.tracePayload(parsed)));
+        if (parsed.provenance?.fixture_sha256 !== payloadSha256) {
+          throw new Error("Canonical trace payload hash does not match its provenance.");
+        }
+        state.trace = inspector.validateTrace(parsed, {
+          deviceId: state.deviceId,
+          profileBinding: state.inventory.profile_ref,
+          fixtureSha256: payloadSha256,
+          sourceClass: entry.source_class,
+        });
+        state.fixtureSha256 = payloadSha256;
+        state.fixtureSourceClass = entry.source_class;
+        state.selectedChannels = state.trace.channels.map(channel => channel.channel_id);
+        const samples = state.trace.channels.flatMap(channel => channel.samples);
         const firstTimestamp = samples.reduce((value, sample) => Math.min(value, sample.timestamp_ms), Number.POSITIVE_INFINITY);
         const lastTimestamp = samples.reduce((value, sample) => Math.max(value, sample.timestamp_ms), Number.NEGATIVE_INFINITY);
         const firstSequence = samples.reduce((value, sample) => Math.min(value, sample.sequence), Number.POSITIVE_INFINITY);
@@ -352,13 +423,16 @@
         applyTrace();
       } catch (error) {
         state.trace = null;
+        state.fixtureSha256 = "";
+        state.fixtureSourceClass = "";
         traceApply.disabled = true;
         traceStatus.textContent = error.message;
         traceOutput.replaceChildren();
         traceMetadata.replaceChildren();
         traceMarkers.replaceChildren();
       }
-    });
+    }
+    traceLoadButton.addEventListener("click", loadPinnedFixture);
     traceApply.addEventListener("click", applyTrace);
     rootNode.ownerDocument?.defaultView?.addEventListener("pagehide", () => {
       state.token = "";
@@ -366,7 +440,9 @@
       state.inventory = null;
       state.trace = null;
       rootNode.querySelector("#telemetry-token").value = "";
-      traceFile.value = "";
+      traceFixtureSelect.value = "";
+      traceFixtureSelect.disabled = true;
+      traceLoadButton.disabled = true;
       traceApply.disabled = true;
       traceOutput.replaceChildren();
     });
