@@ -42,7 +42,7 @@
       "samples": [
         {"sequence": 1, "timestamp_ms": 1000, "value": 100},
         {"sequence": 2, "timestamp_ms": 1200, "value": 200},
-        {"sequence": 3, "timestamp_ms": 1400, "value": 0.1},
+        {"sequence": 3, "timestamp_ms": 1400, "value": 100},
         {"sequence": 4, "timestamp_ms": 1600, "value": -100},
         {"sequence": 5, "timestamp_ms": 1800, "value": 0}
       ]
