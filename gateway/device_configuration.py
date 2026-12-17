@@ -8,6 +8,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
+import stat
 import re
 import sqlite3
 import time
@@ -99,8 +101,18 @@ class DeviceConfigurationManager:
         self.profiles = profiles
         self.path = str(path)
         self.clock = clock
-        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        database = Path(self.path)
+        parent = database.parent
+        parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if (
+            parent.is_symlink() or not parent.is_dir()
+            or stat.S_IMODE(parent.stat().st_mode) & 0o077
+            or database.is_symlink()
+            or (database.exists() and not database.is_file())
+        ):
+            raise ConfigurationError("configuration database requires a private real directory and regular file")
         self._initialize()
+        os.chmod(self.path, 0o600)
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=5.0, isolation_level=None)
