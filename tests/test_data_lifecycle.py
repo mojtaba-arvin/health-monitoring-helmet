@@ -13,7 +13,7 @@ from gateway.data_lifecycle import (
     restore_backup,
 )
 from gateway.service import GatewayService, Principal
-from gateway.store import DeviceDeletedError, Event, SQLiteStore
+from gateway.store import DeviceDeletedError, Event, GatewayError, SQLiteStore
 
 TOKEN = "privacy-operator-" + "p" * 40
 
@@ -146,17 +146,18 @@ class DataLifecycleTests(unittest.TestCase):
 
     def test_restore_refuses_missing_or_corrupt_tombstone_ledger(self):
         backup_path = self.root / "backup.sqlite3"
-        create_backup(self.store, backup_path)
-        with self.assertRaises(Exception):
+        backup = create_backup(self.store, backup_path)
+        with self.assertRaises(GatewayError):
             restore_backup(
                 backup_path,
                 self.root / "missing-ledger-restore.sqlite3",
                 self.root / "missing-ledger.json",
                 now=self.now[0],
+                expected_backup_sha256=backup["sha256"],
             )
         ledger = self.root / "bad-ledger.json"
         ledger.write_text('{"payload":{},"sha256":"invalid"}', encoding="ascii")
-        with self.assertRaises(Exception):
+        with self.assertRaises(GatewayError):
             restore_backup(
                 backup_path,
                 self.root / "corrupt-ledger-restore.sqlite3",
