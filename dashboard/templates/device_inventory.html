@@ -5,29 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Device inventory · Health Monitoring Helmet</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/accessibility.css">
   <link rel="stylesheet" href="/device_inventory.css">
   <script src="/device_inventory.js" defer></script>
+  <script src="/accessibility.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content" data-i18n="skip.main">Skip to main content</a>
+  <div class="accessibility-toolbar"><label for="locale-selector" data-i18n="language.label">Display language</label><select id="locale-selector" aria-label="Display language" data-i18n-aria-label="language.label"><option value="en">English</option><option value="fa">فارسی</option></select></div>
   <header class="topbar">
     <a class="brand" href="/">Health Monitoring Helmet</a>
-    <nav aria-label="Primary navigation">
-      <a href="/">Overview</a>
-      <a href="/profile-builder">Profile builder</a>
-      <a href="/device-inventory" aria-current="page">Device inventory</a>
-      <a href="/device-diagnostics">Device diagnostics</a>
+    <nav aria-label="Primary navigation" data-i18n-aria-label="nav.primary">
+      <a href="/" data-i18n="nav.overview">Overview</a>
+      <a href="/profile-builder" data-i18n="nav.profile">Profile builder</a>
+      <a href="/device-inventory" aria-current="page" data-i18n="nav.inventory">Device inventory</a>
+      <a href="/device-diagnostics" data-i18n="nav.diagnostics">Device diagnostics</a>
     </nav>
   </header>
-  <main class="device-inventory">
+  <main id="main-content" class="device-inventory" tabindex="-1">
     <section class="page-heading" aria-labelledby="page-title">
       <p class="eyebrow">Hardware operations</p>
-      <h1 id="page-title">Device inventory</h1>
+      <h1 id="page-title" data-i18n="page.inventory">Device inventory</h1>
       <p>Register pseudonymous hardware instances, group them, inspect lifecycle state and assign an exact compatible profile revision.</p>
       <p class="privacy-note">Manual inventory only. Serial numbers, personal identifiers, precise location and sensor payloads are not collected by this page. Location is disabled unless the local deployment explicitly enables it with an approval reference.</p>
     </section>
 
     <section class="panel connection-panel" aria-labelledby="connection-title">
-      <h2 id="connection-title">Operator connection</h2>
+      <h2 id="connection-title" data-i18n="section.operator">Operator connection</h2>
       <form id="connection-form">
         <div class="field-grid">
           <label for="operator-token">Operator bearer token
@@ -38,15 +42,15 @@
           </label>
         </div>
         <div class="actions">
-          <button type="submit">Connect and load inventory</button>
-          <button type="button" class="secondary" id="disconnect-button">Disconnect</button>
+          <button type="submit" data-i18n="button.connect">Connect and load inventory</button>
+          <button type="button" class="secondary" id="disconnect-button" data-i18n="button.disconnect">Disconnect</button>
         </div>
       </form>
       <p id="connection-status" class="status" role="status" aria-live="polite">Not connected.</p>
     </section>
 
     <section class="panel" aria-labelledby="enroll-title">
-      <h2 id="enroll-title">Enroll a device instance</h2>
+      <h2 id="enroll-title" data-i18n="section.enroll">Enroll a device instance</h2>
       <p>Use a stable opaque ID, such as <code>helmet-assembly-017</code>. Component descriptor IDs must match the selected hardware profile before assignment.</p>
       <form id="enroll-form">
         <div class="field-grid">
@@ -84,12 +88,12 @@
         <label for="driver-versions-json">Driver versions JSON
           <textarea id="driver-versions-json" name="driver-versions-json" rows="3" spellcheck="false">{ "imu-001": "UNSPECIFIED" }</textarea>
         </label>
-        <button type="submit">Enroll device</button>
+        <button type="submit" data-i18n="button.enroll">Enroll device</button>
       </form>
     </section>
 
     <section class="panel" aria-labelledby="assignment-title">
-      <h2 id="assignment-title">Assign a profile revision</h2>
+      <h2 id="assignment-title" data-i18n="section.assignment">Assign a profile revision</h2>
       <p>Assignment references an immutable profile revision and digest. It is not a physical compatibility attestation or a completed hardware validation.</p>
       <form id="profile-binding-form">
         <div class="field-grid">
@@ -109,14 +113,14 @@
             <input id="expected-device-revision" name="expected-device-revision" type="number" min="1" step="1" required>
           </label>
         </div>
-        <button type="submit">Assign exact profile revision</button>
+        <button type="submit" data-i18n="button.assign">Assign exact profile revision</button>
       </form>
     </section>
 
     <section class="panel" aria-labelledby="inventory-title">
       <div class="section-heading">
-        <h2 id="inventory-title">Registered devices</h2>
-        <button type="button" class="secondary" id="refresh-button">Refresh</button>
+        <h2 id="inventory-title" data-i18n="section.registered">Registered devices</h2>
+        <button type="button" class="secondary" id="refresh-button" data-i18n="button.refresh">Refresh</button>
       </div>
       <ul id="device-list" class="device-list" aria-live="polite">
         <li class="empty-state">Connect to load the tenant-scoped inventory.</li>
