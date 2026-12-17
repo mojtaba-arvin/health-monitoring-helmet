@@ -162,6 +162,16 @@ class DataLifecycleManager:
             for record in batch:
                 self._export_path(record["export_id"]).unlink(missing_ok=True)
                 self.store.update_export_status(tenant_id, record["export_id"], "expired")
+                self.service.audit_writer.record_identity(
+                    tenant_id=tenant_id,
+                    actor_user_id="system-export-expirer",
+                    actor_role="system",
+                    action="export_delete",
+                    resource_type="export",
+                    resource_id=record["export_id"],
+                    purpose="export_retention_expiry",
+                    outcome="tombstoned",
+                )
                 removed += 1
         pruned = self.store.prune_export_metadata(now=now)
         return {"expired_exports_removed": removed, "export_metadata_pruned": pruned}
