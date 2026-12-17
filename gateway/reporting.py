@@ -48,10 +48,17 @@ class FleetReportingService:
         if principal.tenant_id != tenant_id:
             raise PermissionError("access denied")
         allowed = set(principal.device_ids)
+        if device_ids is not None and (
+            not isinstance(device_ids, list)
+            or not device_ids
+            or any(not isinstance(item, str) or not _ID.fullmatch(item) for item in device_ids)
+            or len(set(device_ids)) != len(device_ids)
+        ):
+            raise FleetReportError("device_ids must be a non-empty list of unique opaque identifiers")
         selected = allowed if device_ids is None else set(device_ids)
         if not selected or not selected <= allowed:
             raise PermissionError("access denied")
-        if format not in {"json", "csv"}:
+        if not isinstance(format, str) or format not in {"json", "csv"}:
             raise FleetReportError("report format must be json or csv")
         rows = self.events.list_events(
             tenant_id, selected, since=since, until=until, limit=10000
