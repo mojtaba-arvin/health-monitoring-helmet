@@ -74,6 +74,20 @@ def _check_origin(environ: dict[str, Any]) -> bool:
     if not origin:
         return False
     host = str(environ.get("HTTP_HOST", ""))
+    allowed_origins = environ.get("gateway.allowed_origins")
+    if allowed_origins is not None:
+        if origin not in allowed_origins:
+            raise PermissionError("origin is not allow-listed")
+        parsed = urlsplit(origin)
+        if (
+            parsed.scheme != "https"
+            or parsed.netloc.lower() != host.lower()
+            or parsed.path
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise PermissionError("invalid allow-listed request origin")
+        return True
     scheme = str(environ.get("wsgi.url_scheme", "http"))
     if not host or origin != f"{scheme}://{host}":
         raise PermissionError("cross-origin request denied")
@@ -124,7 +138,7 @@ def create_app(
         token = _bearer(environ.get("HTTP_AUTHORIZATION"))
         minute = int(clock() // 60)
         subject = service.rate_limit_subject(token)
-        keys = [(str(environ.get("REMOTE_ADDR", "unknown")), subject, minute)]
+        keys = [(str(environ.get("gateway.client_ip", environ.get("REMOTE_ADDR", "unknown"))), subject, minute)]
         if subject.startswith("user:"):
             keys.append(("global-user", subject, minute))
         for key in keys:
@@ -223,12 +237,22 @@ def serve(
     port: int = 8765,
     *,
     rate_limit_per_minute: int = 60,
+    remote_config=None,
 ) -> None:
+    if remote_config is not None:
+        from .deployment import serve_remote
+        if host != remote_config.bind_host or port != remote_config.port:
+            raise ValueError("remote deployment bind settings must match the explicit deployment profile")
+        serve_remote(
+            create_app(service, rate_limit_per_minute=rate_limit_per_minute),
+            remote_config,
+        )
+        return
     try:
         loopback = ipaddress.ip_address(host).is_loopback
     except ValueError as exc:
         raise ValueError("gateway bind host must be a loopback IP") from exc
     if not loopback:
-        raise ValueError("gateway binds to loopback only; remote access requires reviewed TLS/auth configuration")
+        raise ValueError("gateway binds to loopback only; remote access requires an explicit TLS deployment profile")
     with make_server(host, port, create_app(service, rate_limit_per_minute=rate_limit_per_minute)) as server:
         server.serve_forever()
