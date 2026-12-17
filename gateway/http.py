@@ -71,10 +71,12 @@ def _respond(start_response: Callable, status: HTTPStatus, value: dict[str, Any]
 def _check_origin(environ: dict[str, Any]) -> bool:
     """Reject cross-origin browser mutations; return whether a browser Origin was supplied."""
     origin = environ.get("HTTP_ORIGIN")
+    allowed_origins = environ.get("gateway.allowed_origins")
+    if allowed_origins is not None and not origin:
+        raise PermissionError("remote mutations require an explicit Origin")
     if not origin:
         return False
     host = str(environ.get("HTTP_HOST", ""))
-    allowed_origins = environ.get("gateway.allowed_origins")
     if allowed_origins is not None:
         if origin not in allowed_origins:
             raise PermissionError("origin is not allow-listed")
