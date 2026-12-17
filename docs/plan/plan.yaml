@@ -3741,15 +3741,23 @@
       "area": "dashboard",
       "tier": "T1",
       "paths": [
-        "dashboard/telemetry_view.js",
+        "dashboard/index.html",
+        "dashboard/server.py",
         "dashboard/telemetry_view.css",
+        "dashboard/telemetry_view.js",
+        "dashboard/templates/telemetry_view.html",
         "dashboard/trace_inspector.js",
         "tests/test_dashboard_telemetry.py"
       ],
       "depends_on": [
-        "M4-ENTRY",
+        "M3-DASHBOARD",
+        "M3-GATEWAY",
+        "M4-DATA-LIFECYCLE",
         "M4-DEVICE-INVENTORY",
-        "M4-DATA-LIFECYCLE"
+        "M4-ENTRY",
+        "M4-IDENTITY-AUDIT",
+        "M4-PROFILE-DASHBOARD-RESOLVER",
+        "M4-PROFILE-ONBOARDING"
       ],
       "acceptance": [
         "test_telemetry_view_distinguishes_live_stale_and_replay",
