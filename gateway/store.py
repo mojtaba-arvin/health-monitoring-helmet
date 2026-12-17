@@ -89,7 +89,7 @@ class Event:
 class SQLiteStore:
     """Durable event store with explicit event and tombstone retention lifetimes."""
 
-    SCHEMA_VERSION = 6
+    SCHEMA_VERSION = 7
 
     def __init__(
         self,
@@ -154,7 +154,7 @@ class SQLiteStore:
                     )
                 for table in sorted(legacy):
                     db.execute(f"DROP TABLE {table}")
-            elif version not in {0, 2, 3, 4, 5, self.SCHEMA_VERSION}:
+            elif version not in {0, 2, 3, 4, 5, 6, self.SCHEMA_VERSION}:
                 raise GatewayError(f"unsupported gateway database schema version: {version}")
 
             db.executescript("""
@@ -196,6 +196,18 @@ class SQLiteStore:
                     expires_at REAL NOT NULL,
                     PRIMARY KEY (tenant_id, device_id)
                 );
+                CREATE TABLE IF NOT EXISTS export_ledger (
+                    export_id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    purpose TEXT NOT NULL,
+                    destination TEXT NOT NULL,
+                    exported_at REAL NOT NULL,
+                    expires_at REAL NOT NULL,
+                    status TEXT NOT NULL CHECK (status IN ('available', 'deleted', 'expired', 'failed'))
+                );
+                CREATE INDEX IF NOT EXISTS export_ledger_tenant
+                    ON export_ledger(tenant_id, exported_at);
                 CREATE TABLE IF NOT EXISTS audit (
                     id INTEGER PRIMARY KEY,
                     tenant_id TEXT NOT NULL,
@@ -397,6 +409,14 @@ class SQLiteStore:
         old_tombstones = db.execute(
             "DELETE FROM deletion_ledger WHERE expires_at <= ?", (now,)
         ).rowcount
+        expired_exports = db.execute(
+            "UPDATE export_ledger SET status='expired' WHERE status='available' AND expires_at <= ?",
+            (now,),
+        ).rowcount
+        old_exports = db.execute(
+            "DELETE FROM export_ledger WHERE status IN ('deleted', 'expired', 'failed') AND exported_at <= ?",
+            (now - self.audit_retention_seconds,),
+        ).rowcount
         return {
             "devices": len(expired),
             "events": old_events,
@@ -404,6 +424,8 @@ class SQLiteStore:
             "security_audit": old_security_audit,
             "sessions": expired_sessions,
             "tombstones": old_tombstones,
+            "exports_expired": expired_exports,
+            "exports_purged": old_exports,
         }
 
     def purge_expired(self) -> dict[str, int]:
@@ -973,5 +995,98 @@ class SQLiteStore:
                 ORDER BY occurred_at DESC, id DESC
                 LIMIT ?
             """, (tenant_id, limit)).fetchall()
+        return [dict(row) for row in rows]
+
+    def export_events(
+        self, tenant_id: str, device_id: str, *, max_events: int = 10000
+    ) -> list[dict[str, Any]]:
+        if (
+            not tenant_id or not device_id
+            or type(max_events) is not int or not 1 <= max_events <= 100000
+        ):
+            raise GatewayError("export requires a tenant, device, and bounded event limit")
+        now = self._clock()
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._purge(db, now)
+                rows = db.execute("""
+                    SELECT canonical_json, received_at, commit_marker_at
+                    FROM events WHERE tenant_id=? AND device_id=?
+                    ORDER BY sequence ASC LIMIT ?
+                """, (tenant_id, device_id, max_events + 1)).fetchall()
+                if len(rows) > max_events:
+                    raise GatewayError("export exceeds the configured event limit")
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+        result = []
+        for row in rows:
+            event = json.loads(row["canonical_json"])
+            event["received_at"] = row["received_at"]
+            event["commit_marker_at"] = row["commit_marker_at"]
+            result.append(event)
+        return result
+
+    def record_export(
+        self, *, export_id: str, tenant_id: str, device_id: str,
+        purpose: str, destination: str, exported_at: float, expires_at: float,
+    ) -> None:
+        if (
+            not export_id or not tenant_id or not device_id
+            or purpose != "export_operational_metadata"
+            or not destination
+            or not math.isfinite(exported_at) or not math.isfinite(expires_at)
+            or expires_at <= exported_at
+        ):
+            raise GatewayError("export inventory metadata is invalid")
+        with closing(self._connect()) as db:
+            db.execute("""
+                INSERT INTO export_ledger(
+                    export_id, tenant_id, device_id, purpose, destination,
+                    exported_at, expires_at, status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'available')
+            """, (
+                export_id, tenant_id, device_id, purpose, destination,
+                exported_at, expires_at,
+            ))
+
+    def get_export(self, tenant_id: str, export_id: str) -> dict[str, Any] | None:
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT * FROM export_ledger WHERE tenant_id=? AND export_id=?",
+                (tenant_id, export_id),
+            ).fetchone()
+        return dict(row) if row is not None else None
+
+    def list_exports(self, tenant_id: str, *, limit: int = 1000) -> list[dict[str, Any]]:
+        if not tenant_id or type(limit) is not int or not 1 <= limit <= 1000:
+            raise GatewayError("export inventory query requires a tenant and bounded limit")
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT * FROM export_ledger WHERE tenant_id=?
+                ORDER BY exported_at DESC, export_id ASC LIMIT ?
+            """, (tenant_id, limit)).fetchall()
+        return [dict(row) for row in rows]
+
+    def update_export_status(self, tenant_id: str, export_id: str, status: str) -> bool:
+        if status not in {"deleted", "expired", "failed"}:
+            raise GatewayError("export status transition is invalid")
+        with closing(self._connect()) as db:
+            cursor = db.execute("""
+                UPDATE export_ledger SET status=?
+                WHERE tenant_id=? AND export_id=? AND status IN ('available', 'expired')
+            """, (status, tenant_id, export_id))
+            return cursor.rowcount == 1
+
+    def list_active_tombstones(self) -> list[dict[str, Any]]:
+        now = self._clock()
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT tenant_id, device_id, deleted_at, expires_at
+                FROM deletion_ledger WHERE expires_at > ?
+                ORDER BY tenant_id, device_id
+            """, (now,)).fetchall()
         return [dict(row) for row in rows]
 
