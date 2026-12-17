@@ -2595,9 +2595,10 @@
       "paths": [
         ".github/workflows/main-guard.yml",
         "docs/adr/0026-post-merge-main-guard.md",
+        "docs/plan/plan.yaml",
+        "tests/test_ci_workflow.py",
         "tests/test_main_guard.py",
-        "tools/resolve_main_guard_range.py",
-        "docs/plan/plan.yaml"
+        "tools/resolve_main_guard_range.py"
       ],
       "acceptance": [
         "test_resolves_pre_merge_workflow_run_head_from_current_main",
