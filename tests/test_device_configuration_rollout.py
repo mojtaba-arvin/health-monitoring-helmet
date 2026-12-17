@@ -111,6 +111,7 @@ class ConfigurationRolloutTests(unittest.TestCase):
         result = self.profiles.create(profile, actor_id="maintainer")
         schema_valid = copy.deepcopy(result.profile)
         schema_valid["status"] = "SCHEMA_VALID"
+        schema_valid["unknowns"][0]["reason"] = "Schema validation completed; physical evidence remains unverified."
         result = self.profiles.update(
             schema_valid, expected_revision=result.revision,
             expected_sha256=result.sha256, actor_id="maintainer",
