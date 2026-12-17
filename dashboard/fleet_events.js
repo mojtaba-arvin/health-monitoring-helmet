@@ -27,7 +27,11 @@ export function createFleetEventsView(root, { loadEvents, acknowledgeEvent }) {
       const severity = SAFE_SEVERITIES.has(event.severity) ? event.severity : "info";
       item.dataset.severity = severity;
       item.append(element("h3", "", event.event_type || "Operational event"));
-      item.append(element("p", "", `${severity} · ${event.device_id} · ${new Date(event.occurred_at * 1000).toISOString()}`));
+      const instant = new Date(Number(event.occurred_at) * 1000);
+      const occurred = Number.isFinite(event.occurred_at) && Number.isFinite(instant.getTime())
+        ? instant.toISOString()
+        : "time unavailable";
+      item.append(element("p", "", `${severity} · ${event.device_id} · ${occurred}`));
       item.append(element("p", "", event.state || "OPEN"));
       if (event.state !== "ACKNOWLEDGED") {
         const button = element("button", "", "Acknowledge");
