@@ -270,7 +270,7 @@
             }
             const available = traceFixtureSelect.options.length > 1;
             traceFixtureSelect.disabled = !available;
-            traceLoadButton.disabled = !available;
+            traceLoadButton.disabled = true;
             traceStatus.textContent = available
               ? "Repository-pinned fixtures are available for this exact device and profile binding."
               : "No trusted synthetic or bench fixture is pinned for this device/profile.";
@@ -356,6 +356,9 @@
       }
     }
 
+    traceFixtureSelect.addEventListener("change", () => {
+      traceLoadButton.disabled = !traceFixtureSelect.value;
+    });
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const deviceId = rootNode.querySelector("#telemetry-device-id").value.trim();
