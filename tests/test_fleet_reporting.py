@@ -113,7 +113,7 @@ class FleetReportingTests(unittest.TestCase):
         self.now[0] += 10
         third = self.manager.dispatch_due(provider)
         self.assertEqual(third["delivered"], 1)
-        self.assertEqual([x[0] for x in provider.sent], ["event-01"] * 3)
+        self.assertEqual([x[0] for x in provider.sent], ["tenant-a:event-01"] * 3)
 
     def test_quiet_hours_defer_without_consuming_attempts(self):
         policy = NotificationPolicy(
