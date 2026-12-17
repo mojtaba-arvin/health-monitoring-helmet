@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+import json
+import sqlite3
+import tempfile
+import unittest
+from io import BytesIO
+from pathlib import Path
+
+from dashboard.server import create_app
+from gateway.diagnostics import build_device_diagnostics
+from gateway.device_registry import DeviceRegistry
+from gateway.service import GatewayService, Principal
+from gateway.store import SQLiteStore
+
+TOKEN = "diagnostics-operator-" + "x" * 40
+
+
+def enrolled(registry, tenant="tenant-a", device_id="helmet-001"):
+    return registry.enroll_device(
+        tenant,
+        device_id,
+        actor_id="test-operator",
+        board={"vendor": "Acme", "model": "Helmet-Board"},
+        components=[
+            {
+                "component_id": "imu-001",
+                "role": "imu",
+                "driver_id": "imu-driver",
+                "driver_version": "1.2.3",
+                "installed": True,
+            }
+        ],
+        firmware_version="0.2.0",
+    )
+
+
+class DeviceDiagnosticsTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        root = Path(self.temp.name)
+        self.store_path = root / "gateway.sqlite3"
+        self.store = SQLiteStore(
+            self.store_path,
+            retention_seconds=60,
+            tombstone_retention_seconds=120,
+        )
+        self.registry = DeviceRegistry(root / "devices.sqlite3")
+        self.record = enrolled(self.registry)
+        principal = Principal(
+            "tenant-a",
+            "operator",
+            frozenset({"view_device_inventory", "view_device_diagnostics"}),
+            frozenset({"helmet-001"}),
+        )
+        self.service = GatewayService(self.store, {TOKEN: principal})
+        self.app = create_app(self.service, device_registry=self.registry)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def invoke(self, path, token=TOKEN):
+        captured = {}
+        environ = {
+            "REQUEST_METHOD": "GET",
+            "PATH_INFO": path,
+            "QUERY_STRING": "",
+            "CONTENT_LENGTH": "0",
+            "REMOTE_ADDR": "127.0.0.1",
+            "wsgi.input": BytesIO(),
+        }
+        if token:
+            environ["HTTP_AUTHORIZATION"] = "Bearer " + token
+        body = self.app(environ, lambda status, headers: captured.update(
+            status=status, headers=dict(headers)
+        ))
+        return captured["status"], b"".join(body), captured["headers"]
+
+    def test_diagnostics_projection_keeps_unknown_evidence_explicit(self):
+        report = build_device_diagnostics(self.record)
+        self.assertEqual(report["device"]["device_instance_id"], "helmet-001")
+        self.assertEqual(report["components"][0]["communication"], "NOT_OBSERVED")
+        self.assertEqual(report["components"][0]["self_test"], "NOT_RUN")
+        self.assertEqual(report["components"][0]["calibration"], "NOT_RECORDED")
+        self.assertEqual(report["components"][0]["fault_observation"], "NOT_AVAILABLE")
+        self.assertEqual(report["maintenance"]["status"], "NOT_ASSESSED")
+        self.assertEqual(report["evidence_boundary"]["physical_acceptance"], "NOT_ESTABLISHED")
+        serialized = json.dumps(report)
+        self.assertNotIn("location", serialized)
+        self.assertNotIn("created_by", serialized)
+        self.assertNotIn("raw_samples", serialized)
+
+    def test_diagnostics_api_is_scoped_audited_and_read_only(self):
+        before = self.registry.get_device("tenant-a", "helmet-001")
+        status, body, headers = self.invoke("/v1/devices/helmet-001/diagnostics")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(headers["Cache-Control"], "no-store")
+        report = json.loads(body)["diagnostics"]
+        self.assertEqual(report["device"]["revision"], before["revision"])
+        after = self.registry.get_device("tenant-a", "helmet-001")
+        self.assertEqual(after, before)
+        with sqlite3.connect(self.store_path) as db:
+            row = db.execute(
+                "SELECT action, resource_type, resource_id, purpose, outcome FROM audit "
+                "ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+        self.assertEqual(
+            row,
+            ("device_diagnostics_read", "device", "helmet-001", "view_device_diagnostics", "accepted"),
+        )
+
+    def test_diagnostics_requires_authentication_and_exact_device_scope(self):
+        status, _, _ = self.invoke("/v1/devices/helmet-001/diagnostics", token=None)
+        self.assertEqual(status, "401 Unauthorized")
+        other = "other-operator-" + "y" * 40
+        self.service._tokens[other] = Principal(
+            "tenant-a", "operator", frozenset({"view_device_diagnostics"}), frozenset({"helmet-002"})
+        )
+        status, _, _ = self.invoke("/v1/devices/helmet-001/diagnostics", token=other)
+        self.assertEqual(status, "403 Forbidden")
+
+    def test_diagnostics_requires_explicit_purpose(self):
+        limited = "limited-operator-" + "z" * 40
+        self.service._tokens[limited] = Principal(
+            "tenant-a", "operator", frozenset({"view_device_inventory"}), frozenset({"helmet-001"})
+        )
+        status, _, _ = self.invoke("/v1/devices/helmet-001/diagnostics", token=limited)
+        self.assertEqual(status, "403 Forbidden")
+
+    def test_diagnostics_page_is_served_without_embedding_credentials(self):
+        status, body, headers = self.invoke_page("/device-diagnostics")
+        self.assertEqual(status, "200 OK")
+        self.assertIn(b"diagnostics-token", body)
+        self.assertIn("no-store", headers["Cache-Control"])
+
+    def invoke_page(self, path):
+        captured = {}
+        environ = {
+            "REQUEST_METHOD": "GET",
+            "PATH_INFO": path,
+            "QUERY_STRING": "",
+            "CONTENT_LENGTH": "0",
+            "REMOTE_ADDR": "127.0.0.1",
+            "wsgi.input": BytesIO(),
+        }
+        body = self.app(environ, lambda status, headers: captured.update(
+            status=status, headers=dict(headers)
+        ))
+        return captured["status"], b"".join(body), captured["headers"]
+
+
+if __name__ == "__main__":
+    unittest.main()
