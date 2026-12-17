@@ -63,6 +63,8 @@ class NotificationPolicy:
                 raise FleetEventValidationError("quiet hours must use UTC HH:MM")
         if (self.quiet_hours_start_utc is None) != (self.quiet_hours_end_utc is None):
             raise FleetEventValidationError("quiet hours require both start and end")
+        if self.quiet_hours_start_utc is not None and self.quiet_hours_start_utc == self.quiet_hours_end_utc:
+            raise FleetEventValidationError("quiet hours start and end must differ")
 
 
 class NotificationProvider:
@@ -196,6 +198,19 @@ class FleetNotificationManager:
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
+                existing_id = db.execute("""
+                    SELECT * FROM fleet_events WHERE tenant_id=? AND event_id=?
+                """, (principal.tenant_id, event["event_id"])).fetchone()
+                if existing_id is not None:
+                    if (
+                        existing_id["device_id"] != event["device_id"]
+                        or existing_id["event_type"] != event_type
+                        or existing_id["deduplication_key"] != event["deduplication_key"]
+                        or existing_id["details_json"] != json.dumps(details, sort_keys=True, separators=(",", ":"))
+                    ):
+                        raise FleetEventConflictError("event identity was reused with different content")
+                    db.commit()
+                    return self._event_dict(existing_id)
                 duplicate = db.execute("""
                     SELECT * FROM fleet_events
                     WHERE tenant_id=? AND device_id=? AND event_type=? AND deduplication_key=?
