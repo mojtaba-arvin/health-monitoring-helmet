@@ -105,6 +105,12 @@ class DeviceDiagnosticsTests(unittest.TestCase):
         self.assertEqual(row["purpose"], "view_device_diagnostics")
         self.assertEqual(row["outcome"], "accepted")
 
+    def test_missing_device_is_not_a_successful_diagnostics_audit(self):
+        status, _, _ = self.invoke("/v1/devices/unknown-device/diagnostics")
+        self.assertEqual(status, "404 Not Found")
+        rows = self.store.list_security_audit("tenant-a")
+        self.assertFalse(any(item["action"] == "device_diagnostics_read" for item in rows))
+
     def test_diagnostics_requires_authentication_and_exact_device_scope(self):
         status, _, _ = self.invoke("/v1/devices/helmet-001/diagnostics", token=None)
         self.assertEqual(status, "401 Unauthorized")
