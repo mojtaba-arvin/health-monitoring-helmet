@@ -25,6 +25,7 @@
     const latency = [];
     let previousSequence = 0;
     let previousReceivedAt = null;
+    const normalizedEvents = [];
     for (const event of events) {
       if (!event || !Number.isInteger(event.sequence) || event.sequence <= previousSequence ||
           typeof event.device_id !== "string" || typeof event.state !== "string" ||
@@ -40,12 +41,14 @@
         const value = (event.commit_marker_at - event.received_at) * 1000;
         if (value >= 0) latency.push({ sequence: event.sequence, latency_ms: value });
       }
+      const normalized = { ...event };
       if (previousReceivedAt !== null && Number.isFinite(event.received_at)) {
         const delta = (event.received_at - previousReceivedAt) * 1000;
-        if (delta >= 0) event.interarrival_ms = delta;
+        if (delta >= 0) normalized.interarrival_ms = delta;
       }
       if (Number.isFinite(event.received_at)) previousReceivedAt = event.received_at;
       previousSequence = event.sequence;
+      normalizedEvents.push(normalized);
     }
     const mean = latency.length
       ? latency.reduce((total, item) => total + item.latency_ms, 0) / latency.length
@@ -58,7 +61,7 @@
       fault_markers: faultMarkers.length,
       delivery_latency_samples: latency,
       mean_delivery_latency_ms: mean,
-      events: events.map(event => ({ ...event })),
+      events: normalizedEvents,
     };
   }
 
@@ -88,7 +91,7 @@
     svg.setAttribute("viewBox", "0 0 960 240");
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", "Operational commit latency by event sequence");
-    const high = Math.max(1, ...samples.map(item => item.latency_ms));
+    const high = samples.reduce((value, item) => Math.max(value, item.latency_ms), 1);
     const lowSequence = samples[0].sequence;
     const highSequence = samples[samples.length - 1].sequence;
     const points = samples.map(item => {
@@ -337,13 +340,18 @@
         state.trace = validated;
         state.selectedChannels = validated.channels.map(channel => channel.channel_id);
         const samples = validated.channels.flatMap(channel => channel.samples);
-        traceFrom.value = String(Math.min(...samples.map(sample => sample.timestamp_ms)));
-        traceTo.value = String(Math.max(...samples.map(sample => sample.timestamp_ms)));
-        traceCursor.value = String(Math.min(...samples.map(sample => sample.sequence)));
+        const firstTimestamp = samples.reduce((value, sample) => Math.min(value, sample.timestamp_ms), Number.POSITIVE_INFINITY);
+        const lastTimestamp = samples.reduce((value, sample) => Math.max(value, sample.timestamp_ms), Number.NEGATIVE_INFINITY);
+        const firstSequence = samples.reduce((value, sample) => Math.min(value, sample.sequence), Number.POSITIVE_INFINITY);
+        traceFrom.value = String(firstTimestamp);
+        traceTo.value = String(lastTimestamp);
+        traceCursor.value = String(firstSequence);
+        traceApply.disabled = false;
         renderTraceChannels();
         applyTrace();
       } catch (error) {
         state.trace = null;
+        traceApply.disabled = true;
         traceStatus.textContent = error.message;
         traceOutput.replaceChildren();
         traceMetadata.replaceChildren();
@@ -358,6 +366,7 @@
       state.trace = null;
       rootNode.querySelector("#telemetry-token").value = "";
       traceFile.value = "";
+      traceApply.disabled = true;
       traceOutput.replaceChildren();
     });
 
