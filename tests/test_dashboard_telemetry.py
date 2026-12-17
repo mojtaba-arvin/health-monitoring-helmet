@@ -8,10 +8,12 @@ import unittest
 from pathlib import Path
 
 from dashboard.server import create_app
-from gateway.service import GatewayService
+from gateway.service import GatewayService, Principal
 from gateway.store import SQLiteStore
 
 ROOT = Path(__file__).resolve().parents[1]
+TOKEN = "telemetry-test-token-" + "t" * 40
+DEVICE = "demo-helmet-01"
 
 
 class DashboardTelemetryTests(unittest.TestCase):
@@ -22,7 +24,13 @@ class DashboardTelemetryTests(unittest.TestCase):
             retention_seconds=300,
             tombstone_retention_seconds=600,
         )
-        self.app = create_app(GatewayService(self.store, {}))
+        self.app = create_app(GatewayService(self.store, {
+            TOKEN: Principal(
+                "tenant-a", "operator",
+                frozenset({"view_operational_state"}),
+                frozenset({DEVICE}),
+            )
+        }))
 
     def tearDown(self):
         self.temp.cleanup()
