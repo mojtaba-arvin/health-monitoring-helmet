@@ -259,12 +259,13 @@
     }
 
     function applyTrace() {
-      if (!state.trace || !state.inventory?.profile_ref || !rootNode.HelmetTraceInspector) return;
+      const inspector = globalThis.HelmetTraceInspector;
+      if (!state.trace || !state.inventory?.profile_ref || !inspector) return;
       const fromMs = traceFrom.value ? Number(traceFrom.value) : undefined;
       const toMs = traceTo.value ? Number(traceTo.value) : undefined;
       const cursorSequence = traceCursor.value ? Number(traceCursor.value) : undefined;
       try {
-        const inspection = rootNode.HelmetTraceInspector.inspectTrace(state.trace, {
+        const inspection = inspector.inspectTrace(state.trace, {
           deviceId: state.deviceId,
           profileBinding: state.inventory.profile_ref,
           channelIds: state.selectedChannels,
@@ -272,7 +273,19 @@
           toMs,
           cursorSequence,
         });
-        rootNode.HelmetTraceInspector.renderTraceInspection(traceOutput, inspection);
+        renderMetrics(traceMetadata, [
+          ["Trace", inspection.trace_id],
+          ["Device", inspection.device_id],
+          ["Source class", inspection.source_class.toUpperCase()],
+          ["Human data", "DISABLED"],
+          ["Profile", inspection.profile_binding.profile_id + "@" + inspection.profile_binding.revision],
+          ["Profile SHA-256", inspection.profile_binding.sha256],
+          ["Source", inspection.provenance.source_id + "@" + inspection.provenance.source_version],
+          ["Fixture SHA-256", inspection.provenance.fixture_sha256],
+          ["Calibration evidence", inspection.provenance.calibration_state],
+          ["Replay cursor", inspection.replay_cursor || "—"],
+        ]);
+        inspector.renderTraceInspection(traceOutput, inspection);
         traceMarkers.replaceChildren();
         for (const marker of inspection.markers) {
           traceMarkers.append(createElement("li", "", "TRACE EVENT · Sequence " + marker.sequence +
@@ -313,10 +326,12 @@
     });
     traceFile.addEventListener("change", async () => {
       const file = traceFile.files && traceFile.files[0];
-      if (!file || !state.inventory?.profile_ref || !rootNode.HelmetTraceInspector) return;
+      const inspector = globalThis.HelmetTraceInspector;
+      if (!file || !state.inventory?.profile_ref || !inspector) return;
       try {
+        if (file.size > 2_000_000) throw new Error("Trace fixture exceeds the 2 MB local inspection limit.");
         const parsed = JSON.parse(await file.text());
-        const validated = rootNode.HelmetTraceInspector.validateTrace(parsed, {
+        const validated = inspector.validateTrace(parsed, {
           deviceId: state.deviceId, profileBinding: state.inventory.profile_ref,
         });
         state.trace = validated;
@@ -336,7 +351,7 @@
       }
     });
     traceApply.addEventListener("click", applyTrace);
-    rootNode.defaultView?.addEventListener("pagehide", () => {
+    rootNode.ownerDocument?.defaultView?.addEventListener("pagehide", () => {
       state.token = "";
       state.deviceId = "";
       state.inventory = null;
