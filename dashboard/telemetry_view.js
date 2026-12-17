@@ -225,6 +225,11 @@
       state.trace = null;
       state.fixtureSha256 = "";
       state.fixtureSourceClass = "";
+      state.inventory = null;
+      state.fixtureManifest = null;
+      traceFixtureSelect.replaceChildren();
+      traceFixtureSelect.disabled = true;
+      traceLoadButton.disabled = true;
       traceApply.disabled = true;
       traceOutput.replaceChildren();
       traceMetadata.replaceChildren();
