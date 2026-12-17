@@ -206,7 +206,14 @@ class DeviceConfigurationManager:
             "profile_sha256": ref["sha256"],
             "firmware_version": device.get("firmware_version"),
             "driver_versions": device.get("driver_versions", {}),
-            "calibration_refs": device.get("calibration_refs", {}),
+            "calibration_refs": [
+                {
+                    "device_id": item.get("device_id"),
+                    "references": item.get("calibration", {}).get("references", []),
+                }
+                for item in profile.profile.get("devices", [])
+                if isinstance(item, dict)
+            ],
         }
 
     def create_draft(
@@ -554,6 +561,9 @@ class DeviceConfigurationManager:
                     raise ConfigurationConflictError("target is not awaiting rollback acknowledgement")
                 if settings_sha256 != target["previous_settings_sha256"]:
                     raise ConfigurationConflictError("rollback hash does not match the previous configuration")
+                current_binding = self._binding(tenant_id, device_id, target["expected_device_revision"])
+                if _sha(_canonical(current_binding)) != target["binding_sha256"]:
+                    raise ConfigurationConflictError("device/profile binding changed before rollback acknowledgement")
                 if success:
                     db.execute("""
                         UPDATE current_device_configurations
@@ -614,6 +624,16 @@ class DeviceConfigurationManager:
             item["previous_settings"] = json.loads(item.pop("previous_settings_json")) if item["previous_settings_json"] else None
             result["targets"].append(item)
         return result
+
+    def expire_unapplied(self) -> int:
+        """Expire only drafts/validated/staged rollouts that were never dispatched."""
+        now = float(self.clock())
+        with closing(self._connect()) as db:
+            cursor = db.execute("""
+                UPDATE rollouts SET state='EXPIRED', revision=revision+1
+                WHERE state IN ('DRAFT','VALIDATED','STAGED') AND expires_at <= ?
+            """, (now,))
+            return cursor.rowcount
 
     def _set_state(self, tenant_id: str, rollout_id: str, state: str) -> None:
         if state not in _STATES:
