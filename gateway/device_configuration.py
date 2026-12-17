@@ -585,9 +585,13 @@ class DeviceConfigurationManager:
                     (tenant_id, rollout_id),
                 ).fetchall()
                 terminal = {"ROLLED_BACK", "ROLLBACK_FAILED", "ROLLBACK_UNAVAILABLE", "FAILED"}
-                rollout_state = "ROLLED_BACK" if all(row["state"] in terminal for row in rows) and all(
-                    row["state"] in {"ROLLED_BACK", "ROLLBACK_UNAVAILABLE", "FAILED"} for row in rows
-                ) else "ROLLING_BACK"
+                if all(row["state"] in terminal for row in rows):
+                    if any(row["state"] == "ROLLBACK_FAILED" for row in rows):
+                        rollout_state = "PARTIALLY_APPLIED"
+                    else:
+                        rollout_state = "ROLLED_BACK"
+                else:
+                    rollout_state = "ROLLING_BACK"
                 db.execute(
                     "UPDATE rollouts SET state=?, revision=revision+1 WHERE tenant_id=? AND rollout_id=?",
                     (rollout_state, tenant_id, rollout_id),
