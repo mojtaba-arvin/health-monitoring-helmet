@@ -68,7 +68,7 @@ def validate_settings(value: Mapping[str, Any]) -> dict[str, Any]:
         raise ConfigurationValidationError("telemetry_enabled must be boolean")
     if type(value["telemetry_batch_size"]) is not int or not 1 <= value["telemetry_batch_size"] <= 100:
         raise ConfigurationValidationError("telemetry_batch_size must be an integer from 1 through 100")
-    if value["display_locale"] not in {"en", "fa"}:
+    if not isinstance(value["display_locale"], str) or value["display_locale"] not in {"en", "fa"}:
         raise ConfigurationValidationError("display_locale must be en or fa")
     if type(value["status_refresh_seconds"]) is not int or not 1 <= value["status_refresh_seconds"] <= 300:
         raise ConfigurationValidationError("status_refresh_seconds must be an integer from 1 through 300")
@@ -221,11 +221,11 @@ class DeviceConfigurationManager:
         idempotency_key: str,
         expires_at: float,
     ) -> dict[str, Any]:
-        if not _ID.fullmatch(tenant_id) or not _ID.fullmatch(rollout_id) or not _ID.fullmatch(idempotency_key):
+        if any(not isinstance(value, str) or not _ID.fullmatch(value) for value in (tenant_id, rollout_id, idempotency_key)):
             raise ConfigurationValidationError("tenant, rollout, and idempotency identifiers must be bounded")
         if not isinstance(device_ids, list) or not device_ids or len(device_ids) > 100:
             raise ConfigurationValidationError("rollout requires between 1 and 100 device targets")
-        if len(set(device_ids)) != len(device_ids) or any(not isinstance(x, str) or not _ID.fullmatch(x) for x in device_ids):
+        if any(not isinstance(x, str) or not _ID.fullmatch(x) for x in device_ids) or len(set(device_ids)) != len(device_ids):
             raise ConfigurationValidationError("device targets must be unique opaque identifiers")
         if not isinstance(expected_revisions, Mapping) or set(expected_revisions) != set(device_ids):
             raise ConfigurationValidationError("expected_revisions must exactly cover the device targets")
@@ -251,6 +251,12 @@ class DeviceConfigurationManager:
                     "SELECT * FROM rollouts WHERE tenant_id=? AND idempotency_key=?",
                     (tenant_id, idempotency_key),
                 ).fetchone()
+                duplicate_id = db.execute(
+                    "SELECT 1 FROM rollouts WHERE tenant_id=? AND rollout_id=?",
+                    (tenant_id, rollout_id),
+                ).fetchone()
+                if existing is None and duplicate_id is not None:
+                    raise ConfigurationConflictError("rollout_id already exists in this tenant")
                 if existing is not None:
                     if existing["request_sha256"] != request_sha:
                         raise ConfigurationConflictError("idempotency key was already used for a different rollout")
@@ -343,7 +349,9 @@ class DeviceConfigurationManager:
                     principal = self._authorize(token, tenant_id, target["device_id"])
                     if target["state"] not in {"PENDING"}:
                         continue
-                    binding = json.loads(target["binding_json"])
+                    binding = self._binding(tenant_id, target["device_id"], target["expected_device_revision"])
+                    if _sha(_canonical(binding)) != target["binding_sha256"]:
+                        raise ConfigurationConflictError("device/profile binding changed after staging")
                     payload = {
                         "schema_version": 1,
                         "rollout_id": rollout_id,
@@ -483,7 +491,10 @@ class DeviceConfigurationManager:
                     if target["state"] != "ACKNOWLEDGED":
                         continue
                     principal = self._authorize(token, tenant_id, target["device_id"])
-                    if target["previous_settings_json"] is None:
+                    current_binding = self._binding(tenant_id, target["device_id"], target["expected_device_revision"])
+                    if _sha(_canonical(current_binding)) != target["binding_sha256"]:
+                        raise ConfigurationConflictError("device/profile binding changed before rollback")
+                    if target["previous_settings"] is None:
                         db.execute("""
                             UPDATE rollout_targets SET state='ROLLBACK_UNAVAILABLE'
                             WHERE tenant_id=? AND rollout_id=? AND device_id=?
@@ -493,9 +504,9 @@ class DeviceConfigurationManager:
                         "schema_version": 1,
                         "rollout_id": rollout_id,
                         "device_instance_id": target["device_id"],
-                        "settings": json.loads(target["previous_settings_json"]),
+                        "settings": target["previous_settings"],
                         "settings_sha256": target["previous_settings_sha256"],
-                        "binding": json.loads(target["binding_json"]),
+                        "binding": target["binding"],
                         "binding_sha256": target["binding_sha256"],
                         "operation": "rollback",
                     })
