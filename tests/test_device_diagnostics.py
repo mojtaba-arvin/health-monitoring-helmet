@@ -141,7 +141,16 @@ class DeviceDiagnosticsTests(unittest.TestCase):
         self.assertEqual(row["outcome"], "accepted")
 
     def test_missing_device_is_not_a_successful_diagnostics_audit(self):
-        status, _, _ = self.invoke("/v1/devices/unknown-device/diagnostics")
+        missing_token = "missing-device-operator-" + "m" * 40
+        self.service._tokens[missing_token] = Principal(
+            "tenant-a",
+            "operator",
+            frozenset({"view_device_diagnostics"}),
+            frozenset({"unknown-device"}),
+        )
+        status, _, _ = self.invoke(
+            "/v1/devices/unknown-device/diagnostics", token=missing_token
+        )
         self.assertEqual(status, "404 Not Found")
         rows = self.store.list_security_audit("tenant-a")
         self.assertFalse(any(item["action"] == "device_diagnostics_read" for item in rows))
