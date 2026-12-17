@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "trace_id": "demo-trace-001",
+  "device_id": "demo-helmet-01",
+  "source_class": "synthetic",
+  "human_data": false,
+  "profile_binding": {
+    "profile_id": "demo-helmet-profile",
+    "revision": 1,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "provenance": {
+    "source_id": "synthetic-generator-v1",
+    "source_version": "1.0.0",
+    "fixture_sha256": "73a32652b57b2638a9548bede999e587bda07c6d3582bbd067ba78966f2b9b31",
+    "captured_at": 1700000000,
+    "method": "simulation",
+    "calibration_state": "UNVERIFIED"
+  },
+  "channels": [
+    {
+      "channel_id": "ppg-ir",
+      "modality": "ppg",
+      "unit": "adc_count",
+      "samples": [
+        {"sequence": 1, "timestamp_ms": 1000, "value": 100},
+        {"sequence": 2, "timestamp_ms": 1100, "value": 102},
+        {"sequence": 3, "timestamp_ms": 1200, "value": 105},
+        {"sequence": 4, "timestamp_ms": 1300, "value": 107},
+        {"sequence": 5, "timestamp_ms": 1400, "value": 105},
+        {"sequence": 6, "timestamp_ms": 1500, "value": 102},
+        {"sequence": 7, "timestamp_ms": 1600, "value": 100},
+        {"sequence": 8, "timestamp_ms": 1700, "value": 98},
+        {"sequence": 9, "timestamp_ms": 1800, "value": 95},
+        {"sequence": 10, "timestamp_ms": 1900, "value": 98}
+      ]
+    },
+    {
+      "channel_id": "imu-x",
+      "modality": "imu",
+      "unit": "milli_g",
+      "samples": [
+        {"sequence": 1, "timestamp_ms": 1000, "value": 100},
+        {"sequence": 2, "timestamp_ms": 1200, "value": 200},
+        {"sequence": 3, "timestamp_ms": 1400, "value": 100},
+        {"sequence": 4, "timestamp_ms": 1600, "value": -100},
+        {"sequence": 5, "timestamp_ms": 1800, "value": 0}
+      ]
+    }
+  ],
+  "events": [
+    {
+      "sequence": 5,
+      "timestamp_ms": 1400,
+      "state": "stale",
+      "fault_code": null,
+      "source_class": "synthetic",
+      "human_data": false
+    },
+    {
+      "sequence": 8,
+      "timestamp_ms": 1700,
+      "state": "fault",
+      "fault_code": "bench_sensor_gap",
+      "source_class": "synthetic",
+      "human_data": false
+    }
+  ]
+}

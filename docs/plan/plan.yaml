@@ -2581,47 +2581,6 @@
       "completed_by_pr": 555
     },
     {
-      "id": "M4-MAIN-GUARD-RANGE",
-      "issue": 733,
-      "issue_title": "fix(ci): resolve post-merge audit range from the authorized merge sha",
-      "work_class": "CORE_IMPLEMENTATION",
-      "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
-      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
-      "mandatory_gate": false,
-      "next_action": "Implement and test: resolve the post-merge audit range from authorized merge metadata.",
-      "external_prerequisites": [],
-      "milestone": "M4",
-      "tier": "T1",
-      "area": "governance",
-      "parallel_group": "J",
-      "status": "ready",
-      "depends_on": [
-        "M4-MAIN-GUARD-POST-MERGE"
-      ],
-      "paths": [
-        ".github/workflows/main-guard.yml",
-        "docs/adr/0026-post-merge-main-guard.md",
-        "docs/plan/plan.yaml",
-        "tests/test_ci_workflow.py",
-        "tests/test_main_guard.py",
-        "tools/resolve_main_guard_range.py"
-      ],
-      "acceptance": [
-        "test_resolves_pre_merge_workflow_run_head_from_current_main",
-        "test_resolves_post_merge_workflow_run_head_from_exact_merge_commit",
-        "test_noop_workflow_run_with_current_guard_baseline_is_empty",
-        "test_unassociated_current_main_commit_is_included_from_first_parent",
-        "test_latest_successful_guard_baseline_must_be_ancestor"
-      ],
-      "research": false,
-      "evidence_required": false,
-      "human_gate": false,
-      "title": "Resolve main-guard audit ranges from authorized merge workflow metadata",
-      "description": "Replace the incorrect assumption that Authorized merge gate workflow_run metadata identifies the PR head branch/SHA. Resolve either a pre-merge main baseline or an exact merged main commit, use the latest successful detective-guard baseline when ancestral, detect unassociated current-main commits, and make no-op gate completions harmless. Preserve push and Gateway dispatch behavior."
-    },
-    {
       "id": "M4-HARDWARE-NEUTRALITY-RECONCILE",
       "title": "Reconcile M4 hardware-neutral dependencies and acceptance",
       "description": "Correct the M4 task graph and supporting documentation so candidate hardware research is informative rather than a hard prerequisite for hardware-neutral software and profile-specific physical acceptance. Preserve the actual physical M4 gates. Remove ADR 0010/#79 as a hard dependency from generic controller research, simulator-backed HIL software, physical evidence schema, conditional power architecture, and physical profile-specific acceptance tasks. Keep physical acceptance dependent on shared software/evidence foundations and an identified reviewed profile/assembly. Clarify optional reference candidates, update Issue bodies, ADRs, HIL docs and coverage, and add regression tests.",
@@ -3782,15 +3741,25 @@
       "area": "dashboard",
       "tier": "T1",
       "paths": [
-        "dashboard/telemetry_view.js",
+        "dashboard/index.html",
+        "dashboard/server.py",
         "dashboard/telemetry_view.css",
+        "dashboard/telemetry_view.js",
+        "dashboard/templates/telemetry_view.html",
+        "dashboard/trace-fixtures/manifest.json",
+        "dashboard/trace-fixtures/synthetic-demo.json",
         "dashboard/trace_inspector.js",
         "tests/test_dashboard_telemetry.py"
       ],
       "depends_on": [
-        "M4-ENTRY",
+        "M3-DASHBOARD",
+        "M3-GATEWAY",
+        "M4-DATA-LIFECYCLE",
         "M4-DEVICE-INVENTORY",
-        "M4-DATA-LIFECYCLE"
+        "M4-ENTRY",
+        "M4-IDENTITY-AUDIT",
+        "M4-PROFILE-DASHBOARD-RESOLVER",
+        "M4-PROFILE-ONBOARDING"
       ],
       "acceptance": [
         "test_telemetry_view_distinguishes_live_stale_and_replay",
@@ -3841,7 +3810,7 @@
       "human_gate": false,
       "research": false,
       "issue": 598,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-98",
       "issue_title": "feat(dashboard): add device diagnostics and maintenance workflows",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3850,10 +3819,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement device diagnostics and maintenance workflows..",
+      "next_action": "Merged PR #726; exact-head T1 and Commit Identity checks passed.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 726
     },
     {
       "id": "M4-CONFIG-ROLLOUT",
@@ -3880,7 +3850,7 @@
       "human_gate": false,
       "research": false,
       "issue": 599,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-99",
       "issue_title": "feat(gateway): add versioned device configuration rollout and rollback",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3889,10 +3859,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement versioned device configuration rollout and rollback..",
+      "next_action": "Merged PR #730; exact-head T1 and Commit Identity checks passed.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 730
     },
     {
       "id": "M4-IDENTITY-AUDIT",
@@ -3972,7 +3943,7 @@
       "human_gate": false,
       "research": false,
       "issue": 601,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-01",
       "issue_title": "feat(gateway): add hardened remote deployment and transport profile",
       "work_class": "CORE_IMPLEMENTATION",
@@ -3981,10 +3952,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement opt-in hardened remote gateway deployment..",
+      "next_action": "Merged PR #727; exact-head T1 and Commit Identity checks passed.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 727
     },
     {
       "id": "M4-FLEET-REPORTING",
@@ -4012,7 +3984,7 @@
       "human_gate": false,
       "research": false,
       "issue": 602,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-02",
       "issue_title": "feat(gateway): add fleet events alerts and operational reporting",
       "work_class": "CORE_IMPLEMENTATION",
@@ -4021,10 +3993,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement operational fleet events, alerts and reporting..",
+      "next_action": "Merged PR #731; exact-head T1 and Commit Identity checks passed.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 731
     },
     {
       "id": "M4-DATA-LIFECYCLE",
@@ -4057,7 +4030,7 @@
       "human_gate": false,
       "research": false,
       "issue": 603,
-      "status": "ready",
+      "status": "verified",
       "parallel_group": "HW-03",
       "issue_title": "feat(gateway): implement privacy-aware retention export and deletion lifecycle",
       "work_class": "CORE_IMPLEMENTATION",
@@ -4066,10 +4039,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and test: implement privacy-aware retention, export, deletion and recovery..",
+      "next_action": "Merged PR #729; exact-head T1 and Commit Identity checks passed.",
       "external_prerequisites": [],
       "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
-      "parent_issue": 580
+      "parent_issue": 580,
+      "completed_by_pr": 729
     },
     {
       "id": "M4-COMPATIBILITY-MATRIX",
@@ -5121,6 +5095,48 @@
       "description": "Reliability hardening discovered while reconciling the 129-task plan; does not change task acceptance or physical/scientific gates.",
       "parent_issue": 4,
       "completed_by_pr": 635
+    },
+    {
+      "id": "M4-MAIN-GUARD-RANGE",
+      "issue": 733,
+      "issue_title": "fix(ci): resolve post-merge audit range from the authorized merge sha",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Completed and verified in PR #734.",
+      "external_prerequisites": [],
+      "milestone": "M4",
+      "tier": "T1",
+      "area": "governance",
+      "parallel_group": "J",
+      "status": "verified",
+      "depends_on": [
+        "M4-MAIN-GUARD-POST-MERGE"
+      ],
+      "paths": [
+        ".github/workflows/main-guard.yml",
+        "docs/adr/0026-post-merge-main-guard.md",
+        "docs/plan/plan.yaml",
+        "tests/test_ci_workflow.py",
+        "tests/test_main_guard.py",
+        "tools/resolve_main_guard_range.py"
+      ],
+      "acceptance": [
+        "test_resolves_pre_merge_workflow_run_head_from_current_main",
+        "test_resolves_post_merge_workflow_run_head_from_exact_merge_commit",
+        "test_noop_workflow_run_with_current_guard_baseline_is_empty",
+        "test_unassociated_current_main_commit_is_included_from_first_parent",
+        "test_latest_successful_guard_baseline_must_be_ancestor"
+      ],
+      "research": false,
+      "evidence_required": false,
+      "human_gate": false,
+      "title": "Resolve main-guard audit ranges from authorized merge workflow metadata",
+      "description": "Replace the incorrect assumption that Authorized merge gate workflow_run metadata identifies the PR head branch/SHA. Resolve either a pre-merge main baseline or an exact merged main commit, use the latest successful detective-guard baseline when ancestral, detect unassociated current-main commits, and make no-op gate completions harmless. Preserve push and Gateway dispatch behavior.",
+      "completed_by_pr": 734
     }
   ]
 }

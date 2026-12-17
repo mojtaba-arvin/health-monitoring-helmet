@@ -60,10 +60,16 @@ ASSETS = {
     "/device_inventory.css": ROOT / "device_inventory.css",
     "/diagnostics.js": ROOT / "diagnostics.js",
     "/maintenance.js": ROOT / "maintenance.js",
+    "/telemetry_view.js": ROOT / "telemetry_view.js",
+    "/telemetry_view.css": ROOT / "telemetry_view.css",
+    "/trace_inspector.js": ROOT / "trace_inspector.js",
+    "/trace-fixtures/manifest.json": ROOT / "trace-fixtures" / "manifest.json",
+    "/trace-fixtures/synthetic-demo.json": ROOT / "trace-fixtures" / "synthetic-demo.json",
 }
 PROFILE_TEMPLATE = ROOT / "templates" / "profile_builder.html"
 DEVICE_TEMPLATE = ROOT / "templates" / "device_inventory.html"
 DIAGNOSTICS_TEMPLATE = ROOT / "templates" / "device_diagnostics.html"
+TELEMETRY_TEMPLATE = ROOT / "templates" / "telemetry_view.html"
 SECURITY_HEADERS = [
     ("Cache-Control", "no-store"),
     ("X-Content-Type-Options", "nosniff"),
@@ -1132,6 +1138,19 @@ def create_app(
             except OSError:
                 return _json_response(
                     start_response, "404 Not Found", {"error": "device diagnostics page not found"},
+                )
+            start_response("200 OK", [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Length", str(len(content))),
+                *SECURITY_HEADERS,
+            ])
+            return [content]
+        if method == "GET" and path == "/telemetry-view":
+            try:
+                content = TELEMETRY_TEMPLATE.read_bytes()
+            except OSError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "telemetry view page not found"},
                 )
             start_response("200 OK", [
                 ("Content-Type", "text/html; charset=utf-8"),
