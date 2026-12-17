@@ -2581,7 +2581,7 @@
       "completed_by_pr": 555
     },
     {
-      "id": "M4-MAIN-GUARD-MERGE-SHA-RESOLUTION",
+      "id": "M4-MAIN-GUARD-RANGE",
       "issue": 733,
       "issue_title": "fix(ci): resolve post-merge audit range from the authorized merge SHA",
       "milestone": "M4",
