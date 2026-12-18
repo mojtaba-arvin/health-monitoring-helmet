@@ -204,7 +204,9 @@ class DeviceConfigurationManager:
         if device.get("profile_binding_state") != "ASSIGNED" or not isinstance(device.get("profile_ref"), dict):
             raise ConfigurationConflictError("device requires an assigned immutable hardware profile")
         ref = device["profile_ref"]
-        profile = self.profiles.get(ref.get("profile_id"), ref.get("revision"))
+        profile = self.profiles.get(
+            ref.get("profile_id"), ref.get("revision"), tenant_id=tenant_id,
+        )
         if (
             profile.sha256 != ref.get("sha256")
             or profile.status not in BINDABLE_PROFILE_STATUSES
