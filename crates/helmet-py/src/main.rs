@@ -1451,6 +1451,25 @@ mod tests {
         assert_eq!(response["driver_catalog"]["resolution"]["status"], "resolved");
         assert_eq!(response["driver_catalog"]["resolution"]["driver_id"], "tdk.icm42686.imu");
         assert_eq!(response["driver_catalog"]["resolution"]["bus_id"], "i2c-0");
+
+        request["profile"]["devices"][0]["interfaces"][0]["interface_id"] =
+            serde_json::json!("imu-spi");
+        request["profile"]["devices"][0]["interfaces"][0]["kind"] = serde_json::json!("spi");
+        request["profile"]["devices"][0]["interfaces"][0]["bus_id"] = serde_json::json!("spi-0");
+        request["profile"]["devices"][0]["capabilities"] = serde_json::json!(["spi"]);
+        request["profile"]["bus_topology"] = serde_json::json!([{
+            "bus_id": "spi-0",
+            "kind": "spi",
+            "frequency_hz": 8_000_000,
+            "optional": false,
+        }]);
+        request["profile"]["capabilities"]["available"] = serde_json::json!(["spi"]);
+        request["profile"]["capabilities"]["required"] = serde_json::json!(["spi"]);
+        request["requirements"]["driver_query"]["interface"] = serde_json::json!("spi");
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["driver_catalog"]["resolution"]["status"], "resolved");
+        assert_eq!(response["driver_catalog"]["resolution"]["driver_id"], "tdk.icm42686.imu");
+        assert_eq!(response["driver_catalog"]["resolution"]["bus_id"], "spi-0");
     }
 
     #[test]
