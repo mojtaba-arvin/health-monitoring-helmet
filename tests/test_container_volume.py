@@ -46,6 +46,96 @@ class ContainerVolumeSchemaTests(unittest.TestCase):
             finally:
                 connection.close()
 
+    def _archive_gateway_database(self, root: Path, version: int, marker_value: str) -> Path:
+        stage = root / f"stage-{version}"
+        stage.mkdir()
+        database = stage / "gateway.sqlite3"
+        volume.SQLiteStore(
+            database,
+            retention_seconds=86_400,
+            tombstone_retention_seconds=7_776_000,
+            audit_retention_seconds=86_400,
+        )
+        connection = sqlite3.connect(database)
+        try:
+            connection.execute("CREATE TABLE restore_marker (value TEXT NOT NULL)")
+            connection.execute("INSERT INTO restore_marker VALUES (?)", (marker_value,))
+            connection.execute(f"PRAGMA user_version={version}")
+            connection.commit()
+        finally:
+            connection.close()
+        digest = hashlib.sha256(database.read_bytes()).hexdigest()
+        manifest = {
+            "schema_version": 1,
+            "files": {"gateway.sqlite3": digest},
+            "database_schema_versions": {"gateway.sqlite3": version},
+        }
+        manifest_path = stage / "manifest.json"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        archive_path = root / f"gateway-v{version}.tar.gz"
+        with tarfile.open(archive_path, "w:gz") as archive:
+            archive.add(database, arcname="gateway.sqlite3")
+            archive.add(manifest_path, arcname="manifest.json")
+        return archive_path
+
+    def test_restore_preflights_and_migrates_supported_older_schema_before_live_swap(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            backups = root / "backups"
+            backups.mkdir()
+            live = root / "gateway.sqlite3"
+            volume.SQLiteStore(
+                live,
+                retention_seconds=86_400,
+                tombstone_retention_seconds=7_776_000,
+                audit_retention_seconds=86_400,
+            )
+            connection = sqlite3.connect(live)
+            try:
+                connection.execute("CREATE TABLE restore_marker (value TEXT NOT NULL)")
+                connection.execute("INSERT INTO restore_marker VALUES ('live')")
+                connection.commit()
+            finally:
+                connection.close()
+            archive = self._archive_gateway_database(root, volume.SQLiteStore.SCHEMA_VERSION - 1, "from-backup")
+            with patch.object(volume, "DATA", root), patch.object(volume, "BACKUPS", backups), patch.object(volume.os, "getpid", return_value=1):
+                volume.restore_backup(str(archive))
+            connection = sqlite3.connect(live)
+            try:
+                self.assertEqual(connection.execute("SELECT value FROM restore_marker").fetchone()[0], "from-backup")
+                self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], volume.SQLiteStore.SCHEMA_VERSION)
+            finally:
+                connection.close()
+
+    def test_restore_rejects_unsupported_legacy_schema_before_live_swap(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            backups = root / "backups"
+            backups.mkdir()
+            live = root / "gateway.sqlite3"
+            volume.SQLiteStore(
+                live,
+                retention_seconds=86_400,
+                tombstone_retention_seconds=7_776_000,
+                audit_retention_seconds=86_400,
+            )
+            connection = sqlite3.connect(live)
+            try:
+                connection.execute("CREATE TABLE restore_marker (value TEXT NOT NULL)")
+                connection.execute("INSERT INTO restore_marker VALUES ('keep')")
+                connection.commit()
+            finally:
+                connection.close()
+            archive = self._archive_gateway_database(root, 1, "unsupported")
+            with patch.object(volume, "DATA", root), patch.object(volume, "BACKUPS", backups), patch.object(volume.os, "getpid", return_value=1):
+                with self.assertRaisesRegex(volume.VolumeError, "database migration preflight failed"):
+                    volume.restore_backup(str(archive))
+            connection = sqlite3.connect(live)
+            try:
+                self.assertEqual(connection.execute("SELECT value FROM restore_marker").fetchone()[0], "keep")
+            finally:
+                connection.close()
+
     def test_backup_manifest_records_database_schema_versions(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
