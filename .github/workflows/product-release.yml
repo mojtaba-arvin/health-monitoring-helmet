@@ -51,6 +51,7 @@ jobs:
           EXISTING_TAG="$(git ls-remote --tags origin "refs/tags/$TAG" "refs/tags/$TAG^{}")"
           if [[ -n "$EXISTING_TAG" ]]; then
             git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
+            [[ "$(git cat-file -t "$TAG")" == "tag" ]]
             [[ "$(git rev-list -n 1 "$TAG")" == "$SOURCE_SHA" ]]
           else
             git tag -a "$TAG" "$SOURCE_SHA" -m "$TAG"
@@ -135,8 +136,18 @@ jobs:
           gh release create "${args[@]}" release-manifest.json release-manifest.sha256
           [[ "$(gh release view "$TAG" --json tagName --jq .tagName)" == "$TAG" ]]
           [[ "$(gh release view "$TAG" --json name --jq .name)" == "$TAG" ]]
+          if [[ "$VERSION" == *-* ]]; then
+            [[ "$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)" == "true" ]]
+          else
+            [[ "$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)" == "false" ]]
+          fi
+          RELEASE_ASSETS="$(gh release view "$TAG" --json assets --jq '[.assets[].name] | join(",")')"
+          [[ "$RELEASE_ASSETS" == *"release-manifest.json"* && "$RELEASE_ASSETS" == *"release-manifest.sha256"* ]]
+          sha256sum --check release-manifest.sha256
+          [[ "$(git cat-file -t "$TAG")" == "tag" ]]
           [[ "$(git rev-list -n 1 "$TAG")" == "$SOURCE_SHA" ]]
-          docker buildx imagetools inspect "$GHCR_IMAGE:$VERSION" >/dev/null
+          IMAGE_INSPECT="$(docker buildx imagetools inspect "$GHCR_IMAGE:$VERSION")"
+          grep -F "Digest: $DIGEST" <<< "$IMAGE_INSPECT" >/dev/null
           {
             echo "Version: $VERSION"
             echo "Tag: $TAG"
