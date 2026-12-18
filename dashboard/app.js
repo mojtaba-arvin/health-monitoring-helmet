@@ -113,7 +113,6 @@
       const record = await fetchJson("/v1/demo/state");
       showState(record, "demo-helmet-01");
       replayButton.disabled = false;
-      await loadReplay("/v1/demo/replay");
       demoProgress.textContent = t("started");
     } catch (error) {
       errorNode.textContent = error.message || t("failed");
