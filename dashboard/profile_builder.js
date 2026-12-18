@@ -781,6 +781,7 @@
         targetSelect.append(option);
       });
       byId("driver-catalog-target-interface").replaceChildren();
+      byId("driver-catalog-target-interface").disabled = true;
       const interfacePlaceholder = document.createElement("option");
       interfacePlaceholder.value = "";
       interfacePlaceholder.textContent = "Choose a device first";
@@ -851,6 +852,12 @@
   function updateCatalogResolveButton() {
     byId("driver-catalog-resolve").disabled = !byId("driver-catalog-entry").value ||
       !byId("driver-catalog-target-device").value || !byId("driver-catalog-target-interface").value || !lastSavedProfileId;
+  }
+
+  function changeCatalogTargetInterface() {
+    resolvedDriverCatalogEntry = null;
+    byId("driver-catalog-apply").disabled = true;
+    updateCatalogResolveButton();
   }
 
   async function resolveCatalogDriver() {
@@ -1107,7 +1114,7 @@
   byId("driver-catalog-discover").addEventListener("click", discoverDriverCatalog);
   byId("driver-catalog-entry").addEventListener("change", selectCatalogEntry);
   byId("driver-catalog-target-device").addEventListener("change", selectCatalogTargetDevice);
-  byId("driver-catalog-target-interface").addEventListener("change", updateCatalogResolveButton);
+  byId("driver-catalog-target-interface").addEventListener("change", changeCatalogTargetInterface);
   byId("driver-catalog-resolve").addEventListener("click", resolveCatalogDriver);
   byId("driver-catalog-apply").addEventListener("click", applyResolvedDriverToDraft);
   byId("selection-check").addEventListener("click", checkSelectionEligibility);
