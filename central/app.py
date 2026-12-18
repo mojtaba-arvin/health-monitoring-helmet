@@ -68,6 +68,8 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES)
                     return _response(start_response, "400 Bad Request", {"error": "invalid_json"})
                 result = service.ingest_envelope(certificate, envelope, raw_size=len(raw))
                 return _response(start_response, "200 OK", result)
+            if method == "GET" and path == "/v1/site":
+                return _response(start_response, "200 OK", service.site(certificate))
             if method == "GET" and path == "/v1/fleet":
                 return _response(start_response, "200 OK", service.fleet(certificate))
             if method == "GET" and path.startswith("/v1/devices/"):
