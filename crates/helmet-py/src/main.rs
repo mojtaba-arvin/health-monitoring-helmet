@@ -442,6 +442,30 @@ fn parse_interface(value: &str) -> Result<helmet_hal::platform::compatibility::I
     }
 }
 
+
+fn parse_driver_version(value: &str, field: &str) -> Result<helmet_hal::platform::driver_catalog::DriverVersion, String> {
+    use helmet_hal::platform::driver_catalog::DriverVersion;
+    let parts: Vec<&str> = value.split('.').collect();
+    if parts.len() != 3 || parts.iter().any(|part| part.is_empty() || (part.len() > 1 && part.starts_with('0'))) {
+        return Err(format!("{field} must be an exact three-part numeric version"));
+    }
+    let major = parts[0].parse::<u16>().map_err(|_| format!("{field} major version is out of range"))?;
+    let minor = parts[1].parse::<u16>().map_err(|_| format!("{field} minor version is out of range"))?;
+    let patch = parts[2].parse::<u16>().map_err(|_| format!("{field} patch version is out of range"))?;
+    Ok(DriverVersion::new(major, minor, patch))
+}
+
+fn parse_driver_conformance(value: &str) -> Result<helmet_hal::platform::driver_catalog::DriverConformance, String> {
+    use helmet_hal::platform::driver_catalog::DriverConformance;
+    match value {
+        "UNVERIFIED" => Ok(DriverConformance::Unverified),
+        "INTERFACE_CONTRACT" => Ok(DriverConformance::InterfaceContract),
+        "HOST_TESTED" => Ok(DriverConformance::HostTested),
+        "TARGET_TESTED" => Ok(DriverConformance::TargetTested),
+        _ => Err("minimum_conformance is invalid".to_owned()),
+    }
+}
+
 fn parse_capability(value: &str) -> Result<helmet_hal::platform::PlatformCapability, String> {
     use helmet_hal::platform::PlatformCapability as Capability;
     match value {
@@ -580,6 +604,9 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
     use helmet_hal::platform::profile_validation::{CompatibilityStatus, DiagnosticSeverity};
     use helmet_hal::platform::{
         CapabilitySet, DeviceDescriptor, HardwareProfile, ProfileRequirements,
+    };
+    use helmet_hal::platform::driver_catalog::{
+        DriverCatalog, DriverQuery, BUILTIN_DRIVER_CATALOG,
     };
     use std::collections::BTreeSet;
 
@@ -755,6 +782,7 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
                 "optional_capabilities",
                 "devices",
                 "resources",
+                "driver_query",
             ],
         )
     {
@@ -932,6 +960,69 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         rails: &rails,
         resources: profile_resources,
     };
+    let catalog = DriverCatalog::new(BUILTIN_DRIVER_CATALOG);
+    catalog.validate().map_err(|error| format!("driver catalog validation failed: {error:?}"))?;
+    let catalog_entries: Vec<serde_json::Value> = BUILTIN_DRIVER_CATALOG.iter().map(|manifest| {
+        serde_json::json!({
+            "driver_id": manifest.driver_id,
+            "version": format!("{}.{}.{}", manifest.version.major, manifest.version.minor, manifest.version.patch),
+            "vendor": manifest.vendor,
+            "model": manifest.model,
+            "source_url": manifest.source_url,
+            "source_revision": manifest.source_revision,
+            "supported_roles": manifest.supported_roles,
+            "supported_interfaces": manifest.supported_interfaces.iter().map(|value| format!("{value:?}").to_ascii_lowercase()).collect::<Vec<_>>(),
+            "license_spdx": manifest.license_spdx,
+            "conformance": format!("{:?}", manifest.conformance).to_ascii_uppercase(),
+            "profile_schema": {"minimum": manifest.profile_schema.minimum, "maximum": manifest.profile_schema.maximum},
+            "minimum_bus_frequency_hz": manifest.minimum_bus_frequency_hz,
+            "known_limitations": manifest.known_limitations,
+        })
+    }).collect();
+    let driver_resolution = if let Some(query_json) = requirements_json.get("driver_query") {
+        if !has_only_keys(query_json, &[
+            "driver_id", "version", "device_role", "interface", "firmware_version",
+            "toolchain_version", "minimum_conformance", "require_redistributable",
+        ]) {
+            return Err("driver_query contains unknown fields".to_owned());
+        }
+        let driver_id = required_string(query_json, "driver_id")?;
+        let version = parse_driver_version(required_string(query_json, "version")?, "driver version")?;
+        let device_role = required_string(query_json, "device_role")?;
+        let interface = parse_interface(required_string(query_json, "interface")?)?;
+        let firmware_version = parse_driver_version(required_string(query_json, "firmware_version")?, "firmware version")?;
+        let rust_toolchain_version = parse_driver_version(required_string(query_json, "toolchain_version")?, "toolchain version")?;
+        let minimum_conformance = parse_driver_conformance(required_string(query_json, "minimum_conformance")?)?;
+        let require_redistributable = optional_bool(query_json, "require_redistributable")?;
+        let query = DriverQuery {
+            driver_id,
+            version,
+            device_role,
+            interface,
+            profile_schema_version: hardware.schema_version,
+            firmware_version,
+            rust_toolchain_version,
+            minimum_conformance,
+            require_redistributable,
+        };
+        match catalog.resolve(&query, &compatibility_profile) {
+            Ok(resolution) => serde_json::json!({
+                "status": "resolved",
+                "bus_id": resolution.bus_id,
+                "driver_id": resolution.manifest.driver_id,
+                "version": format!("{}.{}.{}", resolution.manifest.version.major, resolution.manifest.version.minor, resolution.manifest.version.patch),
+                "source_revision": resolution.manifest.source_revision,
+                "conformance": format!("{:?}", resolution.manifest.conformance).to_ascii_uppercase(),
+                "license_spdx": resolution.manifest.license_spdx,
+            }),
+            Err(error) => serde_json::json!({
+                "status": if BUILTIN_DRIVER_CATALOG.is_empty() { "catalog_empty" } else { "not_resolved" },
+                "code": format!("{error:?}"),
+            }),
+        }
+    } else {
+        serde_json::Value::Null
+    };
     let report =
         resolve_compatibility::<MAX_RESOLVER_DIAGNOSTICS>(&compatibility_profile, &application);
 
@@ -970,6 +1061,11 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         },
         "overflowed": report.overflowed(),
         "diagnostics": diagnostics,
+        "driver_catalog": {
+            "status": if BUILTIN_DRIVER_CATALOG.is_empty() { "empty" } else { "available" },
+            "entries": catalog_entries,
+            "resolution": driver_resolution,
+        },
     }))
 }
 
