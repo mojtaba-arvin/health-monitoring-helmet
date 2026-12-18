@@ -39,10 +39,11 @@ class SiteGateway:
     gateway_id: str
     certificate_sha256: str
     enabled: bool
+    identity_revision: int
 
 
 class CentralStore:
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
     def __init__(self, path: str | Path, *, retention_seconds: int,
                  tombstone_retention_seconds: int, clock=time.time) -> None:
@@ -82,6 +83,7 @@ class CentralStore:
                         gateway_id TEXT NOT NULL,
                         certificate_sha256 TEXT NOT NULL UNIQUE,
                         enabled INTEGER NOT NULL CHECK(enabled IN (0, 1)),
+                        identity_revision INTEGER NOT NULL DEFAULT 1 CHECK(identity_revision > 0),
                         created_at REAL NOT NULL,
                         last_received_at REAL,
                         PRIMARY KEY (tenant_id, site_id, gateway_id)
@@ -119,7 +121,10 @@ class CentralStore:
                         PRIMARY KEY (tenant_id, site_id, device_id)
                     );
                 """)
-                db.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
+                if version == 1:
+                    db.execute("ALTER TABLE site_gateways ADD COLUMN identity_revision INTEGER NOT NULL DEFAULT 1 CHECK(identity_revision > 0)")
+                if version < self.SCHEMA_VERSION:
+                    db.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
         except sqlite3.Error as exc:
             raise CentralStorageError("central database initialization failed") from exc
 
@@ -128,7 +133,7 @@ class CentralStore:
         if row is None:
             return None
         return SiteGateway(row["tenant_id"], row["site_id"], row["gateway_id"],
-                           row["certificate_sha256"], bool(row["enabled"]))
+                           row["certificate_sha256"], bool(row["enabled"]), int(row["identity_revision"]))
 
     def register_site_gateway(self, tenant_id: str, site_id: str, gateway_id: str,
                               certificate_sha256: str) -> SiteGateway:
@@ -143,7 +148,8 @@ class CentralStore:
         try:
             with closing(self._connect()) as db:
                 db.execute(
-                    "INSERT INTO site_gateways VALUES (?, ?, ?, ?, 1, ?, NULL)",
+                    "INSERT INTO site_gateways (tenant_id, site_id, gateway_id, certificate_sha256, enabled, identity_revision, created_at, last_received_at) "
+                    "VALUES (?, ?, ?, ?, 1, 1, ?, NULL)",
                     (tenant_id, site_id, gateway_id, fingerprint, float(self._clock())),
                 )
                 row = db.execute(
@@ -167,6 +173,50 @@ class CentralStore:
         except sqlite3.Error as exc:
             raise CentralStorageError("site Gateway identity lookup failed") from exc
 
+    def rotate_site_gateway_certificate(self, tenant_id: str, site_id: str, gateway_id: str,
+                                        new_certificate_sha256: str, *, expected_revision: int) -> SiteGateway:
+        from .auth import validate_fingerprint
+        try:
+            fingerprint = validate_fingerprint(new_certificate_sha256)
+        except ValueError as exc:
+            raise CentralError(str(exc)) from exc
+        if type(expected_revision) is not int or expected_revision <= 0:
+            raise CentralError("expected identity revision must be positive")
+        try:
+            with closing(self._connect()) as db:
+                changed = db.execute(
+                    "UPDATE site_gateways SET certificate_sha256=?, identity_revision=identity_revision+1, "
+                    "enabled=1 WHERE tenant_id=? AND site_id=? AND gateway_id=? AND identity_revision=?",
+                    (fingerprint, tenant_id, site_id, gateway_id, expected_revision),
+                ).rowcount
+                if changed != 1:
+                    raise CentralConflictError("site Gateway identity revision changed or registration is absent")
+                row = db.execute(
+                    "SELECT * FROM site_gateways WHERE tenant_id=? AND site_id=? AND gateway_id=?",
+                    (tenant_id, site_id, gateway_id),
+                ).fetchone()
+                return self._site(row)
+        except sqlite3.IntegrityError as exc:
+            raise CentralConflictError("replacement certificate is already assigned to another Gateway") from exc
+        except sqlite3.Error as exc:
+            raise CentralStorageError("site Gateway certificate rotation failed") from exc
+
+    def revoke_site_gateway(self, tenant_id: str, site_id: str, gateway_id: str,
+                            *, expected_revision: int) -> None:
+        if type(expected_revision) is not int or expected_revision <= 0:
+            raise CentralError("expected identity revision must be positive")
+        try:
+            with closing(self._connect()) as db:
+                changed = db.execute(
+                    "UPDATE site_gateways SET enabled=0, identity_revision=identity_revision+1 "
+                    "WHERE tenant_id=? AND site_id=? AND gateway_id=? AND identity_revision=?",
+                    (tenant_id, site_id, gateway_id, expected_revision),
+                ).rowcount
+                if changed != 1:
+                    raise CentralConflictError("site Gateway identity revision changed or registration is absent")
+        except sqlite3.Error as exc:
+            raise CentralStorageError("site Gateway revocation failed") from exc
+
     def ingest_batch(self, site: SiteGateway, events: Sequence[dict[str, Any]]) -> list[str]:
         now = float(self._clock())
         accepted: list[str] = []
@@ -175,12 +225,13 @@ class CentralStore:
             db = self._connect()
             db.execute("BEGIN IMMEDIATE")
             current = db.execute(
-                "SELECT enabled, certificate_sha256 FROM site_gateways "
+                "SELECT enabled, certificate_sha256, identity_revision FROM site_gateways "
                 "WHERE tenant_id=? AND site_id=? AND gateway_id=?",
                 (site.tenant_id, site.site_id, site.gateway_id),
             ).fetchone()
             if (current is None or not current["enabled"]
-                    or current["certificate_sha256"] != site.certificate_sha256):
+                    or current["certificate_sha256"] != site.certificate_sha256
+                    or int(current["identity_revision"]) != site.identity_revision):
                 raise CentralAuthorizationError("site Gateway registration is no longer active")
             for event in events:
                 tombstone = db.execute(
@@ -251,29 +302,57 @@ class CentralStore:
         try:
             with closing(self._connect()) as db:
                 rows = db.execute(
-                    "SELECT e.device_id, e.sequence, e.state, e.fault_code, e.source_class, "
-                    "MAX(e.received_at) AS last_received_at, COUNT(*) AS event_count "
-                    "FROM events e WHERE e.tenant_id=? AND e.site_id=? "
-                    "GROUP BY e.device_id ORDER BY e.device_id",
+                    "SELECT device_id, MAX(received_at) AS last_received_at, COUNT(*) AS event_count "
+                    "FROM events WHERE tenant_id=? AND site_id=? GROUP BY device_id ORDER BY device_id",
                     (tenant_id, site_id),
                 ).fetchall()
                 result = []
                 for row in rows:
                     latest = db.execute(
                         "SELECT sequence, state, fault_code, source_class FROM events "
-                        "WHERE tenant_id=? AND site_id=? AND device_id=? "
-                        "ORDER BY sequence DESC LIMIT 1",
+                        "WHERE tenant_id=? AND site_id=? AND device_id=? ORDER BY sequence DESC LIMIT 1",
                         (tenant_id, site_id, row["device_id"]),
                     ).fetchone()
+                    sequences = [int(item["sequence"]) for item in db.execute(
+                        "SELECT sequence FROM events WHERE tenant_id=? AND site_id=? AND device_id=? "
+                        "ORDER BY sequence", (tenant_id, site_id, row["device_id"]),
+                    ).fetchall()]
+                    gaps = sum(max(0, right - left - 1) for left, right in zip(sequences, sequences[1:]))
                     result.append({
                         "device_id": row["device_id"], "last_sequence": latest["sequence"],
                         "state": latest["state"], "fault_code": latest["fault_code"],
                         "source_class": latest["source_class"], "last_received_at": row["last_received_at"],
-                        "event_count": row["event_count"],
+                        "event_count": row["event_count"], "sequence_gap_count": gaps,
                     })
                 return result
         except sqlite3.Error as exc:
             raise CentralStorageError("fleet state query failed") from exc
+
+    def device(self, tenant_id: str, site_id: str, device_id: str) -> dict[str, Any] | None:
+        return next((item for item in self.fleet(tenant_id, site_id) if item["device_id"] == device_id), None)
+
+    def site_status(self, tenant_id: str, site_id: str) -> dict[str, Any]:
+        try:
+            with closing(self._connect()) as db:
+                row = db.execute(
+                    "SELECT MAX(last_received_at) AS last_received_at, COUNT(*) AS gateway_count "
+                    "FROM site_gateways WHERE tenant_id=? AND site_id=? AND enabled=1",
+                    (tenant_id, site_id),
+                ).fetchone()
+                counts = db.execute(
+                    "SELECT COUNT(DISTINCT device_id) AS device_count, COUNT(*) AS event_count "
+                    "FROM events WHERE tenant_id=? AND site_id=?",
+                    (tenant_id, site_id),
+                ).fetchone()
+                return {
+                    "tenant_id": tenant_id, "site_id": site_id,
+                    "gateway_count": int(row["gateway_count"]),
+                    "device_count": int(counts["device_count"]),
+                    "event_count": int(counts["event_count"]),
+                    "last_received_at": row["last_received_at"],
+                }
+        except sqlite3.Error as exc:
+            raise CentralStorageError("site status query failed") from exc
 
     def replay(self, tenant_id: str, site_id: str, *, after_id: int = 0, limit: int = 100) -> list[dict[str, Any]]:
         if type(after_id) is not int or after_id < 0 or type(limit) is not int or not 1 <= limit <= 1000:
