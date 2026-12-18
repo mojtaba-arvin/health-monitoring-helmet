@@ -357,6 +357,16 @@ fn zero_pressure_calibration_is_rejected() {
 }
 
 #[test]
+fn enabled_channel_sentinel_is_rejected() {
+    let mut bank = RegisterBank::new();
+    bank.set_raw_sample(519_888, 0x0008_0000, 30_000);
+    let mut driver = i2c_driver(bank, FakeClock::advancing());
+    driver.initialize().expect("BME280 initialization");
+    assert_eq!(driver.read_sample(), Err(DriverFault::InvalidSample));
+    assert_eq!(driver.status(), InputStatus::DeviceFault);
+}
+
+#[test]
 fn non_monotonic_clock_is_rejected() {
     let mut driver = i2c_driver(RegisterBank::new(), FakeClock::fixed());
     driver.initialize().expect("BME280 initialization");
