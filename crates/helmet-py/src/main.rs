@@ -1374,32 +1374,39 @@ mod tests {
     }
 
     #[test]
-    fn native_driver_catalog_is_explicitly_empty_and_exact_queries_fail_closed() {
+    fn native_driver_catalog_lists_reviewed_candidates_and_resolves_exact_pins() {
         let mut request = native_resolver_request(Some("spi-0"));
+        request["profile"]["devices"][0]["driver"]["id"] =
+            serde_json::json!("adi.max86141.ppg");
+        request["profile"]["devices"][0]["driver"]["version"] = serde_json::json!("0.1.0");
+
         let response = resolve_json_request(&request).unwrap();
-        assert_eq!(response["driver_catalog"]["status"], "empty");
-        assert_eq!(response["driver_catalog"]["entries"], serde_json::json!([]));
+        assert_eq!(response["driver_catalog"]["status"], "available");
+        assert_eq!(response["driver_catalog"]["entries"].as_array().unwrap().len(), 2);
+        assert_eq!(response["driver_catalog"]["entries"][0]["driver_id"], "adi.max86141.ppg");
+        assert_eq!(response["driver_catalog"]["entries"][0]["conformance"], "HOST_TESTED");
+        assert_eq!(response["driver_catalog"]["entries"][1]["driver_id"], "tdk.icm42686.imu");
         assert!(response["driver_catalog"]["resolution"].is_null());
 
         request["requirements"]["driver_query"] = serde_json::json!({
-            "driver_id": "example.vendor.ppg",
-            "version": "1.0.0",
+            "driver_id": "adi.max86141.ppg",
+            "version": "0.1.0",
             "device_role": "ppg",
             "interface": "spi",
-            "firmware_version": "1.0.0",
+            "firmware_version": "0.1.0",
             "toolchain_version": "1.88.0",
-            "minimum_conformance": "INTERFACE_CONTRACT",
+            "minimum_conformance": "HOST_TESTED",
             "require_redistributable": true,
         });
         let response = resolve_json_request(&request).unwrap();
-        assert_eq!(
-            response["driver_catalog"]["resolution"]["status"],
-            "catalog_empty"
-        );
-        assert_eq!(
-            response["driver_catalog"]["resolution"]["code"],
-            "DriverNotFound"
-        );
+        assert_eq!(response["driver_catalog"]["resolution"]["status"], "resolved");
+        assert_eq!(response["driver_catalog"]["resolution"]["driver_id"], "adi.max86141.ppg");
+        assert_eq!(response["driver_catalog"]["resolution"]["bus_id"], "spi-0");
+
+        request["requirements"]["driver_query"]["version"] = serde_json::json!("0.1.1");
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["driver_catalog"]["resolution"]["status"], "not_resolved");
+        assert_eq!(response["driver_catalog"]["resolution"]["code"], "VersionNotFound");
     }
 
     #[test]
