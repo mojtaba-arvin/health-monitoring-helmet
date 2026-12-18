@@ -2,6 +2,29 @@
 
 All notable product changes are documented here. This project follows the versioning and publication policy in [docs/release/versioning.md](docs/release/versioning.md). Product releases use Semantic Versioning; Git tags, GitHub Releases, and OCI images are bound to the same source commit.
 
+## [0.1.1] - 2026-12-18
+
+### Added
+- Versioned profile and driver support catalog served from the OCI image at `/v1/hardware/catalog`.
+- Bilingual Dashboard maintenance workflows for diagnostics, logs, backup, restore, update, reset and uninstall.
+
+### Changed
+- Runtime Python image moved to Debian Trixie and image builds pull the current base.
+- Container CI scans OS and library vulnerabilities with a time-bounded acceptance policy.
+
+### Fixed
+- Backup archives no longer include SQLite WAL sidecars.
+- Restore validates database schema versions and preflights supported migrations on staged copies before replacing live data.
+- Container smoke tests require clean SIGTERM exit and validate catalog, backup, restore and replay behavior.
+
+### Security
+- CRITICAL and fixable HIGH image vulnerabilities block acceptance. Unfixed HIGH findings require exact issue-backed exceptions expiring within 30 days; see [vulnerability policy](docs/security/VULNERABILITY-POLICY.md) and [tracking issue #792](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/792).
+
+### Known limitations
+- The catalog contains software metadata and non-production example, compile-only and simulator profiles; no physical sensor assembly is supported or HIL-accepted.
+- Temporary unfixed HIGH findings remain tracked in issue #792 and must be re-scanned and resolved or renewed before expiry.
+- This remains a software/research preview, not a certified medical device.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added
