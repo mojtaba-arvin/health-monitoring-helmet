@@ -54,6 +54,7 @@ Set these variables before starting python -m dashboard.server:
 - GATEWAY_DB_PATH: local SQLite database path.
 - GATEWAY_TENANT_ID: one explicit tenant scope.
 - GATEWAY_DEVICE_IDS: comma-separated explicit pseudonymous device IDs; no wildcard (required for static local role tokens).
+- GATEWAY_PROFILE_IDS: optional comma-separated exact profile IDs allowed for sensor-window ingestion by the static device token; no wildcard. Without an explicit profile scope, sensor-window ingestion is denied while operational metadata routes remain available.
 - GATEWAY_DEVICE_TOKEN: unique secret, at least 32 characters (optional when multi-user mode is provisioned).
 - GATEWAY_OPERATOR_TOKEN: a distinct read/replay secret, at least 32 characters (optional when multi-user mode is provisioned).
 - GATEWAY_PRIVACY_TOKEN: a distinct deletion secret, at least 32 characters (optional when multi-user mode is provisioned).
