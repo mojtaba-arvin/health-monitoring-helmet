@@ -120,7 +120,6 @@ class TraceImportApiTests(unittest.TestCase):
         )
 
     def tearDown(self) -> None:
-        self.store.close()
         self.temp_dir.cleanup()
 
     def invoke(self, path: str, *, method: str = "GET", payload: dict | None = None,
