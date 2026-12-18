@@ -23,6 +23,7 @@ COPY dashboard ./dashboard
 COPY gateway ./gateway
 COPY tools ./tools
 COPY schemas ./schemas
+COPY docs/hardware/supported-matrix.yaml ./docs/hardware/supported-matrix.yaml
 COPY crates/helmet-py/python ./crates/helmet-py/python
 COPY container/seed_demo.py ./container/seed_demo.py
 COPY container/volume.py ./container/volume.py
