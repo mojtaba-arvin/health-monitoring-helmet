@@ -1511,7 +1511,7 @@ def create_app(
                 if path in {"/", "/index.html"} and os.environ.get("HELMET_DEMO_MODE") == "true":
                     content = content.replace(
                         b"<body>",
-                        b'<body data-demo-mode="true"><p class="notice" role="note">SYNTHETIC DEMO DATA — operational software fixture only; not a physiological or medical measurement.</p>',
+                        b'<body data-demo-mode="true"><p class="notice" role="note">SYNTHETIC DEMO DATA - operational software fixture only; not a physiological or medical measurement.</p>',
                         1,
                     )
             except OSError:
