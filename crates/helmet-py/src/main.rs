@@ -1012,6 +1012,7 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
                 "driver_id": resolution.manifest.driver_id,
                 "version": format!("{}.{}.{}", resolution.manifest.version.major, resolution.manifest.version.minor, resolution.manifest.version.patch),
                 "source_revision": resolution.manifest.source_revision,
+                "source_url": resolution.manifest.source_url,
                 "conformance": format!("{:?}", resolution.manifest.conformance).to_ascii_uppercase(),
                 "license_spdx": resolution.manifest.license_spdx,
             }),
@@ -1293,6 +1294,29 @@ mod tests {
                 "optional_capabilities": []
             }
         })
+    }
+
+    #[test]
+    fn native_driver_catalog_is_explicitly_empty_and_exact_queries_fail_closed() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["driver_catalog"]["status"], "empty");
+        assert_eq!(response["driver_catalog"]["entries"], serde_json::json!([]));
+        assert!(response["driver_catalog"]["resolution"].is_null());
+
+        request["requirements"]["driver_query"] = serde_json::json!({
+            "driver_id": "example.vendor.ppg",
+            "version": "1.0.0",
+            "device_role": "ppg",
+            "interface": "spi",
+            "firmware_version": "1.0.0",
+            "toolchain_version": "1.88.0",
+            "minimum_conformance": "INTERFACE_CONTRACT",
+            "require_redistributable": true,
+        });
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["driver_catalog"]["resolution"]["status"], "catalog_empty");
+        assert_eq!(response["driver_catalog"]["resolution"]["code"], "DriverNotFound");
     }
 
     #[test]
