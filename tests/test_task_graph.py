@@ -797,6 +797,7 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {"M4-ENV-BME280"}
+        expected_plan_waiting = {"M4-PRODUCT-PLAN-REGISTRATION"}
         completed_hardware = {
             "M4-HW-THREAT-MODEL": 709,
             "M4-BLE-TRANSPORT": 698,
@@ -816,13 +817,18 @@ class TaskGraphTests(unittest.TestCase):
             self.assertEqual(task["execution_readiness"], "COMPLETE")
 
         self.assertEqual(
-            {task_id for task_id, task in remaining.items() if not task["agent_executable"]},
+            {task_id for task_id, task in remaining.items() if not task["agent_executable"] and task["mandatory_gate"]},
             expected_external,
         )
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if task["agent_executable"]},
             expected_agent,
         )
+        self.assertEqual(
+            {task_id for task_id, task in remaining.items() if not task["agent_executable"] and not task["mandatory_gate"]},
+            expected_plan_waiting,
+        )
+        self.assertEqual(remaining["M4-PRODUCT-PLAN-REGISTRATION"]["execution_readiness"], "WAITING_DEPENDENCY")
         self.assertEqual(remaining["M4-HIL"]["work_class"], "POST_COMPLETION_REAL_WORLD_ACCEPTANCE")
         self.assertEqual(remaining["M4-POWER-HIL"]["work_class"], "POST_COMPLETION_REAL_WORLD_ACCEPTANCE")
         self.assertEqual(remaining["M4-IRDA-SIR-HIL"]["execution_readiness"], "WAITING_DEPENDENCY")
@@ -833,6 +839,8 @@ class TaskGraphTests(unittest.TestCase):
         self.assertTrue(all(remaining[task_id]["execution_readiness"] != "READY" for task_id in expected_external))
         self.assertTrue(all(not remaining[task_id]["mandatory_gate"] for task_id in expected_agent))
         self.assertTrue(all(remaining[task_id]["agent_executable"] for task_id in expected_agent))
+        self.assertTrue(all(not remaining[task_id]["mandatory_gate"] for task_id in expected_plan_waiting))
+        self.assertTrue(all(not remaining[task_id]["agent_executable"] for task_id in expected_plan_waiting))
         self.assertTrue(all(remaining[task_id]["execution_readiness"] == "READY" for task_id in expected_agent))
         self.assertTrue(all(task["responsible_actor"].strip() for task in remaining.values()))
         self.assertTrue(all(task["next_action"].strip() for task in remaining.values()))
