@@ -234,11 +234,11 @@
               <label for="driver-catalog-version">Exact version
                 <input id="driver-catalog-version" readonly>
               </label>
-              <label for="driver-catalog-role">Device role to resolve
-                <select id="driver-catalog-role"><option value="ppg">ppg</option><option value="imu">imu</option><option value="temperature">temperature</option><option value="pressure">pressure</option><option value="proximity">proximity</option><option value="irda_link">irda_link</option><option value="ble_link">ble_link</option><option value="storage">storage</option><option value="power">power</option><option value="other">other</option></select>
+              <label for="driver-catalog-target-device">Exact device instance in the saved profile
+                <select id="driver-catalog-target-device" disabled><option value="">Discover the saved profile first</option></select>
               </label>
-              <label for="driver-catalog-interface">Required interface
-                <select id="driver-catalog-interface"><option value="spi">SPI</option><option value="i2c">I2C</option><option value="i3c">I3C</option><option value="uart">UART</option><option value="usb">USB</option><option value="ble">BLE</option><option value="irda_sir">IrDA SIR</option><option value="gpio">GPIO</option><option value="other">Other</option></select>
+              <label for="driver-catalog-target-interface">Exact interface on that device
+                <select id="driver-catalog-target-interface" disabled><option value="">Choose a device first</option></select>
               </label>
               <label for="driver-catalog-firmware">Exact target firmware version
                 <input id="driver-catalog-firmware" inputmode="numeric" placeholder="1.0.0" required>
@@ -250,10 +250,13 @@
                 <select id="driver-catalog-conformance"><option value="INTERFACE_CONTRACT">Interface contract</option><option value="HOST_TESTED">Host tested</option><option value="TARGET_TESTED">Target tested</option></select>
               </label>
               <label><input id="driver-catalog-redistributable" type="checkbox" checked> Require redistributable artifacts</label>
+              <label for="driver-catalog-new-profile-id">New profile ID for the resolved immutable draft
+                <input id="driver-catalog-new-profile-id" maxlength="64" pattern="[a-z0-9][a-z0-9._-]{0,63}" placeholder="profile-with-qualified-driver">
+              </label>
             </div>
             <div class="button-row">
               <button id="driver-catalog-resolve" type="button" class="secondary" disabled>Resolve exact release</button>
-              <button id="driver-catalog-apply" type="button" disabled>Apply resolved driver to matching device draft</button>
+              <button id="driver-catalog-apply" type="button" disabled>Create new draft with resolved driver</button>
             </div>
             <p id="driver-catalog-status" class="status" role="status" aria-live="polite">Driver catalog has not been queried.</p>
             <pre id="driver-catalog-preview" class="preview" aria-label="Native driver catalog result"></pre>
