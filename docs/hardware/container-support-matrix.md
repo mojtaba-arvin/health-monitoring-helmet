@@ -32,3 +32,6 @@ The container image release is not complete until the exact published digest pas
 | `tdk.icm42686.imu` | `0.1.0` | `31d18acc59ffd8c06dc5d198f17e54b7e9e9d566` | `HOST_TESTED` | Raw six-axis driver crate tests and exact resolver metadata | No board/pin/mounting configuration, complete target firmware, calibration, physical assembly or HIL |
 
 The metadata catalog is versioned and included in the native resolver binary. Driver crates remain source-level software components; this is not a claim that the container can directly acquire data from those sensors.
+
+
+The complete versioned profile/driver support matrix is shipped in the OCI image and served read-only at `GET /v1/hardware/catalog`. Its semantic catalog version is `0.1.0`; its schema version is `1`. The Dashboard hardware card links to this endpoint. The catalog is metadata, not an executable driver loader or a physical-support authorization.
