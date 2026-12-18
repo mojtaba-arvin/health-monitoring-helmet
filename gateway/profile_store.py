@@ -490,44 +490,59 @@ class SQLiteProfileStore:
         self,
         profile_id: str,
         revision: int | None = None,
+        *,
+        tenant_id: str = "local",
     ) -> dict[str, Any] | None:
         with closing(self._connect()) as db:
             if revision is None:
                 row = db.execute(
                     """
-                    SELECT r.* FROM profile_revisions r
+                    SELECT r.*, p.tenant_id AS tenant_id FROM profile_revisions r
                     JOIN profiles p ON p.profile_id=r.profile_id
+                    WHERE p.profile_id=? AND p.tenant_id=?
                         AND p.current_revision=r.revision
-                    WHERE p.profile_id=?
                     """,
-                    (profile_id,),
+                    (profile_id, tenant_id),
                 ).fetchone()
             else:
                 row = db.execute(
                     """
-                    SELECT * FROM profile_revisions WHERE profile_id=? AND revision=?
+                    SELECT r.*, p.tenant_id AS tenant_id FROM profile_revisions r
+                    JOIN profiles p ON p.profile_id=r.profile_id
+                    WHERE p.profile_id=? AND p.tenant_id=? AND r.revision=?
                     """,
-                    (profile_id, revision),
+                    (profile_id, tenant_id, revision),
                 ).fetchone()
             return self._dict(row)
 
-    def list_revisions(self, profile_id: str) -> list[dict[str, Any]]:
+    def list_revisions(
+        self,
+        profile_id: str,
+        *,
+        tenant_id: str = "local",
+    ) -> list[dict[str, Any]]:
         with closing(self._connect()) as db:
             rows = db.execute(
                 """
-                SELECT * FROM profile_revisions
-                WHERE profile_id=? ORDER BY revision ASC
+                SELECT r.*, p.tenant_id AS tenant_id FROM profile_revisions r
+                JOIN profiles p ON p.profile_id=r.profile_id
+                WHERE r.profile_id=? AND p.tenant_id=? ORDER BY r.revision ASC
                 """,
-                (profile_id,),
+                (profile_id, tenant_id),
             ).fetchall()
             return [dict(row) for row in rows]
 
-    def list_profiles(self, *, include_deprecated: bool = False) -> list[dict[str, Any]]:
+    def list_profiles(
+        self,
+        *,
+        tenant_id: str = "local",
+        include_deprecated: bool = False,
+    ) -> list[dict[str, Any]]:
         with closing(self._connect()) as db:
-            query = "SELECT * FROM profiles"
-            params: tuple[Any, ...] = ()
+            query = "SELECT * FROM profiles WHERE tenant_id=?"
+            params: tuple[Any, ...] = (tenant_id,)
             if not include_deprecated:
-                query += " WHERE status <> 'DEPRECATED'"
+                query += " AND status <> 'DEPRECATED'"
             query += " ORDER BY profile_id ASC"
             rows = db.execute(query, params).fetchall()
             return [dict(row) for row in rows]
