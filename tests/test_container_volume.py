@@ -24,6 +24,28 @@ class ContainerVolumeSchemaTests(unittest.TestCase):
         finally:
             connection.close()
 
+    def test_sqlite_snapshot_does_not_leave_wal_sidecars_in_backup(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source.sqlite3"
+            connection = sqlite3.connect(source)
+            try:
+                connection.execute("PRAGMA journal_mode=WAL")
+                connection.execute("CREATE TABLE sample (value TEXT NOT NULL)")
+                connection.execute("INSERT INTO sample VALUES ('snapshot')")
+                connection.commit()
+                target = root / "snapshot.sqlite3"
+                volume._sqlite_snapshot(source, target)
+                self.assertFalse(Path(str(target) + "-wal").exists())
+                self.assertFalse(Path(str(target) + "-shm").exists())
+                snapshot = sqlite3.connect(target)
+                try:
+                    self.assertEqual(snapshot.execute("SELECT value FROM sample").fetchone()[0], "snapshot")
+                finally:
+                    snapshot.close()
+            finally:
+                connection.close()
+
     def test_backup_manifest_records_database_schema_versions(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
