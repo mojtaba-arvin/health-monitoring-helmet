@@ -4406,7 +4406,7 @@
       "issue": 796,
       "status": "in_progress",
       "parallel_group": "HW3-31",
-      "issue_title": "feat(hardware): implement BME280 environmental driver",
+      "issue_title": "feat(hardware): implement bme280 environmental driver",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
