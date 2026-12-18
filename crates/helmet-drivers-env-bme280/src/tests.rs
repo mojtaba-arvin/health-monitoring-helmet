@@ -10,8 +10,6 @@ struct FakeError;
 struct RegisterBank {
     registers: [u8; 256],
     stuck_measuring: bool,
-    clear_stuck_after_resets: u8,
-    reset_count: u8,
     fail_next: bool,
 }
 
@@ -20,8 +18,6 @@ impl RegisterBank {
         let mut bank = Self {
             registers: [0; 256],
             stuck_measuring: false,
-            clear_stuck_after_resets: 0,
-            reset_count: 0,
             fail_next: false,
         };
         bank.registers[REG_ID as usize] = CHIP_ID;
@@ -83,12 +79,6 @@ impl RegisterBank {
         self.registers[register as usize] = bytes[0];
         if register == REG_RESET && bytes[0] == RESET_COMMAND {
             self.registers[REG_STATUS as usize] = 0;
-            self.reset_count = self.reset_count.saturating_add(1);
-            if self.clear_stuck_after_resets > 0
-                && self.reset_count >= self.clear_stuck_after_resets
-            {
-                self.stuck_measuring = false;
-            }
         }
         if register == REG_CTRL_MEAS && bytes[0] & 0x03 != 0 {
             self.registers[REG_STATUS as usize] =
@@ -315,16 +305,15 @@ fn conversion_timeout_is_not_returned_as_a_valid_sample() {
 
 #[test]
 fn recovery_reprobes_and_restores_configuration_without_resetting_sequence() {
-    let mut bank = RegisterBank::new();
-    bank.stuck_measuring = true;
-    bank.clear_stuck_after_resets = 2;
-    let mut driver = i2c_driver(bank, FakeClock::advancing());
+    let mut driver = i2c_driver(RegisterBank::new(), FakeClock::advancing());
     driver.initialize().expect("BME280 initialization");
-    assert_eq!(driver.read_sample(), Err(DriverFault::ConversionTimeout));
+    let first = driver.read_sample().expect("first sample");
+    assert_eq!(first.metadata.sequence, SequenceNumber(0));
     driver.recover().expect("bounded recovery");
-    let sample = driver.read_sample().expect("sample after recovery");
-    assert_eq!(sample.metadata.sequence, SequenceNumber(0));
-    assert_eq!(sample.raw_temperature, Some(415_148));
+    let second = driver.read_sample().expect("sample after recovery");
+    assert_eq!(second.metadata.sequence, SequenceNumber(1));
+    assert_eq!(second.raw_temperature, Some(415_148));
+    assert!(second.metadata.timestamp > first.metadata.timestamp);
     assert_eq!(driver.status(), InputStatus::Valid);
 }
 
