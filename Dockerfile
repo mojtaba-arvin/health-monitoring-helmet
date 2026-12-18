@@ -10,9 +10,11 @@ COPY requirements-trace.txt .
 RUN python -m pip install --no-cache-dir --prefix=/opt/python -r requirements-trace.txt
 
 FROM python:3.11-slim-bookworm AS runtime
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app HELMET_CONTAINER_MODE=true HELMET_DEMO_MODE=true HELMET_NATIVE_RESOLVER_BIN=/usr/local/bin/helmet-py
 WORKDIR /app
 COPY --from=python-deps /opt/python /usr/local
+RUN python -m pip install --no-cache-dir --upgrade wheel==0.46.2 jaraco.context==6.1.0
 COPY --from=resolver-build /src/target/release/helmet-py /usr/local/bin/helmet-py
 COPY dashboard ./dashboard
 COPY gateway ./gateway
