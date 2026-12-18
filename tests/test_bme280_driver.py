@@ -66,6 +66,7 @@ class Bme280DriverContractTests(unittest.TestCase):
         self.assertEqual(entry["physical_status"], "UNVERIFIED")
         self.assertIn("CSB held at VDDIO", source)
         self.assertIn("interface pins high while VDDIO is off", source)
+        self.assertIn("Forced mode only", source)
 
     def test_environmental_hal_contract_is_raw_and_fail_visible(self):
         hal = HAL.read_text(encoding="utf-8")
