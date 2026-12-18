@@ -112,6 +112,7 @@ class CentralStore:
                       ON events(tenant_id, site_id, id);
                     CREATE INDEX IF NOT EXISTS events_device_sequence
                       ON events(tenant_id, site_id, device_id, sequence);
+                    CREATE INDEX IF NOT EXISTS events_retention ON events(received_at);
                     CREATE TABLE IF NOT EXISTS device_tombstones (
                         tenant_id TEXT NOT NULL,
                         site_id TEXT NOT NULL,
@@ -120,6 +121,7 @@ class CentralStore:
                         expires_at REAL NOT NULL,
                         PRIMARY KEY (tenant_id, site_id, device_id)
                     );
+                    CREATE INDEX IF NOT EXISTS tombstones_expiry ON device_tombstones(expires_at);
                 """)
                 columns = {row["name"] for row in db.execute("PRAGMA table_info(site_gateways)")}
                 if "identity_revision" not in columns:
