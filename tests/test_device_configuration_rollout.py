@@ -115,13 +115,13 @@ class ConfigurationRolloutTests(unittest.TestCase):
         schema_valid["unknowns"][0]["reason"] = "Schema validation completed; physical evidence remains unverified."
         result = self.profiles.update(
             schema_valid, expected_revision=result.revision,
-            expected_sha256=result.sha256, actor_id="maintainer",
+            expected_sha256=result.sha256, actor_id="maintainer", tenant_id="tenant-a",
         )
         compatible = copy.deepcopy(result.profile)
         compatible["status"] = "CAPABILITY_COMPATIBLE"
         self.profile = self.profiles.update(
             compatible, expected_revision=result.revision,
-            expected_sha256=result.sha256, actor_id="maintainer",
+            expected_sha256=result.sha256, actor_id="maintainer", tenant_id="tenant-a",
         )
 
     def _enroll(self, device_id):
