@@ -103,7 +103,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
         install = "python3 -m pip install --disable-pip-version-check -r requirements-trace.txt"
         self.assertIn(install, workflow)
-        self.assertIn("pyarrow==20.0.0", (ROOT / "requirements-trace.txt").read_text(encoding="utf-8"))
+        self.assertIn("pyarrow==23.0.1", (ROOT / "requirements-trace.txt").read_text(encoding="utf-8"))
         self.assertLess(workflow.index(install), workflow.index("bash tools/ci_check.sh full"))
 
     def test_tier2_linker_explicitly_retains_renode_boot_counter(self) -> None:
