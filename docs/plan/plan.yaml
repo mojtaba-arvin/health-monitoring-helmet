@@ -4266,7 +4266,10 @@
       "paths": [
         "docs/adr/0030-universal-sensor-driver-ecosystem.md",
         "docs/hardware/sensor-ecosystem-roadmap.md",
-        "tests/test_sensor_ecosystem_roadmap.py"
+        "tests/test_sensor_ecosystem_roadmap.py",
+        "tests/test_seed_plan.py",
+        "tests/test_task_graph.py",
+        "tests/test_universal_hardware_plan.py"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -4274,7 +4277,26 @@
         "M4-ADR-0029",
         "M4-PLAN-EXTENSION",
         "M4-PLAN-GRAPH-CI",
-        "M0-PLAN-SEED-BOUNDED-EXECUTION"
+        "M0-PLAN-SEED-BOUNDED-EXECUTION",
+        "M0-PLAN",
+        "M1-APPROVAL",
+        "M1-EVAL-GUARD",
+        "M4-GOVERNANCE-RECONCILE",
+        "M1-PHASE-INDEPENDENT-INFRA",
+        "M1-PLAN-RECONCILIATION",
+        "M1-PLAN-ISSUE-RECONCILIATION",
+        "M1-ISSUE-SEEDER-HARDENING",
+        "M4-HARDWARE-NEUTRALITY-RECONCILE",
+        "M4-PROFILE-RESOLVER",
+        "M4-PROFILE-REGISTRY",
+        "M4-DRIVER-CATALOG",
+        "M4-PPG-MAX86141",
+        "M4-PPG-MAX30102",
+        "M4-IMU-ICM42686",
+        "M4-ACQUISITION",
+        "M4-DRIVER-CONFORMANCE",
+        "M4-SECOND-MCU-BSP",
+        "M4-ALERT-OUTPUTS"
       ],
       "acceptance": [
         "test_roadmap_covers_sensor_families_transports_and_platforms",
