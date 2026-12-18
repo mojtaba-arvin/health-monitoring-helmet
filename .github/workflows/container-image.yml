@@ -67,7 +67,9 @@ jobs:
           fi
           docker buildx build --platform linux/amd64 --sbom=true --provenance=mode=max "${tags[@]}" --push .
           docker pull "$GHCR_IMAGE:sha-$SHA"
-          gh api --method PATCH "user/packages/container/health-monitoring-helmet/visibility" -f visibility=public
+          if ! gh api --method PATCH "user/packages/container/health-monitoring-helmet/visibility" -f visibility=public; then
+            echo "::warning::The Actions token cannot change package visibility; continuing with anonymous-pull verification."
+          fi
           docker logout ghcr.io
           docker pull "$GHCR_IMAGE:sha-$SHA"
           echo "IMAGE_REF=$GHCR_IMAGE:sha-$SHA" >> "$GITHUB_ENV"
