@@ -528,6 +528,9 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         self.assertFalse(result["driver_catalog"]["resolution"].get("selected", False))
         self.assertEqual(result["driver_catalog"]["resolution"]["target_device_id"], "ppg-front")
         self.assertEqual(result["driver_catalog"]["resolution"]["interface_id"], "ppg-spi")
+        self.assertEqual(result["driver_catalog"]["resolution"]["device_role"], "ppg")
+        self.assertNotIn("execute", result["driver_catalog"]["resolution"])
+        self.assertNotIn("binary_path", result["driver_catalog"]["resolution"])
 
     def test_driver_catalog_resolution_rejects_device_or_interface_not_in_saved_profile(self) -> None:
         self.create_draft("catalog-target-binding")
