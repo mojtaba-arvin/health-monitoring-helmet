@@ -106,7 +106,7 @@ class TraceImportManagerTests(unittest.TestCase):
         request = payload(
             data, file_name="imu.csv", modality="imu", mapping=mapping,
             source_classification="non_human_bench", owner="Engineering bench",
-            rights_reference="LAB-DATA-ACCESS-001",
+            rights_reference="LAB-DATA-ACCESS-001", configuration_ids=[7],
         )
         request.pop("generator")
         request.pop("seed")
