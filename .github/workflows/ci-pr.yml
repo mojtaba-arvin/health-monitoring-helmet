@@ -133,6 +133,21 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && github.event.pull_request.draft == false && (needs.classify.outputs.suite == 'full' || needs.classify.outputs.suite == 'python')
         run: python3 -m pip install --disable-pip-version-check -r requirements-trace.txt
 
+      - name: Validate branch, PR title, and every commit message
+        if: steps.reuse.outputs.reuse != 'true'
+        env:
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 scripts/check_branch_name.py "$PR_HEAD_REF"
+          python3 scripts/check_commit_message.py --subject "$PR_TITLE"
+          while IFS= read -r commit_sha; do
+            git show -s --format=%B "$commit_sha" > "$RUNNER_TEMP/commit-message"
+            python3 scripts/check_commit_message.py --message-file "$RUNNER_TEMP/commit-message"
+          done < <(git rev-list --reverse "$BASE_SHA..$HEAD_SHA")
+
       - name: 'Supervisor T0: just check'
         if: steps.reuse.outputs.reuse != 'true' && needs.classify.outputs.docs_only != 'true'
         env:
