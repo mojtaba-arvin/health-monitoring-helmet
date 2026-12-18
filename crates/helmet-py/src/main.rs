@@ -1407,6 +1407,40 @@ mod tests {
         let response = resolve_json_request(&request).unwrap();
         assert_eq!(response["driver_catalog"]["resolution"]["status"], "not_resolved");
         assert_eq!(response["driver_catalog"]["resolution"]["code"], "VersionNotFound");
+
+        request["profile"]["devices"][0]["role"] = serde_json::json!("imu");
+        request["profile"]["devices"][0]["vendor"] = serde_json::json!("TDK InvenSense");
+        request["profile"]["devices"][0]["model"] = serde_json::json!("ICM-42686-P");
+        request["profile"]["devices"][0]["driver"]["id"] =
+            serde_json::json!("tdk.icm42686.imu");
+        request["profile"]["devices"][0]["interfaces"][0]["interface_id"] =
+            serde_json::json!("imu-i2c");
+        request["profile"]["devices"][0]["interfaces"][0]["kind"] = serde_json::json!("i2c");
+        request["profile"]["devices"][0]["interfaces"][0]["bus_id"] = serde_json::json!("i2c-0");
+        request["profile"]["devices"][0]["capabilities"] = serde_json::json!(["i2c"]);
+        request["profile"]["bus_topology"] = serde_json::json!([{
+            "bus_id": "i2c-0",
+            "kind": "i2c",
+            "frequency_hz": 400_000,
+            "optional": false,
+        }]);
+        request["profile"]["capabilities"]["available"] = serde_json::json!(["i2c"]);
+        request["profile"]["capabilities"]["required"] = serde_json::json!(["i2c"]);
+        request["requirements"]["required_device_roles"] = serde_json::json!(["imu"]);
+        request["requirements"]["driver_query"] = serde_json::json!({
+            "driver_id": "tdk.icm42686.imu",
+            "version": "0.1.0",
+            "device_role": "imu",
+            "interface": "i2c",
+            "firmware_version": "0.1.0",
+            "toolchain_version": "1.88.0",
+            "minimum_conformance": "HOST_TESTED",
+            "require_redistributable": true,
+        });
+        let response = resolve_json_request(&request).unwrap();
+        assert_eq!(response["driver_catalog"]["resolution"]["status"], "resolved");
+        assert_eq!(response["driver_catalog"]["resolution"]["driver_id"], "tdk.icm42686.imu");
+        assert_eq!(response["driver_catalog"]["resolution"]["bus_id"], "i2c-0");
     }
 
     #[test]
