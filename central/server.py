@@ -6,11 +6,17 @@ import hashlib
 import json
 import os
 import ssl
-from wsgiref.simple_server import WSGIRequestHandler, ThreadingWSGIServer, make_server
+from socketserver import ThreadingMixIn
+from wsgiref.simple_server import WSGIServer, WSGIRequestHandler, make_server
 
 from .app import create_app
 from .service import CentralService
 from .store import CentralStore
+
+
+class ThreadingWSGIServer(ThreadingMixIn, WSGIServer):
+    daemon_threads = True
+    allow_reuse_address = True
 
 
 class MutualTLSRequestHandler(WSGIRequestHandler):
