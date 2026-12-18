@@ -129,6 +129,10 @@ class CentralServiceTests(unittest.TestCase):
         unknown["source_class"] = "unknown"
         with self.assertRaises(ValueError):
             self.service.ingest_envelope(CERT_A, envelope(TENANT, unknown))
+        non_human_bench = event(1)
+        non_human_bench["source_class"] = "non_human_bench"
+        with self.assertRaises(ValueError):
+            self.service.ingest_envelope(CERT_A, envelope(TENANT, non_human_bench))
 
     def test_tombstone_rejects_stale_replay_and_device_recreation(self):
         self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
