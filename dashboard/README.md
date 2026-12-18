@@ -92,3 +92,16 @@ additional typed `requirements.devices` entries for bus, clock, DMA, timer,
 rail-voltage, logic-level, power-sequence, and isolation constraints. These
 values are passed to the same HAL resolver; the Dashboard does not implement a
 second compatibility algorithm.
+
+## Driver Catalog and Profile Builder integration
+
+The Profile Builder exposes read-only driver discovery and exact resolution through the native Rust Driver Catalog:
+
+- `GET /v1/profiles/{profile_id}/driver-catalog` returns the catalog entries and the exact saved profile revision/digest used for the query.
+- `POST /v1/profiles/{profile_id}/driver-catalog` accepts one exact `driver_id`, three-part version, device role, interface, firmware version, Rust toolchain version, minimum conformance level and redistribution requirement.
+- Both routes require the existing loopback-only operator authorization. POST also passes the existing same-origin/CSRF checks and the native resolver request/response size and time limits.
+- Catalog matching and compatibility decisions execute in the Rust `DriverCatalog` resolver. JavaScript and Python validate request/response shape only; they do not duplicate catalog compatibility rules.
+- A successful result is bound to the immutable saved profile SHA-256 and revision. The UI requires an explicit action to copy the resolved manifest metadata into a matching draft device; it never installs, loads or executes driver code.
+- The built-in catalog is intentionally empty until a driver release has reviewed source, licensing, compatibility and conformance evidence. An empty catalog is reported explicitly and fails closed; manually typed driver IDs or versions remain unverified declarations.
+
+Catalog resolution is software metadata evidence only. It does not establish a physical assembly, electrical safety, target build, calibration, HIL, clinical validity or production support.
