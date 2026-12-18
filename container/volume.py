@@ -102,8 +102,10 @@ def _safe_member(name: str) -> PurePosixPath:
         raise VolumeError(f"unsafe or unsupported backup path: {name!r}")
     if candidate.parts[0] in DATABASES and len(candidate.parts) != 1:
         raise VolumeError("database backup entries must be top-level files")
-    if candidate.parts[0] == "demo-seeded-v1" and len(candidate.parts) != 1:
-        raise VolumeError("demo marker must be a top-level file")
+    if candidate.as_posix() != name.rstrip("/"):
+        raise VolumeError(f"non-canonical backup path: {name!r}")
+    if candidate.parts[0] in {*DATABASES, "demo-seeded-v1", "manifest.json"} and len(candidate.parts) != 1:
+        raise VolumeError("database, marker, and manifest entries must be top-level files")
     return candidate
 
 
@@ -121,8 +123,13 @@ def restore_backup(archive_path: str) -> None:
                 members = bundle.getmembers()
                 if not members or len(members) > 10000:
                     raise VolumeError("backup archive entry count is invalid")
+                seen: set[str] = set()
                 for member in members:
                     relative = _safe_member(member.name.rstrip("/"))
+                    canonical = relative.as_posix()
+                    if canonical in seen:
+                        raise VolumeError("backup archive contains duplicate paths")
+                    seen.add(canonical)
                     if member.issym() or member.islnk() or member.isdev() or member.isfifo():
                         raise VolumeError("backup contains links or special files")
                     if member.isdir():
