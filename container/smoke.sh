@@ -45,6 +45,92 @@ assert [item["state"] for item in events] == ["current", "stale", "unavailable",
 assert all(item["source_class"] == "synthetic" and item["human_data"] is False for item in events)
 page = urllib.request.urlopen("http://127.0.0.1:8765/", timeout=3).read().decode()
 assert "SYNTHETIC DEMO DATA" in page
+
+resolver_request = {
+    "schema_version": 1,
+    "resolver_version": "1.0.0",
+    "profile_sha256": "a" * 64,
+    "profile": {
+        "schema_version": 1,
+        "profile_id": "oci-driver-catalog-smoke",
+        "board": {
+            "vendor": "Synthetic fixture",
+            "model": "Resolver smoke board",
+            "revision": {"state": "UNVERIFIED", "reason": "Synthetic test fixture only."},
+        },
+        "processor": {
+            "vendor": "Synthetic fixture",
+            "model": "Resolver smoke MCU",
+            "revision": {"state": "UNVERIFIED", "reason": "Synthetic test fixture only."},
+        },
+        "devices": [{
+            "device_id": "ppg-front",
+            "role": "ppg",
+            "vendor": "Analog Devices",
+            "model": "MAX86141",
+            "hardware_revision": {"state": "UNVERIFIED", "reason": "No physical hardware is present."},
+            "driver": {
+                "id": "adi.max86141.ppg",
+                "version": "0.1.0",
+                "source": "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/31d18acc59ffd8c06dc5d198f17e54b7e9e9d566/crates/helmet-drivers-ppg-max86141",
+                "license": "MPL-2.0",
+            },
+            "interfaces": [{
+                "interface_id": "ppg-spi",
+                "kind": "spi",
+                "bus_id": "spi-0",
+                "clock_hz": 1000000,
+                "pins": ["P0.01"],
+            }],
+            "capabilities": ["spi"],
+        }],
+        "bus_topology": [{
+            "bus_id": "spi-0",
+            "kind": "spi",
+            "frequency_hz": 8000000,
+            "optional": False,
+        }],
+        "pin_assignments": [{
+            "pin_id": "P0.01",
+            "signal": "CS",
+            "direction": "output",
+            "voltage_domain": "1v8",
+        }],
+        "clock_domains": [],
+        "power_rails": [],
+        "isolation_domains": [],
+        "capabilities": {"available": ["spi"], "required": ["spi"], "optional": []},
+    },
+    "requirements": {
+        "required_device_roles": ["ppg"],
+        "required_capabilities": [],
+        "optional_capabilities": [],
+        "driver_query": {
+            "driver_id": "adi.max86141.ppg",
+            "version": "0.1.0",
+            "device_role": "ppg",
+            "interface": "spi",
+            "firmware_version": "0.1.0",
+            "toolchain_version": "1.88.0",
+            "minimum_conformance": "HOST_TESTED",
+            "require_redistributable": True,
+        },
+    },
+}
+resolved = subprocess.run(
+    ["/usr/local/bin/helmet-py", "resolve-json"],
+    input=json.dumps(resolver_request).encode(),
+    capture_output=True,
+    check=True,
+    timeout=5,
+)
+catalog_result = json.loads(resolved.stdout)["driver_catalog"]
+assert catalog_result["status"] == "available"
+assert [item["driver_id"] for item in catalog_result["entries"]] == [
+    "adi.max86141.ppg", "tdk.icm42686.imu"
+]
+assert catalog_result["resolution"]["status"] == "resolved"
+assert catalog_result["resolution"]["bus_id"] == "spi-0"
 PY
 docker stop "$NAME" >/dev/null
 docker start "$NAME" >/dev/null
