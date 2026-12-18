@@ -39,6 +39,7 @@ class Bme280DriverContractTests(unittest.TestCase):
             "spi_driver_reads_the_same_raw_sample",
             "bmp280_identity_is_rejected",
             "conversion_timeout_is_not_returned_as_a_valid_sample",
+            "enabled_channel_sentinel_is_rejected",
             "recovery_reprobes_and_restores_configuration_without_resetting_sequence",
             "invalid_channel_dependencies_are_rejected",
             "zero_pressure_calibration_is_rejected",
