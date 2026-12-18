@@ -104,6 +104,7 @@ jobs:
             "build/issue-769-pull-and-run-product" \
             "build/issue-769-container-image" \
             "feat/ship-reviewed-driver-catalog" \
-            "feat/issue-774-ship-reviewed-driver-catalog"; do
+            "feat/issue-774-ship-reviewed-driver-catalog" \
+            "feat/issue-774-reviewed-driver-catalog"; do
             gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch" || true
           done
