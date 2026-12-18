@@ -128,6 +128,10 @@
     byId("trace-configuration-ids").disabled = packageZip;
     byId("trace-provenance-fields").hidden = packageZip;
     byId("trace-mapping-fields").hidden = packageZip;
+    byId("trace-provenance-fields").querySelectorAll("input, textarea, select").forEach((control) => {
+      control.disabled = packageZip;
+    });
+    byId("trace-mapping").disabled = packageZip;
     byId("trace-timestamp-unit").disabled = packageZip;
     byId("trace-raw-unit").disabled = packageZip;
     if (packageZip) {
