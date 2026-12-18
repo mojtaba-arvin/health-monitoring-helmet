@@ -4,6 +4,65 @@ A modular, Rust-first platform for exploring helmet-based occupational health mo
 
 > **Project status:** This repository is an evolving research and engineering prototype. It is not a finished or certified product, medical device, diagnostic system, or emergency-response service. No clinical accuracy, physiological validity, regulatory compliance, or real-world safety performance is claimed. no physical sensor assembly, HIL, or production hardware support is established.
 
+## Start here: run the latest version
+
+This is the easiest way to try the software. You do **not** need Rust, Python, a source checkout, or sensor hardware. You need Docker on your computer.
+
+### 1. Check whether an image is published
+
+There is currently **no GitHub Release** for this project. The runnable application is distributed as a Docker/OCI image in GitHub Container Registry (GHCR). The image is published from the default branch after the required merge checks pass; pull requests only build and test an image and do not publish it.
+
+The GHCR package is currently private by default. If you have package access, sign in once with a GitHub token that has only `read:packages` permission:
+
+```sh
+echo "YOUR_READ_PACKAGES_TOKEN" | docker login ghcr.io --username YOUR_GITHUB_USERNAME --password-stdin
+```
+
+If the package owner later makes the image public, this login step is not needed. Do not paste a token into the dashboard or commit it to a file.
+
+### 2. Install or update
+
+For a first installation, run:
+
+```sh
+docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
+docker compose up -d
+```
+
+For an existing installation, run these two commands from the directory containing this repository's `compose.yaml`:
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+The Compose configuration keeps application data in the named `helmet-data` volume. Updating the image does not intentionally delete that volume. Do not run `docker compose down -v` unless you explicitly want to delete the stored data.
+
+### 3. Open the dashboard
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The dashboard starts in **English** and the Docker demo is designed to start with synthetic sample data. Use the language selector if you prefer Persian.
+
+The demo is software-only and synthetic. It does not connect to a real helmet or sensor and must not be used for medical, emergency, or workplace-safety decisions. Real hardware is not currently plug-and-play supported.
+
+### 4. If something does not start
+
+Check the container and its recent logs:
+
+```sh
+docker compose ps
+docker compose logs --tail=200 helmet
+```
+
+To stop the application without deleting its data:
+
+```sh
+docker compose down
+```
+
+For backups, restore, diagnostics, and manual Docker operation, see [Operator lifecycle](#operator-lifecycle-update-backup-restore-diagnostics-reset) below.
+
+---
+
 ## What the project is building
 
 The intended system is designed to:
@@ -71,7 +130,7 @@ The project software is licensed under the [Mozilla Public License 2.0](LICENSE)
 - [Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues) — planned and active work.
 - [Pull requests](https://github.com/mojtaba-arvin/health-monitoring-helmet/pulls) — proposed changes and review history.
 
-## Run the product (Docker)
+## Operator lifecycle: update, backup, restore, diagnostics, reset
 
 The product is distributed as a self-contained OCI image. The host needs Docker only; no source checkout, Python/Rust installation, package manager, resolver build, or dependency installation is required after the image is pulled.
 
