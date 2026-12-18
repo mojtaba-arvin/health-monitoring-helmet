@@ -13,7 +13,7 @@ Support a broad and continuously expandable set of sensor components, MCU/board 
 
 `profile revision + board/MCU revision + sensor part/revision + bus configuration + driver package digest + firmware/toolchain + evidence`
 
-The resolver must reject unknown or incomplete required facts. A user may draft an unqualified profile, but activation requires the appropriate evidence.
+The resolver must reject unknown or incomplete required facts. We do not promise Cartesian-product support across every sensor, board, bus and firmware combination. A user may draft an unqualified profile, but activation requires the appropriate evidence.
 
 ## Evidence model
 
