@@ -85,6 +85,48 @@ def _database_schema_versions(root: Path, supported: dict[str, int] | None = Non
     return versions
 
 
+def _preflight_database_migrations(root: Path) -> None:
+    for name in DATABASES:
+        path = root / name
+        if not path.is_file():
+            continue
+        try:
+            if name == "gateway.sqlite3":
+                SQLiteStore(
+                    path,
+                    retention_seconds=86_400,
+                    tombstone_retention_seconds=7_776_000,
+                    audit_retention_seconds=86_400,
+                )
+            elif name == "profiles.sqlite3":
+                SQLiteProfileStore(path)
+            elif name == "devices.sqlite3":
+                DeviceRegistry(path, allow_location=False)
+        except Exception as exc:
+            raise VolumeError(
+                f"database migration preflight failed for {name}: {type(exc).__name__}: {exc}"
+            ) from exc
+
+        connection = sqlite3.connect(path)
+        try:
+            integrity = connection.execute("PRAGMA integrity_check").fetchone()
+            if not integrity or integrity[0] != "ok":
+                raise VolumeError(f"migrated database failed integrity check: {name}")
+            version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+            expected = SUPPORTED_DB_SCHEMA_VERSIONS[name]
+            if version != expected:
+                raise VolumeError(
+                    f"database migration preflight did not reach schema {expected} for {name}; got {version}"
+                )
+            journal_mode = connection.execute("PRAGMA journal_mode=DELETE").fetchone()
+            if not journal_mode or str(journal_mode[0]).lower() != "delete":
+                raise VolumeError(f"database migration preflight could not checkpoint {name}")
+        finally:
+            connection.close()
+        for suffix in ("-wal", "-shm"):
+            Path(str(path) + suffix).unlink(missing_ok=True)
+
+
 def create_backup(destination: str | None = None) -> Path:
     BACKUPS.mkdir(mode=0o700, parents=True, exist_ok=True)
     if destination:
@@ -223,6 +265,7 @@ def restore_backup(archive_path: str) -> None:
         recorded_versions = manifest.get("database_schema_versions")
         if recorded_versions is not None and recorded_versions != schema_versions:
             raise VolumeError("backup database schema versions do not match the manifest")
+        _preflight_database_migrations(stage)
 
         for name in DATABASES:
             current = DATA / name
