@@ -841,6 +841,12 @@
     byId("driver-catalog-resolve").disabled = !byId("driver-catalog-entry").value || !device || !select.value;
     resolvedDriverCatalogEntry = null;
     byId("driver-catalog-apply").disabled = true;
+    updateCatalogResolveButton();
+  }
+
+  function updateCatalogResolveButton() {
+    byId("driver-catalog-resolve").disabled = !byId("driver-catalog-entry").value ||
+      !byId("driver-catalog-target-device").value || !byId("driver-catalog-target-interface").value || !lastSavedProfileId;
   }
 
   async function resolveCatalogDriver() {
@@ -1089,7 +1095,7 @@
   byId("driver-catalog-discover").addEventListener("click", discoverDriverCatalog);
   byId("driver-catalog-entry").addEventListener("change", selectCatalogEntry);
   byId("driver-catalog-target-device").addEventListener("change", selectCatalogTargetDevice);
-  byId("driver-catalog-target-interface").addEventListener("change", selectCatalogTargetDevice);
+  byId("driver-catalog-target-interface").addEventListener("change", updateCatalogResolveButton);
   byId("driver-catalog-resolve").addEventListener("click", resolveCatalogDriver);
   byId("driver-catalog-apply").addEventListener("click", applyResolvedDriverToDraft);
   byId("selection-check").addEventListener("click", checkSelectionEligibility);
