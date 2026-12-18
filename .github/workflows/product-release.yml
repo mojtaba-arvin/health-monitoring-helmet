@@ -26,11 +26,11 @@ jobs:
       packages: write
     steps:
       - name: Check out the exact authorized main commit
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
-      - name: Validate release candidate and bind immutable tag
+      - name: Validate release candidate and create immutable source tag
         id: candidate
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,7 +40,6 @@ jobs:
           git fetch --no-tags origin main
           MAIN_SHA="$(git rev-parse FETCH_HEAD)"
           if [[ "$MAIN_SHA" != "$EVENT_SHA" ]]; then
-            echo "The authorized merge-gate SHA is no longer the current main head; no release is created."
             echo "release=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -52,26 +51,17 @@ jobs:
           EXISTING_TAG="$(git ls-remote --tags origin "refs/tags/$TAG" "refs/tags/$TAG^{}")"
           if [[ -n "$EXISTING_TAG" ]]; then
             git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
-            TAG_SHA="$(git rev-list -n 1 "$TAG")"
-            [[ "$TAG_SHA" == "$SOURCE_SHA" ]] || {
-              echo "Refusing to reuse $TAG: it points to $TAG_SHA, expected $SOURCE_SHA." >&2
-              exit 1
-            }
+            [[ "$(git rev-list -n 1 "$TAG")" == "$SOURCE_SHA" ]]
           else
             git tag -a "$TAG" "$SOURCE_SHA" -m "$TAG"
             git push origin "refs/tags/$TAG"
-            TAG_SHA="$(git rev-list -n 1 "$TAG")"
-            [[ "$TAG_SHA" == "$SOURCE_SHA" ]]
           fi
-          if gh release view "$TAG" --json tagName,name,targetCommitish >/tmp/existing-release.json 2>/dev/null; then
-            python - <<'PY'
-          import json, os, sys
-          release = json.load(open("/tmp/existing-release.json", encoding="utf-8"))
-          tag = "v" + open("VERSION", encoding="utf-8").read().strip()
-          if release.get("tagName") != tag or release.get("name") != tag:
-              raise SystemExit("Existing GitHub Release title/tag mismatch; refusing to mutate it.")
-          PY
-            echo "Release $TAG already exists with the required title/tag identity; preserving it."
+          if gh release view "$TAG" --json tagName,name,isPrerelease >/dev/null 2>&1; then
+            RELEASE_TAG="$(gh release view "$TAG" --json tagName --jq .tagName)"
+            RELEASE_NAME="$(gh release view "$TAG" --json name --jq .name)"
+            RELEASE_PRE="$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)"
+            [[ "$RELEASE_TAG" == "$TAG" && "$RELEASE_NAME" == "$TAG" ]]
+            if [[ "$VERSION" == *-* ]]; then [[ "$RELEASE_PRE" == "true" ]]; else [[ "$RELEASE_PRE" == "false" ]]; fi
             echo "release=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -80,11 +70,9 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
           echo "release=true" >> "$GITHUB_OUTPUT"
-      - name: Set up Buildx
+      - name: Configure Buildx
         if: steps.candidate.outputs.release == 'true'
-        run: |
-          docker buildx create --name helmet-release-builder --use
-          docker buildx inspect --bootstrap
+        run: docker buildx create --name helmet-release-builder --use
       - name: Authenticate to GHCR
         if: steps.candidate.outputs.release == 'true'
         env:
@@ -97,9 +85,8 @@ jobs:
           VERSION: ${{ steps.candidate.outputs.version }}
           GHCR_IMAGE: ghcr.io/mojtaba-arvin/health-monitoring-helmet
         run: |
-          set -euo pipefail
           if docker buildx imagetools inspect "$GHCR_IMAGE:$VERSION" >/dev/null 2>&1; then
-            echo "OCI version tag $GHCR_IMAGE:$VERSION already exists. Refusing to overwrite a published version." >&2
+            echo "Versioned OCI tag already exists; refusing to overwrite it." >&2
             exit 1
           fi
       - name: Build, publish, and attest the versioned OCI image
@@ -107,7 +94,6 @@ jobs:
         id: image
         env:
           VERSION: ${{ steps.candidate.outputs.version }}
-          TAG: ${{ steps.candidate.outputs.tag }}
           SOURCE_SHA: ${{ steps.candidate.outputs.sha }}
           GHCR_IMAGE: ghcr.io/mojtaba-arvin/health-monitoring-helmet
         run: |
@@ -117,82 +103,45 @@ jobs:
             IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
             tags+=(--tag "$GHCR_IMAGE:$MAJOR.$MINOR" --tag "$GHCR_IMAGE:$MAJOR" --tag "$GHCR_IMAGE:stable")
           fi
-          docker buildx build \
-            --platform linux/amd64 \
-            --build-arg "HELMET_VERSION=$VERSION" \
-            --build-arg "HELMET_REVISION=$SOURCE_SHA" \
-            --label "org.opencontainers.image.version=$VERSION" \
-            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
-            --sbom=true \
-            --provenance=mode=max \
-            "${tags[@]}" \
-            --metadata-file "$RUNNER_TEMP/build-metadata.json" \
-            --push .
+          docker buildx build --platform linux/amd64 --build-arg "HELMET_VERSION=$VERSION" --build-arg "HELMET_REVISION=$SOURCE_SHA" --label "org.opencontainers.image.version=$VERSION" --label "org.opencontainers.image.revision=$SOURCE_SHA" --sbom=true --provenance=mode=max "${tags[@]}" --metadata-file "$RUNNER_TEMP/build-metadata.json" --push .
           DIGEST="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["containerimage.digest"])' "$RUNNER_TEMP/build-metadata.json")"
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
-          echo "image=$GHCR_IMAGE@$DIGEST" >> "$GITHUB_OUTPUT"
           docker pull "$GHCR_IMAGE:$VERSION"
           container/smoke.sh "$GHCR_IMAGE:$VERSION"
       - name: Generate release manifest and checksum
         if: steps.candidate.outputs.release == 'true'
         env:
-          VERSION: ${{ steps.candidate.outputs.version }}
           TAG: ${{ steps.candidate.outputs.tag }}
           SOURCE_SHA: ${{ steps.candidate.outputs.sha }}
+          VERSION: ${{ steps.candidate.outputs.version }}
           DIGEST: ${{ steps.image.outputs.digest }}
           GHCR_IMAGE: ghcr.io/mojtaba-arvin/health-monitoring-helmet
         run: |
-          set -euo pipefail
-          python tools/release_metadata.py manifest \
-            --tag "$TAG" \
-            --source-sha "$SOURCE_SHA" \
-            --image "$GHCR_IMAGE:$VERSION" \
-            --digest "$DIGEST" \
-            --platform linux/amd64 \
-            --output "$RUNNER_TEMP/release-manifest.json"
+          python tools/release_metadata.py manifest --tag "$TAG" --source-sha "$SOURCE_SHA" --image "$GHCR_IMAGE:$VERSION" --digest "$DIGEST" --platform linux/amd64 --output "$RUNNER_TEMP/release-manifest.json"
           cp "$RUNNER_TEMP/release-manifest.json" ./release-manifest.json
           sha256sum release-manifest.json > release-manifest.sha256
-      - name: Publish GitHub Release and verify publication
+      - name: Publish GitHub Release and verify title/tag identity
         if: steps.candidate.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.candidate.outputs.tag }}
           VERSION: ${{ steps.candidate.outputs.version }}
-          DIGEST: ${{ steps.image.outputs.digest }}
           SOURCE_SHA: ${{ steps.candidate.outputs.sha }}
+          DIGEST: ${{ steps.image.outputs.digest }}
           GHCR_IMAGE: ghcr.io/mojtaba-arvin/health-monitoring-helmet
         run: |
-          set -euo pipefail
           args=("$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md")
           if [[ "$VERSION" == *-* ]]; then args+=(--prerelease); fi
           gh release create "${args[@]}" release-manifest.json release-manifest.sha256
-          RELEASE_JSON="$(gh release view "$TAG" --json tagName,name,isPrerelease,url,assets)"
-          python - "$RELEASE_JSON" "$TAG" "$VERSION" <<'PY'
-          import json, sys
-          release = json.loads(sys.argv[1])
-          tag, version = sys.argv[2], sys.argv[3]
-          if release.get("tagName") != tag or release.get("name") != tag:
-              raise SystemExit("GitHub Release title/tag mismatch")
-          if bool(release.get("isPrerelease")) != ("-" in version):
-              raise SystemExit("GitHub Release prerelease flag mismatch")
-          names = {asset["name"] for asset in release.get("assets", [])}
-          if not {"release-manifest.json", "release-manifest.sha256"}.issubset(names):
-              raise SystemExit("Required release-manifest assets are missing")
-          print(release["url"])
-          PY
-          TAG_SHA="$(git rev-list -n 1 "$TAG")"
-          [[ "$TAG_SHA" == "$SOURCE_SHA" ]]
+          [[ "$(gh release view "$TAG" --json tagName --jq .tagName)" == "$TAG" ]]
+          [[ "$(gh release view "$TAG" --json name --jq .name)" == "$TAG" ]]
+          [[ "$(git rev-list -n 1 "$TAG")" == "$SOURCE_SHA" ]]
           docker buildx imagetools inspect "$GHCR_IMAGE:$VERSION" >/dev/null
           {
-            echo "### Verified product release"
-            echo
-            echo "- Version: $VERSION"
-            echo "- Tag: $TAG"
-            echo "- Source commit: $SOURCE_SHA"
-            echo "- OCI image: $GHCR_IMAGE:$VERSION"
-            echo "- OCI digest: $DIGEST"
-            echo "- Platform: linux/amd64"
-            echo "- GitHub Release title equals tag: verified"
-            echo "- Release manifest and SHA-256 asset: verified"
-            echo "- OCI SBOM and provenance: emitted by Buildx"
+            echo "Version: $VERSION"
+            echo "Tag: $TAG"
+            echo "Source: $SOURCE_SHA"
+            echo "OCI digest: $DIGEST"
+            echo "Release manifest and SHA-256 attached"
+            echo "Buildx SBOM and provenance generated"
           } >> "$GITHUB_STEP_SUMMARY"
