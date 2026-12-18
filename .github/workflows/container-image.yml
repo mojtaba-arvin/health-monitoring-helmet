@@ -19,7 +19,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
   packages: write
 
 concurrency:
@@ -30,29 +30,34 @@ jobs:
   image:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout exact source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
       - name: Set up Buildx
         run: |
           docker buildx create --name helmet-builder --use
           docker buildx inspect --bootstrap
-      - name: Build, publish, and attest the immutable image
+      - name: Build and smoke-test pull request image
+        if: github.event_name == 'pull_request'
+        run: |
+          docker buildx build --platform linux/amd64 --load --tag helmet-local:ci .
+          echo "IMAGE_REF=helmet-local:ci" >> "$GITHUB_ENV"
+          container/smoke.sh helmet-local:ci
+      - name: Publish, attest, and anonymously verify the release image
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           GHCR_USER: ${{ github.actor }}
           GHCR_IMAGE: ghcr.io/mojtaba-arvin/health-monitoring-helmet
-          EVENT_NAME: ${{ github.event_name }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           SHA: ${{ github.sha }}
         run: |
-          if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            docker buildx build --platform linux/amd64 --load --tag helmet-local:ci .
-            echo "IMAGE_REF=helmet-local:ci" >> "$GITHUB_ENV"
-            container/smoke.sh helmet-local:ci
-            exit 0
-          fi
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
           tags=(--tag "$GHCR_IMAGE:sha-$SHA")
           if [[ "$REF_TYPE" == "tag" ]]; then
@@ -67,7 +72,15 @@ jobs:
           docker pull "$GHCR_IMAGE:sha-$SHA"
           echo "IMAGE_REF=$GHCR_IMAGE:sha-$SHA" >> "$GITHUB_ENV"
           container/smoke.sh "$GHCR_IMAGE:sha-$SHA"
-
+          DIGEST="$(docker image inspect --format '{{index .RepoDigests 0}}' "$GHCR_IMAGE:sha-$SHA")"
+          {
+            echo "### Published OCI image"
+            echo
+            echo "- Image: `$GHCR_IMAGE:sha-$SHA`"
+            echo "- Digest: `$DIGEST`"
+            echo "- Platform: `linux/amd64`"
+            echo "- Anonymous pull: verified"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Scan the exact image for critical and high vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -77,8 +90,15 @@ jobs:
           ignore-unfixed: true
           vuln-type: os,library
           severity: CRITICAL,HIGH
+
+  cleanup:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
       - name: Remove superseded productization branches
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
