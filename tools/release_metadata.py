@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-SEMVER = re.compile(r"^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(?:-(dev|alpha|beta|rc)[.]([0-9]+))?$")
+SEMVER = re.compile(r"^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(?:-(dev|alpha|beta|rc)[.](0|[1-9][0-9]*))?$")
 SHA = re.compile(r"^[0-9a-f]{40}$")
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 
@@ -32,7 +32,7 @@ def pep440_version(version: str) -> str:
     return f"{base}{suffix}{sequence}"
 
 
-def _version_from_root(root: Path):
+def _version_from_root(root: Path) -> str:
     version_path = root / "VERSION"
     project_path = root / "pyproject.toml"
     changelog_path = root / "CHANGELOG.md"
