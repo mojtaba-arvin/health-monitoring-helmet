@@ -87,6 +87,14 @@ name = "helmet-core"
 version = "0.1.0"
 
 [[package]]
+name = "helmet-drivers-env-bme280"
+version = "0.1.0"
+dependencies = [
+ "helmet-core",
+ "helmet-hal",
+]
+
+[[package]]
 name = "helmet-drivers-imu-bmi270"
 version = "0.1.0"
 dependencies = [
