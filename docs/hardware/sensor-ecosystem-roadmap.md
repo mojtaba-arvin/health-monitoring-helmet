@@ -1,0 +1,170 @@
+# Universal sensor and platform ecosystem roadmap
+
+**Status:** Research-backed implementation roadmap; not a supported-device list  
+**Decision:** Proposed ADR 0030  
+**Tracking:** [Issue #794](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/794)  
+**Reviewed:** 2026-12-18
+
+## Product objective
+
+Support a broad and continuously expandable set of sensor components, MCU/board families, transports and mixed-vendor assemblies through explicit versioned profiles and project-owned role contracts.
+
+“Universal” means the architecture can describe, qualify and integrate new combinations without redesigning domain logic. It does **not** mean every arbitrary sensor/board/bus combination is already implemented, electrically compatible, or plug-and-play. Compatibility is established for an exact tuple:
+
+`profile revision + board/MCU revision + sensor part/revision + bus configuration + driver package digest + firmware/toolchain + evidence`
+
+The resolver must reject unknown or incomplete required facts. A user may draft an unqualified profile, but activation requires the appropriate evidence.
+
+## Evidence model
+
+| Level | Meaning | Does not prove |
+|---|---|---|
+| DECLARED | Candidate identity/configuration entered | Schema validity or compatibility |
+| SCHEMA_VALID | Descriptor passes versioned schema | Electrical compatibility or a working driver |
+| CAPABILITY_COMPATIBLE | Roles, buses and platform capabilities match | Actual pin routing, voltage, timing or physical operation |
+| DRIVER_IMPLEMENTED | Exact device driver exists behind a project-owned role contract | Conformance or target integration |
+| HOST_CONFORMANT | Deterministic host/fault tests pass | Target timing, electrical or physical behavior |
+| TARGET_BUILD_VERIFIED | Exact driver/profile/BSP/toolchain tuple builds | Runtime operation on the board |
+| SIMULATOR_VERIFIED | Declared simulator model/subset passes | Physical behavior or calibration |
+| PHYSICAL_HIL_ACCEPTED | Exact assembly passes profile-bound physical procedure | Scientific/clinical validity or regulatory certification |
+
+These dimensions are independent. The UI and APIs must display the actual level and missing evidence, not collapse them into one “supported” boolean.
+
+## Sensor taxonomy and intended catalog families
+
+| Family | Role examples | Common interface patterns (not guarantees) | Initial priority |
+|---|---|---|---|
+| Inertial/motion | accelerometer, gyroscope, IMU, magnetometer, vibration, shock | I2C, SPI, interrupt, FIFO, sometimes I3C | P1 |
+| Optical/photonic | raw PPG, optical AFE, pulse-oximeter front end, ambient light, RGB, proximity, ToF | I2C/SPI, GPIO interrupt, optical/mechanical constraints | P1 |
+| Environmental | temperature, humidity, pressure, gas/VOC/CO2, particulate, sound, thermal array | I2C/SPI, UART, ADC, trigger | P1/P2 |
+| Position/context | GNSS, ranging, rotary/linear encoders | UART, I2C, SPI, pulse capture, USB | P2 |
+| Analog/electrical | ADC, DAC, strain/load/bridge, voltage/current/power | ADC, SPI/I2C converters, timer capture | P2 |
+| Power/storage | fuel gauge, charger, battery/pack monitor, storage health | I2C/SMBus, ADC, GPIO, vendor PMIC buses | P2 |
+| Human-interface/discrete | buttons, switches, contact/fit, occupancy, tamper | GPIO, I2C, capacitive interfaces | P2 |
+| Specialist/research | bioimpedance, EDA, acoustic, ultrasonic, radar | device-specific and mixed interfaces | P2 after safety/privacy review |
+
+A role names a raw physical quantity or discrete input. It must not imply a derived physiological, diagnostic, fall, safety or clinical conclusion.
+
+## Transport coverage
+
+The platform profile model should be able to describe, validate and test:
+
+- I2C and SMBus-compatible devices, including address, speed mode, repeated-start and timeout requirements.
+- SPI devices, including mode, frequency, chip-select, polarity/setup/hold and bit-order requirements at the BSP boundary.
+- I3C where the target controller and driver provide the required capabilities.
+- UART/serial devices, including framing, baud configuration and bounded parser behavior.
+- USB device/host interfaces with explicit class and power requirements.
+- BLE and other radio links as transport adapters, with security, pairing, privacy and partition semantics kept separate from sensor identity.
+- GPIO, edge/level interrupts, pulse capture and quadrature inputs.
+- ADC/DAC, analog front ends, DMA and timer-capture paths; these are platform capabilities, not generic I2C/SPI devices.
+- Linux IIO and other OS-level adapter surfaces for host/SBC deployments.
+
+Never treat a transport name as proof of electrical compatibility. Board pin routing, voltage domains, pull-ups, isolation, level shifting, clock accuracy, DMA/interrupt routing and power sequencing belong to the exact profile/BSP.
+
+## Platform and BSP expansion
+
+Research and qualify platform families incrementally. Candidate ecosystems include Nordic nRF, STM32, ESP32, RP2040-class, NXP, TI and Linux SBC/IIO. This is not a support claim for every chip or board in those families.
+
+Each new BSP must pin:
+- exact MCU/SoC and board/PCB revision;
+- vendor SDK, compiler, linker and RTOS versions;
+- memory map, startup code, clocks, timers and interrupt controller;
+- DMA and peripheral instance capabilities;
+- pin mux, voltage domains and electrical constraints;
+- flash/storage geometry and power-loss behavior;
+- bootloader, update and rollback contract;
+- exact sensor/driver/profile build matrix.
+
+A compile-only BSP is reported as compile-only. A Renode model is reported as simulator-only. Physical support is profile/assembly-specific and requires existing M4 evidence.
+
+## Research-based priority sequence
+
+### Wave 0 — Common contracts and matrix (P0)
+
+- Stable role taxonomy and raw-sample semantics.
+- Transport/platform capability vocabulary.
+- Exact profile/driver/BSP/toolchain tuple and evidence model.
+- License, source revision, firmware blob, package digest and trust metadata.
+- Shared conformance contract with bounded acquisition, timebase, sequence, saturation, FIFO, stale/missing, reset and recovery behavior.
+
+### Wave 1 — IMU and motion (P1)
+
+Build on existing ICM-42686-P, BMI270 and LSM6DSOX implementations. Evaluate additional accelerometer/IMU families only after reviewing exact datasheets, errata, upstream driver revisions and licensing. Keep part-specific range, ODR, FIFO, interrupt and filter differences explicit; never normalize unlike parts into an unqualified common profile.
+
+### Wave 2 — Optical and PPG (P1)
+
+Build on existing MAX86141 and MAX30102 raw adapters. Evaluate additional optical front ends and sensor modules based on public datasheets, optical/mechanical constraints, source/license evidence and host tests. Raw optical counts remain raw; no heart-rate or SpO2 inference is introduced by a device driver.
+
+### Wave 3 — Environmental (P1)
+
+Add temperature, humidity, barometric pressure, ambient light, proximity and time-of-flight families. Prioritize parts with public datasheets and stable upstream support. Define units, conversion, oversampling, heater/self-test, calibration and stale behavior from exact datasheets.
+
+### Wave 4 — Power/electrical (P2)
+
+Add ADCs, current/voltage/power monitors, fuel gauges, charger state and battery telemetry. Keep calibration, shunt values, scaling, battery chemistry, cell topology and thresholds explicit profile facts; do not infer battery safety or runtime from nominal component data.
+
+### Wave 5 — Position and specialist inputs (P2)
+
+Evaluate GNSS, magnetometers, gas/air quality, particulate, thermal arrays, acoustic, ranging, bioimpedance, EDA and radar. Each specialty role requires its own privacy/safety review and must not be enabled merely because a vendor driver exists.
+
+### Wave 6 — Platform and adapter ecosystem (P2)
+
+Add Zephyr and Linux IIO bridges where they reduce maintenance and preserve the project-owned contract. Add MCU/BSP targets one exact toolchain/profile at a time. Avoid importing an entire upstream SDK into the product image unless required and redistribution is permitted.
+
+## Adapter architecture
+
+```text
+Sensor part / module
+    |
+Part-specific driver (registers, FIFO, interrupts, self-test)
+    |
+Transport adapter (I2C / SPI / I3C / UART / USB / BLE / ADC / GPIO)
+    |
+Board support package (pin mux, clocks, DMA, IRQ, power, storage)
+    |
+Project-owned typed sensor-role contract
+    |
+Acquisition/timebase + quality/fault semantics
+    |
+Domain processing (raw-input only; no vendor register knowledge)
+```
+
+Optional upstream bridges:
+- Zephyr sensor API adapter: channels/attributes/triggers map into the project role contract.
+- Linux IIO adapter: channel/raw/scale/trigger/buffer metadata map into the same role contract.
+- Native no_std adapters remain available for constrained targets.
+
+Do not make either Zephyr or Linux IIO a mandatory runtime dependency for all platforms.
+
+## Driver lifecycle
+
+1. Research exact datasheet revision, errata and part identity.
+2. Review upstream implementation/source revision and license/redistribution terms.
+3. Define device-specific config and role mapping; reject unknown ranges before I/O.
+4. Implement bounded transport transactions and explicit fault mapping.
+5. Add fake-register/FIFO/timebase tests and shared conformance tests.
+6. Verify exact target build and toolchain.
+7. Add deterministic simulation only when a suitable model exists; never substitute a fake for physical evidence.
+8. Add signed/digest-pinned catalog metadata and build-time allowlist.
+9. Add profile-specific physical evidence only after exact assembly and approved calibrated procedure exist.
+10. Maintain deprecation, migration, anti-rollback and calibration invalidation when a part or driver is replaced.
+
+## Candidate sources and upstream ecosystems
+
+The initial source set is official and intentionally broad:
+- Zephyr sensor API and supported sensor samples: https://docs.zephyrproject.org/latest/hardware/peripherals/sensor/index.html and https://docs.zephyrproject.org/latest/samples/sensor/index.html
+- Zephyr per-device DeviceTree configuration: https://docs.zephyrproject.org/latest/hardware/peripherals/sensor/device_tree.html
+- Linux IIO device classes and interfaces: https://docs.kernel.org/driver-api/iio/index.html
+- Renode virtual sensor/environment model: https://renode.readthedocs.io/en/latest/basic/sensors.html
+
+The upstream sources are rolling. A driver candidate becomes an implementation dependency only after an exact upstream revision, official datasheet/errata revision, license and target interface have been recorded. No source or binary is copied into this repository by this roadmap.
+
+## Acceptance and governance
+
+- Driver catalog remains metadata-only and exact-version pinned; it never loads arbitrary code.
+- Resolver rejects unknown bus speed, missing capabilities, version mismatch, incompatible firmware/toolchain and insufficient conformance.
+- Host conformance, target build, simulation and physical HIL are separate evidence levels.
+- No runtime compilation, package download or driver installation after hardware connection.
+- No unsupported sensor/board combination is labeled plug-and-play.
+- Physical M4 (#80, #195, #196, #81) and scientific M5 (#82–#88) remain unchanged.
+- Human data ingestion, physiological thresholds, diagnostic behavior, confirmed-fall classification and clinical claims remain disabled absent their existing approvals and evidence.
