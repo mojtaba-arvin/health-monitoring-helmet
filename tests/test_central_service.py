@@ -209,6 +209,27 @@ class CentralServiceTests(unittest.TestCase):
         self.assertEqual(self.service.device(CERT_A, "bench-device-01")["site_id"], SITE_A)
         self.assertIsNone(self.service.device(CERT_B, "bench-device-01"))
 
+    def test_event_retention_and_tombstone_retention_are_enforced(self):
+        clock = [1000.0]
+        store = CentralStore(
+            self.root / "retention.sqlite3", retention_seconds=10,
+            tombstone_retention_seconds=20, clock=lambda: clock[0],
+        )
+        service = CentralService(store, clock=lambda: clock[0])
+        service.register_site_gateway(TENANT, SITE_A, "gateway-a", CERT_A)
+        service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
+        clock[0] += 11
+        self.assertEqual(store.purge_expired()["events"], 1)
+        service.ingest_envelope(CERT_A, envelope(TENANT, event(2)))
+        service.delete_device(CERT_A, "bench-device-01")
+        clock[0] += 21
+        self.assertEqual(store.purge_expired()["tombstones"], 1)
+
+    def test_container_runtime_has_no_dependency_install_step(self):
+        dockerfile = (Path(__file__).resolve().parents[1] / "central" / "Dockerfile").read_text(encoding="utf-8")
+        self.assertNotIn("pip install", dockerfile.lower())
+        self.assertIn("USER 10001:10001", dockerfile)
+
     def test_deterministic_multi_site_load_reports_resource_usage(self):
         tracemalloc.start()
         started = time.perf_counter()
