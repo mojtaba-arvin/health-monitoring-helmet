@@ -224,6 +224,7 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[
         known_limitations: &[
             "Host-tested register adapter only; no target BSP, pin map, supply rail, or physical assembly is selected.",
             "Samples preserve raw ADC counts and calibration identity; no compensation, altitude, weather, or physiological values are derived.",
+            "Forced mode only; normal-mode cadence, standby scheduling, and IIR filtering are not implemented.",
             "Four-wire SPI mode 0/3 is supported; three-wire SPI is not implemented.",
             "Interface selection is latched at power-on: I2C requires CSB held at VDDIO and a non-floating SDO address strap; selecting SPI disables I2C until power-on reset.",
             "The BSP must not drive interface pins high while VDDIO is off; VDD and VDDIO rails and sequencing must be profile-verified.",
