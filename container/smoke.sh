@@ -130,6 +130,11 @@ assert catalog_result["status"] == "available"
 assert [item["driver_id"] for item in catalog_result["entries"]] == [
     "adi.max86141.ppg", "tdk.icm42686.imu"
 ]
+assert [item["source_revision"] for item in catalog_result["entries"]] == [
+    "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
+    "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
+]
+assert all(item["conformance"] == "HOST_TESTED" for item in catalog_result["entries"])
 assert catalog_result["resolution"]["status"] == "resolved"
 assert catalog_result["resolution"]["bus_id"] == "spi-0"
 PY
