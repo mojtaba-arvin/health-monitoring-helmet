@@ -109,7 +109,7 @@ class ConfigurationRolloutTests(unittest.TestCase):
             "provenance": {"created_by": "maintainer", "sources": []},
             "extensions": {},
         }
-        result = self.profiles.create(profile, actor_id="maintainer")
+        result = self.profiles.create(profile, actor_id="maintainer", tenant_id="tenant-a")
         schema_valid = copy.deepcopy(result.profile)
         schema_valid["status"] = "SCHEMA_VALID"
         schema_valid["unknowns"][0]["reason"] = "Schema validation completed; physical evidence remains unverified."
