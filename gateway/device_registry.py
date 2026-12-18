@@ -529,7 +529,7 @@ class DeviceRegistry:
         if not isinstance(profile_sha256, str) or re.fullmatch(r"[a-f0-9]{64}", profile_sha256) is None:
             raise DeviceRegistryValidationError("profile_sha256 must be a lowercase SHA-256 digest")
         try:
-            profile = profile_registry.get(profile_id, profile_revision)
+            profile = profile_registry.get(profile_id, profile_revision, tenant_id=tenant)
         except ProfileRegistryError:
             raise
         if profile.sha256 != profile_sha256:
