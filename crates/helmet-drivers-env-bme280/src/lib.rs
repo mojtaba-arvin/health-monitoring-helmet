@@ -14,9 +14,7 @@ use core::convert::TryFrom;
 
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
 use helmet_hal::{
-    bus::{
-        BusError, I2cAddress, I2cBus, OperationBounds, SpiBus, SpiConfig, SpiMode,
-    },
+    bus::{BusError, I2cAddress, I2cBus, OperationBounds, SpiBus, SpiConfig, SpiMode},
     peripherals::MonotonicClock,
     EnvironmentalPort, EnvironmentalSample, SampleMetadata, SampleRead,
 };
@@ -75,11 +73,7 @@ pub trait RegisterIo {
     ) -> Result<(), BusError<Self::Error>>;
 
     /// Write one contiguous register range within the adapter's operation bound.
-    fn write_registers(
-        &mut self,
-        register: u8,
-        bytes: &[u8],
-    ) -> Result<(), BusError<Self::Error>>;
+    fn write_registers(&mut self, register: u8, bytes: &[u8]) -> Result<(), BusError<Self::Error>>;
 
     /// Delay using the BSP's bounded monotonic timing facility.
     fn delay_us(&mut self, delay_us: u32);
@@ -116,8 +110,7 @@ where
         if bounds.max_bytes < MAX_REGISTER_READ_BYTES || bounds.timeout_us == 0 {
             return Err(DriverFault::InvalidTransportConfig);
         }
-        let address =
-            I2cAddress::seven_bit(address).ok_or(DriverFault::InvalidTransportConfig)?;
+        let address = I2cAddress::seven_bit(address).ok_or(DriverFault::InvalidTransportConfig)?;
         Ok(Self {
             bus,
             delay,
@@ -153,11 +146,7 @@ where
             .write_read(self.address, &[register], output, self.bounds)
     }
 
-    fn write_registers(
-        &mut self,
-        register: u8,
-        bytes: &[u8],
-    ) -> Result<(), BusError<Self::Error>> {
+    fn write_registers(&mut self, register: u8, bytes: &[u8]) -> Result<(), BusError<Self::Error>> {
         if bytes.len() != 1 || self.bounds.validate_transfer(2, 0).is_err() {
             return Err(BusError::TransferTooLarge);
         }
@@ -231,7 +220,10 @@ where
     ) -> Result<(), BusError<Self::Error>> {
         let transfer_len = output.len().saturating_add(1);
         if output.len() > MAX_REGISTER_READ_BYTES
-            || self.bounds.validate_transfer(transfer_len, transfer_len).is_err()
+            || self
+                .bounds
+                .validate_transfer(transfer_len, transfer_len)
+                .is_err()
         {
             return Err(BusError::TransferTooLarge);
         }
@@ -582,18 +574,12 @@ where
         if !self.probed {
             return self.fail(DriverFault::NotProbed);
         }
-        if let Err(error) = self.io.write_registers(
-            REG_RESET,
-            &[RESET_COMMAND],
-        ) {
+        if let Err(error) = self.io.write_registers(REG_RESET, &[RESET_COMMAND]) {
             return self.fail(map_bus_error(error));
         }
         for _ in 0..20 {
             let mut status = [0u8; 1];
-            if let Err(error) =
-                self.io
-                    .read_registers(REG_STATUS, &mut status)
-            {
+            if let Err(error) = self.io.read_registers(REG_STATUS, &mut status) {
                 return self.fail(map_bus_error(error));
             }
             if status[0] & 0x01 == 0 {
@@ -615,16 +601,10 @@ where
         }
         let mut first = [0u8; 26];
         let mut humidity = [0u8; 7];
-        if let Err(error) = self.io.read_registers(
-            REG_CALIB_T1,
-            &mut first,
-        ) {
+        if let Err(error) = self.io.read_registers(REG_CALIB_T1, &mut first) {
             return self.fail(map_bus_error(error));
         }
-        if let Err(error) = self.io.read_registers(
-            REG_CALIB_H2,
-            &mut humidity,
-        ) {
+        if let Err(error) = self.io.read_registers(REG_CALIB_H2, &mut humidity) {
             return self.fail(map_bus_error(error));
         }
         let calibration = match Bme280Calibration::decode(&first, &humidity) {
@@ -748,8 +728,7 @@ where
             && raw_temperature == 0x0008_0000)
             || (!matches!(self.config.pressure, Oversampling::Skipped)
                 && raw_pressure == 0x0008_0000)
-            || (!matches!(self.config.humidity, Oversampling::Skipped)
-                && raw_humidity == 0x8000)
+            || (!matches!(self.config.humidity, Oversampling::Skipped) && raw_humidity == 0x8000)
         {
             return Err(DriverFault::InvalidSample);
         }
