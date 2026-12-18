@@ -8,6 +8,7 @@ from pathlib import Path
 
 from gateway.device_configuration import (
     ConfigurationConflictError,
+    ConfigurationNotFoundError,
     ConfigurationValidationError,
     DeviceConfigurationManager,
 )
@@ -303,7 +304,8 @@ class ConfigurationRolloutTests(unittest.TestCase):
 
     def test_configuration_read_and_write_paths_reject_cross_tenant_access(self):
         self._draft("tenant-a-rollout", "tenant-a-rollout-key", devices=("helmet-01",))
-        self.assertIsNone(self.manager.get_rollout("tenant-b", "tenant-a-rollout"))
+        with self.assertRaises(ConfigurationNotFoundError):
+            self.manager.get_rollout("tenant-b", "tenant-a-rollout")
 
         with self.assertRaises(PermissionError):
             self.manager.validate(TOKEN, "tenant-b", "tenant-a-rollout")
