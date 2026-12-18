@@ -259,6 +259,40 @@ def _validate_native_resolver_response(
                 not isinstance(item[field], str) or len(item[field]) > 128
             ):
                 raise ValueError(f"native resolver diagnostic {field} is invalid")
+    catalog = response.get("driver_catalog")
+    if not isinstance(catalog, dict) or set(catalog) != {"status", "entries", "resolution"}:
+        raise ValueError("native driver catalog response is missing or malformed")
+    if catalog["status"] not in {"empty", "available"}:
+        raise ValueError("native driver catalog status is invalid")
+    entries = catalog["entries"]
+    if not isinstance(entries, list) or len(entries) > 512:
+        raise ValueError("native driver catalog entries exceed the response limit")
+    for entry in entries:
+        required = {
+            "driver_id", "version", "vendor", "model", "source_url", "source_revision",
+            "supported_roles", "supported_interfaces", "license_spdx", "conformance",
+            "profile_schema", "minimum_bus_frequency_hz", "known_limitations",
+        }
+        if not isinstance(entry, dict) or set(entry) != required:
+            raise ValueError("native driver catalog entry shape is invalid")
+        if any(not isinstance(entry[field], str) or not entry[field] or len(entry[field]) > 512
+               for field in ("driver_id", "version", "vendor", "model", "source_url", "source_revision", "license_spdx", "conformance")):
+            raise ValueError("native driver catalog entry contains invalid text")
+        if not isinstance(entry["supported_roles"], list) or not isinstance(entry["supported_interfaces"], list):
+            raise ValueError("native driver catalog roles or interfaces are invalid")
+        if not isinstance(entry["known_limitations"], list) or len(entry["known_limitations"]) > 64:
+            raise ValueError("native driver catalog limitations are invalid")
+        if not isinstance(entry["profile_schema"], dict) or set(entry["profile_schema"]) != {"minimum", "maximum"}:
+            raise ValueError("native driver catalog profile schema range is invalid")
+    resolution = catalog["resolution"]
+    if resolution is not None:
+        if not isinstance(resolution, dict) or resolution.get("status") not in {"resolved", "catalog_empty", "not_resolved"}:
+            raise ValueError("native driver catalog resolution status is invalid")
+        if resolution["status"] == "resolved" and any(
+            not isinstance(resolution.get(field), str) or not resolution[field]
+            for field in ("bus_id", "driver_id", "version", "source_revision", "conformance", "license_spdx")
+        ):
+            raise ValueError("resolved driver catalog result is incomplete")
     return response
 
 
@@ -620,6 +654,49 @@ def _profile_api(
             return _json_response(
                 start_response, "200 OK", _compatibility_preview(registry.get(profile_id)),
             )
+        if len(parts) == 2 and parts[1] == "driver-catalog" and method in {"GET", "POST"}:
+            driver_query = None
+            if method == "POST":
+                request_body = _read_json_object(environ)
+                if set(request_body) != {"query"} or not isinstance(request_body["query"], dict):
+                    raise ProfileApiError("400 Bad Request", "driver catalog resolution requires one query object")
+                driver_query = request_body["query"]
+                allowed_query_fields = {
+                    "driver_id", "version", "device_role", "interface", "firmware_version",
+                    "toolchain_version", "minimum_conformance", "require_redistributable",
+                }
+                if set(driver_query) != allowed_query_fields:
+                    raise ProfileApiError("400 Bad Request", "driver catalog query fields are incomplete or unknown")
+                if any(
+                    not isinstance(driver_query[field], str) or not driver_query[field] or len(driver_query[field]) > 128
+                    for field in ("driver_id", "version", "device_role", "interface", "firmware_version", "toolchain_version", "minimum_conformance")
+                ):
+                    raise ProfileApiError("400 Bad Request", "driver catalog query text fields are invalid")
+                if re.fullmatch(r"[a-z0-9]+(?:[._-][a-z0-9]+)*", driver_query["driver_id"]) is None:
+                    raise ProfileApiError("400 Bad Request", "driver_id must be an exact catalog identifier")
+                if re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", driver_query["device_role"]) is None:
+                    raise ProfileApiError("400 Bad Request", "device_role is invalid")
+                for field in ("version", "firmware_version", "toolchain_version"):
+                    if re.fullmatch(r"(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)", driver_query[field]) is None:
+                        raise ProfileApiError("400 Bad Request", f"{field} must be an exact three-part numeric version")
+                if driver_query["interface"] not in {"spi", "i2c", "i3c", "uart", "usb", "ble", "irda_sir", "gpio", "other"}:
+                    raise ProfileApiError("400 Bad Request", "driver interface is unsupported")
+                if driver_query["minimum_conformance"] not in {"UNVERIFIED", "INTERFACE_CONTRACT", "HOST_TESTED", "TARGET_TESTED"}:
+                    raise ProfileApiError("400 Bad Request", "minimum_conformance is invalid")
+                if type(driver_query["require_redistributable"]) is not bool:
+                    raise ProfileApiError("400 Bad Request", "require_redistributable must be boolean")
+            record = registry.get(profile_id)
+            requirements = {"driver_query": driver_query} if driver_query is not None else {}
+            status, result = _run_native_resolver(
+                profile_native_resolver,
+                profile=record.profile,
+                profile_sha256=record.sha256,
+                requirements=requirements,
+            )
+            if status == "200 OK":
+                result["profile_revision"] = record.revision
+                result["profile_sha256"] = record.sha256
+            return _json_response(start_response, status, result)
         if len(parts) == 2 and parts[1] == "native-compatibility" and method == "POST":
             request_body = _read_json_object(environ)
             if set(request_body) - {"requirements"}:
@@ -746,11 +823,11 @@ def _profile_api(
                     ),
                 },
             )
-        if len(parts) == 2 and parts[1] not in {"export", "compatibility-preview", "native-compatibility", "selection-check", "activate"}:
+        if len(parts) == 2 and parts[1] not in {"export", "compatibility-preview", "native-compatibility", "driver-catalog", "selection-check", "activate"}:
             return _json_response(
                 start_response, "404 Not Found", {"error": "profile route not found"},
             )
-        allowed = "GET" if len(parts) == 1 or parts[1] in {"export", "compatibility-preview"} else "POST"
+        allowed = "GET" if len(parts) == 1 or parts[1] in {"export", "compatibility-preview", "driver-catalog"} else "POST"
         return _json_response(
             start_response, "405 Method Not Allowed", {"error": "method not allowed"},
             [("Allow", allowed)],
