@@ -20,6 +20,7 @@ COPY tools ./tools
 COPY schemas ./schemas
 COPY crates/helmet-py/python ./crates/helmet-py/python
 COPY container/seed_demo.py ./container/seed_demo.py
+COPY container/volume.py ./container/volume.py
 COPY container/entrypoint.sh /usr/local/bin/helmet-entrypoint
 RUN groupadd --gid 10001 helmet && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin helmet && mkdir -p /data && chown -R 10001:10001 /data && chmod 0755 /usr/local/bin/helmet-entrypoint /usr/local/bin/helmet-py
 VOLUME ["/data"]
