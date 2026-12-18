@@ -46,7 +46,7 @@ jobs:
           PR_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          docker buildx build --platform linux/amd64 --load --build-arg "HELMET_VERSION=pr-$PR_SHA" --build-arg "HELMET_REVISION=$PR_SHA" --tag helmet-local:pr .
+          docker buildx build --pull --platform linux/amd64 --load --build-arg "HELMET_VERSION=pr-$PR_SHA" --build-arg "HELMET_REVISION=$PR_SHA" --tag helmet-local:pr .
 
       - name: Scan image with Trivy
         id: scan
