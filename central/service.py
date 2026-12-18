@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from typing import Any, Mapping
 
 from .auth import validate_fingerprint
@@ -26,14 +27,18 @@ _MAX_SQLITE_INTEGER = (1 << 63) - 1
 
 class CentralService:
     def __init__(self, store: CentralStore, *, max_batch_events: int = 100,
-                 max_batch_bytes: int = 65536) -> None:
+                 max_batch_bytes: int = 65536, freshness_seconds: int = 120, clock=time.time) -> None:
         if type(max_batch_events) is not int or not 1 <= max_batch_events <= 1000:
             raise CentralError("max_batch_events must be between 1 and 1000")
         if type(max_batch_bytes) is not int or not 1024 <= max_batch_bytes <= 4 * 1024 * 1024:
             raise CentralError("max_batch_bytes must be between 1024 and 4 MiB")
+        if type(freshness_seconds) is not int or freshness_seconds <= 0:
+            raise CentralError("freshness_seconds must be explicitly positive")
         self.store = store
         self.max_batch_events = max_batch_events
         self.max_batch_bytes = max_batch_bytes
+        self.freshness_seconds = freshness_seconds
+        self._clock = clock
 
     def register_site_gateway(self, tenant_id: str, site_id: str, gateway_id: str,
                               certificate_sha256: str) -> SiteGateway:
@@ -108,10 +113,36 @@ class CentralService:
             "permanent": {},
         }
 
+    def _freshness(self, last_received_at: float | None) -> dict[str, Any]:
+        if last_received_at is None:
+            return {"age_seconds": None, "freshness": "unknown", "connectivity": "no_recent_events"}
+        age = max(0, int(float(self._clock()) - float(last_received_at)))
+        return {
+            "age_seconds": age,
+            "freshness": "fresh" if age <= self.freshness_seconds else "stale",
+            "connectivity": "recently_seen" if age <= self.freshness_seconds else "no_recent_events",
+        }
+
     def fleet(self, certificate_sha256: str) -> dict[str, Any]:
         site = self._site(certificate_sha256)
+        status = self.store.site_status(site.tenant_id, site.site_id)
+        status.update(self._freshness(status["last_received_at"]))
+        devices = self.store.fleet(site.tenant_id, site.site_id)
+        for device in devices:
+            device.update(self._freshness(device["last_received_at"]))
         return {"tenant_id": site.tenant_id, "site_id": site.site_id,
-                "gateway_id": site.gateway_id, "devices": self.store.fleet(site.tenant_id, site.site_id)}
+                "gateway_id": site.gateway_id, "site": status, "devices": devices}
+
+    def device(self, certificate_sha256: str, device_id: str) -> dict[str, Any] | None:
+        site = self._site(certificate_sha256)
+        if not isinstance(device_id, str) or not _DEVICE_ID.fullmatch(device_id):
+            raise CentralError("device identifier is invalid")
+        device = self.store.device(site.tenant_id, site.site_id, device_id)
+        if device is not None:
+            device.update(self._freshness(device["last_received_at"]))
+            device["tenant_id"] = site.tenant_id
+            device["site_id"] = site.site_id
+        return device
 
     def replay(self, certificate_sha256: str, *, after_id: int = 0, limit: int = 100) -> dict[str, Any]:
         site = self._site(certificate_sha256)
