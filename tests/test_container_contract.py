@@ -37,6 +37,13 @@ class ContainerProductContractTests(unittest.TestCase):
         self.assertIn('"fault"', seed)
         self.assertIn('"stale"', seed)
 
+    def test_volume_lifecycle_uses_sqlite_snapshots_and_stopped_restore(self):
+        volume = (ROOT / "container" / "volume.py").read_text(encoding="utf-8")
+        self.assertIn("source_db.backup(target_db)", volume)
+        self.assertIn("os.getpid() != 1", volume)
+        self.assertIn("manifest.json", volume)
+        self.assertIn("first-run-credentials.txt", volume)
+
     def test_offline_smoke_checks_replay_after_restart(self):
         smoke = (ROOT / "container" / "smoke.sh").read_text(encoding="utf-8")
         self.assertIn("--network none", smoke)
