@@ -60,17 +60,19 @@ The demo is software-only and synthetic. It does not connect to a real helmet or
 Check the container and its recent logs:
 
 ```sh
-docker compose ps
-docker compose logs --tail=200 helmet
+docker ps --filter name=health-monitoring-helmet
+docker logs --tail=200 health-monitoring-helmet
 ```
 
 To stop the application without deleting its data:
 
 ```sh
-docker compose down
+docker stop health-monitoring-helmet
 ```
 
-For backups, restore, diagnostics, and manual Docker operation, see [Operator lifecycle](#operator-lifecycle-update-backup-restore-diagnostics-reset) below.
+Start it again with `docker start health-monitoring-helmet`.
+
+For backups, restore, diagnostics, and manual Docker operation, see [Advanced operator lifecycle](#advanced-operator-lifecycle-update-backup-restore-diagnostics-reset) below.
 
 ---
 
