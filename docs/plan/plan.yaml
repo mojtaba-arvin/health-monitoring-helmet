@@ -4339,7 +4339,10 @@
         "tests/test_bme280_driver.py",
         "tests/test_seed_plan.py",
         "tests/test_task_graph.py",
-        "tests/test_universal_hardware_plan.py"
+        "tests/test_universal_hardware_plan.py",
+        "crates/helmet-hal/src/tests.rs",
+        "drivers/catalog/README.md",
+        "tests/test_hardware_compatibility_matrix.py"
       ],
       "depends_on": [
         "M4-ENTRY",
