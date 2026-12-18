@@ -5,11 +5,19 @@ Remote binding is intentionally disabled unless the explicit TLS deployment prof
 
 ## Privacy and data boundary
 
-- Only allow-listed status metadata is accepted. Raw PPG/IMU values, free-form
-  payloads, direct identifiers, credentials, and key material are rejected.
-- The initial profile accepts only records explicitly marked source_class
-  synthetic and human_data false. This is a software boundary, not a legal
-  determination or proof that a source is synthetic.
+- `POST /v1/events` accepts only allow-listed operational status metadata.
+  Raw sensor samples, free-form payloads, direct identifiers, credentials and
+  key material are rejected by that route.
+- The separate `POST /v1/sensor-windows` route accepts only bounded,
+  schema-validated synthetic or non-human bench sample windows with
+  `human_data=false`, explicit provenance and profile/driver/configuration
+  identity. HUMAN and UNKNOWN sources are rejected before persistence. This is
+  a software boundary, not a legal determination or proof that a source is
+  synthetic or non-human.
+- Sensor windows are stored separately from operational status events, share
+  the explicitly configured finite metadata TTL, and are deleted atomically
+  with the device's operational state. Their replay cursor is scoped by device
+  and boot identity.
 - Event and deletion-tombstone TTLs are mandatory deployment configuration.
   No production/legal duration is selected here. Tombstone TTL must cover the
   maximum supported backup restoration and replay window.
@@ -46,6 +54,7 @@ Set these variables before starting python -m dashboard.server:
 - GATEWAY_DB_PATH: local SQLite database path.
 - GATEWAY_TENANT_ID: one explicit tenant scope.
 - GATEWAY_DEVICE_IDS: comma-separated explicit pseudonymous device IDs; no wildcard (required for static local role tokens).
+- GATEWAY_PROFILE_IDS: optional comma-separated exact profile IDs allowed for sensor-window ingestion by the static device token; no wildcard. Without an explicit profile scope, sensor-window ingestion is denied while operational metadata routes remain available. The profile revision and SHA-256 are retained as provenance; this allow-list does not attest physical compatibility or validate a calibration.
 - GATEWAY_DEVICE_TOKEN: unique secret, at least 32 characters (optional when multi-user mode is provisioned).
 - GATEWAY_OPERATOR_TOKEN: a distinct read/replay secret, at least 32 characters (optional when multi-user mode is provisioned).
 - GATEWAY_PRIVACY_TOKEN: a distinct deletion secret, at least 32 characters (optional when multi-user mode is provisioned).
@@ -82,7 +91,9 @@ An opt-in `HttpsUpstreamTransport` client is available, but no endpoint, CA trus
 - GET /healthz: non-sensitive liveness and SQLite WAL integrity status.
 - POST /v1/events: scoped device token or device-role session; synthetic metadata only; commit-before-ack.
 - GET /v1/devices/{device_id}/state: scoped operator token or session.
-- GET /v1/devices/{device_id}/replay?after_sequence=N: scoped operator token or session; read-only ascending replay.
+- GET /v1/devices/{device_id}/replay?after_sequence=N: scoped operator token or session; read-only ascending operational-event replay.
+- POST /v1/sensor-windows: device-scoped token/session; bounded typed synthetic or non-human bench sample windows only; commit-before-ack.
+- GET /v1/devices/{device_id}/sensor-replay?boot_id=ID&after_sequence=N&limit=100: scoped operator token/session; bounded read-only ascending sensor-window replay.
 - DELETE /v1/devices/{device_id}: scoped privacy-operator token or session; atomic logical deletion.
 - POST /v1/users: identity-admin bearer; provision one opaque user with explicit role/purpose/device/profile scopes.
 - POST /v1/sessions: user_id/password login; returns short-lived access and CSRF tokens.
@@ -91,7 +102,8 @@ An opt-in `HttpsUpstreamTransport` client is available, but no endpoint, CA trus
 - DELETE /v1/users/{user_id}: identity-admin only; disables a same-tenant user and revokes all of their sessions.
 - GET /, /app.js, /styles.css: same-origin local dashboard.
 
-There is no CORS allow-list, cloud upload, remote administration, raw-health
-payload storage, or exactly-once transport claim. Delivery attempts are
-at-least-once; idempotent event identity makes retries safe within the configured
-retention and tombstone windows.
+There is no CORS allow-list, cloud upload, remote administration, human-origin
+raw-health payload storage, or exactly-once transport claim. Delivery attempts
+are at-least-once; idempotent event identity makes retries safe within the
+configured retention and tombstone windows. Synthetic/non-human sample windows
+are not medical records and do not establish physiological or clinical validity.

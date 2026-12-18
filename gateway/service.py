@@ -11,6 +11,7 @@ from .audit import AuditWriter
 from .authorization import AuthorizationPolicy
 from .identity import IdentityManager, SessionCredentials
 from .store import ConflictError, DeviceDeletedError, Event, GatewayError, SQLiteStore
+from .sensor_telemetry import SensorWindow
 
 DEVICE_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")
 MAX_SQLITE_INTEGER = (1 << 63) - 1
@@ -281,6 +282,68 @@ class GatewayService:
             "commit_marker_at": result["commit_marker_at"],
             "acknowledged_at": result["acknowledged_at"],
         }
+
+    def ingest_sensor_window(
+        self, token: str | None, data: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        window = SensorWindow.validate(data)
+        principal = self.authenticate(
+            token, role="device", purpose="operational_telemetry",
+            device_id=window.device_id, profile_id=window.profile["profile_id"]
+        )
+        if window.profile["profile_id"] not in principal.profile_ids:
+            raise PermissionError("device identity must explicitly allow this profile")
+        result, duplicate = self.store.append_sensor_window(
+            principal.tenant_id, window.as_dict(), actor_role=principal.role
+        )
+        self.audit_writer.record(
+            principal,
+            action="sensor_window_ingest",
+            resource_type="device",
+            resource_id=window.device_id,
+            purpose="operational_telemetry",
+            outcome="duplicate" if duplicate else "accepted",
+        )
+        sample_count = sum(len(channel["samples"]) for channel in window.channels)
+        return {
+            "accepted": True,
+            "duplicate": duplicate,
+            "ack": "durable-commit",
+            "device_id": window.device_id,
+            "event_id": window.event_id,
+            "boot_id": window.boot_id,
+            "sequence": window.sequence,
+            "modality": window.modality,
+            "sample_count": sample_count,
+            "received_at": result["received_at"],
+            "commit_marker_at": result["commit_marker_at"],
+            "acknowledged_at": result["acknowledged_at"],
+        }
+
+    def replay_sensor_windows(
+        self, token: str | None, device_id: str, boot_id: str, *,
+        after_sequence: int = 0, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        if not isinstance(device_id, str) or not DEVICE_ID.fullmatch(device_id):
+            raise GatewayError("invalid pseudonymous device scope")
+        if not isinstance(boot_id, str) or not boot_id:
+            raise GatewayError("sensor replay requires a boot identity")
+        principal = self.authenticate(
+            token, role="operator", purpose="replay_operational_state", device_id=device_id
+        )
+        windows = self.store.replay_sensor_windows(
+            principal.tenant_id, device_id, boot_id,
+            after_sequence=after_sequence, limit=limit,
+        )
+        self.audit_writer.record(
+            principal,
+            action="sensor_window_replay",
+            resource_type="device",
+            resource_id=device_id,
+            purpose="replay_operational_state",
+            outcome="success",
+        )
+        return windows
 
     def state(self, token: str | None, device_id: str) -> dict[str, Any]:
         if not isinstance(device_id, str) or not DEVICE_ID.fullmatch(device_id):
