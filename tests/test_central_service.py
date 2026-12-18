@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import io
 import json
+import sqlite3
 import tempfile
+import time
+import tracemalloc
 import unittest
 from pathlib import Path
 
@@ -136,6 +139,93 @@ class CentralServiceTests(unittest.TestCase):
         self.store.backup_to(backup)
         restored = CentralStore(backup, retention_seconds=3600, tombstone_retention_seconds=7200)
         self.assertEqual(restored.replay(TENANT, SITE_A)[0]["event_id"], "event-1")
+
+    def test_v1_database_migrates_to_v2_schema(self):
+        path = self.root / "legacy.sqlite3"
+        with sqlite3.connect(path) as db:
+            db.executescript("""
+                CREATE TABLE site_gateways (
+                    tenant_id TEXT NOT NULL,
+                    site_id TEXT NOT NULL,
+                    gateway_id TEXT NOT NULL,
+                    certificate_sha256 TEXT NOT NULL UNIQUE,
+                    enabled INTEGER NOT NULL CHECK(enabled IN (0, 1)),
+                    created_at REAL NOT NULL,
+                    last_received_at REAL,
+                    PRIMARY KEY (tenant_id, site_id, gateway_id)
+                );
+                PRAGMA user_version=1;
+            """)
+        migrated = CentralStore(path, retention_seconds=3600, tombstone_retention_seconds=7200)
+        with sqlite3.connect(path) as db:
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+            columns = {row[1] for row in db.execute("PRAGMA table_info(site_gateways)")}
+        self.assertIn("identity_revision", columns)
+        self.assertEqual(migrated.health()["status"], "ok")
+
+    def test_certificate_rotation_and_revocation_fence_old_identity(self):
+        rotated = self.store.rotate_site_gateway_certificate(
+            TENANT, SITE_A, "gateway-a", "c" * 64, expected_revision=1
+        )
+        self.assertEqual(rotated.identity_revision, 2)
+        with self.assertRaises(CentralAuthorizationError):
+            self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
+        self.service.ingest_envelope("c" * 64, envelope(TENANT, event(1)))
+        self.store.revoke_site_gateway(TENANT, SITE_A, "gateway-a", expected_revision=2)
+        with self.assertRaises(CentralAuthorizationError):
+            self.service.ingest_envelope("c" * 64, envelope(TENANT, event(2)))
+
+    def test_restart_recovers_committed_events(self):
+        self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
+        restarted_store = CentralStore(
+            self.root / "central.sqlite3", retention_seconds=3600,
+            tombstone_retention_seconds=7200,
+        )
+        restarted_service = CentralService(restarted_store)
+        self.assertEqual(restarted_service.replay(CERT_A)["events"][0]["event_id"], "event-1")
+
+    def test_fleet_reports_freshness_gaps_and_source_class(self):
+        clock = [1000.0]
+        store = CentralStore(
+            self.root / "freshness.sqlite3", retention_seconds=3600,
+            tombstone_retention_seconds=7200, clock=lambda: clock[0],
+        )
+        service = CentralService(store, freshness_seconds=10, clock=lambda: clock[0])
+        service.register_site_gateway(TENANT, SITE_A, "gateway-a", CERT_A)
+        service.ingest_envelope(CERT_A, envelope(TENANT, event(1), event(3)))
+        fleet = service.fleet(CERT_A)
+        device = fleet["devices"][0]
+        self.assertEqual(device["sequence_gap_count"], 1)
+        self.assertEqual(device["source_class"], "synthetic")
+        self.assertEqual(device["freshness"], "fresh")
+        self.assertEqual(fleet["site"]["connectivity"], "recently_seen")
+        clock[0] += 11
+        stale = service.fleet(CERT_A)
+        self.assertEqual(stale["devices"][0]["freshness"], "stale")
+        self.assertEqual(stale["devices"][0]["connectivity"], "no_recent_events")
+
+    def test_device_view_is_site_scoped(self):
+        self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
+        self.assertEqual(self.service.device(CERT_A, "bench-device-01")["site_id"], SITE_A)
+        self.assertIsNone(self.service.device(CERT_B, "bench-device-01"))
+
+    def test_deterministic_multi_site_load_reports_resource_usage(self):
+        tracemalloc.start()
+        started = time.perf_counter()
+        try:
+            for site, certificate in ((SITE_A, CERT_A), (SITE_B, CERT_B)):
+                batch = [event(i, event_id=f"{site}-event-{i}") for i in range(1, 51)]
+                self.service.ingest_envelope(certificate, envelope(TENANT, *batch))
+            elapsed = time.perf_counter() - started
+            _, peak_bytes = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        total = sum(item["event_count"] for certificate in (CERT_A, CERT_B)
+                    for item in self.service.fleet(certificate)["devices"])
+        print({"synthetic_events": total, "elapsed_seconds": round(elapsed, 4),
+               "peak_traced_bytes": peak_bytes})
+        self.assertEqual(total, 100)
+        self.assertLess(peak_bytes, 32 * 1024 * 1024)
 
     def test_wsgi_ingest_requires_mutual_tls_identity_and_returns_durable_ack(self):
         app = create_app(self.service)
