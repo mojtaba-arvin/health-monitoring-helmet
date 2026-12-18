@@ -310,6 +310,40 @@ class DashboardProfileBuilderTests(unittest.TestCase):
             )
         )
 
+    def test_cross_tenant_session_cannot_read_foreign_profile_even_with_profile_grant(self) -> None:
+        self.create_draft("tenant-a-private-profile")
+        self.identity.provision_user(
+            user_id="tenant-b-profile-operator",
+            tenant_id="tenant-b",
+            role="operator",
+            password="tenant b profile password",
+            purposes={"view_profile", "manage_profile"},
+            device_ids=set(),
+            profile_ids={"tenant-a-private-profile"},
+        )
+        session = self.identity.issue_session(
+            "tenant-b-profile-operator", "tenant b profile password",
+        )
+
+        status, _headers, body = self.request(
+            "/v1/profiles/tenant-a-private-profile",
+            token=session.access_token,
+        )
+        self.assertEqual(status, 404, body.decode("utf-8"))
+
+        status, _headers, body = self.request(
+            "/v1/profiles",
+            token=session.access_token,
+        )
+        self.assertEqual(status, 200, body.decode("utf-8"))
+        self.assertEqual(self.json_body(body)["profiles"], [])
+
+        status, _headers, body = self.request(
+            "/v1/profiles/tenant-a-private-profile/driver-catalog",
+            token=session.access_token,
+        )
+        self.assertEqual(status, 404, body.decode("utf-8"))
+
     def test_profile_builder_creates_valid_draft(self) -> None:
         result = self.create_draft()
         self.assertEqual(result["profile"]["profile_id"], "dashboard-profile-01")
