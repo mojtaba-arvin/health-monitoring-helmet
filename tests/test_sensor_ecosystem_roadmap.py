@@ -39,7 +39,7 @@ class SensorEcosystemRoadmapTests(unittest.TestCase):
         self.assertIn("DS12814 Rev 4", text)
         self.assertIn("must not", text.lower())
         self.assertIn("exact tuple", text.lower())
-        self.assertIn("no Cartesian-product support", text)
+        self.assertIn("do not promise Cartesian-product support", text)
         self.assertIn("not a supported-device list", text)
 
     def test_adr_records_sources_alternatives_and_failure_modes(self):
