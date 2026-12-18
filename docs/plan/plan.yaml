@@ -5574,7 +5574,9 @@
     "docs/plan/plan.yaml",
     "tests/test_seed_plan.py",
     "tests/test_universal_hardware_plan.py",
-    "tests/test_product_work_packages.py"
+    "tests/test_product_work_packages.py",
+    "README.md",
+    "tests/test_task_graph.py"
    ],
    "depends_on": [
     "M4-SENSOR-ECOSYSTEM-ROADMAP",
@@ -5585,7 +5587,10 @@
     "test_product_work_packages_are_registered_once",
     "test_product_work_package_dependencies_are_acyclic",
     "test_product_work_packages_preserve_milestone_boundaries",
-    "test_product_work_packages_have_disjoint_implementation_paths"
+    "test_product_work_packages_have_disjoint_implementation_paths",
+    "test_unverified_tasks_follow_issue_creation_decision_classification",
+    "test_calibration_guide_is_discoverable_and_states_evidence_boundary",
+    "test_profile_guide_commands_are_executable"
    ],
    "evidence_required": false,
    "human_gate": false,
