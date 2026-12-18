@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import subprocess
 import unittest
 from pathlib import Path
@@ -65,6 +66,14 @@ class SeedPlanRuntimeTests(unittest.TestCase):
         self.assertEqual(run.call_count, 2)
         self.assertEqual([call.kwargs["timeout"] for call in run.call_args_list], [30, 30])
         sleep.assert_called_once_with(1)
+
+    def test_canonical_plan_serialization_stays_below_github_blob_limit(self):
+        plan_path = ROOT / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        serialized = SEED_PLAN.serialize_plan(plan)
+        self.assertEqual(json.loads(serialized), plan)
+        self.assertEqual(serialized, json.dumps(plan, indent=1) + "\n")
+        self.assertLessEqual(len(serialized.encode("utf-8")), 204800)
 
     def test_seed_workflow_has_a_finite_job_deadline(self):
         workflow = (ROOT / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")

@@ -196,6 +196,43 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[
         ],
     },
     DriverManifest {
+        driver_id: "bosch.bme280.environment",
+        version: DriverVersion::new(0, 1, 0),
+        vendor: "Bosch Sensortec",
+        model: "BME280",
+        source_url: "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/7aee2f756f83abc26680f6b7980fbf9e4689b3df/crates/helmet-drivers-env-bme280",
+        source_revision: "7aee2f756f83abc26680f6b7980fbf9e4689b3df",
+        supported_roles: &["environmental"],
+        supported_interfaces: &[Interface::I2c, Interface::Spi],
+        required_capabilities: CapabilitySet::EMPTY,
+        minimum_bus_frequency_hz: None,
+        profile_schema: ProfileSchemaRange { minimum: 1, maximum: 1 },
+        firmware_compatibility: VersionRange {
+            minimum: DriverVersion::new(0, 1, 0),
+            maximum: DriverVersion::new(0, 1, 0),
+        },
+        toolchain_compatibility: VersionRange {
+            minimum: DriverVersion::new(1, 83, 0),
+            maximum: DriverVersion::new(1, 88, 0),
+        },
+        license_spdx: "MPL-2.0",
+        firmware_blobs: &[],
+        source_redistribution_allowed: true,
+        firmware_redistribution_allowed: true,
+        dependencies: &[],
+        conformance: DriverConformance::HostTested,
+        known_limitations: &[
+            "Host-tested register adapter only; no target BSP, pin map, supply rail, or physical assembly is selected.",
+            "Samples preserve raw ADC counts and calibration identity; no compensation, altitude, weather, or physiological values are derived.",
+            "Forced mode only; normal-mode cadence, standby scheduling, and IIR filtering are not implemented.",
+            "Four-wire SPI mode 0/3 is supported; three-wire SPI is not implemented.",
+            "Interface selection is latched at power-on: I2C requires CSB held at VDDIO and a non-floating SDO address strap; selecting SPI disables I2C until power-on reset.",
+            "The BSP must not drive interface pins high while VDDIO is off; VDD and VDDIO rails and sequencing must be profile-verified.",
+            "BME280 identity is required; BMP280 and other related parts are rejected.",
+            "Host conformance does not establish target build, simulator, electrical, or physical HIL support.",
+        ],
+    },
+    DriverManifest {
         driver_id: "tdk.icm42686.imu",
         version: DriverVersion::new(0, 1, 0),
         vendor: "TDK InvenSense",
@@ -227,6 +264,7 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[
             "The catalog entry advertises raw IMU acquisition only, not orientation or fall classification.",
         ],
     },
+
 ];
 
 /// Exact inputs used for deterministic driver resolution.
@@ -604,9 +642,13 @@ mod tests {
     #[test]
     fn built_in_catalog_contains_only_reviewed_host_tested_candidates() {
         let catalog = DriverCatalog::new(BUILTIN_DRIVER_CATALOG);
-        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 2);
+        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 3);
         assert_eq!(BUILTIN_DRIVER_CATALOG[0].driver_id, "adi.max86141.ppg");
-        assert_eq!(BUILTIN_DRIVER_CATALOG[1].driver_id, "tdk.icm42686.imu");
+        assert_eq!(
+            BUILTIN_DRIVER_CATALOG[1].driver_id,
+            "bosch.bme280.environment"
+        );
+        assert_eq!(BUILTIN_DRIVER_CATALOG[2].driver_id, "tdk.icm42686.imu");
         assert!(BUILTIN_DRIVER_CATALOG
             .iter()
             .all(|manifest| manifest.conformance == DriverConformance::HostTested));

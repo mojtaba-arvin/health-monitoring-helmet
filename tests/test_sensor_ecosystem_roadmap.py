@@ -35,7 +35,7 @@ class SensorEcosystemRoadmapTests(unittest.TestCase):
         for candidate in ("BME280", "BMI270", "LSM6DSOX", "MAX30101"):
             self.assertIn(candidate, text)
         self.assertIn("RESEARCH_CANDIDATE", text)
-        self.assertIn("BST-BME280-DS001-23", text)
+        self.assertIn("BST-BME280-DS001-24 Rev 1.24", text)
         self.assertIn("DS12814 Rev 4", text)
         self.assertIn("must not", text.lower())
         self.assertIn("exact tuple", text.lower())

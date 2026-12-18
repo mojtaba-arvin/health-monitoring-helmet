@@ -25,6 +25,11 @@ GH_MAX_ATTEMPTS = 5
 GH_COMMAND_TIMEOUT_SECONDS = 30
 
 
+def serialize_plan(plan: dict[str, Any]) -> str:
+    """Serialize the canonical registry below GitHub's per-blob size ceiling."""
+    return json.dumps(plan, indent=1) + "\n"
+
+
 def gh_command_is_retry_safe(args: list[str]) -> bool:
     """Classify only read-only GitHub CLI commands as safe for automatic retry."""
     if not args:
@@ -543,7 +548,7 @@ def main() -> int:
                     gh(["issue", "edit", number, "--repo", args.repo,
                         "--add-blocked-by", str(dependency_number)])
             closed_tasks = close_completed_tasks(args.repo, plan["tasks"], task_ids, verified_prs, args.dry_run)
-            args.plan.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
+            args.plan.write_text(serialize_plan(plan), encoding="utf-8")
         else:
             closed_tasks = []
         print(f"plan seed {'previewed' if args.dry_run else 'completed'}: {len(plan['epics'])} epics, {len(plan['tasks'])} tasks; auto-closed {len(closed_tasks)} verified tasks")
