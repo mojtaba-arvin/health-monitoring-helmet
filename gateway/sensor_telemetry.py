@@ -80,7 +80,10 @@ class SensorWindow:
             raise GatewayError("sensor window has missing or unknown fields")
         if data["schema_version"] != 1 or type(data["schema_version"]) is not int:
             raise GatewayError("unsupported sensor-window schema version")
-        if data["source_class"] not in {"synthetic", "non_human_bench"} or data["human_data"] is not False:
+        source_class = data["source_class"]
+        if (not isinstance(source_class, str)
+                or source_class not in {"synthetic", "non_human_bench"}
+                or data["human_data"] is not False):
             raise PermissionError("only explicitly classified synthetic/non-human windows are accepted")
         event_id, device_id, boot_id = data["event_id"], data["device_id"], data["boot_id"]
         if not isinstance(event_id, str) or not EVENT_ID.fullmatch(event_id):
@@ -122,7 +125,7 @@ class SensorWindow:
         quality = data["quality"]
         if not isinstance(quality, Mapping) or set(quality) != {"state", "reason"}:
             raise GatewayError("quality must contain state and reason")
-        if quality["state"] not in QUALITY_STATES:
+        if not isinstance(quality["state"], str) or quality["state"] not in QUALITY_STATES:
             raise GatewayError("unknown signal-quality state")
         reason = quality["reason"]
         if reason is not None and (not isinstance(reason, str) or not 1 <= len(reason) <= 128):
@@ -178,7 +181,7 @@ class SensorWindow:
                 if (type(sample_sequence) is not int or not 1 <= sample_sequence <= MAX_SQLITE_INTEGER
                         or sample_sequence <= previous_sequence
                         or type(timestamp) is not int or not 0 <= timestamp <= MAX_SQLITE_INTEGER
-                        or timestamp < previous_timestamp):
+                        or timestamp < previous_timestamp or timestamp > captured):
                     raise GatewayError("sample sequence and timestamp must be strictly ordered and bounded")
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
                     raise GatewayError("sample values must be finite numeric values")
@@ -204,7 +207,7 @@ class SensorWindow:
             sequence=sequence, captured_at_ms=captured,
             profile=dict(profile), driver=dict(driver),
             configuration_id=data["configuration_id"], calibration_id=calibration_id,
-            modality=modality, source_class=data["source_class"], human_data=False,
+            modality=modality, source_class=source_class, human_data=False,
             quality=dict(quality), provenance=dict(provenance),
             channels=normalized_channels,
         )
