@@ -121,8 +121,12 @@ class CentralStore:
                         PRIMARY KEY (tenant_id, site_id, device_id)
                     );
                 """)
-                if version == 1:
-                    db.execute("ALTER TABLE site_gateways ADD COLUMN identity_revision INTEGER NOT NULL DEFAULT 1 CHECK(identity_revision > 0)")
+                columns = {row["name"] for row in db.execute("PRAGMA table_info(site_gateways)")}
+                if "identity_revision" not in columns:
+                    db.execute(
+                        "ALTER TABLE site_gateways ADD COLUMN identity_revision "
+                        "INTEGER NOT NULL DEFAULT 1 CHECK(identity_revision > 0)"
+                    )
                 if version < self.SCHEMA_VERSION:
                     db.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
         except sqlite3.Error as exc:
