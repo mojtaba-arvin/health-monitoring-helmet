@@ -167,6 +167,27 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
                     "message": "The power-rail voltage is unknown.",
                 }]
             version = "0.9.0" if profile_id.endswith("bad-version") else "1.0.0"
+            driver_query = request.get("requirements", {}).get("driver_query")
+            driver_catalog = {"status": "empty", "entries": [], "resolution": None}
+            if driver_query:
+                driver_catalog = {
+                    "status": "available",
+                    "entries": [{
+                        "driver_id": driver_query["driver_id"], "version": driver_query["version"],
+                        "vendor": "Example", "model": "PPG driver",
+                        "source_url": "https://example.invalid/driver", "source_revision": "a" * 40,
+                        "supported_roles": ["ppg"], "supported_interfaces": ["spi"],
+                        "license_spdx": "Apache-2.0", "conformance": "HOST_TESTED",
+                        "profile_schema": {"minimum": 1, "maximum": 1},
+                        "minimum_bus_frequency_hz": 1_000_000, "known_limitations": [],
+                    }],
+                    "resolution": {
+                        "status": "resolved", "bus_id": "spi-0",
+                        "driver_id": driver_query["driver_id"], "version": driver_query["version"],
+                        "source_revision": "a" * 40, "source_url": "https://example.invalid/driver",
+                        "conformance": "HOST_TESTED", "license_spdx": "Apache-2.0",
+                    },
+                }
             response = {
                 "schema_version": 1,
                 "resolver_version": version,
@@ -176,14 +197,7 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
                 "counts": counts,
                 "overflowed": False,
                 "diagnostics": diagnostics,
-                "driver_catalog": {
-                    "status": "empty",
-                    "entries": [],
-                    "resolution": (
-                        {"status": "catalog_empty", "code": "DriverNotFound"}
-                        if request.get("requirements", {}).get("driver_query") else None
-                    ),
-                },
+                "driver_catalog": driver_catalog,
             print(json.dumps(response, separators=(",", ":")))
         """), encoding="utf-8")
         self.resolver.chmod(0o700)
@@ -507,8 +521,8 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         result = self.json_body(body)
-        self.assertEqual(result["driver_catalog"]["resolution"]["status"], "catalog_empty")
-        self.assertEqual(result["driver_catalog"]["resolution"]["code"], "DriverNotFound")
+        self.assertEqual(result["driver_catalog"]["resolution"]["status"], "resolved")
+        self.assertEqual(result["driver_catalog"]["resolution"]["source_revision"], "a" * 40)
         self.assertEqual(result["profile_revision"], 1)
         self.assertFalse(result["driver_catalog"]["resolution"].get("selected", False))
         self.assertEqual(result["driver_catalog"]["resolution"]["target_device_id"], "ppg-front")
