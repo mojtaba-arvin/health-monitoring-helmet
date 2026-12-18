@@ -434,8 +434,11 @@ class TraceImportManager:
         package_dir = session_dir / "package"
         try:
             if file_format == "trace_package_zip":
-                package_root = _extract_package_zip(data, package_dir)
-                report = trace_package.validate_package(package_root)
+                unpack_dir = session_dir / "unpack"
+                package_root = _extract_package_zip(data, unpack_dir)
+                os.replace(package_root, package_dir)
+                shutil.rmtree(unpack_dir, ignore_errors=True)
+                report = trace_package.validate_package(package_dir)
                 preview_rows = []
                 for item in trace_package.iter_replay_rows(package_root, validate=False):
                     preview_rows.append(item)
@@ -457,9 +460,16 @@ class TraceImportManager:
                 source = _source_metadata(payload)
                 mapping = _mapping(payload.get("mapping"), modality)
                 headers, source_rows = _read_tabular(data, filename, file_format)
+                configuration_ids = payload.get("configuration_ids")
+                if (
+                    not isinstance(configuration_ids, list)
+                    or not configuration_ids
+                    or any(type(value) is not int or not 0 <= value <= 0xFFFFFFFF for value in configuration_ids)
+                    or len(set(configuration_ids)) != len(configuration_ids)
+                ):
+                    raise TraceImportError("configuration_ids must be a non-empty list of unique explicit HAL u32 integers")
                 rows, status_counts, sequence_gaps, preview_rows = _convert_rows(
-                    headers, source_rows, mapping, modality,
-                    set(payload.get("configuration_ids", [])),
+                    headers, source_rows, mapping, modality, set(configuration_ids),
                 )
                 package_dir.mkdir(mode=0o700, parents=False, exist_ok=False)
                 resource = _write_parquet(package_dir, modality, rows)
@@ -469,7 +479,7 @@ class TraceImportManager:
                     "source": source,
                     "contracts": {
                         "sample_contract": trace_package.SAMPLE_CONTRACT,
-                        "configuration_ids": payload["configuration_ids"],
+                        "configuration_ids": configuration_ids,
                     },
                     "resources": [resource],
                 }
@@ -490,8 +500,6 @@ class TraceImportManager:
                     "row_count": len(rows),
                     "filename_redacted": True,
                 }
-            if package_root if file_format == "trace_package_zip" else False:
-                package_dir = package_root
             session_metadata = {
                 "session_id": session_id,
                 "created_at": _iso(_now()),
