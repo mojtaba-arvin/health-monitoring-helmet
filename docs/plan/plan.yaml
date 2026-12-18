@@ -5559,7 +5559,6 @@
    "paths": [
     "docs/plan/plan.yaml",
     "tests/test_seed_plan.py",
-    "tests/test_task_graph.py",
     "tests/test_universal_hardware_plan.py",
     "tests/test_product_work_packages.py"
    ],
