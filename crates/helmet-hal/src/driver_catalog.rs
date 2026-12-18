@@ -5,7 +5,7 @@
 //! licensing, dependency, and conformance constraints.
 
 use super::compatibility::{CompatibilityProfile, Interface};
-use super::CapabilitySet;
+use super::{CapabilitySet, PlatformCapability};
 
 /// Numeric semantic version used for exact driver and compatibility pins.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -157,9 +157,77 @@ pub struct DriverManifest {
     pub known_limitations: &'static [&'static str],
 }
 
-/// Built-in production catalog. It remains empty until a driver release has
-/// reviewed source, licensing, compatibility, and conformance evidence.
-pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[];
+/// Built-in software catalog shipped with the native resolver.
+///
+/// These entries advertise reviewed host-tested driver crates and their
+/// immutable source revision. They do not imply that a profile, firmware image,
+/// physical assembly, calibration, or HIL result exists.
+pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[
+    DriverManifest {
+        driver_id: "adi.max86141.ppg",
+        version: DriverVersion::new(0, 1, 0),
+        vendor: "Analog Devices",
+        model: "MAX86141",
+        source_url: "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/31d18acc59ffd8c06dc5d198f17e54b7e9e9d566/crates/helmet-drivers-ppg-max86141",
+        source_revision: "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
+        supported_roles: &["ppg"],
+        supported_interfaces: &[Interface::Spi],
+        required_capabilities: CapabilitySet::EMPTY.with(PlatformCapability::Spi),
+        minimum_bus_frequency_hz: None,
+        profile_schema: ProfileSchemaRange { minimum: 1, maximum: 1 },
+        firmware_compatibility: VersionRange {
+            minimum: DriverVersion::new(0, 1, 0),
+            maximum: DriverVersion::new(0, 1, 0),
+        },
+        toolchain_compatibility: VersionRange {
+            minimum: DriverVersion::new(1, 83, 0),
+            maximum: DriverVersion::new(1, 88, 0),
+        },
+        license_spdx: "MPL-2.0",
+        firmware_blobs: &[],
+        source_redistribution_allowed: true,
+        firmware_redistribution_allowed: true,
+        dependencies: &[],
+        conformance: DriverConformance::HostTested,
+        known_limitations: &[
+            "No selected board, pin map, optical stack, sample rate, LED current, or calibration.",
+            "Host conformance and target compilation do not establish physical or HIL support.",
+            "The caller must supply every optical configuration value; no defaults are provided.",
+        ],
+    },
+    DriverManifest {
+        driver_id: "tdk.icm42686.imu",
+        version: DriverVersion::new(0, 1, 0),
+        vendor: "TDK InvenSense",
+        model: "ICM-42686-P",
+        source_url: "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/31d18acc59ffd8c06dc5d198f17e54b7e9e9d566/crates/helmet-drivers-imu-icm42686",
+        source_revision: "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
+        supported_roles: &["imu"],
+        supported_interfaces: &[Interface::I2c, Interface::Spi],
+        required_capabilities: CapabilitySet::EMPTY,
+        minimum_bus_frequency_hz: None,
+        profile_schema: ProfileSchemaRange { minimum: 1, maximum: 1 },
+        firmware_compatibility: VersionRange {
+            minimum: DriverVersion::new(0, 1, 0),
+            maximum: DriverVersion::new(0, 1, 0),
+        },
+        toolchain_compatibility: VersionRange {
+            minimum: DriverVersion::new(1, 83, 0),
+            maximum: DriverVersion::new(1, 88, 0),
+        },
+        license_spdx: "MPL-2.0",
+        firmware_blobs: &[],
+        source_redistribution_allowed: true,
+        firmware_redistribution_allowed: true,
+        dependencies: &[],
+        conformance: DriverConformance::HostTested,
+        known_limitations: &[
+            "No selected board, bus routing, sample rate, mounting transform, or calibration.",
+            "Host conformance and target compilation do not establish physical or HIL support.",
+            "The catalog entry advertises raw IMU acquisition only, not orientation or fall classification.",
+        ],
+    },
+];
 
 /// Exact inputs used for deterministic driver resolution.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -534,11 +602,52 @@ mod tests {
     };
 
     #[test]
-    fn built_in_catalog_does_not_advertise_unverified_drivers() {
-        assert_eq!(BUILTIN_DRIVER_CATALOG, &[]);
-        assert!(DriverCatalog::new(BUILTIN_DRIVER_CATALOG)
-            .validate()
-            .is_ok());
+    fn built_in_catalog_contains_only_reviewed_host_tested_candidates() {
+        let catalog = DriverCatalog::new(BUILTIN_DRIVER_CATALOG);
+        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 2);
+        assert_eq!(BUILTIN_DRIVER_CATALOG[0].driver_id, "adi.max86141.ppg");
+        assert_eq!(BUILTIN_DRIVER_CATALOG[1].driver_id, "tdk.icm42686.imu");
+        assert!(BUILTIN_DRIVER_CATALOG
+            .iter()
+            .all(|manifest| manifest.conformance == DriverConformance::HostTested));
+        assert!(catalog.validate().is_ok());
+    }
+
+    #[test]
+    fn built_in_driver_resolution_is_exact_and_fail_closed() {
+        let catalog = DriverCatalog::new(BUILTIN_DRIVER_CATALOG);
+        let query = DriverQuery {
+            driver_id: "adi.max86141.ppg",
+            version: DriverVersion::new(0, 1, 0),
+            device_role: "ppg",
+            interface: Interface::Spi,
+            profile_schema_version: 1,
+            firmware_version: DriverVersion::new(0, 1, 0),
+            rust_toolchain_version: DriverVersion::new(1, 88, 0),
+            minimum_conformance: DriverConformance::HostTested,
+            require_redistributable: true,
+        };
+        let resolved = catalog.resolve(&query, &PROFILE).unwrap();
+        assert_eq!(resolved.manifest.driver_id, "adi.max86141.ppg");
+        assert_eq!(resolved.bus_id, "spi1");
+
+        let wrong_version = DriverQuery {
+            version: DriverVersion::new(0, 1, 1),
+            ..query
+        };
+        assert_eq!(
+            catalog.resolve(&wrong_version, &PROFILE),
+            Err(DriverResolutionError::VersionNotFound)
+        );
+
+        let unsupported_conformance = DriverQuery {
+            minimum_conformance: DriverConformance::TargetTested,
+            ..query
+        };
+        assert_eq!(
+            catalog.resolve(&unsupported_conformance, &PROFILE),
+            Err(DriverResolutionError::ConformanceInsufficient)
+        );
     }
 
     #[test]
