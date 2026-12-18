@@ -101,7 +101,9 @@
     }
 
     selector.addEventListener("change", () => selectLocale(selector.value));
-    selectLocale("en");
+    const initialLocale = document.body.dataset.defaultLocale || document.documentElement.lang || "en";
+    selector.value = normalizeLocale(initialLocale);
+    selectLocale(selector.value);
   }
 
   return { normalizeLocale, formatNumber, formatDateTime, applyDictionary, loadDictionary, init };

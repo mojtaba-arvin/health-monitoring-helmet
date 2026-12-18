@@ -4,52 +4,81 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Helmet operational dashboard</title>
+  <meta name="theme-color" content="#102a43">
+  <title>Health Monitoring Helmet | Overview</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./accessibility.css">
   <script defer src="./app.js"></script>
   <script defer src="./accessibility.js"></script>
 </head>
-<body>
-  <a class="skip-link" href="#main-content" data-i18n="skip.main">Skip to main content</a>
-  <div class="accessibility-toolbar"><label for="locale-selector" data-i18n="language.label">Display language</label><select id="locale-selector" aria-label="Display language" data-i18n-aria-label="language.label"><option value="en">English</option><option value="fa">فارسی</option></select></div>
+<body data-default-locale="en">
+  <a class="skip-link" href="#main-content" data-i18n="skip.main">رفتن به محتوای اصلی</a>
+  <div class="accessibility-toolbar"><label for="locale-selector" data-i18n="language.label">زبان</label><select id="locale-selector" aria-label="زبان" data-i18n-aria-label="language.label"><option value="en" selected>English</option><option value="fa">فارسی</option></select></div>
   <main id="main-content" tabindex="-1">
-    <header>
-      <p class="eyebrow">LOCAL OPERATIONS · SYNTHETIC / MINIMIZED TELEMETRY</p>
-      <h1 data-i18n="page.dashboard">Device state</h1>
-      <nav aria-label="Dashboard tools" data-i18n-aria-label="nav.dashboard_tools">
-        <a href="/profile-builder" data-i18n="nav.profile">Hardware profile builder</a>
-        <a href="/telemetry-view" data-i18n="nav.telemetry">Telemetry and trace inspection</a>
-        <a href="/trace-import">Trace import and replay</a>
-      </nav>
-      <p class="notice">Software prototype only. This view is not a medical monitor and does not establish physiological or safety status.</p>
+    <header class="hero">
+      <div class="brandline"><span class="brand-mark" aria-hidden="true">H</span><span>HEALTH MONITORING HELMET</span><span class="product-state" data-i18n="product.software">نسخه نرم‌افزاری</span><nav class="hero-nav" aria-label="Primary navigation" data-i18n-aria-label="nav.primary"><a href="#overview-title" data-i18n="nav.overview">نمای کلی</a><a href="#next-title" data-i18n="nav.dashboard_tools">ابزارهای پیشرفته</a></nav></div>
+      <p class="eyebrow" data-i18n="hero.eyebrow">محیط محلی شما</p>
+      <h1 data-i18n="hero.title">همه‌چیز آماده است. از نمایش آزمایشی شروع کنید.</h1>
+      <p class="hero-copy" data-i18n="hero.copy">بدون اتصال حسگر یا ساخت حساب، قابلیت‌های نرم‌افزار را ببینید. این نمایش از رویدادهای مصنوعی استفاده می‌کند و اندازه‌گیری پزشکی نیست.</p>
+      <div class="hero-actions">
+        <button id="start-demo" class="primary-button" type="button" data-i18n="demo.start">شروع نمایش تعاملی</button>
+        <span id="demo-progress" class="muted" role="status" aria-live="polite" data-i18n="demo.loading">در حال آماده‌سازی نمایش…</span>
+      </div>
+      <p class="demo-disclaimer"><strong data-i18n="demo.label">نمایش نرم‌افزار با داده مصنوعی</strong> <span data-i18n="demo.disclaimer">این اطلاعات از بدن یا سخت‌افزار واقعی دریافت نشده‌اند و برای تصمیم پزشکی یا ایمنی مناسب نیستند.</span></p>
     </header>
-    <section aria-labelledby="connection-title">
-      <h2 id="connection-title" data-i18n="section.connect">Connect to local gateway</h2>
+
+    <section class="section-block" aria-labelledby="overview-title">
+      <div class="section-heading"><div><p class="eyebrow" data-i18n="overview.eyebrow">نمای کلی</p><h2 id="overview-title" data-i18n="overview.title">در این محصول چه چیزی می‌توانید ببینید؟</h2></div><span id="demo-status-pill" class="status-pill" data-i18n="demo.waiting">در انتظار نمایش</span></div>
+      <div class="overview-grid">
+        <article class="overview-card status-card">
+          <span class="card-icon" aria-hidden="true">●</span><h3 data-i18n="card.status">وضعیت نمونه دستگاه</h3>
+          <p id="state" class="state state-unknown" role="status" aria-live="polite" data-i18n="demo.not_started">هنوز نمایش شروع نشده است.</p>
+          <dl class="facts">
+            <div><dt data-i18n="fact.device">دستگاه نمایشی</dt><dd id="device-value">—</dd></div>
+            <div><dt data-i18n="fact.sequence">رویدادها</dt><dd id="sequence-value">—</dd></div>
+            <div><dt data-i18n="fact.freshness">تازگی داده</dt><dd id="freshness-value">—</dd></div>
+            <div><dt data-i18n="fact.fault">خطای نمونه</dt><dd id="fault-value">—</dd></div>
+          </dl>
+        </article>
+        <article class="overview-card">
+          <span class="card-icon" aria-hidden="true">↻</span><h3 data-i18n="card.history">تاریخچه رویدادها</h3>
+          <p data-i18n="card.history.copy">سناریوهای عادی، قطع ارتباط، خطا و بازیابی را در مسیر واقعی نرم‌افزار مرور کنید.</p>
+          <button id="replay-button" class="secondary-button" type="button" disabled data-i18n="demo.history">نمایش تاریخچه</button>
+          <ol id="replay-list" class="event-list" aria-live="polite"></ol>
+        </article>
+        <article class="overview-card">
+          <span class="card-icon" aria-hidden="true">⌁</span><h3 data-i18n="card.hardware">اتصال سخت‌افزار واقعی</h3>
+          <p class="hardware-state" data-i18n="hardware.unsupported">هنوز هیچ ترکیب سخت‌افزاری برای استفاده واقعی تأیید نشده است.</p>
+          <p data-i18n="hardware.explain">برای اتصال واقعی، درایور، پروفایل و شواهد آزمون مستقل باید از قبل در محصول موجود باشند. از شما انتظار نصب یا توسعه نرم‌افزار نیست.</p>
+        </article>
+      </div>
+      <p id="error" class="error-message" role="alert"></p>
+    </section>
+
+    <section class="section-block" aria-labelledby="next-title">
+      <p class="eyebrow" data-i18n="next.eyebrow">گام بعدی</p><h2 id="next-title" data-i18n="next.title">ابزارهای پیشرفته</h2>
+      <p class="section-intro" data-i18n="next.copy">این بخش‌ها برای مهندسی و بررسی فنی هستند؛ برای شروع استفاده از محصول به آن‌ها نیازی ندارید.</p>
+      <div class="tool-links">
+        <a href="/device-inventory"><strong data-i18n="tool.inventory">فهرست دستگاه‌ها</strong><span data-i18n="tool.inventory.copy">ثبت و مدیریت نمونه‌های سخت‌افزاری</span></a>
+        <a href="/profile-builder"><strong data-i18n="tool.profiles">پروفایل سخت‌افزار</strong><span data-i18n="tool.profiles.copy">ساخت و بررسی پروفایل‌های نسخه‌دار</span></a>
+        <a href="/device-diagnostics"><strong data-i18n="tool.diagnostics">عیب‌یابی</strong><span data-i18n="tool.diagnostics.copy">گزارش وضعیت و خطاهای نرم‌افزاری</span></a>
+        <a href="/telemetry-view"><strong data-i18n="tool.telemetry">بررسی رویدادها</strong><span data-i18n="tool.telemetry.copy">مشاهده داده‌های عملیاتی و ردگیری</span></a>
+        <a href="/trace-import"><strong data-i18n="tool.import">ورود و بازپخش فایل</strong><span data-i18n="tool.import.copy">بررسی بسته‌های ردگیری مجاز</span></a>
+      </div>
+    </section>
+
+    <details class="connection-details">
+      <summary data-i18n="advanced.connect">اتصال اپراتور (فقط برای محیط‌های پیکربندی‌شده)</summary>
+      <p data-i18n="advanced.explain">این بخش برای اتصال به Gateway با دسترسی اپراتور است. برای نمایش تعاملی نیازی به وارد کردن توکن ندارید.</p>
       <form id="connect-form">
-        <label for="device-id" data-i18n="label.device_id">Pseudonymous device ID</label>
+        <label for="device-id" data-i18n="label.device_id">شناسه مستعار دستگاه</label>
         <input id="device-id" type="text" maxlength="64" autocomplete="off" value="demo-helmet-01" required>
-        <label for="operator-token" data-i18n="label.operator_token">Operator token (kept in page memory only)</label>
+        <label for="operator-token" data-i18n="label.operator_token">توکن اپراتور</label>
         <input id="operator-token" type="password" autocomplete="off" required>
-        <button type="submit" data-i18n="button.load_state">Load device state</button>
+        <button type="submit" class="secondary-button" data-i18n="button.connect">اتصال</button>
       </form>
-    </section>
-    <section aria-labelledby="state-title">
-      <h2 id="state-title" data-i18n="section.live">Live state</h2>
-      <p id="state" class="state state-unknown" role="status" aria-live="polite">UNAVAILABLE — no state has been retrieved.</p>
-      <dl>
-        <div><dt>Device</dt><dd id="device-value">—</dd></div>
-        <div><dt>Sequence</dt><dd id="sequence-value">—</dd></div>
-        <div><dt>Freshness</dt><dd id="freshness-value">UNKNOWN</dd></div>
-        <div><dt>Fault code</dt><dd id="fault-value">—</dd></div>
-      </dl>
-      <p id="error" role="alert"></p>
-    </section>
-    <section aria-labelledby="replay-title">
-      <h2 id="replay-title" data-i18n="section.replay">Deterministic event replay</h2>
-      <button id="replay-button" type="button" disabled data-i18n="button.load_replay">Load replay</button>
-      <ol id="replay-list" aria-live="polite"></ol>
-    </section>
+    </details>
+    <footer class="page-footer"><p data-i18n="footer.safety">این نرم‌افزار نمونه اولیه عملیاتی است؛ پایشگر پزشکی نیست و وضعیت فیزیولوژیک یا ایمنی را تعیین نمی‌کند.</p></footer>
   </main>
 </body>
 </html>

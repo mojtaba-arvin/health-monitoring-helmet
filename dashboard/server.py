@@ -1440,6 +1440,31 @@ def create_app(
     def app(environ: dict[str, Any], start_response: Callable):
         method = environ.get("REQUEST_METHOD", "GET").upper()
         path = environ.get("PATH_INFO", "/")
+        if path in {"/v1/demo/state", "/v1/demo/replay"}:
+            remote = environ.get("REMOTE_ADDR", "127.0.0.1")
+            try:
+                loopback_request = ipaddress.ip_address(remote).is_loopback
+            except ValueError:
+                loopback_request = False
+            if (
+                method != "GET"
+                or not loopback_request
+                or os.environ.get("HELMET_DEMO_MODE") != "true"
+                or not os.environ.get("GATEWAY_OPERATOR_TOKEN")
+            ):
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "demo route unavailable"},
+                )
+            demo_environ = dict(environ)
+            demo_environ["PATH_INFO"] = (
+                "/v1/devices/demo-helmet-01/state"
+                if path == "/v1/demo/state"
+                else "/v1/devices/demo-helmet-01/replay"
+            )
+            demo_environ["HTTP_AUTHORIZATION"] = (
+                "Bearer " + os.environ["GATEWAY_OPERATOR_TOKEN"]
+            )
+            return gateway_app(demo_environ, start_response)
         if method == "GET" and path == "/device-inventory":
             try:
                 content = DEVICE_TEMPLATE.read_bytes()
@@ -1511,8 +1536,8 @@ def create_app(
                 content = asset_path.read_bytes()
                 if path in {"/", "/index.html"} and os.environ.get("HELMET_DEMO_MODE") == "true":
                     content = content.replace(
-                        b"<body>",
-                        b'<body data-demo-mode="true"><p class="notice" role="note">SYNTHETIC DEMO DATA - operational software fixture only; not a physiological or medical measurement. REAL HARDWARE: UNSUPPORTED until a production driver and profile are packaged and verified. First-run token: docker exec <container> cat /data/first-run-credentials.txt</p>',
+                        b'<body data-default-locale="fa">',
+                        b'<body data-default-locale="fa" data-demo-mode="true">',
                         1,
                     )
             except OSError:

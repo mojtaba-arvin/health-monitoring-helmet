@@ -129,7 +129,9 @@ class RenodeGatewayDashboardE2ETests(unittest.TestCase):
 
             status, page, headers = request("/")
             self.assertEqual(status, "200 OK")
-            self.assertIn(b"Device state", page)
+            self.assertTrue(
+                b"Device state" in page or "وضعیت نمونه دستگاه".encode("utf-8") in page
+            )
             self.assertIn("default-src 'self'", headers["Content-Security-Policy"])
 
             status, script, _ = request("/app.js")
