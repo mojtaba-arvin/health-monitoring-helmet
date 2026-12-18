@@ -44,6 +44,11 @@ class ContainerProductContractTests(unittest.TestCase):
         self.assertIn("manifest.json", volume)
         self.assertIn("first-run-credentials.txt", volume)
 
+    def test_runtime_and_dependency_stages_use_current_trixie_python_base(self):
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        self.assertEqual(dockerfile.count("FROM python:3.11-slim-trixie"), 2)
+        self.assertNotIn("python:3.11-slim-bookworm", dockerfile)
+
     def test_sigterm_shutdown_is_checked_by_container_smoke(self):
         server = (ROOT / "dashboard" / "server.py").read_text(encoding="utf-8")
         smoke = (ROOT / "container" / "smoke.sh").read_text(encoding="utf-8")
