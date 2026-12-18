@@ -23,6 +23,7 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
             self.assertEqual(len(profile["source"]["sha"]), 40)
 
     def test_bundled_driver_catalog_matches_resolver_metadata_and_support_boundary(self):
+        self.assertEqual(self.document["catalog_version"], "0.1.0")
         catalog = self.document["bundled_driver_catalog"]
         self.assertTrue(catalog["resolver_metadata_included"])
         self.assertFalse(catalog["runtime_driver_plugins_included"])
