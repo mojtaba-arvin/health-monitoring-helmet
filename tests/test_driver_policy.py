@@ -246,6 +246,28 @@ class DriverPolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(DriverPolicyError, "roll back"):
             self.verify(installed_versions={"example.vendor.ppg": "1.3.0"})
 
+    def test_policy_minimum_version_floor_rejects_an_allowlisted_package_below_floor(self):
+        changed = copy.deepcopy(self.manifest)
+        changed["version"] = "1.1.0"
+        older_pin = DriverPackagePin(**{**self.pin.__dict__, "version": "1.1.0"})
+        package_pins = dict(self.policy.package_pins)
+        package_pins[(older_pin.driver_id, older_pin.version)] = older_pin
+        policy = DriverTrustPolicy(
+            trust_roots=self.policy.trust_roots,
+            package_pins=package_pins,
+            minimum_versions=self.policy.minimum_versions,
+        )
+        with self.assertRaisesRegex(DriverPolicyError, "configured anti-rollback floor"):
+            self.verify(manifest=changed, policy=policy)
+
+    def test_dependency_versions_not_in_allowlist_are_rejected(self):
+        changed = copy.deepcopy(self.manifest)
+        changed["dependencies"] = [
+            {"driver_id": "example.vendor.bus", "version": "1.0.0"}
+        ]
+        with self.assertRaisesRegex(DriverPolicyError, "dependency version is not allowlisted"):
+            self.verify(manifest=changed)
+
     def test_dependency_versions_must_match_exact_allowlist(self):
         changed = copy.deepcopy(self.manifest)
         changed["dependencies"] = [{"driver_id": "example.vendor.bus", "version": "1.0.0"}]
@@ -275,6 +297,8 @@ class DriverPolicyTests(unittest.TestCase):
 
     def test_trust_root_changes_require_explicit_admin_scope_and_audit(self):
         events = []
+        original_revision = self.policy.revision
+        original_roots = dict(self.policy.trust_roots)
         admin = DriverAdminPrincipal(
             actor_id="local-admin",
             role="admin",
@@ -303,8 +327,29 @@ class DriverPolicyTests(unittest.TestCase):
                 self.policy, operator, replacement=replacement, expected_revision=1,
                 approval_id="approval-2", audit=events.append,
             )
+        self.assertEqual(self.policy.revision, original_revision)
+        self.assertEqual(dict(self.policy.trust_roots), original_roots)
+
+    def test_trust_root_change_requires_approval_reference(self):
+        admin = DriverAdminPrincipal(
+            actor_id="local-admin", role="admin",
+            purposes=frozenset({"manage_driver_trust"}),
+        )
+        replacement = DriverTrustRoot(
+            key_id="release-root-2", public_key_pem=self.public_key_pem,
+            authorized_driver_ids=frozenset({"example.vendor.ppg"}),
+        )
+        with self.assertRaisesRegex(DriverPolicyError, "explicit approval ID"):
+            authorize_trust_root_change(
+                self.policy, admin, replacement=replacement, expected_revision=1,
+                approval_id="", audit=lambda _event: None,
+            )
+        self.assertEqual(self.policy.revision, 1)
+        self.assertEqual(dict(self.policy.trust_roots), {"release-root-1": self.root})
 
     def test_trust_root_change_is_revision_guarded_and_audit_failure_aborts(self):
+        original_revision = self.policy.revision
+        original_roots = dict(self.policy.trust_roots)
         admin = DriverAdminPrincipal(
             actor_id="local-admin", role="admin",
             purposes=frozenset({"manage_driver_trust"}),
@@ -318,6 +363,9 @@ class DriverPolicyTests(unittest.TestCase):
                 self.policy, admin, replacement=replacement, expected_revision=2,
                 approval_id="approval-3", audit=lambda _event: None,
             )
+        self.assertEqual(self.policy.revision, original_revision)
+        self.assertEqual(dict(self.policy.trust_roots), original_roots)
+
         def fail_audit(_event):
             raise OSError("audit unavailable")
         with self.assertRaisesRegex(OSError, "audit unavailable"):
@@ -325,6 +373,8 @@ class DriverPolicyTests(unittest.TestCase):
                 self.policy, admin, replacement=replacement, expected_revision=1,
                 approval_id="approval-4", audit=fail_audit,
             )
+        self.assertEqual(self.policy.revision, original_revision)
+        self.assertEqual(dict(self.policy.trust_roots), original_roots)
 
 
 if __name__ == "__main__":
