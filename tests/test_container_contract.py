@@ -61,6 +61,8 @@ class ContainerProductContractTests(unittest.TestCase):
         for token in ("maintenance-title", "volume.py diagnose", "volume.py backup",
                       "volume.py restore", "docker compose logs", "docker volume rm"):
             self.assertIn(token, dashboard)
+        for token in ("volume.py diagnose", "volume.py backup", "volume.py restore",
+                      "docker compose logs", "docker volume rm"):
             self.assertIn(token, guide)
         self.assertIn("maintenance.title", english)
         self.assertIn("maintenance.title", persian)
