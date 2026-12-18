@@ -28,11 +28,26 @@ fn imu(sequence: u64, status: InputStatus) -> ImuSample {
     }
 }
 
+fn environmental(sequence: u64, status: InputStatus) -> EnvironmentalSample {
+    EnvironmentalSample {
+        metadata: metadata(sequence, status),
+        raw_temperature: Some(415_148),
+        raw_pressure: Some(519_888),
+        raw_humidity: Some(30_000),
+        calibration_id: 17,
+        configuration_id: 11,
+    }
+}
+
 #[test]
 fn test_hal_conformance_tests() {
     let mut simulator = SimulatorBackend::<2>::new();
     assert_eq!(simulator.push_ppg(ppg(1, InputStatus::Valid)), Ok(()));
     assert_eq!(simulator.push_imu(imu(1, InputStatus::Valid)), Ok(()));
+    assert_eq!(
+        simulator.push_environmental(environmental(1, InputStatus::Valid)),
+        Ok(())
+    );
 
     match PpgPort::read(&mut simulator) {
         SampleRead::Sample(sample) => {
@@ -58,6 +73,19 @@ fn test_hal_conformance_tests() {
     );
     assert_eq!(
         ImuPort::read(&mut simulator),
+        SampleRead::Unavailable(InputStatus::Missing)
+    );
+    match EnvironmentalPort::read(&mut simulator) {
+        SampleRead::Sample(sample) => {
+            assert_eq!(sample.raw_temperature, Some(415_148));
+            assert_eq!(sample.raw_pressure, Some(519_888));
+            assert_eq!(sample.raw_humidity, Some(30_000));
+            assert_eq!(sample.calibration_id, 17);
+        }
+        SampleRead::Unavailable(status) => panic!("unexpected environmental status: {status:?}"),
+    }
+    assert_eq!(
+        EnvironmentalPort::read(&mut simulator),
         SampleRead::Unavailable(InputStatus::Missing)
     );
 }
@@ -91,6 +119,17 @@ fn test_sensor_contract_validation() {
     simulator.set_optical_status(InputStatus::Valid);
     assert_eq!(
         PpgPort::read(&mut simulator),
+        SampleRead::Unavailable(InputStatus::Missing)
+    );
+
+    simulator.set_environmental_status(InputStatus::TransportFault);
+    assert_eq!(
+        EnvironmentalPort::read(&mut simulator),
+        SampleRead::Unavailable(InputStatus::TransportFault)
+    );
+    simulator.set_environmental_status(InputStatus::Valid);
+    assert_eq!(
+        EnvironmentalPort::read(&mut simulator),
         SampleRead::Unavailable(InputStatus::Missing)
     );
 
