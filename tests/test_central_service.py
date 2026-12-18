@@ -329,6 +329,8 @@ class CentralServiceTests(unittest.TestCase):
 
     def test_server_uses_threaded_wsgi_runtime(self):
         self.assertTrue(issubclass(ThreadingWSGIServer, WSGIServer))
+        self.assertEqual(ThreadingWSGIServer.max_concurrent_requests, 16)
+        self.assertEqual(ThreadingWSGIServer.request_queue_size, 16)
 
     def test_container_runtime_has_no_dependency_install_step(self):
         dockerfile = (Path(__file__).resolve().parents[1] / "central" / "Dockerfile").read_text(encoding="utf-8")
