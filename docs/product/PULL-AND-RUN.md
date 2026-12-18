@@ -39,7 +39,7 @@ The happy path is intentionally short:
 
 The first-run UI must explain its own readiness, initial configuration, and next action. A user should not need the developer README to operate the demo.
 
-Updates use a new immutable image tag/digest while retaining the persistent data volume. Backup/restore, migration compatibility, reset, logs, diagnostics, and uninstall must have explicit operator workflows. An image rollback must not silently downgrade an incompatible database schema.
+Updates use a new immutable image tag/digest while retaining the persistent data volume. The Dashboard now surfaces diagnostics, logs, backup, restore, reset, update and uninstall instructions in English and Persian; the complete command reference is `docs/product/OPERATIONS.md`. Backup manifests record SQLite `user_version` values. Restore verifies file hashes and SQLite integrity, then rejects any database schema newer than the running image supports before replacing live files. Older schemas rely on the application's normal startup migrations. An image rollback must not silently downgrade an incompatible database schema.
 
 ## Demo Mode: software product acceptance without hardware
 

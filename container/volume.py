@@ -14,12 +14,21 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
+from gateway.device_registry import DeviceRegistry
+from gateway.profile_store import SQLiteProfileStore
+from gateway.store import SQLiteStore
+
 DATA = Path(os.environ.get("HELMET_DATA_DIR", "/data")).resolve()
 BACKUPS = DATA / "backups"
 DATABASES = ("gateway.sqlite3", "profiles.sqlite3", "devices.sqlite3")
 MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024
 MAX_FILE_BYTES = 1024 * 1024 * 1024
 ALLOWED_ROOTS = {*DATABASES, "trace-import", "demo-seeded-v1", "manifest.json"}
+SUPPORTED_DB_SCHEMA_VERSIONS = {
+    "gateway.sqlite3": SQLiteStore.SCHEMA_VERSION,
+    "profiles.sqlite3": SQLiteProfileStore.SCHEMA_VERSION,
+    "devices.sqlite3": DeviceRegistry.SCHEMA_VERSION,
+}
 
 
 class VolumeError(RuntimeError):
@@ -45,6 +54,30 @@ def _sqlite_snapshot(source: Path, target: Path) -> None:
     finally:
         target_db.close()
         source_db.close()
+
+
+def _database_schema_versions(root: Path, supported: dict[str, int] | None = None) -> dict[str, int]:
+    supported = supported or SUPPORTED_DB_SCHEMA_VERSIONS
+    versions: dict[str, int] = {}
+    for name in DATABASES:
+        path = root / name
+        if not path.is_file():
+            continue
+        connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+        finally:
+            connection.close()
+        maximum = supported.get(name)
+        if maximum is None:
+            raise VolumeError(f"database schema support is not declared for {name}")
+        if version > maximum:
+            raise VolumeError(
+                f"backup database {name} uses schema version {version}, newer than "
+                f"this image supports ({maximum}); restore refused to prevent downgrade"
+            )
+        versions[name] = version
+    return versions
 
 
 def create_backup(destination: str | None = None) -> Path:
@@ -79,8 +112,13 @@ def create_backup(destination: str | None = None) -> Path:
         }
         if "gateway.sqlite3" not in files:
             raise VolumeError("gateway database is missing; backup refused")
+        schema_versions = _database_schema_versions(stage)
         (stage / "manifest.json").write_text(
-            json.dumps({"schema_version": 1, "files": files}, sort_keys=True, indent=2) + "\n",
+            json.dumps(
+                {"schema_version": 1, "files": files, "database_schema_versions": schema_versions},
+                sort_keys=True,
+                indent=2,
+            ) + "\n",
             encoding="utf-8",
         )
         output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -176,6 +214,10 @@ def restore_backup(archive_path: str) -> None:
                         raise VolumeError(f"restored database failed integrity check: {name}")
                 finally:
                     connection.close()
+        schema_versions = _database_schema_versions(stage)
+        recorded_versions = manifest.get("database_schema_versions")
+        if recorded_versions is not None and recorded_versions != schema_versions:
+            raise VolumeError("backup database schema versions do not match the manifest")
 
         for name in DATABASES:
             current = DATA / name

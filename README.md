@@ -95,7 +95,7 @@ docker start health-monitoring-helmet
 
 | Area | Implemented capability | Current boundary |
 |---|---|---|
-| Dashboard | Local operator landing page, synthetic demo, status/event views, replay, diagnostics, localization and accessible navigation | Software demonstration only; no clinical or physiological interpretation |
+| Dashboard | Local operator landing page, synthetic demo, status/event views, replay, diagnostics, maintenance/recovery guidance, localization and accessible navigation | Software demonstration only; no clinical or physiological interpretation |
 | Gateway API | Local-first WSGI service, SQLite-backed metadata/event storage, scoped authorization, audit, retention controls and replay | Accepts allow-listed operational metadata, not raw physiological sensor streams or personal/health records |
 | Device inventory | Tenant/device-scoped inventory, lifecycle metadata and read-only diagnostics | Does not discover or communicate with physical devices; live communication and self-test are reported as not observed/not run |
 | Hardware profile builder | Create and review immutable profile drafts, import/export, declarative compatibility preview and native resolver checks | Draft tooling only; it does not activate hardware or establish physical compatibility |
@@ -106,7 +106,7 @@ docker start health-monitoring-helmet
 
 ### Hardware support: read this before connecting devices
 
-**No real sensor/board combination is currently plug-and-play supported.** Host-side driver code for candidate sensor families is not the same as a packaged production driver, a selected target pairing, or physical acceptance. The built-in production Driver Catalog is intentionally empty. The product must fail closed for unsupported hardware rather than ask an operator to install or write drivers.
+**No real sensor/board combination is currently plug-and-play supported.** Host-side driver code for candidate sensor families is not the same as a packaged production driver, a selected target pairing, or physical acceptance. The native resolver image contains two version-pinned, HOST_TESTED metadata entries (`adi.max86141.ppg@0.1.0` and `tdk.icm42686.imu@0.1.0`). This is not an executable runtime driver package or a complete target firmware image. No board/pin/optical or mounting configuration, calibration, physical assembly, or HIL acceptance is selected. The product must fail closed for unsupported hardware rather than ask an operator to install or write drivers.
 
 The repository tracks these states independently: software implementation, image inclusion, host conformance, target build, and physical acceptance. See the operator-facing [container and hardware support matrix](docs/hardware/container-support-matrix.md), the [candidate hardware matrix](docs/hardware/supported-matrix.md), and the [firmware artifact/provenance record](docs/release/firmware-artifacts.md).
 
@@ -133,7 +133,7 @@ docker stop health-monitoring-helmet
 docker rm health-monitoring-helmet
 ```
 
-Then repeat the `docker run` command from the installation section. Do not remove the data volume. Pin a version or digest for controlled deployments. The 0.x series does not promise migration compatibility across MINOR versions; do not roll an older image back against a database schema it cannot read.
+Then repeat the `docker run` command from the installation section. Do not remove the data volume. Pin a version or digest for controlled deployments. The 0.x series does not promise migration compatibility across MINOR versions. Restore now records SQLite schema versions and refuses a backup newer than the running image supports; do not bypass that guard or roll an older image against a newer schema.
 
 ### Backup
 
@@ -172,7 +172,7 @@ docker run --rm --network none --read-only \
 docker start health-monitoring-helmet
 ```
 
-Restore validates archive paths, checksums and SQLite integrity. It invalidates the previous first-run credential file; after restart, retrieve the newly generated credential using the command in the Dashboard section.
+Restore validates archive paths, checksums, SQLite integrity and database schema compatibility before replacing live files. It refuses newer database schemas to prevent downgrade. It invalidates the previous generated secrets and first-run credential file; after restart, retrieve the newly generated credential using the command in the Dashboard section.
 
 ### Uninstall and reset
 
@@ -183,6 +183,8 @@ Restore validates archive paths, checksums and SQLite integrity. It invalidates 
 - **Permanently delete Compose data:** identify the project-prefixed volume with `docker volume ls` and remove that exact volume only after confirming it contains no data you need.
 
 Reset/removal of the volume is destructive. The product does not upload local operational metadata or credentials to a hosted service by default.
+
+The Dashboard home page also surfaces the diagnostics, logs, backup, restore, update and reset workflows in English and Persian. See the [complete local operations guide](docs/product/OPERATIONS.md).
 
 ## Development
 
