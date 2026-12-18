@@ -28,6 +28,7 @@ def pep440_version(version: str) -> str:
     base = f"{major}.{minor}.{patch}"
     if channel is None:
         return base
+    assert sequence is not None
     suffix = {"dev": ".dev", "alpha": "a", "beta": "b", "rc": "rc"}[channel]
     return f"{base}{suffix}{sequence}"
 
