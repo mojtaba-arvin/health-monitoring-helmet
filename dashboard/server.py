@@ -756,7 +756,7 @@ def _profile_api(
                 result["profile_sha256"] = record.sha256
                 if target_device is not None and target_interface is not None:
                     resolution = result["driver_catalog"].get("resolution")
-                    if isinstance(resolution, dict) and resolution.get("status") == "resolved":
+                    if isinstance(resolution, dict):
                         resolution["target_device_id"] = target_device["device_id"]
                         resolution["interface_id"] = target_interface["interface_id"]
                         resolution["device_role"] = target_device["role"]
