@@ -5,7 +5,7 @@ Health Monitoring Helmet is a local-first software platform for developing and e
 > **Project status: public software preview — [version 0.1.1](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.1).**
 > This project is not a certified medical device, diagnostic tool, or emergency-response system. Demo Mode uses synthetic data, not measurements from a person. No physical sensor-and-board combination is currently plug-and-play or physically accepted.
 
-## What you can do
+## What is included today
 
 - **Explore the application:** run the local Dashboard and Gateway and inspect the synthetic demonstration.
 - **Exercise software workflows:** review device states, events, diagnostics, history, and deterministic replay without connecting a sensor.
@@ -100,7 +100,7 @@ just             # list available tasks
 
 These commands run software checks; they do not require a physical helmet or sensor. A passing host test, a simulator result, or a firmware compile does not prove that a physical assembly works. See the [contributing guide](CONTRIBUTING.md) for pull-request expectations and evidence requirements.
 
-## Important boundaries
+## Safety, privacy, and evidence boundaries
 
 Keep these distinctions in mind when evaluating the project:
 
@@ -111,7 +111,7 @@ Keep these distinctions in mind when evaluating the project:
 
 The default deployment is local and stores its application data in the Docker volume. Remote Gateway deployment is a separate, opt-in configuration; it is not enabled by the default Compose setup. See the [remote deployment guide](docs/deployment/remote-gateway.md) before changing network exposure.
 
-## Documentation
+## Documentation map
 
 | I want to… | Read |
 |---|---|
