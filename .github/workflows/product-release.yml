@@ -52,7 +52,12 @@ jobs:
           if [[ -n "$EXISTING_TAG" ]]; then
             git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
             [[ "$(git cat-file -t "$TAG")" == "tag" ]]
-            [[ "$(git rev-list -n 1 "$TAG")" == "$SOURCE_SHA" ]]
+            TAG_SHA="$(git rev-list -n 1 "$TAG")"
+            if [[ "$TAG_SHA" != "$SOURCE_SHA" ]]; then
+              echo "Version $VERSION is already bound to $TAG_SHA. Bump VERSION and add a changelog section before another product release."
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           else
             git tag -a "$TAG" "$SOURCE_SHA" -m "$TAG"
             git push origin "refs/tags/$TAG"
@@ -63,6 +68,20 @@ jobs:
             RELEASE_PRE="$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)"
             [[ "$RELEASE_TAG" == "$TAG" && "$RELEASE_NAME" == "$TAG" ]]
             if [[ "$VERSION" == *-* ]]; then [[ "$RELEASE_PRE" == "true" ]]; else [[ "$RELEASE_PRE" == "false" ]]; fi
+            RELEASE_ASSETS="$(gh release view "$TAG" --json assets --jq '[.assets[].name] | join(",")')"
+            [[ "$RELEASE_ASSETS" == *"release-manifest.json"* && "$RELEASE_ASSETS" == *"release-manifest.sha256"* ]]
+            mkdir -p "$RUNNER_TEMP/existing-release"
+            gh release download "$TAG" --pattern release-manifest.json --dir "$RUNNER_TEMP/existing-release"
+            python - "$RUNNER_TEMP/existing-release/release-manifest.json" "$TAG" "$VERSION" "$SOURCE_SHA" <<'PY'
+          import json, sys
+          manifest = json.load(open(sys.argv[1], encoding="utf-8"))
+          tag, version, source_sha = sys.argv[2:]
+          if manifest.get("tag") != tag or manifest.get("version") != version:
+              raise SystemExit("Existing release manifest version/tag mismatch.")
+          if manifest.get("source", {}).get("commit") != source_sha:
+              raise SystemExit("Existing release manifest source commit mismatch.")
+          PY
+            echo "Existing versioned release and manifest verified; no publication required."
             echo "release=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
