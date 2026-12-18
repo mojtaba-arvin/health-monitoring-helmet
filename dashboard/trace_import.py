@@ -79,6 +79,13 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _validate_package(path: Path) -> dict[str, Any]:
+    try:
+        return trace_package.validate_package(path)
+    except Exception as exc:
+        raise TraceImportError(f"Trace Package validation failed: {exc}") from exc
+
+
 def _safe_name(value: object) -> str:
     if not isinstance(value, str) or not value or len(value) > 128:
         raise TraceImportError("file_name must be a non-empty basename of at most 128 characters")
@@ -439,11 +446,13 @@ class TraceImportManager:
         package_dir = session_dir / "package"
         try:
             if file_format == "trace_package_zip":
+                if not filename.lower().endswith(".zip"):
+                    raise TraceImportError("existing Trace Package imports must use a .zip file")
                 unpack_dir = session_dir / "unpack"
                 package_root = _extract_package_zip(data, unpack_dir)
                 os.replace(package_root, package_dir)
                 shutil.rmtree(unpack_dir, ignore_errors=True)
-                report = trace_package.validate_package(package_dir)
+                report = _validate_package(package_dir)
                 preview_rows = []
                 for item in trace_package.iter_replay_rows(package_root, validate=False):
                     preview_rows.append(item)
@@ -493,7 +502,10 @@ class TraceImportManager:
                     encoding="utf-8",
                 )
                 os.chmod(package_dir / trace_package.MANIFEST_NAME, 0o600)
-                report = trace_package.seal_package(package_dir)
+                try:
+                    report = trace_package.seal_package(package_dir)
+                except Exception as exc:
+                    raise TraceImportError(f"converted Trace Package failed validation: {exc}") from exc
                 os.chmod(package_dir / trace_package.MANIFEST_NAME, 0o600)
                 os.chmod(package_dir / trace_package.MANIFEST_DIGEST_NAME, 0o600)
                 source_summary = {
@@ -556,7 +568,7 @@ class TraceImportManager:
         destination = self.packages / package_id
         if destination.exists() or destination.is_symlink():
             raise TraceImportError("package_id already exists; refusing to overwrite an existing package")
-        report = trace_package.validate_package(package_source)
+        report = _validate_package(package_source)
         os.replace(package_source, destination)
         record = {
             "package_id": package_id,
@@ -605,7 +617,7 @@ class TraceImportManager:
         directory = self.packages / package_id
         if directory.is_symlink() or not directory.is_dir():
             raise TraceImportError("package was not found or has expired")
-        report = trace_package.validate_package(directory)
+        report = _validate_package(directory)
         record = json.loads((directory / "record.json").read_text(encoding="utf-8"))
         return {"record": record, "report": report}
 
