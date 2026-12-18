@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-SEMVER = re.compile(r"^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:[.](?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?$")
+SEMVER = re.compile(r"^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(?:-(dev|alpha|beta|rc)[.]([0-9]+))?$")
 SHA = re.compile(r"^[0-9a-f]{40}$")
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 
@@ -20,7 +20,19 @@ class ReleaseMetadataError(ValueError):
     """Release metadata is incomplete or internally inconsistent."""
 
 
-def _version_from_root(root: Path) -> str:
+def pep440_version(version: str) -> str:
+    match = SEMVER.fullmatch(version)
+    if not match:
+        raise ReleaseMetadataError("version must use MAJOR.MINOR.PATCH with optional dev.N, alpha.N, beta.N, or rc.N")
+    major, minor, patch, channel, sequence = match.groups()
+    base = f"{major}.{minor}.{patch}"
+    if channel is None:
+        return base
+    suffix = {"dev": ".dev", "alpha": "a", "beta": "b", "rc": "rc"}[channel]
+    return f"{base}{suffix}{sequence}"
+
+
+def _version_from_root(root: Path):
     version_path = root / "VERSION"
     project_path = root / "pyproject.toml"
     changelog_path = root / "CHANGELOG.md"
@@ -34,8 +46,11 @@ def _version_from_root(root: Path) -> str:
         package_version = project["project"]["version"]
     except (tomllib.TOMLDecodeError, KeyError, TypeError) as exc:
         raise ReleaseMetadataError("pyproject.toml must define project.version") from exc
-    if package_version != version:
-        raise ReleaseMetadataError(f"VERSION ({version}) does not match pyproject.toml ({package_version})")
+    package_expected = pep440_version(version)
+    if package_version != package_expected:
+        raise ReleaseMetadataError(
+            f"VERSION ({version}) requires pyproject.toml project.version ({package_expected}), got ({package_version})"
+        )
     return version
 
 
