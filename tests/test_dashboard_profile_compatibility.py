@@ -528,6 +528,30 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         self.assertEqual(result["driver_catalog"]["resolution"]["target_device_id"], "ppg-front")
         self.assertEqual(result["driver_catalog"]["resolution"]["interface_id"], "ppg-spi")
 
+    def test_driver_catalog_resolution_rejects_device_or_interface_not_in_saved_profile(self) -> None:
+        self.create_draft("catalog-target-binding")
+        query = {
+            "driver_id": "example.vendor.ppg", "version": "1.0.0",
+            "device_id": "missing-device", "interface_id": "ppg-spi",
+            "firmware_version": "1.0.0", "toolchain_version": "1.88.0",
+            "minimum_conformance": "INTERFACE_CONTRACT", "require_redistributable": True,
+        }
+        status, _headers, body = self.request(
+            "/v1/profiles/catalog-target-binding/driver-catalog",
+            method="POST", payload={"query": query},
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("device_id is not present", self.json_body(body)["error"])
+
+        query["device_id"] = "ppg-front"
+        query["interface_id"] = "missing-interface"
+        status, _headers, body = self.request(
+            "/v1/profiles/catalog-target-binding/driver-catalog",
+            method="POST", payload={"query": query},
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("interface_id is not present", self.json_body(body)["error"])
+
     def test_driver_catalog_query_rejects_non_exact_versions_and_unknown_fields(self) -> None:
         self.create_draft("catalog-invalid-query")
         query = {
@@ -574,6 +598,9 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         self.assertIn("/native-compatibility", script)
         self.assertIn("/driver-catalog", script)
         self.assertIn("Create new draft with resolved driver", html)
+        self.assertIn("source_profile_sha256", script)
+        self.assertIn("driver-catalog-target-device", html)
+        self.assertIn("driver-catalog-target-interface", html)
         self.assertIn("physical support is not established", script)
 
 
