@@ -175,7 +175,11 @@ class CentralServiceTests(unittest.TestCase):
         with sqlite3.connect(path) as db:
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
             columns = {row[1] for row in db.execute("PRAGMA table_info(site_gateways)")}
+            event_indexes = {row[1] for row in db.execute("PRAGMA index_list(events)")}
+            tombstone_indexes = {row[1] for row in db.execute("PRAGMA index_list(device_tombstones)")}
         self.assertIn("identity_revision", columns)
+        self.assertIn("events_retention", event_indexes)
+        self.assertIn("tombstones_expiry", tombstone_indexes)
         self.assertEqual(migrated.health()["status"], "ok")
 
     def test_certificate_rotation_and_revocation_fence_old_identity(self):
