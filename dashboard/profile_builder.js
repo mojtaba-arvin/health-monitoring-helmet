@@ -11,6 +11,11 @@
   let operatorToken = null;
   let csrfToken = null;
   let lastSavedProfileId = null;
+  let driverCatalogEntries = [];
+  let savedProfileRecord = null;
+  let savedProfileRevision = null;
+  let savedProfileSha256 = null;
+  let resolvedDriverCatalogEntry = null;
 
   const byId = (id) => document.getElementById(id);
   const connectForm = byId("profile-connect-form");
@@ -654,6 +659,8 @@
       button.addEventListener("click", async () => {
         try {
           lastSavedProfileId = item.profile_id;
+          resolvedDriverCatalogEntry = null;
+          byId("driver-catalog-discover").disabled = false;
           byId("profile-id").value = item.profile_id;
           byId("selection-check").disabled = false;
           byId("activation-check").disabled = false;
@@ -679,6 +686,8 @@
       renderPreview(profile, localPreview(profile));
       const result = await apiRequest(API, { method: "POST", body: profile });
       lastSavedProfileId = result.profile.profile_id;
+      resolvedDriverCatalogEntry = null;
+      byId("driver-catalog-discover").disabled = false;
       byId("selection-check").disabled = false;
       byId("activation-check").disabled = false;
       byId("export-profile").disabled = false;
@@ -740,6 +749,220 @@
         showStatus(nativeStatus, "Native compatibility request failed.", "error");
       }
       showError(error.message);
+    }
+  }
+
+  async function discoverDriverCatalog() {
+    if (!lastSavedProfileId) return;
+    clearError();
+    resolvedDriverCatalogEntry = null;
+    byId("driver-catalog-apply").disabled = true;
+    byId("driver-catalog-resolve").disabled = true;
+    showStatus(byId("driver-catalog-status"), "Reading the authoritative native driver catalog for the saved profile revision…", "neutral");
+    try {
+      const [profileRecord, result] = await Promise.all([
+        apiRequest(API + "/" + encodeURIComponent(lastSavedProfileId)),
+        apiRequest(API + "/" + encodeURIComponent(lastSavedProfileId) + "/driver-catalog")
+      ]);
+      if (profileRecord.revision !== result.profile_revision || profileRecord.sha256 !== result.profile_sha256) {
+        throw new Error("The saved profile changed during catalog discovery. Refresh the catalog before resolving a driver.");
+      }
+      savedProfileRecord = profileRecord.profile;
+      savedProfileRevision = result.profile_revision;
+      savedProfileSha256 = result.profile_sha256;
+      driverCatalogEntries = result.driver_catalog.entries;
+      const targetSelect = byId("driver-catalog-target-device");
+      targetSelect.replaceChildren();
+      const targetPlaceholder = document.createElement("option");
+      targetPlaceholder.value = "";
+      targetPlaceholder.textContent = "Choose a device in the saved profile";
+      targetSelect.append(targetPlaceholder);
+      (savedProfileRecord.devices || []).forEach((device) => {
+        const option = document.createElement("option");
+        option.value = device.device_id;
+        option.textContent = device.device_id + " · " + device.role;
+        targetSelect.append(option);
+      });
+      byId("driver-catalog-target-interface").replaceChildren();
+      byId("driver-catalog-target-interface").disabled = true;
+      const interfacePlaceholder = document.createElement("option");
+      interfacePlaceholder.value = "";
+      interfacePlaceholder.textContent = "Choose a device first";
+      byId("driver-catalog-target-interface").append(interfacePlaceholder);
+      const select = byId("driver-catalog-entry");
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = driverCatalogEntries.length ? "Choose an exact catalog release" : "No qualified driver releases are published";
+      select.append(placeholder);
+      driverCatalogEntries.forEach((entry, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = entry.driver_id + " · " + entry.version + " · " + entry.conformance;
+        select.append(option);
+      });
+      select.disabled = driverCatalogEntries.length === 0;
+      targetSelect.disabled = !(savedProfileRecord.devices || []).length;
+      byId("driver-catalog-id").value = "";
+      byId("driver-catalog-version").value = "";
+      showStatus(
+        byId("driver-catalog-status"),
+        result.driver_catalog.status === "empty"
+          ? "The Rust catalog is valid but intentionally empty. No unreviewed driver can be selected."
+          : "Loaded " + driverCatalogEntries.length + " exact catalog release(s) for profile revision " + result.profile_revision + ".",
+        result.driver_catalog.status === "empty" ? "warning" : "success"
+      );
+      byId("driver-catalog-preview").textContent = JSON.stringify(result, null, 2);
+    } catch (error) {
+      showStatus(byId("driver-catalog-status"), "Native driver catalog unavailable; no declarative fallback was used.", "error");
+      showError(error.message);
+    }
+  }
+
+  function selectCatalogEntry() {
+    const raw = byId("driver-catalog-entry").value;
+    const entry = raw === "" ? null : driverCatalogEntries[Number(raw)];
+    byId("driver-catalog-id").value = entry ? entry.driver_id : "";
+    byId("driver-catalog-version").value = entry ? entry.version : "";
+    byId("driver-catalog-resolve").disabled = !entry || !lastSavedProfileId ||
+      !byId("driver-catalog-target-device").value || !byId("driver-catalog-target-interface").value;
+    resolvedDriverCatalogEntry = null;
+    byId("driver-catalog-apply").disabled = true;
+  }
+
+  function selectCatalogTargetDevice() {
+    const deviceId = byId("driver-catalog-target-device").value;
+    const device = savedProfileRecord && (savedProfileRecord.devices || []).find((item) => item.device_id === deviceId);
+    const select = byId("driver-catalog-target-interface");
+    select.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = device ? "Choose an interface on this device" : "Choose a device first";
+    select.append(placeholder);
+    (device ? device.interfaces || [] : []).forEach((item) => {
+      const option = document.createElement("option");
+      option.value = item.interface_id;
+      option.textContent = item.interface_id + " · " + item.kind;
+      select.append(option);
+    });
+    select.disabled = !device;
+    byId("driver-catalog-resolve").disabled = !byId("driver-catalog-entry").value || !device || !select.value;
+    resolvedDriverCatalogEntry = null;
+    byId("driver-catalog-apply").disabled = true;
+    updateCatalogResolveButton();
+  }
+
+  function updateCatalogResolveButton() {
+    byId("driver-catalog-resolve").disabled = !byId("driver-catalog-entry").value ||
+      !byId("driver-catalog-target-device").value || !byId("driver-catalog-target-interface").value || !lastSavedProfileId;
+  }
+
+  function changeCatalogTargetInterface() {
+    resolvedDriverCatalogEntry = null;
+    byId("driver-catalog-apply").disabled = true;
+    updateCatalogResolveButton();
+  }
+
+  function invalidateCatalogResolution() {
+    resolvedDriverCatalogEntry = null;
+    byId("driver-catalog-apply").disabled = true;
+  }
+
+  async function resolveCatalogDriver() {
+    if (!lastSavedProfileId) return;
+    const raw = byId("driver-catalog-entry").value;
+    const entry = raw === "" ? null : driverCatalogEntries[Number(raw)];
+    if (!entry) {
+      showError("Choose an exact release returned by the native catalog first.");
+      return;
+    }
+    clearError();
+    byId("driver-catalog-apply").disabled = true;
+    const query = {
+      driver_id: entry.driver_id,
+      version: entry.version,
+      device_id: byId("driver-catalog-target-device").value,
+      interface_id: byId("driver-catalog-target-interface").value,
+      firmware_version: byId("driver-catalog-firmware").value.trim(),
+      toolchain_version: byId("driver-catalog-toolchain").value.trim(),
+      minimum_conformance: byId("driver-catalog-conformance").value,
+      require_redistributable: byId("driver-catalog-redistributable").checked
+    };
+    showStatus(byId("driver-catalog-status"), "Resolving the exact catalog release against the immutable saved profile revision…", "neutral");
+    try {
+      const result = await apiRequest(
+        API + "/" + encodeURIComponent(lastSavedProfileId) + "/driver-catalog",
+        { method: "POST", body: { query } }
+      );
+      if (result.profile_revision !== savedProfileRevision || result.profile_sha256 !== savedProfileSha256) {
+        throw new Error("The saved profile changed after discovery. Refresh the catalog before applying a driver.");
+      }
+      const resolution = result.driver_catalog.resolution;
+      byId("driver-catalog-preview").textContent = JSON.stringify(result, null, 2);
+      if (resolution && resolution.status === "resolved") {
+        resolvedDriverCatalogEntry = Object.assign({}, resolution);
+        byId("driver-catalog-apply").disabled = false;
+        showStatus(byId("driver-catalog-status"), "Exact driver release resolved by the native Rust catalog for profile revision " + result.profile_revision + ". No code was loaded or hardware activated.", "success");
+      } else {
+        resolvedDriverCatalogEntry = null;
+        showStatus(byId("driver-catalog-status"), "No selection: " + (resolution ? resolution.code : "native resolver returned no resolution") + ". The profile remains unchanged.", "warning");
+      }
+    } catch (error) {
+      resolvedDriverCatalogEntry = null;
+      showStatus(byId("driver-catalog-status"), "Exact driver resolution failed closed; the profile remains unchanged.", "error");
+      showError(error.message);
+    }
+  }
+
+  async function applyResolvedDriverToDraft() {
+    if (!resolvedDriverCatalogEntry || !savedProfileRecord) return;
+    const newProfileId = byId("driver-catalog-new-profile-id").value.trim();
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(newProfileId) || newProfileId === savedProfileRecord.profile_id) {
+      showError("Enter a new lowercase profile ID that differs from the saved source profile.");
+      return;
+    }
+    const profile = JSON.parse(JSON.stringify(savedProfileRecord));
+    profile.profile_id = newProfileId;
+    profile.revision = 1;
+    profile.status = "DRAFT";
+    const target = (profile.devices || []).find((device) => device.device_id === resolvedDriverCatalogEntry.target_device_id);
+    if (!target) {
+      showError("The resolved target device is no longer present in the saved profile.");
+      return;
+    }
+    target.driver = {
+      id: resolvedDriverCatalogEntry.driver_id,
+      version: resolvedDriverCatalogEntry.version,
+      source: resolvedDriverCatalogEntry.source_url,
+      license: resolvedDriverCatalogEntry.license_spdx
+    };
+    target.extensions = target.extensions || {};
+    target.extensions["org.health-monitoring-helmet.driver-catalog-resolution.v1"] = {
+      source_revision: resolvedDriverCatalogEntry.source_revision,
+      conformance: resolvedDriverCatalogEntry.conformance,
+      bus_id: resolvedDriverCatalogEntry.bus_id,
+      source_profile_revision: savedProfileRevision,
+      source_profile_sha256: savedProfileSha256
+    };
+    target.provenance = target.provenance || { created_by: PROFILE_ACTOR, sources: [] };
+    target.provenance.sources = Array.from(new Set([...(target.provenance.sources || []), resolvedDriverCatalogEntry.source_url]));
+    profile.provenance = profile.provenance || { created_by: PROFILE_ACTOR, sources: [] };
+    profile.provenance.created_by = PROFILE_ACTOR;
+    profile.provenance.sources = Array.from(new Set([...(profile.provenance.sources || []), resolvedDriverCatalogEntry.source_url]));
+    try {
+      const result = await apiRequest(API, { method: "POST", body: profile });
+      lastSavedProfileId = result.profile.profile_id;
+      byId("profile-id").value = lastSavedProfileId;
+      resolvedDriverCatalogEntry = null;
+      byId("driver-catalog-apply").disabled = true;
+      byId("driver-catalog-discover").disabled = false;
+      showStatus(byId("builder-status"), "Created new immutable DRAFT profile " + lastSavedProfileId + " from the exact native-resolved catalog entry. Driver code was not loaded or executed.", "success");
+      await refreshSavedPreview(lastSavedProfileId);
+      await loadProfiles();
+      showStatus(byId("driver-catalog-status"), "Resolved catalog metadata was copied into the new immutable profile draft; physical support remains unestablished.", "success");
+    } catch (error) {
+      showError(error.message);
+      showStatus(byId("driver-catalog-status"), "The new profile draft was not created.", "error");
     }
   }
 
@@ -828,6 +1051,8 @@
         body: { payload, new_profile_id: newProfileId }
       });
       lastSavedProfileId = result.profile.profile_id;
+      resolvedDriverCatalogEntry = null;
+      byId("driver-catalog-discover").disabled = false;
       byId("profile-id").value = lastSavedProfileId;
       byId("selection-check").disabled = false;
       byId("activation-check").disabled = false;
@@ -898,6 +1123,16 @@
     }
   });
   byId("native-resolver").addEventListener("click", runNativeResolver);
+  byId("driver-catalog-discover").addEventListener("click", discoverDriverCatalog);
+  byId("driver-catalog-entry").addEventListener("change", selectCatalogEntry);
+  byId("driver-catalog-target-device").addEventListener("change", selectCatalogTargetDevice);
+  byId("driver-catalog-target-interface").addEventListener("change", changeCatalogTargetInterface);
+  ["driver-catalog-firmware", "driver-catalog-toolchain", "driver-catalog-conformance", "driver-catalog-redistributable"].forEach((id) => {
+    byId(id).addEventListener("input", invalidateCatalogResolution);
+    byId(id).addEventListener("change", invalidateCatalogResolution);
+  });
+  byId("driver-catalog-resolve").addEventListener("click", resolveCatalogDriver);
+  byId("driver-catalog-apply").addEventListener("click", applyResolvedDriverToDraft);
   byId("selection-check").addEventListener("click", checkSelectionEligibility);
   byId("activation-check").addEventListener("click", requestActivation);
   byId("export-profile").addEventListener("click", exportProfile);

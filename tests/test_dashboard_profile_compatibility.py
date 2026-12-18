@@ -167,6 +167,27 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
                     "message": "The power-rail voltage is unknown.",
                 }]
             version = "0.9.0" if profile_id.endswith("bad-version") else "1.0.0"
+            driver_query = request.get("requirements", {}).get("driver_query")
+            driver_catalog = {"status": "empty", "entries": [], "resolution": None}
+            if driver_query:
+                driver_catalog = {
+                    "status": "available",
+                    "entries": [{
+                        "driver_id": driver_query["driver_id"], "version": driver_query["version"],
+                        "vendor": "Example", "model": "PPG driver",
+                        "source_url": "https://example.invalid/driver", "source_revision": "a" * 40,
+                        "supported_roles": ["ppg"], "supported_interfaces": ["spi"],
+                        "license_spdx": "Apache-2.0", "conformance": "HOST_TESTED",
+                        "profile_schema": {"minimum": 1, "maximum": 1},
+                        "minimum_bus_frequency_hz": 1_000_000, "known_limitations": [],
+                    }],
+                    "resolution": {
+                        "status": "resolved", "bus_id": "spi-0",
+                        "driver_id": driver_query["driver_id"], "version": driver_query["version"],
+                        "source_revision": "a" * 40, "source_url": "https://example.invalid/driver",
+                        "conformance": "HOST_TESTED", "license_spdx": "Apache-2.0",
+                    },
+                }
             response = {
                 "schema_version": 1,
                 "resolver_version": version,
@@ -176,6 +197,7 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
                 "counts": counts,
                 "overflowed": False,
                 "diagnostics": diagnostics,
+                "driver_catalog": driver_catalog,
             }
             print(json.dumps(response, separators=(",", ":")))
         """), encoding="utf-8")
@@ -470,6 +492,104 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         )
         self.assertEqual(status, 413)
 
+    def test_driver_catalog_discovery_is_profile_bound_and_explicitly_empty(self) -> None:
+        created = self.create_draft("catalog-discovery")
+        status, _headers, body = self.request("/v1/profiles/catalog-discovery/driver-catalog")
+        self.assertEqual(status, 200)
+        result = self.json_body(body)
+        self.assertEqual(result["driver_catalog"]["status"], "empty")
+        self.assertEqual(result["driver_catalog"]["entries"], [])
+        self.assertEqual(result["profile_revision"], created["revision"])
+        self.assertEqual(result["profile_sha256"], created["sha256"])
+        self.assertTrue(result["native_resolver_invoked"])
+        self.assertEqual(result["physical_support"], "NOT_ESTABLISHED")
+
+    def test_driver_catalog_exact_resolution_uses_native_result_and_binds_device(self) -> None:
+        self.create_draft("catalog-resolution")
+        query = {
+            "driver_id": "example.vendor.ppg",
+            "version": "1.0.0",
+            "device_id": "ppg-front",
+            "interface_id": "ppg-spi",
+            "firmware_version": "1.0.0",
+            "toolchain_version": "1.88.0",
+            "minimum_conformance": "INTERFACE_CONTRACT",
+            "require_redistributable": True,
+        }
+        status, _headers, body = self.request(
+            "/v1/profiles/catalog-resolution/driver-catalog",
+            method="POST", payload={"query": query},
+        )
+        self.assertEqual(status, 200)
+        result = self.json_body(body)
+        self.assertEqual(result["driver_catalog"]["resolution"]["status"], "resolved")
+        self.assertEqual(result["driver_catalog"]["resolution"]["source_revision"], "a" * 40)
+        self.assertEqual(result["profile_revision"], 1)
+        self.assertFalse(result["driver_catalog"]["resolution"].get("selected", False))
+        self.assertEqual(result["driver_catalog"]["resolution"]["target_device_id"], "ppg-front")
+        self.assertEqual(result["driver_catalog"]["resolution"]["interface_id"], "ppg-spi")
+        self.assertEqual(result["driver_catalog"]["resolution"]["device_role"], "ppg")
+        self.assertNotIn("execute", result["driver_catalog"]["resolution"])
+        self.assertNotIn("binary_path", result["driver_catalog"]["resolution"])
+
+    def test_driver_catalog_resolution_rejects_device_or_interface_not_in_saved_profile(self) -> None:
+        self.create_draft("catalog-target-binding")
+        query = {
+            "driver_id": "example.vendor.ppg", "version": "1.0.0",
+            "device_id": "missing-device", "interface_id": "ppg-spi",
+            "firmware_version": "1.0.0", "toolchain_version": "1.88.0",
+            "minimum_conformance": "INTERFACE_CONTRACT", "require_redistributable": True,
+        }
+        status, _headers, body = self.request(
+            "/v1/profiles/catalog-target-binding/driver-catalog",
+            method="POST", payload={"query": query},
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("device_id is not present", self.json_body(body)["error"])
+
+        query["device_id"] = "ppg-front"
+        query["interface_id"] = "missing-interface"
+        status, _headers, body = self.request(
+            "/v1/profiles/catalog-target-binding/driver-catalog",
+            method="POST", payload={"query": query},
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("interface_id is not present", self.json_body(body)["error"])
+
+    def test_driver_catalog_query_rejects_non_exact_versions_and_unknown_fields(self) -> None:
+        self.create_draft("catalog-invalid-query")
+        query = {
+            "driver_id": "example.vendor.ppg", "version": "latest",
+            "device_id": "ppg-front", "interface_id": "ppg-spi",
+            "firmware_version": "1.0.0", "toolchain_version": "1.88.0",
+            "minimum_conformance": "INTERFACE_CONTRACT", "require_redistributable": True,
+        }
+        status, _headers, body = self.request(
+            "/v1/profiles/catalog-invalid-query/driver-catalog",
+            method="POST", payload={"query": query},
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("exact three-part", self.json_body(body)["error"])
+
+        query["version"] = "1.0.0"
+        query["latest"] = True
+        status, _headers, body = self.request(
+            "/v1/profiles/catalog-invalid-query/driver-catalog",
+            method="POST", payload={"query": query},
+        )
+        self.assertEqual(status, 400)
+
+    def test_driver_catalog_requires_operator_authentication_and_loopback(self) -> None:
+        self.create_draft("catalog-auth")
+        status, _headers, body = self.request(
+            "/v1/profiles/catalog-auth/driver-catalog", token=None,
+        )
+        self.assertEqual(status, 401)
+        status, _headers, body = self.request(
+            "/v1/profiles/catalog-auth/driver-catalog", remote_addr="192.0.2.10",
+        )
+        self.assertEqual(status, 403)
+
     def test_profile_builder_distinguishes_native_and_declarative_previews(self) -> None:
         root = Path(__file__).resolve().parents[1]
         html = (root / "dashboard/templates/profile_builder.html").read_text(encoding="utf-8")
@@ -480,6 +600,11 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         self.assertIn("Declarative profile preview", html)
         self.assertIn("Native compatibility resolver result", html)
         self.assertIn("/native-compatibility", script)
+        self.assertIn("/driver-catalog", script)
+        self.assertIn("Create new draft with resolved driver", html)
+        self.assertIn("source_profile_sha256", script)
+        self.assertIn("driver-catalog-target-device", html)
+        self.assertIn("driver-catalog-target-interface", html)
         self.assertIn("physical support is not established", script)
 
 

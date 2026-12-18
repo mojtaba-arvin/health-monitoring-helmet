@@ -92,3 +92,16 @@ additional typed `requirements.devices` entries for bus, clock, DMA, timer,
 rail-voltage, logic-level, power-sequence, and isolation constraints. These
 values are passed to the same HAL resolver; the Dashboard does not implement a
 second compatibility algorithm.
+
+## Driver Catalog and Profile Builder integration
+
+The Profile Builder exposes read-only driver discovery and exact resolution through the native Rust Driver Catalog:
+
+- `GET /v1/profiles/{profile_id}/driver-catalog` returns the catalog entries and the exact saved profile revision/digest used for the query.
+- `POST /v1/profiles/{profile_id}/driver-catalog` accepts one exact `driver_id` and three-part version, a `device_id` and `interface_id` that must exist in the saved profile, firmware version, Rust toolchain version, minimum conformance level and redistribution requirement. Device role and interface kind are derived from that immutable saved profile rather than trusted from the client.
+- Both routes require the existing loopback-only operator authorization. POST also passes the existing same-origin/CSRF checks and the native resolver request/response size and time limits.
+- Catalog matching and compatibility decisions execute in the Rust `DriverCatalog` resolver. JavaScript and Python validate request/response shape only; they do not duplicate catalog compatibility rules.
+- A successful result is bound to the immutable saved profile SHA-256 and revision. The UI requires an explicit action to create a new immutable profile draft from the resolved manifest metadata, bound to the exact saved device/interface. The source manifest revision, conformance, bus and source-profile digest are preserved in a namespaced device extension; the UI never installs, loads or executes driver code.
+- The built-in catalog is intentionally empty until a driver release has reviewed source, licensing, compatibility and conformance evidence. An empty catalog is reported explicitly and fails closed; manually typed driver IDs or versions remain unverified declarations.
+
+Catalog resolution is software metadata evidence only. It does not establish a physical assembly, electrical safety, target build, calibration, HIL, clinical validity or production support. The resolver requires an exact three-component numeric release, target firmware and Rust toolchain versions, device role, interface, minimum conformance and redistribution policy. It never substitutes a latest release or infers missing target versions.

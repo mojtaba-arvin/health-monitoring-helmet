@@ -218,6 +218,49 @@
           </div>
           <p id="native-status" class="status" role="status" aria-live="polite">Native resolver has not been run.</p>
           <pre id="native-preview" class="preview" aria-label="Native compatibility resolver result"></pre>
+          <section class="subsection" aria-labelledby="driver-catalog-title">
+            <h3 id="driver-catalog-title">Verified Driver Catalog</h3>
+            <p class="help">Discovery and resolution are read-only native Rust operations bound to the saved profile revision and SHA-256. Only an exact catalog release that resolves successfully can be copied into a matching draft device. An empty catalog is a valid state; it does not authorize an unreviewed driver.</p>
+            <div class="button-row">
+              <button id="driver-catalog-discover" type="button" class="secondary" disabled>Discover catalog releases</button>
+            </div>
+            <label for="driver-catalog-entry">Exact catalog release
+              <select id="driver-catalog-entry" disabled><option value="">Discover the catalog first</option></select>
+            </label>
+            <div class="field-grid">
+              <label for="driver-catalog-id">Driver ID
+                <input id="driver-catalog-id" readonly>
+              </label>
+              <label for="driver-catalog-version">Exact version
+                <input id="driver-catalog-version" readonly>
+              </label>
+              <label for="driver-catalog-target-device">Exact device instance in the saved profile
+                <select id="driver-catalog-target-device" disabled><option value="">Discover the saved profile first</option></select>
+              </label>
+              <label for="driver-catalog-target-interface">Exact interface on that device
+                <select id="driver-catalog-target-interface" disabled><option value="">Choose a device first</option></select>
+              </label>
+              <label for="driver-catalog-firmware">Exact target firmware version
+                <input id="driver-catalog-firmware" inputmode="numeric" placeholder="1.0.0" required>
+              </label>
+              <label for="driver-catalog-toolchain">Exact Rust toolchain version
+                <input id="driver-catalog-toolchain" inputmode="numeric" placeholder="1.88.0" required>
+              </label>
+              <label for="driver-catalog-conformance">Minimum software conformance
+                <select id="driver-catalog-conformance"><option value="INTERFACE_CONTRACT">Interface contract</option><option value="HOST_TESTED">Host tested</option><option value="TARGET_TESTED">Target tested</option></select>
+              </label>
+              <label><input id="driver-catalog-redistributable" type="checkbox" checked> Require redistributable artifacts</label>
+              <label for="driver-catalog-new-profile-id">New profile ID for the resolved immutable draft
+                <input id="driver-catalog-new-profile-id" maxlength="64" pattern="[a-z0-9][a-z0-9._-]{0,63}" placeholder="profile-with-qualified-driver">
+              </label>
+            </div>
+            <div class="button-row">
+              <button id="driver-catalog-resolve" type="button" class="secondary" disabled>Resolve exact release</button>
+              <button id="driver-catalog-apply" type="button" disabled>Create new draft with resolved driver</button>
+            </div>
+            <p id="driver-catalog-status" class="status" role="status" aria-live="polite">Driver catalog has not been queried.</p>
+            <pre id="driver-catalog-preview" class="preview" aria-label="Native driver catalog result"></pre>
+          </section>
           <div class="button-row">
             <button id="selection-check" type="button" disabled>Check target-selection eligibility</button>
             <button id="activation-check" type="button" class="danger" disabled>Request activation (gated)</button>

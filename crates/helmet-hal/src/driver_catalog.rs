@@ -163,13 +163,13 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[];
 
 /// Exact inputs used for deterministic driver resolution.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct DriverQuery {
+pub struct DriverQuery<'query> {
     /// Exact driver identifier; no wildcard matching is supported.
-    pub driver_id: &'static str,
+    pub driver_id: &'query str,
     /// Exact driver release requested.
     pub version: DriverVersion,
     /// Device role the driver must implement.
-    pub device_role: &'static str,
+    pub device_role: &'query str,
     /// Required bus interface.
     pub interface: Interface,
     /// Profile schema version selected by the application.
@@ -295,7 +295,7 @@ impl<'a> DriverCatalog<'a> {
     /// No latest-version fallback, dynamic loading, or code activation occurs.
     pub fn resolve<'profile>(
         &self,
-        query: &DriverQuery,
+        query: &DriverQuery<'_>,
         profile: &CompatibilityProfile<'profile>,
     ) -> Result<DriverResolution<'a, 'profile>, DriverResolutionError> {
         self.validate()?;
@@ -521,7 +521,7 @@ mod tests {
     const MANIFESTS: [DriverManifest; 2] = [MANIFEST_V1, MANIFEST_V2];
     const CATALOG: DriverCatalog<'static> = DriverCatalog::new(&MANIFESTS);
 
-    const QUERY: DriverQuery = DriverQuery {
+    const QUERY: DriverQuery<'static> = DriverQuery {
         driver_id: "example.vendor.ppg",
         version: DriverVersion::new(1, 0, 0),
         device_role: "ppg",
