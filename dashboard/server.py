@@ -290,7 +290,7 @@ def _validate_native_resolver_response(
             raise ValueError("native driver catalog resolution status is invalid")
         if resolution["status"] == "resolved" and any(
             not isinstance(resolution.get(field), str) or not resolution[field]
-            for field in ("bus_id", "driver_id", "version", "source_revision", "conformance", "license_spdx")
+            for field in ("bus_id", "driver_id", "version", "source_revision", "source_url", "conformance", "license_spdx")
         ):
             raise ValueError("resolved driver catalog result is incomplete")
     return response
@@ -677,7 +677,7 @@ def _profile_api(
                 if re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", driver_query["device_role"]) is None:
                     raise ProfileApiError("400 Bad Request", "device_role is invalid")
                 for field in ("version", "firmware_version", "toolchain_version"):
-                    if re.fullmatch(r"(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)", driver_query[field]) is None:
+                    if re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", driver_query[field]) is None:
                         raise ProfileApiError("400 Bad Request", f"{field} must be an exact three-part numeric version")
                 if driver_query["interface"] not in {"spi", "i2c", "i3c", "uart", "usb", "ble", "irda_sir", "gpio", "other"}:
                     raise ProfileApiError("400 Bad Request", "driver interface is unsupported")
