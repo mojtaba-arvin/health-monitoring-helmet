@@ -13,6 +13,8 @@
   let lastSavedProfileId = null;
   let driverCatalogEntries = [];
   let savedProfileRecord = null;
+  let savedProfileRevision = null;
+  let savedProfileSha256 = null;
   let resolvedDriverCatalogEntry = null;
 
   const byId = (id) => document.getElementById(id);
@@ -763,6 +765,8 @@
         apiRequest(API + "/" + encodeURIComponent(lastSavedProfileId) + "/driver-catalog")
       ]);
       savedProfileRecord = profileRecord.profile;
+      savedProfileRevision = result.profile_revision;
+      savedProfileSha256 = result.profile_sha256;
       driverCatalogEntries = result.driver_catalog.entries;
       const targetSelect = byId("driver-catalog-target-device");
       targetSelect.replaceChildren();
@@ -913,6 +917,14 @@
       version: resolvedDriverCatalogEntry.version,
       source: resolvedDriverCatalogEntry.source_url,
       license: resolvedDriverCatalogEntry.license_spdx
+    };
+    target.extensions = target.extensions || {};
+    target.extensions["org.health-monitoring-helmet.driver-catalog-resolution.v1"] = {
+      source_revision: resolvedDriverCatalogEntry.source_revision,
+      conformance: resolvedDriverCatalogEntry.conformance,
+      bus_id: resolvedDriverCatalogEntry.bus_id,
+      source_profile_revision: savedProfileRevision,
+      source_profile_sha256: savedProfileSha256
     };
     target.provenance = target.provenance || { created_by: PROFILE_ACTOR, sources: [] };
     target.provenance.sources = Array.from(new Set([...(target.provenance.sources || []), resolvedDriverCatalogEntry.source_url]));
