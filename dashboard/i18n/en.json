@@ -78,6 +78,20 @@
     "tool.import.copy": "Inspect supported trace packages",
     "advanced.connect": "Operator connection (for configured environments only)",
     "advanced.explain": "Use this area to connect to a Gateway with operator access. You do not need a token for the interactive demo.",
-    "footer.safety": "This is an operational software prototype, not a medical monitor. It does not determine physiological or safety status."
+    "footer.safety": "This is an operational software prototype, not a medical monitor. It does not determine physiological or safety status.",
+    "tool.maintenance": "Maintenance and recovery",
+    "tool.maintenance.copy": "Backup, restore, diagnostics, logs and reset",
+    "maintenance.eyebrow": "Operate your installation",
+    "maintenance.title": "Maintenance and recovery",
+    "maintenance.intro": "These commands operate on the local Docker installation and its named data volume. Keep a backup before restore, reset or image rollback.",
+    "maintenance.diagnostics": "Run diagnostics",
+    "maintenance.backup": "Create and export a backup",
+    "maintenance.backup.note": "Backups contain local databases and imported trace packages, but exclude generated credentials and secret files. Store exported archives securely.",
+    "maintenance.restore": "Restore a backup",
+    "maintenance.restore.note": "Restore is accepted only while the service is stopped. A backup from a newer database schema is rejected rather than silently downgraded.",
+    "maintenance.logs": "View logs and update",
+    "maintenance.reset": "Reset local data",
+    "maintenance.reset.note": "Reset deletes all databases, generated credentials and imported trace packages in the named volume. Export a backup first, stop the stack, identify the exact Compose volume name, and remove only that volume. Never use a wildcard.",
+    "maintenance.guide": "Open the complete operations guide"
   }
 }

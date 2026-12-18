@@ -138,7 +138,9 @@ assert all(item["conformance"] == "HOST_TESTED" for item in catalog_result["entr
 assert catalog_result["resolution"]["status"] == "resolved"
 assert catalog_result["resolution"]["bus_id"] == "spi-0"
 PY
-docker stop "$NAME" >/dev/null
+docker stop --time 10 "$NAME" >/dev/null
+EXIT_CODE="$(docker inspect --format '{{.State.ExitCode}}' "$NAME")"
+[ "$EXIT_CODE" = "0" ]
 docker start "$NAME" >/dev/null
 docker exec "$NAME" python - <<'PY'
 import json

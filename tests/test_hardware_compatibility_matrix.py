@@ -22,6 +22,25 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
             self.assertEqual(set(profile["maturity"]), set(DIMENSIONS))
             self.assertEqual(len(profile["source"]["sha"]), 40)
 
+    def test_bundled_driver_catalog_matches_resolver_metadata_and_support_boundary(self):
+        catalog = self.document["bundled_driver_catalog"]
+        self.assertTrue(catalog["resolver_metadata_included"])
+        self.assertFalse(catalog["runtime_driver_plugins_included"])
+        entries = catalog["entries"]
+        self.assertEqual(
+            [(item["driver_id"], item["version"]) for item in entries],
+            [("adi.max86141.ppg", "0.1.0"), ("tdk.icm42686.imu", "0.1.0")],
+        )
+        self.assertTrue(all(item["conformance"] == "HOST_TESTED" for item in entries))
+        self.assertTrue(all(item["image_state"] == "METADATA_ONLY" for item in entries))
+        self.assertTrue(all(item["target_firmware_included"] is False for item in entries))
+        self.assertTrue(all(item["physical_status"] == "UNVERIFIED" for item in entries))
+        source = (ROOT / "crates/helmet-hal/src/driver_catalog.rs").read_text(encoding="utf-8")
+        for item in entries:
+            self.assertIn(f'driver_id: "{item["driver_id"]}"', source)
+            self.assertIn(f'version: DriverVersion::new(0, 1, 0)', source)
+            self.assertIn(f'source_revision: "{item["source_revision"]}"', source)
+
     def test_hardware_matrix_maturity_levels_are_monotonic(self):
         invalid = copy.deepcopy(self.document)
         profile = invalid["profiles"][0]
