@@ -35,6 +35,14 @@ def ppg_csv() -> bytes:
     ).encode("utf-8")
 
 
+def zip_payload(data: bytes, filename: str) -> dict:
+    return {
+        "file_name": filename,
+        "file_base64": base64.b64encode(data).decode("ascii"),
+        "format": "trace_package_zip",
+    }
+
+
 def payload(data: bytes | None = None, **overrides):
     result = {
         "file_name": "bench.csv",
@@ -98,8 +106,10 @@ class TraceImportManagerTests(unittest.TestCase):
         request = payload(
             data, file_name="imu.csv", modality="imu", mapping=mapping,
             source_classification="non_human_bench", owner="Engineering bench",
-            rights_reference="LAB-DATA-ACCESS-001", generator=None, seed=None,
+            rights_reference="LAB-DATA-ACCESS-001",
         )
+        request.pop("generator")
+        request.pop("seed")
         preview = self.manager.preview(request)
         row = preview["preview_rows"][0]
         self.assertEqual(row["acceleration_counts"], [-1, 2, -3])
@@ -167,10 +177,7 @@ class TraceImportManagerTests(unittest.TestCase):
             for path in package_dir.rglob("*"):
                 if path.is_file() and path.name != "record.json":
                     archive.write(path, path.relative_to(package_dir).as_posix())
-        imported = self.manager.preview(payload(
-            stream.getvalue(), file_name="existing-trace.zip", format="trace_package_zip",
-            modality=None, mapping=None,
-        ))
+        imported = self.manager.preview(zip_payload(stream.getvalue(), "existing-trace.zip"))
         self.assertEqual(imported["package_id"], committed["package_id"])
         self.assertEqual(imported["report"]["total_rows"], 3)
         self.manager.cancel(imported["session_id"])
@@ -180,16 +187,12 @@ class TraceImportManagerTests(unittest.TestCase):
         with zipfile.ZipFile(stream, "w") as archive:
             archive.writestr("../outside.txt", "no")
         with self.assertRaisesRegex(TraceImportError, "non-canonical"):
-            self.manager.preview(payload(
-                stream.getvalue(), file_name="unsafe.zip", format="trace_package_zip",
-            ))
+            self.manager.preview(zip_payload(stream.getvalue(), "unsafe.zip"))
         stream = io.BytesIO()
         with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.writestr("payload.bin", "0" * 200_000)
         with self.assertRaisesRegex(TraceImportError, "compression ratio"):
-            self.manager.preview(payload(
-                stream.getvalue(), file_name="bomb.zip", format="trace_package_zip",
-            ))
+            self.manager.preview(zip_payload(stream.getvalue(), "bomb.zip"))
 
     def test_cancel_session_and_retention_cleanup(self) -> None:
         preview = self.manager.preview(payload())
