@@ -246,6 +246,29 @@ class SensorTelemetryGatewayTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("size limit", body["error"])
 
+    def test_schema_v7_migrates_additive_sensor_window_tables(self):
+        with sqlite3.connect(self.path) as db:
+            db.execute("DROP TABLE sensor_windows")
+            db.execute("DROP TABLE sensor_device_cursors")
+            db.execute("PRAGMA user_version=7")
+        migrated = SQLiteStore(
+            self.path,
+            retention_seconds=60,
+            tombstone_retention_seconds=120,
+            clock=lambda: self.now[0],
+        )
+        with sqlite3.connect(self.path) as db:
+            version = int(db.execute("PRAGMA user_version").fetchone()[0])
+            tables = {
+                row[0] for row in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                )
+            }
+        self.assertEqual(version, 8)
+        self.assertIn("sensor_windows", tables)
+        self.assertIn("sensor_device_cursors", tables)
+        self.assertEqual(migrated.journal_mode(), "wal")
+
 
 if __name__ == "__main__":
     unittest.main()
