@@ -469,9 +469,7 @@ fn parse_driver_version(
     Ok(DriverVersion::new(major, minor, patch))
 }
 
-fn driver_interface_name(
-    value: &helmet_hal::platform::compatibility::Interface,
-) -> &'static str {
+fn driver_interface_name(value: &helmet_hal::platform::compatibility::Interface) -> &'static str {
     use helmet_hal::platform::compatibility::Interface;
     match value {
         Interface::Spi => "spi",
