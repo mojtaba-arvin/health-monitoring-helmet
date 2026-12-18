@@ -212,10 +212,7 @@ impl<const N: usize> SimulatorBackend<N> {
     }
 
     /// Queue one raw environmental observation without overwriting unread data.
-    pub fn push_environmental(
-        &mut self,
-        sample: EnvironmentalSample,
-    ) -> Result<(), QueueError> {
+    pub fn push_environmental(&mut self, sample: EnvironmentalSample) -> Result<(), QueueError> {
         self.environmental.push(sample)
     }
 
