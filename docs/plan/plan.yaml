@@ -4342,7 +4342,8 @@
         "tests/test_universal_hardware_plan.py",
         "crates/helmet-hal/src/tests.rs",
         "drivers/catalog/README.md",
-        "tests/test_hardware_compatibility_matrix.py"
+        "tests/test_hardware_compatibility_matrix.py",
+        "docs/adr/0030-universal-sensor-driver-ecosystem.md"
       ],
       "depends_on": [
         "M4-ENTRY",
