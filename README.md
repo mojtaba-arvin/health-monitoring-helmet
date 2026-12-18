@@ -160,7 +160,7 @@ docker exec health-monitoring-helmet mkdir -p /data/backups
 docker cp ./helmet-backup.tar.gz health-monitoring-helmet:/data/backups/restore.tar.gz
 
 VOLUME_NAME="$(docker inspect health-monitoring-helmet \
-  --format '{{range .Mounts}}{{if eq .Destination \"/data\"}}{{.Name}}{{end}}{{end}}')"
+  --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}')"
 IMAGE="$(docker inspect health-monitoring-helmet --format '{{.Config.Image}}')"
 
 docker stop health-monitoring-helmet
