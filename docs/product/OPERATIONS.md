@@ -43,7 +43,7 @@ docker compose run --rm --no-deps --network none --entrypoint python helmet /app
 docker compose start helmet
 ```
 
-Replace the archive name with the exact file inside `/data/backups`. Restore verifies archive paths, rejects links and special files, verifies the complete file inventory and SHA-256 digests, runs SQLite integrity checks, and validates database schema versions before touching live files. A backup with a schema version newer than the running image supports is rejected to prevent a silent downgrade. Older schemas are accepted only when the running application's normal startup migration path supports them.
+Replace the archive name with the exact file inside `/data/backups`. Restore verifies archive paths, rejects links and special files, verifies the complete file inventory and SHA-256 digests, runs SQLite integrity checks, validates database schema versions, and preflights supported migrations on staged copies before touching live files. An unsupported legacy schema or failed migration leaves live data unchanged. A backup with a schema version newer than the running image supports is rejected to prevent a silent downgrade. Older schemas are accepted only when the running application's normal startup migration path supports them.
 
 Restore removes generated secrets and first-run credentials so the next start creates fresh local credentials. Retrieve the new credential using the documented local container command and store it securely.
 
