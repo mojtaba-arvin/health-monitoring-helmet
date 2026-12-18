@@ -13,6 +13,7 @@ from gateway.service import GatewayService, Principal
 from gateway.store import SQLiteStore
 
 TOKEN = "demo-route-test-" + "x" * 40
+DEVICE_TOKEN = "demo-device-test-" + "y" * 40
 DEVICE = "demo-helmet-01"
 
 
@@ -30,9 +31,15 @@ class DemoRouteTests(unittest.TestCase):
                 "operator",
                 frozenset({"view_operational_state", "replay_operational_state"}),
                 frozenset({DEVICE}),
-            )
+            ),
+            DEVICE_TOKEN: Principal(
+                "local-demo",
+                "device",
+                frozenset({"operational_telemetry"}),
+                frozenset({DEVICE}),
+            ),
         })
-        self.service.ingest(TOKEN, {
+        self.service.ingest(DEVICE_TOKEN, {
             "event_id": "demo-route-event-1",
             "device_id": DEVICE,
             "sequence": 1,
