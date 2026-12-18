@@ -764,6 +764,9 @@
         apiRequest(API + "/" + encodeURIComponent(lastSavedProfileId)),
         apiRequest(API + "/" + encodeURIComponent(lastSavedProfileId) + "/driver-catalog")
       ]);
+      if (profileRecord.revision !== result.profile_revision || profileRecord.sha256 !== result.profile_sha256) {
+        throw new Error("The saved profile changed during catalog discovery. Refresh the catalog before resolving a driver.");
+      }
       savedProfileRecord = profileRecord.profile;
       savedProfileRevision = result.profile_revision;
       savedProfileSha256 = result.profile_sha256;
@@ -891,6 +894,9 @@
         API + "/" + encodeURIComponent(lastSavedProfileId) + "/driver-catalog",
         { method: "POST", body: { query } }
       );
+      if (result.profile_revision !== savedProfileRevision || result.profile_sha256 !== savedProfileSha256) {
+        throw new Error("The saved profile changed after discovery. Refresh the catalog before applying a driver.");
+      }
       const resolution = result.driver_catalog.resolution;
       byId("driver-catalog-preview").textContent = JSON.stringify(result, null, 2);
       if (resolution && resolution.status === "resolved") {
