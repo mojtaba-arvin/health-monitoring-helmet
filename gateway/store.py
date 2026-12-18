@@ -89,7 +89,7 @@ class Event:
 class SQLiteStore:
     """Durable event store with explicit event and tombstone retention lifetimes."""
 
-    SCHEMA_VERSION = 7
+    SCHEMA_VERSION = 8
 
     def __init__(
         self,
@@ -154,7 +154,7 @@ class SQLiteStore:
                     )
                 for table in sorted(legacy):
                     db.execute(f"DROP TABLE {table}")
-            elif version not in {0, 2, 3, 4, 5, 6, self.SCHEMA_VERSION}:
+            elif version not in {0, 2, 3, 4, 5, 6, 7, self.SCHEMA_VERSION}:
                 raise GatewayError(f"unsupported gateway database schema version: {version}")
 
             db.executescript("""
@@ -352,6 +352,36 @@ class SQLiteStore:
                     FOREIGN KEY(tenant_id, device_id)
                         REFERENCES device_identities(tenant_id, device_id)
                 );
+                CREATE TABLE IF NOT EXISTS sensor_device_cursors (
+                    tenant_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    boot_id TEXT NOT NULL,
+                    last_sequence INTEGER NOT NULL,
+                    last_event_id TEXT NOT NULL,
+                    last_received_at REAL NOT NULL,
+                    PRIMARY KEY (tenant_id, device_id, boot_id)
+                );
+                CREATE TABLE IF NOT EXISTS sensor_windows (
+                    tenant_id TEXT NOT NULL,
+                    event_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    boot_id TEXT NOT NULL,
+                    sequence INTEGER NOT NULL,
+                    received_at REAL NOT NULL,
+                    commit_marker_at REAL NOT NULL,
+                    source_class TEXT NOT NULL CHECK (source_class IN ('synthetic','non_human_bench')),
+                    human_data INTEGER NOT NULL CHECK (human_data=0),
+                    canonical_json TEXT NOT NULL,
+                    PRIMARY KEY (tenant_id, event_id),
+                    UNIQUE (tenant_id, device_id, boot_id, sequence),
+                    FOREIGN KEY (tenant_id, device_id, boot_id)
+                        REFERENCES sensor_device_cursors(tenant_id, device_id, boot_id)
+                        ON DELETE CASCADE
+                );
+                CREATE INDEX IF NOT EXISTS sensor_windows_device_sequence
+                    ON sensor_windows(tenant_id, device_id, boot_id, sequence);
+                CREATE INDEX IF NOT EXISTS sensor_windows_received_at
+                    ON sensor_windows(received_at);
             """)
             for table in ("device_identity_challenges", "device_identities"):
                 columns = {
@@ -391,6 +421,33 @@ class SQLiteStore:
                 "DELETE FROM device_cursors WHERE tenant_id=? AND device_id=?",
                 (row["tenant_id"], row["device_id"]),
             )
+        old_sensor_windows = db.execute(
+            "DELETE FROM sensor_windows WHERE received_at <= ?", (cutoff,)
+        ).rowcount
+        expired_sensor_cursors = db.execute("""
+            SELECT tenant_id, device_id, boot_id FROM sensor_device_cursors
+            WHERE last_received_at <= ?
+        """, (cutoff,)).fetchall()
+        for row in expired_sensor_cursors:
+            db.execute("""
+                DELETE FROM sensor_device_cursors
+                WHERE tenant_id=? AND device_id=? AND boot_id=?
+            """, (row["tenant_id"], row["device_id"], row["boot_id"]))
+            active_sensor = db.execute("""
+                SELECT 1 FROM sensor_device_cursors
+                WHERE tenant_id=? AND device_id=? LIMIT 1
+            """, (row["tenant_id"], row["device_id"])).fetchone()
+            active_events = db.execute("""
+                SELECT 1 FROM device_cursors
+                WHERE tenant_id=? AND device_id=? LIMIT 1
+            """, (row["tenant_id"], row["device_id"])).fetchone()
+            if active_sensor is None and active_events is None:
+                db.execute("""
+                    INSERT INTO deletion_ledger(tenant_id, device_id, deleted_at, expires_at)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(tenant_id, device_id) DO UPDATE SET
+                        deleted_at=excluded.deleted_at, expires_at=excluded.expires_at
+                """, (row["tenant_id"], row["device_id"], now, now + self.tombstone_retention_seconds))
         old_events = db.execute("""
             DELETE FROM events WHERE received_at <= ?
               AND NOT EXISTS (
@@ -412,6 +469,7 @@ class SQLiteStore:
         return {
             "devices": len(expired),
             "events": old_events,
+            "sensor_windows": old_sensor_windows,
             "audit": old_audit,
             "security_audit": old_security_audit,
             "sessions": expired_sessions,
@@ -536,6 +594,118 @@ class SQLiteStore:
             except Exception:
                 db.rollback()
                 raise
+
+    def append_sensor_window(
+        self, tenant_id: str, window: Mapping[str, Any], *, actor_role: str
+    ) -> tuple[dict[str, Any], bool]:
+        """Durably accept one validated sensor window; retries are idempotent."""
+        received_at = self._clock()
+        canonical = json.dumps(
+            window, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False
+        )
+        event_id = window["event_id"]
+        device_id = window["device_id"]
+        boot_id = window["boot_id"]
+        sequence = window["sequence"]
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._purge(db, received_at)
+                tombstone = db.execute("""
+                    SELECT 1 FROM deletion_ledger
+                    WHERE tenant_id=? AND device_id=? AND expires_at > ?
+                """, (tenant_id, device_id, received_at)).fetchone()
+                if tombstone is not None:
+                    raise DeviceDeletedError("device scope is tombstoned; explicit reprovisioning is required")
+                existing = db.execute("""
+                    SELECT canonical_json, received_at, commit_marker_at
+                    FROM sensor_windows WHERE tenant_id=? AND event_id=?
+                """, (tenant_id, event_id)).fetchone()
+                if existing is not None:
+                    if existing["canonical_json"] != canonical:
+                        raise ConflictError("sensor event_id was already committed with different content")
+                    db.commit()
+                    result = dict(window)
+                    result.update({
+                        "received_at": existing["received_at"],
+                        "commit_marker_at": existing["commit_marker_at"],
+                        "acknowledged_at": self._clock(),
+                    })
+                    return result, True
+                cursor = db.execute("""
+                    SELECT last_sequence FROM sensor_device_cursors
+                    WHERE tenant_id=? AND device_id=? AND boot_id=?
+                """, (tenant_id, device_id, boot_id)).fetchone()
+                last_sequence = int(cursor["last_sequence"]) if cursor else 0
+                if sequence <= last_sequence:
+                    raise ConflictError("duplicate or out-of-order sensor-window sequence")
+                if cursor is None:
+                    db.execute("""
+                        INSERT INTO sensor_device_cursors(
+                            tenant_id, device_id, boot_id, last_sequence, last_event_id, last_received_at
+                        ) VALUES (?, ?, ?, 0, '', ?)
+                    """, (tenant_id, device_id, boot_id, received_at))
+                commit_marker_at = self._clock()
+                db.execute("""
+                    INSERT INTO sensor_windows(
+                        tenant_id, event_id, device_id, boot_id, sequence, received_at,
+                        commit_marker_at, source_class, human_data, canonical_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                """, (
+                    tenant_id, event_id, device_id, boot_id, sequence, received_at,
+                    commit_marker_at, window["source_class"], canonical,
+                ))
+                db.execute("""
+                    UPDATE sensor_device_cursors
+                    SET last_sequence=?, last_event_id=?, last_received_at=?
+                    WHERE tenant_id=? AND device_id=? AND boot_id=?
+                """, (sequence, event_id, received_at, tenant_id, device_id, boot_id))
+                db.execute("""
+                    INSERT INTO audit(tenant_id, actor_role, operation, device_id, result, occurred_at)
+                    VALUES (?, ?, 'sensor_ingest', ?, 'accepted', ?)
+                """, (tenant_id, actor_role, device_id, received_at))
+                db.commit()
+                result = dict(window)
+                result.update({
+                    "received_at": received_at,
+                    "commit_marker_at": commit_marker_at,
+                    "acknowledged_at": self._clock(),
+                })
+                return result, False
+            except Exception:
+                db.rollback()
+                raise
+
+    def replay_sensor_windows(
+        self, tenant_id: str, device_id: str, boot_id: str, *,
+        after_sequence: int = 0, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        if (not tenant_id or not device_id or not boot_id
+                or type(after_sequence) is not int or after_sequence < 0
+                or type(limit) is not int or not 1 <= limit <= 1000):
+            raise GatewayError("sensor replay requires a valid scope, cursor and limit from 1 to 1000")
+        now = self._clock()
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._purge(db, now)
+                rows = db.execute("""
+                    SELECT canonical_json, received_at, commit_marker_at
+                    FROM sensor_windows
+                    WHERE tenant_id=? AND device_id=? AND boot_id=? AND sequence>?
+                    ORDER BY sequence ASC LIMIT ?
+                """, (tenant_id, device_id, boot_id, after_sequence, limit)).fetchall()
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+        result = []
+        for row in rows:
+            window = json.loads(row["canonical_json"])
+            window["received_at"] = row["received_at"]
+            window["commit_marker_at"] = row["commit_marker_at"]
+            result.append(window)
+        return result
 
     def claim_delivery_batch(
         self, tenant_id: str, *, jitter_value: float
@@ -799,6 +969,14 @@ class SQLiteStore:
                     "SELECT COUNT(*) FROM events WHERE tenant_id=? AND device_id=?",
                     (tenant_id, device_id),
                 ).fetchone()[0])
+                deleted_sensor_windows = int(db.execute(
+                    "SELECT COUNT(*) FROM sensor_windows WHERE tenant_id=? AND device_id=?",
+                    (tenant_id, device_id),
+                ).fetchone()[0])
+                db.execute(
+                    "DELETE FROM sensor_device_cursors WHERE tenant_id=? AND device_id=?",
+                    (tenant_id, device_id),
+                )
                 db.execute(
                     "DELETE FROM device_cursors WHERE tenant_id=? AND device_id=?",
                     (tenant_id, device_id),
@@ -814,7 +992,7 @@ class SQLiteStore:
                     VALUES (?, ?, 'delete', ?, 'tombstoned', ?)
                 """, (tenant_id, actor_role, device_id, now))
                 db.commit()
-                return {"deleted_events": deleted, "already_deleted": False}
+                return {"deleted_events": deleted, "deleted_sensor_windows": deleted_sensor_windows, "already_deleted": False}
             except Exception:
                 db.rollback()
                 raise
