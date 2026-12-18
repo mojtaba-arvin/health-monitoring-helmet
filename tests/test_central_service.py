@@ -1,18 +1,25 @@
 from __future__ import annotations
 
 import io
+import hashlib
 import json
+import shutil
 import sqlite3
+import ssl
+import subprocess
 import tempfile
+import threading
 import time
 import tracemalloc
 import unittest
 from pathlib import Path
-from wsgiref.simple_server import WSGIServer
+from wsgiref.simple_server import WSGIServer, make_server
+
+from gateway.transport_https import HttpsTransportConfig, HttpsUpstreamTransport
 
 from central.app import create_app
 from central.service import CentralService
-from central.server import ThreadingWSGIServer
+from central.server import MutualTLSRequestHandler, ThreadingWSGIServer
 from central.store import (CentralAuthorizationError, CentralConflictError,
                            CentralDeletedDeviceError, CentralStorageError, CentralStore)
 
@@ -232,6 +239,93 @@ class CentralServiceTests(unittest.TestCase):
         service.delete_device(CERT_A, "bench-device-01")
         clock[0] += 21
         self.assertEqual(store.purge_expired()["tombstones"], 1)
+
+    def test_existing_gateway_https_transport_interoperates_with_central_mtls_endpoint(self):
+        if shutil.which("openssl") is None:
+            self.skipTest("openssl is required to create ephemeral loopback test certificates")
+        tls_root = self.root / "tls"
+        tls_root.mkdir()
+        ca_key, ca_pem = tls_root / "ca.key", tls_root / "ca.pem"
+        server_key, server_csr, server_pem = (
+            tls_root / "server.key", tls_root / "server.csr", tls_root / "server.pem"
+        )
+        client_key, client_csr, client_pem = (
+            tls_root / "client.key", tls_root / "client.csr", tls_root / "client.pem"
+        )
+        server_ext, client_ext = tls_root / "server.ext", tls_root / "client.ext"
+        subprocess.run([
+            "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+            "-keyout", str(ca_key), "-out", str(ca_pem), "-subj", "/CN=Central Test CA",
+            "-days", "2", "-addext", "basicConstraints=critical,CA:TRUE",
+            "-addext", "keyUsage=critical,keyCertSign,cRLSign",
+        ], check=True, capture_output=True, text=True)
+        for key, csr, name in (
+            (server_key, server_csr, "localhost"),
+            (client_key, client_csr, "gateway-a"),
+        ):
+            subprocess.run([
+                "openssl", "req", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key),
+                "-out", str(csr), "-subj", f"/CN={name}",
+            ], check=True, capture_output=True, text=True)
+        server_ext.write_text(
+            "subjectAltName=DNS:localhost,IP:127.0.0.1\n"
+            "extendedKeyUsage=serverAuth\n"
+            "keyUsage=critical,digitalSignature,keyEncipherment\n",
+            encoding="ascii",
+        )
+        client_ext.write_text(
+            "extendedKeyUsage=clientAuth\n"
+            "keyUsage=critical,digitalSignature,keyEncipherment\n",
+            encoding="ascii",
+        )
+        subprocess.run([
+            "openssl", "x509", "-req", "-in", str(server_csr), "-CA", str(ca_pem),
+            "-CAkey", str(ca_key), "-CAcreateserial", "-out", str(server_pem),
+            "-days", "2", "-extfile", str(server_ext),
+        ], check=True, capture_output=True, text=True)
+        subprocess.run([
+            "openssl", "x509", "-req", "-in", str(client_csr), "-CA", str(ca_pem),
+            "-CAkey", str(ca_key), "-CAserial", str(tls_root / "ca.srl"),
+            "-out", str(client_pem), "-days", "2", "-extfile", str(client_ext),
+        ], check=True, capture_output=True, text=True)
+        fingerprint = hashlib.sha256(ssl.PEM_cert_to_DER_cert(client_pem.read_text(encoding="ascii"))).hexdigest()
+        self.service.register_site_gateway(TENANT, SITE_A, "gateway-mtls", fingerprint)
+
+        server = make_server(
+            "127.0.0.1", 0, create_app(self.service),
+            server_class=ThreadingWSGIServer, handler_class=MutualTLSRequestHandler,
+        )
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        context.verify_mode = ssl.CERT_REQUIRED
+        context.load_cert_chain(str(server_pem), str(server_key))
+        context.load_verify_locations(cafile=str(ca_pem))
+        server.socket = context.wrap_socket(server.socket, server_side=True)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            config = HttpsTransportConfig(
+                endpoint_url=f"https://localhost:{server.server_port}/v1/events",
+                tenant_id=TENANT,
+                ca_bundle=ca_pem,
+                client_certificate=client_pem,
+                client_key=client_key,
+                timeout_seconds=3.0,
+                max_request_bytes=4096,
+                max_response_bytes=4096,
+            )
+            transport = HttpsUpstreamTransport(config)
+            result = transport.send_batch(TENANT, [event(1)])
+            self.assertEqual(result.durable_accepted, frozenset({"event-1"}))
+            self.assertTrue(result.authenticated)
+            self.assertEqual(result.acknowledgement, "durable-commit")
+            self.assertEqual(self.store.replay(TENANT, SITE_A)[0]["event_id"], "event-1")
+            retry = transport.send_batch(TENANT, [event(1)])
+            self.assertEqual(retry.durable_accepted, frozenset({"event-1"}))
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
 
     def test_server_uses_threaded_wsgi_runtime(self):
         self.assertTrue(issubclass(ThreadingWSGIServer, WSGIServer))
