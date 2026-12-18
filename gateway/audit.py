@@ -13,8 +13,10 @@ SAFE_ACTIONS = {
     "device_enroll", "device_key_import", "device_key_rotate", "device_key_revoke",
     "device_recover", "device_factory_reset", "device_key_retry",
     "device_inventory_read", "device_diagnostics_read", "data_export", "export_delete", "device_update", "device_profile_assign", "device_decommission",
+    "trace_import_preview", "trace_import_commit", "trace_import_cancel",
+    "trace_package_list", "trace_package_inspect", "trace_package_delete",
 }
-SAFE_RESOURCES = {"device", "profile", "user", "session", "service", "export"}
+SAFE_RESOURCES = {"device", "profile", "user", "session", "service", "export", "trace_import_session", "trace_package"}
 SAFE_OUTCOMES = {"success", "accepted", "missing", "tombstoned", "denied"}
 
 

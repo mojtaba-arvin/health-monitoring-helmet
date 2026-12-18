@@ -41,10 +41,16 @@ from gateway.identity import IdentityManager
 from gateway.service import GatewayService, Principal
 from gateway.store import GatewayError, SQLiteStore
 
+try:
+    from dashboard.trace_import import TraceImportError, TraceImportManager
+except ModuleNotFoundError:
+    from trace_import import TraceImportError, TraceImportManager
+
 ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORT = 8765
 MAX_PROFILE_BODY_BYTES = 1_000_000
+MAX_TRACE_IMPORT_BODY_BYTES = 12 * 1024 * 1024
 MAX_NATIVE_RESOLVER_RESPONSE_BYTES = 64_000
 NATIVE_RESOLVER_TIMEOUT_SECONDS = 5
 NATIVE_RESOLVER_VERSION = "1.0.0"
@@ -63,6 +69,8 @@ ASSETS = {
     "/telemetry_view.js": ROOT / "telemetry_view.js",
     "/telemetry_view.css": ROOT / "telemetry_view.css",
     "/trace_inspector.js": ROOT / "trace_inspector.js",
+    "/trace_import.js": ROOT / "trace_import.js",
+    "/trace_import.css": ROOT / "trace_import.css",
     "/accessibility.js": ROOT / "accessibility.js",
     "/accessibility.css": ROOT / "accessibility.css",
     "/i18n/en.json": ROOT / "i18n" / "en.json",
@@ -74,6 +82,7 @@ PROFILE_TEMPLATE = ROOT / "templates" / "profile_builder.html"
 DEVICE_TEMPLATE = ROOT / "templates" / "device_inventory.html"
 DIAGNOSTICS_TEMPLATE = ROOT / "templates" / "device_diagnostics.html"
 TELEMETRY_TEMPLATE = ROOT / "templates" / "telemetry_view.html"
+TRACE_IMPORT_TEMPLATE = ROOT / "templates" / "trace_import.html"
 SECURITY_HEADERS = [
     ("Cache-Control", "no-store"),
     ("X-Content-Type-Options", "nosniff"),
@@ -1244,6 +1253,166 @@ def _device_api(
     return _json_response(start_response, "405 Method Not Allowed", {"error": "method not allowed"})
 
 
+
+def _read_trace_import_json(environ: dict[str, Any]) -> dict[str, Any]:
+    content_type = environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower()
+    if content_type != "application/json":
+        raise ProfileApiError("415 Unsupported Media Type", "Content-Type must be application/json")
+    try:
+        length = int(environ.get("CONTENT_LENGTH", "") or "0")
+    except (TypeError, ValueError) as exc:
+        raise ProfileApiError("400 Bad Request", "Content-Length is invalid") from exc
+    if length <= 0:
+        raise ProfileApiError("400 Bad Request", "a JSON request body is required")
+    if length > MAX_TRACE_IMPORT_BODY_BYTES:
+        raise ProfileApiError("413 Payload Too Large", "trace import request exceeds the 12 MiB limit")
+    raw = environ["wsgi.input"].read(length)
+    if len(raw) != length:
+        raise ProfileApiError("400 Bad Request", "request body ended before Content-Length")
+    try:
+        payload = json.loads(
+            raw.decode("utf-8"),
+            object_pairs_hook=_unique_json_object,
+            parse_constant=_reject_json_constant,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ProfileApiError("400 Bad Request", "request body must be valid UTF-8 JSON") from exc
+    if not isinstance(payload, dict):
+        raise ProfileApiError("400 Bad Request", "request body must be a JSON object")
+    return payload
+
+
+def _trace_import_api(
+    environ: dict[str, Any],
+    start_response: Callable,
+    *,
+    manager: TraceImportManager | None,
+    service: GatewayService,
+    operator_token: str | None,
+    rate_limit_per_minute: int,
+    request_times: dict[str, deque[float]],
+    request_lock: threading.Lock,
+) -> list[bytes]:
+    method = environ.get("REQUEST_METHOD", "GET").upper()
+    path = environ.get("PATH_INFO", "/")
+    if manager is None:
+        return _json_response(
+            start_response, "503 Service Unavailable",
+            {"error": "private trace import storage is not configured"},
+        )
+    remote = environ.get("REMOTE_ADDR", "127.0.0.1")
+    try:
+        if not ipaddress.ip_address(remote).is_loopback:
+            return _json_response(start_response, "403 Forbidden", {"error": "trace import API is loopback-only"})
+    except ValueError:
+        return _json_response(start_response, "403 Forbidden", {"error": "trace import API is loopback-only"})
+
+    authorization = environ.get("HTTP_AUTHORIZATION", "")
+    scheme, separator, supplied = authorization.partition(" ")
+    if not separator or scheme.lower() != "bearer":
+        supplied = ""
+    if not supplied:
+        return _json_response(
+            start_response, "401 Unauthorized", {"error": "operator authorization required"},
+            [("WWW-Authenticate", "Bearer")],
+        )
+    static_operator = bool(operator_token and hmac.compare_digest(supplied, operator_token))
+    write_method = method in {"POST", "PUT", "PATCH", "DELETE"}
+    if write_method:
+        try:
+            origin_present = _check_origin(environ)
+            _require_session_csrf(service, supplied, environ, origin_present)
+        except PermissionError:
+            return _json_response(start_response, "403 Forbidden", {"error": "origin or CSRF validation failed"})
+
+    purpose = "manage_profile" if write_method else "view_profile"
+    try:
+        principal = service.authenticate(
+            supplied,
+            role="operator",
+            purpose="view_operational_state" if static_operator else purpose,
+        )
+    except PermissionError:
+        return _json_response(start_response, "403 Forbidden", {"error": "trace import authorization denied"})
+    subject = service.rate_limit_subject(supplied)
+    rate_keys = [remote]
+    if subject.startswith("user:"):
+        rate_keys.append(subject)
+    now = time.monotonic()
+    with request_lock:
+        for rate_key in rate_keys:
+            history = request_times.setdefault(rate_key, deque())
+            while history and history[0] <= now - 60:
+                history.popleft()
+            history.append(now)
+        if any(len(request_times[rate_key]) > rate_limit_per_minute for rate_key in rate_keys):
+            return _json_response(start_response, "429 Too Many Requests", {"error": "trace import rate limit exceeded"})
+
+    parts = [part for part in path.split("/") if part]
+    try:
+        if parts == ["v1", "trace-import", "preview"] and method == "POST":
+            payload = _read_trace_import_json(environ)
+            result = manager.preview(payload)
+            service.audit_writer.record(
+                principal, action="trace_import_preview", resource_type="trace_import_session",
+                resource_id=result["session_id"], purpose=purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "201 Created", result)
+
+        if len(parts) == 4 and parts[:2] == ["v1", "trace-import"] and parts[3] == "commit" and method == "POST":
+            payload = _read_json_object(environ)
+            if payload != {"confirm": True}:
+                return _json_response(start_response, "400 Bad Request", {"error": "commit requires explicit confirm=true"})
+            result = manager.commit(parts[2])
+            service.audit_writer.record(
+                principal, action="trace_import_commit", resource_type="trace_package",
+                resource_id=result["package_id"], purpose=purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "201 Created", result)
+
+        if len(parts) == 3 and parts[:2] == ["v1", "trace-import"] and method == "DELETE":
+            result = manager.cancel(parts[2])
+            service.audit_writer.record(
+                principal, action="trace_import_cancel", resource_type="trace_import_session",
+                resource_id=parts[2], purpose=purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "200 OK", result)
+
+        if parts == ["v1", "trace-packages"] and method == "GET":
+            result = manager.list_packages()
+            service.audit_writer.record(
+                principal, action="trace_package_list", resource_type="trace_package",
+                resource_id="collection", purpose=purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "200 OK", result)
+
+        if len(parts) == 3 and parts[:2] == ["v1", "trace-packages"] and method == "GET":
+            result = manager.inspect(parts[2])
+            service.audit_writer.record(
+                principal, action="trace_package_inspect", resource_type="trace_package",
+                resource_id=parts[2], purpose=purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "200 OK", result)
+
+        if len(parts) == 3 and parts[:2] == ["v1", "trace-packages"] and method == "DELETE":
+            result = manager.delete(parts[2])
+            service.audit_writer.record(
+                principal, action="trace_package_delete", resource_type="trace_package",
+                resource_id=parts[2], purpose=purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "200 OK", result)
+    except ProfileApiError as exc:
+        return _json_response(start_response, exc.status, {"error": str(exc)})
+    except TraceImportError as exc:
+        return _json_response(start_response, "400 Bad Request", {"error": str(exc)})
+    except Exception:
+        return _json_response(start_response, "500 Internal Server Error", {"error": "trace import operation failed"})
+
+    if parts[:2] in (["v1", "trace-import"], ["v1", "trace-packages"]):
+        return _json_response(start_response, "405 Method Not Allowed", {"error": "method not allowed"})
+    return _json_response(start_response, "404 Not Found", {"error": "trace import route not found"})
+
+
 def create_app(
     service: GatewayService,
     *,
@@ -1252,6 +1421,7 @@ def create_app(
     profile_operator_token: str | None = None,
     profile_native_resolver: str | None = None,
     device_registry: DeviceRegistry | None = None,
+    trace_import_manager: TraceImportManager | None = None,
 ) -> Callable:
     if rate_limit_per_minute < 1:
         raise ValueError("rate_limit_per_minute must be positive")
@@ -1303,6 +1473,19 @@ def create_app(
                 *SECURITY_HEADERS,
             ])
             return [content]
+        if method == "GET" and path == "/trace-import":
+            try:
+                content = TRACE_IMPORT_TEMPLATE.read_bytes()
+            except OSError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "trace import page not found"},
+                )
+            start_response("200 OK", [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Length", str(len(content))),
+                *SECURITY_HEADERS,
+            ])
+            return [content]
         if method == "GET" and path == "/profile-builder":
             try:
                 content = PROFILE_TEMPLATE.read_bytes()
@@ -1331,6 +1514,16 @@ def create_app(
                 *SECURITY_HEADERS,
             ])
             return [content]
+        if path.startswith("/v1/trace-import") or path.startswith("/v1/trace-packages"):
+            return _trace_import_api(
+                environ, start_response,
+                manager=trace_import_manager,
+                service=service,
+                operator_token=profile_operator_token,
+                rate_limit_per_minute=rate_limit_per_minute,
+                request_times=request_times,
+                request_lock=request_lock,
+            )
         device_inventory_path = path == "/v1/devices" or re.fullmatch(
             r"/v1/devices/[A-Za-z0-9][A-Za-z0-9._-]{0,63}(?:/(?:profile-binding|decommission|diagnostics))?",
             path,
@@ -1447,6 +1640,7 @@ def serve(
     profile_operator_token: str | None = None,
     profile_native_resolver: str | None = None,
     device_registry: DeviceRegistry | None = None,
+    trace_import_manager: TraceImportManager | None = None,
 ) -> None:
     try:
         loopback = ipaddress.ip_address(host).is_loopback
@@ -1463,6 +1657,7 @@ def serve(
             profile_operator_token=profile_operator_token,
             profile_native_resolver=profile_native_resolver,
             device_registry=device_registry,
+            trace_import_manager=trace_import_manager,
         ),
     ) as server:
         server.serve_forever()
@@ -1482,6 +1677,9 @@ def main() -> None:
     device_db.parent.mkdir(parents=True, exist_ok=True)
     location_enabled = os.environ.get("GATEWAY_DEVICE_LOCATION_ENABLED", "").lower() == "true"
     device_registry = DeviceRegistry(device_db, allow_location=location_enabled)
+    default_trace_root = Path.home() / ".health-monitoring-helmet" / "trace-import"
+    trace_root = Path(os.environ.get("HELMET_TRACE_IMPORT_ROOT", str(default_trace_root))).expanduser()
+    trace_import_manager = TraceImportManager(trace_root)
     rate_limit = int(os.environ.get("GATEWAY_RATE_LIMIT_PER_MINUTE", "60"))
     serve(
         service,
@@ -1492,6 +1690,7 @@ def main() -> None:
         profile_operator_token=operator or None,
         profile_native_resolver=os.environ.get("HELMET_NATIVE_RESOLVER_BIN") or None,
         device_registry=device_registry,
+        trace_import_manager=trace_import_manager,
     )
 
 

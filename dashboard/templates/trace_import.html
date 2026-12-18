@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Trace import and replay</title>
+  <link rel="stylesheet" href="/profile_builder.css">
+  <link rel="stylesheet" href="/trace_import.css">
+  <link rel="stylesheet" href="/accessibility.css">
+  <script defer src="/trace_import.js"></script>
+  <script defer src="/accessibility.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="accessibility-toolbar"><label for="locale-selector">Display language</label><select id="locale-selector" aria-label="Display language"><option value="en">English</option><option value="fa">فارسی</option></select></div>
+  <main id="main-content" class="profile-builder" tabindex="-1">
+    <header class="page-header">
+      <p class="eyebrow">LOCAL OPERATIONS · NON-HUMAN TRACE DATA ONLY</p>
+      <h1>Trace import and deterministic replay</h1>
+      <p class="notice">Import existing Parquet Trace Packages or convert explicitly mapped CSV/XLSX raw samples into the existing HAL Trace Package contract. Preview and validate before committing to private local storage.</p>
+      <p class="privacy-notice">Human-subject, wearer, worker or patient data are unsupported. Do not upload personal identifiers, clinical measurements or credentials. Source files are discarded after preview conversion; only validated Parquet packages are retained.</p>
+      <nav aria-label="Dashboard navigation">
+        <a href="/">Return to operational dashboard</a>
+        <a href="/profile-builder">Hardware profile builder</a>
+        <a href="/telemetry-view">Telemetry and trace inspection</a>
+      </nav>
+    </header>
+
+    <section class="panel" aria-labelledby="access-title">
+      <h2 id="access-title">Operator access</h2>
+      <form id="trace-connect-form">
+        <label for="trace-operator-token">Bearer token (static operator token or session access_token; held in page memory only)
+          <input id="trace-operator-token" type="password" autocomplete="off" required>
+        </label>
+        <label for="trace-csrf-token">Session CSRF token (required for session writes)
+          <input id="trace-csrf-token" type="password" autocomplete="off">
+        </label>
+        <button type="submit">Connect to private trace storage</button>
+      </form>
+      <p id="trace-connection-status" class="status" role="status" aria-live="polite">Disconnected. No files have been uploaded.</p>
+    </section>
+
+    <section id="trace-import-panel" class="panel" aria-labelledby="import-title" hidden>
+      <h2 id="import-title">Create a validated import preview</h2>
+      <form id="trace-import-form">
+        <label for="trace-file">Source file (maximum 8 MiB)
+          <input id="trace-file" type="file" accept=".csv,.xlsx,.zip" required>
+        </label>
+        <div class="field-grid">
+          <label for="trace-format">Input format
+            <select id="trace-format">
+              <option value="csv">CSV raw samples</option>
+              <option value="xlsx">XLSX raw samples</option>
+              <option value="trace_package_zip">Existing Parquet Trace Package ZIP</option>
+            </select>
+          </label>
+          <label for="trace-modality">Raw modality
+            <select id="trace-modality"><option value="ppg">PPG</option><option value="imu">IMU</option></select>
+          </label>
+          <label for="trace-source-class">Source classification
+            <select id="trace-source-class"><option value="synthetic_fixture">Synthetic fixture</option><option value="non_human_bench">Non-human bench data</option></select>
+          </label>
+          <label for="trace-configuration-ids">Declared configuration IDs (comma-separated HAL u32 integers)
+            <input id="trace-configuration-ids" value="1" inputmode="numeric" required>
+          </label>
+          <label for="trace-timestamp-unit">Timestamp unit
+            <select id="trace-timestamp-unit"><option value="microseconds">Microseconds (timestamp_us)</option></select>
+          </label>
+          <label for="trace-raw-unit">Raw value unit
+            <select id="trace-raw-unit"><option value="counts">Raw integer counts</option></select>
+          </label>
+        </div>
+
+        <fieldset id="trace-provenance-fields">
+          <legend>Source provenance and rights</legend>
+          <label for="trace-provenance">Provenance statement
+            <textarea id="trace-provenance" rows="2" maxlength="1024" required placeholder="Describe the source and how it was produced or acquired."></textarea>
+          </label>
+          <div id="trace-synthetic-fields" class="field-grid">
+            <label for="trace-generator">Synthetic generator
+              <input id="trace-generator" maxlength="256" placeholder="generator name and version">
+            </label>
+            <label for="trace-seed">Deterministic seed
+              <input id="trace-seed" type="number" min="0" step="1" placeholder="42">
+            </label>
+          </div>
+          <div id="trace-bench-fields" class="field-grid" hidden>
+            <label for="trace-owner">Data owner
+              <input id="trace-owner" maxlength="256">
+            </label>
+            <label for="trace-rights-reference">Rights / authorization reference
+              <input id="trace-rights-reference" maxlength="1024">
+            </label>
+          </div>
+          <label class="check-field" for="trace-human-data">
+            <input id="trace-human-data" type="checkbox" required>
+            I explicitly confirm that this source contains no human-subject, wearer, worker or patient data.
+          </label>
+        </fieldset>
+
+        <fieldset id="trace-mapping-fields">
+          <legend>Explicit source-column mapping</legend>
+          <p class="help">Map every required HAL field to one exact CSV header or XLSX column header. No column guessing, unit conversion, sample-rate inference, calibration inference or zero-filling is performed.</p>
+          <label for="trace-mapping">Mapping JSON
+            <textarea id="trace-mapping" rows="10" spellcheck="false"></textarea>
+          </label>
+        </fieldset>
+
+        <div class="button-row">
+          <button id="trace-preview-button" type="submit">Upload temporarily and preview validation</button>
+          <button id="trace-clear-button" type="button" class="secondary">Clear selected file and preview</button>
+        </div>
+      </form>
+      <p id="trace-import-status" class="status" role="status" aria-live="polite">No preview has been created.</p>
+      <div id="trace-preview-panel" hidden>
+        <h3>Validation and bounded sample preview</h3>
+        <pre id="trace-preview-output" class="preview" aria-label="Trace validation preview"></pre>
+        <div class="button-row">
+          <button id="trace-commit-button" type="button" disabled>Commit validated package to private storage</button>
+          <button id="trace-cancel-button" type="button" class="secondary" disabled>Cancel and delete staged preview</button>
+        </div>
+      </div>
+      <p id="trace-import-error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section id="trace-packages-panel" class="panel" aria-labelledby="packages-title" hidden>
+      <h2 id="packages-title">Private validated packages</h2>
+      <p class="help">Packages are retained locally for seven days unless deleted sooner. Re-inspection re-runs the existing package validator and typed HAL replay. Deletion removes the package directory.</p>
+      <button id="trace-refresh-packages" type="button" class="secondary">Refresh package list</button>
+      <div id="trace-package-list" aria-live="polite"></div>
+      <pre id="trace-package-details" class="preview" aria-label="Selected trace package details"></pre>
+    </section>
+
+    <section class="panel" aria-labelledby="limits-title">
+      <h2 id="limits-title">Evidence boundary</h2>
+      <ul>
+        <li>CSV/XLSX conversion preserves explicitly mapped integer raw fields and status values only.</li>
+        <li>Unavailable reads must contain null raw fields; missing values are never replaced with zero.</li>
+        <li>Existing Parquet packages are validated and replayed through the existing Trace Package implementation.</li>
+        <li>Successful replay is software-only evidence. It does not establish physiology, science, clinical validity, safety, calibration, HIL or physical hardware support.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
