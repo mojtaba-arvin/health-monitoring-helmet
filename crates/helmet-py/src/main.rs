@@ -1376,9 +1376,15 @@ mod tests {
     #[test]
     fn native_driver_catalog_lists_reviewed_candidates_and_resolves_exact_pins() {
         let mut request = native_resolver_request(Some("spi-0"));
+        request["profile"]["devices"][0]["vendor"] = serde_json::json!("Analog Devices");
+        request["profile"]["devices"][0]["model"] = serde_json::json!("MAX86141");
         request["profile"]["devices"][0]["driver"]["id"] =
             serde_json::json!("adi.max86141.ppg");
         request["profile"]["devices"][0]["driver"]["version"] = serde_json::json!("0.1.0");
+        request["profile"]["devices"][0]["driver"]["source"] = serde_json::json!(
+            "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/31d18acc59ffd8c06dc5d198f17e54b7e9e9d566/crates/helmet-drivers-ppg-max86141"
+        );
+        request["profile"]["devices"][0]["driver"]["license"] = serde_json::json!("MPL-2.0");
 
         let response = resolve_json_request(&request).unwrap();
         assert_eq!(response["driver_catalog"]["status"], "available");
@@ -1413,6 +1419,10 @@ mod tests {
         request["profile"]["devices"][0]["model"] = serde_json::json!("ICM-42686-P");
         request["profile"]["devices"][0]["driver"]["id"] =
             serde_json::json!("tdk.icm42686.imu");
+        request["profile"]["devices"][0]["driver"]["source"] = serde_json::json!(
+            "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/31d18acc59ffd8c06dc5d198f17e54b7e9e9d566/crates/helmet-drivers-imu-icm42686"
+        );
+        request["profile"]["devices"][0]["driver"]["license"] = serde_json::json!("MPL-2.0");
         request["profile"]["devices"][0]["interfaces"][0]["interface_id"] =
             serde_json::json!("imu-i2c");
         request["profile"]["devices"][0]["interfaces"][0]["kind"] = serde_json::json!("i2c");
