@@ -26,7 +26,7 @@ def compatible_profile_registry(directory):
     registry = ProfileRegistry(Path(directory) / "profiles.sqlite3")
     profile = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
     profile["provenance"]["created_by"] = "test-operator"
-    created = registry.create(profile, actor_id="test-operator")
+    created = registry.create(profile, actor_id="test-operator", tenant_id="tenant-a")
 
     schema_candidate = deepcopy(created.profile)
     schema_candidate["status"] = "SCHEMA_VALID"
@@ -35,6 +35,7 @@ def compatible_profile_registry(directory):
         expected_revision=created.revision,
         expected_sha256=created.sha256,
         actor_id="test-operator",
+        tenant_id="tenant-a",
     )
     compatible_candidate = deepcopy(schema_valid.profile)
     compatible_candidate["status"] = "CAPABILITY_COMPATIBLE"
@@ -43,6 +44,7 @@ def compatible_profile_registry(directory):
         expected_revision=schema_valid.revision,
         expected_sha256=schema_valid.sha256,
         actor_id="test-operator",
+        tenant_id="tenant-a",
     )
     return registry, compatible
 
@@ -152,7 +154,7 @@ class DeviceInventoryTests(unittest.TestCase):
             profiles = ProfileRegistry(Path(directory) / "profiles.sqlite3")
             profile = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
             profile["provenance"]["created_by"] = "test-operator"
-            draft = profiles.create(profile, actor_id="test-operator")
+            draft = profiles.create(profile, actor_id="test-operator", tenant_id="tenant-a")
             registry = DeviceRegistry(Path(directory) / "devices.sqlite3")
             enrolled = enrolled_device(registry)
             with self.assertRaises(DeviceRegistryStateError):
