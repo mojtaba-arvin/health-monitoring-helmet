@@ -1,7 +1,7 @@
 #![no_std]
 //! Bosch BME280 raw environmental driver.
 //!
-//! Datasheet: BST-BME280-DS001-23 Rev 1.23 (2022-01).
+//! Datasheet: BST-BME280-DS001-24 Rev 1.24 (2024-02).
 //! https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf
 //!
 //! This driver exposes raw ADC values and the identity of the factory
@@ -50,9 +50,11 @@ pub const I2C_ADDRESS_LOW: u8 = 0x76;
 /// Default BME280 I2C address when SDO is high.
 pub const I2C_ADDRESS_HIGH: u8 = 0x77;
 /// Maximum supported four-wire SPI clock from the selected datasheet revision.
+pub const MAX_I2C_FREQUENCY_HZ: u32 = 3_400_000;
+/// Maximum supported four-wire SPI clock from the selected datasheet revision.
 pub const MAX_SPI_FREQUENCY_HZ: u32 = 10_000_000;
 /// Datasheet identifier implemented by this driver.
-pub const DATASHEET_REVISION: &str = "BST-BME280-DS001-23 Rev 1.23";
+pub const DATASHEET_REVISION: &str = "BST-BME280-DS001-24 Rev 1.24";
 
 /// Delay provider supplied by the selected BSP or deterministic host fixture.
 pub trait DelayUs {
@@ -101,9 +103,13 @@ where
         bus: B,
         delay: D,
         address: u8,
+        bus_frequency_hz: u32,
         bounds: OperationBounds,
     ) -> Result<Self, DriverFault> {
-        if address != I2C_ADDRESS_LOW && address != I2C_ADDRESS_HIGH {
+        if (address != I2C_ADDRESS_LOW && address != I2C_ADDRESS_HIGH)
+            || bus_frequency_hz == 0
+            || bus_frequency_hz > MAX_I2C_FREQUENCY_HZ
+        {
             return Err(DriverFault::InvalidTransportConfig);
         }
         if bounds.max_bytes < MAX_REGISTER_READ_BYTES || bounds.timeout_us == 0 {
