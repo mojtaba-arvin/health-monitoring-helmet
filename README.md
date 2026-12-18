@@ -8,9 +8,13 @@ A modular, Rust-first platform for exploring helmet-based occupational health mo
 
 This is the easiest way to try the software. You do **not** need Rust, Python, a source checkout, or sensor hardware. You need Docker on your computer.
 
-### 1. Check whether an image is published
+### 1. Current version and release artifacts
 
-The project uses **Semantic Versioning**. The initial public-preview version is `0.1.0`; its Git tag and GitHub Release will be `v0.1.0`. After the reviewed change is merged and the authorized main-branch gate passes, the release workflow creates the tag and GitHub Release, then publishes the matching OCI image to GHCR. Pull requests only build and smoke-test images; they never publish them.
+The current public-preview release is **`0.1.0`**. Its immutable source tag and GitHub Release are **`v0.1.0`**. The matching OCI image is published to GHCR with version tag `0.1.0` and the convenience tag `stable`. Releases are created only after the successful `main-guard` push audit; pull requests build and smoke-test images but never publish them.
+
+- [Download / view release v0.1.0](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.0)
+- [Versioning and release policy](docs/release/versioning.md)
+- [Changelog](CHANGELOG.md)
 
 - [Versioning and release policy](docs/release/versioning.md)
 - [Changelog](CHANGELOG.md)
@@ -27,19 +31,22 @@ echo "YOUR_READ_PACKAGES_TOKEN" | docker login ghcr.io --username YOUR_GITHUB_US
 
 If the package owner later makes the image public, this login step is not needed. Do not paste a token into the dashboard or commit it to a file.
 
-### 2. Install the application
+### 2. Install the latest published version
 
-After a version is published, pull and start it with:
+The `stable` tag tracks the latest verified non-prerelease release. Pull and start it with:
 
 ```sh
 docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
 docker run -d --name health-monitoring-helmet --restart unless-stopped \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --security-opt no-new-privileges:true --cap-drop ALL \
+  --memory 1g --cpus 2.0 \
   -p 127.0.0.1:8765:8765 \
   -v helmet-data:/data \
   ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
 ```
 
-The `helmet-data` volume stores your local application data. Keep it when updating. For a reproducible installation, replace `:stable` with the exact version tag (for example `:0.1.0`) or the immutable digest recorded in the GitHub Release manifest.
+The `helmet-data` volume stores your local application data. Keep it when updating. If you already have this repository checked out, the equivalent hardened Compose update is `docker compose pull && docker compose up -d` from its root directory. For a reproducible installation, replace `:stable` with the exact version tag (for example `:0.1.0`) or the immutable digest recorded in the GitHub Release manifest.
 
 ### Update an existing installation
 
@@ -49,6 +56,9 @@ Run these commands in order. They replace the container but preserve the data vo
 docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
 docker rm -f health-monitoring-helmet
 docker run -d --name health-monitoring-helmet --restart unless-stopped \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --security-opt no-new-privileges:true --cap-drop ALL \
+  --memory 1g --cpus 2.0 \
   -p 127.0.0.1:8765:8765 \
   -v helmet-data:/data \
   ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
