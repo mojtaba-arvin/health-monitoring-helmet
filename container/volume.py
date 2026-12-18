@@ -51,9 +51,14 @@ def _sqlite_snapshot(source: Path, target: Path) -> None:
         result = target_db.execute("PRAGMA integrity_check").fetchone()
         if not result or result[0] != "ok":
             raise VolumeError(f"SQLite integrity check failed for {source.name}")
+        journal_mode = target_db.execute("PRAGMA journal_mode=DELETE").fetchone()
+        if not journal_mode or str(journal_mode[0]).lower() != "delete":
+            raise VolumeError(f"SQLite snapshot could not leave WAL mode: {source.name}")
     finally:
         target_db.close()
         source_db.close()
+    for suffix in ("-wal", "-shm"):
+        Path(str(target) + suffix).unlink(missing_ok=True)
 
 
 def _database_schema_versions(root: Path, supported: dict[str, int] | None = None) -> dict[str, int]:
