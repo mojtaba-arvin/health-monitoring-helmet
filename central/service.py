@@ -73,7 +73,7 @@ class CentralService:
             or (fault is not None and (not isinstance(fault, str) or fault not in _FAULT_CODES))
             or (state in {"unavailable", "invalid", "fault"} and fault is None)
             or (state not in {"unavailable", "invalid", "fault"} and fault is not None)
-            or event.get("source_class") not in {"synthetic", "non_human_bench"}
+            or event.get("source_class") != "synthetic"
             or event.get("human_data") is not False
         ):
             raise CentralError("only bounded synthetic/non-human events with explicit fault semantics are accepted")
