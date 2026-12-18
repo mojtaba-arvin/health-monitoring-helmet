@@ -98,6 +98,31 @@ The current publication workflow targets `linux/amd64`; other architectures are 
 
 Hardware support remains deliberately fail-closed. The production Driver Catalog is currently empty and the firmware platform profile is a simulator profile; therefore no real sensor/board combination is currently plug-and-play supported. See [container and hardware support matrix](docs/hardware/container-support-matrix.md). A device must not be called supported until its software package is included in the image and its own evidence gates are met.
 
+## Operator lifecycle: update, backup, restore, diagnostics, reset
+
+- **Update:** `docker compose pull && docker compose up -d`. The named `helmet-data` volume is retained. Use immutable `sha-<commit>` image tags for controlled rollouts; do not roll a database back to an older schema.
+- **Logs:** `docker logs --tail=200 -f health-monitoring-helmet`.
+- **Diagnostics:** `docker exec health-monitoring-helmet python /app/container/volume.py diagnose`.
+- **Backup:** `docker exec health-monitoring-helmet python /app/container/volume.py backup`. The utility takes SQLite online snapshots, validates their integrity, includes trace-import data, and writes a mode-0600 archive under `/data/backups`. Credentials are deliberately excluded.
+- **Copy backup out:** `docker cp health-monitoring-helmet:/data/backups/helmet-backup-YYYYMMDDTHHMMSSZ.tar.gz ./helmet-backup.tar.gz` (replace the timestamp with the filename reported by the backup command).
+- **Restore:** copy the archive to `/data/backups/restore.tar.gz`, stop the service, then run the same image as a one-off offline container to restore the mounted volume. Example:
+
+```sh
+docker exec health-monitoring-helmet mkdir -p /data/backups
+docker cp ./helmet-backup.tar.gz health-monitoring-helmet:/data/backups/restore.tar.gz
+IMAGE="$(docker inspect --format '{{.Config.Image}}' health-monitoring-helmet)"
+docker stop health-monitoring-helmet
+docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --mount type=volume,src=helmet-data,dst=/data \
+  --entrypoint python "$IMAGE" /app/container/volume.py restore /data/backups/restore.tar.gz
+docker start health-monitoring-helmet
+docker exec health-monitoring-helmet cat /data/first-run-credentials.txt
+```
+
+Restore validates archive paths, checksums and SQLite integrity, and must run while the service is stopped. Local secrets are not restored: new credentials are generated on restart, so retrieve the new operator token. Keep backups encrypted and access-controlled outside the container.
+- **Reset all local data:** `docker rm -f health-monitoring-helmet && docker volume rm helmet-data`. This is destructive.
+- **Uninstall but keep data:** `docker rm -f health-monitoring-helmet && docker image rm ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable`. Remove `helmet-data` separately only when permanent data deletion is intended.
+
 ## Contributions
 
 Changes should be scoped to a tracked Issue and submitted through a pull request. No separate CLA acceptance or PR-comment attestation is required; see [CONTRIBUTING.md](CONTRIBUTING.md) for contribution and licensing expectations. Use branch names in the form `<type>/issue-<number>-<slug>`; do not create `agent/*` branches or push directly to `main`. Follow [AGENTS.md](AGENTS.md) and the repository's engineering contracts before making changes.
