@@ -49,7 +49,7 @@ pub const MAX_REGISTER_READ_BYTES: usize = 26;
 pub const I2C_ADDRESS_LOW: u8 = 0x76;
 /// Default BME280 I2C address when SDO is high.
 pub const I2C_ADDRESS_HIGH: u8 = 0x77;
-/// Maximum supported four-wire SPI clock from the selected datasheet revision.
+/// Maximum supported I2C bus frequency from the selected datasheet revision.
 pub const MAX_I2C_FREQUENCY_HZ: u32 = 3_400_000;
 /// Maximum supported four-wire SPI clock from the selected datasheet revision.
 pub const MAX_SPI_FREQUENCY_HZ: u32 = 10_000_000;
