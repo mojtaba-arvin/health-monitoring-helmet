@@ -20,3 +20,5 @@ This matrix is the operator-facing truth for the pull-and-run software release. 
 - No physical, physiological, clinical, safety, regulatory, or scientific claim follows from image inclusion or host tests.
 
 This matrix does not select a bill of materials or silently promote a candidate sensor to a supported device.
+
+The container image release is not complete until the exact published digest passes the offline clean-host smoke test. The initial workflow targets linux/amd64 only; arm64 remains unsupported by the image until its own build and acceptance run are published.
