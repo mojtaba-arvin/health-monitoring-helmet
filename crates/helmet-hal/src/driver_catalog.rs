@@ -196,38 +196,6 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[
         ],
     },
     DriverManifest {
-        driver_id: "tdk.icm42686.imu",
-        version: DriverVersion::new(0, 1, 0),
-        vendor: "TDK InvenSense",
-        model: "ICM-42686-P",
-        source_url: "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/31d18acc59ffd8c06dc5d198f17e54b7e9e9d566/crates/helmet-drivers-imu-icm42686",
-        source_revision: "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
-        supported_roles: &["imu"],
-        supported_interfaces: &[Interface::I2c, Interface::Spi],
-        required_capabilities: CapabilitySet::EMPTY,
-        minimum_bus_frequency_hz: None,
-        profile_schema: ProfileSchemaRange { minimum: 1, maximum: 1 },
-        firmware_compatibility: VersionRange {
-            minimum: DriverVersion::new(0, 1, 0),
-            maximum: DriverVersion::new(0, 1, 0),
-        },
-        toolchain_compatibility: VersionRange {
-            minimum: DriverVersion::new(1, 83, 0),
-            maximum: DriverVersion::new(1, 88, 0),
-        },
-        license_spdx: "MPL-2.0",
-        firmware_blobs: &[],
-        source_redistribution_allowed: true,
-        firmware_redistribution_allowed: true,
-        dependencies: &[],
-        conformance: DriverConformance::HostTested,
-        known_limitations: &[
-            "No selected board, bus routing, sample rate, mounting transform, or calibration.",
-            "Host conformance and target compilation do not establish physical or HIL support.",
-            "The catalog entry advertises raw IMU acquisition only, not orientation or fall classification.",
-        ],
-    },
-    DriverManifest {
         driver_id: "bosch.bme280.environment",
         version: DriverVersion::new(0, 1, 0),
         vendor: "Bosch Sensortec",
@@ -261,6 +229,39 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[
             "Host conformance does not establish target build, simulator, electrical, or physical HIL support.",
         ],
     },
+    DriverManifest {
+        driver_id: "tdk.icm42686.imu",
+        version: DriverVersion::new(0, 1, 0),
+        vendor: "TDK InvenSense",
+        model: "ICM-42686-P",
+        source_url: "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/31d18acc59ffd8c06dc5d198f17e54b7e9e9d566/crates/helmet-drivers-imu-icm42686",
+        source_revision: "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
+        supported_roles: &["imu"],
+        supported_interfaces: &[Interface::I2c, Interface::Spi],
+        required_capabilities: CapabilitySet::EMPTY,
+        minimum_bus_frequency_hz: None,
+        profile_schema: ProfileSchemaRange { minimum: 1, maximum: 1 },
+        firmware_compatibility: VersionRange {
+            minimum: DriverVersion::new(0, 1, 0),
+            maximum: DriverVersion::new(0, 1, 0),
+        },
+        toolchain_compatibility: VersionRange {
+            minimum: DriverVersion::new(1, 83, 0),
+            maximum: DriverVersion::new(1, 88, 0),
+        },
+        license_spdx: "MPL-2.0",
+        firmware_blobs: &[],
+        source_redistribution_allowed: true,
+        firmware_redistribution_allowed: true,
+        dependencies: &[],
+        conformance: DriverConformance::HostTested,
+        known_limitations: &[
+            "No selected board, bus routing, sample rate, mounting transform, or calibration.",
+            "Host conformance and target compilation do not establish physical or HIL support.",
+            "The catalog entry advertises raw IMU acquisition only, not orientation or fall classification.",
+        ],
+    },
+
 ];
 
 /// Exact inputs used for deterministic driver resolution.
