@@ -700,10 +700,11 @@ class ProfileRegistry:
         profile_id: str,
         *,
         minimum_status: str = "SCHEMA_VALID",
+        tenant_id: str = "local",
     ) -> ProfileRevision:
         if minimum_status not in _STATUS_ORDER or minimum_status == "DEPRECATED":
             raise ProfileValidationError("minimum_status is not a selectable lifecycle state")
-        current = self.get(profile_id)
+        current = self.get(profile_id, tenant_id=tenant_id)
         if current.status == "DEPRECATED":
             raise ProfileStateError("deprecated profiles cannot be selected")
         if _STATUS_ORDER[current.status] < _STATUS_ORDER[minimum_status]:
@@ -719,8 +720,10 @@ class ProfileRegistry:
         expected_revision: int,
         expected_sha256: str,
         actor_id: str,
+        tenant_id: str = "local",
     ) -> ProfileRevision:
         actor = self._actor(actor_id)
+        tenant = self._tenant_id(tenant_id)
         self._assert_sha256(expected_sha256, "expected_sha256")
         candidate = _json_copy(profile)
         profile_id = self._profile_id(candidate.get("profile_id"))
@@ -729,7 +732,7 @@ class ProfileRegistry:
         if candidate.get("revision") != expected_revision:
             raise ProfileConflictError("profile payload revision does not match expected_revision")
 
-        current = self.get(profile_id)
+        current = self.get(profile_id, tenant_id=tenant)
         if current.revision != expected_revision or current.sha256 != expected_sha256:
             raise ProfileConflictError("profile changed since the caller's read")
         if current.status == "DEPRECATED":
@@ -763,6 +766,7 @@ class ProfileRegistry:
                 status=next_status,
                 actor_id=actor,
                 now=self._now(),
+                tenant_id=tenant,
             )
         except ProfileStoreConflict as exc:
             raise ProfileConflictError(str(exc)) from exc
@@ -779,11 +783,12 @@ class ProfileRegistry:
         expected_revision: int,
         expected_sha256: str,
         actor_id: str,
+        tenant_id: str = "local",
     ) -> ProfileRevision:
         self._assert_sha256(expected_sha256, "expected_sha256")
         if type(expected_revision) is not int or expected_revision < 1:
             raise ProfileValidationError("expected_revision must be a positive integer")
-        current = self.get(profile_id)
+        current = self.get(profile_id, tenant_id=tenant_id)
         if current.revision != expected_revision or current.sha256 != expected_sha256:
             raise ProfileConflictError("profile changed since the caller's read")
         if current.status == "DEPRECATED":
@@ -795,6 +800,7 @@ class ProfileRegistry:
             expected_revision=expected_revision,
             expected_sha256=expected_sha256,
             actor_id=actor_id,
+            tenant_id=tenant_id,
         )
 
     def clone(
@@ -804,9 +810,11 @@ class ProfileRegistry:
         new_profile_id: str,
         actor_id: str,
         source_revision: int | None = None,
+        tenant_id: str = "local",
     ) -> ProfileRevision:
         actor = self._actor(actor_id)
-        source = self.get(source_profile_id, source_revision)
+        tenant = self._tenant_id(tenant_id)
+        source = self.get(source_profile_id, source_revision, tenant_id=tenant)
         new_id = self._profile_id(new_profile_id)
         candidate = _json_copy(source.profile)
         candidate["profile_id"] = new_id
@@ -827,6 +835,7 @@ class ProfileRegistry:
         return self._create(
             candidate,
             actor_id=actor,
+            tenant_id=tenant,
             parent_profile_id=source.profile["profile_id"],
             parent_revision=source.revision,
             parent_sha256=source.sha256,
@@ -837,8 +846,9 @@ class ProfileRegistry:
         profile_id: str,
         *,
         revision: int | None = None,
+        tenant_id: str = "local",
     ) -> str:
-        record = self.get(profile_id, revision)
+        record = self.get(profile_id, revision, tenant_id=tenant_id)
         bundle = {
             "format_version": 1,
             "profile": record.profile,
@@ -853,8 +863,10 @@ class ProfileRegistry:
         *,
         actor_id: str,
         new_profile_id: str | None = None,
+        tenant_id: str = "local",
     ) -> ProfileRevision:
         actor = self._actor(actor_id)
+        tenant = self._tenant_id(tenant_id)
         if isinstance(payload, Mapping):
             parsed = _json_copy(payload)
             if len(_canonical_json(parsed).encode("utf-8")) > 1_000_000:
@@ -912,7 +924,7 @@ class ProfileRegistry:
             }
         )
         provenance["sources"] = sources
-        return self._create(candidate, actor_id=actor)
+        return self._create(candidate, actor_id=actor, tenant_id=tenant)
 
     def bind_device(
         self,
@@ -928,8 +940,10 @@ class ProfileRegistry:
         compatibility_report: Mapping[str, Any],
         actor_id: str,
         expected_binding_sha256: str | None = None,
+        tenant_id: str = "local",
     ) -> DeviceBinding:
         actor = self._actor(actor_id)
+        tenant = self._tenant_id(tenant_id)
         if not isinstance(device_id, str) or _DEVICE_ID_RE.fullmatch(device_id) is None:
             raise ProfileValidationError("device_id must be an opaque stable identifier")
         self._assert_sha256(profile_sha256, "profile_sha256")
@@ -947,7 +961,7 @@ class ProfileRegistry:
         if self._compatibility_check is None:
             raise ProfileStateError("a trusted compatibility verifier is required for device binding")
 
-        record = self.get(profile_id, revision)
+        record = self.get(profile_id, revision, tenant_id=tenant)
         if record.sha256 != profile_sha256:
             raise ProfileConflictError("profile hash does not match the selected revision")
         if record.status not in _BINDABLE_STATUSES:
@@ -1027,6 +1041,7 @@ class ProfileRegistry:
                 actor_id=actor,
                 now=now,
                 expected_binding_sha256=expected_binding_sha256,
+                tenant_id=tenant,
             )
         except ProfileStoreConflict as exc:
             raise ProfileConflictError(str(exc)) from exc
@@ -1036,10 +1051,13 @@ class ProfileRegistry:
             raise ProfileConflictError(str(exc)) from exc
         return DeviceBinding(**row)
 
-    def get_device_binding(self, device_id: str) -> DeviceBinding | None:
+    def get_device_binding(
+        self, device_id: str, *, tenant_id: str = "local",
+    ) -> DeviceBinding | None:
         if not isinstance(device_id, str) or _DEVICE_ID_RE.fullmatch(device_id) is None:
             raise ProfileValidationError("device_id must be an opaque stable identifier")
-        row = self.store.get_device_binding(device_id)
+        tenant = self._tenant_id(tenant_id)
+        row = self.store.get_device_binding(device_id, tenant_id=tenant)
         return DeviceBinding(**row) if row is not None else None
 
     def retire_device_binding(
@@ -1048,8 +1066,10 @@ class ProfileRegistry:
         *,
         expected_binding_sha256: str,
         actor_id: str,
+        tenant_id: str = "local",
     ) -> DeviceBinding:
         actor = self._actor(actor_id)
+        tenant = self._tenant_id(tenant_id)
         self._assert_sha256(expected_binding_sha256, "expected_binding_sha256")
         if not isinstance(device_id, str) or _DEVICE_ID_RE.fullmatch(device_id) is None:
             raise ProfileValidationError("device_id must be an opaque stable identifier")
@@ -1059,6 +1079,7 @@ class ProfileRegistry:
                 expected_binding_sha256=expected_binding_sha256,
                 actor_id=actor,
                 now=self._now(),
+                tenant_id=tenant,
             )
         except ProfileStoreConflict as exc:
             raise ProfileConflictError(str(exc)) from exc
@@ -1066,5 +1087,8 @@ class ProfileRegistry:
             raise ProfileNotFoundError(str(exc)) from exc
         return DeviceBinding(**row)
 
-    def list_audit(self, *, limit: int = 100) -> list[dict[str, Any]]:
-        return self.store.list_audit(limit=limit)
+    def list_audit(
+        self, *, tenant_id: str = "local", limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        tenant = self._tenant_id(tenant_id)
+        return self.store.list_audit(tenant_id=tenant, limit=limit)
