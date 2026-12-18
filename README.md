@@ -220,7 +220,7 @@ For the system's data collection, retention, access, and deletion boundaries, se
 | How do I create, import, export, or review a hardware profile? | [Hardware profile user guide](docs/hardware/PROFILE-USER-GUIDE.md) |
 | How does the Dashboard authenticate users and protect profile and inventory operations? | [Dashboard guide](dashboard/README.md) |
 | What does the Gateway accept, store, replay, and reject? | [Gateway API and data contract](gateway/README.md) and [canonical sensor contracts](contracts/sensors/README.md) |
-| How are driver metadata and host conformance defined? | [Driver catalog contract](drivers/catalog/README.md), [driver authoring](docs/hardware/driver-authoring.md), and [driver conformance](docs/hardware/driver-conformance.md) |
+| How are driver metadata and host conformance defined? | [Driver catalog contract](drivers/catalog/README.md), [driver authoring guide](docs/hardware/driver-authoring.md), and [driver conformance](docs/hardware/driver-conformance.md) |
 | How is the full software and hardware system organized? | [End-to-end architecture](docs/architecture/end-to-end-system-architecture.md) and [hardware platforms](docs/architecture/hardware-platforms.md) |
 | How are privacy, retention, deletion, and data rights handled? | [Data lifecycle](docs/privacy/data-lifecycle.md) and [privacy ADR](docs/adr/0009-privacy-retention.md) |
 | How are calibration records created and reviewed? | [Calibration record lifecycle](docs/hardware/calibration-records.md) |
