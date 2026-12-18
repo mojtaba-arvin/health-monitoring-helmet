@@ -468,6 +468,8 @@ pub enum DriverFault {
     InvalidConfiguration,
     /// The forced conversion did not finish within the bounded poll count.
     ConversionTimeout,
+    /// An enabled measurement channel returned the datasheet's skipped-data sentinel.
+    InvalidSample,
     /// The platform monotonic clock is unavailable.
     ClockUnavailable,
     /// Timestamp conversion overflowed.
@@ -495,6 +497,7 @@ impl DriverFault {
             | Self::NotProbed
             | Self::NotCalibrated
             | Self::ConversionTimeout
+            | Self::InvalidSample
             | Self::ClockUnavailable
             | Self::TimestampOverflow
             | Self::NonMonotonicClock
@@ -740,6 +743,16 @@ where
                 & 0x000f_ffff;
         let raw_humidity = u16::from_be_bytes([data[6], data[7]]);
 
+        if (!matches!(self.config.temperature, Oversampling::Skipped)
+            && raw_temperature == 0x0008_0000)
+            || (!matches!(self.config.pressure, Oversampling::Skipped)
+                && raw_pressure == 0x0008_0000)
+            || (!matches!(self.config.humidity, Oversampling::Skipped)
+                && raw_humidity == 0x8000)
+        {
+            return Err(DriverFault::InvalidSample);
+        }
+
         let now = self.timestamp_micros()?;
         if self.last_timestamp_us.is_some_and(|last| now <= last) {
             return Err(DriverFault::NonMonotonicClock);
@@ -757,23 +770,17 @@ where
                 sequence: SequenceNumber(sequence),
                 status: InputStatus::Valid,
             },
-            raw_temperature: if matches!(self.config.temperature, Oversampling::Skipped)
-                || raw_temperature == 0x0008_0000
-            {
+            raw_temperature: if matches!(self.config.temperature, Oversampling::Skipped) {
                 None
             } else {
                 Some(raw_temperature)
             },
-            raw_pressure: if matches!(self.config.pressure, Oversampling::Skipped)
-                || raw_pressure == 0x0008_0000
-            {
+            raw_pressure: if matches!(self.config.pressure, Oversampling::Skipped) {
                 None
             } else {
                 Some(raw_pressure)
             },
-            raw_humidity: if matches!(self.config.humidity, Oversampling::Skipped)
-                || raw_humidity == 0x8000
-            {
+            raw_humidity: if matches!(self.config.humidity, Oversampling::Skipped) {
                 None
             } else {
                 Some(raw_humidity)
