@@ -23,12 +23,13 @@ class DashboardStateVisibilityTests(unittest.TestCase):
     def test_fault_and_stale_state_visibility(self):
         html = HTML.read_text(encoding="utf-8")
         script = SCRIPT.read_text(encoding="utf-8")
-        for marker in ("UNAVAILABLE", "FAULT", "STALE", "INVALID", "DANGER", "REPLAYED"):
+        for marker in ("unavailable", "fault", "stale", "invalid", "danger", "replay", "demo"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, html + script)
         for state in ("current", "stale", "unavailable", "invalid", "fault", "danger"):
             self.assertIn(state + ":", script)
-        self.assertIn('stateNode.textContent = "UNAVAILABLE', script)
+        self.assertIn('fetchJson("/v1/demo/state")', script)
+        self.assertIn('fetchJson("/v1/demo/replay")', script)
         self.assertNotIn("HEALTHY", script)
         self.assertNotIn('"healthy"', script)
 
@@ -75,7 +76,7 @@ class DashboardStateVisibilityTests(unittest.TestCase):
 
             status, body, headers = invoke("/")
             self.assertEqual(status, "200 OK")
-            self.assertIn(b"Device state", body)
+            self.assertIn("همه‌چیز آماده است".encode("utf-8"), body)
             self.assertIn("connect-src 'self'", headers["Content-Security-Policy"])
             status, _, _ = invoke(f"/v1/devices/{DEVICE}/state")
             self.assertEqual(status, "403 Forbidden")
