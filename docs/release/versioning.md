@@ -54,7 +54,7 @@ A successful merge, tag creation, image push, or Release API response alone is n
 
 ## Recovery, rollback, and support
 
-- If the tag exists at a different commit, stop. Do not move or recreate it; resolve with a new version.
+- If the tag exists at a different commit, never move or recreate it. Verify the existing Release manifest against the tag's commit and verify the OCI digest; treat a complete matching release as an idempotent no-op. If the tag has no matching Release or its manifest is inconsistent, fail closed and resolve with a new version.
 - If image publication succeeds but GitHub Release publication fails, preserve the image digest and tag. Reconcile the incomplete transaction; do not overwrite a published version tag or claim completion.
 - Roll back deployments by selecting a previously verified image digest or version. Do not use a mutable alias as a rollback pin.
 - The current stable release is the supported application line. Security corrections are prioritized for the current stable release; older 0.x versions are best-effort and may require upgrading to the current release.

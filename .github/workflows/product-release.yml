@@ -55,14 +55,10 @@ jobs:
             git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
             [[ "$(git cat-file -t "$TAG")" == "tag" ]]
             TAG_SHA="$(git rev-list -n 1 "$TAG")"
-            if [[ "$TAG_SHA" != "$SOURCE_SHA" ]]; then
-              echo "Version $VERSION is already bound to $TAG_SHA. Bump VERSION and add a changelog section before another product release."
-              echo "release=false" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
           else
             git tag -a "$TAG" "$SOURCE_SHA" -m "$TAG"
             git push origin "refs/tags/$TAG"
+            TAG_SHA="$SOURCE_SHA"
           fi
           if gh release view "$TAG" --json tagName,name,isPrerelease >/dev/null 2>&1; then
             RELEASE_TAG="$(gh release view "$TAG" --json tagName --jq .tagName)"
@@ -75,7 +71,7 @@ jobs:
             mkdir -p "$RUNNER_TEMP/existing-release"
             gh release download "$TAG" --pattern release-manifest.json --pattern release-manifest.sha256 --dir "$RUNNER_TEMP/existing-release"
             (cd "$RUNNER_TEMP/existing-release" && sha256sum --check release-manifest.sha256)
-            python - "$RUNNER_TEMP/existing-release/release-manifest.json" "$TAG" "$VERSION" "$SOURCE_SHA" <<'PY'
+            python - "$RUNNER_TEMP/existing-release/release-manifest.json" "$TAG" "$VERSION" "$TAG_SHA" <<'PY'
           import json, sys
           manifest = json.load(open(sys.argv[1], encoding="utf-8"))
           tag, version, source_sha = sys.argv[2:]
@@ -84,9 +80,19 @@ jobs:
           if manifest.get("source", {}).get("commit") != source_sha:
               raise SystemExit("Existing release manifest source commit mismatch.")
           PY
-            echo "Existing versioned release and manifest verified; no publication required."
+            DIGEST="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["oci"]["digest"])' "$RUNNER_TEMP/existing-release/release-manifest.json")"
+            [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+            echo "sha=$TAG_SHA" >> "$GITHUB_OUTPUT"
+            echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+            echo "verify_existing=true" >> "$GITHUB_OUTPUT"
             echo "release=false" >> "$GITHUB_OUTPUT"
             exit 0
+          fi
+          if [[ "$TAG_SHA" != "$SOURCE_SHA" ]]; then
+            echo "Version $VERSION is bound to $TAG_SHA but has no GitHub Release; refusing to reuse or overwrite it." >&2
+            exit 1
           fi
           python tools/release_metadata.py notes --tag "$TAG" --output "$RUNNER_TEMP/release-notes.md"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -97,11 +103,27 @@ jobs:
         if: steps.candidate.outputs.release == 'true'
         run: docker buildx create --name helmet-release-builder --use
       - name: Authenticate to GHCR
-        if: steps.candidate.outputs.release == 'true'
+        if: steps.candidate.outputs.release == 'true' || steps.candidate.outputs.verify_existing == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GHCR_USER: ${{ github.actor }}
         run: echo "$GH_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
+      - name: Verify existing release OCI digest
+        if: steps.candidate.outputs.verify_existing == 'true'
+        env:
+          VERSION: ${{ steps.candidate.outputs.version }}
+          DIGEST: ${{ steps.candidate.outputs.digest }}
+          GHCR_IMAGE: ghcr.io/mojtaba-arvin/health-monitoring-helmet
+        run: |
+          set -euo pipefail
+          IMAGE_INSPECT="$(docker buildx imagetools inspect "$GHCR_IMAGE:$VERSION")"
+          REMOTE_DIGEST="$(awk '$1 == "Digest:" {print $2; exit}' <<< "$IMAGE_INSPECT")"
+          [[ "$REMOTE_DIGEST" == "$DIGEST" ]]
+          {
+            echo "Verified existing release v$VERSION"
+            echo "OCI digest: $DIGEST"
+            echo "Release manifest checksum and source tag: verified"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Refuse to overwrite an existing versioned OCI image
         if: steps.candidate.outputs.release == 'true'
         env:
@@ -169,7 +191,8 @@ jobs:
           [[ "$(git cat-file -t "$TAG")" == "tag" ]]
           [[ "$(git rev-list -n 1 "$TAG")" == "$SOURCE_SHA" ]]
           IMAGE_INSPECT="$(docker buildx imagetools inspect "$GHCR_IMAGE:$VERSION")"
-          grep -F "Digest: $DIGEST" <<< "$IMAGE_INSPECT" >/dev/null
+          REMOTE_DIGEST="$(awk '$1 == "Digest:" {print $2; exit}' <<< "$IMAGE_INSPECT")"
+          [[ "$REMOTE_DIGEST" == "$DIGEST" ]]
           {
             echo "Version: $VERSION"
             echo "Tag: $TAG"
