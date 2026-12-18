@@ -278,12 +278,37 @@ def _validate_native_resolver_response(
         if any(not isinstance(entry[field], str) or not entry[field] or len(entry[field]) > 512
                for field in ("driver_id", "version", "vendor", "model", "source_url", "source_revision", "license_spdx", "conformance")):
             raise ValueError("native driver catalog entry contains invalid text")
-        if not isinstance(entry["supported_roles"], list) or not isinstance(entry["supported_interfaces"], list):
+        if (
+            not isinstance(entry["supported_roles"], list)
+            or not entry["supported_roles"]
+            or len(entry["supported_roles"]) > 64
+            or any(not isinstance(value, str) or not value or len(value) > 64 for value in entry["supported_roles"])
+            or not isinstance(entry["supported_interfaces"], list)
+            or not entry["supported_interfaces"]
+            or any(not isinstance(value, str) or not value or len(value) > 32 for value in entry["supported_interfaces"])
+        ):
             raise ValueError("native driver catalog roles or interfaces are invalid")
-        if not isinstance(entry["known_limitations"], list) or len(entry["known_limitations"]) > 64:
+        if (
+            not isinstance(entry["known_limitations"], list)
+            or len(entry["known_limitations"]) > 64
+            or any(not isinstance(value, str) or len(value) > 512 for value in entry["known_limitations"])
+        ):
             raise ValueError("native driver catalog limitations are invalid")
-        if not isinstance(entry["profile_schema"], dict) or set(entry["profile_schema"]) != {"minimum", "maximum"}:
+        schema_range = entry["profile_schema"]
+        if (
+            not isinstance(schema_range, dict)
+            or set(schema_range) != {"minimum", "maximum"}
+            or type(schema_range["minimum"]) is not int
+            or type(schema_range["maximum"]) is not int
+            or schema_range["minimum"] < 1
+            or schema_range["minimum"] > schema_range["maximum"]
+        ):
             raise ValueError("native driver catalog profile schema range is invalid")
+        minimum_frequency = entry["minimum_bus_frequency_hz"]
+        if minimum_frequency is not None and (type(minimum_frequency) is not int or minimum_frequency <= 0):
+            raise ValueError("native driver catalog minimum bus frequency is invalid")
+    if (catalog["status"] == "empty") != (len(entries) == 0):
+        raise ValueError("native driver catalog status contradicts its entries")
     resolution = catalog["resolution"]
     if resolution is not None:
         if not isinstance(resolution, dict) or resolution.get("status") not in {"resolved", "catalog_empty", "not_resolved"}:
@@ -293,6 +318,12 @@ def _validate_native_resolver_response(
             for field in ("bus_id", "driver_id", "version", "source_revision", "source_url", "conformance", "license_spdx")
         ):
             raise ValueError("resolved driver catalog result is incomplete")
+        if resolution["status"] == "resolved" and catalog["status"] != "available":
+            raise ValueError("an empty catalog cannot resolve a driver")
+        if resolution["status"] == "catalog_empty" and catalog["status"] != "empty":
+            raise ValueError("catalog_empty resolution contradicts catalog entries")
+        if resolution["status"] == "not_resolved" and catalog["status"] != "available":
+            raise ValueError("not_resolved status requires a populated catalog")
     return response
 
 
