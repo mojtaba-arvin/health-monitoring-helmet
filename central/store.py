@@ -170,70 +170,82 @@ class CentralStore:
     def ingest_batch(self, site: SiteGateway, events: Sequence[dict[str, Any]]) -> list[str]:
         now = float(self._clock())
         accepted: list[str] = []
+        db: sqlite3.Connection | None = None
         try:
-            with closing(self._connect()) as db:
-                db.execute("BEGIN IMMEDIATE")
-                current = db.execute(
-                    "SELECT enabled, certificate_sha256 FROM site_gateways "
-                    "WHERE tenant_id=? AND site_id=? AND gateway_id=?",
-                    (site.tenant_id, site.site_id, site.gateway_id),
+            db = self._connect()
+            db.execute("BEGIN IMMEDIATE")
+            current = db.execute(
+                "SELECT enabled, certificate_sha256 FROM site_gateways "
+                "WHERE tenant_id=? AND site_id=? AND gateway_id=?",
+                (site.tenant_id, site.site_id, site.gateway_id),
+            ).fetchone()
+            if (current is None or not current["enabled"]
+                    or current["certificate_sha256"] != site.certificate_sha256):
+                raise CentralAuthorizationError("site Gateway registration is no longer active")
+            for event in events:
+                tombstone = db.execute(
+                    "SELECT expires_at FROM device_tombstones "
+                    "WHERE tenant_id=? AND site_id=? AND device_id=?",
+                    (site.tenant_id, site.site_id, event["device_id"]),
                 ).fetchone()
-                if (current is None or not current["enabled"]
-                        or current["certificate_sha256"] != site.certificate_sha256):
-                    raise CentralAuthorizationError("site Gateway registration is no longer active")
-                for event in events:
-                    tombstone = db.execute(
-                        "SELECT expires_at FROM device_tombstones "
-                        "WHERE tenant_id=? AND site_id=? AND device_id=?",
-                        (site.tenant_id, site.site_id, event["device_id"]),
-                    ).fetchone()
-                    if tombstone is not None and float(tombstone["expires_at"]) > now:
-                        raise CentralDeletedDeviceError("device is tombstoned; stale replay is rejected")
-                    if tombstone is not None:
-                        db.execute(
-                            "DELETE FROM device_tombstones WHERE tenant_id=? AND site_id=? AND device_id=?",
-                            (site.tenant_id, site.site_id, event["device_id"]),
-                        )
-                    canonical = json.dumps(event, sort_keys=True, separators=(",", ":"), allow_nan=False)
-                    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-                    prior = db.execute(
-                        "SELECT payload_sha256 FROM events WHERE tenant_id=? AND site_id=? AND event_id=?",
-                        (site.tenant_id, site.site_id, event["event_id"]),
-                    ).fetchone()
-                    if prior is not None:
-                        if prior["payload_sha256"] != digest:
-                            raise CentralConflictError("event ID was reused with different content")
-                        accepted.append(event["event_id"])
-                        continue
-                    sequence = db.execute(
-                        "SELECT event_id FROM events WHERE tenant_id=? AND site_id=? AND device_id=? AND sequence=?",
-                        (site.tenant_id, site.site_id, event["device_id"], event["sequence"]),
-                    ).fetchone()
-                    if sequence is not None:
-                        raise CentralConflictError("device sequence is already bound to another event")
+                if tombstone is not None and float(tombstone["expires_at"]) > now:
+                    raise CentralDeletedDeviceError("device is tombstoned; stale replay is rejected")
+                if tombstone is not None:
                     db.execute(
-                        "INSERT INTO events (tenant_id, site_id, gateway_id, event_id, device_id, sequence, "
-                        "device_timestamp_ms, state, fault_code, source_class, human_data, payload_sha256, received_at) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
-                        (site.tenant_id, site.site_id, site.gateway_id, event["event_id"], event["device_id"],
-                         event["sequence"], event["device_timestamp_ms"], event["state"], event["fault_code"],
-                         event["source_class"], digest, now),
+                        "DELETE FROM device_tombstones WHERE tenant_id=? AND site_id=? AND device_id=?",
+                        (site.tenant_id, site.site_id, event["device_id"]),
                     )
+                canonical = json.dumps(event, sort_keys=True, separators=(",", ":"), allow_nan=False)
+                digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+                prior = db.execute(
+                    "SELECT payload_sha256 FROM events WHERE tenant_id=? AND site_id=? AND event_id=?",
+                    (site.tenant_id, site.site_id, event["event_id"]),
+                ).fetchone()
+                if prior is not None:
+                    if prior["payload_sha256"] != digest:
+                        raise CentralConflictError("event ID was reused with different content")
                     accepted.append(event["event_id"])
+                    continue
+                sequence = db.execute(
+                    "SELECT event_id FROM events WHERE tenant_id=? AND site_id=? AND device_id=? AND sequence=?",
+                    (site.tenant_id, site.site_id, event["device_id"], event["sequence"]),
+                ).fetchone()
+                if sequence is not None:
+                    raise CentralConflictError("device sequence is already bound to another event")
                 db.execute(
-                    "UPDATE site_gateways SET last_received_at=? WHERE tenant_id=? AND site_id=? AND gateway_id=?",
-                    (now, site.tenant_id, site.site_id, site.gateway_id),
+                    "INSERT INTO events (tenant_id, site_id, gateway_id, event_id, device_id, sequence, "
+                    "device_timestamp_ms, state, fault_code, source_class, human_data, payload_sha256, received_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+                    (site.tenant_id, site.site_id, site.gateway_id, event["event_id"], event["device_id"],
+                     event["sequence"], event["device_timestamp_ms"], event["state"], event["fault_code"],
+                     event["source_class"], digest, now),
                 )
-                db.commit()
-                return accepted
-        except (CentralError, sqlite3.Error):
-            try:
-                db.rollback()
-            except (UnboundLocalError, sqlite3.Error):
-                pass
-            if isinstance(__import__("sys").exc_info()[1], CentralError):
-                raise
-            raise CentralStorageError("central event transaction failed; no durable acknowledgement was issued")
+                accepted.append(event["event_id"])
+            db.execute(
+                "UPDATE site_gateways SET last_received_at=? WHERE tenant_id=? AND site_id=? AND gateway_id=?",
+                (now, site.tenant_id, site.site_id, site.gateway_id),
+            )
+            db.commit()
+            return accepted
+        except CentralError:
+            if db is not None:
+                try:
+                    db.rollback()
+                except sqlite3.Error:
+                    pass
+            raise
+        except sqlite3.Error as exc:
+            if db is not None:
+                try:
+                    db.rollback()
+                except sqlite3.Error:
+                    pass
+            raise CentralStorageError(
+                "central event transaction failed; no durable acknowledgement was issued"
+            ) from exc
+        finally:
+            if db is not None:
+                db.close()
 
     def fleet(self, tenant_id: str, site_id: str) -> list[dict[str, Any]]:
         try:
