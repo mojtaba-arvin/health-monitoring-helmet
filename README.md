@@ -2,7 +2,7 @@
 
 A modular, Rust-first platform for exploring helmet-based occupational health monitoring. The project brings together deterministic signal-processing foundations, sensor interfaces, embedded firmware, telemetry, simulation, and evaluation in one engineering workspace.
 
-> **Project status:** This repository is an evolving research and engineering prototype. It is not a finished or certified product, medical device, diagnostic system, or emergency-response service. No clinical accuracy, physiological validity, regulatory compliance, or real-world safety performance is claimed.
+> **Project status:** This repository is an evolving research and engineering prototype. It is not a finished or certified product, medical device, diagnostic system, or emergency-response service. No clinical accuracy, physiological validity, regulatory compliance, or real-world safety performance is claimed. No physical sensor assembly, HIL, or production hardware support is established.
 
 ## What the project is building
 
