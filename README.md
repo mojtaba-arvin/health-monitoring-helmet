@@ -20,23 +20,34 @@ echo "YOUR_READ_PACKAGES_TOKEN" | docker login ghcr.io --username YOUR_GITHUB_US
 
 If the package owner later makes the image public, this login step is not needed. Do not paste a token into the dashboard or commit it to a file.
 
-### 2. Install or update
+### 2. Install the application
 
-For a first installation, run:
+After a version is published, pull and start it with:
 
 ```sh
 docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
-docker compose up -d
+docker run -d --name health-monitoring-helmet --restart unless-stopped \
+  -p 127.0.0.1:8765:8765 \
+  -v helmet-data:/data \
+  ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
 ```
 
-For an existing installation, run these two commands from the directory containing this repository's `compose.yaml`:
+The `helmet-data` volume stores your local application data. Keep it when updating.
+
+### Update an existing installation
+
+Run these commands in order. They replace the container but preserve the data volume:
 
 ```sh
-docker compose pull
-docker compose up -d
+docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
+docker rm -f health-monitoring-helmet
+docker run -d --name health-monitoring-helmet --restart unless-stopped \
+  -p 127.0.0.1:8765:8765 \
+  -v helmet-data:/data \
+  ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
 ```
 
-The Compose configuration keeps application data in the named `helmet-data` volume. Updating the image does not intentionally delete that volume. Do not run `docker compose down -v` unless you explicitly want to delete the stored data.
+Do not run `docker volume rm helmet-data` or `docker compose down -v` when updating; those commands delete persistent data.
 
 ### 3. Open the dashboard
 
