@@ -16,6 +16,7 @@ TENANT = "synthetic-lab"
 DEVICE_TOKEN = "device-secret-" + "d" * 40
 OPERATOR_TOKEN = "operator-secret-" + "o" * 40
 OTHER_DEVICE_TOKEN = "other-device-secret-" + "x" * 40
+UNSCOPED_DEVICE_TOKEN = "unscoped-device-secret-" + "u" * 40
 
 
 def window(sequence: int = 1, *, event_id: str | None = None, value: int = 100,
@@ -97,7 +98,8 @@ class SensorTelemetryGatewayTests(unittest.TestCase):
         )
         tokens = {
             DEVICE_TOKEN: Principal(
-                TENANT, "device", frozenset({"operational_telemetry"}), frozenset({DEVICE})
+                TENANT, "device", frozenset({"operational_telemetry"}), frozenset({DEVICE}),
+                frozenset({"demo-helmet-profile"}),
             ),
             OPERATOR_TOKEN: Principal(
                 TENANT, "operator",
@@ -105,7 +107,11 @@ class SensorTelemetryGatewayTests(unittest.TestCase):
                 frozenset({DEVICE}),
             ),
             OTHER_DEVICE_TOKEN: Principal(
-                TENANT, "device", frozenset({"operational_telemetry"}), frozenset({"other-device"})
+                TENANT, "device", frozenset({"operational_telemetry"}), frozenset({"other-device"}),
+                frozenset({"demo-helmet-profile"}),
+            ),
+            UNSCOPED_DEVICE_TOKEN: Principal(
+                TENANT, "device", frozenset({"operational_telemetry"}), frozenset({DEVICE})
             ),
         }
         self.service = GatewayService(self.store, tokens)
@@ -202,9 +208,10 @@ class SensorTelemetryGatewayTests(unittest.TestCase):
         ]
         self.assertEqual(request(self.app, "POST", "/v1/sensor-windows", token=DEVICE_TOKEN, body=item)[0], 400)
 
-    def test_wrong_role_and_device_scope_are_rejected(self):
+    def test_wrong_role_device_scope_and_profile_scope_are_rejected(self):
         self.assertEqual(request(self.app, "POST", "/v1/sensor-windows", token=OPERATOR_TOKEN, body=window())[0], 403)
         self.assertEqual(request(self.app, "POST", "/v1/sensor-windows", token=OTHER_DEVICE_TOKEN, body=window())[0], 403)
+        self.assertEqual(request(self.app, "POST", "/v1/sensor-windows", token=UNSCOPED_DEVICE_TOKEN, body=window())[0], 403)
 
     def test_delete_removes_sensor_windows_and_tombstones_device(self):
         self.assertEqual(request(self.app, "POST", "/v1/sensor-windows", token=DEVICE_TOKEN, body=window())[0], 201)
