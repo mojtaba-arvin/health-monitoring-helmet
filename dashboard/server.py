@@ -1423,6 +1423,7 @@ def create_app(
     profile_operator_token: str | None = None,
     profile_native_resolver: str | None = None,
     device_registry: DeviceRegistry | None = None,
+    trace_import_manager: TraceImportManager | None = None,
 ) -> Callable:
     if rate_limit_per_minute < 1:
         raise ValueError("rate_limit_per_minute must be positive")
@@ -1474,6 +1475,19 @@ def create_app(
                 *SECURITY_HEADERS,
             ])
             return [content]
+        if method == "GET" and path == "/trace-import":
+            try:
+                content = TRACE_IMPORT_TEMPLATE.read_bytes()
+            except OSError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "trace import page not found"},
+                )
+            start_response("200 OK", [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Length", str(len(content))),
+                *SECURITY_HEADERS,
+            ])
+            return [content]
         if method == "GET" and path == "/profile-builder":
             try:
                 content = PROFILE_TEMPLATE.read_bytes()
@@ -1502,6 +1516,16 @@ def create_app(
                 *SECURITY_HEADERS,
             ])
             return [content]
+        if path.startswith("/v1/trace-import") or path.startswith("/v1/trace-packages"):
+            return _trace_import_api(
+                environ, start_response,
+                manager=trace_import_manager,
+                service=service,
+                operator_token=profile_operator_token,
+                rate_limit_per_minute=rate_limit_per_minute,
+                request_times=request_times,
+                request_lock=request_lock,
+            )
         device_inventory_path = path == "/v1/devices" or re.fullmatch(
             r"/v1/devices/[A-Za-z0-9][A-Za-z0-9._-]{0,63}(?:/(?:profile-binding|decommission|diagnostics))?",
             path,
@@ -1618,6 +1642,7 @@ def serve(
     profile_operator_token: str | None = None,
     profile_native_resolver: str | None = None,
     device_registry: DeviceRegistry | None = None,
+    trace_import_manager: TraceImportManager | None = None,
 ) -> None:
     try:
         loopback = ipaddress.ip_address(host).is_loopback
@@ -1634,6 +1659,7 @@ def serve(
             profile_operator_token=profile_operator_token,
             profile_native_resolver=profile_native_resolver,
             device_registry=device_registry,
+            trace_import_manager=trace_import_manager,
         ),
     ) as server:
         server.serve_forever()
@@ -1653,6 +1679,9 @@ def main() -> None:
     device_db.parent.mkdir(parents=True, exist_ok=True)
     location_enabled = os.environ.get("GATEWAY_DEVICE_LOCATION_ENABLED", "").lower() == "true"
     device_registry = DeviceRegistry(device_db, allow_location=location_enabled)
+    default_trace_root = Path.home() / ".health-monitoring-helmet" / "trace-import"
+    trace_root = Path(os.environ.get("HELMET_TRACE_IMPORT_ROOT", str(default_trace_root))).expanduser()
+    trace_import_manager = TraceImportManager(trace_root)
     rate_limit = int(os.environ.get("GATEWAY_RATE_LIMIT_PER_MINUTE", "60"))
     serve(
         service,
@@ -1663,6 +1692,7 @@ def main() -> None:
         profile_operator_token=operator or None,
         profile_native_resolver=os.environ.get("HELMET_NATIVE_RESOLVER_BIN") or None,
         device_registry=device_registry,
+        trace_import_manager=trace_import_manager,
     )
 
 
