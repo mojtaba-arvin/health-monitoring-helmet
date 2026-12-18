@@ -27,7 +27,7 @@ def window(sequence: int = 1, *, event_id: str | None = None, value: int = 100,
         "device_id": DEVICE,
         "boot_id": "boot-session-01",
         "sequence": sequence,
-        "captured_at_ms": sequence * 100,
+        "captured_at_ms": sequence * 100 + 10,
         "profile": {
             "profile_id": "demo-helmet-profile",
             "revision": 1,
