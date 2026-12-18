@@ -59,3 +59,33 @@ with urllib.request.urlopen(request, timeout=3) as response:
     events = json.load(response)["events"]
 assert len(events) == 5
 PY
+BACKUP="$(docker exec "$NAME" python /app/container/volume.py backup)"
+case "$BACKUP" in /data/backups/*.tar.gz) ;; *) echo "unexpected backup path: $BACKUP" >&2; exit 1 ;; esac
+docker stop "$NAME" >/dev/null
+docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+    --cap-drop ALL --security-opt no-new-privileges:true \
+    --mount "type=volume,src=$VOLUME,dst=/data" \
+    --entrypoint python "$IMAGE" /app/container/volume.py restore "$BACKUP"
+docker start "$NAME" >/dev/null
+ready=false
+attempt=0
+while [ "$attempt" -lt 60 ]; do
+    if docker exec "$NAME" python -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8765/healthz", timeout=1).read()' >/dev/null 2>&1; then
+        ready=true
+        break
+    fi
+    attempt=$((attempt + 1))
+    sleep 1
+done
+[ "$ready" = true ]
+docker exec "$NAME" python - <<'PY'
+import json
+import pathlib
+import urllib.request
+credentials = pathlib.Path("/data/first-run-credentials.txt").read_text()
+token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Operator token: "))
+request = urllib.request.Request("http://127.0.0.1:8765/v1/devices/demo-helmet-01/replay", headers={"Authorization": "Bearer " + token})
+with urllib.request.urlopen(request, timeout=3) as response:
+    events = json.load(response)["events"]
+assert len(events) == 5
+PY
