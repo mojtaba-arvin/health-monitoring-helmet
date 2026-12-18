@@ -164,9 +164,10 @@ impl SpiBus for FakeSpiBus {
             }
             self.0.read(register, &mut rx[1..])
         } else {
-            if tx.len() != 2 || !rx.is_empty() {
+            if tx.len() != 2 || rx.len() != tx.len() {
                 return Err(BusError::InvalidArgument);
             }
+            rx.fill(0);
             self.0.write(register, &tx[1..])
         }
     }
