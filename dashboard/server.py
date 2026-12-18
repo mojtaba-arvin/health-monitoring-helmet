@@ -549,7 +549,7 @@ def _profile_api(
             purpose=purpose,
             outcome="accepted",
         )
-        return actor_id, None if static_operator else principal
+        return actor_id, principal
 
     subject = service.rate_limit_subject(supplied)
     rate_keys = [remote]
