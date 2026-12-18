@@ -33,6 +33,9 @@ class SensorEcosystemRoadmapTests(unittest.TestCase):
             self.assertIn(issue, text)
         self.assertIn("not a supported-device list", text)
         self.assertIn("must not", text.lower())
+        self.assertIn("exact tuple", text.lower())
+        self.assertIn("no Cartesian-product support", text)
+        self.assertIn("not a supported-device list", text)
 
     def test_adr_records_sources_alternatives_and_failure_modes(self):
         text = ADR.read_text(encoding="utf-8")
