@@ -443,10 +443,17 @@ fn parse_interface(value: &str) -> Result<helmet_hal::platform::compatibility::I
 }
 
 
-fn parse_driver_version(value: &str, field: &str) -> Result<helmet_hal::platform::driver_catalog::DriverVersion, String> {
+fn parse_driver_version(
+    value: &str,
+    field: &str,
+) -> Result<helmet_hal::platform::driver_catalog::DriverVersion, String> {
     use helmet_hal::platform::driver_catalog::DriverVersion;
     let parts: Vec<&str> = value.split('.').collect();
-    if parts.len() != 3 || parts.iter().any(|part| part.is_empty() || (part.len() > 1 && part.starts_with('0'))) {
+    if parts.len() != 3
+        || parts
+            .iter()
+            .any(|part| part.is_empty() || (part.len() > 1 && part.starts_with('0')))
+    {
         return Err(format!("{field} must be an exact three-part numeric version"));
     }
     let major = parts[0].parse::<u16>().map_err(|_| format!("{field} major version is out of range"))?;
@@ -455,7 +462,9 @@ fn parse_driver_version(value: &str, field: &str) -> Result<helmet_hal::platform
     Ok(DriverVersion::new(major, minor, patch))
 }
 
-fn parse_driver_conformance(value: &str) -> Result<helmet_hal::platform::driver_catalog::DriverConformance, String> {
+fn parse_driver_conformance(
+    value: &str,
+) -> Result<helmet_hal::platform::driver_catalog::DriverConformance, String> {
     use helmet_hal::platform::driver_catalog::DriverConformance;
     match value {
         "UNVERIFIED" => Ok(DriverConformance::Unverified),
@@ -596,6 +605,9 @@ fn diagnostic_code(code: helmet_hal::platform::profile_validation::DiagnosticCod
 }
 
 fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value, String> {
+    use helmet_hal::platform::driver_catalog::{
+        DriverCatalog, DriverQuery, BUILTIN_DRIVER_CATALOG,
+    };
     use helmet_hal::platform::compatibility::{
         resolve_compatibility, ApplicationRequirements, BusDescriptor, ClockDomain,
         CompatibilityProfile, DeviceRequirement, FeatureRequirement, PinAssignment, PowerRail,
@@ -604,9 +616,6 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
     use helmet_hal::platform::profile_validation::{CompatibilityStatus, DiagnosticSeverity};
     use helmet_hal::platform::{
         CapabilitySet, DeviceDescriptor, HardwareProfile, ProfileRequirements,
-    };
-    use helmet_hal::platform::driver_catalog::{
-        DriverCatalog, DriverQuery, BUILTIN_DRIVER_CATALOG,
     };
     use std::collections::BTreeSet;
 
@@ -961,9 +970,13 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         resources: profile_resources,
     };
     let catalog = DriverCatalog::new(BUILTIN_DRIVER_CATALOG);
-    catalog.validate().map_err(|error| format!("driver catalog validation failed: {error:?}"))?;
-    let catalog_entries: Vec<serde_json::Value> = BUILTIN_DRIVER_CATALOG.iter().map(|manifest| {
-        serde_json::json!({
+    catalog
+        .validate()
+        .map_err(|error| format!("driver catalog validation failed: {error:?}"))?;
+    let catalog_entries: Vec<serde_json::Value> = BUILTIN_DRIVER_CATALOG
+        .iter()
+        .map(|manifest| {
+            serde_json::json!({
             "driver_id": manifest.driver_id,
             "version": format!("{}.{}.{}", manifest.version.major, manifest.version.minor, manifest.version.patch),
             "vendor": manifest.vendor,
@@ -977,22 +990,40 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
             "profile_schema": {"minimum": manifest.profile_schema.minimum, "maximum": manifest.profile_schema.maximum},
             "minimum_bus_frequency_hz": manifest.minimum_bus_frequency_hz,
             "known_limitations": manifest.known_limitations,
+            })
         })
-    }).collect();
+        .collect();
     let driver_resolution = if let Some(query_json) = requirements_json.get("driver_query") {
-        if !has_only_keys(query_json, &[
-            "driver_id", "version", "device_role", "interface", "firmware_version",
-            "toolchain_version", "minimum_conformance", "require_redistributable",
-        ]) {
+        if !has_only_keys(
+            query_json,
+            &[
+                "driver_id",
+                "version",
+                "device_role",
+                "interface",
+                "firmware_version",
+                "toolchain_version",
+                "minimum_conformance",
+                "require_redistributable",
+            ],
+        ) {
             return Err("driver_query contains unknown fields".to_owned());
         }
         let driver_id = required_string(query_json, "driver_id")?;
-        let version = parse_driver_version(required_string(query_json, "version")?, "driver version")?;
+        let version =
+            parse_driver_version(required_string(query_json, "version")?, "driver version")?;
         let device_role = required_string(query_json, "device_role")?;
         let interface = parse_interface(required_string(query_json, "interface")?)?;
-        let firmware_version = parse_driver_version(required_string(query_json, "firmware_version")?, "firmware version")?;
-        let rust_toolchain_version = parse_driver_version(required_string(query_json, "toolchain_version")?, "toolchain version")?;
-        let minimum_conformance = parse_driver_conformance(required_string(query_json, "minimum_conformance")?)?;
+        let firmware_version = parse_driver_version(
+            required_string(query_json, "firmware_version")?,
+            "firmware version",
+        )?;
+        let rust_toolchain_version = parse_driver_version(
+            required_string(query_json, "toolchain_version")?,
+            "toolchain version",
+        )?;
+        let minimum_conformance =
+            parse_driver_conformance(required_string(query_json, "minimum_conformance")?)?;
         let require_redistributable = optional_bool(query_json, "require_redistributable")?;
         let query = DriverQuery {
             driver_id,
@@ -1315,8 +1346,14 @@ mod tests {
             "require_redistributable": true,
         });
         let response = resolve_json_request(&request).unwrap();
-        assert_eq!(response["driver_catalog"]["resolution"]["status"], "catalog_empty");
-        assert_eq!(response["driver_catalog"]["resolution"]["code"], "DriverNotFound");
+        assert_eq!(
+            response["driver_catalog"]["resolution"]["status"],
+            "catalog_empty"
+        );
+        assert_eq!(
+            response["driver_catalog"]["resolution"]["code"],
+            "DriverNotFound"
+        );
     }
 
     #[test]
