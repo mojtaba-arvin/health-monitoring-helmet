@@ -469,6 +469,35 @@ fn parse_driver_version(
     Ok(DriverVersion::new(major, minor, patch))
 }
 
+fn driver_interface_name(
+    value: &helmet_hal::platform::compatibility::Interface,
+) -> &'static str {
+    use helmet_hal::platform::compatibility::Interface;
+    match value {
+        Interface::Spi => "spi",
+        Interface::I2c => "i2c",
+        Interface::I3c => "i3c",
+        Interface::Uart => "uart",
+        Interface::Usb => "usb",
+        Interface::Ble => "ble",
+        Interface::IrdaSir => "irda_sir",
+        Interface::Gpio => "gpio",
+        Interface::Other => "other",
+    }
+}
+
+fn driver_conformance_name(
+    value: &helmet_hal::platform::driver_catalog::DriverConformance,
+) -> &'static str {
+    use helmet_hal::platform::driver_catalog::DriverConformance;
+    match value {
+        DriverConformance::Unverified => "UNVERIFIED",
+        DriverConformance::InterfaceContract => "INTERFACE_CONTRACT",
+        DriverConformance::HostTested => "HOST_TESTED",
+        DriverConformance::TargetTested => "TARGET_TESTED",
+    }
+}
+
 fn parse_driver_conformance(
     value: &str,
 ) -> Result<helmet_hal::platform::driver_catalog::DriverConformance, String> {
@@ -991,9 +1020,9 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
             "source_url": manifest.source_url,
             "source_revision": manifest.source_revision,
             "supported_roles": manifest.supported_roles,
-            "supported_interfaces": manifest.supported_interfaces.iter().map(|value| format!("{value:?}").to_ascii_lowercase()).collect::<Vec<_>>(),
+            "supported_interfaces": manifest.supported_interfaces.iter().map(driver_interface_name).collect::<Vec<_>>(),
             "license_spdx": manifest.license_spdx,
-            "conformance": format!("{:?}", manifest.conformance).to_ascii_uppercase(),
+            "conformance": driver_conformance_name(&manifest.conformance),
             "profile_schema": {"minimum": manifest.profile_schema.minimum, "maximum": manifest.profile_schema.maximum},
             "minimum_bus_frequency_hz": manifest.minimum_bus_frequency_hz,
             "known_limitations": manifest.known_limitations,
@@ -1051,7 +1080,7 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
                 "version": format!("{}.{}.{}", resolution.manifest.version.major, resolution.manifest.version.minor, resolution.manifest.version.patch),
                 "source_revision": resolution.manifest.source_revision,
                 "source_url": resolution.manifest.source_url,
-                "conformance": format!("{:?}", resolution.manifest.conformance).to_ascii_uppercase(),
+                "conformance": driver_conformance_name(&resolution.manifest.conformance),
                 "license_spdx": resolution.manifest.license_spdx,
             }),
             Err(error) => serde_json::json!({
@@ -1332,6 +1361,18 @@ mod tests {
                 "optional_capabilities": []
             }
         })
+    }
+
+    #[test]
+    fn driver_catalog_metadata_uses_schema_identifiers() {
+        use helmet_hal::platform::compatibility::Interface;
+        use helmet_hal::platform::driver_catalog::DriverConformance;
+
+        assert_eq!(driver_interface_name(&Interface::IrdaSir), "irda_sir");
+        assert_eq!(
+            driver_conformance_name(&DriverConformance::InterfaceContract),
+            "INTERFACE_CONTRACT"
+        );
     }
 
     #[test]
