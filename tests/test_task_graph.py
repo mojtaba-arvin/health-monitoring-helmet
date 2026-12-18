@@ -796,7 +796,7 @@ class TaskGraphTests(unittest.TestCase):
             "M5-ENTRY", "M5-ETHICS", "M5-PREREG", "M5-EXPERIMENT",
             "M5-PAPER", "M5-GATE",
         }
-        expected_agent = {"M4-SENSOR-ECOSYSTEM-ROADMAP"}
+        expected_agent = {"M4-ENV-BME280"}
         completed_hardware = {
             "M4-HW-THREAT-MODEL": 709,
             "M4-BLE-TRANSPORT": 698,
