@@ -4,7 +4,7 @@
 
 The central service accepts bounded operational Gateway batches over mutually authenticated TLS. It binds each client-certificate SHA-256 fingerprint to exactly one tenant, site and Gateway identity. The caller cannot select a site or impersonate another tenant by changing the JSON tenant field. Certificate-to-site registration is performed by a trusted local administrator through the CentralStore provisioning method; no public registration endpoint exists.
 
-The first protocol version reuses the existing Gateway HTTPS envelope: protocol version 1, one explicit tenant ID, and a bounded list of allow-listed operational events. Only synthetic or explicitly non-human bench events with human_data=false are accepted. HUMAN and UNKNOWN sources, raw physiological samples, free-form fields and unknown schema keys are rejected. This is not a legal determination or proof that a source is synthetic.
+The first protocol version reuses the existing Gateway HTTPS envelope: protocol version 1, one explicit tenant ID, and a bounded list of allow-listed operational events. Only protocol-v1 synthetic events with human_data=false are accepted, matching the existing Gateway HTTPS exporter exactly. HUMAN and UNKNOWN sources, raw physiological samples, free-form fields and unknown schema keys are rejected. This is not a legal determination or proof that a source is synthetic.
 
 ## Durable ingestion and replay
 
