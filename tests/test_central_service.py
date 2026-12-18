@@ -15,6 +15,8 @@ import unittest
 from pathlib import Path
 from wsgiref.simple_server import WSGIServer, make_server
 
+from gateway.delivery import DeliveryEngine
+from gateway.store import DeliveryPolicy, Event as GatewayEvent, QueueFullError, SQLiteStore as GatewaySQLiteStore
 from gateway.transport_https import HttpsTransportConfig, HttpsUpstreamTransport
 
 from central.app import create_app
@@ -326,13 +328,102 @@ class CentralServiceTests(unittest.TestCase):
                 max_response_bytes=4096,
             )
             transport = HttpsUpstreamTransport(config)
-            result = transport.send_batch(TENANT, [event(1)])
-            self.assertEqual(result.durable_accepted, frozenset({"event-1"}))
-            self.assertTrue(result.authenticated)
-            self.assertEqual(result.acknowledgement, "durable-commit")
-            self.assertEqual(self.store.replay(TENANT, SITE_A)[0]["event_id"], "event-1")
-            retry = transport.send_batch(TENANT, [event(1)])
-            self.assertEqual(retry.durable_accepted, frozenset({"event-1"}))
+            gateway_now = [1000.0]
+            delivery_policy = DeliveryPolicy(
+                max_events=2,
+                max_bytes=8192,
+                reserved_priority_events=1,
+                reserved_priority_bytes=1024,
+                batch_max_events=2,
+                retry_base_seconds=2.0,
+                retry_max_seconds=8.0,
+                jitter_ratio=0.0,
+            )
+            gateway_store = GatewaySQLiteStore(
+                self.root / "gateway-outbox.sqlite3",
+                retention_seconds=3600,
+                tombstone_retention_seconds=7200,
+                clock=lambda: gateway_now[0],
+                delivery_policy=delivery_policy,
+            )
+            gateway_store.append(TENANT, GatewayEvent(
+                event_id="gateway-event-1",
+                device_id="bench-device-01",
+                sequence=1,
+                device_timestamp_ms=100,
+                state="current",
+                fault_code=None,
+                source_class="synthetic",
+                human_data=False,
+            ), actor_role="device")
+            gateway_store.append(TENANT, GatewayEvent(
+                event_id="gateway-event-2",
+                device_id="bench-device-01",
+                sequence=2,
+                device_timestamp_ms=200,
+                state="danger",
+                fault_code=None,
+                source_class="synthetic",
+                human_data=False,
+            ), actor_role="device")
+            with self.assertRaises(QueueFullError):
+                gateway_store.append(TENANT, GatewayEvent(
+                    event_id="gateway-event-3",
+                    device_id="bench-device-01",
+                    sequence=3,
+                    device_timestamp_ms=300,
+                    state="current",
+                    fault_code=None,
+                    source_class="synthetic",
+                    human_data=False,
+                ), actor_role="device")
+
+            class OfflineTransport:
+                def send_batch(self, tenant_id, events):
+                    raise ConnectionError("simulated disconnected Gateway")
+
+            offline = DeliveryEngine(gateway_store, OfflineTransport(), jitter_source=lambda: 0.5)
+            first = offline.deliver_once(TENANT)
+            self.assertEqual(first["status"], "retry_scheduled")
+            pending = gateway_store.delivery_metrics(TENANT)["pending"]
+            self.assertEqual(pending["routine"]["events"], 1)
+            self.assertEqual(pending["priority"]["events"], 1)
+            self.assertEqual(self.store.replay(TENANT, SITE_A), [])
+
+            class LostAcknowledgementTransport:
+                def __init__(self, inner):
+                    self.inner = inner
+
+                def send_batch(self, tenant_id, events):
+                    self.inner.send_batch(tenant_id, events)
+                    raise ConnectionError("simulated lost response after central commit")
+
+            gateway_now[0] += 2.0
+            interrupted = DeliveryEngine(
+                gateway_store,
+                LostAcknowledgementTransport(transport),
+                jitter_source=lambda: 0.5,
+            ).deliver_once(TENANT)
+            self.assertEqual(interrupted["status"], "retry_scheduled")
+            committed_before_retry = self.store.replay(TENANT, SITE_A)
+            self.assertEqual(len(committed_before_retry), 2)
+
+            gateway_now[0] += 4.0
+            replayed = DeliveryEngine(
+                gateway_store, transport, jitter_source=lambda: 0.5
+            ).deliver_once(TENANT)
+            self.assertEqual(replayed["accepted"], 2)
+            metrics = gateway_store.delivery_metrics(TENANT)
+            self.assertEqual(metrics["pending"]["routine"]["events"], 0)
+            self.assertEqual(metrics["pending"]["priority"]["events"], 0)
+            self.assertEqual(metrics["acknowledged_events_total"], 2)
+            final_events = self.store.replay(TENANT, SITE_A)
+            self.assertEqual(
+                {item["event_id"] for item in final_events},
+                {"gateway-event-1", "gateway-event-2"},
+            )
+            self.assertEqual(len(final_events), 2)
+            self.assertEqual(self.service.fleet(CERT_A)["devices"][0]["event_count"], 2)
         finally:
             server.shutdown()
             server.server_close()
