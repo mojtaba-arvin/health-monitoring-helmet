@@ -79,6 +79,7 @@ impl RegisterBank {
         self.registers[register as usize] = bytes[0];
         if register == REG_RESET && bytes[0] == RESET_COMMAND {
             self.registers[REG_STATUS as usize] = 0;
+            self.stuck_measuring = false;
         }
         if register == REG_CTRL_MEAS && bytes[0] & 0x03 != 0 {
             self.registers[REG_STATUS as usize] =
@@ -301,6 +302,20 @@ fn conversion_timeout_is_not_returned_as_a_valid_sample() {
         EnvironmentalPort::read(&mut driver),
         SampleRead::Unavailable(InputStatus::DeviceFault)
     );
+}
+
+#[test]
+fn recovery_reprobes_and_restores_configuration_without_resetting_sequence() {
+    let mut bank = RegisterBank::new();
+    bank.stuck_measuring = true;
+    let mut driver = i2c_driver(bank, FakeClock::advancing());
+    driver.initialize().expect("BME280 initialization");
+    assert_eq!(driver.read_sample(), Err(DriverFault::ConversionTimeout));
+    driver.recover().expect("bounded recovery");
+    let sample = driver.read_sample().expect("sample after recovery");
+    assert_eq!(sample.metadata.sequence, SequenceNumber(0));
+    assert_eq!(sample.raw_temperature, Some(415_148));
+    assert_eq!(driver.status(), InputStatus::Valid);
 }
 
 #[test]
