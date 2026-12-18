@@ -4343,7 +4343,9 @@
     "crates/helmet-hal/src/tests.rs",
     "drivers/catalog/README.md",
     "tests/test_hardware_compatibility_matrix.py",
-    "docs/adr/0030-universal-sensor-driver-ecosystem.md"
+    "docs/adr/0030-universal-sensor-driver-ecosystem.md",
+    "tools/seed-plan.py",
+    "tests/test_seed_plan_runtime.py"
    ],
    "depends_on": [
     "M0-PLAN",
@@ -4398,7 +4400,8 @@
     "test_bme280_driver_contract_and_bus_adapters",
     "test_bme280_driver_tests_cover_calibration_and_faults",
     "test_bme280_catalog_entry_is_host_tested_not_hardware_accepted",
-    "test_environmental_hal_contract_is_raw_and_fail_visible"
+    "test_environmental_hal_contract_is_raw_and_fail_visible",
+    "test_canonical_plan_serialization_stays_below_github_blob_limit"
    ],
    "evidence_required": false,
    "human_gate": false,
