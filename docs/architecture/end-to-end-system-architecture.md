@@ -227,7 +227,7 @@ All transports adapt to one versioned application envelope. The wire encoding ma
 | captured_at | UTC wall-clock capture time, if known |
 | monotonic_ticks | Monotonic device time for ordering/latency analysis |
 | received_at | Gateway/server receive time; assigned by receiver, not trusted from sender |
-| source_class | SYNTHETIC, NON_HUMAN, HUMAN or UNKNOWN; unknown is not silently treated as synthetic |
+| source_class | Semantic classes are SYNTHETIC, NON_HUMAN_BENCH, HUMAN or UNKNOWN (lowercase snake_case on the JSON wire); unknown is never treated as synthetic |
 | payload | Typed event payload with explicit units and bounds |
 | quality / validity | VALID, DEGRADED, INVALID, UNAVAILABLE or UNKNOWN plus reason codes |
 | calibration_id / algorithm_id | Exact calibration/configuration/algorithm identity where relevant |
