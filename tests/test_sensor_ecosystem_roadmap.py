@@ -1,0 +1,48 @@
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROADMAP = ROOT / "docs/hardware/sensor-ecosystem-roadmap.md"
+ADR = ROOT / "docs/adr/0030-universal-sensor-driver-ecosystem.md"
+
+
+class SensorEcosystemRoadmapTests(unittest.TestCase):
+    def test_roadmap_covers_sensor_families_transports_and_platforms(self):
+        text = ROADMAP.read_text(encoding="utf-8")
+        for family in (
+            "Inertial/motion", "Optical/photonic", "Environmental",
+            "Position/context", "Analog/electrical", "Power/storage",
+            "Human-interface/discrete", "Specialist/research",
+        ):
+            self.assertIn(family, text)
+        for interface in ("I2C", "SPI", "I3C", "UART", "USB", "BLE", "GPIO", "ADC"):
+            self.assertIn(interface, text)
+        for platform in ("Nordic nRF", "STM32", "ESP32", "RP2040", "NXP", "TI", "Linux"):
+            self.assertIn(platform, text)
+
+    def test_roadmap_preserves_evidence_and_safety_boundaries(self):
+        text = ROADMAP.read_text(encoding="utf-8")
+        for level in (
+            "DECLARED", "SCHEMA_VALID", "CAPABILITY_COMPATIBLE",
+            "DRIVER_IMPLEMENTED", "HOST_CONFORMANT",
+            "TARGET_BUILD_VERIFIED", "SIMULATOR_VERIFIED",
+            "PHYSICAL_HIL_ACCEPTED",
+        ):
+            self.assertIn(level, text)
+        for issue in ("#80", "#195", "#196", "#81", "#82", "#88"):
+            self.assertIn(issue, text)
+        self.assertIn("not a supported-device list", text)
+        self.assertIn("must not", text.lower())
+
+    def test_adr_records_sources_alternatives_and_failure_modes(self):
+        text = ADR.read_text(encoding="utf-8")
+        for marker in (
+            "Zephyr Project", "Linux kernel", "Renode",
+            "Alternatives considered", "Failure modes and controls",
+            "Open questions and uncertainty", "PHYSICAL_HIL_ACCEPTED",
+        ):
+            self.assertIn(marker, text)
+
+
+if __name__ == "__main__":
+    unittest.main()
