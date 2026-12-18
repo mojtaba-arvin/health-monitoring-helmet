@@ -291,6 +291,8 @@ class GatewayService:
             token, role="device", purpose="operational_telemetry",
             device_id=window.device_id, profile_id=window.profile["profile_id"]
         )
+        if window.profile["profile_id"] not in principal.profile_ids:
+            raise PermissionError("device identity must explicitly allow this profile")
         result, duplicate = self.store.append_sensor_window(
             principal.tenant_id, window.as_dict(), actor_role=principal.role
         )
