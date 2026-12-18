@@ -1014,6 +1014,7 @@ class ProfileRegistry:
         report_sha256 = _sha256(_canonical_json(report))
         now = self._now()
         binding_body = {
+            "tenant_id": tenant,
             "device_id": device_id,
             "device_instance_id": device_instance_id,
             "profile_device_id": profile_device_id,
