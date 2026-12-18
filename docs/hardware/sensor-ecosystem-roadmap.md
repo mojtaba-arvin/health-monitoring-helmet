@@ -111,6 +111,19 @@ Evaluate GNSS, magnetometers, gas/air quality, particulate, thermal arrays, acou
 
 Add Zephyr and Linux IIO bridges where they reduce maintenance and preserve the project-owned contract. Add MCU/BSP targets one exact toolchain/profile at a time. Avoid importing an entire upstream SDK into the product image unless required and redistribution is permitted.
 
+## First candidate parts: official-source fact check
+
+The following are **research candidates**, not supported or plug-and-play profiles. Facts below are taken from the manufacturers' official product pages/datasheets reviewed on 2026-12-18. Exact package order code, silicon revision, errata, board rails, pin mapping, license and driver revision still need to be pinned per proposed profile.
+
+| Candidate | Officially documented interface / role facts | Engineering implication | Current project evidence |
+|---|---|---|---|
+| Bosch BME280 | Temperature, humidity and pressure; I2C and SPI; separate VDD and VDDIO domains. Datasheet BST-BME280-DS001-23 Rev 1.23 (2022-01). https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf | Good first environmental driver candidate; profile must express both supply domains and bus mode. Do not equate barometric pressure with validated altitude. | RESEARCH_CANDIDATE; no project driver/profile/HIL claim. |
+| Bosch BMI270 | Wearable-oriented 6-axis accelerometer/gyroscope; I2C/SPI and auxiliary/OIS interfaces are described by Bosch. https://www.bosch-sensortec.com/en/products/motion-sensors/imus/bmi270 | Useful IMU family candidate; keep its ranges, ODR, FIFO, interrupts and auxiliary path distinct from other IMUs. Exact datasheet revision still to pin. | Existing project driver crate/host tests; physical board integration remains unverified. |
+| ST LSM6DSOX | 6-axis accelerometer/gyroscope; I2C, SPI and I3C; 9 KB FIFO. Datasheet DS12814 Rev 4 (2024-06). https://www.st.com/resource/en/datasheet/lsm6dsox.pdf | High-value candidate for validating I3C and FIFO capability modeling; do not infer support for every I3C controller. | Existing project driver crate/host tests; physical board integration remains unverified. |
+| Analog Devices MAX30101 | Optical PPG front end; I2C; separate 1.8 V device and 5.0 V LED supplies. Datasheet Rev 3. https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30101.pdf | Important example of optical/electrical/mechanical constraints: LED rail and optical stack belong in profile/BSP evidence, not just the I2C driver. | Upstream candidate only; do not confuse it with the existing MAX30102 adapter. |
+
+These facts guide adapter and profile design only. Manufacturer specifications do not establish the performance of a particular module, carrier, wiring, optical stack, calibration, or complete helmet assembly. The next implementation should begin with the BME280 environmental role because it exercises a new multi-channel family and both I2C/SPI while remaining bounded and independently testable. This does not make BME280 a mandatory product sensor.
+
 ## Adapter architecture
 
 ```text
