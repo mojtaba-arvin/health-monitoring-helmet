@@ -1617,6 +1617,9 @@ def service_from_environment() -> GatewayService:
     device_ids = frozenset(
         item.strip() for item in os.environ.get("GATEWAY_DEVICE_IDS", "").split(",") if item.strip()
     )
+    profile_ids = frozenset(
+        item.strip() for item in os.environ.get("GATEWAY_PROFILE_IDS", "").split(",") if item.strip()
+    )
     ttl = os.environ.get("GATEWAY_METADATA_TTL_SECONDS", "")
     tombstone_ttl = os.environ.get("GATEWAY_TOMBSTONE_TTL_SECONDS", "")
     if not all((tenant, ttl, tombstone_ttl)):
@@ -1660,7 +1663,7 @@ def service_from_environment() -> GatewayService:
     tokens: dict[str, Principal] = {}
     if device:
         tokens[device] = Principal(
-            tenant, "device", frozenset({"operational_telemetry"}), device_ids
+            tenant, "device", frozenset({"operational_telemetry"}), device_ids, profile_ids
         )
     if operator:
         tokens[operator] = Principal(
