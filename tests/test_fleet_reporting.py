@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import sqlite3
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -26,6 +28,20 @@ class FakeProvider:
     def send(self, notification_id, payload):
         self.sent.append((notification_id, dict(payload)))
         return self.outcomes.pop(0) if self.outcomes else True
+
+
+class BlockingProvider:
+    def __init__(self):
+        self.started = threading.Event()
+        self.release = threading.Event()
+        self.sent = []
+
+    def send(self, notification_id, payload):
+        self.sent.append((notification_id, dict(payload)))
+        self.started.set()
+        if not self.release.wait(timeout=3):
+            raise TimeoutError("test provider release was not signalled")
+        return True
 
 
 class FleetReportingTests(unittest.TestCase):
@@ -129,6 +145,116 @@ class FleetReportingTests(unittest.TestCase):
         self.assertEqual(third["delivered"], 1)
         self.assertEqual([x[0] for x in provider.sent], ["tenant-a:event-01"] * 3)
 
+    def test_concurrent_dispatchers_claim_each_notification_once(self):
+        self._event()
+        second_manager = FleetNotificationManager(
+            self.service, self.root / "fleet.sqlite3",
+            NotificationPolicy(
+                max_attempts=3, retry_base_seconds=5, retry_max_seconds=20,
+                dispatch_lease_seconds=10,
+            ),
+            clock=lambda: self.now[0],
+        )
+        self.manager.policy = NotificationPolicy(
+            max_attempts=3, retry_base_seconds=5, retry_max_seconds=20,
+            dispatch_lease_seconds=10,
+        )
+        provider = BlockingProvider()
+        results = []
+        errors = []
+
+        def dispatch():
+            try:
+                results.append(self.manager.dispatch_due(provider))
+            except Exception as exc:
+                errors.append(exc)
+
+        worker = threading.Thread(target=dispatch)
+        worker.start()
+        self.assertTrue(provider.started.wait(timeout=2))
+        concurrent = second_manager.dispatch_due(provider)
+        provider.release.set()
+        worker.join(timeout=3)
+
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(errors, [])
+        self.assertEqual(len(provider.sent), 1)
+        self.assertEqual(concurrent["delivered"], 0)
+        self.assertEqual(results[0]["delivered"], 1)
+        with sqlite3.connect(self.root / "fleet.sqlite3") as db:
+            row = db.execute(
+                "SELECT status, attempts, claim_token, lease_expires_at FROM notification_outbox"
+            ).fetchone()
+        self.assertEqual(row, ("delivered", 1, None, None))
+
+    def test_expired_outbox_claim_recovers_after_manager_restart(self):
+        self._event()
+        with sqlite3.connect(self.root / "fleet.sqlite3") as db:
+            db.execute("""
+                UPDATE notification_outbox
+                SET claim_token='stale-claim', claimed_at=?, lease_expires_at=?
+                WHERE tenant_id='tenant-a' AND notification_id='tenant-a:event-01'
+            """, (self.now[0], self.now[0] + 5))
+            db.commit()
+
+        restarted = FleetNotificationManager(
+            self.service, self.root / "fleet.sqlite3",
+            NotificationPolicy(
+                max_attempts=3, retry_base_seconds=5, retry_max_seconds=20,
+                dispatch_lease_seconds=10,
+            ),
+            clock=lambda: self.now[0],
+        )
+        provider = FakeProvider([True])
+        before_expiry = restarted.dispatch_due(provider)
+        self.assertEqual(before_expiry["delivered"], 0)
+        self.assertEqual(provider.sent, [])
+        with sqlite3.connect(self.root / "fleet.sqlite3") as db:
+            attempts = db.execute(
+                "SELECT attempts FROM notification_outbox WHERE notification_id='tenant-a:event-01'"
+            ).fetchone()[0]
+        self.assertEqual(attempts, 0)
+
+        self.now[0] += 6
+        after_expiry = restarted.dispatch_due(provider)
+        self.assertEqual(after_expiry["delivered"], 1)
+        self.assertEqual(len(provider.sent), 1)
+        with sqlite3.connect(self.root / "fleet.sqlite3") as db:
+            row = db.execute(
+                "SELECT status, attempts, claim_token, lease_expires_at FROM notification_outbox"
+            ).fetchone()
+        self.assertEqual(row, ("delivered", 1, None, None))
+
+    def test_schema_v1_migrates_notification_claim_lease_columns(self):
+        legacy_path = self.root / "legacy-fleet.sqlite3"
+        with sqlite3.connect(legacy_path) as db:
+            db.executescript("""
+                CREATE TABLE notification_outbox (
+                    tenant_id TEXT NOT NULL,
+                    notification_id TEXT NOT NULL,
+                    event_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    next_attempt_at REAL NOT NULL,
+                    delivered_at REAL,
+                    last_error_code TEXT,
+                    PRIMARY KEY(tenant_id, notification_id)
+                );
+                PRAGMA user_version=1;
+            """)
+        FleetNotificationManager(
+            self.service, legacy_path,
+            NotificationPolicy(max_attempts=3, retry_base_seconds=5, retry_max_seconds=20),
+            clock=lambda: self.now[0],
+        )
+        with sqlite3.connect(legacy_path) as db:
+            columns = {row[1] for row in db.execute("PRAGMA table_info(notification_outbox)")}
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+        self.assertTrue({"claim_token", "claimed_at", "lease_expires_at"} <= columns)
+        self.assertEqual(version, 2)
+
     def test_notification_escalation_is_explicit_after_configured_attempts(self):
         manager = FleetNotificationManager(
             self.service, self.root / "escalation.sqlite3",
@@ -167,6 +293,11 @@ class FleetReportingTests(unittest.TestCase):
         # 2023-11-14T22:13:20Z is inside configured quiet hours.
         self.assertEqual(result["quiet_deferred"], 1)
         self.assertEqual(provider.sent, [])
+        with sqlite3.connect(quiet.path) as db:
+            attempts = db.execute(
+                "SELECT attempts FROM notification_outbox WHERE notification_id='tenant-a:quiet-01'"
+            ).fetchone()[0]
+        self.assertEqual(attempts, 0)
 
 
 if __name__ == "__main__":
