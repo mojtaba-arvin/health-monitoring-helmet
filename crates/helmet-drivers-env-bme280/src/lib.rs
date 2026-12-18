@@ -70,15 +70,13 @@ pub trait RegisterIo {
         &mut self,
         register: u8,
         output: &mut [u8],
-        bounds: OperationBounds,
     ) -> Result<(), BusError<Self::Error>>;
 
-    /// Write one contiguous register range within the supplied operation bound.
+    /// Write one contiguous register range within the adapter's operation bound.
     fn write_registers(
         &mut self,
         register: u8,
         bytes: &[u8],
-        bounds: OperationBounds,
     ) -> Result<(), BusError<Self::Error>>;
 
     /// Delay using the BSP's bounded monotonic timing facility.
@@ -138,28 +136,26 @@ where
         &mut self,
         register: u8,
         output: &mut [u8],
-        bounds: OperationBounds,
     ) -> Result<(), BusError<Self::Error>> {
         if output.len() > MAX_REGISTER_READ_BYTES
-            || bounds.validate_transfer(1, output.len()).is_err()
+            || self.bounds.validate_transfer(1, output.len()).is_err()
         {
             return Err(BusError::TransferTooLarge);
         }
         self.bus
-            .write_read(self.address, &[register], output, bounds)
+            .write_read(self.address, &[register], output, self.bounds)
     }
 
     fn write_registers(
         &mut self,
         register: u8,
         bytes: &[u8],
-        bounds: OperationBounds,
     ) -> Result<(), BusError<Self::Error>> {
-        if bytes.len() != 1 || bounds.validate_transfer(2, 0).is_err() {
+        if bytes.len() != 1 || self.bounds.validate_transfer(2, 0).is_err() {
             return Err(BusError::TransferTooLarge);
         }
         let message = [register, bytes[0]];
-        self.bus.write(self.address, &message, bounds)
+        self.bus.write(self.address, &message, self.bounds)
     }
 
     fn delay_us(&mut self, delay_us: u32) {
@@ -225,11 +221,10 @@ where
         &mut self,
         register: u8,
         output: &mut [u8],
-        bounds: OperationBounds,
     ) -> Result<(), BusError<Self::Error>> {
         let transfer_len = output.len().saturating_add(1);
         if output.len() > MAX_REGISTER_READ_BYTES
-            || bounds.validate_transfer(transfer_len, transfer_len).is_err()
+            || self.bounds.validate_transfer(transfer_len, transfer_len).is_err()
         {
             return Err(BusError::TransferTooLarge);
         }
@@ -240,7 +235,7 @@ where
             self.chip_select,
             &tx[..transfer_len],
             &mut rx[..transfer_len],
-            bounds,
+            self.bounds,
         )?;
         output.copy_from_slice(&rx[1..transfer_len]);
         Ok(())
@@ -250,14 +245,13 @@ where
         &mut self,
         register: u8,
         bytes: &[u8],
-        bounds: OperationBounds,
     ) -> Result<(), BusError<Self::Error>> {
-        if bytes.len() != 1 || bounds.validate_transfer(2, 0).is_err() {
+        if bytes.len() != 1 || self.bounds.validate_transfer(2, 0).is_err() {
             return Err(BusError::TransferTooLarge);
         }
         let tx = [register & 0x7f, bytes[0]];
         self.bus
-            .transfer(self.chip_select, &tx, &mut [], bounds)
+            .transfer(self.chip_select, &tx, &mut [], self.bounds)
     }
 
     fn delay_us(&mut self, delay_us: u32) {
@@ -613,7 +607,6 @@ where
         if let Err(error) = self.io.write_registers(
             REG_RESET,
             &[RESET_COMMAND],
-            self.operation_bounds(),
         ) {
             return self.fail(map_bus_error(error));
         }
@@ -621,7 +614,7 @@ where
             let mut status = [0u8; 1];
             if let Err(error) =
                 self.io
-                    .read_registers(REG_STATUS, &mut status, self.operation_bounds())
+                    .read_registers(REG_STATUS, &mut status)
             {
                 return self.fail(map_bus_error(error));
             }
@@ -647,14 +640,12 @@ where
         if let Err(error) = self.io.read_registers(
             REG_CALIB_T1,
             &mut first,
-            self.operation_bounds(),
         ) {
             return self.fail(map_bus_error(error));
         }
         if let Err(error) = self.io.read_registers(
             REG_CALIB_H2,
             &mut humidity,
-            self.operation_bounds(),
         ) {
             return self.fail(map_bus_error(error));
         }
@@ -735,10 +726,11 @@ where
         self.write_byte(REG_CTRL_MEAS, self.config.ctrl_meas_forced())?;
 
         let mut complete = false;
+        self.io.delay_us(self.config.poll_interval_us);
         for _ in 0..self.config.max_poll_attempts {
             let mut status = [0u8; 1];
             self.io
-                .read_registers(REG_STATUS, &mut status, self.operation_bounds())
+                .read_registers(REG_STATUS, &mut status)
                 .map_err(map_bus_error)?;
             if status[0] & 0x08 == 0 {
                 complete = true;
@@ -752,7 +744,7 @@ where
 
         let mut data = [0u8; 8];
         self.io
-            .read_registers(REG_PRESS_MSB, &mut data, self.operation_bounds())
+            .read_registers(REG_PRESS_MSB, &mut data)
             .map_err(map_bus_error)?;
         let raw_pressure =
             (((data[0] as u32) << 12) | ((data[1] as u32) << 4) | ((data[2] as u32) >> 4))
@@ -817,16 +809,9 @@ where
         u64::try_from(micros).map_err(|_| DriverFault::TimestampOverflow)
     }
 
-    fn operation_bounds(&self) -> OperationBounds {
-        OperationBounds {
-            max_bytes: MAX_REGISTER_READ_BYTES,
-            timeout_us: 100_000,
-        }
-    }
-
     fn write_byte(&mut self, register: u8, value: u8) -> Result<(), DriverFault> {
         self.io
-            .write_registers(register, &[value], self.operation_bounds())
+            .write_registers(register, &[value])
             .map_err(map_bus_error)
     }
 
