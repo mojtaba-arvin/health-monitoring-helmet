@@ -104,7 +104,7 @@ pub struct FirmwareBlob {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DriverDependency {
     /// Exact dependency driver identifier.
-    pub driver_id: &'static str,
+    pub driver_id: &'query str,
     /// Exact dependency version; no range or latest fallback is allowed.
     pub version: DriverVersion,
 }
@@ -163,13 +163,13 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[];
 
 /// Exact inputs used for deterministic driver resolution.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct DriverQuery {
+pub struct DriverQuery<'query> {
     /// Exact driver identifier; no wildcard matching is supported.
     pub driver_id: &'static str,
     /// Exact driver release requested.
     pub version: DriverVersion,
     /// Device role the driver must implement.
-    pub device_role: &'static str,
+    pub device_role: &'query str,
     /// Required bus interface.
     pub interface: Interface,
     /// Profile schema version selected by the application.
