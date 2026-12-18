@@ -57,7 +57,9 @@ impl RegisterBank {
             return Err(BusError::Transport(FakeError));
         }
         let start = register as usize;
-        let end = start.checked_add(output.len()).ok_or(BusError::InvalidArgument)?;
+        let end = start
+            .checked_add(output.len())
+            .ok_or(BusError::InvalidArgument)?;
         if end > self.registers.len() {
             return Err(BusError::InvalidArgument);
         }
@@ -81,8 +83,7 @@ impl RegisterBank {
             self.registers[REG_STATUS as usize] = 0;
         }
         if register == REG_CTRL_MEAS && bytes[0] & 0x03 != 0 {
-            self.registers[REG_STATUS as usize] =
-                if self.stuck_measuring { 0x08 } else { 0 };
+            self.registers[REG_STATUS as usize] = if self.stuck_measuring { 0x08 } else { 0 };
         }
         Ok(())
     }
@@ -228,8 +229,14 @@ fn i2c_driver(
     clock: FakeClock,
 ) -> Bme280Driver<I2cAdapter<FakeI2cBus, FakeDelay>, FakeClock> {
     let bounds = OperationBounds::new(27, 100_000).expect("valid operation bounds");
-    let io = I2cAdapter::new(FakeI2cBus(bank), FakeDelay, I2C_ADDRESS_LOW, 100_000, bounds)
-        .expect("valid I2C adapter");
+    let io = I2cAdapter::new(
+        FakeI2cBus(bank),
+        FakeDelay,
+        I2C_ADDRESS_LOW,
+        100_000,
+        bounds,
+    )
+    .expect("valid I2C adapter");
     Bme280Driver::new(io, clock, config()).expect("valid BME280 configuration")
 }
 
@@ -245,8 +252,8 @@ fn spi_driver(
         chip_select_setup_us: 1,
         chip_select_hold_us: 1,
     };
-    let io = SpiAdapter::new(FakeSpiBus(bank), FakeDelay, 0, spi, bounds)
-        .expect("valid SPI adapter");
+    let io =
+        SpiAdapter::new(FakeSpiBus(bank), FakeDelay, 0, spi, bounds).expect("valid SPI adapter");
     Bme280Driver::new(io, clock, config()).expect("valid BME280 configuration")
 }
 
@@ -468,10 +475,10 @@ fn skipped_channels_are_explicitly_absent() {
 
 #[test]
 fn unused_import_bounds_error_is_stable() {
-    assert_eq!(
-        OperationBounds::new(0, 100),
-        None
-    );
+    assert_eq!(OperationBounds::new(0, 100), None);
     let bounds = OperationBounds::new(10, 100).expect("bounds");
-    assert_eq!(bounds.validate_transfer(11, 0), Err(BoundsError::TransferTooLarge));
+    assert_eq!(
+        bounds.validate_transfer(11, 0),
+        Err(BoundsError::TransferTooLarge)
+    );
 }
