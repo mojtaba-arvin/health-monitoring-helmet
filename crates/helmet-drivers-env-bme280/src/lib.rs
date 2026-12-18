@@ -583,11 +583,7 @@ where
     /// Probe the exact silicon identifier without changing configuration.
     pub fn probe(&mut self) -> Result<u8, DriverFault> {
         let mut id = [0u8; 1];
-        if let Err(error) = self.io.read_registers(
-            REG_ID,
-            &mut id,
-            self.operation_bounds(),
-        ) {
+        if let Err(error) = self.io.read_registers(REG_ID, &mut id) {
             return self.fail(map_bus_error(error));
         }
         if id[0] != CHIP_ID {
