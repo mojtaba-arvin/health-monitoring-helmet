@@ -43,7 +43,7 @@ The initial OCI target is `linux/amd64`. Do not advertise additional platforms u
 
 1. A release change updates `VERSION`, `pyproject.toml`, and the matching dated `CHANGELOG.md` section in a reviewed pull request.
 2. Exact-head PR checks must pass, including unit tests, documentation validation, and the container build/offline smoke test.
-3. After merge, the authorized main-branch merge gate must succeed for the exact current `main` commit.
+3. After merge, the `main-guard` push audit must succeed for the exact current `main` commit. The release workflow listens only for a successful `main-guard` run whose source event was a push to `main`; it independently rechecks that the audited SHA is still the current main head.
 4. The release workflow validates SemVer syntax, version-file/PEP 440 package-metadata equality, tag equality, and a non-empty dated changelog section. Locally, run `python tools/release_metadata.py validate --tag v$(cat VERSION)` and `python3 -m unittest discover -s tests -p test_release_metadata.py -v`.
 5. The workflow creates an annotated `vVERSION` tag on that exact main commit. It never force-updates a tag; an existing tag pointing elsewhere is a hard failure.
 6. It builds and smoke-tests the release image, publishes versioned OCI tags with SBOM/provenance, and records the image digest.
