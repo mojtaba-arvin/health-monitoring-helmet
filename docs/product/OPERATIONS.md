@@ -36,8 +36,10 @@ The archive contains SQLite snapshots, imported trace packages and the demo seed
 Restore must run in a one-off container while the service is stopped. For the Compose deployment:
 
 ```sh
+docker exec health-monitoring-helmet mkdir -p /data/backups
+docker cp ./helmet-backup.tar.gz health-monitoring-helmet:/data/backups/restore.tar.gz
 docker compose stop helmet
-docker compose run --rm --no-deps --network none --entrypoint python helmet /app/container/volume.py restore /data/backups/helmet-backup-YYYYMMDDTHHMMSSZ.tar.gz
+docker compose run --rm --no-deps --network none --entrypoint python helmet /app/container/volume.py restore /data/backups/restore.tar.gz
 docker compose start helmet
 ```
 
