@@ -24,6 +24,11 @@ class ProductReleaseMetadataTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp.cleanup()
 
+    def test_repository_candidate_metadata_is_consistent(self) -> None:
+        metadata = release_metadata.validate_release(release_metadata.ROOT, "v0.1.0")
+        self.assertEqual(metadata["version"], "0.1.0")
+        self.assertFalse(metadata["prerelease"])
+
     def test_valid_release_metadata(self) -> None:
         metadata = release_metadata.validate_release(self.root, "v0.1.0")
         self.assertEqual(metadata["version"], "0.1.0")
