@@ -50,3 +50,15 @@ The following fixture is deliberately non-production and uses an example.invalid
       "conformance_level": "INTERFACE_CONTRACT",
       "known_limitations": ["Example fixture only; not a supported production driver."]
     }
+
+
+## Current built-in catalog
+
+The native resolver currently ships two reviewed metadata entries:
+
+- adi.max86141.ppg@0.1.0 — raw PPG over SPI.
+- tdk.icm42686.imu@0.1.0 — raw six-axis IMU over I2C or SPI.
+
+Both entries are pinned to source commit 31d18acc59ffd8c06dc5d198f17e54b7e9e9d566, use the repository's MPL-2.0 license, and declare HOST_TESTED conformance. Their standalone crates also pass the repository's STM32U585CI target compile checks. The OCI resolver image contains the catalog metadata because it is compiled into the native resolver binary.
+
+These are not executable plugins and are not dynamically installed or activated. The target compile checks do not link either driver into a complete firmware image. No board, pin mapping, electrical configuration, calibration, profile-specific firmware image, physical assembly, or HIL result is selected. Keep physical support UNVERIFIED and do not claim plug-and-play readiness.
