@@ -86,6 +86,23 @@ def _validate_package(path: Path) -> dict[str, Any]:
         raise TraceImportError(f"Trace Package validation failed: {exc}") from exc
 
 
+def _validate_package_tree(path: Path, *, allow_record: bool = False) -> None:
+    try:
+        manifest = json.loads((path / trace_package.MANIFEST_NAME).read_text(encoding="utf-8"))
+        expected = {trace_package.MANIFEST_NAME, trace_package.MANIFEST_DIGEST_NAME}
+        expected.update(item["path"] for item in manifest["resources"])
+        if allow_record:
+            expected.add("record.json")
+        actual = {
+            item.relative_to(path).as_posix()
+            for item in path.rglob("*") if item.is_file()
+        }
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise TraceImportError(f"Trace Package file inventory is invalid: {exc}") from exc
+    if actual != expected:
+        raise TraceImportError("Trace Package contains files not referenced by its validated manifest")
+
+
 def _safe_name(value: object) -> str:
     if not isinstance(value, str) or not value or len(value) > 128:
         raise TraceImportError("file_name must be a non-empty basename of at most 128 characters")
@@ -453,6 +470,7 @@ class TraceImportManager:
                 os.replace(package_root, package_dir)
                 shutil.rmtree(unpack_dir, ignore_errors=True)
                 report = _validate_package(package_dir)
+                _validate_package_tree(package_dir)
                 preview_rows = []
                 for item in trace_package.iter_replay_rows(package_root, validate=False):
                     preview_rows.append(item)
@@ -508,6 +526,7 @@ class TraceImportManager:
                     raise TraceImportError(f"converted Trace Package failed validation: {exc}") from exc
                 os.chmod(package_dir / trace_package.MANIFEST_NAME, 0o600)
                 os.chmod(package_dir / trace_package.MANIFEST_DIGEST_NAME, 0o600)
+                _validate_package_tree(package_dir)
                 source_summary = {
                     "format": file_format, "modality": modality,
                     "source_file_sha256": file_digest,
@@ -618,6 +637,7 @@ class TraceImportManager:
         if directory.is_symlink() or not directory.is_dir():
             raise TraceImportError("package was not found or has expired")
         report = _validate_package(directory)
+        _validate_package_tree(directory, allow_record=True)
         record = json.loads((directory / "record.json").read_text(encoding="utf-8"))
         return {"record": record, "report": report}
 
