@@ -113,7 +113,7 @@ Add Zephyr and Linux IIO bridges where they reduce maintenance and preserve the 
 
 ## First candidate parts: official-source fact check
 
-The following are **research candidates**, not supported or plug-and-play profiles. Facts below are taken from the manufacturers' official product pages/datasheets reviewed on 2026-12-18. Exact package order code, silicon revision, errata, board rails, pin mapping, license and driver revision still need to be pinned per proposed profile.
+The following are **research candidates**, not supported or plug-and-play profiles. Candidates not yet implemented or qualified remain `RESEARCH_CANDIDATE`; implementing BME280 does not promote the other candidate parts. Facts below are taken from the manufacturers' official product pages/datasheets reviewed on 2026-12-18. Exact package order code, silicon revision, errata, board rails, pin mapping, license and driver revision still need to be pinned per proposed profile.
 
 | Candidate | Officially documented interface / role facts | Engineering implication | Current project evidence |
 |---|---|---|---|
