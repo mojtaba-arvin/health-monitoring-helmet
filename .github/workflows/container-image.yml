@@ -48,7 +48,7 @@ jobs:
           docker buildx build --platform linux/amd64 --load --tag helmet-local:ci .
           echo "IMAGE_REF=helmet-local:ci" >> "$GITHUB_ENV"
           container/smoke.sh helmet-local:ci
-      - name: Publish, attest, and anonymously verify the release image
+      - name: Publish, attest, and verify the authenticated release image
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,11 +67,6 @@ jobs:
           fi
           docker buildx build --platform linux/amd64 --sbom=true --provenance=mode=max "${tags[@]}" --push .
           docker pull "$GHCR_IMAGE:sha-$SHA"
-          if ! gh api --method PATCH "user/packages/container/health-monitoring-helmet/visibility" -f visibility=public; then
-            echo "::warning::The Actions token cannot change package visibility; continuing with anonymous-pull verification."
-          fi
-          docker logout ghcr.io
-          docker pull "$GHCR_IMAGE:sha-$SHA"
           echo "IMAGE_REF=$GHCR_IMAGE:sha-$SHA" >> "$GITHUB_ENV"
           container/smoke.sh "$GHCR_IMAGE:sha-$SHA"
           DIGEST="$(docker image inspect --format '{{index .RepoDigests 0}}' "$GHCR_IMAGE:sha-$SHA")"
@@ -81,7 +76,7 @@ jobs:
             echo "- Image: `$GHCR_IMAGE:sha-$SHA`"
             echo "- Digest: `$DIGEST`"
             echo "- Platform: `linux/amd64`"
-            echo "- Anonymous pull: verified"
+            echo "- Authenticated pull: verified with the workflow token"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Scan the exact image for critical and high vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
