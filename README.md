@@ -223,6 +223,8 @@ For the system's data collection, retention, access, and deletion boundaries, se
 | How are driver metadata and host conformance defined? | [Driver catalog contract](drivers/catalog/README.md), [driver authoring](docs/hardware/driver-authoring.md), and [driver conformance](docs/hardware/driver-conformance.md) |
 | How is the full software and hardware system organized? | [End-to-end architecture](docs/architecture/end-to-end-system-architecture.md) and [hardware platforms](docs/architecture/hardware-platforms.md) |
 | How are privacy, retention, deletion, and data rights handled? | [Data lifecycle](docs/privacy/data-lifecycle.md) and [privacy ADR](docs/adr/0009-privacy-retention.md) |
+| How are calibration records created and reviewed? | [Calibration record lifecycle](docs/hardware/calibration-records.md) |
+| How do I contribute or extend a hardware profile? | [hardware contributor guide](docs/hardware/CONTRIBUTING-HARDWARE.md) |
 | How do firmware, simulation, and physical HIL evidence differ? | [Firmware guide](firmware/README.md), [simulation guide](sim/README.md), and [physical test coverage](docs/hil/physical-test-coverage.md) |
 | How are releases versioned and published? | [Versioning and release policy](docs/release/versioning.md) and [changelog](CHANGELOG.md) |
 | How can I report a reproducible defect or request a change? | [GitHub Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues) |
