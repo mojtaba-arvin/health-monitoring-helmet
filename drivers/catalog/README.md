@@ -54,11 +54,12 @@ The following fixture is deliberately non-production and uses an example.invalid
 
 ## Current built-in catalog
 
-The native resolver currently ships two reviewed metadata entries:
+The native resolver currently ships three reviewed metadata entries:
 
 - adi.max86141.ppg@0.1.0 — raw PPG over SPI.
+- bosch.bme280.environment@0.1.0 — raw temperature, pressure and humidity ADC channels over I2C or four-wire SPI.
 - tdk.icm42686.imu@0.1.0 — raw six-axis IMU over I2C or SPI.
 
-Both entries are pinned to source commit 31d18acc59ffd8c06dc5d198f17e54b7e9e9d566, use the repository's MPL-2.0 license, and declare HOST_TESTED conformance. Their standalone crates also pass the repository's STM32U585CI target compile checks. The OCI resolver image contains the catalog metadata because it is compiled into the native resolver binary.
+The MAX86141 and ICM-42686-P entries are pinned to source commit 31d18acc59ffd8c06dc5d198f17e54b7e9e9d566. The BME280 entry is pinned to source commit 1d2a30e8499a833703d575caf791b3c6a17cbaea. All three use the repository's MPL-2.0 license and declare HOST_TESTED conformance after their exact-head host suites pass. The MAX86141 and ICM-42686-P standalone crates also pass the repository's STM32U585CI target compile checks; BME280 target compilation is not yet verified. The OCI resolver image contains the catalog metadata because it is compiled into the native resolver binary.
 
-These are not executable plugins and are not dynamically installed or activated. The target compile checks do not link either driver into a complete firmware image. No board, pin mapping, electrical configuration, calibration, profile-specific firmware image, physical assembly, or HIL result is selected. Keep physical support UNVERIFIED and do not claim plug-and-play readiness.
+These are not executable plugins and are not dynamically installed or activated. Host conformance does not link a driver into a complete firmware image. No board, pin mapping, electrical configuration, calibration, profile-specific firmware image, physical assembly, or HIL result is selected for BME280. Keep physical support UNVERIFIED and do not claim plug-and-play readiness.
