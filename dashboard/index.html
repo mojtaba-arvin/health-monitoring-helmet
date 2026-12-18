@@ -50,6 +50,8 @@
           <span class="card-icon" aria-hidden="true">⌁</span><h3 data-i18n="card.hardware">اتصال سخت‌افزار واقعی</h3>
           <p class="hardware-state" data-i18n="hardware.unsupported">هنوز هیچ ترکیب سخت‌افزاری برای استفاده واقعی تأیید نشده است.</p>
           <p data-i18n="hardware.explain">برای اتصال واقعی، درایور، پروفایل و شواهد آزمون مستقل باید از قبل در محصول موجود باشند. از شما انتظار نصب یا توسعه نرم‌افزار نیست.</p>
+          <p data-i18n="hardware.catalog">کاتالوگ نسخه‌دار در تصویر موجود است؛ ورودی‌های آن metadata نرم‌افزاری‌اند و به معنی پشتیبانی سخت‌افزار واقعی نیستند.</p>
+          <a href="/v1/hardware/catalog" data-i18n="hardware.catalog.link">مشاهده کاتالوگ پشتیبانی نسخه‌دار (JSON)</a>
         </article>
       </div>
       <p id="error" class="error-message" role="alert"></p>
@@ -67,6 +69,46 @@
       </div>
     </section>
 
+      <section class="section-block" aria-labelledby="maintenance-title">
+        <p class="eyebrow" data-i18n="maintenance.eyebrow">Operate your installation</p>
+        <h2 id="maintenance-title" data-i18n="maintenance.title">Maintenance and recovery</h2>
+        <p class="section-intro" data-i18n="maintenance.intro">These commands operate on the local Docker installation and its named data volume. Keep a backup before restore, reset or image rollback.</p>
+        <details>
+          <summary data-i18n="maintenance.diagnostics">Run diagnostics</summary>
+          <pre><code>docker exec health-monitoring-helmet python /app/container/volume.py diagnose</code></pre>
+        </details>
+        <details>
+          <summary data-i18n="maintenance.backup">Create and export a backup</summary>
+          <pre><code>docker exec health-monitoring-helmet python /app/container/volume.py backup
+docker cp health-monitoring-helmet:/data/backups ./helmet-backups</code></pre>
+          <p data-i18n="maintenance.backup.note">Backups contain local databases and imported trace packages, but exclude generated credentials and secret files. Store exported archives securely.</p>
+        </details>
+        <details>
+          <summary data-i18n="maintenance.restore">Restore a backup</summary>
+          <pre><code>docker exec health-monitoring-helmet mkdir -p /data/backups
+docker cp ./helmet-backup.tar.gz health-monitoring-helmet:/data/backups/restore.tar.gz
+docker compose stop helmet
+docker compose run --rm --no-deps --network none --entrypoint python helmet /app/container/volume.py restore /data/backups/restore.tar.gz
+docker compose start helmet</code></pre>
+          <p data-i18n="maintenance.restore.note">Restore is accepted only while the service is stopped. A backup from a newer database schema is rejected rather than silently downgraded.</p>
+        </details>
+        <details>
+          <summary data-i18n="maintenance.logs">View logs and update</summary>
+          <pre><code>docker compose logs --tail=200 -f helmet
+docker compose pull
+docker compose up -d</code></pre>
+        </details>
+        <details>
+          <summary data-i18n="maintenance.reset">Reset local data</summary>
+          <p data-i18n="maintenance.reset.note">Reset deletes all databases, generated credentials and imported trace packages in the named volume. Export a backup first, stop the stack, identify the exact Compose volume name, and remove only that volume. Never use a wildcard.</p>
+          <pre><code>docker compose down
+docker volume ls
+docker volume inspect EXACT_COMPOSE_VOLUME_NAME
+docker volume rm EXACT_COMPOSE_VOLUME_NAME
+docker compose up -d</code></pre>
+        </details>
+        <p><a href="https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/main/docs/product/OPERATIONS.md" data-i18n="maintenance.guide">Open the complete operations guide</a></p>
+      </section>
     <details class="connection-details">
       <summary data-i18n="advanced.connect">اتصال اپراتور (فقط برای محیط‌های پیکربندی‌شده)</summary>
       <p data-i18n="advanced.explain">این بخش برای اتصال به Gateway با دسترسی اپراتور است. برای نمایش تعاملی نیازی به وارد کردن توکن ندارید.</p>

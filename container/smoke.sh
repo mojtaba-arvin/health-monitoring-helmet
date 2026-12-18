@@ -46,6 +46,10 @@ assert [item["state"] for item in events] == ["current", "stale", "unavailable",
 assert all(item["source_class"] == "synthetic" and item["human_data"] is False for item in events)
 page = urllib.request.urlopen("http://127.0.0.1:8765/", timeout=3).read().decode()
 assert "SYNTHETIC DEMO DATA" in page
+catalog = json.load(urllib.request.urlopen("http://127.0.0.1:8765/v1/hardware/catalog", timeout=3))
+assert catalog["catalog_version"] == "0.1.0"
+assert len(catalog["profiles"]) == 3
+assert [entry["driver_id"] for entry in catalog["bundled_driver_catalog"]["entries"]] == ["adi.max86141.ppg", "tdk.icm42686.imu"]
 
 resolver_request = {
     "schema_version": 1,
@@ -138,7 +142,9 @@ assert all(item["conformance"] == "HOST_TESTED" for item in catalog_result["entr
 assert catalog_result["resolution"]["status"] == "resolved"
 assert catalog_result["resolution"]["bus_id"] == "spi-0"
 PY
-docker stop "$NAME" >/dev/null
+docker stop --time 10 "$NAME" >/dev/null
+EXIT_CODE="$(docker inspect --format '{{.State.ExitCode}}' "$NAME")"
+[ "$EXIT_CODE" = "0" ]
 docker start "$NAME" >/dev/null
 docker exec "$NAME" python - <<'PY'
 import json

@@ -4,12 +4,12 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 RUN cargo build --locked --release -p helmet-py
 
-FROM python:3.11-slim-bookworm AS python-deps
+FROM python:3.11-slim-trixie AS python-deps
 WORKDIR /build
 COPY requirements-trace.txt .
 RUN python -m pip install --no-cache-dir --prefix=/opt/python -r requirements-trace.txt
 
-FROM python:3.11-slim-bookworm AS runtime
+FROM python:3.11-slim-trixie AS runtime
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 ARG HELMET_VERSION=0.1.0
 ARG HELMET_REVISION=unknown
@@ -23,6 +23,7 @@ COPY dashboard ./dashboard
 COPY gateway ./gateway
 COPY tools ./tools
 COPY schemas ./schemas
+COPY docs/hardware/supported-matrix.yaml ./docs/hardware/supported-matrix.yaml
 COPY crates/helmet-py/python ./crates/helmet-py/python
 COPY container/seed_demo.py ./container/seed_demo.py
 COPY container/volume.py ./container/volume.py

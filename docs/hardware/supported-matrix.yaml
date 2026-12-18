@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "catalog_version": "0.1.0",
   "policy": {
     "source": "ADR 0028",
     "physical_support_requires": [
@@ -9,6 +10,30 @@
       "host conformance and target build evidence"
     ],
     "note": "Evidence dimensions are independent; simulator or candidate status never implies physical support."
+  },
+  "bundled_driver_catalog": {
+    "resolver_metadata_included": true,
+    "runtime_driver_plugins_included": false,
+    "entries": [
+      {
+        "driver_id": "adi.max86141.ppg",
+        "version": "0.1.0",
+        "source_revision": "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
+        "conformance": "HOST_TESTED",
+        "image_state": "METADATA_ONLY",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      {
+        "driver_id": "tdk.icm42686.imu",
+        "version": "0.1.0",
+        "source_revision": "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
+        "conformance": "HOST_TESTED",
+        "image_state": "METADATA_ONLY",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      }
+    ]
   },
   "profiles": [
     {
