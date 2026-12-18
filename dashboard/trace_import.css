@@ -1,0 +1,94 @@
+.privacy-notice {
+  border-left: 4px solid #9a5b16;
+  background: #fff7e8;
+  color: #5d3b12;
+  padding: 0.85rem 1rem;
+  border-radius: 0.35rem;
+}
+
+.page-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.check-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.check-field input {
+  width: auto;
+  margin-top: 0.2rem;
+}
+
+.help {
+  color: var(--muted, #555);
+  line-height: 1.5;
+}
+
+.preview {
+  max-height: 32rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+  border: 1px solid var(--border, #ccc);
+  border-radius: 0.5rem;
+  background: var(--surface-subtle, #f7f7f7);
+}
+
+.trace-package-card {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid var(--border, #ccc);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-top: 0.75rem;
+}
+
+.trace-package-card h3,
+.trace-package-card p {
+  margin: 0;
+}
+
+button.danger {
+  border: 1px solid #9f2d2d;
+  color: #9f2d2d;
+  background: transparent;
+}
+
+button.danger:hover {
+  background: #fff0f0;
+}
+
+.status-error,
+.error {
+  color: #9f2d2d;
+}
+
+@media (max-width: 640px) {
+  .button-row > button {
+    width: 100%;
+  }
+
+  .page-header nav {
+    flex-direction: column;
+  }
+}

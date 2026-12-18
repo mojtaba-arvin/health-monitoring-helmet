@@ -105,3 +105,35 @@ The Profile Builder exposes read-only driver discovery and exact resolution thro
 - The built-in catalog is intentionally empty until a driver release has reviewed source, licensing, compatibility and conformance evidence. An empty catalog is reported explicitly and fails closed; manually typed driver IDs or versions remain unverified declarations.
 
 Catalog resolution is software metadata evidence only. It does not establish a physical assembly, electrical safety, target build, calibration, HIL, clinical validity or production support. The resolver requires an exact three-component numeric release, target firmware and Rust toolchain versions, device role, interface, minimum conformance and redistribution policy. It never substitutes a latest release or infers missing target versions.
+
+
+## Trace import and deterministic replay
+
+The loopback-only Dashboard exposes `/trace-import` for two explicit intake paths:
+
+- Existing Parquet Trace Package ZIP files are safely extracted, schema-validated and replayed through `tools/trace_package.py`.
+- CSV and XLSX raw samples are converted only after the operator maps every required HAL field to one exact source header. PPG and IMU mappings are explicit; no column inference is performed.
+
+The tabular adapter accepts at most 8 MiB, 100,000 rows and 64 columns. XLSX files must have exactly one visible worksheet; formulas, macro-enabled workbooks and external links are rejected. Archive paths, symlinks, encryption, entry counts, uncompressed sizes and compression ratios are checked before extraction.
+
+Every tabular import must explicitly attest:
+
+- `human_data: false`, with source classification `synthetic_fixture` or `non_human_bench`;
+- provenance, and either a deterministic generator/seed or a data owner/rights reference;
+- timestamp unit `microseconds` and raw value unit `counts`;
+- a non-empty list of declared HAL configuration IDs;
+- every required source-column mapping for the selected PPG or IMU modality.
+
+Decimals, inferred units, inferred sample rates, inferred calibration, undeclared configuration IDs, duplicate timestamp/sequence pairs, unknown InputStatus values and non-null raw fields on unavailable reads are rejected. Saturated and unavailable statuses are preserved and reported; unavailable values are never replaced with zero.
+
+The import lifecycle is preview → explicit commit → inspect/revalidate → delete. Preview sessions expire after 30 minutes; committed packages expire after seven days unless deleted sooner. Storage is private to the local operator account (0700 directories, 0600 files), and original CSV/XLSX upload bytes are discarded after conversion. API writes require same-origin/CSRF handling for session tokens and operator authorization; the API binds to loopback only.
+
+Endpoints:
+- `POST /v1/trace-import/preview`
+- `POST /v1/trace-import/{session_id}/commit` with `{"confirm": true}`
+- `DELETE /v1/trace-import/{session_id}`
+- `GET /v1/trace-packages`
+- `GET /v1/trace-packages/{package_id}`
+- `DELETE /v1/trace-packages/{package_id}`
+
+This path creates replayable software evidence only. It does not establish physiology, scientific or clinical validity, safety, calibration, hardware support, HIL, or physical acceptance; it does not install or execute drivers.
