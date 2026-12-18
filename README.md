@@ -71,6 +71,33 @@ The project software is licensed under the [Mozilla Public License 2.0](LICENSE)
 - [Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues) — planned and active work.
 - [Pull requests](https://github.com/mojtaba-arvin/health-monitoring-helmet/pulls) — proposed changes and review history.
 
+## Run the product (Docker)
+
+The product is distributed as a self-contained OCI image. The host needs Docker only; no source checkout, Python/Rust installation, package manager, resolver build, or dependency installation is required after the image is pulled.
+
+After the image publication workflow has completed, run:
+
+```sh
+docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
+docker run -d --name health-monitoring-helmet --restart unless-stopped \
+  -p 127.0.0.1:8765:8765 \
+  -v helmet-data:/data \
+  ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
+docker exec health-monitoring-helmet cat /data/first-run-credentials.txt
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765), enter the displayed device ID and operator token, and load the synthetic demonstration. The credential file is mode 0600 inside the persistent volume; keep the token private and delete the first-run file after saving it securely. The operator token remains in browser memory only. Do not publish the port beyond loopback or use demo credentials for remote access.
+
+Compose users can run `docker compose up -d` from `compose.yaml`, then retrieve the first-run credential with `docker compose exec helmet cat /data/first-run-credentials.txt`.
+
+The demo exercises current, stale, unavailable, fault, and recovery states through the real Gateway store and replay API. All records are marked synthetic and non-human. It is an operational software demonstration, not a physiological model or medical monitor.
+
+The image starts offline after pull, runs as UID 10001, uses a persistent `/data` volume, and includes the native resolver and all pinned trace-import dependencies. Container CI builds with SBOM/provenance attestations and runs the image with networking disabled, checks health, exercises replay, restarts it, and verifies persisted state.
+
+The current publication workflow targets `linux/amd64`; other architectures are not advertised until separately built and smoke-tested.
+
+Hardware support remains deliberately fail-closed. The production Driver Catalog is currently empty and the firmware platform profile is a simulator profile; therefore no real sensor/board combination is currently plug-and-play supported. See [container and hardware support matrix](docs/hardware/container-support-matrix.md). A device must not be called supported until its software package is included in the image and its own evidence gates are met.
+
 ## Contributions
 
 Changes should be scoped to a tracked Issue and submitted through a pull request. No separate CLA acceptance or PR-comment attestation is required; see [CONTRIBUTING.md](CONTRIBUTING.md) for contribution and licensing expectations. Use branch names in the form `<type>/issue-<number>-<slug>`; do not create `agent/*` branches or push directly to `main`. Follow [AGENTS.md](AGENTS.md) and the repository's engineering contracts before making changes.

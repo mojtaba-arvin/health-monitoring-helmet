@@ -11,6 +11,7 @@
   let session = null;
   let refreshTimer = null;
   let refreshInFlight = false;
+  const demoMode = document.body.dataset.demoMode === "true";
 
   const labels = {
     current: "CURRENT TELEMETRY — operational metadata only",
@@ -23,7 +24,7 @@
 
   function showState(record) {
     const state = record && typeof record.state === "string" ? record.state : "unavailable";
-    stateNode.textContent = labels[state] || labels.unavailable;
+    stateNode.textContent = (demoMode ? "SYNTHETIC DEMO DATA · " : "") + (labels[state] || labels.unavailable);
     stateNode.className = "state state-" + (labels[state] ? state : "unknown");
     document.querySelector("#device-value").textContent = record?.device_id || session.device;
     document.querySelector("#sequence-value").textContent =
@@ -99,7 +100,7 @@
       for (const event of result.events || []) {
         const item = document.createElement("li");
         const label = labels[event.state] || labels.unavailable;
-        item.textContent = "REPLAYED · Sequence " + event.sequence + " · " + label +
+        item.textContent = (demoMode ? "SYNTHETIC DEMO DATA · " : "") + "REPLAYED · Sequence " + event.sequence + " · " + label +
           (event.fault_code ? " · " + event.fault_code : "");
         replayList.append(item);
       }

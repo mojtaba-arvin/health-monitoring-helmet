@@ -1508,6 +1508,12 @@ def create_app(
             asset_path = ASSETS[path]
             try:
                 content = asset_path.read_bytes()
+                if path in {"/", "/index.html"} and os.environ.get("HELMET_DEMO_MODE") == "true":
+                    content = content.replace(
+                        b"<body>",
+                        b'<body data-demo-mode="true"><p class="notice" role="note">SYNTHETIC DEMO DATA — operational software fixture only; not a physiological or medical measurement.</p>',
+                        1,
+                    )
             except OSError:
                 return _json_response(
                     start_response, "404 Not Found", {"error": "dashboard asset not found"},
@@ -1651,7 +1657,8 @@ def serve(
         loopback = ipaddress.ip_address(host).is_loopback
     except ValueError as exc:
         raise ValueError("dashboard server must bind to a loopback IP") from exc
-    if not loopback:
+    container_listener = os.environ.get("HELMET_CONTAINER_MODE") == "true" and host == "0.0.0.0"
+    if not loopback and not container_listener:
         raise ValueError("dashboard server is loopback-only; remote TLS is not configured")
     with make_server(
         host, port,
