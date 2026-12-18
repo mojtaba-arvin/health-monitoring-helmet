@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed validation and manifest generation for product releases."""
 from __future__ import annotations
-
 import argparse
-import hashlib
 import json
 import re
 import sys
@@ -13,11 +11,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-SEMVER = re.compile(
-    r"^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)"
-    r"(?:-((?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
-    r"(?:\\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?$"
-)
+SEMVER = re.compile(r"^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:[.](?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?$")
 SHA = re.compile(r"^[0-9a-f]{40}$")
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 
@@ -34,29 +28,32 @@ def _version_from_root(root: Path) -> str:
         raise ReleaseMetadataError("VERSION, pyproject.toml, and CHANGELOG.md are required")
     version = version_path.read_text(encoding="utf-8").strip()
     if not SEMVER.fullmatch(version):
-        raise ReleaseMetadataError("VERSION must be a valid SemVer value without a leading v")
+        raise ReleaseMetadataError("VERSION must be valid SemVer without a leading v")
     try:
         project: dict[str, Any] = tomllib.loads(project_path.read_text(encoding="utf-8"))
         package_version = project["project"]["version"]
     except (tomllib.TOMLDecodeError, KeyError, TypeError) as exc:
         raise ReleaseMetadataError("pyproject.toml must define project.version") from exc
     if package_version != version:
-        raise ReleaseMetadataError(
-            f"VERSION ({version}) does not match pyproject.toml project.version ({package_version})"
-        )
+        raise ReleaseMetadataError(f"VERSION ({version}) does not match pyproject.toml ({package_version})")
     return version
 
 
 def _notes_for_version(root: Path, version: str) -> str:
     content = (root / "CHANGELOG.md").read_text(encoding="utf-8")
-    heading = re.compile(rf"^## \\[?{re.escape(version)}\\]? - \\d{{4}}-\\d{{2}}-\\d{{2}}\\s*$", re.MULTILINE)
-    match = heading.search(content)
-    if not match:
+    heading = f"## [{version}] - "
+    start = content.find(heading)
+    if start < 0:
         raise ReleaseMetadataError(f"CHANGELOG.md has no dated section for {version}")
-    end = re.search(r"^## ", content[match.end():], re.MULTILINE)
-    notes = content[match.end(): match.end() + end.start() if end else len(content)].strip()
+    line_end = content.find(chr(10), start)
+    heading_line = content[start:line_end if line_end >= 0 else len(content)]
+    if not re.fullmatch(r"## [[]" + re.escape(version) + r"[]] - [0-9]{4}-[0-9]{2}-[0-9]{2}", heading_line):
+        raise ReleaseMetadataError(f"CHANGELOG heading for {version} must include an ISO date")
+    body_start = line_end + 1 if line_end >= 0 else len(content)
+    next_section = re.search(r"^## ", content[body_start:], re.MULTILINE)
+    notes = content[body_start:body_start + next_section.start() if next_section else len(content)].strip()
     if not notes or not re.search(r"^### (Added|Changed|Fixed|Deprecated|Removed|Security|Known limitations)$", notes, re.MULTILINE):
-        raise ReleaseMetadataError(f"CHANGELOG.md section for {version} is empty or uncategorized")
+        raise ReleaseMetadataError(f"CHANGELOG section for {version} is empty or uncategorized")
     return notes
 
 
@@ -65,13 +62,7 @@ def validate_release(root: Path, tag: str) -> dict[str, Any]:
     expected_tag = "v" + version
     if tag != expected_tag:
         raise ReleaseMetadataError(f"tag {tag!r} must equal canonical tag {expected_tag!r}")
-    notes = _notes_for_version(root, version)
-    return {
-        "version": version,
-        "tag": expected_tag,
-        "prerelease": "-" in version,
-        "notes": notes,
-    }
+    return {"version": version, "tag": expected_tag, "prerelease": "-" in version, "notes": _notes_for_version(root, version)}
 
 
 def _write_manifest(args: argparse.Namespace) -> None:
@@ -88,30 +79,23 @@ def _write_manifest(args: argparse.Namespace) -> None:
         "version": metadata["version"],
         "tag": metadata["tag"],
         "channel": "prerelease" if metadata["prerelease"] else "stable",
-        "source": {
-            "repository": "https://github.com/mojtaba-arvin/health-monitoring-helmet",
-            "commit": args.source_sha,
-        },
-        "oci": {
-            "image": args.image,
-            "digest": args.digest,
-            "platform": args.platform,
-        },
+        "source": {"repository": "https://github.com/mojtaba-arvin/health-monitoring-helmet", "commit": args.source_sha},
+        "oci": {"image": args.image, "digest": args.digest, "platform": args.platform},
         "published_at": datetime.now(timezone.utc).isoformat(),
     }
-    Path(args.output).write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    Path(args.output).write_text(json.dumps(manifest, indent=2, sort_keys=True) + chr(10), encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=str(ROOT))
-    subparsers = parser.add_subparsers(dest="command", required=True)
-    validate = subparsers.add_parser("validate")
+    commands = parser.add_subparsers(dest="command", required=True)
+    validate = commands.add_parser("validate")
     validate.add_argument("--tag", required=True)
-    notes = subparsers.add_parser("notes")
+    notes = commands.add_parser("notes")
     notes.add_argument("--tag", required=True)
     notes.add_argument("--output", required=True)
-    manifest = subparsers.add_parser("manifest")
+    manifest = commands.add_parser("manifest")
     manifest.add_argument("--tag", required=True)
     manifest.add_argument("--source-sha", required=True)
     manifest.add_argument("--image", required=True)
@@ -125,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({key: value for key, value in result.items() if key != "notes"}, sort_keys=True))
         elif args.command == "notes":
             metadata = validate_release(Path(args.root), args.tag)
-            Path(args.output).write_text(metadata["notes"] + "\\n", encoding="utf-8")
+            Path(args.output).write_text(metadata["notes"] + chr(10), encoding="utf-8")
         else:
             _write_manifest(args)
     except (OSError, ReleaseMetadataError) as exc:
