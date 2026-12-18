@@ -2,7 +2,7 @@
 
 A local-first, Rust-first software platform for exploring occupational health-monitoring workflows. It combines a deterministic processing core, a local Gateway API and Dashboard, synthetic demonstrations, hardware-profile tooling, trace utilities, and firmware build targets.
 
-> **Project status — public preview (0.1.0):** This is a research and engineering software prototype, not a certified product, medical device, diagnostic system, or emergency-response service. It does not establish physiological accuracy, clinical effectiveness, occupational-safety performance, regulatory compliance, or production readiness. The included demonstration uses synthetic software data only.
+> **Project status — public preview (0.1.1):** This is a research and engineering software prototype, not a certified product, medical device, diagnostic system, or emergency-response service. It does not establish physiological accuracy, clinical effectiveness, occupational-safety performance, regulatory compliance, or production readiness. The included demonstration uses synthetic software data only.
 
 ## Start here: run the product
 
@@ -10,8 +10,8 @@ You need Docker or a compatible OCI runtime. You do not need Rust, Python, a sou
 
 ### Published release
 
-- Product version: `0.1.0`
-- Source tag and GitHub Release: [`v0.1.0`](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.0)
+- Product version: `0.1.1`
+- Source tag and GitHub Release: [`v0.1.1`](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.1)
 - OCI image: `ghcr.io/mojtaba-arvin/health-monitoring-helmet`
 - Initial published platform: `linux/amd64`
 - Convenience channel: `:stable` (mutable pointer; use a version tag or digest for reproducibility)
@@ -49,7 +49,7 @@ docker run -d --name health-monitoring-helmet \
 
 The port is published on loopback only. The named `helmet-data` volume holds the local databases, generated secrets, demo seed marker, and trace-import data. Keep this volume when updating.
 
-For a reproducible installation, replace `:stable` with `:0.1.0` or the immutable digest recorded in the [release manifest](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/download/v0.1.0/release-manifest.json).
+For a reproducible installation, replace `:stable` with `:0.1.1` or the immutable digest recorded in the [release manifest](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/download/v0.1.1/release-manifest.json).
 
 ### Alternative: Docker Compose
 
