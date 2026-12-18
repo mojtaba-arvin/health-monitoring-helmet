@@ -60,6 +60,7 @@ The project software is licensed under the [Mozilla Public License 2.0](LICENSE)
 
 ## Project documentation
 
+- [Pull-and-run product contract](docs/product/PULL-AND-RUN.md) — OCI image, hardware-independent Demo Mode, and no-development-after-connection acceptance.
 - [Local non-human trace packages](docs/trace-package/README.md) — offline Parquet inspection, integrity validation, and deterministic software replay.
 - [Engineering specification](docs/spec/ENGINEERING.md) — system scope, requirements, architecture, safety, and verification.
 - [Engineering contract](docs/spec/ENGINEERING-CONTRACT.md) — implementation invariants.
