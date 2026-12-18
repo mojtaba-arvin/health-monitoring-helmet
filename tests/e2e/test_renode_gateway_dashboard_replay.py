@@ -129,13 +129,16 @@ class RenodeGatewayDashboardE2ETests(unittest.TestCase):
 
             status, page, headers = request("/")
             self.assertEqual(status, "200 OK")
-            self.assertIn(b"Device state", page)
+            self.assertTrue(
+                b"Device state" in page or "وضعیت نمونه دستگاه".encode("utf-8") in page
+            )
             self.assertIn("default-src 'self'", headers["Content-Security-Policy"])
 
             status, script, _ = request("/app.js")
             self.assertEqual(status, "200 OK")
-            self.assertIn(b"REPLAYED", script)
-            self.assertIn(b"UNAVAILABLE", script)
+            self.assertIn(b"loadReplay", script)
+            self.assertIn(b"/v1/demo/replay", script)
+            self.assertIn(b"unavailable", script)
 
             status, rejected, _ = request("/v1/events", method="POST",
                                           token=DEVICE_TOKEN,

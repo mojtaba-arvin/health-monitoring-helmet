@@ -4,6 +4,85 @@ A modular, Rust-first platform for exploring helmet-based occupational health mo
 
 > **Project status:** This repository is an evolving research and engineering prototype. It is not a finished or certified product, medical device, diagnostic system, or emergency-response service. No clinical accuracy, physiological validity, regulatory compliance, or real-world safety performance is claimed. no physical sensor assembly, HIL, or production hardware support is established.
 
+## Start here: run the latest version
+
+This is the easiest way to try the software. You do **not** need Rust, Python, a source checkout, or sensor hardware. You need Docker on your computer.
+
+### 1. Check whether an image is published
+
+The project uses **Semantic Versioning**. The initial public-preview version is `0.1.0`; its Git tag and GitHub Release will be `v0.1.0`. After the reviewed change is merged and the authorized main-branch gate passes, the release workflow creates the tag and GitHub Release, then publishes the matching OCI image to GHCR. Pull requests only build and smoke-test images; they never publish them.
+
+- [Versioning and release policy](docs/release/versioning.md)
+- [Changelog](CHANGELOG.md)
+- [GitHub Releases](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases)
+- [GHCR package](https://github.com/mojtaba-arvin/health-monitoring-helmet/pkgs/container/health-monitoring-helmet)
+
+Each release includes a versioned OCI image, source commit, image digest, SBOM/provenance, and a downloadable release manifest with SHA-256 checksum. The `stable` image tag is a convenience pointer; pin a version tag or digest for reproducible deployments.
+
+The GHCR package is currently private by default. If you have package access, sign in once with a GitHub token that has only `read:packages` permission:
+
+```sh
+echo "YOUR_READ_PACKAGES_TOKEN" | docker login ghcr.io --username YOUR_GITHUB_USERNAME --password-stdin
+```
+
+If the package owner later makes the image public, this login step is not needed. Do not paste a token into the dashboard or commit it to a file.
+
+### 2. Install the application
+
+After a version is published, pull and start it with:
+
+```sh
+docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
+docker run -d --name health-monitoring-helmet --restart unless-stopped \
+  -p 127.0.0.1:8765:8765 \
+  -v helmet-data:/data \
+  ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
+```
+
+The `helmet-data` volume stores your local application data. Keep it when updating. For a reproducible installation, replace `:stable` with the exact version tag (for example `:0.1.0`) or the immutable digest recorded in the GitHub Release manifest.
+
+### Update an existing installation
+
+Run these commands in order. They replace the container but preserve the data volume:
+
+```sh
+docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
+docker rm -f health-monitoring-helmet
+docker run -d --name health-monitoring-helmet --restart unless-stopped \
+  -p 127.0.0.1:8765:8765 \
+  -v helmet-data:/data \
+  ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
+```
+
+Do not run `docker volume rm helmet-data` or `docker compose down -v` when updating; those commands delete persistent data.
+
+### 3. Open the dashboard
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The dashboard starts in **English** and the Docker demo is designed to start with synthetic sample data. Use the language selector if you prefer Persian.
+
+The demo is software-only and synthetic. It does not connect to a real helmet or sensor and must not be used for medical, emergency, or workplace-safety decisions. Real hardware is not currently plug-and-play supported.
+
+### 4. If something does not start
+
+Check the container and its recent logs:
+
+```sh
+docker ps --filter name=health-monitoring-helmet
+docker logs --tail=200 health-monitoring-helmet
+```
+
+To stop the application without deleting its data:
+
+```sh
+docker stop health-monitoring-helmet
+```
+
+Start it again with `docker start health-monitoring-helmet`.
+
+For backups, restore, diagnostics, and manual Docker operation, see [Advanced operator lifecycle](#advanced-operator-lifecycle-update-backup-restore-diagnostics-reset) below.
+
+---
+
 ## What the project is building
 
 The intended system is designed to:
@@ -71,42 +150,7 @@ The project software is licensed under the [Mozilla Public License 2.0](LICENSE)
 - [Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues) — planned and active work.
 - [Pull requests](https://github.com/mojtaba-arvin/health-monitoring-helmet/pulls) — proposed changes and review history.
 
-## Run the product (Docker)
-
-The product is distributed as a self-contained OCI image. The host needs Docker only; no source checkout, Python/Rust installation, package manager, resolver build, or dependency installation is required after the image is pulled.
-
-The GHCR package is private by default. Authenticate once with a GitHub token that has only `read:packages` permission (or skip this step if the package owner has explicitly made the image public):
-
-```sh
-export GHCR_READ_TOKEN="YOUR_READ_PACKAGES_TOKEN"
-echo "$GHCR_READ_TOKEN" | docker login ghcr.io --username YOUR_GITHUB_USERNAME --password-stdin
-unset GHCR_READ_TOKEN
-```
-
-After the image publication workflow has completed, run:
-
-```sh
-docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
-docker run -d --name health-monitoring-helmet --restart unless-stopped \
-  -p 127.0.0.1:8765:8765 \
-  -v helmet-data:/data \
-  ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
-docker exec health-monitoring-helmet cat /data/first-run-credentials.txt
-```
-
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765), enter the displayed device ID and operator token, and load the synthetic demonstration. The credential file is mode 0600 inside the persistent volume; keep the token private and delete the first-run file after saving it securely. The operator token remains in browser memory only. Do not publish the port beyond loopback or use demo credentials for remote access.
-
-Compose users can run `docker compose up -d` from `compose.yaml`, then retrieve the first-run credential with `docker compose exec helmet cat /data/first-run-credentials.txt`.
-
-The demo exercises current, stale, unavailable, fault, and recovery states through the real Gateway store and replay API. All records are marked synthetic and non-human. It is an operational software demonstration, not a physiological model or medical monitor.
-
-The image starts offline after pull, runs as UID 10001, uses a persistent `/data` volume, and includes the native resolver and all pinned trace-import dependencies. Container CI builds with SBOM/provenance attestations, verifies authenticated GHCR pulls, scans the exact image for CRITICAL/HIGH OS and library vulnerabilities, and runs it with networking disabled. It checks health, exercises replay, tests backup/restore, restarts it, and verifies persisted state.
-
-The current publication workflow targets `linux/amd64`; other architectures are not advertised until separately built and smoke-tested.
-
-Hardware support remains deliberately fail-closed. The production Driver Catalog is currently empty and the firmware platform profile is a simulator profile; therefore no real sensor/board combination is currently plug-and-play supported. See [container and hardware support matrix](docs/hardware/container-support-matrix.md). A device must not be called supported until its software package is included in the image and its own evidence gates are met.
-
-## Operator lifecycle: update, backup, restore, diagnostics, reset
+## Advanced operator lifecycle: update, backup, restore, diagnostics, reset
 
 - **Update:** `docker compose pull && docker compose up -d`. The named `helmet-data` volume is retained. Use immutable `sha-<commit>` image tags for controlled rollouts; do not roll a database back to an older schema.
 - **Logs:** `docker logs --tail=200 -f health-monitoring-helmet`.
