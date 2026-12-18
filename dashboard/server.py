@@ -697,7 +697,7 @@ def _profile_api(
             )
         if len(parts) == 2 and parts[1] == "compatibility-preview" and method == "GET":
             return _json_response(
-                start_response, "200 OK", _compatibility_preview(registry.get(profile_id)),
+                start_response, "200 OK", _compatibility_preview(registry.get(profile_id, tenant_id=tenant_id)),
             )
         if len(parts) == 2 and parts[1] == "driver-catalog" and method in {"GET", "POST"}:
             driver_query = None
@@ -729,7 +729,7 @@ def _profile_api(
                     raise ProfileApiError("400 Bad Request", "minimum_conformance is invalid")
                 if type(driver_query["require_redistributable"]) is not bool:
                     raise ProfileApiError("400 Bad Request", "require_redistributable must be boolean")
-            record = registry.get(profile_id)
+            record = registry.get(profile_id, tenant_id=tenant_id)
             requirements: dict[str, Any] = {}
             target_device: dict[str, Any] | None = None
             target_interface: dict[str, Any] | None = None
@@ -836,7 +836,7 @@ def _profile_api(
                     raise ProfileApiError("400 Bad Request", "native resolver device integer field is invalid")
                 if "minimum_power_sequence" in device and device["minimum_power_sequence"] > 255:
                     raise ProfileApiError("400 Bad Request", "minimum_power_sequence exceeds the supported range")
-            record = registry.get(profile_id)
+            record = registry.get(profile_id, tenant_id=tenant_id)
             status, result = _run_native_resolver(
                 profile_native_resolver,
                 profile=record.profile,
@@ -848,7 +848,7 @@ def _profile_api(
             request_body = _read_json_object(environ)
             if request_body:
                 raise ProfileApiError("400 Bad Request", "selection-check does not accept request fields")
-            record = registry.get(profile_id)
+            record = registry.get(profile_id, tenant_id=tenant_id)
             if record.status != "TARGET_BUILD_VERIFIED":
                 return _json_response(
                     start_response, "409 Conflict",
@@ -880,7 +880,7 @@ def _profile_api(
             request_body = _read_json_object(environ)
             if request_body:
                 raise ProfileApiError("400 Bad Request", "activation request does not accept request fields")
-            record = registry.get(profile_id)
+            record = registry.get(profile_id, tenant_id=tenant_id)
             if record.status != "TARGET_BUILD_VERIFIED":
                 return _json_response(
                     start_response, "409 Conflict",
