@@ -106,3 +106,17 @@ Read `COMMIT_IDENTITY.md` before creating, amending, or reviewing commits. Maint
 ## Sustained worker execution
 
 All configured worker runners MUST follow [WORK-PACKAGE-EXECUTION.md](docs/spec/WORK-PACKAGE-EXECUTION.md). The supervisor owns scheduling and integration; each worker owns one Issue/task and its declared paths. Keep executing useful, authorized work until the task's acceptance checklist is exhausted, a genuine external/human/dependency gate blocks the remaining scope, or the host requires a checkpoint. Do not stop because of the first failed command, an unavailable optional tool, or a single blocked sub-item when safe independent work remains. Never cross task/path ownership to pad a work package.
+
+
+## One-time validator bootstrap procedure
+
+The owner explicitly authorized the one-time bootstrap in Issue #741 and the 2026-12-18 execution request. This narrow exception exists only because the mandatory pre-creation validator was absent and would otherwise make its own introduction impossible.
+
+1. The bootstrap change MUST be limited to the canonical branch/commit policy pair, their executable validators, focused positive/negative tests, and this recorded procedure. No unrelated implementation is permitted in the bootstrap commit.
+2. Before creating the bootstrap commit, author the exact proposed validator and policy contents in the working context; execute the validator against the exact complete commit message and execute the focused tests. The message must satisfy the validator being introduced. Preserve the maintainer author identity verified by the connected GitHub profile (Mojtaba Arvin <m.arvin@live.com>); GitHub's web-flow committer is acceptable and is not an author substitution.
+3. Create the bootstrap commit only on the Issue #741 branch, never on main. The branch name must satisfy the proposed branch validator. Open a normal draft PR against main; do not bypass reviews, checks, rulesets, or merge controls.
+4. This exception is consumed by that single initial commit. It does not authorize later commits, file additions, PR updates, or merges without the now-available target-local validator. After the initial commit exists, run the committed validator against its exact message and every subsequent commit/PR title before any further mutation.
+5. The bootstrap PR must pass the repository's exact-head CI and authorized merge gate. If any validator/test or required gate fails, stop further mutations and fix only through the ordinary validated workflow.
+6. Once merged, the normal mandatory commit-creation gate in .agents/skills/commit-message-audit/SKILL.md applies without exception. This procedure MUST NOT be copied to another repository or reused for another bootstrap.
+
+This is a one-time, owner-authorized recovery procedure, not a general exemption from commit governance.
