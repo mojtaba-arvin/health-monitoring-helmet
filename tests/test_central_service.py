@@ -387,6 +387,7 @@ class CentralServiceTests(unittest.TestCase):
         self.assertEqual(result["tenant_id"], TENANT)
         self.assertEqual(result["site_id"], SITE_A)
         self.assertIn("freshness", result)
+        self.assertEqual(result["connectivity"], "no_recent_events")
 
     def test_wsgi_ingest_requires_mutual_tls_identity_and_returns_durable_ack(self):
         app = create_app(self.service)
