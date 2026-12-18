@@ -5377,7 +5377,9 @@
     "central/server.py",
     "central/Dockerfile",
     "tests/test_central_service.py",
-    "docs/deployment/central-service.md"
+    "docs/deployment/central-service.md",
+    ".github/workflows/ci-central-container.yml",
+    "tools/central_container_smoke.sh"
    ],
    "depends_on": [
     "M4-ENTRY",
@@ -5409,7 +5411,8 @@
     "test_container_runtime_has_no_dependency_install_step",
     "test_deterministic_multi_site_load_reports_resource_usage",
     "test_wsgi_ingest_requires_mutual_tls_identity_and_returns_durable_ack",
-    "test_existing_gateway_https_transport_interoperates_with_central_mtls_endpoint"
+    "test_existing_gateway_https_transport_interoperates_with_central_mtls_endpoint",
+    "ci-central-container.yml builds, exports, reloads and starts the non-root image; health and the scoped site view pass over mutual TLS"
    ],
    "evidence_required": false,
    "human_gate": false,
