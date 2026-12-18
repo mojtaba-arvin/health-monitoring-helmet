@@ -21,6 +21,12 @@ class BranchNameTests(unittest.TestCase):
 class CommitMessageTests(unittest.TestCase):
     def test_valid_complete_message(self):
         self.assertEqual([], commit.validate("chore(governance): establish validator bootstrap procedure\n\nRecord the one-time bootstrap boundary and restore canonical validators.\n\nIssue: #741"))
+    def test_accepts_pr_title_subject(self):
+        self.assertEqual([], commit.validate_subject("chore(governance): restore branch and commit validators"))
+
+    def test_rejects_invalid_pr_title_subject(self):
+        self.assertTrue(commit.validate_subject("chore: restore validators"))
+
     def test_rejects_missing_scope(self):
         self.assertTrue(commit.validate("chore: restore validators\n\nIssue: #741"))
     def test_rejects_missing_issue_trailer(self):
