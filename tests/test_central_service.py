@@ -9,7 +9,7 @@ from pathlib import Path
 from central.app import create_app
 from central.service import CentralService
 from central.store import (CentralAuthorizationError, CentralConflictError,
-                           CentralDeletedDeviceError, CentralStore)
+                           CentralDeletedDeviceError, CentralStorageError, CentralStore)
 
 TENANT = "synthetic-lab"
 SITE_A = "site-a"
@@ -71,6 +71,25 @@ class CentralServiceTests(unittest.TestCase):
         self.assertEqual(result["accepted_event_ids"], ["event-1"])
         self.assertEqual(len(self.store.replay(TENANT, SITE_A)), 1)
 
+    def test_storage_failure_never_returns_a_durable_ack(self):
+        original = self.store.ingest_batch
+        def fail_before_commit(site, events):
+            raise CentralStorageError("simulated disk failure")
+        self.store.ingest_batch = fail_before_commit
+        try:
+            with self.assertRaises(CentralStorageError):
+                self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
+        finally:
+            self.store.ingest_batch = original
+        self.assertEqual(self.store.replay(TENANT, SITE_A), [])
+
+    def test_batch_conflict_rolls_back_all_new_events(self):
+        self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
+        batch = [event(2), event(1, event_id="different-id")]
+        with self.assertRaises(CentralConflictError):
+            self.service.ingest_envelope(CERT_A, envelope(TENANT, *batch))
+        self.assertEqual([row["event_id"] for row in self.store.replay(TENANT, SITE_A)], ["event-1"])
+
     def test_identical_retry_is_idempotent_and_conflicting_reuse_fails(self):
         first = self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
         retry = self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
@@ -131,7 +150,8 @@ class CentralServiceTests(unittest.TestCase):
         }
         denied = app(dict(base), start_response)
         self.assertEqual(status[-1], "401 Unauthorized")
-        allowed = dict(base, **{"central.client_cert_sha256": CERT_A})
+        allowed = dict(base)
+        allowed["central.client_cert_sha256"] = CERT_A
         body = b"".join(app(allowed, start_response))
         self.assertEqual(status[-1], "200 OK")
         self.assertEqual(json.loads(body)["acknowledgement"], "durable-commit")
