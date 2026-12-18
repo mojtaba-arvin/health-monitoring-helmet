@@ -15,7 +15,7 @@
   let refreshTimer = null;
   let refreshInFlight = false;
   const demoMode = document.body.dataset.demoMode === "true";
-  let locale = document.body.dataset.defaultLocale || document.documentElement.lang || "fa";
+  let locale = document.body.dataset.defaultLocale || document.documentElement.lang || "en";
 
   const messages = {
     fa: {
