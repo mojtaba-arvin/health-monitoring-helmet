@@ -198,7 +198,8 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
                 "overflowed": False,
                 "diagnostics": diagnostics,
                 "driver_catalog": driver_catalog,
-            print(json.dumps(response, separators=(",", ":")))
+            }
+            print(json.dumps(response, separators=(",", ":"))
         """), encoding="utf-8")
         self.resolver.chmod(0o700)
         self.app = create_app(
