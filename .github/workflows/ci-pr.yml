@@ -144,7 +144,7 @@ jobs:
           python3 scripts/check_branch_name.py "$PR_HEAD_REF"
           python3 scripts/check_commit_message.py --subject "$PR_TITLE"
           while IFS= read -r commit_sha; do
-            git show -s --format=%B "$commit_sha" > "$RUNNER_TEMP/commit-message"
+            git show -s --format=%B "$commit_sha" | python3 -c 'import sys; sys.stdout.write(sys.stdin.read().removesuffix("\n"))' > "$RUNNER_TEMP/commit-message"
             python3 scripts/check_commit_message.py --message-file "$RUNNER_TEMP/commit-message"
           done < <(git rev-list --reverse "$BASE_SHA..$HEAD_SHA")
 
