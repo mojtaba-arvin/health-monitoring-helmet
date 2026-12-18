@@ -7,15 +7,19 @@ import sys
 from pathlib import Path
 SUBJECT_RE = re.compile(r"^(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)\(([a-z0-9]+(?:-[a-z0-9]+)*)\): ([a-z][^\r\n]*)$")
 ISSUE_RE = re.compile(r"^Issue: #[1-9][0-9]*$")
-def validate(message: str) -> list[str]:
+def validate_subject(subject: str) -> list[str]:
     errors = []
-    normalized = message.replace("\r\n", "\n")
-    lines = normalized.split("\n")
-    subject = lines[0].strip() if lines else ""
     if not subject: errors.append("commit subject must not be empty")
     elif len(subject) > 100: errors.append("commit subject must be at most 100 characters")
     elif subject.endswith("."): errors.append("commit subject must not end with a period")
     elif not SUBJECT_RE.fullmatch(subject): errors.append("subject must match <type>(<lowercase-scope>): <lowercase summary>")
+    return errors
+
+def validate(message: str) -> list[str]:
+    normalized = message.replace("\r\n", "\n")
+    lines = normalized.split("\n")
+    subject = lines[0].strip() if lines else ""
+    errors = validate_subject(subject)
     if len(lines) < 3 or not lines[-1].strip():
         errors.append("message must end with an Issue: #N trailer after a blank line")
     else:
@@ -30,13 +34,17 @@ def main() -> int:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--message")
     source.add_argument("--message-file", type=Path)
+    source.add_argument("--subject", help="PR title or commit subject only")
     args = parser.parse_args()
     try:
-        message = args.message if args.message is not None else args.message_file.read_text(encoding="utf-8")
+        if args.subject is not None:
+            errors = validate_subject(args.subject)
+        else:
+            message = args.message if args.message is not None else args.message_file.read_text(encoding="utf-8")
+            errors = validate(message)
     except (OSError, UnicodeError) as exc:
         print(f"ERROR: cannot read commit message: {exc}", file=sys.stderr)
         return 2
-    errors = validate(message)
     if errors:
         for error in errors: print(f"ERROR: {error}", file=sys.stderr)
         return 1
