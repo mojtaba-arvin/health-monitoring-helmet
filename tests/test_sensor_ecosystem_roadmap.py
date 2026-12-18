@@ -32,6 +32,11 @@ class SensorEcosystemRoadmapTests(unittest.TestCase):
         for issue in ("#80", "#195", "#196", "#81", "#82", "#88"):
             self.assertIn(issue, text)
         self.assertIn("not a supported-device list", text)
+        for candidate in ("BME280", "BMI270", "LSM6DSOX", "MAX30101"):
+            self.assertIn(candidate, text)
+        self.assertIn("RESEARCH_CANDIDATE", text)
+        self.assertIn("BST-BME280-DS001-23", text)
+        self.assertIn("DS12814 Rev 4", text)
         self.assertIn("must not", text.lower())
         self.assertIn("exact tuple", text.lower())
         self.assertIn("no Cartesian-product support", text)
