@@ -28,6 +28,7 @@ docker exec "$NAME" sh -c 'test "$(id -u)" = 10001 && test -x /usr/local/bin/hel
 docker exec "$NAME" python - <<'PY'
 import json
 import pathlib
+import subprocess
 import urllib.request
 
 credentials = pathlib.Path("/data/first-run-credentials.txt").read_text()
