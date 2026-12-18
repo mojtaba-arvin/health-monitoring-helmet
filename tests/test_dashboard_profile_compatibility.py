@@ -504,7 +504,7 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         self.assertTrue(result["native_resolver_invoked"])
         self.assertEqual(result["physical_support"], "NOT_ESTABLISHED")
 
-    def test_driver_catalog_exact_resolution_is_native_and_fails_closed_when_empty(self) -> None:
+    def test_driver_catalog_exact_resolution_uses_native_result_and_binds_device(self) -> None:
         self.create_draft("catalog-resolution")
         query = {
             "driver_id": "example.vendor.ppg",
