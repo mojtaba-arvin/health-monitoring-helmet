@@ -135,6 +135,8 @@ The source repository and the published container image are related, but they ar
 - For reproducible deployments, pin an exact release tag or the immutable digest recorded in the [release manifest](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/download/v0.1.1/release-manifest.json). The stable tag is a convenience pointer, not an immutable version.
 - The v0.1.1 image contains metadata-only catalog entries for MAX86141 PPG and ICM-42686-P IMU candidates. Later source work, including the BME280 driver merged into main, must not be assumed to exist in that already-published image.
 
+The schema-only [synthetic mixed-vendor hardware profile example](examples/hardware-profile/synthetic-mixed-vendor/README.md) uses fictional components and deliberately unverified values. It is an onboarding fixture only: no physical sensor assembly, HIL, or production hardware support is established.
+
 The built-in Driver Catalog is a **metadata catalog**, not a plugin loader. It resolves exact driver identifiers and versions against declared profile, interface, firmware, toolchain, and capability constraints. It does not install, load, or execute driver code. Driver source crates and host tests do not become runnable device support merely because they exist in this repository.
 
 The version-matched [container and hardware support matrix](docs/hardware/container-support-matrix.md) is the operator-facing reference for what is present in a specific image and what remains unverified. In particular:
