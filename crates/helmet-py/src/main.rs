@@ -1392,7 +1392,7 @@ mod tests {
                 .as_array()
                 .unwrap()
                 .len(),
-            2
+            3
         );
         assert_eq!(
             response["driver_catalog"]["entries"][0]["driver_id"],
@@ -1404,6 +1404,14 @@ mod tests {
         );
         assert_eq!(
             response["driver_catalog"]["entries"][1]["driver_id"],
+            "bosch.bme280.environment"
+        );
+        assert_eq!(
+            response["driver_catalog"]["entries"][1]["conformance"],
+            "HOST_TESTED"
+        );
+        assert_eq!(
+            response["driver_catalog"]["entries"][2]["driver_id"],
             "tdk.icm42686.imu"
         );
         assert!(response["driver_catalog"]["resolution"].is_null());
