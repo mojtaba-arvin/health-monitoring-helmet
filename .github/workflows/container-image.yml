@@ -78,10 +78,14 @@ jobs:
               [[ "$EXISTING_SUCCESS" == "0" ]] || PUBLISH=false
             fi
           fi
+          WORKFLOW_HEAD_DISPLAY="$WORKFLOW_HEAD_SHA"
+          [[ -n "$WORKFLOW_HEAD_DISPLAY" ]] || WORKFLOW_HEAD_DISPLAY=not-applicable
           {
             echo "### OCI image source"
-            echo "- SHA: `$SOURCE_SHA`"
+            echo "- Trigger event: `$EVENT_NAME`"
+            echo "- Source SHA: `$SOURCE_SHA`"
             echo "- Publish: `$PUBLISH`"
+            echo "- Merge-gate head: `$WORKFLOW_HEAD_DISPLAY`"
             echo "- Merge-gate comparison: `$COMPARE_STATUS`"
             echo "- Existing successful release runs for this SHA: `$EXISTING_SUCCESS`"
           } >> "$GITHUB_STEP_SUMMARY"
