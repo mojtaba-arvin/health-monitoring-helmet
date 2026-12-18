@@ -71,7 +71,7 @@ jobs:
               PUBLISH=false
             else
               COMPARE_STATUS="$(gh api "repos/$GITHUB_REPOSITORY/compare/$WORKFLOW_HEAD_SHA...$SOURCE_SHA" --jq '.status')"
-              [[ "$COMPARE_STATUS" == "ahead" ]] || PUBLISH=false
+              [[ "$COMPARE_STATUS" == "ahead" || "$COMPARE_STATUS" == "identical" ]] || PUBLISH=false
             fi
             if [[ "$PUBLISH" == "true" ]]; then
               EXISTING_SUCCESS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SOURCE_SHA&per_page=100" --jq '[.workflow_runs[]? | select(.name == "container-image" and .event != "pull_request" and .conclusion == "success")] | length')"
