@@ -295,33 +295,6 @@ impl Oversampling {
     }
 }
 
-/// IIR filter coefficient selection.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Filter {
-    /// Disable the IIR filter.
-    Off,
-    /// Coefficient 2.
-    X2,
-    /// Coefficient 4.
-    X4,
-    /// Coefficient 8.
-    X8,
-    /// Coefficient 16.
-    X16,
-}
-
-impl Filter {
-    const fn bits(self) -> u8 {
-        match self {
-            Self::Off => 0,
-            Self::X2 => 1,
-            Self::X4 => 2,
-            Self::X8 => 3,
-            Self::X16 => 4,
-        }
-    }
-}
-
 /// Caller-supplied measurement configuration and bounded conversion polling.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Bme280Config {
@@ -331,8 +304,6 @@ pub struct Bme280Config {
     pub pressure: Oversampling,
     /// Humidity oversampling.
     pub humidity: Oversampling,
-    /// Pressure IIR filter setting.
-    pub filter: Filter,
     /// Delay between bounded measuring-status polls, in microseconds.
     pub poll_interval_us: u32,
     /// Maximum number of measuring-status polls for one forced conversion.
@@ -369,7 +340,7 @@ impl Bme280Config {
     }
 
     const fn config(self) -> u8 {
-        self.filter.bits() << 2
+        0
     }
 }
 
