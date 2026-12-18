@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import base64
+import json
 import tempfile
 import unittest
 from io import BytesIO
 from pathlib import Path
 
 from dashboard.server import create_app, serve
+from dashboard.trace_import import TraceImportManager
 from gateway.service import GatewayService, Principal
 from gateway.store import SQLiteStore
 
@@ -92,6 +95,145 @@ class DashboardStateVisibilityTests(unittest.TestCase):
             })
             with self.assertRaisesRegex(ValueError, "loopback-only"):
                 serve(service, host="0.0.0.0")
+
+
+class TraceImportApiTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.store = SQLiteStore(
+            Path(self.temp_dir.name) / "trace-api.sqlite3",
+            retention_seconds=60,
+            tombstone_retention_seconds=120,
+        )
+        self.service = GatewayService(self.store, {
+            TOKEN: Principal(
+                "tenant-a", "operator",
+                frozenset({"view_operational_state", "view_profile", "manage_profile"}),
+                frozenset(),
+            )
+        })
+        self.manager = TraceImportManager(Path(self.temp_dir.name) / "private-traces")
+        self.app = create_app(
+            self.service,
+            profile_operator_token=TOKEN,
+            trace_import_manager=self.manager,
+        )
+
+    def tearDown(self) -> None:
+        self.store.close()
+        self.temp_dir.cleanup()
+
+    def invoke(self, path: str, *, method: str = "GET", payload: dict | None = None,
+               token: str | None = TOKEN, remote: str = "127.0.0.1"):
+        body = json.dumps(payload).encode("utf-8") if payload is not None else b""
+        environ = {
+            "REQUEST_METHOD": method,
+            "PATH_INFO": path,
+            "QUERY_STRING": "",
+            "CONTENT_LENGTH": str(len(body)),
+            "CONTENT_TYPE": "application/json",
+            "REMOTE_ADDR": remote,
+            "HTTP_HOST": "127.0.0.1",
+            "HTTP_ORIGIN": "http://127.0.0.1",
+            "HTTP_X_CSRF_TOKEN": "static-operator-csrf",
+            "wsgi.input": BytesIO(body),
+        }
+        if token:
+            environ["HTTP_AUTHORIZATION"] = "Bearer " + token
+        captured = {}
+
+        def start_response(status, headers):
+            captured["status"] = status
+            captured["headers"] = dict(headers)
+
+        response = b"".join(self.app(environ, start_response))
+        return captured["status"], captured["headers"], response
+
+    def import_payload(self) -> dict:
+        data = (
+            "timestamp_us,sequence,read_kind,status,channel_id,led_slot_id,raw_count,configuration_id\\n"
+            "1000,1,sample,valid,0,1,123,1\\n"
+        ).encode("utf-8")
+        return {
+            "file_name": "bench.csv",
+            "file_base64": base64.b64encode(data).decode("ascii"),
+            "format": "csv",
+            "modality": "ppg",
+            "mapping": {
+                "timestamp_us": "timestamp_us", "sequence": "sequence",
+                "read_kind": "read_kind", "status": "status",
+                "channel_id": "channel_id", "led_slot_id": "led_slot_id",
+                "raw_count": "raw_count", "configuration_id": "configuration_id",
+            },
+            "source_classification": "synthetic_fixture",
+            "human_data": False,
+            "provenance": "Deterministic software-generated API fixture.",
+            "generator": "dashboard-api-test",
+            "seed": 7,
+            "timestamp_unit": "microseconds",
+            "raw_value_unit": "counts",
+            "configuration_ids": [1],
+        }
+
+    def test_operator_can_preview_commit_inspect_list_and_delete(self) -> None:
+        status, _headers, body = self.invoke("/trace-import")
+        self.assertEqual(status, "200 OK")
+        self.assertIn(b"Trace import and deterministic replay", body)
+
+        status, _headers, body = self.invoke(
+            "/v1/trace-import/preview", method="POST", payload=self.import_payload(),
+        )
+        self.assertEqual(status, "201 Created", body.decode("utf-8"))
+        preview = json.loads(body)
+        self.assertEqual(preview["report"]["total_rows"], 1)
+
+        status, _headers, body = self.invoke(
+            f"/v1/trace-import/{preview['session_id']}/commit",
+            method="POST", payload={"confirm": True},
+        )
+        self.assertEqual(status, "201 Created", body.decode("utf-8"))
+        committed = json.loads(body)
+        package_id = committed["package_id"]
+
+        status, _headers, body = self.invoke("/v1/trace-packages")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body)["packages"][0]["package_id"], package_id)
+
+        status, _headers, body = self.invoke(f"/v1/trace-packages/{package_id}")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(body)["report"]["total_rows"], 1)
+
+        status, _headers, body = self.invoke(f"/v1/trace-packages/{package_id}", method="DELETE")
+        self.assertEqual(status, "200 OK")
+        self.assertTrue(json.loads(body)["deleted"])
+
+    def test_trace_import_api_is_authenticated_and_loopback_only(self) -> None:
+        status, _headers, _body = self.invoke("/v1/trace-packages", token=None)
+        self.assertEqual(status, "401 Unauthorized")
+        status, _headers, _body = self.invoke("/v1/trace-packages", remote="192.0.2.10")
+        self.assertEqual(status, "403 Forbidden")
+
+    def test_trace_import_body_limit_is_enforced_before_read(self) -> None:
+        environ = {
+            "REQUEST_METHOD": "POST",
+            "PATH_INFO": "/v1/trace-import/preview",
+            "QUERY_STRING": "",
+            "CONTENT_LENGTH": str(12 * 1024 * 1024 + 1),
+            "CONTENT_TYPE": "application/json",
+            "REMOTE_ADDR": "127.0.0.1",
+            "HTTP_HOST": "127.0.0.1",
+            "HTTP_ORIGIN": "http://127.0.0.1",
+            "HTTP_X_CSRF_TOKEN": "static-operator-csrf",
+            "HTTP_AUTHORIZATION": "Bearer " + TOKEN,
+            "wsgi.input": BytesIO(b""),
+        }
+        captured = {}
+
+        def start_response(status, headers):
+            captured["status"] = status
+
+        self.app(environ, start_response)
+        self.assertEqual(captured["status"], "413 Payload Too Large")
 
 
 if __name__ == "__main__":
