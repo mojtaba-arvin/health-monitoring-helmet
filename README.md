@@ -8,9 +8,13 @@ A modular, Rust-first platform for exploring helmet-based occupational health mo
 
 This is the easiest way to try the software. You do **not** need Rust, Python, a source checkout, or sensor hardware. You need Docker on your computer.
 
-### 1. Check whether an image is published
+### 1. Current version and release artifacts
 
-The project uses **Semantic Versioning**. The initial public-preview version is `0.1.0`; its Git tag and GitHub Release will be `v0.1.0`. After the reviewed change is merged and the authorized main-branch gate passes, the release workflow creates the tag and GitHub Release, then publishes the matching OCI image to GHCR. Pull requests only build and smoke-test images; they never publish them.
+The current public-preview release is **`0.1.0`**. Its immutable source tag and GitHub Release are **`v0.1.0`**. The matching OCI image is published to GHCR with version tag `0.1.0` and the convenience tag `stable`. Releases are created only after the successful `main-guard` push audit; pull requests build and smoke-test images but never publish them.
+
+- [Download / view release v0.1.0](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.0)
+- [Versioning and release policy](docs/release/versioning.md)
+- [Changelog](CHANGELOG.md)
 
 - [Versioning and release policy](docs/release/versioning.md)
 - [Changelog](CHANGELOG.md)
@@ -27,9 +31,9 @@ echo "YOUR_READ_PACKAGES_TOKEN" | docker login ghcr.io --username YOUR_GITHUB_US
 
 If the package owner later makes the image public, this login step is not needed. Do not paste a token into the dashboard or commit it to a file.
 
-### 2. Install the application
+### 2. Install the latest published version
 
-After a version is published, pull and start it with:
+The `stable` tag tracks the latest verified non-prerelease release. Pull and start it with:
 
 ```sh
 docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
