@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> None:
     context.load_verify_locations(cafile=_required("CENTRAL_CLIENT_CA_FILE"))
     host = os.environ.get("CENTRAL_HOST", "127.0.0.1")
     port = int(os.environ.get("CENTRAL_PORT", "9443"))
-    server = make_server(host, port, create_app(service), server_class=ThreadingWSGIServer,
+    server = make_server(host, port, create_app(service, max_body_bytes=service.max_batch_bytes), server_class=ThreadingWSGIServer,
                          handler_class=MutualTLSRequestHandler)
     server.socket = context.wrap_socket(server.socket, server_side=True)
     try:
