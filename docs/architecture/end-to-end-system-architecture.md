@@ -588,7 +588,7 @@ This section records the reviewed repository baseline at the commit named in the
 - Sensor acquisition/driver abstractions, profile schema/resolution and driver conformance infrastructure.
 - Firmware/emulation scaffolding and deterministic simulator/trace tooling.
 - Sensor ecosystem and platform roadmap in #794, ADR 0030 and `docs/hardware/sensor-ecosystem-roadmap.md`.
-- Device integration, processing candidates, local alert policy, resource-budget and Dashboard accessibility foundations tracked under completed Epic #611.
+- Device integration, PPG quality/preprocessing, candidate heart-rate estimation, constrained dual-channel SpO2 estimation, IMU motion/fall-candidate processing, multimodal fusion, local alert policy, resource budgets and Dashboard accessibility are implemented as software foundations under completed Epic #611 (including Issues #622–#628 and PRs #702, #714–#718). These are implementation-verification results, not physiological/clinical validation or physical sensor acceptance.
 - Local-first Python WSGI Gateway with SQLite WAL, device/profile inventory, identity scopes, diagnostics, replay and optional durable delivery outbox.
 - Local same-origin Dashboard with telemetry/status views, diagnostics, profile builder, inventory, trace import, accessibility and localization.
 - Containerized local product and operations/backup/restore documentation in progress under #769.
