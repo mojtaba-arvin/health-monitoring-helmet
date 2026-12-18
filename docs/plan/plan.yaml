@@ -5582,7 +5582,7 @@
    "issue_title": "test(plan): register hardware-independent product work packages",
    "work_class": "CORE_IMPLEMENTATION",
    "responsible_actor": "Repository agent/contributor with repository write access",
-   "agent_executable": true,
+   "agent_executable": false,
    "execution_readiness": "WAITING_DEPENDENCY",
    "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
    "mandatory_gate": false,
