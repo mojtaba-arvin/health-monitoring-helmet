@@ -65,7 +65,7 @@ def _parse_time(value: str) -> datetime:
 
 
 def _json_write(path: Path, value: dict[str, Any]) -> None:
-    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary = path.with_suffix(path.suffix + "." + uuid.uuid4().hex + ".tmp")
     payload = (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
     with temporary.open("xb") as stream:
         stream.write(payload)
@@ -89,8 +89,8 @@ def _safe_name(value: object) -> str:
 
 def _check_archive(data: bytes, *, xlsx: bool = False) -> list[zipfile.ZipInfo]:
     try:
-        archive = zipfile.ZipFile(io.BytesIO(data))
-        infos = archive.infolist()
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            infos = archive.infolist()
     except (zipfile.BadZipFile, OSError) as exc:
         raise TraceImportError(f"uploaded archive is invalid: {exc}") from exc
     if not infos or len(infos) > MAX_ARCHIVE_ENTRIES:
@@ -212,6 +212,9 @@ def _mapping(payload: object, modality: str) -> dict[str, str]:
 
 
 def _read_tabular(data: bytes, filename: str, file_format: str) -> tuple[list[str], list[list[object]]]:
+    expected_suffix = {"csv": ".csv", "xlsx": ".xlsx"}.get(file_format)
+    if expected_suffix is None or not filename.lower().endswith(expected_suffix):
+        raise TraceImportError("file extension must match the selected CSV or XLSX format")
     if len(data) > MAX_UPLOAD_BYTES:
         raise TraceImportError("source file exceeds the 8 MiB upload limit")
     if file_format == "csv":
@@ -381,6 +384,8 @@ class TraceImportManager:
         os.chmod(self.root, 0o700)
         self.sessions = self.root / "sessions"
         self.packages = self.root / "packages"
+        if self.sessions.is_symlink() or self.packages.is_symlink():
+            raise TraceImportError("trace import session and package roots must not be symlinks")
         self.sessions.mkdir(mode=0o700, exist_ok=True)
         self.packages.mkdir(mode=0o700, exist_ok=True)
         os.chmod(self.sessions, 0o700)
@@ -489,6 +494,8 @@ class TraceImportManager:
                 )
                 os.chmod(package_dir / trace_package.MANIFEST_NAME, 0o600)
                 report = trace_package.seal_package(package_dir)
+                os.chmod(package_dir / trace_package.MANIFEST_NAME, 0o600)
+                os.chmod(package_dir / trace_package.MANIFEST_DIGEST_NAME, 0o600)
                 source_summary = {
                     "format": file_format, "modality": modality,
                     "source_file_sha256": file_digest,
@@ -539,6 +546,8 @@ class TraceImportManager:
         if PROFILE_ID_RE.fullmatch(package_id) is None:
             raise TraceImportError("validated package_id is invalid")
         package_source = session_dir / "package"
+        if package_source.is_symlink():
+            raise TraceImportError("staged package path must not be a symlink")
         if not package_source.exists():
             nested = list(session_dir.rglob(trace_package.MANIFEST_NAME))
             if len(nested) != 1:
