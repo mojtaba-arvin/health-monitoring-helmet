@@ -5,7 +5,7 @@
 //! licensing, dependency, and conformance constraints.
 
 use super::compatibility::{CompatibilityProfile, Interface};
-use super::CapabilitySet;
+use super::{CapabilitySet, PlatformCapability};
 
 /// Numeric semantic version used for exact driver and compatibility pins.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
