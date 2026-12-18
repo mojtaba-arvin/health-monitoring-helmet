@@ -216,7 +216,6 @@ fn config() -> Bme280Config {
         temperature: Oversampling::X1,
         pressure: Oversampling::X1,
         humidity: Oversampling::X1,
-        filter: Filter::Off,
         poll_interval_us: 1_000,
         max_poll_attempts: 10,
         configuration_id: 44,
