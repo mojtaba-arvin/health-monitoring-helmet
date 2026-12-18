@@ -206,7 +206,7 @@ class SensorTelemetryGatewayTests(unittest.TestCase):
         self.assertEqual(request(self.app, "POST", "/v1/sensor-windows", token=DEVICE_TOKEN, body=item)[0], 400)
         item = window()
         item["channels"][0]["samples"] = [
-            {"sequence": n + 1, "timestamp_ms": n, "value": n}
+            {"sequence": n + 1, "timestamp_ms": 110, "value": n}
             for n in range(513)
         ]
         self.assertEqual(request(self.app, "POST", "/v1/sensor-windows", token=DEVICE_TOKEN, body=item)[0], 400)
