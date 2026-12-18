@@ -1334,8 +1334,6 @@ def _trace_import_api(
         )
     except PermissionError:
         return _json_response(start_response, "403 Forbidden", {"error": "trace import authorization denied"})
-    actor_id = PROFILE_ACTOR if static_operator else (principal.user_id or PROFILE_ACTOR)
-
     subject = service.rate_limit_subject(supplied)
     rate_keys = [remote]
     if subject.startswith("user:"):
@@ -1384,7 +1382,7 @@ def _trace_import_api(
             result = manager.list_packages()
             service.audit_writer.record(
                 principal, action="trace_package_list", resource_type="trace_package",
-                resource_id=None, purpose=purpose, outcome="accepted",
+                resource_id="collection", purpose=purpose, outcome="accepted",
             )
             return _json_response(start_response, "200 OK", result)
 
