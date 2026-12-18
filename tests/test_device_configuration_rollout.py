@@ -148,6 +148,7 @@ class ConfigurationRolloutTests(unittest.TestCase):
         profile = copy.deepcopy(self.profile.profile)
         profile["profile_id"] = "tenant-b-profile"
         profile["revision"] = 1
+        profile["status"] = "DRAFT"
         foreign = self.profiles.create(profile, actor_id="maintainer", tenant_id="tenant-b")
         before = self.devices.get_device("tenant-a", "helmet-01")
         with self.assertRaises(ProfileNotFoundError):
