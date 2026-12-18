@@ -309,7 +309,7 @@ class CentralServiceTests(unittest.TestCase):
         thread.start()
         try:
             config = HttpsTransportConfig(
-                endpoint_url=f"https://localhost:{server.server_port}/v1/events",
+                endpoint_url=f"https://127.0.0.1:{server.server_port}/v1/events",
                 tenant_id=TENANT,
                 ca_bundle=ca_pem,
                 client_certificate=client_pem,
