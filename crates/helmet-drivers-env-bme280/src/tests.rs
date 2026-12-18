@@ -400,6 +400,17 @@ fn transport_configuration_rejects_unknown_address_and_unbounded_spi() {
         .err(),
         Some(DriverFault::InvalidTransportConfig)
     );
+    assert_eq!(
+        I2cAdapter::new(
+            FakeI2cBus(RegisterBank::new()),
+            FakeDelay,
+            I2C_ADDRESS_LOW,
+            MAX_I2C_FREQUENCY_HZ + 1,
+            bounds
+        )
+        .err(),
+        Some(DriverFault::InvalidTransportConfig)
+    );
     let invalid_spi = SpiConfig {
         frequency_hz: MAX_SPI_FREQUENCY_HZ + 1,
         mode: SpiMode::Mode0,
