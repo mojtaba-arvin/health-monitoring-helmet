@@ -81,6 +81,31 @@ pub struct ImuSample {
     pub configuration_id: u32,
 }
 
+/// Raw environmental observation; values remain sensor ADC counts.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct EnvironmentalSample {
+    /// Timestamp, sequence, and validity metadata.
+    pub metadata: SampleMetadata,
+    /// Raw temperature ADC count; None when the channel was skipped or absent.
+    pub raw_temperature: Option<u32>,
+    /// Raw pressure ADC count; None when the channel was skipped or absent.
+    pub raw_pressure: Option<u32>,
+    /// Raw humidity ADC count; None when the channel was skipped or absent.
+    pub raw_humidity: Option<u16>,
+    /// Stable identity of the factory calibration coefficients used by the driver.
+    pub calibration_id: u32,
+    /// Identifier for the acquisition configuration used for this sample.
+    pub configuration_id: u32,
+}
+
+/// Typed port implemented by physical environmental drivers and the simulator.
+pub trait EnvironmentalPort {
+    /// Current transport/device status for the environmental channels.
+    fn status(&self) -> InputStatus;
+    /// Read the next raw environmental observation.
+    fn read(&mut self) -> SampleRead<EnvironmentalSample>;
+}
+
 /// Typed port implemented by physical optical drivers and the simulator.
 // REQ: SYS-02
 pub trait PpgPort {
@@ -157,8 +182,10 @@ impl<T: Copy, const N: usize> FixedQueue<T, N> {
 pub struct SimulatorBackend<const N: usize> {
     optical: FixedQueue<PpgSample, N>,
     imu: FixedQueue<ImuSample, N>,
+    environmental: FixedQueue<EnvironmentalSample, N>,
     optical_status: InputStatus,
     imu_status: InputStatus,
+    environmental_status: InputStatus,
 }
 
 impl<const N: usize> SimulatorBackend<N> {
@@ -167,8 +194,10 @@ impl<const N: usize> SimulatorBackend<N> {
         Self {
             optical: FixedQueue::new(),
             imu: FixedQueue::new(),
+            environmental: FixedQueue::new(),
             optical_status: InputStatus::Valid,
             imu_status: InputStatus::Valid,
+            environmental_status: InputStatus::Valid,
         }
     }
 
@@ -180,6 +209,19 @@ impl<const N: usize> SimulatorBackend<N> {
     /// Queue one raw inertial observation without overwriting unread data.
     pub fn push_imu(&mut self, sample: ImuSample) -> Result<(), QueueError> {
         self.imu.push(sample)
+    }
+
+    /// Queue one raw environmental observation without overwriting unread data.
+    pub fn push_environmental(&mut self, sample: EnvironmentalSample) -> Result<(), QueueError> {
+        self.environmental.push(sample)
+    }
+
+    /// Set environmental port status; non-valid states discard buffered samples.
+    pub fn set_environmental_status(&mut self, status: InputStatus) {
+        if !status.is_usable() {
+            self.environmental.clear();
+        }
+        self.environmental_status = status;
     }
 
     /// Set optical port status; non-valid states discard buffered samples.
@@ -216,6 +258,22 @@ impl<const N: usize> PpgPort for SimulatorBackend<N> {
         }
 
         match self.optical.pop() {
+            Some(sample) => SampleRead::Sample(sample),
+            None => SampleRead::Unavailable(InputStatus::Missing),
+        }
+    }
+}
+
+impl<const N: usize> EnvironmentalPort for SimulatorBackend<N> {
+    fn status(&self) -> InputStatus {
+        self.environmental_status
+    }
+
+    fn read(&mut self) -> SampleRead<EnvironmentalSample> {
+        if !self.environmental_status.is_usable() {
+            return SampleRead::Unavailable(self.environmental_status);
+        }
+        match self.environmental.pop() {
             Some(sample) => SampleRead::Sample(sample),
             None => SampleRead::Unavailable(InputStatus::Missing),
         }
