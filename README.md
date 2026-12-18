@@ -50,7 +50,9 @@ Open the Dashboard at:
 
 The Compose file publishes the port on 127.0.0.1, so the default installation is reachable from the local machine rather than exposed to your LAN. The container runs as a non-root user, uses a read-only root filesystem, drops Linux capabilities, and stores mutable application data in the named volume **helmet-data**.
 
-The GHCR package is public, so Docker can pull the published image anonymously. No GitHub account, personal access token, or `docker login` is required. If a pull fails, check network access to `ghcr.io`, the image tag, and the [package page](https://github.com/users/mojtaba-arvin/packages/container/health-monitoring-helmet). Do not add registry credentials to the Dashboard, a repository file, an Issue, or a Pull Request.
+The GHCR package is public, so Docker can pull the published image anonymously. No GitHub account, personal access token, or `docker login` is required.
+
+If a pull fails, check network access to `ghcr.io`, the image tag, and the [package page](https://github.com/users/mojtaba-arvin/packages/container/health-monitoring-helmet). Do not add registry credentials to the Dashboard, a repository file, an Issue, or a Pull Request.
 
 ### Start the interactive demonstration
 
