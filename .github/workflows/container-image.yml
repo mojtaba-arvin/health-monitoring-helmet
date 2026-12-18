@@ -19,7 +19,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 concurrency:
@@ -49,6 +49,7 @@ jobs:
         run: |
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             docker buildx build --platform linux/amd64 --load --tag helmet-local:ci .
+            echo "IMAGE_REF=helmet-local:ci" >> "$GITHUB_ENV"
             container/smoke.sh helmet-local:ci
             exit 0
           fi
@@ -61,4 +62,29 @@ jobs:
           fi
           docker buildx build --platform linux/amd64 --sbom=true --provenance=mode=max "${tags[@]}" --push .
           docker pull "$GHCR_IMAGE:sha-$SHA"
+          gh api --method PATCH "user/packages/container/health-monitoring-helmet/visibility" -f visibility=public
+          docker logout ghcr.io
+          docker pull "$GHCR_IMAGE:sha-$SHA"
+          echo "IMAGE_REF=$GHCR_IMAGE:sha-$SHA" >> "$GITHUB_ENV"
           container/smoke.sh "$GHCR_IMAGE:sha-$SHA"
+
+      - name: Scan the exact image for critical and high vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_REF }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+      - name: Remove superseded productization branches
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for branch in \
+            "feat/issue-769-pull-and-run-product" \
+            "build/issue-769-pull-and-run-product" \
+            "build/issue-769-container-image"; do
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch" || true
+          done
