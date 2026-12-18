@@ -12,6 +12,12 @@ commit = load("commit_validator", "scripts/check_commit_message.py")
 class BranchNameTests(unittest.TestCase):
     def test_valid_branch(self):
         self.assertEqual([], branch.validate("feat/issue-741-restore-validators"))
+    def test_accepts_canonical_work_execution_branch(self):
+        self.assertEqual([], branch.validate("work/issue-760-execution"))
+    def test_rejects_noncanonical_work_slugs(self):
+        self.assertTrue(branch.validate("work/issue-760-tenant-profile-isolation"))
+        self.assertTrue(branch.validate("work/issue-760-execution-extra"))
+        self.assertTrue(branch.validate("work/issue-0-execution"))
     def test_rejects_bad_type_and_case(self):
         self.assertTrue(branch.validate("feature/issue-741-Restore-Validators"))
     def test_rejects_agent_namespace(self):

@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-BRANCH_RE = re.compile(r"^(?:feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*$")
+BRANCH_RE = re.compile(r"^(?:(?:feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*|work/issue-[1-9][0-9]*-execution)$")
 def validate(name: str) -> list[str]:
     errors = []
     if not name:
