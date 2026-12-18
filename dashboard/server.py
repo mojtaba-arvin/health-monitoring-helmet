@@ -693,31 +693,58 @@ def _profile_api(
                     raise ProfileApiError("400 Bad Request", "driver catalog resolution requires one query object")
                 driver_query = request_body["query"]
                 allowed_query_fields = {
-                    "driver_id", "version", "device_role", "interface", "firmware_version",
+                    "driver_id", "version", "device_id", "interface_id", "firmware_version",
                     "toolchain_version", "minimum_conformance", "require_redistributable",
                 }
                 if set(driver_query) != allowed_query_fields:
                     raise ProfileApiError("400 Bad Request", "driver catalog query fields are incomplete or unknown")
                 if any(
                     not isinstance(driver_query[field], str) or not driver_query[field] or len(driver_query[field]) > 128
-                    for field in ("driver_id", "version", "device_role", "interface", "firmware_version", "toolchain_version", "minimum_conformance")
+                    for field in ("driver_id", "version", "device_id", "interface_id", "firmware_version", "toolchain_version", "minimum_conformance")
                 ):
                     raise ProfileApiError("400 Bad Request", "driver catalog query text fields are invalid")
                 if re.fullmatch(r"[a-z0-9]+(?:[._-][a-z0-9]+)*", driver_query["driver_id"]) is None:
                     raise ProfileApiError("400 Bad Request", "driver_id must be an exact catalog identifier")
-                if re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", driver_query["device_role"]) is None:
-                    raise ProfileApiError("400 Bad Request", "device_role is invalid")
+                for field in ("device_id", "interface_id"):
+                    if re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", driver_query[field]) is None:
+                        raise ProfileApiError("400 Bad Request", f"{field} is invalid")
                 for field in ("version", "firmware_version", "toolchain_version"):
                     if re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", driver_query[field]) is None:
                         raise ProfileApiError("400 Bad Request", f"{field} must be an exact three-part numeric version")
-                if driver_query["interface"] not in {"spi", "i2c", "i3c", "uart", "usb", "ble", "irda_sir", "gpio", "other"}:
-                    raise ProfileApiError("400 Bad Request", "driver interface is unsupported")
                 if driver_query["minimum_conformance"] not in {"UNVERIFIED", "INTERFACE_CONTRACT", "HOST_TESTED", "TARGET_TESTED"}:
                     raise ProfileApiError("400 Bad Request", "minimum_conformance is invalid")
                 if type(driver_query["require_redistributable"]) is not bool:
                     raise ProfileApiError("400 Bad Request", "require_redistributable must be boolean")
             record = registry.get(profile_id)
-            requirements = {"driver_query": driver_query} if driver_query is not None else {}
+            requirements: dict[str, Any] = {}
+            target_device: dict[str, Any] | None = None
+            target_interface: dict[str, Any] | None = None
+            if driver_query is not None:
+                target_device = next(
+                    (item for item in record.profile.get("devices", [])
+                     if item.get("device_id") == driver_query["device_id"]),
+                    None,
+                )
+                if target_device is None:
+                    raise ProfileApiError("400 Bad Request", "device_id is not present in the saved profile")
+                target_interface = next(
+                    (item for item in target_device.get("interfaces", [])
+                     if item.get("interface_id") == driver_query["interface_id"]),
+                    None,
+                )
+                if target_interface is None:
+                    raise ProfileApiError("400 Bad Request", "interface_id is not present on the selected saved device")
+                native_query = {
+                    "driver_id": driver_query["driver_id"],
+                    "version": driver_query["version"],
+                    "device_role": target_device.get("role"),
+                    "interface": target_interface.get("kind"),
+                    "firmware_version": driver_query["firmware_version"],
+                    "toolchain_version": driver_query["toolchain_version"],
+                    "minimum_conformance": driver_query["minimum_conformance"],
+                    "require_redistributable": driver_query["require_redistributable"],
+                }
+                requirements["driver_query"] = native_query
             status, result = _run_native_resolver(
                 profile_native_resolver,
                 profile=record.profile,
@@ -727,6 +754,12 @@ def _profile_api(
             if status == "200 OK":
                 result["profile_revision"] = record.revision
                 result["profile_sha256"] = record.sha256
+                if target_device is not None and target_interface is not None:
+                    resolution = result["driver_catalog"].get("resolution")
+                    if isinstance(resolution, dict) and resolution.get("status") == "resolved":
+                        resolution["target_device_id"] = target_device["device_id"]
+                        resolution["interface_id"] = target_interface["interface_id"]
+                        resolution["device_role"] = target_device["role"]
             return _json_response(start_response, status, result)
         if len(parts) == 2 and parts[1] == "native-compatibility" and method == "POST":
             request_body = _read_json_object(environ)
