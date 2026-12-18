@@ -61,6 +61,8 @@ jobs:
           set -euo pipefail
           SOURCE_SHA="$(git rev-parse HEAD)"
           PUBLISH=true
+          COMPARE_STATUS=not-applicable
+          EXISTING_SUCCESS=not-checked
           if [[ "$EVENT_NAME" == "workflow_run" ]]; then
             git fetch --no-tags origin main
             SOURCE_SHA="$(git rev-parse FETCH_HEAD)"
@@ -76,6 +78,13 @@ jobs:
               [[ "$EXISTING_SUCCESS" == "0" ]] || PUBLISH=false
             fi
           fi
+          {
+            echo "### OCI image source"
+            echo "- SHA: `$SOURCE_SHA`"
+            echo "- Publish: `$PUBLISH`"
+            echo "- Merge-gate comparison: `$COMPARE_STATUS`"
+            echo "- Existing successful release runs for this SHA: `$EXISTING_SUCCESS`"
+          } >> "$GITHUB_STEP_SUMMARY"
           echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
           echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
       - name: Set up Buildx
