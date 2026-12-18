@@ -98,7 +98,8 @@ where
     B: I2cBus,
     D: DelayUs,
 {
-    /// Construct an adapter for address 0x76 or 0x77 and explicit bounds.
+    /// Construct an adapter for address 0x76 or 0x77, a BSP-configured bus rate,
+    /// and explicit bounds. The rate is validated here; the BSP must enforce it.
     pub fn new(
         bus: B,
         delay: D,
