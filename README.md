@@ -50,16 +50,7 @@ Open the Dashboard at:
 
 The Compose file publishes the port on 127.0.0.1, so the default installation is reachable from the local machine rather than exposed to your LAN. The container runs as a non-root user, uses a read-only root filesystem, drops Linux capabilities, and stores mutable application data in the named volume **helmet-data**.
 
-If GHCR rejects the image pull, first check whether the package is public or whether your GitHub account has been granted package-read access. Public GHCR container packages can be pulled anonymously; private packages require an authorized account. To authenticate with GitHub CLI:
-
-```sh
-gh auth refresh --hostname github.com --scopes read:packages
-gh auth token --hostname github.com |
-  docker login ghcr.io --username "$(gh api user --jq .login)" --password-stdin
-docker compose pull
-```
-
-Only authenticate when you have been granted access to the package. Do not paste a token into the Dashboard, a repository file, an Issue, or a Pull Request.
+The GHCR package is public, so Docker can pull the published image anonymously. No GitHub account, personal access token, or `docker login` is required. If a pull fails, check network access to `ghcr.io`, the image tag, and the [package page](https://github.com/users/mojtaba-arvin/packages/container/health-monitoring-helmet). Do not add registry credentials to the Dashboard, a repository file, an Issue, or a Pull Request.
 
 ### Start the interactive demonstration
 
