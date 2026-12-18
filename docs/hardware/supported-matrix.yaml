@@ -25,6 +25,15 @@
         "physical_status": "UNVERIFIED"
       },
       {
+        "driver_id": "bosch.bme280.environment",
+        "version": "0.1.0",
+        "source_revision": "b9b76d3220db5e320060b6cbec8d42c835252a77",
+        "conformance": "HOST_TESTED",
+        "image_state": "METADATA_ONLY",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      {
         "driver_id": "tdk.icm42686.imu",
         "version": "0.1.0",
         "source_revision": "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
