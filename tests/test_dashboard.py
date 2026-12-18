@@ -151,8 +151,8 @@ class TraceImportApiTests(unittest.TestCase):
 
     def import_payload(self) -> dict:
         data = (
-            "timestamp_us,sequence,read_kind,status,channel_id,led_slot_id,raw_count,configuration_id\\n"
-            "1000,1,sample,valid,0,1,123,1\\n"
+            "timestamp_us,sequence,read_kind,status,channel_id,led_slot_id,raw_count,configuration_id\n"
+            "1000,1,sample,valid,0,1,123,1\n"
         ).encode("utf-8")
         return {
             "file_name": "bench.csv",
