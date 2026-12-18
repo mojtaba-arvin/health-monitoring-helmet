@@ -559,7 +559,7 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         self.assertIn("Native compatibility resolver result", html)
         self.assertIn("/native-compatibility", script)
         self.assertIn("/driver-catalog", script)
-        self.assertIn("Apply resolved driver to matching device draft", html)
+        self.assertIn("Create new draft with resolved driver", html)
         self.assertIn("physical support is not established", script)
 
 
