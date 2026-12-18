@@ -494,8 +494,8 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         query = {
             "driver_id": "example.vendor.ppg",
             "version": "1.0.0",
-            "device_role": "ppg",
-            "interface": "spi",
+            "device_id": "ppg-front",
+            "interface_id": "ppg-spi",
             "firmware_version": "1.0.0",
             "toolchain_version": "1.88.0",
             "minimum_conformance": "INTERFACE_CONTRACT",
@@ -511,12 +511,14 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         self.assertEqual(result["driver_catalog"]["resolution"]["code"], "DriverNotFound")
         self.assertEqual(result["profile_revision"], 1)
         self.assertFalse(result["driver_catalog"]["resolution"].get("selected", False))
+        self.assertEqual(result["driver_catalog"]["resolution"]["target_device_id"], "ppg-front")
+        self.assertEqual(result["driver_catalog"]["resolution"]["interface_id"], "ppg-spi")
 
     def test_driver_catalog_query_rejects_non_exact_versions_and_unknown_fields(self) -> None:
         self.create_draft("catalog-invalid-query")
         query = {
             "driver_id": "example.vendor.ppg", "version": "latest",
-            "device_role": "ppg", "interface": "spi",
+            "device_id": "ppg-front", "interface_id": "ppg-spi",
             "firmware_version": "1.0.0", "toolchain_version": "1.88.0",
             "minimum_conformance": "INTERFACE_CONTRACT", "require_redistributable": True,
         }
