@@ -549,6 +549,67 @@ os._exit(0)
         self.assertEqual(retired.state, "RETIRED")
         self.assertIsNone(trusted.get_device_binding("helmet-001"))
 
+    def test_profile_and_device_binding_operations_are_tenant_isolated(self) -> None:
+        owned = self.registry.create(
+            make_profile("tenant-a-profile", actor_id="tenant-a-owner"),
+            actor_id="tenant-a-owner",
+            tenant_id="tenant-a",
+        )
+        self.assertEqual(
+            self.registry.get("tenant-a-profile", tenant_id="tenant-a").tenant_id,
+            "tenant-a",
+        )
+        self.assertEqual(self.registry.list_profiles(tenant_id="tenant-b"), [])
+        self.assertEqual(len(self.registry.list_audit(tenant_id="tenant-a")), 1)
+        self.assertEqual(self.registry.list_audit(tenant_id="tenant-b"), [])
+        with sqlite3.connect(self.db_path) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute(
+                    "UPDATE profiles SET tenant_id='tenant-b' WHERE profile_id='tenant-a-profile'"
+                )
+        with self.assertRaises(ProfileNotFoundError):
+            self.registry.get("tenant-a-profile", tenant_id="tenant-b")
+        with self.assertRaises(ProfileNotFoundError):
+            self.registry.export_profile("tenant-a-profile", tenant_id="tenant-b")
+        with self.assertRaises(ProfileNotFoundError):
+            self.registry.update(
+                owned.profile,
+                expected_revision=owned.revision,
+                expected_sha256=owned.sha256,
+                actor_id="tenant-b-operator",
+                tenant_id="tenant-b",
+            )
+
+        tenant_b_registry = ProfileRegistry(
+            self.db_path,
+            clock=lambda: 1_700_000_000.0,
+            compatibility_check=lambda profile, evidence: evidence.get("status") == "COMPATIBLE",
+        )
+        with self.assertRaises(ProfileNotFoundError):
+            tenant_b_registry.bind_device(
+                "device-b",
+                "tenant-a-profile",
+                revision=owned.revision,
+                profile_sha256=owned.sha256,
+                device_instance_id="unit-b",
+                profile_device_id="sensor-b",
+                assembly_id="assembly-b",
+                hardware_instance={},
+                compatibility_report={},
+                actor_id="tenant-b-operator",
+                tenant_id="tenant-b",
+            )
+        self.assertIsNone(
+            tenant_b_registry.get_device_binding("device-a", tenant_id="tenant-b")
+        )
+        with self.assertRaises(ProfileNotFoundError):
+            tenant_b_registry.retire_device_binding(
+                "device-a",
+                expected_binding_sha256="0" * 64,
+                actor_id="tenant-b-operator",
+                tenant_id="tenant-b",
+            )
+
     def test_stale_writer_across_registry_instances_is_rejected(self) -> None:
         first_registry = self.registry
         second_registry = ProfileRegistry(
