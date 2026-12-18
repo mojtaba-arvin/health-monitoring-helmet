@@ -368,6 +368,26 @@ class CentralServiceTests(unittest.TestCase):
         self.assertEqual(total, 100)
         self.assertLess(peak_bytes, 32 * 1024 * 1024)
 
+    def test_wsgi_site_route_returns_tenant_scoped_site_status(self):
+        app = create_app(self.service)
+        status = []
+
+        def start_response(value, headers):
+            status.append(value)
+
+        environ = {
+            "REQUEST_METHOD": "GET",
+            "PATH_INFO": "/v1/site",
+            "QUERY_STRING": "",
+            "central.client_cert_sha256": CERT_A,
+        }
+        body = b"".join(app(environ, start_response))
+        self.assertEqual(status[-1], "200 OK")
+        result = json.loads(body)
+        self.assertEqual(result["tenant_id"], TENANT)
+        self.assertEqual(result["site_id"], SITE_A)
+        self.assertIn("freshness", result)
+
     def test_wsgi_ingest_requires_mutual_tls_identity_and_returns_durable_ack(self):
         app = create_app(self.service)
         payload = json.dumps(envelope(TENANT, event(1))).encode("utf-8")
