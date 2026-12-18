@@ -573,7 +573,8 @@ def _profile_api(
         if method == "GET":
             try:
                 _actor_id, principal = authorize_profile("view_profile")
-                profiles = registry.list_profiles(include_deprecated=False)
+                tenant_id = principal.tenant_id if principal is not None else "local"
+                profiles = registry.list_profiles(tenant_id=tenant_id, include_deprecated=False)
                 if principal is not None:
                     profiles = [
                         profile for profile in profiles
@@ -595,7 +596,8 @@ def _profile_api(
                 profile_id = profile.get("profile_id")
                 if not isinstance(profile_id, str) or re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", profile_id) is None:
                     raise ProfileApiError("400 Bad Request", "profile_id must be a lowercase stable identifier")
-                actor_id, _principal = authorize_profile("manage_profile", profile_id)
+                actor_id, principal = authorize_profile("manage_profile", profile_id)
+                tenant_id = principal.tenant_id if principal is not None else "local"
                 if profile.get("status", "DRAFT") != "DRAFT":
                     raise ProfileApiError("409 Conflict", "Dashboard can create DRAFT profiles only")
                 if profile.get("revision", 1) != 1:
@@ -608,7 +610,7 @@ def _profile_api(
                 profile["status"] = "DRAFT"
                 profile["revision"] = 1
                 provenance["created_by"] = actor_id
-                record = registry.create(profile, actor_id=actor_id)
+                record = registry.create(profile, actor_id=actor_id, tenant_id=tenant_id)
                 return _json_response(
                     start_response, "201 Created", _revision_payload(record),
                     [("Location", f"/v1/profiles/{record.profile['profile_id']}")],
@@ -649,9 +651,11 @@ def _profile_api(
                 raise ProfileApiError("400 Bad Request", "new_profile_id must be a lowercase stable identifier")
             if not static_operator and new_profile_id is None:
                 raise ProfileApiError("400 Bad Request", "new_profile_id is required for scoped session imports")
-            actor_id, _principal = authorize_profile("manage_profile", new_profile_id)
+            actor_id, principal = authorize_profile("manage_profile", new_profile_id)
+            tenant_id = principal.tenant_id if principal is not None else "local"
             record = registry.import_profile(
                 payload["payload"], actor_id=actor_id, new_profile_id=new_profile_id,
+                tenant_id=tenant_id,
             )
             return _json_response(start_response, "201 Created", _revision_payload(record))
         except ProfileApiError as exc:
@@ -679,13 +683,14 @@ def _profile_api(
         return _json_response(start_response, "404 Not Found", {"error": "profile route not found"})
 
     try:
-        _actor_id, _principal = authorize_profile("view_profile", profile_id)
+        _actor_id, principal = authorize_profile("view_profile", profile_id)
+        tenant_id = principal.tenant_id if principal is not None else "local"
         if len(parts) == 1 and method == "GET":
             return _json_response(
-                start_response, "200 OK", _revision_payload(registry.get(profile_id)),
+                start_response, "200 OK", _revision_payload(registry.get(profile_id, tenant_id=tenant_id)),
             )
         if len(parts) == 2 and parts[1] == "export" and method == "GET":
-            exported = registry.export_profile(profile_id).encode("utf-8")
+            exported = registry.export_profile(profile_id, tenant_id=tenant_id).encode("utf-8")
             return _json_response(
                 start_response, "200 OK", {"export": json.loads(exported)},
                 [("Content-Disposition", f'attachment; filename="{profile_id}.json"')],
@@ -859,7 +864,7 @@ def _profile_api(
                     },
                 )
             selected = registry.select_profile(
-                profile_id, minimum_status="TARGET_BUILD_VERIFIED",
+                profile_id, minimum_status="TARGET_BUILD_VERIFIED", tenant_id=tenant_id,
             )
             return _json_response(
                 start_response, "200 OK",
