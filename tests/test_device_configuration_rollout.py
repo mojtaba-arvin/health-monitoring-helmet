@@ -12,7 +12,7 @@ from gateway.device_configuration import (
     DeviceConfigurationManager,
 )
 from gateway.device_registry import DeviceRegistry
-from gateway.profile_registry import ProfileRegistry
+from gateway.profile_registry import ProfileNotFoundError, ProfileRegistry
 from gateway.service import GatewayService, Principal
 from gateway.store import SQLiteStore
 
@@ -143,6 +143,24 @@ class ConfigurationRolloutTests(unittest.TestCase):
             expected_revision=record["revision"],
             actor_id="maintainer",
         )
+
+    def test_device_binding_rejects_profile_from_another_tenant(self):
+        profile = copy.deepcopy(self.profile.profile)
+        profile["profile_id"] = "tenant-b-profile"
+        profile["revision"] = 1
+        foreign = self.profiles.create(profile, actor_id="maintainer", tenant_id="tenant-b")
+        before = self.devices.get_device("tenant-a", "helmet-01")
+        with self.assertRaises(ProfileNotFoundError):
+            self.devices.bind_profile(
+                "tenant-a", "helmet-01", self.profiles,
+                profile_id=foreign.profile["profile_id"],
+                profile_revision=foreign.revision,
+                profile_sha256=foreign.sha256,
+                expected_revision=before["revision"],
+                actor_id="maintainer",
+            )
+        after = self.devices.get_device("tenant-a", "helmet-01")
+        self.assertEqual(after["revision"], before["revision"])
 
     def _draft(self, rollout_id, key, devices=("helmet-01", "helmet-02"), settings=None):
         revisions = {device: self.devices.get_device("tenant-a", device)["revision"] for device in devices}
