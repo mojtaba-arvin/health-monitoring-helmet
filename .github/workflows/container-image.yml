@@ -10,6 +10,7 @@ on:
       - "dashboard/**"
       - "gateway/**"
       - "tools/**"
+      - "security/**"
       - "schemas/**"
       - "crates/**"
       - "requirements-trace.txt"
@@ -39,10 +40,42 @@ jobs:
         run: |
           docker buildx create --name helmet-pr-builder --use
           docker buildx inspect --bootstrap
-      - name: Build and smoke-test without publishing
+      - name: Build local image for scan and smoke
+        id: build
         env:
           PR_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           docker buildx build --platform linux/amd64 --load --build-arg "HELMET_VERSION=pr-$PR_SHA" --build-arg "HELMET_REVISION=$PR_SHA" --tag helmet-local:pr .
-          container/smoke.sh helmet-local:pr
+
+      - name: Scan image with Trivy
+        id: scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0, verified release commit
+        with:
+          image-ref: helmet-local:pr
+          format: json
+          output: trivy-report.json
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: "0"
+          scanners: vuln
+          vuln-type: os,library
+          version: v0.77.0
+          cache: true
+          timeout: 10m
+
+      - name: Enforce vulnerability acceptance policy
+        run: python3 tools/check_trivy_report.py trivy-report.json --exceptions security/vulnerability-exceptions.json
+
+      - name: Upload Trivy report
+        if: always() && steps.scan.outcome != 'skipped'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: trivy-image-report
+          path: trivy-report.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Smoke-test without publishing
+        if: always() && steps.build.outcome == 'success'
+        run: container/smoke.sh helmet-local:pr
