@@ -27,7 +27,7 @@
       {
         "driver_id": "bosch.bme280.environment",
         "version": "0.1.0",
-        "source_revision": "fa6223bbeb0b0b732b450c1763a18ae28de5aeaa",
+        "source_revision": "86dfc0f88a12932e17c841ff824a2e6a9e74f8fe",
         "conformance": "HOST_TESTED",
         "image_state": "METADATA_ONLY",
         "target_firmware_included": false,

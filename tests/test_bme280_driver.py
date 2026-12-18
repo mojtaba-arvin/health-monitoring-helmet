@@ -55,7 +55,7 @@ class Bme280DriverContractTests(unittest.TestCase):
         source = CATALOG.read_text(encoding="utf-8")
         matrix = json.loads(MATRIX.read_text(encoding="utf-8"))
         self.assertIn('driver_id: "bosch.bme280.environment"', source)
-        self.assertIn('source_revision: "fa6223bbeb0b0b732b450c1763a18ae28de5aeaa"', source)
+        self.assertIn('source_revision: "86dfc0f88a12932e17c841ff824a2e6a9e74f8fe"', source)
         entry = next(
             item for item in matrix["bundled_driver_catalog"]["entries"]
             if item["driver_id"] == "bosch.bme280.environment"
