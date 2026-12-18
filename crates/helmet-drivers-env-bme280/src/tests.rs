@@ -238,7 +238,7 @@ fn i2c_driver(
     clock: FakeClock,
 ) -> Bme280Driver<I2cAdapter<FakeI2cBus, FakeDelay>, FakeClock> {
     let bounds = OperationBounds::new(27, 100_000).expect("valid operation bounds");
-    let io = I2cAdapter::new(FakeI2cBus(bank), FakeDelay, I2C_ADDRESS_LOW, bounds)
+    let io = I2cAdapter::new(FakeI2cBus(bank), FakeDelay, I2C_ADDRESS_LOW, 100_000, bounds)
         .expect("valid I2C adapter");
     Bme280Driver::new(io, clock, config()).expect("valid BME280 configuration")
 }
@@ -348,6 +348,7 @@ fn invalid_channel_dependencies_are_rejected() {
         FakeI2cBus(RegisterBank::new()),
         FakeDelay,
         I2C_ADDRESS_LOW,
+        100_000,
         bounds,
     )
     .expect("valid adapter");
@@ -393,6 +394,7 @@ fn transport_configuration_rejects_unknown_address_and_unbounded_spi() {
             FakeI2cBus(RegisterBank::new()),
             FakeDelay,
             0x75,
+            100_000,
             bounds
         )
         .err(),
@@ -442,6 +444,7 @@ fn skipped_channels_are_explicitly_absent() {
         FakeI2cBus(RegisterBank::new()),
         FakeDelay,
         I2C_ADDRESS_LOW,
+        100_000,
         bounds,
     )
     .expect("valid I2C adapter");
