@@ -71,7 +71,10 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES)
             if method == "GET" and path == "/v1/fleet":
                 return _response(start_response, "200 OK", service.fleet(certificate))
             if method == "GET" and path == "/v1/replay":
-                query = parse_qs(environ.get("QUERY_STRING", ""), strict_parsing=True)
+                try:
+                    query = parse_qs(environ.get("QUERY_STRING", ""), strict_parsing=True)
+                except ValueError:
+                    return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
                 after_values = query.get("after_id", ["0"])
                 limit_values = query.get("limit", ["100"])
                 if len(after_values) != 1 or len(limit_values) != 1:
