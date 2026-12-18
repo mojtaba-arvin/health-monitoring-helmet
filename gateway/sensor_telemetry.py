@@ -13,6 +13,7 @@ EVENT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 DEVICE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 IDENTIFIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 SHA256 = re.compile(r"^[a-f0-9]{64}$")
+REASON_CODE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
 MAX_SQLITE_INTEGER = (1 << 63) - 1
 MAX_CHANNELS = 16
 MAX_SAMPLES_PER_WINDOW = 512
@@ -128,8 +129,8 @@ class SensorWindow:
         if not isinstance(quality["state"], str) or quality["state"] not in QUALITY_STATES:
             raise GatewayError("unknown signal-quality state")
         reason = quality["reason"]
-        if reason is not None and (not isinstance(reason, str) or not 1 <= len(reason) <= 128):
-            raise GatewayError("quality reason must be null or a bounded code")
+        if reason is not None and (not isinstance(reason, str) or not REASON_CODE.fullmatch(reason)):
+            raise GatewayError("quality reason must be null or an uppercase bounded reason code")
         if quality["state"] == "valid" and reason is not None:
             raise GatewayError("valid quality cannot carry a fault reason")
         if quality["state"] != "valid" and not reason:
@@ -149,10 +150,12 @@ class SensorWindow:
         reference = provenance["reference"]
         if not isinstance(reference, str) or not 1 <= len(reference) <= 256:
             raise GatewayError("provenance reference is required and bounded")
-        if data["source_class"] == "synthetic" and provenance["method"] != "simulation":
-            raise GatewayError("synthetic sources must declare simulation provenance")
-        if data["source_class"] == "non_human_bench" and provenance["method"] != "bench_capture":
-            raise GatewayError("non-human bench sources must declare bench_capture provenance")
+        if data["source_class"] == "synthetic":
+            if provenance["method"] != "simulation" or not reference.startswith("fixture:"):
+                raise GatewayError("synthetic sources require simulation method and a fixture reference")
+        if data["source_class"] == "non_human_bench":
+            if provenance["method"] != "bench_capture" or not reference.startswith("bench:"):
+                raise GatewayError("non-human bench sources require bench_capture method and a bench reference")
 
         channels = data["channels"]
         if not isinstance(channels, list) or not 1 <= len(channels) <= MAX_CHANNELS:
