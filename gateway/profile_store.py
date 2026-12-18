@@ -562,14 +562,16 @@ class SQLiteProfileStore:
         actor_id: str,
         now: str,
         expected_binding_sha256: str | None,
+        tenant_id: str = "local",
     ) -> dict[str, Any]:
         with self._transaction() as db:
             profile = db.execute(
                 """
-                SELECT sha256 FROM profile_revisions
-                WHERE profile_id=? AND revision=?
+                SELECT r.sha256 FROM profile_revisions r
+                JOIN profiles p ON p.profile_id=r.profile_id
+                WHERE r.profile_id=? AND r.revision=? AND p.tenant_id=?
                 """,
-                (profile_id, revision),
+                (profile_id, revision, tenant_id),
             ).fetchone()
             if profile is None:
                 raise ProfileStoreNotFound("profile revision for device binding was not found")
@@ -583,6 +585,8 @@ class SQLiteProfileStore:
                 """,
                 (device_id,),
             ).fetchone()
+            if current is not None and current["tenant_id"] != tenant_id:
+                raise ProfileStoreNotFound("active device binding was not found")
             if current is None:
                 if expected_binding_sha256 is not None:
                     raise ProfileStoreConflict("expected active device binding does not exist")
@@ -592,20 +596,21 @@ class SQLiteProfileStore:
                 db.execute(
                     """
                     UPDATE device_bindings SET state='RETIRED', retired_at=?
-                    WHERE binding_id=? AND state='ACTIVE'
+                    WHERE binding_id=? AND state='ACTIVE' AND tenant_id=?
                     """,
-                    (now, current["binding_id"]),
+                    (now, current["binding_id"], tenant_id),
                 )
 
             db.execute(
                 """
                 INSERT INTO device_bindings(
-                    device_id, device_instance_id, profile_device_id, assembly_id,
+                    tenant_id, device_id, device_instance_id, profile_device_id, assembly_id,
                     profile_id, revision, profile_sha256, compatibility_report_sha256,
                     binding_sha256, state, bound_at, bound_by
-                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?)
+                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?)
                 """,
                 (
+                    tenant_id,
                     device_id,
                     device_instance_id,
                     profile_device_id,
@@ -622,17 +627,14 @@ class SQLiteProfileStore:
             db.execute(
                 """
                 INSERT INTO audit_log(
-                    actor_id, operation, profile_id, revision, device_id, result, occurred_at
-                ) VALUES(?, 'bind_device', ?, ?, ?, 'ok', ?)
+                    tenant_id, actor_id, operation, profile_id, revision, device_id, result, occurred_at
+                ) VALUES(?, ?, 'bind_device', ?, ?, ?, 'ok', ?)
                 """,
-                (actor_id, profile_id, revision, device_id, now),
+                (tenant_id, actor_id, profile_id, revision, device_id, now),
             )
             row = db.execute(
-                """
-                SELECT * FROM device_bindings
-                WHERE binding_sha256=?
-                """,
-                (binding_sha256,),
+                "SELECT * FROM device_bindings WHERE binding_sha256=? AND tenant_id=?",
+                (binding_sha256, tenant_id),
             ).fetchone()
             return dict(row)
 
@@ -643,14 +645,15 @@ class SQLiteProfileStore:
         expected_binding_sha256: str,
         actor_id: str,
         now: str,
+        tenant_id: str = "local",
     ) -> dict[str, Any]:
         with self._transaction() as db:
             current = db.execute(
                 """
                 SELECT * FROM device_bindings
-                WHERE device_id=? AND state='ACTIVE'
+                WHERE device_id=? AND tenant_id=? AND state='ACTIVE'
                 """,
-                (device_id,),
+                (device_id, tenant_id),
             ).fetchone()
             if current is None:
                 raise ProfileStoreNotFound(f"active device binding not found: {device_id}")
@@ -659,17 +662,18 @@ class SQLiteProfileStore:
             db.execute(
                 """
                 UPDATE device_bindings SET state='RETIRED', retired_at=?
-                WHERE binding_id=? AND state='ACTIVE'
+                WHERE binding_id=? AND state='ACTIVE' AND tenant_id=?
                 """,
-                (now, current["binding_id"]),
+                (now, current["binding_id"], tenant_id),
             )
             db.execute(
                 """
                 INSERT INTO audit_log(
-                    actor_id, operation, profile_id, revision, device_id, result, occurred_at
-                ) VALUES(?, 'retire_device_binding', ?, ?, ?, 'ok', ?)
+                    tenant_id, actor_id, operation, profile_id, revision, device_id, result, occurred_at
+                ) VALUES(?, ?, 'retire_device_binding', ?, ?, ?, 'ok', ?)
                 """,
                 (
+                    tenant_id,
                     actor_id,
                     current["profile_id"],
                     current["revision"],
@@ -678,8 +682,8 @@ class SQLiteProfileStore:
                 ),
             )
             row = db.execute(
-                "SELECT * FROM device_bindings WHERE binding_id=?",
-                (current["binding_id"],),
+                "SELECT * FROM device_bindings WHERE binding_id=? AND tenant_id=?",
+                (current["binding_id"], tenant_id),
             ).fetchone()
             return dict(row)
 
@@ -687,6 +691,7 @@ class SQLiteProfileStore:
         self,
         device_id: str,
         *,
+        tenant_id: str = "local",
         include_retired: bool = False,
     ) -> dict[str, Any] | None:
         with closing(self._connect()) as db:
@@ -694,27 +699,32 @@ class SQLiteProfileStore:
                 row = db.execute(
                     """
                     SELECT * FROM device_bindings
-                    WHERE device_id=? ORDER BY binding_id DESC LIMIT 1
+                    WHERE device_id=? AND tenant_id=? ORDER BY binding_id DESC LIMIT 1
                     """,
-                    (device_id,),
+                    (device_id, tenant_id),
                 ).fetchone()
             else:
                 row = db.execute(
                     """
                     SELECT * FROM device_bindings
-                    WHERE device_id=? AND state='ACTIVE'
+                    WHERE device_id=? AND tenant_id=? AND state='ACTIVE'
                     """,
-                    (device_id,),
+                    (device_id, tenant_id),
                 ).fetchone()
             return self._dict(row)
 
-    def list_audit(self, *, limit: int = 100) -> list[dict[str, Any]]:
+    def list_audit(
+        self,
+        *,
+        tenant_id: str = "local",
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
         if type(limit) is not int or not 1 <= limit <= 1000:
             raise ProfileStoreError("audit limit must be between 1 and 1000")
         with closing(self._connect()) as db:
             rows = db.execute(
-                "SELECT * FROM audit_log ORDER BY audit_id DESC LIMIT ?",
-                (limit,),
+                "SELECT * FROM audit_log WHERE tenant_id=? ORDER BY audit_id DESC LIMIT ?",
+                (tenant_id, limit),
             ).fetchall()
             return [dict(row) for row in rows]
 
