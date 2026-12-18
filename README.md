@@ -75,6 +75,14 @@ The project software is licensed under the [Mozilla Public License 2.0](LICENSE)
 
 The product is distributed as a self-contained OCI image. The host needs Docker only; no source checkout, Python/Rust installation, package manager, resolver build, or dependency installation is required after the image is pulled.
 
+The GHCR package is private by default. Authenticate once with a GitHub token that has only `read:packages` permission (or skip this step if the package owner has explicitly made the image public):
+
+```sh
+export GHCR_READ_TOKEN="YOUR_READ_PACKAGES_TOKEN"
+echo "$GHCR_READ_TOKEN" | docker login ghcr.io --username YOUR_GITHUB_USERNAME --password-stdin
+unset GHCR_READ_TOKEN
+```
+
 After the image publication workflow has completed, run:
 
 ```sh
@@ -92,7 +100,7 @@ Compose users can run `docker compose up -d` from `compose.yaml`, then retrieve 
 
 The demo exercises current, stale, unavailable, fault, and recovery states through the real Gateway store and replay API. All records are marked synthetic and non-human. It is an operational software demonstration, not a physiological model or medical monitor.
 
-The image starts offline after pull, runs as UID 10001, uses a persistent `/data` volume, and includes the native resolver and all pinned trace-import dependencies. Container CI builds with SBOM/provenance attestations, verifies anonymous GHCR pulls, scans the exact image for CRITICAL/HIGH OS and library vulnerabilities, and runs it with networking disabled. It checks health, exercises replay, tests backup/restore, restarts it, and verifies persisted state.
+The image starts offline after pull, runs as UID 10001, uses a persistent `/data` volume, and includes the native resolver and all pinned trace-import dependencies. Container CI builds with SBOM/provenance attestations, verifies authenticated GHCR pulls, scans the exact image for CRITICAL/HIGH OS and library vulnerabilities, and runs it with networking disabled. It checks health, exercises replay, tests backup/restore, restarts it, and verifies persisted state.
 
 The current publication workflow targets `linux/amd64`; other architectures are not advertised until separately built and smoke-tested.
 
