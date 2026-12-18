@@ -62,7 +62,9 @@ def _notes_for_version(root: Path, version: str) -> str:
         raise ReleaseMetadataError(f"CHANGELOG.md has no dated section for {version}")
     line_end = content.find(chr(10), start)
     heading_line = content[start:line_end if line_end >= 0 else len(content)]
-    if not re.fullmatch(r"## [[]" + re.escape(version) + r"[]] - [0-9]{4}-[0-9]{2}-[0-9]{2}", heading_line):
+    prefix = f"## [{version}] - "
+    date = heading_line.removeprefix(prefix)
+    if not heading_line.startswith(prefix) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", date):
         raise ReleaseMetadataError(f"CHANGELOG heading for {version} must include an ISO date")
     body_start = line_end + 1 if line_end >= 0 else len(content)
     next_section = re.search(r"^## ", content[body_start:], re.MULTILINE)
