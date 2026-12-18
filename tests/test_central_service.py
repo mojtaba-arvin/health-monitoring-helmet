@@ -223,6 +223,13 @@ class CentralServiceTests(unittest.TestCase):
         self.assertEqual(stale["devices"][0]["freshness"], "stale")
         self.assertEqual(stale["devices"][0]["connectivity"], "no_recent_events")
 
+    def test_site_view_is_tenant_scoped(self):
+        site_a = self.service.site(CERT_A)
+        site_b = self.service.site(CERT_B)
+        self.assertEqual((site_a["tenant_id"], site_a["site_id"]), (TENANT, SITE_A))
+        self.assertEqual((site_b["tenant_id"], site_b["site_id"]), (TENANT_B, SITE_B))
+        self.assertNotEqual(site_a["tenant_id"], site_b["tenant_id"])
+
     def test_device_view_is_site_scoped(self):
         self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
         self.assertEqual(self.service.device(CERT_A, "bench-device-01")["site_id"], SITE_A)
