@@ -15,6 +15,7 @@ from .service import GatewayService
 from .store import ConflictError, DeviceDeletedError, GatewayError, QueueFullError
 
 MAX_BODY_BYTES = 4096
+MAX_SENSOR_WINDOW_BODY_BYTES = 65_536
 
 
 def _bearer(value: str | None) -> str | None:
@@ -24,14 +25,14 @@ def _bearer(value: str | None) -> str | None:
     return token if separator == " " and scheme.lower() == "bearer" and token else None
 
 
-def _json_body(environ: dict[str, Any]) -> dict[str, Any]:
+def _json_body(environ: dict[str, Any], *, max_bytes: int = MAX_BODY_BYTES) -> dict[str, Any]:
     if environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower() != "application/json":
         raise GatewayError("Content-Type must be application/json")
     try:
         length = int(environ.get("CONTENT_LENGTH") or "0")
     except ValueError as exc:
         raise GatewayError("invalid content length") from exc
-    if length <= 0 or length > MAX_BODY_BYTES:
+    if length <= 0 or length > max_bytes:
         raise GatewayError("request body is empty or exceeds the size limit")
     raw = environ["wsgi.input"].read(length)
     if len(raw) != length:
@@ -199,6 +200,12 @@ def create_app(
                 result = service.ingest(token, _json_body(environ))
                 status = HTTPStatus.OK if result["duplicate"] else HTTPStatus.CREATED
                 return _respond(start_response, status, result)
+            if method == "POST" and path == "/v1/sensor-windows":
+                result = service.ingest_sensor_window(
+                    token, _json_body(environ, max_bytes=MAX_SENSOR_WINDOW_BODY_BYTES)
+                )
+                status = HTTPStatus.OK if result["duplicate"] else HTTPStatus.CREATED
+                return _respond(start_response, status, result)
             parts = [part for part in path.split("/") if part]
             if len(parts) == 4 and parts[:2] == ["v1", "devices"] and parts[3] == "state" and method == "GET":
                 return _respond(start_response, HTTPStatus.OK, service.state(token, parts[2]))
@@ -212,6 +219,25 @@ def create_app(
                     "device_id": parts[2],
                     "events": events,
                     "ordering": "device-sequence-ascending",
+                    "replay_is_read_only": True,
+                })
+            if len(parts) == 4 and parts[:2] == ["v1", "devices"] and parts[3] == "sensor-replay" and method == "GET":
+                query = parse_qs(str(environ.get("QUERY_STRING", "")))
+                boot_values = query.get("boot_id", [])
+                sequence_values = query.get("after_sequence", ["0"])
+                limit_values = query.get("limit", ["100"])
+                if (len(boot_values) != 1 or len(sequence_values) != 1 or len(limit_values) != 1
+                        or not sequence_values[0].isdigit() or not limit_values[0].isdigit()):
+                    raise GatewayError("sensor replay requires one boot_id, after_sequence and limit")
+                windows = service.replay_sensor_windows(
+                    token, parts[2], boot_values[0],
+                    after_sequence=int(sequence_values[0]), limit=int(limit_values[0]),
+                )
+                return _respond(start_response, HTTPStatus.OK, {
+                    "device_id": parts[2],
+                    "boot_id": boot_values[0],
+                    "windows": windows,
+                    "ordering": "boot-sequence-ascending",
                     "replay_is_read_only": True,
                 })
             if len(parts) == 3 and parts[:2] == ["v1", "devices"] and method == "DELETE":
