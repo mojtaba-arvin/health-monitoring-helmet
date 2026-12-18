@@ -135,6 +135,8 @@ The source repository and the published container image are related, but they ar
 - For reproducible deployments, pin an exact release tag or the immutable digest recorded in the [release manifest](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/download/v0.1.1/release-manifest.json). The stable tag is a convenience pointer, not an immutable version.
 - The v0.1.1 image contains metadata-only catalog entries for MAX86141 PPG and ICM-42686-P IMU candidates. Later source work, including the BME280 driver merged into main, must not be assumed to exist in that already-published image.
 
+The schema-only [synthetic mixed-vendor hardware profile example](examples/hardware-profile/synthetic-mixed-vendor/README.md) uses fictional components and deliberately unverified values. It is an onboarding fixture only: no physical sensor assembly, HIL, or production hardware support is established.
+
 The built-in Driver Catalog is a **metadata catalog**, not a plugin loader. It resolves exact driver identifiers and versions against declared profile, interface, firmware, toolchain, and capability constraints. It does not install, load, or execute driver code. Driver source crates and host tests do not become runnable device support merely because they exist in this repository.
 
 The version-matched [container and hardware support matrix](docs/hardware/container-support-matrix.md) is the operator-facing reference for what is present in a specific image and what remains unverified. In particular:
@@ -220,9 +222,11 @@ For the system's data collection, retention, access, and deletion boundaries, se
 | How do I create, import, export, or review a hardware profile? | [Hardware profile user guide](docs/hardware/PROFILE-USER-GUIDE.md) |
 | How does the Dashboard authenticate users and protect profile and inventory operations? | [Dashboard guide](dashboard/README.md) |
 | What does the Gateway accept, store, replay, and reject? | [Gateway API and data contract](gateway/README.md) and [canonical sensor contracts](contracts/sensors/README.md) |
-| How are driver metadata and host conformance defined? | [Driver catalog contract](drivers/catalog/README.md), [driver authoring](docs/hardware/driver-authoring.md), and [driver conformance](docs/hardware/driver-conformance.md) |
+| How are driver metadata and host conformance defined? | [Driver catalog contract](drivers/catalog/README.md), [driver authoring guide](docs/hardware/driver-authoring.md), and [driver conformance](docs/hardware/driver-conformance.md) |
 | How is the full software and hardware system organized? | [End-to-end architecture](docs/architecture/end-to-end-system-architecture.md) and [hardware platforms](docs/architecture/hardware-platforms.md) |
 | How are privacy, retention, deletion, and data rights handled? | [Data lifecycle](docs/privacy/data-lifecycle.md) and [privacy ADR](docs/adr/0009-privacy-retention.md) |
+| How are calibration records created and reviewed? | [Calibration record lifecycle](docs/hardware/calibration-records.md) |
+| How do I contribute or extend a hardware profile? | [hardware contributor guide](docs/hardware/CONTRIBUTING-HARDWARE.md) |
 | How do firmware, simulation, and physical HIL evidence differ? | [Firmware guide](firmware/README.md), [simulation guide](sim/README.md), and [physical test coverage](docs/hil/physical-test-coverage.md) |
 | How are releases versioned and published? | [Versioning and release policy](docs/release/versioning.md) and [changelog](CHANGELOG.md) |
 | How can I report a reproducible defect or request a change? | [GitHub Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues) |
