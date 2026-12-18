@@ -41,10 +41,16 @@ from gateway.identity import IdentityManager
 from gateway.service import GatewayService, Principal
 from gateway.store import GatewayError, SQLiteStore
 
+try:
+    from dashboard.trace_import import TraceImportError, TraceImportManager
+except ModuleNotFoundError:
+    from trace_import import TraceImportError, TraceImportManager
+
 ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORT = 8765
 MAX_PROFILE_BODY_BYTES = 1_000_000
+MAX_TRACE_IMPORT_BODY_BYTES = 12 * 1024 * 1024
 MAX_NATIVE_RESOLVER_RESPONSE_BYTES = 64_000
 NATIVE_RESOLVER_TIMEOUT_SECONDS = 5
 NATIVE_RESOLVER_VERSION = "1.0.0"
@@ -63,6 +69,8 @@ ASSETS = {
     "/telemetry_view.js": ROOT / "telemetry_view.js",
     "/telemetry_view.css": ROOT / "telemetry_view.css",
     "/trace_inspector.js": ROOT / "trace_inspector.js",
+    "/trace_import.js": ROOT / "trace_import.js",
+    "/trace_import.css": ROOT / "trace_import.css",
     "/accessibility.js": ROOT / "accessibility.js",
     "/accessibility.css": ROOT / "accessibility.css",
     "/i18n/en.json": ROOT / "i18n" / "en.json",
@@ -74,6 +82,7 @@ PROFILE_TEMPLATE = ROOT / "templates" / "profile_builder.html"
 DEVICE_TEMPLATE = ROOT / "templates" / "device_inventory.html"
 DIAGNOSTICS_TEMPLATE = ROOT / "templates" / "device_diagnostics.html"
 TELEMETRY_TEMPLATE = ROOT / "templates" / "telemetry_view.html"
+TRACE_IMPORT_TEMPLATE = ROOT / "templates" / "trace_import.html"
 SECURITY_HEADERS = [
     ("Cache-Control", "no-store"),
     ("X-Content-Type-Options", "nosniff"),
