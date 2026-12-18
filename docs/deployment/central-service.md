@@ -25,7 +25,7 @@ Provision each Gateway by recording its tenant ID, site ID, Gateway ID and SHA-2
 - GET /v1/replay?after_id=0&limit=100 — bounded site-scoped replay; limit is at most 1000.
 - GET /healthz — non-sensitive local storage health.
 
-No cloud account, external broker, managed database, DNS name, hosted notification provider or physical hardware is required for loopback acceptance tests. The initial single-node service does not claim production-scale capacity, multi-node consensus, clinical validity or physical support.
+No cloud account, external broker, managed database, DNS name, hosted notification provider or physical hardware is required for loopback acceptance tests. The initial single-node service caps request bodies, batch event counts, replay pages and concurrent request threads (16). It does not claim production-scale capacity, multi-node consensus, clinical validity or physical support.
 
 
 ## Recovery and resource evidence
