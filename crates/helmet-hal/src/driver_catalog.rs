@@ -295,7 +295,7 @@ impl<'a> DriverCatalog<'a> {
     /// No latest-version fallback, dynamic loading, or code activation occurs.
     pub fn resolve<'profile>(
         &self,
-        query: &DriverQuery,
+        query: &DriverQuery<'_>,
         profile: &CompatibilityProfile<'profile>,
     ) -> Result<DriverResolution<'a, 'profile>, DriverResolutionError> {
         self.validate()?;
@@ -521,7 +521,7 @@ mod tests {
     const MANIFESTS: [DriverManifest; 2] = [MANIFEST_V1, MANIFEST_V2];
     const CATALOG: DriverCatalog<'static> = DriverCatalog::new(&MANIFESTS);
 
-    const QUERY: DriverQuery = DriverQuery {
+    const QUERY: DriverQuery<'static> = DriverQuery {
         driver_id: "example.vendor.ppg",
         version: DriverVersion::new(1, 0, 0),
         device_role: "ppg",
