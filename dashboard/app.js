@@ -85,7 +85,9 @@
 
   async function loadReplay(path, token) {
     replayList.replaceChildren();
-    const result = await fetchJson(path, token);
+    const result = path === "/v1/demo/replay"
+      ? await fetchJson("/v1/demo/replay")
+      : await fetchJson(path, token);
     for (const event of result.events || []) {
       const item = document.createElement("li");
       const label = stateLabel(event.state);
