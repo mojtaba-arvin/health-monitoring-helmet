@@ -7,7 +7,7 @@ host_port="${CENTRAL_SMOKE_PORT:-19443}"
 cleanup() {
   docker rm -f "$container_name" >/dev/null 2>&1 || true
   docker image rm central-service:smoke >/dev/null 2>&1 || true
-  rm -rf "$tmp_dir"
+  sudo rm -rf "$tmp_dir"
 }
 trap cleanup EXIT
 
