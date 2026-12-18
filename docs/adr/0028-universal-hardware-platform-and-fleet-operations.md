@@ -1,6 +1,6 @@
 # ADR 0028 — Universal hardware platform, user-defined profiles, and fleet operations
 
-- **Status:** ACCEPTED — PRODUCT ARCHITECTURE DECISION; IMPLEMENTATION PENDING
+- **Status:** ACCEPTED — ARCHITECTURE; SOFTWARE BASELINE PARTIALLY IMPLEMENTED; FOLLOW-UPS #742 AND #740 OPEN; PHYSICAL M4 NOT ACCEPTED
 - **Date:** 2026-12-14
 - **Decision Issue:** #606
 - **Coordinating Epic:** #580
@@ -28,9 +28,35 @@ The current repository already contains meaningful foundations:
 - `firmware/src/platform.rs` currently declares only the Renode nRF52840 DK simulator profile. It exposes GPIO output and has zero installed sensor descriptors.
 - `firmware/README.md` explicitly describes the current firmware target as a software-only scaffold. No physical sensor driver is claimed.
 - ADR 0010 records a reversible laboratory candidate set. It does not select a production BOM or prove procurement, assembly, electrical compatibility, or physical support.
-- The current Dashboard is a local-first, same-origin operator view for minimized operational status and read-only replay. It is not yet a hardware profile builder, device enrollment interface, fleet console, calibration manager, or complete telemetry workstation.
+- The Dashboard now includes an immutable Profile Registry and Profile Builder, declarative compatibility preview, explicit native-resolver invocation, profile import/export, device inventory, diagnostics, telemetry/trace inspection, non-clinical configuration rollout, and fleet-event/reporting foundations.
+- The Profile Builder still has no authoritative Driver Catalog discovery/selection API. Manually entered driver IDs/versions remain declarations, not proof of a trusted installed driver; this is the open integration follow-up #742.
+- Local CSV/XLSX and existing Parquet Trace Package intake is not yet available in the Dashboard. The focused non-human import/replay UI is tracked separately in #740.
 
-Therefore, the existence of a profile struct or a candidate part number must not be reported as user-configurable hardware support or plug-and-play operation.
+Therefore, the existence of a profile struct, registry record, catalog manifest, or candidate part number must not be reported as physically supported hardware or plug-and-play operation.
+
+### 2.1 Verified implementation evidence (updated 2026-12-18)
+
+The following software work is merged on the default branch. Each CI reference is for the exact PR head, not a later or unrelated main commit.
+
+| Area | Issue / PR | Exact PR head | Merge commit | Exact-head CI |
+|---|---|---|---|---|
+| Hash-bound configuration rollout and rollback | #599 / [PR #730](https://github.com/mojtaba-arvin/health-monitoring-helmet/pull/730) | `5d059758c8ce2a02b5db722cd4e22943e26484da` | `fd0199a2820667459244e1a9dea7d1729794a380` | [ci-pr #50001531914](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/50001531914) success |
+| Explicit opt-in TLS remote Gateway deployment | #601 / [PR #727](https://github.com/mojtaba-arvin/health-monitoring-helmet/pull/727) | `6a0490e9e8f57df9972f1c923fa0aaf6695d9010` | `901ba40ebe959ef696eaacd25785d5d0e5b7ecb7` | [ci-pr #49994577509](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/49994577509), [ci-docs #49994577668](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/49994577668) success |
+| Deduplicated fleet events and operational reporting | #602 / [PR #731](https://github.com/mojtaba-arvin/health-monitoring-helmet/pull/731) | `1904d339807c53f2efe3cc7850c4fd9c218bd3bb` | `28a3f98b235474e0743f4f1f4776e4c00c02bb67` | [ci-pr #50003630767](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/50003630767) success |
+| Hardware-profile and driver-trust threat model | #607 / [PR #709](https://github.com/mojtaba-arvin/health-monitoring-helmet/pull/709) | `f322e12069e28d81bdcaa1aaabb7a51e015c3127` | `a5bac27d7ee7eb99f2f845161d4ebc986df69d60` | [ci-pr #49717635404](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/49717635404), [ci-docs #49717635403](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/49717635403) success |
+| Branch/commit validators and PR CI enforcement | #741 / [PR #741](https://github.com/mojtaba-arvin/health-monitoring-helmet/pull/741) | `dc4d25883695c51e280f0cadda9d0a3f95e81fa8` | `fba865601892f2785955227e3842ab4dc707eafb` | [ci-pr #50219178184](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/50219178184), [ci-docs #50219178120](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/50219178120) success |
+
+The #599 tests cover immutable hash-bound rollouts, rollback, idempotency, concurrent duplicate drafts, expiry, authorization and stale device revisions. #601 tests cover remote-mode configuration, host/origin checks, proxy trust and fail-closed startup policy. #602 tests cover deduplication, acknowledgement, tenant/device-scoped reports, redaction, bounded retry, escalation and quiet hours. #607 tests cover malformed profiles, signed-manifest tampering and package/blob hash mismatches.
+
+A code review on 2026-12-18 identified follow-up regression coverage/robustness work: #748 addresses atomic outbox claiming under concurrent dispatchers; #749 adds a real TLS handshake and certificate-loading tests; #750 adds trust-root revocation, mutation and device-isolation tests. These are explicit follow-ups, not evidence that the existing merged PRs failed their recorded CI.
+
+### 2.2 Current software boundary
+
+- Profile Registry and native compatibility resolution exist, but authoritative Driver Catalog-to-Profile Builder integration is not complete (#742).
+- The built-in Rust Driver Catalog is intentionally empty until a reviewed driver is qualified. Empty catalog is the correct result; do not insert a synthetic or unreviewed driver to make the UI appear populated.
+- Dashboard non-human trace-file import and mapping/replay workflow remains open (#740); the existing #391 CLI/package/replay implementation is the canonical package contract and must be reused.
+- Software implementation/CI evidence does not establish a physical assembly, target-board timing, electrical compatibility, sensor calibration, HIL, clinical validity or production readiness.
+
 
 ## 3. Decision
 
@@ -204,6 +230,22 @@ The following remain unresolved and must not be inferred from this ADR:
 7. Applicable regulatory, occupational safety, PPE, privacy, legal, ethics, consent and data-rights determinations for a real deployment or study.
 
 Resolve engineering questions with source-backed ADRs, tests and explicit assumptions. External approvals remain with their competent authorities. Do not invent physical identity, calibration, performance, procurement or scientific evidence.
+
+### 6.1 Decision register — resolved, profile-scoped, and externally pending
+
+| Topic | Architecture-level decision | Remaining evidence / disposition |
+|---|---|---|
+| Product profile and assembly | Hardware-neutral, versioned profiles; no mandatory BOM or vendor. Profile description, device instance, physical assembly and evidence are separate records. | No production or laboratory assembly is selected or evidenced. Exact board, sensors, interconnect, revisions/lots, mechanical/optical design and actual device identity remain unselected pending a real product/profile decision and inspection (#80). |
+| Driver selection | Catalog is metadata-only, exact-version pinned, trust-checked and non-executable. Firmware drivers remain statically linked/build-time selected. | Builder integration is open in #742. Empty built-in catalog remains intentional until reviewed driver evidence exists. |
+| Transport | Local-first/loopback is the default. Remote Gateway API access is explicit opt-in with TLS, exact host/origin allow-lists and trusted-proxy/mTLS controls as applicable (#601). | Product sensor/device link transport is profile-scoped. No project-wide BLE, USB, UART, IrDA or radio choice is made. #196 is conditional on whether a selected profile includes IrDA SIR. |
+| Power | Vendor-neutral power lifecycle and safe unknown handling are accepted at architecture level (ADR 0022). | Rails, battery, charger, protection, supervisor, thresholds, transient envelopes and measured power budget are profile-specific and unverified until #80/#195 physical evidence. No universal numeric values or BOM are selected. |
+| Acquisition timing | Timestamp/clock-domain, sequence, status, FIFO/backpressure and fault provenance are explicit; schedules are profile-specific. | Sample rates, timing tolerances, interrupt latency, clock accuracy, memory/CPU budget and target deadlines remain unknown until an exact target/profile and measured evidence exist. No universal rate or deadline is asserted. |
+| Calibration | Calibration is a separate immutable, versioned artifact bound to component/profile/configuration/procedure/instrument and validity/revocation context. | No calibration procedure, coefficients, uncertainty, instrument or certificate is selected or claimed. Values require actual sensor/profile-specific calibration evidence. |
+| Physical acceptance | Physical verification is profile/assembly-specific and cannot be inferred from host CI or simulation. | #80 and #195 remain open for external operator/instrumented runs. #196 requires a passing physical manifest only if the selected profile includes SIR; otherwise a documented profile-scoped NOT_APPLICABLE disposition. #81 runs only after #80/#195 pass and #196 is resolved. |
+| Human-data and scientific scope | Synthetic/non-human operational data only; no raw human-data intake or clinical/safety claims. | M5 #82–#88 and applicable ethics/data-rights approvals remain separate; this ADR does not authorize participant collection or human-data processing. |
+
+The open profile-specific values are deliberate unknowns, not missing universal defaults. Do not populate them with guessed rates, thresholds, battery limits, sensor identities, calibration coefficients or protocol parameters.
+
 
 ## 7. Review and supersession
 
