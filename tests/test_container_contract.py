@@ -44,6 +44,19 @@ class ContainerProductContractTests(unittest.TestCase):
         self.assertIn("manifest.json", volume)
         self.assertIn("first-run-credentials.txt", volume)
 
+    def test_versioned_hardware_catalog_is_bundled_and_exposed(self):
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        server = (ROOT / "dashboard" / "server.py").read_text(encoding="utf-8")
+        dashboard = (ROOT / "dashboard" / "index.html").read_text(encoding="utf-8")
+        matrix = json.loads((ROOT / "docs" / "hardware" / "supported-matrix.yaml").read_text(encoding="utf-8"))
+        self.assertIn("COPY docs/hardware/supported-matrix.yaml ./docs/hardware/supported-matrix.yaml", dockerfile)
+        self.assertIn('HARDWARE_CATALOG = ROOT.parent / "docs" / "hardware" / "supported-matrix.yaml"', server)
+        self.assertIn('path == "/v1/hardware/catalog"', server)
+        self.assertIn('href="/v1/hardware/catalog"', dashboard)
+        self.assertEqual(matrix["catalog_version"], "0.1.0")
+        self.assertEqual(len(matrix["profiles"]), 3)
+        self.assertEqual(len(matrix["bundled_driver_catalog"]["entries"]), 2)
+
     def test_runtime_and_dependency_stages_use_current_trixie_python_base(self):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
         self.assertEqual(dockerfile.count("FROM python:3.11-slim-trixie"), 2)
