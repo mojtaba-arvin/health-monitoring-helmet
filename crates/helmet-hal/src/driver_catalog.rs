@@ -225,6 +225,8 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[
             "Host-tested register adapter only; no target BSP, pin map, supply rail, or physical assembly is selected.",
             "Samples preserve raw ADC counts and calibration identity; no compensation, altitude, weather, or physiological values are derived.",
             "Four-wire SPI mode 0/3 is supported; three-wire SPI is not implemented.",
+            "Interface selection is latched at power-on: I2C requires CSB held at VDDIO and a non-floating SDO address strap; selecting SPI disables I2C until power-on reset.",
+            "The BSP must not drive interface pins high while VDDIO is off; VDD and VDDIO rails and sequencing must be profile-verified.",
             "BME280 identity is required; BMP280 and other related parts are rejected.",
             "Host conformance does not establish target build, simulator, electrical, or physical HIL support.",
         ],
