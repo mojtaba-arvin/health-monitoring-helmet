@@ -8,6 +8,7 @@ import re
 import sqlite3
 import stat
 import time
+import uuid
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -51,6 +52,7 @@ class NotificationPolicy:
     quiet_hours_start_utc: str | None = None
     quiet_hours_end_utc: str | None = None
     escalation_after_attempts: int | None = None
+    dispatch_lease_seconds: int = 60
 
     def __post_init__(self) -> None:
         if type(self.max_attempts) is not int or not 1 <= self.max_attempts <= 20:
@@ -73,10 +75,12 @@ class NotificationPolicy:
             or not 1 <= self.escalation_after_attempts <= self.max_attempts
         ):
             raise FleetEventValidationError("escalation_after_attempts must be within the retry budget")
+        if type(self.dispatch_lease_seconds) is not int or not 5 <= self.dispatch_lease_seconds <= 3600:
+            raise FleetEventValidationError("dispatch_lease_seconds must be between 5 and 3600")
 
 
 class NotificationProvider:
-    """Provider adapter contract. Implementations must deduplicate notification_id."""
+    """Provider adapter contract. Deduplicate notification_id and bound send time below the claim lease."""
 
     def send(self, notification_id: str, payload: Mapping[str, Any]) -> bool:
         raise NotImplementedError
@@ -85,7 +89,7 @@ class NotificationProvider:
 class FleetNotificationManager:
     """File-backed event ledger and retryable notification outbox."""
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
     def __init__(
         self,
@@ -162,15 +166,38 @@ class FleetNotificationManager:
                         next_attempt_at REAL NOT NULL,
                         delivered_at REAL,
                         last_error_code TEXT,
+                        claim_token TEXT,
+                        claimed_at REAL,
+                        lease_expires_at REAL,
                         PRIMARY KEY(tenant_id, notification_id),
                         FOREIGN KEY(tenant_id, event_id)
                             REFERENCES fleet_events(tenant_id, event_id) ON DELETE CASCADE
                     );
                     CREATE INDEX notification_outbox_due
                         ON notification_outbox(status, next_attempt_at);
-                    PRAGMA user_version=1;
+                    CREATE INDEX notification_outbox_claim
+                        ON notification_outbox(status, next_attempt_at, lease_expires_at);
+                    PRAGMA user_version=2;
                     COMMIT;
                 """)
+            elif version == 1:
+                db.execute("BEGIN IMMEDIATE")
+                columns = {
+                    row["name"] for row in db.execute("PRAGMA table_info(notification_outbox)").fetchall()
+                }
+                for name, declaration in (
+                    ("claim_token", "TEXT"),
+                    ("claimed_at", "REAL"),
+                    ("lease_expires_at", "REAL"),
+                ):
+                    if name not in columns:
+                        db.execute(f"ALTER TABLE notification_outbox ADD COLUMN {name} {declaration}")
+                db.execute("""
+                    CREATE INDEX IF NOT EXISTS notification_outbox_claim
+                    ON notification_outbox(status, next_attempt_at, lease_expires_at)
+                """)
+                db.execute("PRAGMA user_version=2")
+                db.commit()
             elif version != self.SCHEMA_VERSION:
                 raise FleetEventError(f"unsupported fleet event schema version: {version}")
 
@@ -340,26 +367,78 @@ class FleetNotificationManager:
     def dispatch_due(self, provider: NotificationProvider, *, limit: int = 100) -> dict[str, int]:
         if type(limit) is not int or not 1 <= limit <= 1000:
             raise FleetEventValidationError("dispatch limit must be between 1 and 1000")
+        counts = {"delivered": 0, "retried": 0, "failed": 0, "quiet_deferred": 0}
         now = float(self.clock())
+        quiet_until = self._quiet_until(now)
+        if quiet_until is not None:
+            with closing(self._connect()) as db:
+                db.execute("BEGIN IMMEDIATE")
+                deferred = db.execute("""
+                    UPDATE notification_outbox
+                    SET next_attempt_at=?, claim_token=NULL, claimed_at=NULL, lease_expires_at=NULL
+                    WHERE status='pending' AND next_attempt_at <= ?
+                        AND (claim_token IS NULL OR lease_expires_at <= ?)
+                """, (quiet_until, now, now))
+                db.commit()
+            counts["quiet_deferred"] = max(0, deferred.rowcount)
+            return counts
+
+        claimed_rows: list[dict[str, Any]] = []
         with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
             rows = db.execute("""
                 SELECT * FROM notification_outbox
                 WHERE status='pending' AND next_attempt_at <= ?
-                ORDER BY next_attempt_at, notification_id LIMIT ?
-            """, (now, limit)).fetchall()
-        counts = {"delivered": 0, "retried": 0, "failed": 0, "quiet_deferred": 0}
-        for row in rows:
-            quiet_until = self._quiet_until(now)
-            if quiet_until is not None:
-                with closing(self._connect()) as db:
-                    db.execute("""
-                        UPDATE notification_outbox SET next_attempt_at=?
-                        WHERE tenant_id=? AND notification_id=? AND status='pending'
-                    """, (quiet_until, row["tenant_id"], row["notification_id"]))
-                counts["quiet_deferred"] += 1
-                continue
-            payload = json.loads(row["payload_json"])
-            attempts = row["attempts"] + 1
+                    AND (claim_token IS NULL OR lease_expires_at <= ?)
+                ORDER BY next_attempt_at, tenant_id, notification_id LIMIT ?
+            """, (now, now, limit)).fetchall()
+            for row in rows:
+                claim_token = uuid.uuid4().hex
+                lease_expires_at = now + self.policy.dispatch_lease_seconds
+                claimed = db.execute("""
+                    UPDATE notification_outbox
+                    SET claim_token=?, claimed_at=?, lease_expires_at=?
+                    WHERE tenant_id=? AND notification_id=? AND status='pending'
+                        AND (claim_token IS NULL OR lease_expires_at <= ?)
+                """, (
+                    claim_token, now, lease_expires_at,
+                    row["tenant_id"], row["notification_id"], now,
+                ))
+                if claimed.rowcount == 1:
+                    claimed_rows.append({**dict(row), "claim_token": claim_token})
+            db.commit()
+
+        for row in claimed_rows:
+            attempt_now = float(self.clock())
+            with closing(self._connect()) as db:
+                db.execute("BEGIN IMMEDIATE")
+                current = db.execute("""
+                    SELECT * FROM notification_outbox
+                    WHERE tenant_id=? AND notification_id=? AND status='pending'
+                        AND claim_token=? AND lease_expires_at > ?
+                """, (
+                    row["tenant_id"], row["notification_id"], row["claim_token"], attempt_now,
+                )).fetchone()
+                if current is None:
+                    db.commit()
+                    continue
+                attempts = current["attempts"] + 1
+                renewed_lease = attempt_now + self.policy.dispatch_lease_seconds
+                started = db.execute("""
+                    UPDATE notification_outbox
+                    SET attempts=?, claimed_at=?, lease_expires_at=?
+                    WHERE tenant_id=? AND notification_id=? AND status='pending'
+                        AND claim_token=? AND lease_expires_at > ?
+                """, (
+                    attempts, attempt_now, renewed_lease,
+                    row["tenant_id"], row["notification_id"], row["claim_token"], attempt_now,
+                ))
+                if started.rowcount != 1:
+                    db.rollback()
+                    continue
+                payload = json.loads(current["payload_json"])
+                db.commit()
+
             threshold = self.policy.escalation_after_attempts
             payload["delivery"] = {
                 "attempt": attempts,
@@ -370,25 +449,36 @@ class FleetNotificationManager:
                 accepted = provider.send(row["notification_id"], payload) is True
             except Exception:
                 accepted = False
+
+            finished_at = float(self.clock())
             if accepted:
-                status, next_at, delivered_at, error = "delivered", now, now, None
-                counts["delivered"] += 1
+                status, next_at, delivered_at, error = "delivered", finished_at, finished_at, None
+                count_key = "delivered"
             elif attempts >= self.policy.max_attempts:
-                status, next_at, delivered_at, error = "failed", now, None, "provider_rejected"
-                counts["failed"] += 1
+                status, next_at, delivered_at, error = "failed", finished_at, None, "provider_rejected"
+                count_key = "failed"
             else:
-                delay = min(self.policy.retry_base_seconds * (2 ** (attempts - 1)), self.policy.retry_max_seconds)
-                status, next_at, delivered_at, error = "pending", now + delay, None, "provider_unavailable"
-                counts["retried"] += 1
+                delay = min(
+                    self.policy.retry_base_seconds * (2 ** (attempts - 1)),
+                    self.policy.retry_max_seconds,
+                )
+                status, next_at, delivered_at, error = "pending", finished_at + delay, None, "provider_unavailable"
+                count_key = "retried"
+
             with closing(self._connect()) as db:
-                db.execute("""
-                    UPDATE notification_outbox SET status=?, attempts=?, next_attempt_at=?,
-                        delivered_at=?, last_error_code=?
-                    WHERE tenant_id=? AND notification_id=? AND status='pending' AND attempts=?
+                db.execute("BEGIN IMMEDIATE")
+                completed = db.execute("""
+                    UPDATE notification_outbox
+                    SET status=?, next_attempt_at=?, delivered_at=?, last_error_code=?,
+                        claim_token=NULL, claimed_at=NULL, lease_expires_at=NULL
+                    WHERE tenant_id=? AND notification_id=? AND status='pending' AND claim_token=?
                 """, (
-                    status, attempts, next_at, delivered_at, error,
-                    row["tenant_id"], row["notification_id"], row["attempts"],
+                    status, next_at, delivered_at, error,
+                    row["tenant_id"], row["notification_id"], row["claim_token"],
                 ))
+                db.commit()
+            if completed.rowcount == 1:
+                counts[count_key] += 1
         return counts
 
     def list_events(
