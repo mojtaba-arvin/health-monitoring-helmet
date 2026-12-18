@@ -46,7 +46,7 @@ def window(sequence: int = 1, *, event_id: str | None = None, value: int = 100,
             "source_version": "1.0.0",
             "method": method,
             "artifact_sha256": "b" * 64,
-            "reference": "fixture:synthetic-demo-001",
+            "reference": "bench:non-human-demo-001" if source_class == "non_human_bench" else "fixture:synthetic-demo-001",
         },
         "channels": [{
             "channel_id": "ppg-ir",
@@ -195,6 +195,9 @@ class SensorTelemetryGatewayTests(unittest.TestCase):
         self.assertEqual(request(self.app, "POST", "/v1/sensor-windows", token=DEVICE_TOKEN, body=item)[0], 400)
         item = window()
         item["quality"] = {"state": "invalid", "reason": None}
+        self.assertEqual(request(self.app, "POST", "/v1/sensor-windows", token=DEVICE_TOKEN, body=item)[0], 400)
+        item = window()
+        item["quality"] = {"state": "invalid", "reason": "invalid signal"}
         self.assertEqual(request(self.app, "POST", "/v1/sensor-windows", token=DEVICE_TOKEN, body=item)[0], 400)
         item = window()
         item["driver"]["version"] = ""
