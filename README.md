@@ -92,7 +92,7 @@ Compose users can run `docker compose up -d` from `compose.yaml`, then retrieve 
 
 The demo exercises current, stale, unavailable, fault, and recovery states through the real Gateway store and replay API. All records are marked synthetic and non-human. It is an operational software demonstration, not a physiological model or medical monitor.
 
-The image starts offline after pull, runs as UID 10001, uses a persistent `/data` volume, and includes the native resolver and all pinned trace-import dependencies. Container CI builds with SBOM/provenance attestations and runs the image with networking disabled, checks health, exercises replay, restarts it, and verifies persisted state.
+The image starts offline after pull, runs as UID 10001, uses a persistent `/data` volume, and includes the native resolver and all pinned trace-import dependencies. Container CI builds with SBOM/provenance attestations, verifies anonymous GHCR pulls, scans the exact image for CRITICAL/HIGH OS and library vulnerabilities, and runs it with networking disabled. It checks health, exercises replay, tests backup/restore, restarts it, and verifies persisted state.
 
 The current publication workflow targets `linux/amd64`; other architectures are not advertised until separately built and smoke-tested.
 
