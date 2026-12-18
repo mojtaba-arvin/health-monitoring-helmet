@@ -70,6 +70,14 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES)
                 return _response(start_response, "200 OK", result)
             if method == "GET" and path == "/v1/fleet":
                 return _response(start_response, "200 OK", service.fleet(certificate))
+            if method == "GET" and path.startswith("/v1/devices/"):
+                device_id = path[len("/v1/devices/"):]
+                if not device_id or "/" in device_id:
+                    return _response(start_response, "404 Not Found", {"error": "not_found"})
+                device = service.device(certificate, device_id)
+                if device is None:
+                    return _response(start_response, "404 Not Found", {"error": "not_found"})
+                return _response(start_response, "200 OK", device)
             if method == "GET" and path == "/v1/replay":
                 try:
                     query = parse_qs(environ.get("QUERY_STRING", ""), strict_parsing=True)
