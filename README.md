@@ -10,7 +10,14 @@ This is the easiest way to try the software. You do **not** need Rust, Python, a
 
 ### 1. Check whether an image is published
 
-There is currently **no GitHub Release** for this project. The runnable application is distributed as a Docker/OCI image in GitHub Container Registry (GHCR). The image is published from the default branch after the required merge checks pass; pull requests only build and test an image and do not publish it.
+The project uses **Semantic Versioning**. The initial public-preview version is `0.1.0`; its Git tag and GitHub Release will be `v0.1.0`. After the reviewed change is merged and the authorized main-branch gate passes, the release workflow creates the tag and GitHub Release, then publishes the matching OCI image to GHCR. Pull requests only build and smoke-test images; they never publish them.
+
+- [Versioning and release policy](docs/release/versioning.md)
+- [Changelog](CHANGELOG.md)
+- [GitHub Releases](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases)
+- [GHCR package](https://github.com/mojtaba-arvin/health-monitoring-helmet/pkgs/container/health-monitoring-helmet)
+
+Each release includes a versioned OCI image, source commit, image digest, SBOM/provenance, and a downloadable release manifest with SHA-256 checksum. The `stable` image tag is a convenience pointer; pin a version tag or digest for reproducible deployments.
 
 The GHCR package is currently private by default. If you have package access, sign in once with a GitHub token that has only `read:packages` permission:
 
@@ -32,7 +39,7 @@ docker run -d --name health-monitoring-helmet --restart unless-stopped \
   ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
 ```
 
-The `helmet-data` volume stores your local application data. Keep it when updating.
+The `helmet-data` volume stores your local application data. Keep it when updating. For a reproducible installation, replace `:stable` with the exact version tag (for example `:0.1.0`) or the immutable digest recorded in the GitHub Release manifest.
 
 ### Update an existing installation
 
