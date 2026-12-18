@@ -229,14 +229,14 @@ def create_app(
                 if (len(boot_values) != 1 or len(sequence_values) != 1 or len(limit_values) != 1
                         or not sequence_values[0].isdigit() or not limit_values[0].isdigit()):
                     raise GatewayError("sensor replay requires one boot_id, after_sequence and limit")
-                windows = service.replay_sensor_windows(
+                sensor_windows = service.replay_sensor_windows(
                     token, parts[2], boot_values[0],
                     after_sequence=int(sequence_values[0]), limit=int(limit_values[0]),
                 )
                 return _respond(start_response, HTTPStatus.OK, {
                     "device_id": parts[2],
                     "boot_id": boot_values[0],
-                    "windows": windows,
+                    "windows": sensor_windows,
                     "ordering": "boot-sequence-ascending",
                     "replay_is_read_only": True,
                 })
