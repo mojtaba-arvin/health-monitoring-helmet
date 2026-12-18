@@ -199,6 +199,8 @@ def _source_metadata(payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(provenance, str) or not provenance.strip() or len(provenance) > 1024:
         raise TraceImportError("source provenance must be a non-empty bounded statement")
     if source_class == "synthetic_fixture":
+        if "owner" in payload or "rights_reference" in payload:
+            raise TraceImportError("synthetic_fixture must not include non-human bench ownership fields")
         generator = payload.get("generator")
         seed = _integer(payload.get("seed"), "seed", 0, 0xFFFFFFFF)
         if not isinstance(generator, str) or not generator.strip() or len(generator) > 256:
@@ -208,6 +210,8 @@ def _source_metadata(payload: dict[str, Any]) -> dict[str, Any]:
             "provenance": provenance.strip(), "generator": generator.strip(), "seed": seed,
         }
     if source_class == "non_human_bench":
+        if "generator" in payload or "seed" in payload:
+            raise TraceImportError("non_human_bench must not include synthetic generator or seed fields")
         owner = payload.get("owner")
         rights = payload.get("rights_reference")
         if not isinstance(owner, str) or not owner.strip() or len(owner) > 256:
@@ -457,6 +461,18 @@ class TraceImportManager:
             raise TraceImportError("source file must be between 1 byte and 8 MiB")
         file_digest = _sha256(data)
         file_format = payload.get("format")
+        if file_format == "trace_package_zip":
+            allowed_fields = {"file_name", "file_base64", "format"}
+        else:
+            allowed_fields = {
+                "file_name", "file_base64", "format", "modality", "mapping",
+                "source_classification", "human_data", "provenance", "generator",
+                "seed", "owner", "rights_reference", "timestamp_unit",
+                "raw_value_unit", "configuration_ids",
+            }
+        unknown_fields = sorted(set(payload) - allowed_fields)
+        if unknown_fields:
+            raise TraceImportError(f"preview request contains unknown fields: {unknown_fields}")
         session_id = uuid.uuid4().hex
         session_dir = self.sessions / session_id
         session_dir.mkdir(mode=0o700, parents=False, exist_ok=False)
