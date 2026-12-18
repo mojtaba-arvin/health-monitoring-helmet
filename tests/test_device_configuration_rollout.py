@@ -282,6 +282,24 @@ class ConfigurationRolloutTests(unittest.TestCase):
                 idempotency_key="out-of-scope-key", expires_at=self.now[0] + 120,
             )
 
+    def test_configuration_read_and_write_paths_reject_cross_tenant_access(self):
+        self._draft("tenant-a-rollout", "tenant-a-rollout-key", devices=("helmet-01",))
+        self.assertIsNone(self.manager.get_rollout("tenant-b", "tenant-a-rollout"))
+
+        with self.assertRaises(PermissionError):
+            self.manager.validate(TOKEN, "tenant-b", "tenant-a-rollout")
+
+        with self.assertRaises(PermissionError):
+            self.manager.create_draft(
+                TOKEN, tenant_id="tenant-b", rollout_id="tenant-b-forged-rollout",
+                device_ids=["helmet-01"], expected_revisions={"helmet-01": 1},
+                settings={
+                    "telemetry_enabled": True, "telemetry_batch_size": 10,
+                    "display_locale": "en", "status_refresh_seconds": 5,
+                },
+                idempotency_key="tenant-b-forged-key", expires_at=self.now[0] + 120,
+            )
+
     def test_rollback_failure_remains_visible(self):
         baseline = self._ready("baseline-fail", "baseline-fail-key", devices=("helmet-01",))
         self.manager.apply(TOKEN, "tenant-a", "baseline-fail")
