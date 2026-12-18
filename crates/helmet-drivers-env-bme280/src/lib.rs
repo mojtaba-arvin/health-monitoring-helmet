@@ -240,11 +240,7 @@ where
         Ok(())
     }
 
-    fn write_registers(
-        &mut self,
-        register: u8,
-        bytes: &[u8],
-    ) -> Result<(), BusError<Self::Error>> {
+    fn write_registers(&mut self, register: u8, bytes: &[u8]) -> Result<(), BusError<Self::Error>> {
         if bytes.len() != 1 || self.bounds.validate_transfer(2, 2).is_err() {
             return Err(BusError::TransferTooLarge);
         }
