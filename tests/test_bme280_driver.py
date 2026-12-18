@@ -19,6 +19,7 @@ class Bme280DriverContractTests(unittest.TestCase):
             "pub struct I2cAdapter",
             "pub struct SpiAdapter",
             "OperationBounds",
+            "MAX_I2C_FREQUENCY_HZ",
             "MAX_SPI_FREQUENCY_HZ",
             "I2C_ADDRESS_LOW",
             "I2C_ADDRESS_HIGH",
@@ -28,7 +29,7 @@ class Bme280DriverContractTests(unittest.TestCase):
             "pub fn read_sample",
         ):
             self.assertIn(token, source)
-        self.assertIn("BST-BME280-DS001-23 Rev 1.23", source)
+        self.assertIn("BST-BME280-DS001-24 Rev 1.24", source)
         self.assertIn("SpiMode::Mode0 | SpiMode::Mode3", source)
 
     def test_bme280_driver_tests_cover_calibration_and_faults(self):
