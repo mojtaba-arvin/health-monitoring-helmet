@@ -17,6 +17,7 @@ from central.store import (CentralAuthorizationError, CentralConflictError,
                            CentralDeletedDeviceError, CentralStorageError, CentralStore)
 
 TENANT = "synthetic-lab"
+TENANT_B = "synthetic-lab-other"
 SITE_A = "site-a"
 SITE_B = "site-b"
 CERT_A = "a" * 64
@@ -48,18 +49,19 @@ class CentralServiceTests(unittest.TestCase):
                                   tombstone_retention_seconds=7200)
         self.service = CentralService(self.store)
         self.service.register_site_gateway(TENANT, SITE_A, "gateway-a", CERT_A)
-        self.service.register_site_gateway(TENANT, SITE_B, "gateway-b", CERT_B)
+        self.service.register_site_gateway(TENANT_B, SITE_B, "gateway-b", CERT_B)
 
     def tearDown(self):
         self.temp.cleanup()
 
     def test_two_site_gateways_are_isolated_by_certificate_and_site(self):
         self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
-        self.service.ingest_envelope(CERT_B, envelope(TENANT, event(1, event_id="other-site-event")))
+        self.service.ingest_envelope(CERT_B, envelope(TENANT_B, event(1, event_id="other-site-event")))
         fleet_a = self.service.fleet(CERT_A)
         fleet_b = self.service.fleet(CERT_B)
         self.assertEqual(fleet_a["site_id"], SITE_A)
         self.assertEqual(fleet_b["site_id"], SITE_B)
+        self.assertEqual(fleet_b["tenant_id"], TENANT_B)
         self.assertEqual([item["device_id"] for item in fleet_a["devices"]], ["bench-device-01"])
         self.assertEqual([item["device_id"] for item in fleet_b["devices"]], ["bench-device-01"])
         self.assertEqual(self.service.replay(CERT_A)["events"][0]["event_id"], "event-1")
@@ -239,9 +241,11 @@ class CentralServiceTests(unittest.TestCase):
         tracemalloc.start()
         started = time.perf_counter()
         try:
-            for site, certificate in ((SITE_A, CERT_A), (SITE_B, CERT_B)):
+            for site, tenant, certificate in (
+                (SITE_A, TENANT, CERT_A), (SITE_B, TENANT_B, CERT_B)
+            ):
                 batch = [event(i, event_id=f"{site}-event-{i}") for i in range(1, 51)]
-                self.service.ingest_envelope(certificate, envelope(TENANT, *batch))
+                self.service.ingest_envelope(certificate, envelope(tenant, *batch))
             elapsed = time.perf_counter() - started
             _, peak_bytes = tracemalloc.get_traced_memory()
         finally:
