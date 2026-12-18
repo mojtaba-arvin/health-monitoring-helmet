@@ -442,7 +442,6 @@ fn parse_interface(value: &str) -> Result<helmet_hal::platform::compatibility::I
     }
 }
 
-
 fn parse_driver_version(
     value: &str,
     field: &str,
@@ -454,11 +453,19 @@ fn parse_driver_version(
             .iter()
             .any(|part| part.is_empty() || (part.len() > 1 && part.starts_with('0')))
     {
-        return Err(format!("{field} must be an exact three-part numeric version"));
+        return Err(format!(
+            "{field} must be an exact three-part numeric version"
+        ));
     }
-    let major = parts[0].parse::<u16>().map_err(|_| format!("{field} major version is out of range"))?;
-    let minor = parts[1].parse::<u16>().map_err(|_| format!("{field} minor version is out of range"))?;
-    let patch = parts[2].parse::<u16>().map_err(|_| format!("{field} patch version is out of range"))?;
+    let major = parts[0]
+        .parse::<u16>()
+        .map_err(|_| format!("{field} major version is out of range"))?;
+    let minor = parts[1]
+        .parse::<u16>()
+        .map_err(|_| format!("{field} minor version is out of range"))?;
+    let patch = parts[2]
+        .parse::<u16>()
+        .map_err(|_| format!("{field} patch version is out of range"))?;
     Ok(DriverVersion::new(major, minor, patch))
 }
 
@@ -605,13 +612,13 @@ fn diagnostic_code(code: helmet_hal::platform::profile_validation::DiagnosticCod
 }
 
 fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value, String> {
-    use helmet_hal::platform::driver_catalog::{
-        DriverCatalog, DriverQuery, BUILTIN_DRIVER_CATALOG,
-    };
     use helmet_hal::platform::compatibility::{
         resolve_compatibility, ApplicationRequirements, BusDescriptor, ClockDomain,
         CompatibilityProfile, DeviceRequirement, FeatureRequirement, PinAssignment, PowerRail,
         ResourceBudget,
+    };
+    use helmet_hal::platform::driver_catalog::{
+        DriverCatalog, DriverQuery, BUILTIN_DRIVER_CATALOG,
     };
     use helmet_hal::platform::profile_validation::{CompatibilityStatus, DiagnosticSeverity};
     use helmet_hal::platform::{
