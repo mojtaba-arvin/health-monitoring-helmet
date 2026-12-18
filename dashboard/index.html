@@ -83,8 +83,10 @@ docker cp health-monitoring-helmet:/data/backups ./helmet-backups</code></pre>
         </details>
         <details>
           <summary data-i18n="maintenance.restore">Restore a backup</summary>
-          <pre><code>docker compose stop helmet
-docker compose run --rm --no-deps --network none --entrypoint python helmet /app/container/volume.py restore /data/backups/helmet-backup-YYYYMMDDTHHMMSSZ.tar.gz
+          <pre><code>docker exec health-monitoring-helmet mkdir -p /data/backups
+docker cp ./helmet-backup.tar.gz health-monitoring-helmet:/data/backups/restore.tar.gz
+docker compose stop helmet
+docker compose run --rm --no-deps --network none --entrypoint python helmet /app/container/volume.py restore /data/backups/restore.tar.gz
 docker compose start helmet</code></pre>
           <p data-i18n="maintenance.restore.note">Restore is accepted only while the service is stopped. A backup from a newer database schema is rejected rather than silently downgraded.</p>
         </details>
