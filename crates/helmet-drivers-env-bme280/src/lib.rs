@@ -818,9 +818,10 @@ where
     }
 
     fn write_byte(&mut self, register: u8, value: u8) -> Result<(), DriverFault> {
-        self.io
-            .write_registers(register, &[value])
-            .map_err(map_bus_error)
+        match self.io.write_registers(register, &[value]) {
+            Ok(()) => Ok(()),
+            Err(error) => self.fail(map_bus_error(error)),
+        }
     }
 
     fn fail<T>(&mut self, fault: DriverFault) -> Result<T, DriverFault> {
