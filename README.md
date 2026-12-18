@@ -246,6 +246,7 @@ See the [trace package guide](docs/trace-package/README.md) before creating or i
 
 ### Release and contribution
 - [Versioning and release policy](docs/release/versioning.md).
+- [Container image vulnerability acceptance policy](docs/security/VULNERABILITY-POLICY.md).
 - [Changelog](CHANGELOG.md).
 - [Contributing guide](CONTRIBUTING.md) and [agent/repository instructions](AGENTS.md).
 - [Open Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues) and [Pull Requests](https://github.com/mojtaba-arvin/health-monitoring-helmet/pulls).
