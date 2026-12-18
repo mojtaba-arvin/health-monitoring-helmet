@@ -22,7 +22,7 @@ class ProfileStoreNotFound(ProfileStoreError):
 class SQLiteProfileStore:
     """Append-only profile revisions and device-binding history in a WAL database."""
 
-    SCHEMA_VERSION = 2
+    SCHEMA_VERSION = 3
 
     def __init__(self, path: str | Path) -> None:
         if str(path) == ":memory:":
@@ -228,6 +228,50 @@ class SQLiteProfileStore:
                     raise
                 version = 2
 
+            if version == 2:
+                migration_sql = """
+                    BEGIN IMMEDIATE;
+                    ALTER TABLE profiles ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'local';
+                    ALTER TABLE device_bindings ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'local';
+                    ALTER TABLE audit_log ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'local';
+                    CREATE INDEX profiles_tenant_idx ON profiles(tenant_id, profile_id);
+                    CREATE INDEX device_bindings_tenant_idx
+                        ON device_bindings(tenant_id, device_id, state);
+                    CREATE INDEX audit_log_tenant_idx ON audit_log(tenant_id, audit_id);
+                    DROP TRIGGER device_bindings_identity_immutable;
+                    CREATE TRIGGER device_bindings_identity_immutable
+                    BEFORE UPDATE OF tenant_id, device_id, device_instance_id, profile_device_id,
+                        assembly_id, profile_id, revision, profile_sha256,
+                        compatibility_report_sha256, binding_sha256, bound_at, bound_by
+                    ON device_bindings
+                    BEGIN
+                        SELECT RAISE(ABORT, 'device binding identity is immutable');
+                    END;
+                    CREATE TRIGGER profiles_tenant_immutable
+                    BEFORE UPDATE OF tenant_id ON profiles
+                    BEGIN
+                        SELECT RAISE(ABORT, 'profile tenant ownership is immutable');
+                    END;
+                """
+                checksum = hashlib.sha256(migration_sql.encode("utf-8")).hexdigest()
+                migration_script = migration_sql + f"""
+                    INSERT INTO schema_migrations(version, applied_at, description, checksum)
+                    VALUES(
+                        3,
+                        strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+                        'bind immutable profile, device binding and audit ownership to tenant',
+                        '{checksum}'
+                    );
+                    PRAGMA user_version=3;
+                    COMMIT;
+                """
+                try:
+                    db.executescript(migration_script)
+                except Exception:
+                    db.rollback()
+                    raise
+                version = 3
+
             if version != self.SCHEMA_VERSION:
                 raise ProfileStoreError(
                     f"unsupported profile database schema version: {version}"
@@ -251,8 +295,16 @@ class SQLiteProfileStore:
                 row[1]
                 for row in db.execute("PRAGMA table_info(device_bindings)").fetchall()
             }
-            if not {"device_instance_id", "profile_device_id", "assembly_id"}.issubset(columns):
-                raise ProfileStoreError("device binding identity columns are incomplete")
+            profile_columns = {
+                row[1] for row in db.execute("PRAGMA table_info(profiles)").fetchall()
+            }
+            audit_columns = {
+                row[1] for row in db.execute("PRAGMA table_info(audit_log)").fetchall()
+            }
+            if not {"device_instance_id", "profile_device_id", "assembly_id", "tenant_id"}.issubset(columns):
+                raise ProfileStoreError("device binding identity and tenant columns are incomplete")
+            if "tenant_id" not in profile_columns or "tenant_id" not in audit_columns:
+                raise ProfileStoreError("profile and audit tenant ownership columns are incomplete")
             migration = db.execute(
                 "SELECT checksum FROM schema_migrations WHERE version=?",
                 (self.SCHEMA_VERSION,),
@@ -271,6 +323,7 @@ class SQLiteProfileStore:
                 "profiles_no_delete",
                 "device_bindings_no_delete",
                 "device_bindings_identity_immutable",
+                "profiles_tenant_immutable",
                 "audit_log_no_update",
                 "audit_log_no_delete",
             }
