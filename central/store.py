@@ -1,0 +1,327 @@
+"""SQLite WAL storage for tenant/site-isolated central Gateway events."""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sqlite3
+import time
+from contextlib import closing
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Sequence
+
+
+class CentralError(ValueError):
+    """A rejected central-service operation."""
+
+
+class CentralAuthorizationError(CentralError):
+    """The authenticated Gateway is not authorized for the requested scope."""
+
+
+class CentralConflictError(CentralError):
+    """An event identity or device sequence conflicts with durable state."""
+
+
+class CentralDeletedDeviceError(CentralError):
+    """A device tombstone blocks stale event replay or recreation."""
+
+
+class CentralStorageError(CentralError):
+    """A storage failure prevented a durable acknowledgement."""
+
+
+@dataclass(frozen=True)
+class SiteGateway:
+    tenant_id: str
+    site_id: str
+    gateway_id: str
+    certificate_sha256: str
+    enabled: bool
+
+
+class CentralStore:
+    SCHEMA_VERSION = 1
+
+    def __init__(self, path: str | Path, *, retention_seconds: int,
+                 tombstone_retention_seconds: int, clock=time.time) -> None:
+        if type(retention_seconds) is not int or retention_seconds <= 0:
+            raise CentralError("event retention must be explicitly positive")
+        if type(tombstone_retention_seconds) is not int or tombstone_retention_seconds < retention_seconds:
+            raise CentralError("tombstone retention must be at least event retention")
+        self.path = str(path)
+        self.retention_seconds = retention_seconds
+        self.tombstone_retention_seconds = tombstone_retention_seconds
+        self._clock = clock
+        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        self._initialize()
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.path, timeout=5.0, isolation_level=None)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA synchronous=FULL")
+        db.execute("PRAGMA busy_timeout=5000")
+        db.execute("PRAGMA secure_delete=ON")
+        return db
+
+    def _initialize(self) -> None:
+        try:
+            with closing(self._connect()) as db:
+                mode = db.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+                if str(mode).lower() != "wal":
+                    raise CentralStorageError("SQLite WAL mode could not be enabled")
+                version = int(db.execute("PRAGMA user_version").fetchone()[0])
+                if version > self.SCHEMA_VERSION:
+                    raise CentralStorageError("database schema is newer than this central service")
+                db.executescript("""
+                    CREATE TABLE IF NOT EXISTS site_gateways (
+                        tenant_id TEXT NOT NULL,
+                        site_id TEXT NOT NULL,
+                        gateway_id TEXT NOT NULL,
+                        certificate_sha256 TEXT NOT NULL UNIQUE,
+                        enabled INTEGER NOT NULL CHECK(enabled IN (0, 1)),
+                        created_at REAL NOT NULL,
+                        last_received_at REAL,
+                        PRIMARY KEY (tenant_id, site_id, gateway_id)
+                    );
+                    CREATE TABLE IF NOT EXISTS events (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        tenant_id TEXT NOT NULL,
+                        site_id TEXT NOT NULL,
+                        gateway_id TEXT NOT NULL,
+                        event_id TEXT NOT NULL,
+                        device_id TEXT NOT NULL,
+                        sequence INTEGER NOT NULL,
+                        device_timestamp_ms INTEGER NOT NULL,
+                        state TEXT NOT NULL,
+                        fault_code TEXT,
+                        source_class TEXT NOT NULL,
+                        human_data INTEGER NOT NULL CHECK(human_data = 0),
+                        payload_sha256 TEXT NOT NULL,
+                        received_at REAL NOT NULL,
+                        UNIQUE (tenant_id, site_id, event_id),
+                        UNIQUE (tenant_id, site_id, device_id, sequence),
+                        FOREIGN KEY (tenant_id, site_id, gateway_id)
+                          REFERENCES site_gateways(tenant_id, site_id, gateway_id)
+                    );
+                    CREATE INDEX IF NOT EXISTS events_scope_cursor
+                      ON events(tenant_id, site_id, id);
+                    CREATE INDEX IF NOT EXISTS events_device_sequence
+                      ON events(tenant_id, site_id, device_id, sequence);
+                    CREATE TABLE IF NOT EXISTS device_tombstones (
+                        tenant_id TEXT NOT NULL,
+                        site_id TEXT NOT NULL,
+                        device_id TEXT NOT NULL,
+                        deleted_at REAL NOT NULL,
+                        expires_at REAL NOT NULL,
+                        PRIMARY KEY (tenant_id, site_id, device_id)
+                    );
+                """)
+                db.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
+        except sqlite3.Error as exc:
+            raise CentralStorageError("central database initialization failed") from exc
+
+    @staticmethod
+    def _site(row: sqlite3.Row | None) -> SiteGateway | None:
+        if row is None:
+            return None
+        return SiteGateway(row["tenant_id"], row["site_id"], row["gateway_id"],
+                           row["certificate_sha256"], bool(row["enabled"]))
+
+    def register_site_gateway(self, tenant_id: str, site_id: str, gateway_id: str,
+                              certificate_sha256: str) -> SiteGateway:
+        from .auth import validate_fingerprint
+        for label, value in (("tenant", tenant_id), ("site", site_id), ("gateway", gateway_id)):
+            if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", value):
+                raise CentralError(f"{label} identifier is invalid")
+        try:
+            fingerprint = validate_fingerprint(certificate_sha256)
+        except ValueError as exc:
+            raise CentralError(str(exc)) from exc
+        try:
+            with closing(self._connect()) as db:
+                db.execute(
+                    "INSERT INTO site_gateways VALUES (?, ?, ?, ?, 1, ?, NULL)",
+                    (tenant_id, site_id, gateway_id, fingerprint, float(self._clock())),
+                )
+                row = db.execute(
+                    "SELECT * FROM site_gateways WHERE tenant_id=? AND site_id=? AND gateway_id=?",
+                    (tenant_id, site_id, gateway_id),
+                ).fetchone()
+                return self._site(row)
+        except sqlite3.IntegrityError as exc:
+            raise CentralConflictError("site Gateway identity or certificate is already registered") from exc
+        except sqlite3.Error as exc:
+            raise CentralStorageError("site Gateway registration failed") from exc
+
+    def site_for_certificate(self, certificate_sha256: str) -> SiteGateway | None:
+        try:
+            with closing(self._connect()) as db:
+                row = db.execute(
+                    "SELECT * FROM site_gateways WHERE certificate_sha256=? AND enabled=1",
+                    (certificate_sha256,),
+                ).fetchone()
+                return self._site(row)
+        except sqlite3.Error as exc:
+            raise CentralStorageError("site Gateway identity lookup failed") from exc
+
+    def ingest_batch(self, site: SiteGateway, events: Sequence[dict[str, Any]]) -> list[str]:
+        now = float(self._clock())
+        accepted: list[str] = []
+        try:
+            with closing(self._connect()) as db:
+                db.execute("BEGIN IMMEDIATE")
+                current = db.execute(
+                    "SELECT enabled, certificate_sha256 FROM site_gateways "
+                    "WHERE tenant_id=? AND site_id=? AND gateway_id=?",
+                    (site.tenant_id, site.site_id, site.gateway_id),
+                ).fetchone()
+                if (current is None or not current["enabled"]
+                        or current["certificate_sha256"] != site.certificate_sha256):
+                    raise CentralAuthorizationError("site Gateway registration is no longer active")
+                for event in events:
+                    tombstone = db.execute(
+                        "SELECT expires_at FROM device_tombstones "
+                        "WHERE tenant_id=? AND site_id=? AND device_id=?",
+                        (site.tenant_id, site.site_id, event["device_id"]),
+                    ).fetchone()
+                    if tombstone is not None and float(tombstone["expires_at"]) > now:
+                        raise CentralDeletedDeviceError("device is tombstoned; stale replay is rejected")
+                    if tombstone is not None:
+                        db.execute(
+                            "DELETE FROM device_tombstones WHERE tenant_id=? AND site_id=? AND device_id=?",
+                            (site.tenant_id, site.site_id, event["device_id"]),
+                        )
+                    canonical = json.dumps(event, sort_keys=True, separators=(",", ":"), allow_nan=False)
+                    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+                    prior = db.execute(
+                        "SELECT payload_sha256 FROM events WHERE tenant_id=? AND site_id=? AND event_id=?",
+                        (site.tenant_id, site.site_id, event["event_id"]),
+                    ).fetchone()
+                    if prior is not None:
+                        if prior["payload_sha256"] != digest:
+                            raise CentralConflictError("event ID was reused with different content")
+                        accepted.append(event["event_id"])
+                        continue
+                    sequence = db.execute(
+                        "SELECT event_id FROM events WHERE tenant_id=? AND site_id=? AND device_id=? AND sequence=?",
+                        (site.tenant_id, site.site_id, event["device_id"], event["sequence"]),
+                    ).fetchone()
+                    if sequence is not None:
+                        raise CentralConflictError("device sequence is already bound to another event")
+                    db.execute(
+                        "INSERT INTO events (tenant_id, site_id, gateway_id, event_id, device_id, sequence, "
+                        "device_timestamp_ms, state, fault_code, source_class, human_data, payload_sha256, received_at) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+                        (site.tenant_id, site.site_id, site.gateway_id, event["event_id"], event["device_id"],
+                         event["sequence"], event["device_timestamp_ms"], event["state"], event["fault_code"],
+                         event["source_class"], digest, now),
+                    )
+                    accepted.append(event["event_id"])
+                db.execute(
+                    "UPDATE site_gateways SET last_received_at=? WHERE tenant_id=? AND site_id=? AND gateway_id=?",
+                    (now, site.tenant_id, site.site_id, site.gateway_id),
+                )
+                db.commit()
+                return accepted
+        except (CentralError, sqlite3.Error):
+            try:
+                db.rollback()
+            except (UnboundLocalError, sqlite3.Error):
+                pass
+            if isinstance(__import__("sys").exc_info()[1], CentralError):
+                raise
+            raise CentralStorageError("central event transaction failed; no durable acknowledgement was issued")
+
+    def fleet(self, tenant_id: str, site_id: str) -> list[dict[str, Any]]:
+        try:
+            with closing(self._connect()) as db:
+                rows = db.execute(
+                    "SELECT e.device_id, e.sequence, e.state, e.fault_code, e.source_class, "
+                    "MAX(e.received_at) AS last_received_at, COUNT(*) AS event_count "
+                    "FROM events e WHERE e.tenant_id=? AND e.site_id=? "
+                    "GROUP BY e.device_id ORDER BY e.device_id",
+                    (tenant_id, site_id),
+                ).fetchall()
+                result = []
+                for row in rows:
+                    latest = db.execute(
+                        "SELECT sequence, state, fault_code, source_class FROM events "
+                        "WHERE tenant_id=? AND site_id=? AND device_id=? "
+                        "ORDER BY sequence DESC LIMIT 1",
+                        (tenant_id, site_id, row["device_id"]),
+                    ).fetchone()
+                    result.append({
+                        "device_id": row["device_id"], "last_sequence": latest["sequence"],
+                        "state": latest["state"], "fault_code": latest["fault_code"],
+                        "source_class": latest["source_class"], "last_received_at": row["last_received_at"],
+                        "event_count": row["event_count"],
+                    })
+                return result
+        except sqlite3.Error as exc:
+            raise CentralStorageError("fleet state query failed") from exc
+
+    def replay(self, tenant_id: str, site_id: str, *, after_id: int = 0, limit: int = 100) -> list[dict[str, Any]]:
+        if type(after_id) is not int or after_id < 0 or type(limit) is not int or not 1 <= limit <= 1000:
+            raise CentralError("replay cursor and limit are outside the supported bounds")
+        try:
+            with closing(self._connect()) as db:
+                rows = db.execute(
+                    "SELECT id, event_id, device_id, sequence, device_timestamp_ms, state, fault_code, "
+                    "source_class, received_at FROM events WHERE tenant_id=? AND site_id=? AND id>? "
+                    "ORDER BY id LIMIT ?", (tenant_id, site_id, after_id, limit),
+                ).fetchall()
+                return [dict(row) for row in rows]
+        except sqlite3.Error as exc:
+            raise CentralStorageError("event replay query failed") from exc
+
+    def delete_device(self, tenant_id: str, site_id: str, device_id: str) -> None:
+        now = float(self._clock())
+        try:
+            with closing(self._connect()) as db:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute("DELETE FROM events WHERE tenant_id=? AND site_id=? AND device_id=?",
+                           (tenant_id, site_id, device_id))
+                db.execute(
+                    "INSERT INTO device_tombstones VALUES (?, ?, ?, ?, ?) "
+                    "ON CONFLICT(tenant_id, site_id, device_id) DO UPDATE SET "
+                    "deleted_at=excluded.deleted_at, expires_at=excluded.expires_at",
+                    (tenant_id, site_id, device_id, now, now + self.tombstone_retention_seconds),
+                )
+                db.commit()
+        except sqlite3.Error as exc:
+            raise CentralStorageError("device deletion transaction failed") from exc
+
+    def purge_expired(self) -> dict[str, int]:
+        now = float(self._clock())
+        try:
+            with closing(self._connect()) as db:
+                db.execute("BEGIN IMMEDIATE")
+                events = db.execute("DELETE FROM events WHERE received_at < ?",
+                                    (now - self.retention_seconds,)).rowcount
+                tombstones = db.execute("DELETE FROM device_tombstones WHERE expires_at <= ?", (now,)).rowcount
+                db.commit()
+                return {"events": int(events), "tombstones": int(tombstones)}
+        except sqlite3.Error as exc:
+            raise CentralStorageError("retention transaction failed") from exc
+
+    def backup_to(self, destination: str | Path) -> None:
+        target_path = Path(destination)
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with closing(self._connect()) as source, closing(sqlite3.connect(str(target_path))) as target:
+                source.backup(target)
+        except sqlite3.Error as exc:
+            raise CentralStorageError("database backup failed") from exc
+
+    def health(self) -> dict[str, str]:
+        try:
+            with closing(self._connect()) as db:
+                result = db.execute("PRAGMA quick_check").fetchone()[0]
+                if result != "ok":
+                    return {"status": "degraded", "storage": "integrity_check_failed"}
+                return {"status": "ok", "storage": "wal"}
+        except sqlite3.Error:
+            return {"status": "degraded", "storage": "unavailable"}
