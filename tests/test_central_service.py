@@ -8,6 +8,7 @@ import time
 import tracemalloc
 import unittest
 from pathlib import Path
+from wsgiref.simple_server import WSGIServer
 
 from central.app import create_app
 from central.service import CentralService
@@ -227,7 +228,7 @@ class CentralServiceTests(unittest.TestCase):
         self.assertEqual(store.purge_expired()["tombstones"], 1)
 
     def test_server_uses_threaded_wsgi_runtime(self):
-        self.assertTrue(issubclass(ThreadingWSGIServer, __import__("wsgiref.simple_server", fromlist=["WSGIServer"]).WSGIServer))
+        self.assertTrue(issubclass(ThreadingWSGIServer, WSGIServer))
 
     def test_container_runtime_has_no_dependency_install_step(self):
         dockerfile = (Path(__file__).resolve().parents[1] / "central" / "Dockerfile").read_text(encoding="utf-8")
