@@ -123,15 +123,23 @@ class CentralService:
             "connectivity": "recently_seen" if age <= self.freshness_seconds else "no_recent_events",
         }
 
-    def fleet(self, certificate_sha256: str) -> dict[str, Any]:
+    def site(self, certificate_sha256: str) -> dict[str, Any]:
         site = self._site(certificate_sha256)
         status = self.store.site_status(site.tenant_id, site.site_id)
         status.update(self._freshness(status["last_received_at"]))
+        return {
+            "tenant_id": site.tenant_id, "site_id": site.site_id,
+            "gateway_id": site.gateway_id, **status,
+        }
+
+    def fleet(self, certificate_sha256: str) -> dict[str, Any]:
+        site = self._site(certificate_sha256)
+        site_view = self.site(certificate_sha256)
         devices = self.store.fleet(site.tenant_id, site.site_id)
         for device in devices:
             device.update(self._freshness(device["last_received_at"]))
         return {"tenant_id": site.tenant_id, "site_id": site.site_id,
-                "gateway_id": site.gateway_id, "site": status, "devices": devices}
+                "gateway_id": site.gateway_id, "site": site_view, "devices": devices}
 
     def device(self, certificate_sha256: str, device_id: str) -> dict[str, Any] | None:
         site = self._site(certificate_sha256)
