@@ -158,7 +158,7 @@ impl SpiBus for FakeSpiBus {
         if tx.is_empty() || bounds.validate_transfer(tx.len(), rx.len()).is_err() {
             return Err(BusError::TransferTooLarge);
         }
-        let register = tx[0] & 0x7f;
+        let register = (tx[0] & 0x7f) | 0x80;
         if tx[0] & 0x80 != 0 {
             if rx.len() != tx.len() {
                 return Err(BusError::InvalidArgument);
