@@ -172,6 +172,9 @@ class SensorTelemetryGatewayTests(unittest.TestCase):
         item = window()
         item["source_class"] = "unknown"
         self.assertEqual(request(self.app, "POST", "/v1/sensor-windows", token=DEVICE_TOKEN, body=item)[0], 403)
+        item = window()
+        item["source_class"] = ["synthetic"]
+        self.assertEqual(request(self.app, "POST", "/v1/sensor-windows", token=DEVICE_TOKEN, body=item)[0], 403)
         item = window(source_class="non_human_bench", method="simulation")
         self.assertEqual(request(self.app, "POST", "/v1/sensor-windows", token=DEVICE_TOKEN, body=item)[0], 400)
 
