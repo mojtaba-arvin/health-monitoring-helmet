@@ -11,6 +11,7 @@ from pathlib import Path
 
 from central.app import create_app
 from central.service import CentralService
+from central.server import ThreadingWSGIServer
 from central.store import (CentralAuthorizationError, CentralConflictError,
                            CentralDeletedDeviceError, CentralStorageError, CentralStore)
 
@@ -224,6 +225,9 @@ class CentralServiceTests(unittest.TestCase):
         service.delete_device(CERT_A, "bench-device-01")
         clock[0] += 21
         self.assertEqual(store.purge_expired()["tombstones"], 1)
+
+    def test_server_uses_threaded_wsgi_runtime(self):
+        self.assertTrue(issubclass(ThreadingWSGIServer, __import__("wsgiref.simple_server", fromlist=["WSGIServer"]).WSGIServer))
 
     def test_container_runtime_has_no_dependency_install_step(self):
         dockerfile = (Path(__file__).resolve().parents[1] / "central" / "Dockerfile").read_text(encoding="utf-8")
