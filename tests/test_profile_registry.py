@@ -560,6 +560,13 @@ os._exit(0)
             "tenant-a",
         )
         self.assertEqual(self.registry.list_profiles(tenant_id="tenant-b"), [])
+        self.assertEqual(len(self.registry.list_audit(tenant_id="tenant-a")), 1)
+        self.assertEqual(self.registry.list_audit(tenant_id="tenant-b"), [])
+        with sqlite3.connect(self.db_path) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute(
+                    "UPDATE profiles SET tenant_id='tenant-b' WHERE profile_id='tenant-a-profile'"
+                )
         with self.assertRaises(ProfileNotFoundError):
             self.registry.get("tenant-a-profile", tenant_id="tenant-b")
         with self.assertRaises(ProfileNotFoundError):
