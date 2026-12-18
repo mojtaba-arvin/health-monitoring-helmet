@@ -307,8 +307,7 @@ class ConfigurationRolloutTests(unittest.TestCase):
         with self.assertRaises(ConfigurationNotFoundError):
             self.manager.get_rollout("tenant-b", "tenant-a-rollout")
 
-        with self.assertRaises(PermissionError):
-            with self.assertRaises(ConfigurationNotFoundError):
+        with self.assertRaises(ConfigurationNotFoundError):
             self.manager.validate(TOKEN, "tenant-b", "tenant-a-rollout")
 
         with self.assertRaises(PermissionError):
