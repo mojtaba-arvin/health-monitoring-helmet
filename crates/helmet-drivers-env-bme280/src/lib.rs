@@ -682,6 +682,18 @@ where
         self.configure()
     }
 
+    /// Re-probe, reset, reload factory calibration, and reapply the explicit configuration.
+    ///
+    /// The sample sequence and last monotonic timestamp are retained across recovery.
+    pub fn recover(&mut self) -> Result<(), DriverFault> {
+        self.probed = false;
+        self.calibration = None;
+        self.configured = false;
+        self.status = InputStatus::Missing;
+        self.last_fault = None;
+        self.initialize()
+    }
+
     /// Trigger one forced conversion and return raw ADC counts with provenance.
     pub fn read_sample(&mut self) -> Result<EnvironmentalSample, DriverFault> {
         let result = self.read_sample_inner();
