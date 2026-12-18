@@ -625,6 +625,8 @@ The following sources inform protocol and simulation choices. They do not establ
 
 ### 17.1 Standards use policy
 
+**External standards/documentation access date:** 2026-12-18. Recheck the authoritative source before implementing a protocol adapter or claiming conformance; protocol versions can be superseded.
+
 - Pin the exact revision and access date in the implementation ADR or source manifest when a behavior depends on a specific clause.
 - Prefer the current authoritative edition over a stale tutorial or vendor blog.
 - A protocol standard describes interoperability; it does not select electrical design, sensor calibration, medical thresholds, data retention, or product safety.
