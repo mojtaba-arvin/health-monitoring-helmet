@@ -17,12 +17,11 @@ REQUIRED = {
         "M1–M5 require",
     ),
     "README.md": (
-        "# Occupational Health-Monitoring Helmet",
-        "## What the project is building",
-        "## Architecture",
+        "# Health Monitoring Helmet",
+        "## What is included today",
         "## Development",
-        "## Safety, privacy, and evidence",
-        "## Project documentation",
+        "## Safety, privacy, and evidence boundaries",
+        "## Documentation map",
     ),
     "docs/STATUS.md": ("## Current truth", "## Milestones", "## Unverified / blocked"),
     "docs/spec/ENGINEERING.md": (

@@ -1,43 +1,44 @@
-# Occupational Health-Monitoring Helmet
+# Health Monitoring Helmet
 
-A modular, Rust-first platform for exploring helmet-based occupational health monitoring. The project brings together deterministic signal-processing foundations, sensor interfaces, embedded firmware, telemetry, simulation, and evaluation in one engineering workspace.
+A local-first, Rust-first software platform for exploring occupational health-monitoring workflows. It combines a deterministic processing core, a local Gateway API and Dashboard, synthetic demonstrations, hardware-profile tooling, trace utilities, and firmware build targets.
 
-> **Project status:** This repository is an evolving research and engineering prototype. It is not a finished or certified product, medical device, diagnostic system, or emergency-response service. No clinical accuracy, physiological validity, regulatory compliance, or real-world safety performance is claimed. no physical sensor assembly, HIL, or production hardware support is established.
+> **Project status — public preview (0.1.0):** This is a research and engineering software prototype, not a certified product, medical device, diagnostic system, or emergency-response service. It does not establish physiological accuracy, clinical effectiveness, occupational-safety performance, regulatory compliance, or production readiness. The included demonstration uses synthetic software data only.
 
-## Start here: run the latest version
+## Start here: run the product
 
-This is the easiest way to try the software. You do **not** need Rust, Python, a source checkout, or sensor hardware. You need Docker on your computer.
+You need Docker or a compatible OCI runtime. You do not need Rust, Python, a source checkout, a compiler, sensor hardware, or a host-side package manager to run the published image.
 
-### 1. Current version and release artifacts
+### Published release
 
-The current public-preview release is **`0.1.0`**. Its immutable source tag and GitHub Release are **`v0.1.0`**. The matching OCI image is published to GHCR with version tag `0.1.0` and the convenience tag `stable`. Releases are created only after the successful `main-guard` push audit; pull requests build and smoke-test images but never publish them.
+- Product version: `0.1.0`
+- Source tag and GitHub Release: [`v0.1.0`](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.0)
+- OCI image: `ghcr.io/mojtaba-arvin/health-monitoring-helmet`
+- Initial published platform: `linux/amd64`
+- Convenience channel: `:stable` (mutable pointer; use a version tag or digest for reproducibility)
 
-- [Download / view release v0.1.0](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.0)
-- [Versioning and release policy](docs/release/versioning.md)
-- [Changelog](CHANGELOG.md)
+The release contains the OCI image, image digest, SBOM/build provenance, and a checksummed release manifest. The release workflow binds the source tag, GitHub Release, and OCI artifact to the same source commit. See the [release policy](docs/release/versioning.md) and [changelog](CHANGELOG.md).
 
-- [Versioning and release policy](docs/release/versioning.md)
-- [Changelog](CHANGELOG.md)
-- [GitHub Releases](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases)
-- [GHCR package](https://github.com/mojtaba-arvin/health-monitoring-helmet/pkgs/container/health-monitoring-helmet)
+### 1. Authenticate to GHCR when required
 
-Each release includes a versioned OCI image, source commit, image digest, SBOM/provenance, and a downloadable release manifest with SHA-256 checksum. The `stable` image tag is a convenience pointer; pin a version tag or digest for reproducible deployments.
-
-The GHCR package is currently private by default. If you have package access, sign in once with a GitHub token that has only `read:packages` permission:
+The package is private by default. If you have been granted package access, authenticate with a GitHub CLI session that has `read:packages`:
 
 ```sh
-echo "YOUR_READ_PACKAGES_TOKEN" | docker login ghcr.io --username YOUR_GITHUB_USERNAME --password-stdin
+gh auth refresh --hostname github.com --scopes read:packages
+gh auth token --hostname github.com | docker login ghcr.io \
+  --username mojtaba-arvin --password-stdin
 ```
 
-If the package owner later makes the image public, this login step is not needed. Do not paste a token into the dashboard or commit it to a file.
+If the package is made public, Docker login is not required for pulling it. Never paste a token into the Dashboard, commit it, or put it directly in shell history.
 
-### 2. Install the latest published version
+### 2. Pull and start
 
-The `stable` tag tracks the latest verified non-prerelease release. Pull and start it with:
+The simplest standalone installation is:
 
 ```sh
 docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
-docker run -d --name health-monitoring-helmet --restart unless-stopped \
+
+docker run -d --name health-monitoring-helmet \
+  --restart unless-stopped \
   --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
   --security-opt no-new-privileges:true --cap-drop ALL \
   --memory 1g --cpus 2.0 \
@@ -46,150 +47,207 @@ docker run -d --name health-monitoring-helmet --restart unless-stopped \
   ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
 ```
 
-The `helmet-data` volume stores your local application data. Keep it when updating. If you already have this repository checked out, the equivalent hardened Compose update is `docker compose pull && docker compose up -d` from its root directory. For a reproducible installation, replace `:stable` with the exact version tag (for example `:0.1.0`) or the immutable digest recorded in the GitHub Release manifest.
+The port is published on loopback only. The named `helmet-data` volume holds the local databases, generated secrets, demo seed marker, and trace-import data. Keep this volume when updating.
 
-### Update an existing installation
+For a reproducible installation, replace `:stable` with `:0.1.0` or the immutable digest recorded in the [release manifest](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/download/v0.1.0/release-manifest.json).
 
-Run these commands in order. They replace the container but preserve the data volume:
+### Alternative: Docker Compose
+
+The repository's [compose.yaml](compose.yaml) provides the same local-first deployment defaults. To use it, obtain the repository files and run these commands from the repository root:
 
 ```sh
-docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
-docker rm -f health-monitoring-helmet
-docker run -d --name health-monitoring-helmet --restart unless-stopped \
-  --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
-  --security-opt no-new-privileges:true --cap-drop ALL \
-  --memory 1g --cpus 2.0 \
-  -p 127.0.0.1:8765:8765 \
-  -v helmet-data:/data \
-  ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
+docker compose pull
+docker compose up -d
+docker compose ps
+docker compose logs --tail=100
 ```
 
-Do not run `docker volume rm helmet-data` or `docker compose down -v` when updating; those commands delete persistent data.
+For later updates, run `docker compose pull && docker compose up -d`. This replaces the container while retaining the named data volume. Do not use `docker compose down -v` for an update; `-v` deletes the persistent volume.
 
-### 3. Open the dashboard
+### 3. Open the Dashboard
 
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The dashboard starts in **English** and the Docker demo is designed to start with synthetic sample data. Use the language selector if you prefer Persian.
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The Dashboard defaults to English and offers Persian (right-to-left) in the language selector. In the container image, the deterministic synthetic Demo Mode is seeded at first startup and is available without pasting an operator token into the browser.
 
-The demo is software-only and synthetic. It does not connect to a real helmet or sensor and must not be used for medical, emergency, or workplace-safety decisions. Real hardware is not currently plug-and-play supported.
+The container creates a local operator credential file on first run. For authenticated operator functions, read it inside the container:
 
-### 4. If something does not start
+```sh
+docker exec health-monitoring-helmet cat /data/first-run-credentials.txt
+```
 
-Check the container and its recent logs:
+Treat this file as a secret. Store the token securely and remove the file from the volume after saving it safely. The token is not intended for public or remote exposure.
+
+### 4. Check health and logs
 
 ```sh
 docker ps --filter name=health-monitoring-helmet
 docker logs --tail=200 health-monitoring-helmet
+curl -fsS http://127.0.0.1:8765/healthz
 ```
 
-To stop the application without deleting its data:
+Stop and restart without deleting data:
 
 ```sh
 docker stop health-monitoring-helmet
+docker start health-monitoring-helmet
 ```
 
-Start it again with `docker start health-monitoring-helmet`.
+## What is included today
 
-For backups, restore, diagnostics, and manual Docker operation, see [Advanced operator lifecycle](#advanced-operator-lifecycle-update-backup-restore-diagnostics-reset) below.
-
----
-
-## What the project is building
-
-The intended system is designed to:
-- Ingest physiological and motion-related measurements through explicit, typed interfaces.
-- Process samples in a deterministic, platform-independent Rust core.
-- Support local alert-state logic that does not depend on network availability.
-- Carry versioned telemetry through embedded and gateway interfaces.
-- Support repeatable simulation, replay, and software evaluation.
-- Make faults, stale data, and uncertainty explicit rather than presenting unreliable measurements as valid.
-
-## Architecture
-
-| Area | Responsibility | Current boundary |
+| Area | Implemented capability | Current boundary |
 |---|---|---|
-| Rust processing core — `crates/helmet-core` | Deterministic, platform-independent processing primitives and alert-state logic | Software foundation; no validated physiological thresholds or diagnostic claims |
-| HAL and sensor contracts — `crates/helmet-hal`, `contracts/sensors/`, `drivers/` | Typed sensor ports, sample semantics, driver metadata, capability resolution, and conformance | Host-tested reference adapters exist for MAX86141, MAX30102, ICM-42686-P, BMI270, and LSM6DSOX. The native resolver's built-in catalog currently ships exact metadata pins for MAX86141 and ICM-42686-P; the OCI image includes that catalog, not executable hardware firmware. Standalone target compilation is not integrated firmware or physical support. See the [built-in driver catalog](drivers/catalog/README.md) and [hardware compatibility matrix](docs/hardware/supported-matrix.md). |
-| Telemetry — `crates/helmet-proto`, `proto/` | Versioned message and protocol boundaries | Protocol design and implementation evolve through documented decisions |
-| Firmware — `firmware/`, `crates/helmet-bsp-second-vendor/` | Profile-driven acquisition, scheduling, supervision, power lifecycle, local outputs, identity, and signed update lifecycle | The software build matrix contains an nRF52840 Renode simulator profile and an STM32U585 compile-only BSP target. Neither currently declares installed physical sensors or selected production drivers; physical target acceptance remains separate. See [firmware artifact provenance](docs/release/firmware-artifacts.md). |
-| Simulation — `sim/` | Seeded synthetic fixtures and repeatable fault scenarios | Software fixtures only; not a physiological or hardware-accuracy model |
-| Python integration — `crates/helmet-py` | Python access to the shared Rust core | Batch/offline integration, not a per-sample real-time path |
-| Evaluation — `eval/` | Reproducible software metrics and evaluation harnesses | Synthetic results are not scientific or clinical validation |
-| Gateway and dashboard — `gateway/`, `dashboard/` | Multi-device enrollment/inventory, scoped telemetry and trace inspection, diagnostics, maintenance, configuration rollout/rollback, fleet events/reporting, privacy-aware export/retention, and accessible localized operator workflows | The software includes a local-first default and an opt-in TLS remote deployment profile. No production deployment, clinical/physiological validity, safety acceptance, or fleet operation in a real environment is claimed. See the [remote Gateway deployment contract](docs/deployment/remote-gateway.md). |
-| Hardware-in-the-loop — `hil/` | Physical-board integration and conformance testing | Requires real hardware evidence; simulator results are not HIL results |
+| Dashboard | Local operator landing page, synthetic demo, status/event views, replay, diagnostics, localization and accessible navigation | Software demonstration only; no clinical or physiological interpretation |
+| Gateway API | Local-first WSGI service, SQLite-backed metadata/event storage, scoped authorization, audit, retention controls and replay | Accepts allow-listed operational metadata, not raw physiological sensor streams or personal/health records |
+| Device inventory | Tenant/device-scoped inventory, lifecycle metadata and read-only diagnostics | Does not discover or communicate with physical devices; live communication and self-test are reported as not observed/not run |
+| Hardware profile builder | Create and review immutable profile drafts, import/export, declarative compatibility preview and native resolver checks | Draft tooling only; it does not activate hardware or establish physical compatibility |
+| Native Rust resolver | Versioned profile/capability resolution included in the container image | A software compatibility result is not a physical-support decision |
+| Trace tooling | Local inspection, sealing, validation and deterministic replay of synthetic/non-human bench trace packages | Not for human-subject, patient, worker or wearer data; replay is not scientific or clinical validation |
+| Firmware | Renode nRF52840 simulator target and STM32U585 compile-only BSP target | Simulator/compile artifacts only; no selected physical sensor pairing or accepted board assembly |
+| OCI delivery | Versioned GHCR image, release manifest, SBOM and provenance | Initial published image supports `linux/amd64` only |
 
-The architecture is intended to keep hardware, transport, storage, and user-interface concerns outside the deterministic processing core. Hardware profiles can describe mixed-vendor configurations, but profile description or successful host builds do not confer plug-and-play or physical-support status. Each profile must pass its declared capability, driver, electrical, calibration, and evidence requirements. Detailed requirements, interfaces, safety constraints, and design decisions are maintained in [the engineering specification](docs/spec/ENGINEERING.md), [hardware profile guide](docs/hardware/PROFILE-USER-GUIDE.md), and [architecture decision records](docs/adr/).
+### Hardware support: read this before connecting devices
 
-## Development
+**No real sensor/board combination is currently plug-and-play supported.** Host-side driver code for candidate sensor families is not the same as a packaged production driver, a selected target pairing, or physical acceptance. The built-in production Driver Catalog is intentionally empty. The product must fail closed for unsupported hardware rather than ask an operator to install or write drivers.
 
-The Rust workspace targets **Rust 1.83**. Python 3 is used for integration tests and supporting tools. Install the project prerequisites (`rustup`, the Rust toolchain, Python 3, and [just](https://just.systems/)) using your preferred package manager.
+The repository tracks these states independently: software implementation, image inclusion, host conformance, target build, and physical acceptance. See the operator-facing [container and hardware support matrix](docs/hardware/container-support-matrix.md), the [candidate hardware matrix](docs/hardware/supported-matrix.md), and the [firmware artifact/provenance record](docs/release/firmware-artifacts.md).
 
-Useful commands from the repository root:
+### Network exposure
 
-```bash
-just setup       # report the available Rust and Python versions
-just check       # run the repository's standard software checks
-just test core   # run the Rust workspace and Python tests
-just sim         # run the simulator test suite
+The shipped Compose configuration publishes the Dashboard on host loopback. The Gateway defaults to local operation. Remote Gateway API deployment is a separate, opt-in TLS configuration requiring explicit host/origin allow-lists and a network-exposure acknowledgement; it is not enabled by the default container setup. See [Remote Gateway deployment](docs/deployment/remote-gateway.md). Remote mode is not a production security certification.
+
+## Updating, backup, restore, and removal
+
+### Update
+
+For Compose, use:
+
+```sh
+docker compose pull
+docker compose up -d
 ```
 
-The `just test` recipe currently runs the Rust workspace tests and Python unit tests; its argument is retained for task-interface compatibility. See [justfile](justfile) for the available development commands.
+For a standalone `docker run` installation, pull the new image, then recreate the container with the same run options and the same `helmet-data` volume. The old container must be removed to reuse its name; removing the container does not remove the named volume:
 
-## Safety, privacy, and evidence
+```sh
+docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
+docker stop health-monitoring-helmet
+docker rm health-monitoring-helmet
+```
 
-This project handles a safety-sensitive application domain. The following boundaries are intentional:
-- Software tests and simulation do not establish physiological accuracy, clinical effectiveness, or physical-device reliability.
-- No numeric physiological or fall-detection thresholds, diagnostic behavior, or emergency-dispatch guarantee is authorized without validated requirements and appropriate evidence.
-- Do not use human-subject data or conduct participant-facing studies until applicable ethics, consent, data-rights, privacy, legal, and safety prerequisites have been addressed.
-- Do not commit personal or health data, recordings, credentials, private keys, or restricted research material.
-- Keep fault states and uncertainty visible; never convert missing or invalid sensor data into a plausible-looking healthy measurement.
+Then repeat the `docker run` command from the installation section. Do not remove the data volume. Pin a version or digest for controlled deployments. The 0.x series does not promise migration compatibility across MINOR versions; do not roll an older image back against a database schema it cannot read.
 
-## License
+### Backup
 
-The project software is licensed under the [Mozilla Public License 2.0](LICENSE) (`MPL-2.0`). Original project documentation is licensed under [CC BY 4.0](LICENSES/README.md#license-map). Hardware design source will use [CERN-OHL-S-2.0](LICENSES/README.md#applying-the-hardware-license) only when explicitly marked in its design directory. Third-party components and external assets retain their own licenses. Commercial use is permitted subject to the applicable license conditions. MPL-2.0 permits commercial use, while requiring recipients of distributed covered source to retain the license rights and notices; it does not prohibit commercial products or services. The CLA separately preserves the maintainer's option to offer alternative commercial terms for contributions covered by that agreement.
+Create a consistent local backup:
 
-## Project documentation
+```sh
+docker exec health-monitoring-helmet python /app/container/volume.py backup
+```
 
-- [Local non-human trace packages](docs/trace-package/README.md) — offline Parquet inspection, integrity validation, and deterministic software replay.
-- [Engineering specification](docs/spec/ENGINEERING.md) — system scope, requirements, architecture, safety, and verification.
-- [Engineering contract](docs/spec/ENGINEERING-CONTRACT.md) — implementation invariants.
-- [Requirements](docs/requirements/requirements.yaml) and [hazard register](docs/safety/hazards.yaml).
-- [Architecture decisions](docs/adr/) — recorded technical decisions and their rationale.
-- [Hardware profile user guide](docs/hardware/PROFILE-USER-GUIDE.md), [hardware contributor guide](docs/hardware/CONTRIBUTING-HARDWARE.md), and [driver authoring guide](docs/hardware/driver-authoring.md) — local profile onboarding, adding mixed-vendor hardware, driver conformance, and evidence boundaries.
-- [Synthetic mixed-vendor hardware profile](examples/hardware-profile/synthetic-mixed-vendor/) — schema-validated example; all component identities and physical values are explicitly fictional.
-- [Calibration record lifecycle](docs/hardware/calibration-records.md) — exact profile/device/driver binding, metrology traceability, fixed-point values, independent review, expiry, revocation and algorithm-tuning separation.
-- [Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues) — planned and active work.
-- [Pull requests](https://github.com/mojtaba-arvin/health-monitoring-helmet/pulls) — proposed changes and review history.
+The command prints the archive path under `/data/backups`. Copy the reported file to the host (replace the example filename with the exact path printed):
 
-## Advanced operator lifecycle: update, backup, restore, diagnostics, reset
+```sh
+docker cp health-monitoring-helmet:/data/backups/helmet-backup-YYYYMMDDTHHMMSSZ.tar.gz ./helmet-backup.tar.gz
+```
 
-- **Update:** `docker compose pull && docker compose up -d`. The named `helmet-data` volume is retained. Use immutable `sha-<commit>` image tags for controlled rollouts; do not roll a database back to an older schema.
-- **Logs:** `docker logs --tail=200 -f health-monitoring-helmet`.
-- **Diagnostics:** `docker exec health-monitoring-helmet python /app/container/volume.py diagnose`.
-- **Backup:** `docker exec health-monitoring-helmet python /app/container/volume.py backup`. The utility takes SQLite online snapshots, validates their integrity, includes trace-import data, and writes a mode-0600 archive under `/data/backups`. Credentials are deliberately excluded.
-- **Copy backup out:** `docker cp health-monitoring-helmet:/data/backups/helmet-backup-YYYYMMDDTHHMMSSZ.tar.gz ./helmet-backup.tar.gz` (replace the timestamp with the filename reported by the backup command).
-- **Restore:** copy the archive to `/data/backups/restore.tar.gz`, stop the service, then run the same image as a one-off offline container to restore the mounted volume. Example:
+The backup includes supported local databases and trace-import data, with integrity metadata. It deliberately excludes credentials. Encrypt and access-control backups outside the container; do not commit them or attach them to public Issues/PRs.
+
+### Restore
+
+Restore is an offline operation and must run while the service is stopped. First copy the archive into the volume, then discover the actual Docker volume name (Compose may prefix it with the project name):
 
 ```sh
 docker exec health-monitoring-helmet mkdir -p /data/backups
 docker cp ./helmet-backup.tar.gz health-monitoring-helmet:/data/backups/restore.tar.gz
-IMAGE="$(docker inspect --format '{{.Config.Image}}' health-monitoring-helmet)"
+
+VOLUME_NAME="$(docker inspect health-monitoring-helmet \
+  --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}')"
+IMAGE="$(docker inspect health-monitoring-helmet --format '{{.Config.Image}}')"
+
 docker stop health-monitoring-helmet
-docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
-  --mount type=volume,src=helmet-data,dst=/data \
-  --entrypoint python "$IMAGE" /app/container/volume.py restore /data/backups/restore.tar.gz
+docker run --rm --network none --read-only \
+  --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --mount "type=volume,src=$VOLUME_NAME,dst=/data" \
+  --entrypoint python "$IMAGE" \
+  /app/container/volume.py restore /data/backups/restore.tar.gz
 docker start health-monitoring-helmet
-docker exec health-monitoring-helmet cat /data/first-run-credentials.txt
 ```
 
-Restore validates archive paths, checksums and SQLite integrity, and must run while the service is stopped. Local secrets are not restored: new credentials are generated on restart, so retrieve the new operator token. Keep backups encrypted and access-controlled outside the container.
-- **Reset all local data:** `docker rm -f health-monitoring-helmet && docker volume rm helmet-data`. This is destructive.
-- **Uninstall but keep data:** `docker rm -f health-monitoring-helmet && docker image rm ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable`. Remove `helmet-data` separately only when permanent data deletion is intended.
+Restore validates archive paths, checksums and SQLite integrity. It invalidates the previous first-run credential file; after restart, retrieve the newly generated credential using the command in the Dashboard section.
 
-## Contributions
+### Uninstall and reset
 
-Changes should be scoped to a tracked Issue and submitted through a pull request. No separate CLA acceptance or PR-comment attestation is required; see [CONTRIBUTING.md](CONTRIBUTING.md) for contribution and licensing expectations. Use branch names in the form `<type>/issue-<number>-<slug>`; do not create `agent/*` branches or push directly to `main`. Follow [AGENTS.md](AGENTS.md) and the repository's engineering contracts before making changes.
+- **Stop but keep data:** `docker stop health-monitoring-helmet`.
+- **Remove a standalone container but keep data:** `docker rm -f health-monitoring-helmet`.
+- **Remove a Compose deployment but keep data:** `docker compose down` (do not add `-v`).
+- **Permanently delete standalone data:** only when intended, run `docker volume rm helmet-data`.
+- **Permanently delete Compose data:** identify the project-prefixed volume with `docker volume ls` and remove that exact volume only after confirming it contains no data you need.
 
+Reset/removal of the volume is destructive. The product does not upload local operational metadata or credentials to a hosted service by default.
 
-## Data enablement roadmap
+## Development
 
-This repository's BYOD, self-hosted data intake, qualification, provenance, and evaluation decisions are recorded in the [data enablement adoption roadmap](docs/data-enablement-roadmap.md). The shared architecture principles are maintained in [commands](https://github.com/mojtaba-arvin/commands/blob/main/docs/data-enablement-architecture.md); implementation remains repository-owned.
+The Rust workspace uses the pinned Rust 1.83 toolchain. Python 3.11 is used for the Dashboard, Gateway, integration tests and support tools. Install Rust via rustup, Python 3, and [just](https://just.systems/).
+
+From the repository root:
+
+```sh
+just setup       # report Rust and Python versions
+just check       # run the repository's standard software checks
+just test core   # Rust workspace and Python unit tests
+just sim         # simulator test suite
+just             # list available recipes
+```
+
+The `just test` recipe runs the Rust workspace tests and Python unit tests; its argument is retained for task-interface compatibility. See [justfile](justfile).
+
+### Local trace package workflow
+
+The trace package tool is a developer/operator utility separate from the container's synthetic Demo Mode. It accepts synthetic fixtures and non-human bench captures only. It rejects packages declared as human data and does not infer sample rates, sensor identity, calibration, physical units, physiological values, thresholds or fall labels.
+
+```sh
+python3 -m pip install -r requirements-trace.txt
+cargo build -p helmet-py --locked
+python3 tools/trace_package.py inspect ./my-trace
+python3 tools/trace_package.py seal ./my-trace
+python3 tools/trace_package.py validate ./my-trace
+python3 tools/trace_package.py replay ./my-trace
+```
+
+See the [trace package guide](docs/trace-package/README.md) before creating or importing a package.
+
+## Safety, privacy, and evidence boundaries
+
+- Demo records are synthetic software fixtures, not measurements from a person or a physical helmet.
+- The Gateway accepts allow-listed operational status metadata; raw PPG/IMU sample streams and direct personal identifiers are outside its current ingest contract.
+- Stale, unavailable, invalid and fault states must remain explicit. Missing data must not be presented as a healthy measurement.
+- Device inventory and diagnostics do not probe hardware. Live communication, hardware self-test and calibration are not established by software records.
+- Host tests, simulator builds, profile resolution, container smoke tests and trace replay do not establish physical reliability, calibration, HIL, physiological validity, clinical effectiveness, occupational safety or regulatory compliance.
+- Do not use human-subject data or conduct participant-facing studies until applicable ethics, consent, data-rights, privacy, legal and safety prerequisites have been addressed.
+- Do not commit health data, raw captures, credentials, private keys or restricted research material.
+
+## Documentation map
+
+### Product operation
+- [Product pull-and-run contract](docs/product/PULL-AND-RUN.md) — product acceptance objective and remaining readiness requirements.
+- [Dashboard accessibility and localization](docs/dashboard/accessibility-and-localization.md).
+- [Device diagnostics and maintenance boundary](docs/dashboard/device-diagnostics.md).
+- [Remote Gateway deployment](docs/deployment/remote-gateway.md).
+
+### Engineering and hardware
+- [Engineering specification](docs/spec/ENGINEERING.md).
+- [Engineering contract](docs/spec/ENGINEERING-CONTRACT.md).
+- [Requirements](docs/requirements/requirements.yaml) and [hazard register](docs/safety/hazards.yaml).
+- [Container and hardware support matrix](docs/hardware/container-support-matrix.md).
+- [Hardware profile user guide](docs/hardware/PROFILE-USER-GUIDE.md), [hardware contributor guide](docs/hardware/CONTRIBUTING-HARDWARE.md), and [driver authoring guide](docs/hardware/driver-authoring.md).
+- [Calibration record lifecycle](docs/hardware/calibration-records.md).
+- [Architecture decision records](docs/adr/).
+
+### Release and contribution
+- [Versioning and release policy](docs/release/versioning.md).
+- [Changelog](CHANGELOG.md).
+- [Contributing guide](CONTRIBUTING.md) and [agent/repository instructions](AGENTS.md).
+- [Open Issues](https://github.com/mojtaba-arvin/health-monitoring-helmet/issues) and [Pull Requests](https://github.com/mojtaba-arvin/health-monitoring-helmet/pulls).
+
+## License
+
+The project software is licensed under the [Mozilla Public License 2.0](LICENSE) (`MPL-2.0`). Original project documentation is licensed under [CC BY 4.0](LICENSES/README.md#license-map). Hardware design source uses [CERN-OHL-S-2.0](LICENSES/README.md#applying-the-hardware-license) only where explicitly marked. Third-party components and external assets retain their own licenses. Commercial use is permitted subject to the applicable license conditions.
