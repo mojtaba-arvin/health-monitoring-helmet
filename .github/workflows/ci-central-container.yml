@@ -1,0 +1,33 @@
+name: ci-central-container
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "central/**"
+      - "tools/central_container_smoke.sh"
+      - ".github/workflows/ci-central-container.yml"
+  push:
+    branches: [main]
+    paths:
+      - "central/**"
+      - "tools/central_container_smoke.sh"
+      - ".github/workflows/ci-central-container.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-central-container-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  image-smoke:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build, export, reload and run the non-root image over mTLS
+        run: bash tools/central_container_smoke.sh
