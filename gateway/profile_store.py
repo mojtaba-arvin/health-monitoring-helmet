@@ -345,6 +345,7 @@ class SQLiteProfileStore:
         status: str,
         actor_id: str,
         now: str,
+        tenant_id: str = "local",
         parent_profile_id: str | None = None,
         parent_revision: int | None = None,
         parent_sha256: str | None = None,
@@ -353,10 +354,10 @@ class SQLiteProfileStore:
             db.execute(
                 """
                 INSERT INTO profiles(
-                    profile_id, current_revision, current_sha256, status, created_at, updated_at
-                ) VALUES(?, ?, ?, ?, ?, ?)
+                    profile_id, tenant_id, current_revision, current_sha256, status, created_at, updated_at
+                ) VALUES(?, ?, ?, ?, ?, ?, ?)
                 """,
-                (profile_id, revision, sha256, status, now, now),
+                (profile_id, tenant_id, revision, sha256, status, now, now),
             )
             db.execute(
                 """
@@ -381,14 +382,16 @@ class SQLiteProfileStore:
             )
             db.execute(
                 """
-                INSERT INTO audit_log(actor_id, operation, profile_id, revision, result, occurred_at)
-                VALUES(?, 'create', ?, ?, 'ok', ?)
+                INSERT INTO audit_log(tenant_id, actor_id, operation, profile_id, revision, result, occurred_at)
+                VALUES(?, ?, 'create', ?, ?, 'ok', ?)
                 """,
-                (actor_id, profile_id, revision, now),
+                (tenant_id, actor_id, profile_id, revision, now),
             )
             row = db.execute(
                 """
-                SELECT * FROM profile_revisions WHERE profile_id=? AND revision=?
+                SELECT r.*, p.tenant_id AS tenant_id FROM profile_revisions r
+                JOIN profiles p ON p.profile_id=r.profile_id
+                WHERE r.profile_id=? AND r.revision=?
                 """,
                 (profile_id, revision),
             ).fetchone()
@@ -407,11 +410,12 @@ class SQLiteProfileStore:
         status: str,
         actor_id: str,
         now: str,
+        tenant_id: str = "local",
     ) -> dict[str, Any]:
         with self._transaction() as db:
             current = db.execute(
-                "SELECT * FROM profiles WHERE profile_id=?",
-                (profile_id,),
+                "SELECT * FROM profiles WHERE profile_id=? AND tenant_id=?",
+                (profile_id, tenant_id),
             ).fetchone()
             if current is None:
                 raise ProfileStoreNotFound(f"profile not found: {profile_id}")
@@ -449,7 +453,7 @@ class SQLiteProfileStore:
                 """
                 UPDATE profiles
                 SET current_revision=?, current_sha256=?, status=?, updated_at=?
-                WHERE profile_id=? AND current_revision=? AND current_sha256=?
+                WHERE profile_id=? AND tenant_id=? AND current_revision=? AND current_sha256=?
                 """,
                 (
                     revision,
@@ -457,6 +461,7 @@ class SQLiteProfileStore:
                     status,
                     now,
                     profile_id,
+                    tenant_id,
                     expected_revision,
                     expected_sha256,
                 ),
@@ -466,14 +471,16 @@ class SQLiteProfileStore:
 
             db.execute(
                 """
-                INSERT INTO audit_log(actor_id, operation, profile_id, revision, result, occurred_at)
-                VALUES(?, 'update', ?, ?, 'ok', ?)
+                INSERT INTO audit_log(tenant_id, actor_id, operation, profile_id, revision, result, occurred_at)
+                VALUES(?, ?, 'update', ?, ?, 'ok', ?)
                 """,
-                (actor_id, profile_id, revision, now),
+                (tenant_id, actor_id, profile_id, revision, now),
             )
             row = db.execute(
                 """
-                SELECT * FROM profile_revisions WHERE profile_id=? AND revision=?
+                SELECT r.*, p.tenant_id AS tenant_id FROM profile_revisions r
+                JOIN profiles p ON p.profile_id=r.profile_id
+                WHERE r.profile_id=? AND r.revision=?
                 """,
                 (profile_id, revision),
             ).fetchone()
