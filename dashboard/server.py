@@ -84,6 +84,7 @@ DEVICE_TEMPLATE = ROOT / "templates" / "device_inventory.html"
 DIAGNOSTICS_TEMPLATE = ROOT / "templates" / "device_diagnostics.html"
 TELEMETRY_TEMPLATE = ROOT / "templates" / "telemetry_view.html"
 TRACE_IMPORT_TEMPLATE = ROOT / "templates" / "trace_import.html"
+HARDWARE_CATALOG = ROOT.parent / "docs" / "hardware" / "supported-matrix.yaml"
 SECURITY_HEADERS = [
     ("Cache-Control", "no-store"),
     ("X-Content-Type-Options", "nosniff"),
@@ -1465,6 +1466,22 @@ def create_app(
                 "Bearer " + os.environ["GATEWAY_OPERATOR_TOKEN"]
             )
             return gateway_app(demo_environ, start_response)
+        if path == "/v1/hardware/catalog":
+            if method != "GET":
+                return _json_response(start_response, "405 Method Not Allowed", {"error": "method not allowed"})
+            try:
+                catalog = json.loads(HARDWARE_CATALOG.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, json.JSONDecodeError):
+                return _json_response(
+                    start_response, "503 Service Unavailable",
+                    {"error": "versioned hardware catalog is unavailable"},
+                )
+            if not isinstance(catalog, dict) or catalog.get("schema_version") != 1:
+                return _json_response(
+                    start_response, "503 Service Unavailable",
+                    {"error": "versioned hardware catalog is invalid"},
+                )
+            return _json_response(start_response, "200 OK", catalog)
         if method == "GET" and path == "/device-inventory":
             try:
                 content = DEVICE_TEMPLATE.read_bytes()
