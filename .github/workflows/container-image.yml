@@ -73,9 +73,9 @@ jobs:
           {
             echo "### Published OCI image"
             echo
-            echo "- Image: `$GHCR_IMAGE:sha-$SHA`"
-            echo "- Digest: `$DIGEST`"
-            echo "- Platform: `linux/amd64`"
+            echo "- Image: $GHCR_IMAGE:sha-$SHA"
+            echo "- Digest: $DIGEST"
+            echo "- Platform: linux/amd64"
             echo "- Authenticated pull: verified with the workflow token"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Scan the exact image for critical and high vulnerabilities
