@@ -6,6 +6,7 @@ import ipaddress
 import json
 import mimetypes
 import os
+import signal
 import re
 import sqlite3
 import subprocess
@@ -1511,7 +1512,7 @@ def create_app(
                 if path in {"/", "/index.html"} and os.environ.get("HELMET_DEMO_MODE") == "true":
                     content = content.replace(
                         b"<body>",
-                        b'<body data-demo-mode="true"><p class="notice" role="note">SYNTHETIC DEMO DATA - operational software fixture only; not a physiological or medical measurement.</p>',
+                        b'<body data-demo-mode="true"><p class="notice" role="note">SYNTHETIC DEMO DATA - operational software fixture only; not a physiological or medical measurement. First-run token: docker exec <container> cat /data/first-run-credentials.txt</p>',
                         1,
                     )
             except OSError:
@@ -1672,7 +1673,16 @@ def serve(
             trace_import_manager=trace_import_manager,
         ),
     ) as server:
-        server.serve_forever()
+        previous_sigterm = None
+        if container_listener:
+            def terminate(_signum: int, _frame: Any) -> None:
+                raise SystemExit(0)
+            previous_sigterm = signal.signal(signal.SIGTERM, terminate)
+        try:
+            server.serve_forever()
+        finally:
+            if previous_sigterm is not None:
+                signal.signal(signal.SIGTERM, previous_sigterm)
 
 
 def main() -> None:
