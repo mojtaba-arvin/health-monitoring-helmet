@@ -642,9 +642,10 @@ mod tests {
     #[test]
     fn built_in_catalog_contains_only_reviewed_host_tested_candidates() {
         let catalog = DriverCatalog::new(BUILTIN_DRIVER_CATALOG);
-        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 2);
+        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 3);
         assert_eq!(BUILTIN_DRIVER_CATALOG[0].driver_id, "adi.max86141.ppg");
-        assert_eq!(BUILTIN_DRIVER_CATALOG[1].driver_id, "tdk.icm42686.imu");
+        assert_eq!(BUILTIN_DRIVER_CATALOG[1].driver_id, "bosch.bme280.environment");
+        assert_eq!(BUILTIN_DRIVER_CATALOG[2].driver_id, "tdk.icm42686.imu");
         assert!(BUILTIN_DRIVER_CATALOG
             .iter()
             .all(|manifest| manifest.conformance == DriverConformance::HostTested));
