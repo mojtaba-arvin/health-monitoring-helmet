@@ -5407,7 +5407,8 @@
     "test_server_uses_threaded_wsgi_runtime",
     "test_container_runtime_has_no_dependency_install_step",
     "test_deterministic_multi_site_load_reports_resource_usage",
-    "test_wsgi_ingest_requires_mutual_tls_identity_and_returns_durable_ack"
+    "test_wsgi_ingest_requires_mutual_tls_identity_and_returns_durable_ack",
+    "test_existing_gateway_https_transport_interoperates_with_central_mtls_endpoint"
    ],
    "evidence_required": false,
    "human_gate": false,
