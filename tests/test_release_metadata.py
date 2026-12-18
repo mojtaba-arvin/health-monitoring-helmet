@@ -48,10 +48,14 @@ class ProductReleaseMetadataTests(unittest.TestCase):
         with self.assertRaises(release_metadata.ReleaseMetadataError):
             release_metadata.validate_release(self.root, "v0.1.0")
 
+    def test_rejects_noncanonical_prerelease_counter(self) -> None:
+        with self.assertRaises(release_metadata.ReleaseMetadataError):
+            release_metadata.pep440_version("0.2.0-rc.01")
+
     def test_prerelease_is_not_stable(self) -> None:
         (self.root / "VERSION").write_text("0.2.0-rc.1\n", encoding="utf-8")
         (self.root / "pyproject.toml").write_text(
-            '[project]\nname = "health-monitoring-helmet"\nversion = "0.2.0-rc.1"\n',
+            '[project]\nname = "health-monitoring-helmet"\nversion = "0.2.0rc1"\n',
             encoding="utf-8",
         )
         (self.root / "CHANGELOG.md").write_text(
@@ -60,6 +64,7 @@ class ProductReleaseMetadataTests(unittest.TestCase):
         )
         metadata = release_metadata.validate_release(self.root, "v0.2.0-rc.1")
         self.assertTrue(metadata["prerelease"])
+        self.assertEqual(release_metadata.pep440_version("0.2.0-rc.1"), "0.2.0rc1")
 
 
 if __name__ == "__main__":
