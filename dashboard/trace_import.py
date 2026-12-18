@@ -488,7 +488,7 @@ class TraceImportManager:
                 report = _validate_package(package_dir)
                 _validate_package_tree(package_dir)
                 preview_rows = []
-                for item in trace_package.iter_replay_rows(package_root, validate=False):
+                for item in trace_package.iter_replay_rows(package_dir, validate=False):
                     preview_rows.append(item)
                     if len(preview_rows) >= PREVIEW_ROWS:
                         break
