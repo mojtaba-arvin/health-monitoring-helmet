@@ -7,7 +7,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
-trace = ["pyarrow==20.0.0"]
+trace = ["pyarrow==23.0.1"]
 
 [tool.ruff]
 line-length = 100
