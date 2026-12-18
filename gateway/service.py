@@ -288,7 +288,8 @@ class GatewayService:
     ) -> dict[str, Any]:
         window = SensorWindow.validate(data)
         principal = self.authenticate(
-            token, role="device", purpose="operational_telemetry", device_id=window.device_id
+            token, role="device", purpose="operational_telemetry",
+            device_id=window.device_id, profile_id=window.profile["profile_id"]
         )
         result, duplicate = self.store.append_sensor_window(
             principal.tenant_id, window.as_dict(), actor_role=principal.role
