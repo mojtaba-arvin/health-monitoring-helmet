@@ -253,12 +253,13 @@ where
         register: u8,
         bytes: &[u8],
     ) -> Result<(), BusError<Self::Error>> {
-        if bytes.len() != 1 || self.bounds.validate_transfer(2, 0).is_err() {
+        if bytes.len() != 1 || self.bounds.validate_transfer(2, 2).is_err() {
             return Err(BusError::TransferTooLarge);
         }
         let tx = [register & 0x7f, bytes[0]];
+        let mut rx = [0u8; 2];
         self.bus
-            .transfer(self.chip_select, &tx, &mut [], self.bounds)
+            .transfer(self.chip_select, &tx, &mut rx, self.bounds)
     }
 
     fn delay_us(&mut self, delay_us: u32) {
