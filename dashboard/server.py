@@ -1253,6 +1253,168 @@ def _device_api(
     return _json_response(start_response, "405 Method Not Allowed", {"error": "method not allowed"})
 
 
+
+def _read_trace_import_json(environ: dict[str, Any]) -> dict[str, Any]:
+    content_type = environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower()
+    if content_type != "application/json":
+        raise ProfileApiError("415 Unsupported Media Type", "Content-Type must be application/json")
+    try:
+        length = int(environ.get("CONTENT_LENGTH", "") or "0")
+    except (TypeError, ValueError) as exc:
+        raise ProfileApiError("400 Bad Request", "Content-Length is invalid") from exc
+    if length <= 0:
+        raise ProfileApiError("400 Bad Request", "a JSON request body is required")
+    if length > MAX_TRACE_IMPORT_BODY_BYTES:
+        raise ProfileApiError("413 Payload Too Large", "trace import request exceeds the 12 MiB limit")
+    raw = environ["wsgi.input"].read(length)
+    if len(raw) != length:
+        raise ProfileApiError("400 Bad Request", "request body ended before Content-Length")
+    try:
+        payload = json.loads(
+            raw.decode("utf-8"),
+            object_pairs_hook=_unique_json_object,
+            parse_constant=_reject_json_constant,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ProfileApiError("400 Bad Request", "request body must be valid UTF-8 JSON") from exc
+    if not isinstance(payload, dict):
+        raise ProfileApiError("400 Bad Request", "request body must be a JSON object")
+    return payload
+
+
+def _trace_import_api(
+    environ: dict[str, Any],
+    start_response: Callable,
+    *,
+    manager: TraceImportManager | None,
+    service: GatewayService,
+    operator_token: str | None,
+    rate_limit_per_minute: int,
+    request_times: dict[str, deque[float]],
+    request_lock: threading.Lock,
+) -> list[bytes]:
+    method = environ.get("REQUEST_METHOD", "GET").upper()
+    path = environ.get("PATH_INFO", "/")
+    if manager is None:
+        return _json_response(
+            start_response, "503 Service Unavailable",
+            {"error": "private trace import storage is not configured"},
+        )
+    remote = environ.get("REMOTE_ADDR", "127.0.0.1")
+    try:
+        if not ipaddress.ip_address(remote).is_loopback:
+            return _json_response(start_response, "403 Forbidden", {"error": "trace import API is loopback-only"})
+    except ValueError:
+        return _json_response(start_response, "403 Forbidden", {"error": "trace import API is loopback-only"})
+
+    authorization = environ.get("HTTP_AUTHORIZATION", "")
+    scheme, separator, supplied = authorization.partition(" ")
+    if not separator or scheme.lower() != "bearer":
+        supplied = ""
+    if not supplied:
+        return _json_response(
+            start_response, "401 Unauthorized", {"error": "operator authorization required"},
+            [("WWW-Authenticate", "Bearer")],
+        )
+    static_operator = bool(operator_token and hmac.compare_digest(supplied, operator_token))
+    write_method = method in {"POST", "PUT", "PATCH", "DELETE"}
+    if write_method:
+        try:
+            origin_present = _check_origin(environ)
+            _require_session_csrf(service, supplied, environ, origin_present)
+        except PermissionError:
+            return _json_response(start_response, "403 Forbidden", {"error": "origin or CSRF validation failed"})
+
+    purpose = "manage_profile" if write_method else "view_profile"
+    try:
+        principal = service.authenticate(
+            supplied,
+            role="operator",
+            purpose="view_operational_state" if static_operator else purpose,
+        )
+    except PermissionError:
+        return _json_response(start_response, "403 Forbidden", {"error": "trace import authorization denied"})
+    actor_id = PROFILE_ACTOR if static_operator else (principal.user_id or PROFILE_ACTOR)
+
+    subject = service.rate_limit_subject(supplied)
+    rate_keys = [remote]
+    if subject.startswith("user:"):
+        rate_keys.append(subject)
+    now = time.monotonic()
+    with request_lock:
+        for rate_key in rate_keys:
+            history = request_times.setdefault(rate_key, deque())
+            while history and history[0] <= now - 60:
+                history.popleft()
+            history.append(now)
+        if any(len(request_times[rate_key]) > rate_limit_per_minute for rate_key in rate_keys):
+            return _json_response(start_response, "429 Too Many Requests", {"error": "trace import rate limit exceeded"})
+
+    parts = [part for part in path.split("/") if part]
+    try:
+        if parts == ["v1", "trace-import", "preview"] and method == "POST":
+            payload = _read_trace_import_json(environ)
+            result = manager.preview(payload)
+            service.audit_writer.record(
+                principal, action="trace_import_preview", resource_type="trace_import_session",
+                resource_id=result["session_id"], purpose=purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "201 Created", result)
+
+        if len(parts) == 4 and parts[:2] == ["v1", "trace-import"] and parts[3] == "commit" and method == "POST":
+            payload = _read_json_object(environ)
+            if payload != {"confirm": True}:
+                return _json_response(start_response, "400 Bad Request", {"error": "commit requires explicit confirm=true"})
+            result = manager.commit(parts[2])
+            service.audit_writer.record(
+                principal, action="trace_import_commit", resource_type="trace_package",
+                resource_id=result["package_id"], purpose=purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "201 Created", result)
+
+        if len(parts) == 3 and parts[:2] == ["v1", "trace-import"] and method == "DELETE":
+            result = manager.cancel(parts[2])
+            service.audit_writer.record(
+                principal, action="trace_import_cancel", resource_type="trace_import_session",
+                resource_id=parts[2], purpose=purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "200 OK", result)
+
+        if parts == ["v1", "trace-packages"] and method == "GET":
+            result = manager.list_packages()
+            service.audit_writer.record(
+                principal, action="trace_package_list", resource_type="trace_package",
+                resource_id=None, purpose=purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "200 OK", result)
+
+        if len(parts) == 3 and parts[:2] == ["v1", "trace-packages"] and method == "GET":
+            result = manager.inspect(parts[2])
+            service.audit_writer.record(
+                principal, action="trace_package_inspect", resource_type="trace_package",
+                resource_id=parts[2], purpose=purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "200 OK", result)
+
+        if len(parts) == 3 and parts[:2] == ["v1", "trace-packages"] and method == "DELETE":
+            result = manager.delete(parts[2])
+            service.audit_writer.record(
+                principal, action="trace_package_delete", resource_type="trace_package",
+                resource_id=parts[2], purpose=purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "200 OK", result)
+    except ProfileApiError as exc:
+        return _json_response(start_response, exc.status, {"error": str(exc)})
+    except TraceImportError as exc:
+        return _json_response(start_response, "400 Bad Request", {"error": str(exc)})
+    except Exception:
+        return _json_response(start_response, "500 Internal Server Error", {"error": "trace import operation failed"})
+
+    if parts[:2] in (["v1", "trace-import"], ["v1", "trace-packages"]):
+        return _json_response(start_response, "405 Method Not Allowed", {"error": "method not allowed"})
+    return _json_response(start_response, "404 Not Found", {"error": "trace import route not found"})
+
+
 def create_app(
     service: GatewayService,
     *,
