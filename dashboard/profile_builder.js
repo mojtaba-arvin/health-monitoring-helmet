@@ -860,6 +860,11 @@
     updateCatalogResolveButton();
   }
 
+  function invalidateCatalogResolution() {
+    resolvedDriverCatalogEntry = null;
+    byId("driver-catalog-apply").disabled = true;
+  }
+
   async function resolveCatalogDriver() {
     if (!lastSavedProfileId) return;
     const raw = byId("driver-catalog-entry").value;
@@ -936,6 +941,7 @@
     target.provenance = target.provenance || { created_by: PROFILE_ACTOR, sources: [] };
     target.provenance.sources = Array.from(new Set([...(target.provenance.sources || []), resolvedDriverCatalogEntry.source_url]));
     profile.provenance = profile.provenance || { created_by: PROFILE_ACTOR, sources: [] };
+    profile.provenance.created_by = PROFILE_ACTOR;
     profile.provenance.sources = Array.from(new Set([...(profile.provenance.sources || []), resolvedDriverCatalogEntry.source_url]));
     try {
       const result = await apiRequest(API, { method: "POST", body: profile });
@@ -1115,6 +1121,10 @@
   byId("driver-catalog-entry").addEventListener("change", selectCatalogEntry);
   byId("driver-catalog-target-device").addEventListener("change", selectCatalogTargetDevice);
   byId("driver-catalog-target-interface").addEventListener("change", changeCatalogTargetInterface);
+  ["driver-catalog-firmware", "driver-catalog-toolchain", "driver-catalog-conformance", "driver-catalog-redistributable"].forEach((id) => {
+    byId(id).addEventListener("input", invalidateCatalogResolution);
+    byId(id).addEventListener("change", invalidateCatalogResolution);
+  });
   byId("driver-catalog-resolve").addEventListener("click", resolveCatalogDriver);
   byId("driver-catalog-apply").addEventListener("click", applyResolvedDriverToDraft);
   byId("selection-check").addEventListener("click", checkSelectionEligibility);
