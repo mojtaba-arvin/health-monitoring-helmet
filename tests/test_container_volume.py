@@ -72,7 +72,7 @@ class ContainerVolumeSchemaTests(unittest.TestCase):
         }
         manifest_path = stage / "manifest.json"
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-        archive_path = root / f"gateway-v{version}.tar.gz"
+        archive_path = root / "backups" / f"gateway-v{version}.tar.gz"
         with tarfile.open(archive_path, "w:gz") as archive:
             archive.add(database, arcname="gateway.sqlite3")
             archive.add(manifest_path, arcname="manifest.json")
