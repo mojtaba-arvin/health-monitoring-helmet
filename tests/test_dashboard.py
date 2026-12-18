@@ -109,7 +109,7 @@ class TraceImportApiTests(unittest.TestCase):
             TOKEN: Principal(
                 "tenant-a", "operator",
                 frozenset({"view_operational_state", "view_profile", "manage_profile"}),
-                frozenset(),
+                frozenset({DEVICE}),
             )
         })
         self.manager = TraceImportManager(Path(self.temp_dir.name) / "private-traces")
