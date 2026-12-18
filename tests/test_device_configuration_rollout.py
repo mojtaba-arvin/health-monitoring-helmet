@@ -109,19 +109,19 @@ class ConfigurationRolloutTests(unittest.TestCase):
             "provenance": {"created_by": "maintainer", "sources": []},
             "extensions": {},
         }
-        result = self.profiles.create(profile, actor_id="maintainer")
+        result = self.profiles.create(profile, actor_id="maintainer", tenant_id="tenant-a")
         schema_valid = copy.deepcopy(result.profile)
         schema_valid["status"] = "SCHEMA_VALID"
         schema_valid["unknowns"][0]["reason"] = "Schema validation completed; physical evidence remains unverified."
         result = self.profiles.update(
             schema_valid, expected_revision=result.revision,
-            expected_sha256=result.sha256, actor_id="maintainer",
+            expected_sha256=result.sha256, actor_id="maintainer", tenant_id="tenant-a",
         )
         compatible = copy.deepcopy(result.profile)
         compatible["status"] = "CAPABILITY_COMPATIBLE"
         self.profile = self.profiles.update(
             compatible, expected_revision=result.revision,
-            expected_sha256=result.sha256, actor_id="maintainer",
+            expected_sha256=result.sha256, actor_id="maintainer", tenant_id="tenant-a",
         )
 
     def _enroll(self, device_id):
@@ -280,6 +280,24 @@ class ConfigurationRolloutTests(unittest.TestCase):
                     "display_locale": "en", "status_refresh_seconds": 5,
                 },
                 idempotency_key="out-of-scope-key", expires_at=self.now[0] + 120,
+            )
+
+    def test_configuration_read_and_write_paths_reject_cross_tenant_access(self):
+        self._draft("tenant-a-rollout", "tenant-a-rollout-key", devices=("helmet-01",))
+        self.assertIsNone(self.manager.get_rollout("tenant-b", "tenant-a-rollout"))
+
+        with self.assertRaises(PermissionError):
+            self.manager.validate(TOKEN, "tenant-b", "tenant-a-rollout")
+
+        with self.assertRaises(PermissionError):
+            self.manager.create_draft(
+                TOKEN, tenant_id="tenant-b", rollout_id="tenant-b-forged-rollout",
+                device_ids=["helmet-01"], expected_revisions={"helmet-01": 1},
+                settings={
+                    "telemetry_enabled": True, "telemetry_batch_size": 10,
+                    "display_locale": "en", "status_refresh_seconds": 5,
+                },
+                idempotency_key="tenant-b-forged-key", expires_at=self.now[0] + 120,
             )
 
     def test_rollback_failure_remains_visible(self):
