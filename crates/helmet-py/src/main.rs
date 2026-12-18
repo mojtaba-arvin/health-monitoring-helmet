@@ -1498,8 +1498,14 @@ mod tests {
         request["profile"]["capabilities"]["required"] = serde_json::json!(["spi"]);
         request["requirements"]["driver_query"]["interface"] = serde_json::json!("spi");
         let response = resolve_json_request(&request).unwrap();
-        assert_eq!(response["driver_catalog"]["resolution"]["status"], "resolved");
-        assert_eq!(response["driver_catalog"]["resolution"]["driver_id"], "tdk.icm42686.imu");
+        assert_eq!(
+            response["driver_catalog"]["resolution"]["status"],
+            "resolved"
+        );
+        assert_eq!(
+            response["driver_catalog"]["resolution"]["driver_id"],
+            "tdk.icm42686.imu"
+        );
         assert_eq!(response["driver_catalog"]["resolution"]["bus_id"], "spi-0");
     }
 
