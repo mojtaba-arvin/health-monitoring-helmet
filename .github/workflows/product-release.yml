@@ -148,7 +148,7 @@ jobs:
             IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
             tags+=(--tag "$GHCR_IMAGE:$MAJOR.$MINOR" --tag "$GHCR_IMAGE:$MAJOR" --tag "$GHCR_IMAGE:stable")
           fi
-          docker buildx build --platform linux/amd64 --build-arg "HELMET_VERSION=$VERSION" --build-arg "HELMET_REVISION=$SOURCE_SHA" --label "org.opencontainers.image.version=$VERSION" --label "org.opencontainers.image.revision=$SOURCE_SHA" --sbom=true --provenance=mode=max "${tags[@]}" --metadata-file "$RUNNER_TEMP/build-metadata.json" --push .
+          docker buildx build --pull --platform linux/amd64 --build-arg "HELMET_VERSION=$VERSION" --build-arg "HELMET_REVISION=$SOURCE_SHA" --label "org.opencontainers.image.version=$VERSION" --label "org.opencontainers.image.revision=$SOURCE_SHA" --sbom=true --provenance=mode=max "${tags[@]}" --metadata-file "$RUNNER_TEMP/build-metadata.json" --push .
           DIGEST="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["containerimage.digest"])' "$RUNNER_TEMP/build-metadata.json")"
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
           docker pull "$GHCR_IMAGE:$VERSION"
