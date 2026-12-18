@@ -51,6 +51,7 @@ class ProfileRevision:
     parent_profile_id: str | None = None
     parent_revision: int | None = None
     parent_sha256: str | None = None
+    tenant_id: str = "local"
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,7 @@ class DeviceBinding:
     device_instance_id: str | None = None
     profile_device_id: str | None = None
     assembly_id: str | None = None
+    tenant_id: str = "local"
 
 
 def _canonical_json(value: Any) -> str:
@@ -554,6 +556,12 @@ class ProfileRegistry:
         return actor_id
 
     @staticmethod
+    def _tenant_id(tenant_id: str) -> str:
+        if not isinstance(tenant_id, str) or _ACTOR_RE.fullmatch(tenant_id) is None:
+            raise ProfileValidationError("tenant_id must be an opaque stable identifier")
+        return tenant_id
+
+    @staticmethod
     def _profile_id(profile_id: str) -> str:
         if not isinstance(profile_id, str) or _PROFILE_ID_RE.fullmatch(profile_id) is None:
             raise ProfileValidationError("profile_id must be a lowercase stable identifier")
@@ -604,6 +612,7 @@ class ProfileRegistry:
             parent_profile_id=row["parent_profile_id"],
             parent_revision=row["parent_revision"],
             parent_sha256=row["parent_sha256"],
+            tenant_id=row.get("tenant_id", "local"),
         )
 
     def _create(
@@ -611,11 +620,13 @@ class ProfileRegistry:
         profile: Mapping[str, Any],
         *,
         actor_id: str,
+        tenant_id: str = "local",
         parent_profile_id: str | None = None,
         parent_revision: int | None = None,
         parent_sha256: str | None = None,
     ) -> ProfileRevision:
         actor = self._actor(actor_id)
+        tenant = self._tenant_id(tenant_id)
         candidate, canonical, schema_sha256 = self._prepare(profile)
         if candidate.get("revision") != 1:
             raise ProfileValidationError("a new profile must begin at revision 1")
@@ -634,6 +645,7 @@ class ProfileRegistry:
                 status="DRAFT",
                 actor_id=actor,
                 now=self._now(),
+                tenant_id=tenant,
                 parent_profile_id=parent_profile_id,
                 parent_revision=parent_revision,
                 parent_sha256=parent_sha256,
@@ -642,31 +654,46 @@ class ProfileRegistry:
             raise ProfileConflictError(str(exc)) from exc
         return self._from_row(row)
 
-    def create(self, profile: Mapping[str, Any], *, actor_id: str) -> ProfileRevision:
-        """Create a new DRAFT profile at immutable revision 1."""
-        return self._create(profile, actor_id=actor_id)
+    def create(
+        self,
+        profile: Mapping[str, Any],
+        *,
+        actor_id: str,
+        tenant_id: str = "local",
+    ) -> ProfileRevision:
+        """Create a new DRAFT profile at immutable revision 1 for one tenant."""
+        return self._create(profile, actor_id=actor_id, tenant_id=tenant_id)
 
     def get(
         self,
         profile_id: str,
         revision: int | None = None,
+        *,
+        tenant_id: str = "local",
     ) -> ProfileRevision:
         profile_id = self._profile_id(profile_id)
-        row = self.store.get_revision(profile_id, revision)
+        tenant = self._tenant_id(tenant_id)
+        row = self.store.get_revision(profile_id, revision, tenant_id=tenant)
         if row is None:
             label = "current revision" if revision is None else f"revision {revision}"
             raise ProfileNotFoundError(f"profile {profile_id} {label} was not found")
         return self._from_row(row)
 
-    def list_revisions(self, profile_id: str) -> list[ProfileRevision]:
+    def list_revisions(
+        self, profile_id: str, *, tenant_id: str = "local",
+    ) -> list[ProfileRevision]:
         profile_id = self._profile_id(profile_id)
-        rows = self.store.list_revisions(profile_id)
+        tenant = self._tenant_id(tenant_id)
+        rows = self.store.list_revisions(profile_id, tenant_id=tenant)
         if not rows:
             raise ProfileNotFoundError(f"profile not found: {profile_id}")
         return [self._from_row(row) for row in rows]
 
-    def list_profiles(self, *, include_deprecated: bool = False) -> list[dict[str, Any]]:
-        return self.store.list_profiles(include_deprecated=include_deprecated)
+    def list_profiles(
+        self, *, tenant_id: str = "local", include_deprecated: bool = False,
+    ) -> list[dict[str, Any]]:
+        tenant = self._tenant_id(tenant_id)
+        return self.store.list_profiles(tenant_id=tenant, include_deprecated=include_deprecated)
 
     def select_profile(
         self,
