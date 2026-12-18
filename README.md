@@ -38,12 +38,15 @@ The `stable` tag tracks the latest verified non-prerelease release. Pull and sta
 ```sh
 docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
 docker run -d --name health-monitoring-helmet --restart unless-stopped \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --security-opt no-new-privileges:true --cap-drop ALL \
+  --memory 1g --cpus 2.0 \
   -p 127.0.0.1:8765:8765 \
   -v helmet-data:/data \
   ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
 ```
 
-The `helmet-data` volume stores your local application data. Keep it when updating. For a reproducible installation, replace `:stable` with the exact version tag (for example `:0.1.0`) or the immutable digest recorded in the GitHub Release manifest.
+The `helmet-data` volume stores your local application data. Keep it when updating. If you already have this repository checked out, the equivalent hardened Compose update is `docker compose pull && docker compose up -d` from its root directory. For a reproducible installation, replace `:stable` with the exact version tag (for example `:0.1.0`) or the immutable digest recorded in the GitHub Release manifest.
 
 ### Update an existing installation
 
@@ -53,6 +56,9 @@ Run these commands in order. They replace the container but preserve the data vo
 docker pull ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
 docker rm -f health-monitoring-helmet
 docker run -d --name health-monitoring-helmet --restart unless-stopped \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --security-opt no-new-privileges:true --cap-drop ALL \
+  --memory 1g --cpus 2.0 \
   -p 127.0.0.1:8765:8765 \
   -v helmet-data:/data \
   ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
