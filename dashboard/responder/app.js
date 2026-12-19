@@ -399,8 +399,8 @@
     }
   }
 
-  function discardQueueItem(idempotencyKey) {
-    queue = queue.filter(item => item.idempotency_key !== idempotencyKey);
+  function discardQueueItem(target) {
+    queue = queue.filter(item => item !== target);
     persist();
     render();
   }
@@ -428,7 +428,7 @@
         discard.className = "secondary";
         discard.textContent = t("discard");
         discard.setAttribute("aria-label", t("discardAria"));
-        discard.addEventListener("click", () => discardQueueItem(item.idempotency_key));
+        discard.addEventListener("click", () => discardQueueItem(item));
         row.append(discard);
       }
       list.append(row);
