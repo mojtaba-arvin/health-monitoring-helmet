@@ -58,10 +58,12 @@ class ContainerProductContractTests(unittest.TestCase):
         self.assertEqual(len(matrix["profiles"]), 3)
         self.assertEqual(len(matrix["bundled_driver_catalog"]["entries"]), 3)
 
-    def test_runtime_and_dependency_stages_use_current_trixie_python_base(self):
+    def test_runtime_and_dependency_stages_use_wolfi_python_311_base(self):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-        self.assertEqual(dockerfile.count("FROM python:3.11-slim-trixie"), 2)
-        self.assertNotIn("python:3.11-slim-bookworm", dockerfile)
+        self.assertEqual(dockerfile.count("FROM cgr.dev/chainguard/wolfi-base"), 2)
+        self.assertIn("apk add --no-cache python-3.11 py3.11-pip", dockerfile)
+        self.assertIn("apk add --no-cache python-3.11 openssl", dockerfile)
+        self.assertNotIn("python:3.11-slim-", dockerfile)
 
     def test_sigterm_shutdown_is_checked_by_container_smoke(self):
         server = (ROOT / "dashboard" / "server.py").read_text(encoding="utf-8")

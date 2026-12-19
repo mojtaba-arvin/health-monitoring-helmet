@@ -29,7 +29,7 @@ class PullAndRunProductContractTests(unittest.TestCase):
         self.assertIn("COPY central ./central", dockerfile)
         self.assertIn("COPY gateway ./gateway", dockerfile)
         self.assertIn("COPY container/demo_uplink.py", dockerfile)
-        self.assertIn("apt-get install -y --no-install-recommends openssl", dockerfile)
+        self.assertIn("apk add --no-cache python-3.11 openssl", dockerfile)
         self.assertIn("COPY central ./central", dockerfile)
         self.assertIn("COPY container/demo_uplink.py", dockerfile)
         self.assertIn("EXPOSE 8765 9443", dockerfile)
