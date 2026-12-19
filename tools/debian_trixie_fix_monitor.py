@@ -103,6 +103,8 @@ def find_new_fixes(tracker: dict, cves: list[str]) -> list[tuple[str, str]]:
         entry = tracker[cve]
         if not isinstance(entry, dict):
             raise ValueError(f"Unexpected Debian tracker entry for {cve}")
+        if not list(walk_trixie_records(entry)):
+            raise ValueError(f"Debian tracker entry for {cve} has no Trixie release data")
         versions = fixed_versions_for_trixie(entry)
         fixes.extend((cve, version) for version in versions)
     return fixes
