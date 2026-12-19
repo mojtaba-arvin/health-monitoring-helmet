@@ -27,10 +27,46 @@ class ThreadingWSGIServer(ThreadingMixIn, WSGIServer):
     daemon_threads = True
 
 
+class DropFirstEventStream:
+    def __init__(self, app):
+        self.app = app
+        self.lock = threading.Lock()
+        self.last_event_ids = []
+        self.first_stream_request = threading.Event()
+        self.second_stream_request = threading.Event()
+
+    def __call__(self, environ, start_response):
+        if environ.get("PATH_INFO") != "/v1/stream":
+            return self.app(environ, start_response)
+        with self.lock:
+            self.last_event_ids.append(environ.get("HTTP_LAST_EVENT_ID"))
+            request_number = len(self.last_event_ids)
+        if request_number == 1:
+            self.first_stream_request.set()
+        elif request_number == 2:
+            self.second_stream_request.set()
+        response = self.app(environ, start_response)
+        if request_number != 1:
+            return response
+
+        def close_after_first_event():
+            try:
+                for chunk in response:
+                    yield chunk
+                    if b"data:" in chunk:
+                        break
+            finally:
+                close = getattr(response, "close", None)
+                if close:
+                    close()
+
+        return close_after_first_event()
+
+
 def synthetic_event(sequence: int) -> dict:
     return {
         "event_id": f"stream-e2e-{sequence}",
-        "device_id": "stream-device-01",
+        "device_id": f"stream-device-{sequence:02d}",
         "sequence": sequence,
         "device_timestamp_ms": sequence * 1000,
         "state": "current",
@@ -86,7 +122,10 @@ class DashboardLiveStreamE2ETests(unittest.TestCase):
             incident_manager=cls.manager,
             allowed_browser_origins=frozenset({cls.dashboard_origin}),
         )
-        cls.central_server = make_server("127.0.0.1", 0, central_app, server_class=ThreadingWSGIServer)
+        cls.stream_app = DropFirstEventStream(central_app)
+        cls.central_server = make_server(
+            "127.0.0.1", 0, cls.stream_app, server_class=ThreadingWSGIServer
+        )
         cls.central_port = cls.central_server.server_port
         cls.central_origin = f"https://127.0.0.1:{cls.central_port}"
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -162,6 +201,10 @@ class DashboardLiveStreamE2ETests(unittest.TestCase):
                     timeout=5000,
                 )
 
+                self.assertTrue(
+                    self.stream_app.first_stream_request.wait(5),
+                    "browser did not open the central SSE connection",
+                )
                 self.service.ingest_envelope(
                     CERT,
                     {
@@ -175,13 +218,32 @@ class DashboardLiveStreamE2ETests(unittest.TestCase):
                     "() => document.querySelectorAll('#central-live-events li').length === 1",
                     timeout=10000,
                 )
+                self.assertTrue(
+                    self.stream_app.second_stream_request.wait(8),
+                    "browser did not reconnect after the first stream was dropped",
+                )
+                self.assertEqual(self.stream_app.last_event_ids[1], "1")
+
+                self.service.ingest_envelope(
+                    CERT,
+                    {
+                        "protocol_version": 1,
+                        "tenant_id": TENANT,
+                        "events": [synthetic_event(2)],
+                    },
+                )
+                page.wait_for_function(
+                    "() => document.querySelectorAll('#central-live-events li').length === 2",
+                    timeout=10000,
+                )
                 status = page.locator("#central-live-status").inner_text()
                 self.assertIn("Connected", status)
                 self.assertIn("SIMULATED", status)
-                self.assertIn("cursor 1", status)
-                self.assertIn("stream-device-01", page.locator(
-                    "#central-live-events li"
-                ).inner_text())
+                self.assertIn("cursor 2", status)
+                event_text = page.locator("#central-live-events li").all_inner_texts()
+                self.assertEqual(len(event_text), 2)
+                self.assertIn("stream-device-01", event_text[0])
+                self.assertIn("stream-device-02", event_text[1])
                 self.assertEqual(page.locator("#central-live-token").input_value(), "")
 
                 page.locator("#central-live-disconnect").click()
