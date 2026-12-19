@@ -48,16 +48,22 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
 
     def test_product_plan_reconciles_live_stream_and_incident_completion(self):
         registration = self.tasks["M4-PRODUCT-PLAN-REGISTRATION"]
-        self.assertEqual((registration["status"], registration["execution_readiness"], registration["completed_by_pr"]),
-                         ("verified", "COMPLETE", 824))
+        self.assertEqual(
+            (registration["status"], registration["execution_readiness"], registration["completed_by_pr"]),
+            ("verified", "COMPLETE", 824),
+        )
         stream = self.tasks["M4-LIVE-TELEMETRY-STREAMING"]
         incidents = self.tasks["M4-INCIDENT-ROUTING"]
         responder = self.tasks["M4-RESPONDER-APPLICATION"]
         product = self.tasks["M4-PULL-AND-RUN"]
-        self.assertEqual((stream["status"], stream["execution_readiness"], stream["completed_by_pr"]),
-                         ("verified", "COMPLETE", 850))
-        self.assertEqual((incidents["status"], incidents["execution_readiness"], incidents["completed_by_pr"]),
-                         ("verified", "COMPLETE", 852))
+        self.assertEqual(
+            (stream["status"], stream["execution_readiness"], stream["completed_by_pr"]),
+            ("verified", "COMPLETE", 850),
+        )
+        self.assertEqual(
+            (incidents["status"], incidents["execution_readiness"], incidents["completed_by_pr"]),
+            ("verified", "COMPLETE", 852),
+        )
         self.assertIn("tests/e2e/test_responder_pwa.py", incidents["paths"])
         for name in (
             "test_responder_roster_is_scoped_to_the_assigned_incident_site",
