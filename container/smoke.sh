@@ -28,11 +28,13 @@ docker exec "$NAME" sh -c 'test "$(id -u)" = 10001 && test -x /usr/local/bin/hel
 docker exec "$NAME" python - <<'PY'
 import json
 import pathlib
+import ssl
 import subprocess
+import time
 import urllib.request
 
 credentials = pathlib.Path("/data/first-run-credentials.txt").read_text()
-token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Operator token: "))
+token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Dashboard operator token: "))
 headers = {"Authorization": "Bearer " + token}
 def get(path):
     request = urllib.request.Request("http://127.0.0.1:8765" + path, headers=headers)
@@ -44,6 +46,44 @@ events = get("/v1/devices/demo-helmet-01/replay")["events"]
 assert len(events) == 5, events
 assert [item["state"] for item in events] == ["current", "stale", "unavailable", "fault", "current"]
 assert all(item["source_class"] == "synthetic" and item["human_data"] is False for item in events)
+central_operator = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Central operator token: "))
+responder_token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Responder token: "))
+tls = ssl.create_default_context(cafile="/data/secrets/ca.crt")
+tls.load_cert_chain("/data/secrets/gateway-client.crt", "/data/secrets/gateway-client.key")
+
+def central_get(path, bearer=None):
+    request_headers = {"Accept": "application/json"}
+    if bearer:
+        request_headers["Authorization"] = "Bearer " + bearer
+    request = urllib.request.Request("https://127.0.0.1:9443" + path, headers=request_headers)
+    with urllib.request.urlopen(request, context=tls, timeout=5) as response:
+        return json.load(response)
+
+site = central_get("/v1/site")
+assert site["site_id"] == "local-demo-site"
+central_events = central_get("/v1/replay")["events"]
+assert len(central_events) >= 5
+assert all(item["source_class"] == "synthetic" and item["human_data"] is False for item in central_events)
+incidents = []
+for _ in range(30):
+    incidents = central_get("/v1/incidents", central_operator)["incidents"]
+    assigned = [item for item in incidents if item["device_id"] == "demo-helmet-01" and item["assigned_to"] == "demo-responder-01"]
+    if assigned:
+        break
+    time.sleep(1)
+assert assigned, incidents
+responder_incidents = central_get("/v1/incidents", responder_token)["incidents"]
+assert {item["id"] for item in assigned}.issubset({item["id"] for item in responder_incidents})
+stream_request = urllib.request.Request(
+    "https://127.0.0.1:9443/v1/stream?site_id=local-demo-site&after_id=0&limit=1",
+    headers={"Authorization": "Bearer " + central_operator, "Last-Event-ID": "0"},
+)
+with urllib.request.urlopen(stream_request, context=tls, timeout=5) as response:
+    assert response.readline().startswith(b"id: ")
+telemetry_page = urllib.request.urlopen("http://127.0.0.1:8765/telemetry-view", timeout=3).read().decode()
+assert "Live central telemetry" in telemetry_page
+responder_page = urllib.request.urlopen("http://127.0.0.1:8765/responder/", timeout=3).read().decode()
+assert "Responder" in responder_page
 page = urllib.request.urlopen("http://127.0.0.1:8765/", timeout=3).read().decode()
 assert "SYNTHETIC DEMO DATA" in page
 catalog = json.load(urllib.request.urlopen("http://127.0.0.1:8765/v1/hardware/catalog", timeout=3))
