@@ -53,7 +53,7 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                 cors_headers = [
                     ("Access-Control-Allow-Origin", origin),
                     ("Access-Control-Allow-Methods", "GET, POST, OPTIONS"),
-                    ("Access-Control-Allow-Headers", "Authorization, Content-Type"),
+                    ("Access-Control-Allow-Headers", "Authorization, Content-Type, Last-Event-ID"),
                     ("Vary", "Origin"),
                 ]
             if method == "OPTIONS":
