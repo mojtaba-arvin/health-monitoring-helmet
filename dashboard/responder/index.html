@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#102a43">
+  <meta name="description" content="Offline-capable operational incident response for the self-hosted Health Monitoring Helmet product.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./app.js"></script>
+  <title>Responder · Health Monitoring Helmet</title>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header>
+    <p class="eyebrow">Health Monitoring Helmet · Software responder</p>
+    <h1>Incident response</h1>
+    <p>Operational coordination only. This application does not diagnose medical conditions or guarantee emergency dispatch.</p>
+    <div class="toolbar">
+      <label for="locale">Language</label>
+      <select id="locale"><option value="en">English</option><option value="fa">فارسی</option></select>
+      <span id="connection-state" role="status" aria-live="polite">Offline snapshot only</span>
+    </div>
+  </header>
+  <main id="main">
+    <section class="panel" aria-labelledby="connect-title">
+      <h2 id="connect-title">Secure connection</h2>
+      <form id="connection-form">
+        <label for="central-url">Central service HTTPS URL</label>
+        <input id="central-url" type="url" value="https://127.0.0.1:9443" autocomplete="url" required>
+        <label for="responder-token">Responder access token</label>
+        <input id="responder-token" type="password" autocomplete="off" minlength="32" required>
+        <div class="actions">
+          <button type="submit">Connect and sync</button>
+          <button id="load-demo" type="button" class="secondary">Load offline demo</button>
+          <button id="clear-local" type="button" class="secondary">Clear local data</button>
+        </div>
+        <p class="hint">The token is kept in memory only and is not written to browser storage. Configure the central service with an explicit responder role and site scope.</p>
+      </form>
+    </section>
+    <div class="workspace">
+      <section class="panel inbox" aria-labelledby="inbox-title">
+        <div class="section-title"><h2 id="inbox-title">Incident inbox</h2><span id="incident-count">0</span></div>
+        <ul id="incident-list" aria-live="polite"><li class="empty">Connect or load the synthetic demo.</li></ul>
+      </section>
+      <section class="panel detail" aria-labelledby="detail-title">
+        <h2 id="detail-title">Incident details</h2>
+        <div id="incident-detail"><p class="empty">Select an incident to inspect its authorized operational details.</p></div>
+        <div id="location-panel" class="location-panel" aria-labelledby="location-title">
+          <h3 id="location-title">Position and floor plan</h3>
+          <p id="location-summary">No verified position is available.</p>
+          <div class="floor-plan" role="img" aria-label="Abstract floor plan. No real-world coordinates or map provider are used.">
+            <span class="zone">A1</span><span class="zone">A2</span><span class="zone">A3</span>
+            <span class="zone">B1</span><span id="position-marker" class="zone marker">B2</span><span class="zone">B3</span>
+            <span class="zone">C1</span><span class="zone">C2</span><span class="zone">C3</span>
+          </div>
+          <p class="hint">A simulated zone is never presented as a GPS position. Missing or stale location remains explicit.</p>
+        </div>
+        <div id="transition-actions" class="actions" aria-label="Incident actions"></div>
+        <p id="sync-state" class="sync-state" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+    <section class="panel" aria-labelledby="queue-title">
+      <h2 id="queue-title">Offline update queue</h2>
+      <ul id="pending-list"><li class="empty">No pending updates.</li></ul>
+      <p class="hint">Queued actions are versioned and idempotent. Conflicting server versions are surfaced for resolution; they are never silently overwritten.</p>
+    </section>
+  </main>
+  <footer><p>All demo incidents and positions are synthetic software fixtures, not real people, measurements or dispatch records.</p></footer>
+</body>
+</html>
