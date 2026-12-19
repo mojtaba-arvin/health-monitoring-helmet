@@ -85,12 +85,7 @@ class CentralServiceTests(unittest.TestCase):
     def test_tenant_mismatch_is_rejected_before_persistence(self):
         with self.assertRaises(CentralAuthorizationError):
             self.service.ingest_envelope(CERT_A, envelope("another-tenant", event(1)))
-        with self.assertRaises(CentralCursorExpiredError) as expired:
-            self.store.replay(TENANT, SITE_A)
-        self.assertEqual(expired.exception.minimum_cursor, 1)
-        self.assertEqual(
-            self.store.replay(TENANT, SITE_A, after_id=expired.exception.resume_cursor), [],
-        )
+        self.assertEqual(self.store.replay(TENANT, SITE_A), [])
 
     def test_durable_ack_is_returned_only_after_commit(self):
         result = self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
@@ -159,7 +154,12 @@ class CentralServiceTests(unittest.TestCase):
         self.service.delete_device(CERT_A, "bench-device-01")
         with self.assertRaises(CentralDeletedDeviceError):
             self.service.ingest_envelope(CERT_A, envelope(TENANT, event(2)))
-        self.assertEqual(self.store.replay(TENANT, SITE_A), [])
+        with self.assertRaises(CentralCursorExpiredError) as expired:
+            self.store.replay(TENANT, SITE_A)
+        self.assertEqual(expired.exception.minimum_cursor, 1)
+        self.assertEqual(
+            self.store.replay(TENANT, SITE_A, after_id=expired.exception.resume_cursor), [],
+        )
 
     def test_backup_restores_committed_site_events(self):
         self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
