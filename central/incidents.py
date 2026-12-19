@@ -279,10 +279,6 @@ class IncidentManager:
                     db, incident_id, version=1, action="created", actor_role="operator",
                     reason=payload["reason"], state="open", occurred_at=now, location=location,
                 )
-                self._append_audit(
-                    db, incident_id, version=1, action="created", actor_role="system",
-                    reason=payload["reason"], state="open", occurred_at=now,
-                )
                 db.execute(
                     "INSERT INTO notification_outbox "
                     "(incident_id, channel, recipient_role, status, attempts, next_attempt_at, created_at, updated_at) "
@@ -337,6 +333,10 @@ class IncidentManager:
                     (incident_id, tenant_id, site_id, payload["device_id"], payload["source_event_id"],
                      category, severity, payload["reason"], now, now,
                      json.dumps(history, separators=(",", ":"))),
+                )
+                self._append_audit(
+                    db, incident_id, version=1, action="created", actor_role="system",
+                    reason=payload["reason"], state="open", occurred_at=now,
                 )
                 db.execute(
                     "INSERT INTO notification_outbox "
