@@ -346,7 +346,7 @@ class CentralStreamingTests(unittest.TestCase):
         self.assertEqual(self.service.replay(CERT, after_id=1)["events"], [])
 
     def test_operator_stream_revalidates_authorization_after_revocation(self):
-        token = "operator-revocation-token-" + "o" * 40
+        token = "operator-token-" + "o" * 40
         manager = IncidentManager(
             Path(self.temp.name) / "stream-revocation.sqlite3",
             {token: IncidentPrincipal(
@@ -354,7 +354,11 @@ class CentralStreamingTests(unittest.TestCase):
                 frozenset({"safety_response"}),
             )},
         )
-        app = create_app(self.service, incident_manager=manager)
+        origin = "http://127.0.0.1:8765"
+        app = create_app(
+            self.service, incident_manager=manager,
+            allowed_browser_origins=frozenset({origin}),
+        )
         captured = {}
 
         def start_response(status, headers):
@@ -364,6 +368,7 @@ class CentralStreamingTests(unittest.TestCase):
             "REQUEST_METHOD": "GET", "PATH_INFO": "/v1/stream",
             "QUERY_STRING": "site_id=site-a&limit=1",
             "HTTP_AUTHORIZATION": "Bearer " + token,
+            "HTTP_ORIGIN": origin,
             "wsgi.input": io.BytesIO(b""),
         }
         with patch("central.streaming_http.stream_events", side_effect=lambda *args, **kwargs: iter([])):
