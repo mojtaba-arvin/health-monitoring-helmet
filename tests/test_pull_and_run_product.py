@@ -11,6 +11,7 @@ class PullAndRunProductContractTests(unittest.TestCase):
         self.assertIn("Latest published release: v0.1.3", readme)
         self.assertIn("/releases/tag/v0.1.3", readme)
         self.assertIn("pin the exact `0.1.3` release tag", readme)
+        self.assertIn("The stable tag is a convenience pointer, not an immutable version.", readme)
         self.assertIn("sha256:51f305c352c2767c4f90542d769f00248c7da5d6ceba69117eb506b8badb1af1", readme)
         self.assertIn("b633b80a9c184594863cb5450e4aedf00e81fafb", readme)
         self.assertIn(
