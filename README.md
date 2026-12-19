@@ -4,7 +4,7 @@
 
 This repository currently delivers a **software and engineering preview**, not a ready-to-wear monitoring device. The published application lets you explore and test software workflows first. Hardware selection, complete device integration, physical acceptance, physiological validation, and regulatory approval are separate work.
 
-[Published release: v0.1.1](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.1) · [Release manifest](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/download/v0.1.1/release-manifest.json) · [Software license](LICENSE) · [Documentation checks](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/workflows/ci-docs.yml)
+[Published release: v0.1.2](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.1) · [Release manifest](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/download/v0.1.1/release-manifest.json) · [Software license](LICENSE) · [Documentation checks](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/workflows/ci-docs.yml)
 
 ## What is included today
 
