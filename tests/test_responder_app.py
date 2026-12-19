@@ -42,12 +42,45 @@ class ResponderPwaTests(unittest.TestCase):
         self.assertIn('status: "conflict"', source)
         self.assertIn('error.status < 500 ? "failed" : "pending"', source)
 
-    def test_real_location_displays_accuracy_and_staleness_without_external_map(self):
+    def test_real_location_uses_only_supplied_coordinates_for_optional_map_link(self):
         source = (ROOT / "app.js").read_text(encoding="utf-8")
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn('location.source === "gps"', source)
-        self.assertIn('accuracy ±', source)
-        self.assertIn('" · STALE"', source)
+        self.assertIn('accuracy', source)
+        self.assertIn('freshnessStale', source)
+        self.assertIn("openstreetmap.org", source)
+        self.assertIn('map.href = "https://www.openstreetmap.org/', source)
+        self.assertIn('location.source === "simulated"', source)
+        self.assertIn('id="external-map-link"', html)
         self.assertIn("No verified position is available", source)
+
+    def test_persian_locale_switches_rtl_and_english_switches_ltr(self):
+        source = (ROOT / "app.js").read_text(encoding="utf-8")
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        css = (ROOT / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('setLocale(event.target.value)', source)
+        self.assertIn('document.documentElement.dir = locale === "fa" ? "rtl" : "ltr"', source)
+        self.assertIn('fa: {', source)
+        self.assertIn('data-i18n="title"', html)
+        self.assertIn('html[dir="rtl"] body', css)
+
+    def test_notification_adapter_receipts_are_distinct_from_human_acknowledgement(self):
+        source = (ROOT / "app.js").read_text(encoding="utf-8")
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('/notifications', source)
+        self.assertIn('acknowledge_receipt', source)
+        self.assertIn('notificationCache', source)
+        self.assertIn('id="notification-list"', html)
+        self.assertIn('id="acknowledgement-state"', html)
+        self.assertIn('adapter acknowledgement (not human response)', source)
+
+    def test_offline_transition_replay_uses_idempotency_key_and_server_version(self):
+        source = (ROOT / "app.js").read_text(encoding="utf-8")
+        self.assertIn('idempotency_key: idempotencyKey', source)
+        self.assertIn('idempotency_key: item.idempotency_key', source)
+        self.assertNotIn('current.version !== item.expected_version', source)
+        self.assertIn('status: "conflict"', source)
+        self.assertIn('discardQueueItem', source)
 
     def test_service_worker_caches_only_static_shell_not_api_responses(self):
         source = (ROOT / "service-worker.js").read_text(encoding="utf-8")
