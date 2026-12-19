@@ -211,6 +211,13 @@ class MainGuardTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("non-conventional commit subject", result.stderr)
 
+    def test_rejects_uppercase_security_commit_type(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "Security: remediate runtime image")
+        self.after = self.git("rev-parse", "HEAD")
+        result = self.run_guard(self.valid_pr())
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("non-conventional commit subject", result.stderr)
+
     def test_rejects_non_conventional_commit_subject(self) -> None:
         self.git("commit", "--allow-empty", "--quiet", "-m", "Update things")
         self.after = self.git("rev-parse", "HEAD")
