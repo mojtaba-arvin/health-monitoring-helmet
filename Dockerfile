@@ -36,5 +36,5 @@ RUN groupadd --gid 10001 helmet && useradd --uid 10001 --gid 10001 --no-create-h
 VOLUME ["/data"]
 EXPOSE 8765 9443
 USER 10001:10001
-HEALTHCHECK --interval=10s --timeout=3s --start-period=25s --retries=6 CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=2).read()"]
+HEALTHCHECK --interval=10s --timeout=3s --start-period=25s --retries=6 CMD ["python", "-c", "import ssl,urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=2).read(); context=ssl.create_default_context(cafile='/data/secrets/ca.crt'); urllib.request.urlopen('https://127.0.0.1:9443/healthz', context=context, timeout=2).read()"]
 ENTRYPOINT ["/usr/local/bin/helmet-entrypoint"]
