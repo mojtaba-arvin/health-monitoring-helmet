@@ -219,8 +219,14 @@ class IncidentManager:
             if not isinstance(location, dict) or not isinstance(location.get("source"), str):
                 raise IncidentError("location metadata is invalid")
             if location["source"] == "simulated":
-                if set(location) - {"source", "floor_zone", "captured_at"} or not isinstance(location.get("floor_zone"), str) or not location["floor_zone"]:
-                    raise IncidentError("simulated location requires only a non-empty floor zone and optional timestamp")
+                if (set(location) - {"source", "floor_zone", "captured_at"}
+                        or not isinstance(location.get("floor_zone"), str)
+                        or not 1 <= len(location["floor_zone"]) <= 128):
+                    raise IncidentError("simulated location requires a bounded floor zone and optional timestamp")
+                if "captured_at" in location:
+                    stamp = location["captured_at"]
+                    if isinstance(stamp, bool) or not isinstance(stamp, (int, float)) or not math.isfinite(stamp) or stamp <= 0:
+                        raise IncidentError("simulated location timestamp is invalid")
             elif location["source"] == "gps":
                 if set(location) != {"source", "latitude", "longitude", "accuracy_m", "captured_at"}:
                     raise IncidentError("GPS location fields are incomplete")
