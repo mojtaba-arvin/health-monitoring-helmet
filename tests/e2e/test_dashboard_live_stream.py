@@ -8,7 +8,8 @@ import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from wsgiref.simple_server import make_server
+from socketserver import ThreadingMixIn
+from wsgiref.simple_server import WSGIServer, make_server
 
 from central.app import create_app as create_central_app
 from central.incidents import IncidentManager, IncidentPrincipal
@@ -20,6 +21,10 @@ TENANT = "stream-e2e"
 SITE = "stream-site"
 CERT = "b" * 64
 OPERATOR_TOKEN = "operator-stream-e2e-" + "o" * 40
+
+
+class ThreadingWSGIServer(ThreadingMixIn, WSGIServer):
+    daemon_threads = True
 
 
 def synthetic_event(sequence: int) -> dict:
@@ -52,7 +57,7 @@ class DashboardLiveStreamE2ETests(unittest.TestCase):
             check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
 
-        cls.dashboard_server = make_server("127.0.0.1", 0, create_dashboard_app(None))
+        cls.dashboard_server = make_server("127.0.0.1", 0, create_dashboard_app(None), server_class=ThreadingWSGIServer)
         cls.dashboard_port = cls.dashboard_server.server_port
         cls.dashboard_origin = f"http://127.0.0.1:{cls.dashboard_port}"
         cls.dashboard_thread = threading.Thread(
@@ -81,7 +86,7 @@ class DashboardLiveStreamE2ETests(unittest.TestCase):
             incident_manager=cls.manager,
             allowed_browser_origins=frozenset({cls.dashboard_origin}),
         )
-        cls.central_server = make_server("127.0.0.1", 0, central_app)
+        cls.central_server = make_server("127.0.0.1", 0, central_app, server_class=ThreadingWSGIServer)
         cls.central_port = cls.central_server.server_port
         cls.central_origin = f"https://127.0.0.1:{cls.central_port}"
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
