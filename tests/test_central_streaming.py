@@ -378,8 +378,9 @@ class CentralStreamingTests(unittest.TestCase):
         manager._principals.clear()
         captured.clear()
         with patch("central.streaming_http.stream_events", side_effect=lambda *args, **kwargs: iter([])):
-            self.assertEqual(b"".join(app(environ, start_response)), b"")
+            denied_body = b"".join(app(environ, start_response))
         self.assertEqual(captured["status"], "401 Unauthorized")
+        self.assertIn(b"stream_scope_denied", denied_body)
 
     def test_stream_generator_rejects_out_of_order_replay_events(self):
         from central.streaming import stream_events
