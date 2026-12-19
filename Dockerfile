@@ -4,15 +4,15 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 RUN cargo build --locked --release -p helmet-py
 
-FROM python:3.11-slim-trixie AS python-deps
+FROM cgr.dev/chainguard/python:3.11-dev AS python-deps
+USER root
 WORKDIR /build
 COPY requirements-trace.txt .
 RUN python -m pip install --no-cache-dir --prefix=/opt/python -r requirements-trace.txt
 
-FROM python:3.11-slim-trixie AS runtime
-RUN apt-get update && apt-get upgrade -y --no-install-recommends \
-    && apt-get install -y --no-install-recommends openssl \
-    && rm -rf /var/lib/apt/lists/*
+FROM cgr.dev/chainguard/python:3.11-dev AS runtime
+USER root
+RUN apk add --no-cache openssl
 ARG HELMET_VERSION=0.1.3
 ARG HELMET_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/mojtaba-arvin/health-monitoring-helmet" org.opencontainers.image.title="Health Monitoring Helmet" org.opencontainers.image.version="${HELMET_VERSION}" org.opencontainers.image.revision="${HELMET_REVISION}"
@@ -32,7 +32,7 @@ COPY container/seed_demo.py ./container/seed_demo.py
 COPY container/demo_uplink.py ./container/demo_uplink.py
 COPY container/volume.py ./container/volume.py
 COPY container/entrypoint.sh /usr/local/bin/helmet-entrypoint
-RUN groupadd --gid 10001 helmet && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin helmet && mkdir -p /data && chown -R 10001:10001 /data && chmod 0755 /usr/local/bin/helmet-entrypoint /usr/local/bin/helmet-py
+RUN addgroup -g 10001 helmet && adduser -D -H -u 10001 -G helmet -s /sbin/nologin helmet && mkdir -p /data && chown -R 10001:10001 /data && chmod 0755 /usr/local/bin/helmet-entrypoint /usr/local/bin/helmet-py
 VOLUME ["/data"]
 EXPOSE 8765 9443
 USER 10001:10001
