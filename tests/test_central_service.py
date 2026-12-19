@@ -22,7 +22,7 @@ from gateway.transport_https import HttpsTransportConfig, HttpsUpstreamTransport
 from central.app import create_app
 from central.service import CentralService
 from central.server import MutualTLSRequestHandler, ThreadingWSGIServer
-from central.store import (CentralAuthorizationError, CentralConflictError,
+from central.store import (CentralAuthorizationError, CentralConflictError, CentralCursorExpiredError,
                            CentralDeletedDeviceError, CentralStorageError, CentralStore)
 
 TENANT = "synthetic-lab"
@@ -154,7 +154,12 @@ class CentralServiceTests(unittest.TestCase):
         self.service.delete_device(CERT_A, "bench-device-01")
         with self.assertRaises(CentralDeletedDeviceError):
             self.service.ingest_envelope(CERT_A, envelope(TENANT, event(2)))
-        self.assertEqual(self.store.replay(TENANT, SITE_A), [])
+        with self.assertRaises(CentralCursorExpiredError) as expired:
+            self.store.replay(TENANT, SITE_A)
+        self.assertEqual(expired.exception.minimum_cursor, 1)
+        self.assertEqual(
+            self.store.replay(TENANT, SITE_A, after_id=expired.exception.resume_cursor), [],
+        )
 
     def test_backup_restores_committed_site_events(self):
         self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
@@ -163,7 +168,7 @@ class CentralServiceTests(unittest.TestCase):
         restored = CentralStore(backup, retention_seconds=3600, tombstone_retention_seconds=7200)
         self.assertEqual(restored.replay(TENANT, SITE_A)[0]["event_id"], "event-1")
 
-    def test_v1_database_migrates_to_v2_schema(self):
+    def test_v1_database_migrates_to_v3_schema(self):
         path = self.root / "legacy.sqlite3"
         with sqlite3.connect(path) as db:
             db.executescript("""
@@ -181,10 +186,13 @@ class CentralServiceTests(unittest.TestCase):
             """)
         migrated = CentralStore(path, retention_seconds=3600, tombstone_retention_seconds=7200)
         with sqlite3.connect(path) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
             columns = {row[1] for row in db.execute("PRAGMA table_info(site_gateways)")}
             event_indexes = {row[1] for row in db.execute("PRAGMA index_list(events)")}
             tombstone_indexes = {row[1] for row in db.execute("PRAGMA index_list(device_tombstones)")}
+            watermark_columns = {row[1] for row in db.execute("PRAGMA table_info(event_retention_watermarks)")}
+        self.assertIn("max_deleted_id", watermark_columns)
+        self.assertIn("updated_at", watermark_columns)
         self.assertIn("identity_revision", columns)
         self.assertIn("events_retention", event_indexes)
         self.assertIn("tombstones_expiry", tombstone_indexes)

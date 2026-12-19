@@ -80,5 +80,18 @@ class DashboardLiveStreamingTests(unittest.TestCase):
         self.assertIn(b"exact HTTPS origin", body)
 
 
+    def test_browser_stream_recovers_expired_cursor_with_visible_history_gap(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "dashboard" / "live_stream.js").read_text(encoding="utf-8")
+        self.assertIn("response.status === 410", source)
+        self.assertIn("expired.minimum_cursor", source)
+        self.assertIn("expired.resume_cursor", source)
+        self.assertIn("expired.snapshot", source)
+        self.assertIn("list.replaceChildren()", source)
+        self.assertIn("error.cursorExpired = true", source)
+        self.assertIn("History gap: older events expired.", source)
+        self.assertIn("await wait(100, signal)", source)
+
+
 if __name__ == "__main__":
     unittest.main()

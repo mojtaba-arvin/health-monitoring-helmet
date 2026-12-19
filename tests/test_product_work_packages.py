@@ -125,8 +125,11 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         self.assertIn("container/entrypoint.sh", task["paths"])
         self.assertIn("container/demo_uplink.py", task["paths"])
         self.assertIn("container/volume.py", task["paths"])
-        self.assertIn("central/store.py", task["paths"])
-        self.assertIn("tests/test_central_service.py", task["paths"])
+        stream_task = self.tasks["M4-LIVE-TELEMETRY-STREAMING"]
+        self.assertIn("central/store.py", stream_task["paths"])
+        self.assertIn("tests/test_central_service.py", stream_task["paths"])
+        self.assertNotIn("central/store.py", task["paths"])
+        self.assertNotIn("tests/test_central_service.py", task["paths"])
         self.assertIn("tests/test_container_volume.py", task["paths"])
 
     def test_shared_implementation_paths_are_ordered_by_transitive_dependencies(self):

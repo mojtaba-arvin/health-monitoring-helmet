@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -10,7 +11,7 @@ from pathlib import Path
 
 from central.app import create_app
 from central.service import CentralService
-from central.store import CentralStore
+from central.store import CentralCursorExpiredError, CentralStore
 from central.incidents import IncidentManager, IncidentPrincipal
 
 TENANT = "synthetic-lab"
@@ -283,6 +284,121 @@ class CentralStreamingTests(unittest.TestCase):
         ))
         self.assertEqual(len(frames), 1)
         self.assertIn(b"id: 1", frames[0])
+
+
+    def test_expired_cursor_is_explicit_and_watermark_survives_restart(self):
+        self.ingest(event(1), event(2))
+        with sqlite3.connect(self.store.path) as db:
+            db.execute(
+                "UPDATE events SET received_at=0 WHERE tenant_id=? AND site_id=? AND event_id=?",
+                (TENANT, SITE, "event-1"),
+            )
+        self.assertEqual(self.store.purge_expired()["events"], 1)
+
+        with self.assertRaises(CentralCursorExpiredError) as expired:
+            self.service.replay(CERT, after_id=0)
+        self.assertEqual(expired.exception.minimum_cursor, 1)
+        self.assertEqual(expired.exception.resume_cursor, 2)
+        self.assertEqual([item["event_id"] for item in expired.exception.snapshot], ["event-2"])
+
+        captured, body = self.invoke(query="after_id=0")
+        self.assertEqual(captured["status"], "410 Gone")
+        payload = json.loads(body)
+        self.assertEqual(payload["minimum_cursor"], 1)
+        self.assertEqual(payload["resume_cursor"], 2)
+        self.assertEqual([item["event_id"] for item in payload["snapshot"]], ["event-2"])
+
+        restarted_store = CentralStore(
+            self.store.path, retention_seconds=3600, tombstone_retention_seconds=7200,
+        )
+        restarted_service = CentralService(restarted_store)
+        with self.assertRaises(CentralCursorExpiredError) as restarted:
+            restarted_service.replay(CERT, after_id=0)
+        self.assertEqual(restarted.exception.minimum_cursor, 1)
+        self.assertEqual(restarted.exception.resume_cursor, 2)
+        self.assertEqual(restarted_service.replay(CERT, after_id=2)["events"], [])
+
+    def test_retention_watermarks_are_isolated_by_site(self):
+        certificate_b = "c" * 64
+        self.service.register_site_gateway(TENANT, "site-b", "gateway-b", certificate_b)
+        self.ingest(event(1))
+        event_b = {**event(1), "event_id": "site-b-event-1", "device_id": "bench-device-b"}
+        self.service.ingest_envelope(
+            certificate_b, {"protocol_version": 1, "tenant_id": TENANT, "events": [event_b]},
+        )
+        with sqlite3.connect(self.store.path) as db:
+            db.execute(
+                "UPDATE events SET received_at=0 WHERE tenant_id=? AND site_id=?",
+                (TENANT, SITE),
+            )
+        self.store.purge_expired()
+        with self.assertRaises(CentralCursorExpiredError):
+            self.service.replay(CERT, after_id=0)
+        replay_b = self.service.replay_for_scope(TENANT, "site-b", after_id=0)
+        self.assertEqual([item["event_id"] for item in replay_b["events"]], ["site-b-event-1"])
+
+    def test_device_deletion_advances_the_site_cursor_watermark(self):
+        self.ingest(event(1))
+        self.service.delete_device(CERT, "bench-device-01")
+        with self.assertRaises(CentralCursorExpiredError) as expired:
+            self.service.replay(CERT, after_id=0)
+        self.assertEqual(expired.exception.minimum_cursor, 1)
+        self.assertEqual(self.service.replay(CERT, after_id=1)["events"], [])
+
+    def test_operator_stream_revalidates_authorization_after_revocation(self):
+        token = "operator-token-" + "o" * 40
+        manager = IncidentManager(
+            Path(self.temp.name) / "stream-revocation.sqlite3",
+            {token: IncidentPrincipal(
+                TENANT, frozenset({SITE}), frozenset({"operator"}),
+                frozenset({"safety_response"}),
+            )},
+        )
+        origin = "http://127.0.0.1:8765"
+        app = create_app(
+            self.service, incident_manager=manager,
+            allowed_browser_origins=frozenset({origin}),
+        )
+        captured = {}
+
+        def start_response(status, headers):
+            captured["status"] = status
+
+        environ = {
+            "REQUEST_METHOD": "GET", "PATH_INFO": "/v1/stream",
+            "QUERY_STRING": "site_id=site-a&limit=1",
+            "HTTP_AUTHORIZATION": "Bearer " + token,
+            "HTTP_ORIGIN": origin,
+            "wsgi.input": io.BytesIO(b""),
+        }
+        with patch("central.streaming_http.stream_events", side_effect=lambda *args, **kwargs: iter([])):
+            self.assertEqual(b"".join(app(environ, start_response)), b"")
+        self.assertEqual(captured["status"], "200 OK")
+
+        manager._principals.clear()
+        captured.clear()
+        with patch("central.streaming_http.stream_events", side_effect=lambda *args, **kwargs: iter([])):
+            denied_body = b"".join(app(environ, start_response))
+        self.assertEqual(captured["status"], "401 Unauthorized")
+        self.assertIn(b"stream_scope_denied", denied_body)
+
+    def test_stream_generator_rejects_out_of_order_replay_events(self):
+        from central.streaming import stream_events
+
+        class OutOfOrderReplay:
+            @staticmethod
+            def replay(_identity, *, after_id, limit):
+                return {
+                    "tenant_id": TENANT,
+                    "site_id": SITE,
+                    "events": [
+                        {"id": 2, "event_id": "second", "sequence": 2},
+                        {"id": 1, "event_id": "first", "sequence": 1},
+                    ],
+                }
+
+        with self.assertRaisesRegex(RuntimeError, "non-monotonic cursor"):
+            list(stream_events(OutOfOrderReplay(), None, after_id=0, max_events=2))
 
 
 if __name__ == "__main__":

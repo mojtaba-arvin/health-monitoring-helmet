@@ -208,6 +208,43 @@
         error.fatal = true;
         throw error;
       }
+      if (response.status === 410) {
+        const expired = await response.json().catch(() => ({}));
+        const minimumCursor = Number(expired.minimum_cursor);
+        const resumeCursor = Number(expired.resume_cursor);
+        if (!Number.isSafeInteger(minimumCursor) || !Number.isSafeInteger(resumeCursor) ||
+            resumeCursor < minimumCursor || resumeCursor <= Number(lastEventId) ||
+            expired.site_id !== siteId || typeof expired.tenant_id !== "string" ||
+            !Array.isArray(expired.snapshot)) {
+          const error = new Error("Central stream reported an invalid expired-cursor recovery snapshot.");
+          error.fatal = true;
+          throw error;
+        }
+        list.replaceChildren();
+        lastEventId = "0";
+        for (const event of expired.snapshot) {
+          appendEvent(String(event.id), {
+            schema_version: 1,
+            tenant_id: expired.tenant_id,
+            site_id: expired.site_id,
+            event: { ...event, human_data: false }
+          });
+        }
+        if (Number(lastEventId) > resumeCursor) {
+          const error = new Error("Central stream snapshot exceeded its declared resume cursor.");
+          error.fatal = true;
+          throw error;
+        }
+        lastEventId = String(resumeCursor);
+        const warning = document.createElement("li");
+        warning.dataset.state = "stale";
+        warning.textContent = "History gap: older events expired. Restored " + expired.snapshot.length +
+          " retained events and resumed from cursor " + resumeCursor + ".";
+        list.prepend(warning);
+        const error = new Error("History gap: retained event history expired; resumed from cursor " + resumeCursor + ".");
+        error.cursorExpired = true;
+        throw error;
+      }
       if (!response.ok || !response.body) {
         throw new Error("Central stream unavailable (" + response.status + ").");
       }
@@ -267,6 +304,12 @@
           throw new Error("Central stream ended; reconnecting.");
         } catch (error) {
           if (signal.aborted) break;
+          if (error.cursorExpired) {
+            attempt = 0;
+            setStatus(error.message, "reconnecting");
+            await wait(100, signal);
+            continue;
+          }
           if (error.fatal) {
             setStatus(error.message, "error");
             break;
