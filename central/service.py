@@ -158,6 +158,17 @@ class CentralService:
         return {"tenant_id": site.tenant_id, "site_id": site.site_id,
                 "events": events, "next_cursor": events[-1]["id"] if events else after_id}
 
+    def replay_for_scope(self, tenant_id: str, site_id: str, *,
+                         after_id: int = 0, limit: int = 100) -> dict[str, Any]:
+        if not isinstance(tenant_id, str) or not tenant_id or not isinstance(site_id, str) or not site_id:
+            raise CentralAuthorizationError("tenant and site scope are required")
+        status = self.store.site_status(tenant_id, site_id)
+        if status["gateway_count"] < 1:
+            raise CentralAuthorizationError("site has no active Gateway identity")
+        events = self.store.replay(tenant_id, site_id, after_id=after_id, limit=limit)
+        return {"tenant_id": tenant_id, "site_id": site_id,
+                "events": events, "next_cursor": events[-1]["id"] if events else after_id}
+
     def delete_device(self, certificate_sha256: str, device_id: str) -> None:
         site = self._site(certificate_sha256)
         if not isinstance(device_id, str) or not _DEVICE_ID.fullmatch(device_id):
