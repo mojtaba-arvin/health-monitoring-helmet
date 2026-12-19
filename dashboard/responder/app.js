@@ -138,9 +138,18 @@
     }
     const location = incident.location;
     if (location && location.source === "simulated") {
+      const age = location.captured_at ? Date.now() / 1000 - location.captured_at : null;
+      const freshness = age !== null && age > 60 ? " · STALE" : "";
       $("location-summary").textContent = "SIMULATED · " + (location.floor_zone || "Zone not supplied") +
-        " · captured " + (location.captured_at ? new Date(location.captured_at * 1000).toLocaleString() : "time unavailable");
-      $("position-marker").classList.add("marker-visible");
+        " · captured " + (location.captured_at ? new Date(location.captured_at * 1000).toLocaleString() : "time unavailable") + freshness;
+      $("position-marker").classList.toggle("marker-visible", Boolean(location.floor_zone));
+    } else if (location && location.source === "gps") {
+      const age = Date.now() / 1000 - location.captured_at;
+      const freshness = age > 60 ? " · STALE" : " · CURRENT";
+      $("location-summary").textContent = "GPS · " + location.latitude + ", " + location.longitude +
+        " · accuracy ±" + location.accuracy_m + " m · captured " +
+        new Date(location.captured_at * 1000).toLocaleString() + freshness;
+      $("position-marker").classList.toggle("marker-visible", Boolean(location.floor_zone));
     } else {
       $("location-summary").textContent = "No verified position is available in this incident snapshot.";
       $("position-marker").classList.remove("marker-visible");
