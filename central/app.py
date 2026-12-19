@@ -46,7 +46,7 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
         path = environ.get("PATH_INFO", "/")
         if method == "GET" and path == "/healthz":
             return _response(start_response, "200 OK", service.store.health())
-        if path.startswith("/v1/incidents"):
+        if path.startswith("/v1/incidents") or path == "/v1/stream":
             origin = environ.get("HTTP_ORIGIN", "")
             cors_headers = []
             if origin and origin in allowed_browser_origins:
@@ -61,6 +61,19 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                     return _response(start_response, "403 Forbidden", {"error": "browser_origin_denied"})
                 start_response("204 No Content", cors_headers)
                 return []
+            if method == "GET" and path == "/v1/stream":
+                if environ.get("HTTP_ORIGIN") and not cors_headers:
+                    return _response(start_response, "403 Forbidden", {"error": "browser_origin_denied"})
+                try:
+                    stream = stream_request(service, environ, incident_manager=incident_manager)
+                except PermissionError:
+                    return _response(start_response, "401 Unauthorized", {"error": "stream_scope_denied"}, extra_headers=cors_headers)
+                except ValueError:
+                    return _response(start_response, "400 Bad Request", {"error": "invalid_stream_cursor"}, extra_headers=cors_headers)
+                except StreamCapacityError:
+                    return _response(start_response, "503 Service Unavailable", {"error": "stream_capacity_exhausted"}, extra_headers=cors_headers)
+                start_response("200 OK", [*stream_headers(), *cors_headers])
+                return stream
             if incident_manager is None:
                 return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
             authorization = environ.get("HTTP_AUTHORIZATION", "")
@@ -119,17 +132,6 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                 return _response(start_response, "409 Conflict", {"error": "incident_conflict"}, extra_headers=cors_headers)
             except IncidentError:
                 return _response(start_response, "400 Bad Request", {"error": "invalid_incident_request"}, extra_headers=cors_headers)
-            if method == "GET" and path == "/v1/stream":
-                try:
-                    stream = stream_request(service, environ)
-                except PermissionError:
-                    return _response(start_response, "401 Unauthorized", {"error": "mutual_tls_identity_required"})
-                except ValueError:
-                    return _response(start_response, "400 Bad Request", {"error": "invalid_stream_cursor"})
-                except StreamCapacityError:
-                    return _response(start_response, "503 Service Unavailable", {"error": "stream_capacity_exhausted"})
-                start_response("200 OK", stream_headers())
-                return stream
         certificate = environ.get("central.client_cert_sha256")
         if not isinstance(certificate, str):
             return _response(start_response, "401 Unauthorized", {"error": "mutual_tls_identity_required"})
