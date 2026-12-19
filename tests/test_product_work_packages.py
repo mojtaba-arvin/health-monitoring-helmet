@@ -82,7 +82,7 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         self.assertIn("test_handoff_requires_authorized_roster_and_persists_recipient_for_retry", responder["acceptance"])
         self.assertEqual(product["status"], "in_progress")
         self.assertIn("v0.1.3", product["next_action"])
-        self.assertIn("PR #856", product["next_action"])
+        self.assertIn("PR #856 merged", product["next_action"])
         self.assertIn("verify the immutable v0.1.3 tag", product["next_action"])
 
     def test_product_work_package_dependencies_are_acyclic(self):
