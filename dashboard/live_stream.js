@@ -129,13 +129,16 @@
         return;
       }
       try {
+        const idempotencyKey = rootNode.ownerDocument.defaultView.crypto?.randomUUID?.() ||
+          "dashboard-" + Date.now() + "-" + Math.random().toString(36).slice(2);
         await centralRequest("/v1/incidents/" + encodeURIComponent(incident.id) + "/transitions", {
           method: "POST",
           body: JSON.stringify({
             action: "assign",
             expected_version: incident.version,
             reason: "Assigned from the central operator Dashboard.",
-            assignee_id: subjectId
+            assignee_id: subjectId,
+            idempotency_key: idempotencyKey
           })
         });
         incidentsStatus.textContent = "Incident assigned to " + subjectId + ".";
