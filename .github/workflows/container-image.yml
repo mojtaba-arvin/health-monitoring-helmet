@@ -19,6 +19,27 @@ on:
       - "CHANGELOG.md"
       - ".github/workflows/container-image.yml"
       - ".github/workflows/product-release.yml"
+  # Scan the exact merge commit whenever image-relevant source changes land on main.
+  push:
+    branches:
+      - main
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "compose.yaml"
+      - "container/**"
+      - "dashboard/**"
+      - "gateway/**"
+      - "tools/**"
+      - "security/**"
+      - "schemas/**"
+      - "crates/**"
+      - "requirements-trace.txt"
+      - "VERSION"
+      - "pyproject.toml"
+      - "CHANGELOG.md"
+      - ".github/workflows/container-image.yml"
+      - ".github/workflows/product-release.yml"
   # Recheck vendor security updates even when no pull request changes the image.
   schedule:
     - cron: "17 6 * * 1"
