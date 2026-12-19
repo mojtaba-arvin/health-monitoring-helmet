@@ -47,7 +47,7 @@
     const disconnectButton = rootNode.querySelector("#central-live-disconnect");
     const status = rootNode.querySelector("#central-live-status");
     const list = rootNode.querySelector("#central-live-events");
-    const configuredOrigin = rootNode.dataset.allowedOrigin || "";
+    const configuredOrigin = rootNode.dataset.allowedOrigin || rootNode.ownerDocument.querySelector("meta[name='central-api-origin']")?.content || "";
     let controller = null;
     let token = "";
     let siteId = "";
@@ -74,7 +74,9 @@
           payload.site_id !== siteId || !payload.event ||
           !Number.isInteger(payload.event.id) || String(payload.event.id) !== id ||
           payload.event.human_data !== false) {
-        throw new Error("The stream event failed its site, schema or source validation.");
+        const error = new Error("The stream event failed its site, schema or source validation.");
+        error.fatal = true;
+        throw error;
       }
       lastEventId = id;
       const event = payload.event;
@@ -133,7 +135,12 @@
             buffer = buffer.slice(boundary + 2);
             const frame = parseFrame(raw);
             if (frame.event === "telemetry" && frame.data) {
-              appendEvent(frame.id, JSON.parse(frame.data));
+              try {
+                appendEvent(frame.id, JSON.parse(frame.data));
+              } catch (error) {
+                error.fatal = true;
+                throw error;
+              }
             }
           }
         }
@@ -235,6 +242,18 @@
       token = "";
     });
     return { disconnect: () => { if (controller) controller.abort(); token = ""; } };
+  }
+
+  if (typeof document !== "undefined") {
+    const boot = () => {
+      const rootNode = document.querySelector("#central-live-panel");
+      if (rootNode) createLiveStream(rootNode);
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", boot, { once: true });
+    } else {
+      boot();
+    }
   }
 
   return { classifyEvent, parseFrame, createLiveStream };
