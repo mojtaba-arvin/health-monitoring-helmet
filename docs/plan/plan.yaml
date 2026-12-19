@@ -3131,7 +3131,7 @@
    "milestone": "M5",
    "area": "evidence",
    "tier": "T0",
-   "paths": ["docs/adr/0027-ethics-and-data-rights.md", "tests/test_m5_ethics_preparation.py"],
+   "paths": ["docs/adr/0027-ethics-and-data-rights.md"],
    "depends_on": ["M5-ENTRY", "M5-DATA-FLOW-PREP", "M5-PRIVACY-MATRIX-PREP"],
    "acceptance": ["test_ethics_and_data_permission_records"],
    "evidence_required": false,
