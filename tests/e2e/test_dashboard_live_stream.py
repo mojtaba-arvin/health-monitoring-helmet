@@ -39,6 +39,7 @@ class DropFirstEventStream:
         self.last_event_ids = []
         self.first_stream_request = threading.Event()
         self.second_stream_request = threading.Event()
+        self.restart_ready = threading.Event()
         self.no_active_streams = threading.Event()
         self.no_active_streams.set()
         self.active_streams = 0
@@ -64,6 +65,7 @@ class DropFirstEventStream:
             self.first_stream_request.set()
         elif request_number == 2:
             self.second_stream_request.set()
+            self.restart_ready.wait(5)
         try:
             response = self.app(environ, start_response)
         except Exception:
@@ -268,6 +270,21 @@ class DashboardLiveStreamE2ETests(unittest.TestCase):
                     "browser did not reconnect after the first stream was dropped",
                 )
                 self.assertEqual(self.stream_app.last_event_ids[1], "1")
+
+                # Recreate the central service over the same durable SQLite file
+                # while the reconnect is held at the transport boundary.
+                self.store = CentralStore(
+                    Path(self.temporary.name) / "central.sqlite3",
+                    retention_seconds=3600,
+                    tombstone_retention_seconds=7200,
+                )
+                self.service = CentralService(self.store)
+                self.stream_app.app = create_central_app(
+                    self.service,
+                    incident_manager=self.manager,
+                    allowed_browser_origins=frozenset({self.dashboard_origin}),
+                )
+                self.stream_app.restart_ready.set()
 
                 self.service.ingest_envelope(
                     CERT,
