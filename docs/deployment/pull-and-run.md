@@ -52,6 +52,7 @@ docker compose ps
 ```
 
 The Compose service binds both Dashboard and central API ports to loopback, uses the same named persistent volume and applies the same non-root/read-only/capability restrictions.
+The Compose default network is internal with external egress disabled; the local demo, Dashboard and central service communicate only inside this product network. The optional OpenStreetMap link requires a separate network connection and is not needed for offline operation.
 
 ## Health, logs and diagnostics
 
