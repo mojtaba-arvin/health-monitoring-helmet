@@ -163,16 +163,17 @@ class IncidentManager:
             "severity", "reason", "source_class", "human_data",
         }:
             raise IncidentError("incident payload has missing or unknown fields")
-        principal = self._principal(token, role="operator",
-                                    tenant_id=payload["tenant_id"], site_id=payload["site_id"])
-        if (payload["category"] not in _CATEGORIES or payload["severity"] not in _SEVERITIES
-                or not isinstance(payload["reason"], str) or not 1 <= len(payload["reason"]) <= 500
-                or payload["source_class"] != "synthetic" or payload["human_data"] is not False):
-            raise IncidentError("incident category, severity, reason or source is invalid")
         for field in ("tenant_id", "site_id", "device_id", "source_event_id"):
             value = payload[field]
             if not isinstance(value, str) or not value or len(value) > 128:
                 raise IncidentError(f"{field} is invalid")
+        if (not isinstance(payload["category"], str) or payload["category"] not in _CATEGORIES
+                or not isinstance(payload["severity"], str) or payload["severity"] not in _SEVERITIES
+                or not isinstance(payload["reason"], str) or not 1 <= len(payload["reason"]) <= 500
+                or payload["source_class"] != "synthetic" or payload["human_data"] is not False):
+            raise IncidentError("incident category, severity, reason or source is invalid")
+        self._principal(token, role="operator",
+                        tenant_id=payload["tenant_id"], site_id=payload["site_id"])
         now = float(self._clock())
         incident_id = str(uuid.uuid4())
         history = [{"version": 1, "action": "created", "actor_role": "operator",
@@ -219,6 +220,8 @@ class IncidentManager:
             raise IncidentError("expected incident version must be positive")
         if not isinstance(reason, str) or not 1 <= len(reason) <= 500:
             raise IncidentError("transition reason is required")
+        if not isinstance(action, str):
+            raise IncidentError("transition action is invalid")
         role = "operator" if action in {"acknowledge", "assign", "escalate"} else "responder"
         principal = self._principal(token, role=role)
         try:
