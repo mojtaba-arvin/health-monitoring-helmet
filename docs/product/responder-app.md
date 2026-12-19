@@ -19,3 +19,12 @@ The demo button loads a synthetic incident with an abstract floor zone (B2), not
 This is an operational response tool, not a medical diagnosis or dispatch guarantee. It does not claim that a responder accepted a mission until the central API confirms the transition. Browser storage contains operational incident snapshots and should be used only on managed devices. Clear local data when the device is shared or retired.
 
 The static PWA assets are in `dashboard/responder/` and the local Dashboard serves them at `/responder/`. Set `CENTRAL_API_ORIGIN` in the Dashboard process to the exact central HTTPS origin so the responder page's Content Security Policy permits only that API origin. Set the same Dashboard origin in the central server's `CENTRAL_BROWSER_ORIGINS` allowlist. The central server must also be configured with the operator/responder tokens and subject IDs described in the incident-routing contract.
+
+
+## Team activity and safe handoff
+
+The incident detail view shows the current assigned responder and an accessible, chronological activity timeline. Each entry is rendered from the server-authorized incident history and includes the actor role, transition, resulting state, timestamp and recorded reason. This lets a responder review assignment, acknowledgement, acceptance, travel, arrival, handoff and resolution without treating a notification-adapter receipt as a human action.
+
+A responder's `handoff` transition records the handoff state and creates the configured in-app notification outbox event. It does **not** silently change the assignee. The current assignee remains responsible until an authorized operator uses the central assignment API to assign another responder that is provisioned for the same tenant and site. The new responder can then see and accept the assignment under their own subject-scoped token. This explicit two-step boundary prevents a free-form client-supplied identity from transferring responsibility.
+
+The timeline uses text-only DOM rendering and live-region announcements. Incident selection and all actions use native buttons, so they remain keyboard operable. English and Persian labels are maintained together; the document direction switches between LTR and RTL.
