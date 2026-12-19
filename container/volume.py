@@ -25,7 +25,7 @@ BACKUPS = DATA / "backups"
 DATABASES = ("gateway.sqlite3", "profiles.sqlite3", "devices.sqlite3", "central.sqlite3")
 MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024
 MAX_FILE_BYTES = 1024 * 1024 * 1024
-ALLOWED_ROOTS = {*DATABASES, "trace-import", "demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence", "manifest.json"}
+ALLOWED_ROOTS = {*DATABASES, "trace-import", "demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence", "first-run-credentials.txt", "manifest.json"}
 SUPPORTED_DB_SCHEMA_VERSIONS = {
     "gateway.sqlite3": SQLiteStore.SCHEMA_VERSION,
     "profiles.sqlite3": SQLiteProfileStore.SCHEMA_VERSION,
@@ -155,7 +155,7 @@ def create_backup(destination: str | None = None) -> Path:
                 if item.is_symlink():
                     raise VolumeError("trace-import contains a symbolic link; backup refused")
             shutil.copytree(trace_source, stage / "trace-import", dirs_exist_ok=True)
-        for marker_name in ("demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence"):
+        for marker_name in ("demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence", "first-run-credentials.txt"):
             marker = DATA / marker_name
             if marker.is_file():
                 shutil.copy2(marker, stage / marker.name)
@@ -195,7 +195,7 @@ def _safe_member(name: str) -> PurePosixPath:
         raise VolumeError("database backup entries must be top-level files")
     if candidate.as_posix() != name.rstrip("/"):
         raise VolumeError(f"non-canonical backup path: {name!r}")
-    if candidate.parts[0] in {*DATABASES, "demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence", "manifest.json"} and len(candidate.parts) != 1:
+    if candidate.parts[0] in {*DATABASES, "demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence", "first-run-credentials.txt", "manifest.json"} and len(candidate.parts) != 1:
         raise VolumeError("database, marker, and manifest entries must be top-level files")
     return candidate
 
