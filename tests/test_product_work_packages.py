@@ -72,11 +72,15 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
             "test_audit_and_notification_schema_migrates_existing_rows",
         ):
             self.assertIn(name, incidents["acceptance"])
-        self.assertEqual(responder["status"], "in_progress")
-        self.assertIn("PR #853", responder["next_action"])
+        self.assertEqual(
+            (responder["status"], responder["execution_readiness"], responder["completed_by_pr"]),
+            ("verified", "COMPLETE", 853),
+        )
+        self.assertIn("merged PR #853", responder["next_action"])
         self.assertIn("tests/e2e/test_responder_pwa.py", responder["paths"])
+        self.assertEqual(product["status"], "in_progress")
         self.assertIn("v0.1.3", product["next_action"])
-        self.assertIn("v0.1.2", product["next_action"])
+        self.assertIn("PR #856", product["next_action"])
 
     def test_product_work_package_dependencies_are_acyclic(self):
         validate_plan(self.plan, require_issue_mapping=True)
