@@ -36,6 +36,10 @@ class DebianTrixieFixMonitorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "omitted tracked CVEs"):
             find_new_fixes({}, ["CVE-2026-154739"])
 
+    def test_missing_trixie_release_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "no Trixie release data"):
+            find_new_fixes({"CVE-2026-154739": {"releases": {"bookworm": {"status": "resolved"}}}}, ["CVE-2026-154739"])
+
 
 if __name__ == "__main__":
     unittest.main()
