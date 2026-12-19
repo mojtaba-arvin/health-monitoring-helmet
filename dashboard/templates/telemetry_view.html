@@ -73,6 +73,17 @@
       </form>
       <p id="central-live-status" class="status live-stream-status" role="status" aria-live="polite">Not connected.</p>
       <ol id="central-live-events" aria-live="polite" aria-relevant="additions"></ol>
+      <section class="central-incident-panel" aria-labelledby="central-incidents-title">
+        <div class="central-incident-heading">
+          <h3 id="central-incidents-title">Central incident inbox</h3>
+          <button id="central-live-incidents-refresh" type="button" disabled>Refresh incidents</button>
+        </div>
+        <label for="central-live-responder-id">Provisioned responder subject ID
+          <input id="central-live-responder-id" maxlength="128" autocomplete="off" placeholder="demo-responder-01">
+        </label>
+        <p id="central-live-incidents-status" role="status" aria-live="polite">Connect to load tenant/site-scoped incidents.</p>
+        <ol id="central-live-incidents"></ol>
+      </section>
       <p class="telemetry-boundary">SIMULATED events are synthetic fixtures. LIVE indicates recent software receipt only; it is not a physiological, medical or safety determination. Only the latest 100 events are retained in this view.</p>
     </section>
     <section class="panel" aria-labelledby="replay-title">
