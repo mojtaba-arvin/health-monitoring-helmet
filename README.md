@@ -148,7 +148,7 @@ The source repository and the published container image are related, but they ar
 - The canonical source version is recorded in [VERSION](VERSION). The published stable release at the time of this README revision is [v0.1.1](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.1).
 - The runnable application image is ghcr.io/mojtaba-arvin/health-monitoring-helmet. The checked-in Compose file uses the mutable stable convenience tag.
 - For reproducible deployments, pin an exact release tag or the immutable digest recorded in the [release manifest](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/download/v0.1.1/release-manifest.json). The stable tag is a convenience pointer, not an immutable version.
-- The v0.1.1 image contains metadata-only catalog entries for MAX86141 PPG and ICM-42686-P IMU candidates. Later source work, including the BME280 driver merged into main, must not be assumed to exist in that already-published image.
+- The v0.1.2 image contains metadata-only catalog entries for MAX86141 PPG, BME280 environmental sensing, and ICM-42686-P IMU candidates. BME280 remains host-tested only; target firmware, physical integration and HIL acceptance are not included or implied.
 
 The schema-only [synthetic mixed-vendor hardware profile example](examples/hardware-profile/synthetic-mixed-vendor/README.md) uses fictional components and deliberately unverified values. It is an onboarding fixture only: no physical sensor assembly, HIL, or production hardware support is established.
 
