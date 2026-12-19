@@ -32,48 +32,43 @@ def request_json(url: str, token: str | None = None, payload: dict | None = None
         return json.loads(response.read().decode("utf-8"))
 
 
-def walk_trixie_records(node: Any, path: tuple[str, ...] = ()):
-    """Yield records below every Trixie release node in a CVE JSON entry."""
-    if isinstance(node, dict):
-        for key, value in node.items():
-            if str(key).lower() == "trixie":
-                yield from walk_records(value, path + ("trixie",))
-            else:
-                yield from walk_trixie_records(value, path + (str(key),))
-    elif isinstance(node, list):
-        for index, value in enumerate(node):
-            yield from walk_trixie_records(value, path + (str(index),))
+def fixed_version_for_release(release: Any) -> str | None:
+    if not isinstance(release, dict):
+        raise ValueError("Debian tracker Trixie release entry is not an object")
+    status = str(release.get("status", "")).strip().lower()
+    fixed = release.get("fixed_version")
+    if status != "resolved" or not isinstance(fixed, str):
+        return None
+    version = fixed.strip()
+    if not version or version == "0":
+        return None
+    return version
 
 
-def walk_records(node: Any, path: tuple[str, ...]):
-    if isinstance(node, dict):
-        if "fixed_version" in node or "status" in node:
-            yield path, node
-        for key, value in node.items():
-            if isinstance(value, (dict, list)):
-                yield from walk_records(value, path + (str(key),))
-    elif isinstance(node, list):
-        for index, value in enumerate(node):
-            yield from walk_records(value, path + (str(index),))
-
-
-def fixed_versions_for_trixie(cve_entry: Any) -> list[str]:
-    versions: set[str] = set()
-    for _path, record in walk_trixie_records(cve_entry):
-        fixed = record.get("fixed_version")
-        status = str(record.get("status", "")).strip().lower().replace("_", "-")
-        if not isinstance(fixed, (str, int, float)):
-            continue
-        version = str(fixed).strip()
-        if not version or version in {"0", "-", "unfixed", "undetermined", "not-affected"}:
-            continue
-        if status in {"open", "vulnerable", "undetermined", "ignored"}:
-            continue
-        if status and status not in {"resolved", "fixed", "not-affected"}:
-            continue
-        versions.add(version)
-    return sorted(versions)
-
+def find_new_fixes(tracker: dict, cves: list[str]) -> list[tuple[str, str, str]]:
+    # Debian's documented JSON schema is source-package -> CVE -> vulnerability.
+    # It is not CVE -> vulnerability. Keep this explicit and fail closed.
+    if not isinstance(tracker, dict):
+        raise ValueError("Debian tracker JSON root is not an object")
+    fixes: list[tuple[str, str, str]] = []
+    for cve in cves:
+        matches = [
+            (source_package, vulnerabilities[cve])
+            for source_package, vulnerabilities in tracker.items()
+            if isinstance(vulnerabilities, dict) and cve in vulnerabilities
+        ]
+        if not matches:
+            raise ValueError(f"Debian tracker feed omitted tracked CVE {cve}; refusing to infer a fix")
+        for source_package, entry in matches:
+            if not isinstance(entry, dict) or not isinstance(entry.get("releases"), dict):
+                raise ValueError(f"Unexpected Debian tracker schema for {source_package}/{cve}")
+            releases = entry["releases"]
+            if "trixie" not in releases:
+                raise ValueError(f"Debian tracker entry for {source_package}/{cve} has no Trixie release data")
+            version = fixed_version_for_release(releases["trixie"])
+            if version:
+                fixes.append((cve, source_package, version))
+    return sorted(set(fixes))
 
 def load_tracked_cves(exceptions_path: Path) -> list[str]:
     document = json.loads(exceptions_path.read_text(encoding="utf-8"))
@@ -127,21 +122,21 @@ def existing_markers(repository: str, token: str) -> set[str]:
     raise RuntimeError("Issue #792 has more than 1,000 comments; refusing unsafe deduplication")
 
 
-def publish_new_fixes(repository: str, token: str, fixes: list[tuple[str, str]], run_url: str) -> int:
+def publish_new_fixes(repository: str, token: str, fixes: list[tuple[str, str, str]], run_url: str) -> int:
     known = existing_markers(repository, token)
-    pending = [(cve, version) for cve, version in fixes
-               if f"{MARKER_PREFIX}{cve}:{version} -->" not in known]
+    pending = [(cve, source, version) for cve, source, version in fixes
+               if f"{MARKER_PREFIX}{cve}:{source}:{version} -->" not in known]
     if not pending:
         print("No newly assigned Debian Trixie fixed versions.")
         return 0
     lines = [
         "Debian Security Tracker has assigned fixed versions for the following CVEs in Trixie.",
         "",
-        "| CVE | Fixed source-package version |",
-        "| --- | --- |",
+        "| CVE | Debian source package | Fixed version |",
+        "| --- | --- | --- |",
     ]
-    lines.extend(f"| [{cve}](https://security-tracker.debian.org/tracker/{cve}) | {version} |"
-                 for cve, version in pending)
+    lines.extend(f"| [{cve}](https://security-tracker.debian.org/tracker/{cve}) | {source} | {version} |"
+                 for cve, source, version in pending)
     lines += [
         "",
         "This is a tracker signal, not proof that the rebuilt container consumes the fixed package. "
@@ -152,7 +147,7 @@ def publish_new_fixes(repository: str, token: str, fixes: list[tuple[str, str]],
         f"Automation run: {run_url or 'manual/local run'}",
         "",
     ]
-    lines.extend(f"{MARKER_PREFIX}{cve}:{version} -->" for cve, version in pending)
+    lines.extend(f"{MARKER_PREFIX}{cve}:{source}:{version} -->" for cve, source, version in pending)
     url = f"https://api.github.com/repos/{repository}/issues/{ISSUE_NUMBER}/comments"
     request_json(url, token=token, payload={"body": "\n".join(lines)})
     print(f"Posted {len(pending)} newly assigned fixed-version signal(s) to issue #{ISSUE_NUMBER}.")
@@ -172,8 +167,8 @@ def main() -> int:
     token = os.environ.get("GITHUB_TOKEN")
     repository = os.environ.get("GITHUB_REPOSITORY")
     if not token or not repository:
-        for cve, version in fixes:
-            print(f"{cve}: {version}")
+        for cve, source, version in fixes:
+            print(f"{cve} ({source}): {version}")
         return 0
     publish_new_fixes(repository, token, fixes, os.environ.get("GITHUB_RUN_URL", ""))
     return 0
