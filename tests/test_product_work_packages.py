@@ -78,6 +78,8 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         )
         self.assertIn("merged PR #853", responder["next_action"])
         self.assertIn("tests/e2e/test_responder_pwa.py", responder["paths"])
+        self.assertIn("test_team_activity_history_is_accessible_and_handoff_scope_is_explicit", responder["acceptance"])
+        self.assertIn("test_handoff_requires_authorized_roster_and_persists_recipient_for_retry", responder["acceptance"])
         self.assertEqual(product["status"], "in_progress")
         self.assertIn("v0.1.3", product["next_action"])
         self.assertIn("PR #856", product["next_action"])
