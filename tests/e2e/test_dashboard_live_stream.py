@@ -133,6 +133,20 @@ class DashboardLiveStreamE2ETests(unittest.TestCase):
         )
         cls.service = CentralService(cls.store)
         cls.service.register_site_gateway(TENANT, SITE, "stream-gateway", CERT)
+        from central import streaming_http
+        from central.streaming import stream_events as base_stream_events
+
+        def bounded_test_stream(service, identity, *, after_id, page_size):
+            return base_stream_events(
+                service, identity, after_id=after_id, page_size=page_size,
+                max_duration_seconds=4, heartbeat_seconds=1,
+                poll_interval_seconds=0.05,
+            )
+
+        cls.stream_patch = patch.object(
+            streaming_http, "stream_events", bounded_test_stream
+        )
+        cls.stream_patch.start()
         cls.manager = IncidentManager(
             root / "incidents.sqlite3",
             {
@@ -183,6 +197,7 @@ class DashboardLiveStreamE2ETests(unittest.TestCase):
         cls.dashboard_server.server_close()
         cls.dashboard_thread.join(timeout=3)
         cls.environment.stop()
+        cls.stream_patch.stop()
         cls.temporary.cleanup()
 
     def test_browser_receives_new_site_scoped_event_without_manual_refresh(self):
