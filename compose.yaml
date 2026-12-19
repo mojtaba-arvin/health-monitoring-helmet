@@ -20,7 +20,7 @@ services:
         - CMD
         - python
         - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=2).read()"
+        - "import ssl,urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=2).read(); context=ssl.create_default_context(cafile='/data/secrets/ca.crt'); urllib.request.urlopen('https://127.0.0.1:9443/healthz', context=context, timeout=2).read()"
       interval: 10s
       timeout: 3s
       start_period: 25s
