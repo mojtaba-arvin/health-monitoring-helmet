@@ -53,7 +53,7 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                 cors_headers = [
                     ("Access-Control-Allow-Origin", origin),
                     ("Access-Control-Allow-Methods", "GET, POST, OPTIONS"),
-                    ("Access-Control-Allow-Headers", "Authorization, Content-Type"),
+                    ("Access-Control-Allow-Headers", "Authorization, Content-Type, Last-Event-ID"),
                     ("Vary", "Origin"),
                 ]
             if method == "OPTIONS":
@@ -68,6 +68,8 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                     stream = stream_request(service, environ, incident_manager=incident_manager)
                 except PermissionError:
                     return _response(start_response, "401 Unauthorized", {"error": "stream_scope_denied"}, extra_headers=cors_headers)
+                except CentralAuthorizationError:
+                    return _response(start_response, "403 Forbidden", {"error": "stream_site_unavailable"}, extra_headers=cors_headers)
                 except ValueError:
                     return _response(start_response, "400 Bad Request", {"error": "invalid_stream_cursor"}, extra_headers=cors_headers)
                 except StreamCapacityError:
