@@ -163,7 +163,7 @@ class CentralServiceTests(unittest.TestCase):
         restored = CentralStore(backup, retention_seconds=3600, tombstone_retention_seconds=7200)
         self.assertEqual(restored.replay(TENANT, SITE_A)[0]["event_id"], "event-1")
 
-    def test_v1_database_migrates_to_v2_schema(self):
+    def test_v1_database_migrates_to_v3_schema(self):
         path = self.root / "legacy.sqlite3"
         with sqlite3.connect(path) as db:
             db.executescript("""
@@ -181,10 +181,13 @@ class CentralServiceTests(unittest.TestCase):
             """)
         migrated = CentralStore(path, retention_seconds=3600, tombstone_retention_seconds=7200)
         with sqlite3.connect(path) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
             columns = {row[1] for row in db.execute("PRAGMA table_info(site_gateways)")}
             event_indexes = {row[1] for row in db.execute("PRAGMA index_list(events)")}
             tombstone_indexes = {row[1] for row in db.execute("PRAGMA index_list(device_tombstones)")}
+            watermark_columns = {row[1] for row in db.execute("PRAGMA table_info(event_retention_watermarks)")}
+        self.assertIn("max_deleted_id", watermark_columns)
+        self.assertIn("updated_at", watermark_columns)
         self.assertIn("identity_revision", columns)
         self.assertIn("events_retention", event_indexes)
         self.assertIn("tombstones_expiry", tombstone_indexes)
