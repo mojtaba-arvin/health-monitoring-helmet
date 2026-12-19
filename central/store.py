@@ -164,6 +164,10 @@ class CentralStore:
                 ).fetchone()
                 return self._site(row)
         except sqlite3.IntegrityError as exc:
+            existing = self.site_for_certificate(fingerprint)
+            if (existing is not None and existing.tenant_id == tenant_id
+                    and existing.site_id == site_id and existing.gateway_id == gateway_id):
+                return existing
             raise CentralConflictError("site Gateway identity or certificate is already registered") from exc
         except sqlite3.Error as exc:
             raise CentralStorageError("site Gateway registration failed") from exc
