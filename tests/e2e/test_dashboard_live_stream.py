@@ -34,6 +34,15 @@ class DropFirstEventStream:
         self.last_event_ids = []
         self.first_stream_request = threading.Event()
         self.second_stream_request = threading.Event()
+        self.no_active_streams = threading.Event()
+        self.no_active_streams.set()
+        self.active_streams = 0
+
+    def _finish_stream(self):
+        with self.lock:
+            self.active_streams -= 1
+            if self.active_streams == 0:
+                self.no_active_streams.set()
 
     def __call__(self, environ, start_response):
         if environ.get("PATH_INFO") != "/v1/stream":
@@ -41,26 +50,36 @@ class DropFirstEventStream:
         with self.lock:
             self.last_event_ids.append(environ.get("HTTP_LAST_EVENT_ID"))
             request_number = len(self.last_event_ids)
+            self.active_streams += 1
+            self.no_active_streams.clear()
         if request_number == 1:
             self.first_stream_request.set()
         elif request_number == 2:
             self.second_stream_request.set()
-        response = self.app(environ, start_response)
-        if request_number != 1:
-            return response
+        try:
+            response = self.app(environ, start_response)
+        except Exception:
+            self._finish_stream()
+            raise
 
-        def close_after_first_event():
+        def tracked_stream():
+            buffer = b""
             try:
                 for chunk in response:
+                    if request_number == 1:
+                        buffer += chunk
                     yield chunk
-                    if b"data:" in chunk:
+                    if request_number == 1 and b"data:" in buffer and (
+                        b"\\n\\n" in buffer or b"\\r\\n\\r\\n" in buffer
+                    ):
                         break
             finally:
                 close = getattr(response, "close", None)
                 if close:
                     close()
+                self._finish_stream()
 
-        return close_after_first_event()
+        return tracked_stream()
 
 
 def synthetic_event(sequence: int) -> dict:
@@ -150,6 +169,7 @@ class DashboardLiveStreamE2ETests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        cls.stream_app.no_active_streams.wait(3)
         cls.central_server.shutdown()
         cls.central_server.server_close()
         cls.central_thread.join(timeout=3)
@@ -252,6 +272,10 @@ class DashboardLiveStreamE2ETests(unittest.TestCase):
                     "() => document.querySelector('#central-live-status')"
                     ".textContent.includes('Disconnected')",
                     timeout=5000,
+                )
+                self.assertTrue(
+                    self.stream_app.no_active_streams.wait(3),
+                    "SSE server handler did not close after browser disconnect",
                 )
             finally:
                 context.close()
