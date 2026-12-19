@@ -149,13 +149,21 @@ class ResponderBrowserE2ETests(unittest.TestCase):
             browser = playwright.chromium.launch(headless=True)
             context = browser.new_context(ignore_https_errors=True)
             page = context.new_page()
+            page.on("console", lambda message: print("BROWSER CONSOLE:", message.type, message.text))
+            page.on("pageerror", lambda error: print("BROWSER PAGE ERROR:", error))
+            page.on("requestfailed", lambda request: print("BROWSER REQUEST FAILED:", request.url, request.failure))
             page.goto(DASHBOARD_ORIGIN + "/responder/", wait_until="networkidle")
             page.fill("#central-url", CENTRAL_ORIGIN)
             page.fill("#responder-token", RESPONDER_TOKEN)
             page.get_by_role("button", name="Connect and sync").click()
 
             incident_id = self.incident["id"]
-            page.wait_for_function("() => document.querySelectorAll('#incident-list .incident-item').length > 0")
+            try:
+                page.wait_for_function("() => document.querySelectorAll('#incident-list .incident-item').length > 0", timeout=10000)
+            except Exception as error:
+                self.fail("Responder did not load assigned incidents; connection state: "
+                          + page.locator("#connection-state").inner_text()
+                          + "; page errors and failed requests are logged above. " + str(error))
             page.locator("#incident-list .incident-item").first.click()
             page.wait_for_function(
                 "() => document.querySelector('#incident-detail').textContent.includes('demo-helmet-e2e')"
