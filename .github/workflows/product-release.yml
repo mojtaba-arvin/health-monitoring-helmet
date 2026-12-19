@@ -17,7 +17,16 @@ concurrency:
 
 jobs:
   release:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'
+    # Main guard also runs from the successful Authorized merge gate because the
+    # merge App's token does not emit a downstream push event. Accept that audited
+    # workflow_run path as well as a direct main push; manual dispatch stays excluded.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      (
+        github.event.workflow_run.event == 'push' ||
+        github.event.workflow_run.event == 'workflow_run'
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:

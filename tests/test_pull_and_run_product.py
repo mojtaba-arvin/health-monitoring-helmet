@@ -62,6 +62,16 @@ class PullAndRunProductContractTests(unittest.TestCase):
         self.assertIn("Refuse to overwrite an existing versioned OCI image", workflow)
         self.assertIn("release-manifest.sha256", workflow)
 
+    def test_product_release_runs_after_authorized_merge_gate_main_guard(self):
+        workflow = (ROOT / ".github/workflows/product-release.yml").read_text(encoding="utf-8")
+        self.assertIn("github.event.workflow_run.event == 'push'", workflow)
+        self.assertIn("github.event.workflow_run.event == 'workflow_run'", workflow)
+        self.assertIn("github.event.workflow_run.head_branch == 'main'", workflow)
+        self.assertIn("types: [completed]", workflow)
+        self.assertIn('if [[ "$MAIN_SHA" != "$EVENT_SHA" ]]', workflow)
+        self.assertNotIn("workflow_dispatch:", workflow)
+        self.assertIn("manual dispatch stays excluded", workflow)
+
     def test_responder_browser_e2e_is_path_scoped_and_uses_local_chromium(self):
         workflow = (ROOT / ".github" / "workflows" / "ci-responder-e2e.yml").read_text(encoding="utf-8")
         self.assertIn('"dashboard/responder/**"', workflow)
