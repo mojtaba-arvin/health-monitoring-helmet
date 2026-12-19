@@ -4,22 +4,23 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 RUN cargo build --locked --release -p helmet-py
 
-FROM cgr.dev/chainguard/python:latest-dev AS python-deps
+FROM cgr.dev/chainguard/wolfi-base AS python-deps
 USER root
+RUN apk add --no-cache python-3.11 py3.11-pip
 WORKDIR /build
 COPY requirements-trace.txt .
-RUN python -m pip install --no-cache-dir --prefix=/opt/python -r requirements-trace.txt
+RUN python3.11 -m pip install --no-cache-dir --target=/opt/python -r requirements-trace.txt
 
-FROM cgr.dev/chainguard/python:latest-dev AS runtime
+FROM cgr.dev/chainguard/wolfi-base AS runtime
 USER root
-RUN apk add --no-cache openssl
+RUN apk add --no-cache python-3.11 openssl
 ARG HELMET_VERSION=0.1.3
 ARG HELMET_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/mojtaba-arvin/health-monitoring-helmet" org.opencontainers.image.title="Health Monitoring Helmet" org.opencontainers.image.version="${HELMET_VERSION}" org.opencontainers.image.revision="${HELMET_REVISION}"
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app HELMET_CONTAINER_MODE=true HELMET_DEMO_MODE=true HELMET_NATIVE_RESOLVER_BIN=/usr/local/bin/helmet-py HELMET_VERSION=${HELMET_VERSION}
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/opt/python:/app HELMET_CONTAINER_MODE=true HELMET_DEMO_MODE=true HELMET_NATIVE_RESOLVER_BIN=/usr/local/bin/helmet-py HELMET_VERSION=${HELMET_VERSION}
 WORKDIR /app
-COPY --from=python-deps /opt/python /usr/local
-RUN rm -rf /usr/local/lib/python3.11/site-packages/pip /usr/local/lib/python3.11/site-packages/pip-*.dist-info /usr/local/lib/python3.11/site-packages/setuptools /usr/local/lib/python3.11/site-packages/setuptools-*.dist-info /usr/local/lib/python3.11/site-packages/wheel /usr/local/lib/python3.11/site-packages/wheel-*.dist-info /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.11
+COPY --from=python-deps /opt/python /opt/python
+
 COPY --from=resolver-build /src/target/release/helmet-py /usr/local/bin/helmet-py
 COPY dashboard ./dashboard
 COPY central ./central
