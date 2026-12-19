@@ -260,7 +260,9 @@
       $("location-summary").textContent = t("locationNone");
       $("position-marker").classList.remove("marker-visible");
       $("acknowledgement-state").textContent = t("acknowledgementNone");
-      $("notification-list").replaceChildren();
+      const notice = document.createElement("li");
+      notice.textContent = t("notificationConnect");
+      $("notification-list").replaceChildren(notice);
       return;
     }
     const fields = [
@@ -614,5 +616,5 @@
   incidents = readJson(SNAPSHOT_KEY, []);
   selectedId = incidents[0]?.id || null;
   render();
-  if (incidents.length) setConnection(t("offlineSnapshot"), "offline");
+  setConnection(incidents.length ? t("offlineSnapshot") : t("connectError"), "offline");
 })();
