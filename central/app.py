@@ -71,7 +71,14 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                 except CentralCursorExpiredError as exc:
                     return _response(
                         start_response, "410 Gone",
-                        {"error": "cursor_expired", "minimum_cursor": exc.minimum_cursor},
+                        {
+                            "error": "cursor_expired",
+                            "minimum_cursor": exc.minimum_cursor,
+                            "resume_cursor": exc.resume_cursor,
+                            "tenant_id": exc.tenant_id,
+                            "site_id": exc.site_id,
+                            "snapshot": exc.snapshot,
+                        },
                         extra_headers=cors_headers,
                     )
                 except CentralAuthorizationError:
@@ -217,7 +224,14 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
         except CentralCursorExpiredError as exc:
             return _response(
                 start_response, "410 Gone",
-                {"error": "cursor_expired", "minimum_cursor": exc.minimum_cursor},
+                {
+                            "error": "cursor_expired",
+                            "minimum_cursor": exc.minimum_cursor,
+                            "resume_cursor": exc.resume_cursor,
+                            "tenant_id": exc.tenant_id,
+                            "site_id": exc.site_id,
+                            "snapshot": exc.snapshot,
+                        },
             )
         except CentralAuthorizationError:
             return _response(start_response, "403 Forbidden", {"error": "scope_denied"})
