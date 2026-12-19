@@ -173,10 +173,16 @@ class ResponderBrowserE2ETests(unittest.TestCase):
                 self.fail("Responder did not load assigned incidents; connection state: "
                           + page.locator("#connection-state").inner_text()
                           + "; page errors and failed requests are logged above. " + str(error))
-            page.locator("#incident-list .incident-item").first.click()
+            page.locator("#incident-list .incident-item").first.focus()
+            page.keyboard.press("Enter")
             page.wait_for_function(
                 "() => document.querySelector('#incident-detail').textContent.includes('demo-helmet-e2e')"
             )
+            page.wait_for_function(
+                "() => document.querySelector('#team-activity-list').textContent.includes('assign')"
+            )
+            self.assertIn("operator", page.locator("#team-activity-list").inner_text())
+            self.assertIn(RESPONDER_ID, page.locator("#incident-detail").inner_text())
             page.wait_for_function(
                 "() => document.querySelector('#notification-list').textContent.includes('adapter reports delivered')"
             )
@@ -195,6 +201,9 @@ class ResponderBrowserE2ETests(unittest.TestCase):
             page.get_by_role("button", name="acknowledge receipt").click()
             page.wait_for_function(
                 "() => document.querySelector('#acknowledgement-state').textContent.includes('Responder acknowledged')"
+            )
+            page.wait_for_function(
+                "() => document.querySelector('#team-activity-list').textContent.includes('acknowledge receipt')"
             )
             page.once("dialog", lambda dialog: dialog.accept("Accepted in browser E2E"))
             page.get_by_role("button", name="accept").click()
@@ -241,6 +250,35 @@ class ResponderBrowserE2ETests(unittest.TestCase):
             )
             page.get_by_role("button", name="Discard this conflicted or failed local update").click()
             self.assertIn("No pending updates.", page.locator("#pending-list").inner_text())
+
+            page.fill("#responder-token", RESPONDER2_TOKEN)
+            page.get_by_role("button", name="Connect and sync").click()
+            page.wait_for_function(
+                "() => document.querySelectorAll('#incident-list .incident-item').length === 1",
+                timeout=10000,
+            )
+            page.locator("#incident-list .incident-item").first.focus()
+            page.keyboard.press("Enter")
+            page.wait_for_function(
+                "() => document.querySelector('#incident-detail').textContent.includes('HANDOFF')"
+            )
+            self.assertIn(RESPONDER2_ID, page.locator("#incident-detail").inner_text())
+            self.assertIn(RESPONDER_ID, page.locator("#team-activity-list").inner_text())
+            self.assertIn(RESPONDER2_ID, page.locator("#team-activity-list").inner_text())
+            page.once("dialog", lambda dialog: dialog.accept("Second responder accepts the handoff"))
+            page.get_by_role("button", name="accept").click()
+            page.wait_for_function(
+                "() => document.querySelector('#incident-detail').textContent.includes('ACCEPTED')"
+            )
+            page.get_by_role("button", name="handoff").click()
+            page.wait_for_selector("#handoff-recipient")
+            page.select_option("#handoff-recipient", RESPONDER_ID)
+            page.once("dialog", lambda dialog: dialog.accept("Transfer back to first responder through the PWA"))
+            page.get_by_role("button", name="Transfer responsibility").click()
+            page.wait_for_function(
+                "() => document.querySelector('#incident-detail').textContent.includes('HANDOFF')"
+            )
+            self.assertIn(RESPONDER_ID, page.locator("#incident-detail").inner_text())
             browser.close()
 
 

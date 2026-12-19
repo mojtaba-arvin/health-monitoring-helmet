@@ -30,7 +30,10 @@
       floorHint: "A simulated zone is never presented as a GPS position. Missing or stale location remains explicit.",
       actions: "Incident actions", notificationTitle: "Notification adapter receipt",
       notificationNote: "Adapter status is not proof that a person received or acknowledged the notification.",
-      acknowledgementTitle: "Responder acknowledgement", queueTitle: "Offline update queue",
+      acknowledgementTitle: "Responder acknowledgement", teamActivityTitle: "Team activity and handoff history", teamActivityEmpty: "No team activity has been recorded yet.", handoffPending: "Responsibility transferred to the selected provisioned responder. They can now accept the handoff.",
+      handoffRecipient: "Receiving responder", handoffChoose: "Choose a provisioned responder", handoffConfirm: "Transfer responsibility",
+      handoffNoRecipients: "No other provisioned responder is available for this incident site.",
+      handoffConnectRequired: "Connect to the central service before transferring responsibility.", queueTitle: "Offline update queue",
       queueHint: "Queued actions are versioned and idempotent. Conflicting server versions are surfaced for resolution; they are never silently overwritten.",
       footer: "All demo incidents and positions are synthetic software fixtures, not real people, measurements or dispatch records.",
       noIncidents: "No incidents in the current authorized snapshot.",
@@ -73,7 +76,7 @@
       state_escalated: "ESCALATED", state_accepted: "ACCEPTED", state_en_route: "EN ROUTE",
       state_on_scene: "ON SCENE", state_handoff: "HANDOFF", state_declined: "DECLINED",
       state_unable_to_locate: "UNABLE TO LOCATE", state_resolved: "RESOLVED", state_false_alarm: "FALSE ALARM",
-      action_acknowledge_receipt: "acknowledge receipt", action_accept: "accept", action_decline: "decline",
+      action_acknowledge: "acknowledge", action_assign: "assign", action_escalate: "escalate", action_acknowledge_receipt: "acknowledge receipt", action_accept: "accept", action_decline: "decline",
       action_en_route: "en route", action_on_scene: "on scene", action_handoff: "handoff",
       action_resolve: "resolve", action_false_alarm: "false alarm", action_unable_to_locate: "unable to locate"
     },
@@ -88,7 +91,10 @@
       floorHint: "ناحیه شبیه‌سازی‌شده هرگز به‌عنوان موقعیت GPS نمایش داده نمی‌شود. موقعیت ناموجود یا قدیمی صریحاً مشخص می‌ماند.",
       actions: "اقدام‌های رخداد", notificationTitle: "رسید وضعیت آداپتور اعلان",
       notificationNote: "وضعیت آداپتور اثبات نمی‌کند که یک انسان اعلان را دریافت یا تأیید کرده است.",
-      acknowledgementTitle: "تأیید دریافت توسط پاسخ‌گو", queueTitle: "صف به‌روزرسانی آفلاین",
+      acknowledgementTitle: "تأیید دریافت توسط پاسخ‌گو", teamActivityTitle: "فعالیت تیم و تاریخچه تحویل مسئولیت", teamActivityEmpty: "هنوز فعالیتی برای تیم ثبت نشده است.", handoffPending: "مسئولیت به پاسخ‌گوی تعریف‌شدهٔ انتخاب‌شده منتقل شد و او اکنون می‌تواند تحویل را بپذیرد.",
+      handoffRecipient: "پاسخ‌گوی دریافت‌کننده", handoffChoose: "انتخاب پاسخ‌گوی تعریف‌شده", handoffConfirm: "انتقال مسئولیت",
+      handoffNoRecipients: "پاسخ‌گوی تعریف‌شدهٔ دیگری برای این سایت رخداد موجود نیست.",
+      handoffConnectRequired: "برای انتقال مسئولیت ابتدا به سرویس مرکزی متصل شوید.", queueTitle: "صف به‌روزرسانی آفلاین",
       queueHint: "اقدام‌های صف‌شده نسخه‌دار و idempotent هستند. تعارض نسخه سرور برای رسیدگی نمایش داده می‌شود و بی‌صدا بازنویسی نمی‌شود.",
       footer: "تمام رخدادها و موقعیت‌های دمو، داده‌های مصنوعی نرم‌افزاری‌اند و به افراد، اندازه‌گیری یا اعزام واقعی مربوط نیستند.",
       noIncidents: "در تصویر مجاز فعلی رخدادی وجود ندارد.",
@@ -131,7 +137,7 @@
       state_escalated: "تشدیدشده", state_accepted: "پذیرفته‌شده", state_en_route: "در مسیر",
       state_on_scene: "در محل", state_handoff: "تحویل مسئولیت", state_declined: "ردشده",
       state_unable_to_locate: "عدم امکان مکان‌یابی", state_resolved: "حل‌شده", state_false_alarm: "هشدار کاذب",
-      action_acknowledge_receipt: "تأیید دریافت", action_accept: "پذیرش", action_decline: "رد",
+      action_acknowledge: "تأیید", action_assign: "تخصیص", action_escalate: "تشدید", action_acknowledge_receipt: "تأیید دریافت", action_accept: "پذیرش", action_decline: "رد",
       action_en_route: "حرکت به سمت محل", action_on_scene: "رسیدن به محل", action_handoff: "تحویل مسئولیت",
       action_resolve: "حل رخداد", action_false_alarm: "هشدار کاذب", action_unable_to_locate: "عدم امکان مکان‌یابی"
     }
@@ -260,6 +266,14 @@
       $("location-summary").textContent = t("locationNone");
       $("position-marker").classList.remove("marker-visible");
       $("acknowledgement-state").textContent = t("acknowledgementNone");
+      const activity = $("team-activity-list");
+      activity.replaceChildren();
+      const activityEmpty = document.createElement("li");
+      activityEmpty.className = "empty";
+      activityEmpty.textContent = t("teamActivityEmpty");
+      activity.append(activityEmpty);
+      $("handoff-note").hidden = true;
+      $("handoff-note").textContent = "";
       const notice = document.createElement("li");
       notice.textContent = t("notificationConnect");
       $("notification-list").replaceChildren(notice);
@@ -329,14 +343,51 @@
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = t("action_" + action);
-      button.addEventListener("click", () => applyTransition(incident, action));
+      button.addEventListener("click", () => {
+        if (action === "handoff") prepareHandoff(incident, actions);
+        else applyTransition(incident, action);
+      });
       actions.append(button);
     }
     const pending = queue.find(item => item.incident_id === incident.id);
     $("sync-state").textContent = pending
       ? (pending.status === "conflict" ? t("conflictMessage") :
          (pending.status === "failed" ? t("failedMessage") : t("pendingMessage"))) : "";
+    renderTeamActivity(incident);
     renderNotificationHistory(incident);
+  }
+
+  function renderTeamActivity(incident) {
+    const list = $("team-activity-list");
+    list.replaceChildren();
+    const history = Array.isArray(incident.history) ? incident.history.slice(-30) : [];
+    if (!history.length) {
+      const empty = document.createElement("li");
+      empty.className = "empty";
+      empty.textContent = t("teamActivityEmpty");
+      list.append(empty);
+    }
+    for (const event of history) {
+      const item = document.createElement("li");
+      const action = t("action_" + event.action) || String(event.action || "update").replaceAll("_", " ");
+      const state = event.state ? labelState(event.state) : "";
+      const actorRole = String(event.actor_role || "system").replaceAll("_", " ");
+      const actor = event.actor_subject_id
+        ? actorRole + " (" + event.actor_subject_id + ")" : actorRole;
+      const stamp = event.occurred_at ?? event.at;
+      const time = Number.isFinite(stamp)
+        ? new Date(stamp * 1000).toLocaleString(locale === "fa" ? "fa-IR" : "en-US")
+        : "time unavailable";
+      const reason = typeof event.reason === "string" && event.reason ? event.reason : "";
+      const recipient = typeof event.assignee_id === "string" && event.assignee_id
+        ? "to " + event.assignee_id : "";
+      item.textContent = [time, actor, action, state, recipient, reason].filter(Boolean).join(" · ");
+      list.append(item);
+    }
+    $("handoff-note").hidden = incident.state !== "handoff";
+    $("handoff-note").textContent = incident.state === "handoff"
+      ? t("handoffPending") + (incident.assigned_to ? " · " + incident.assigned_to : "")
+      : "";
   }
 
   function renderNotificationHistory(incident) {
@@ -461,9 +512,65 @@
     setConnection(t("connected"), "online");
   }
 
-  async function applyTransition(incident, action) {
+  async function prepareHandoff(incident, actions) {
+    if (demoMode || !token) {
+      $("sync-state").textContent = t("handoffConnectRequired");
+      return;
+    }
+    try {
+      const result = await request("/v1/incidents/" + encodeURIComponent(incident.id) + "/responders");
+      const responders = Array.isArray(result.responders) ? result.responders : [];
+      if (!responders.length) {
+        $("sync-state").textContent = t("handoffNoRecipients");
+        return;
+      }
+      const label = document.createElement("label");
+      label.textContent = t("handoffRecipient");
+      label.htmlFor = "handoff-recipient";
+      const select = document.createElement("select");
+      select.id = "handoff-recipient";
+      select.required = true;
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = t("handoffChoose");
+      placeholder.disabled = true;
+      placeholder.selected = true;
+      select.append(placeholder);
+      for (const responder of responders) {
+        if (!responder || typeof responder.subject_id !== "string" || !responder.subject_id) continue;
+        const option = document.createElement("option");
+        option.value = responder.subject_id;
+        option.textContent = responder.subject_id;
+        select.append(option);
+      }
+      const confirm = document.createElement("button");
+      confirm.type = "button";
+      confirm.textContent = t("handoffConfirm");
+      confirm.disabled = select.options.length < 2;
+      confirm.addEventListener("click", () => {
+        if (select.value) applyTransition(incident, "handoff", select.value);
+      });
+      const group = document.createElement("div");
+      group.className = "handoff-controls";
+      group.append(label, select, confirm);
+      actions.append(group);
+      select.focus();
+    } catch (error) {
+      $("sync-state").textContent = error.message;
+    }
+  }
+
+  async function applyTransition(incident, action, assigneeId = null) {
     if (queue.some(item => item.incident_id === incident.id)) {
       $("sync-state").textContent = "A local update for this incident is already pending or conflicted.";
+      return;
+    }
+    if (action === "handoff" && (!assigneeId || typeof assigneeId !== "string")) {
+      $("sync-state").textContent = t("handoffChoose");
+      return;
+    }
+    if (action === "handoff" && demoMode) {
+      $("sync-state").textContent = t("handoffConnectRequired");
       return;
     }
     const reason = window.prompt(t("promptReason"));
@@ -480,7 +587,8 @@
       incident.updated_at = Math.floor(Date.now() / 1000);
       incident.history = [...(incident.history || []), {
         action, reason, version: incident.version, at: incident.updated_at,
-        occurred_at: incident.updated_at, actor_role: "responder"
+        occurred_at: incident.updated_at, actor_role: "responder",
+        ...(action === "handoff" ? {assignee_id: assigneeId} : {})
       }];
       notificationCache.delete(incident.id);
       render();
@@ -491,6 +599,7 @@
       : "responder-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
     const item = {
       incident_id: incident.id, action, reason: reason.trim(),
+      ...(action === "handoff" ? {assignee_id: assigneeId} : {}),
       expected_version: incident.version, idempotency_key: idempotencyKey, status: "pending"
     };
     try {
@@ -498,6 +607,7 @@
         method: "POST",
         body: JSON.stringify({
           action, reason: item.reason, expected_version: item.expected_version,
+          ...(item.assignee_id ? {assignee_id: item.assignee_id} : {}),
           idempotency_key: item.idempotency_key
         })
       });
@@ -540,6 +650,7 @@
           method: "POST",
           body: JSON.stringify({
             action: item.action, reason: item.reason,
+            ...(item.assignee_id ? {assignee_id: item.assignee_id} : {}),
             expected_version: item.expected_version,
             idempotency_key: item.idempotency_key
           })
@@ -547,7 +658,7 @@
         incidents = incidents.map(incident => incident.id === item.incident_id ? updated : incident);
         notificationCache.delete(item.incident_id);
       } catch (error) {
-        remaining.push({...item, status: error.status === 409 ? "conflict" : (error.status && error.status < 500 ? "failed" : "pending")});
+        remaining.push({...item, status: error.status === 409 || error.status === 403 ? "conflict" : (error.status && error.status < 500 ? "failed" : "pending")});
       }
     }
     queue = remaining;

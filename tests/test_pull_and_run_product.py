@@ -81,8 +81,8 @@ class PullAndRunProductContractTests(unittest.TestCase):
         package = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         smoke = (ROOT / "container/smoke.sh").read_text(encoding="utf-8")
         matrix = (ROOT / "docs/hardware/supported-matrix.yaml").read_text(encoding="utf-8")
-        self.assertEqual(version, "0.1.2")
-        self.assertIn('version = "0.1.2"', package)
+        self.assertEqual(version, "0.1.3")
+        self.assertIn('version = "0.1.3"', package)
         self.assertIn("bosch.bme280.environment", smoke)
         self.assertIn("bosch.bme280.environment", matrix)
 

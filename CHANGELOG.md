@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.3] - 2026-12-19
+
+### Added
+- Incident-scoped responder roster and atomic same-site handoff with authenticated actor and recipient audit identity.
+- Recipient-bound in-app handoff notifications and safe idempotent retry after reassignment.
+- Responder team activity timeline and provisioned-recipient selection in the phone-first PWA.
+- Cursor-expiry recovery with an explicit retained-event snapshot and restart-safe resume behavior.
+
+### Changed
+- Align the product, Python package and default OCI image build version at 0.1.3.
+- Show the authenticated actor and receiving responder in the authorized team activity history.
+
+### Fixed
+- Revoke the former responder's incident and notification-history access immediately after handoff.
+- Preserve recipient identity during offline retries and surface stale or revoked-assignment updates as visible conflicts.
+
+### Known limitations
+- Physical sensor integration, target firmware and HIL acceptance remain separate; this release makes no clinical or emergency-dispatch claim.
+- Notification delivery remains provider-neutral and is not proof of receipt by an external emergency service.
+
 All notable product changes are documented here. This project follows the versioning and publication policy in [docs/release/versioning.md](docs/release/versioning.md). Product releases use Semantic Versioning; Git tags, GitHub Releases, and OCI images are bound to the same source commit.
 
 ## [0.1.2] - 2026-12-19
