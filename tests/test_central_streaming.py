@@ -102,6 +102,12 @@ class CentralStreamingTests(unittest.TestCase):
             captured, _ = self.invoke(query=query)
             self.assertEqual(captured["status"], "400 Bad Request", query)
 
+    def test_last_event_id_header_takes_precedence_over_query_cursor(self):
+        captured, body = self.invoke(query="after_id=0&limit=1", last_event_id="1")
+        self.assertEqual(captured["status"], "200 OK")
+        self.assertIn(b"id: 2", body)
+        self.assertNotIn(b"id: 1", body)
+
     def test_stream_rejects_non_integer_last_event_id_header(self):
         captured, _ = self.invoke(query="limit=1", last_event_id="not-an-integer")
         self.assertEqual(captured["status"], "400 Bad Request")
