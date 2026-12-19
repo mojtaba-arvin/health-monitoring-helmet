@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import shutil
+import ssl
 import sqlite3
 import sys
 import tarfile
@@ -17,17 +18,19 @@ from pathlib import Path, PurePosixPath
 from gateway.device_registry import DeviceRegistry
 from gateway.profile_store import SQLiteProfileStore
 from gateway.store import SQLiteStore
+from central.store import CentralStore
 
 DATA = Path(os.environ.get("HELMET_DATA_DIR", "/data")).resolve()
 BACKUPS = DATA / "backups"
-DATABASES = ("gateway.sqlite3", "profiles.sqlite3", "devices.sqlite3")
+DATABASES = ("gateway.sqlite3", "profiles.sqlite3", "devices.sqlite3", "central.sqlite3")
 MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024
 MAX_FILE_BYTES = 1024 * 1024 * 1024
-ALLOWED_ROOTS = {*DATABASES, "trace-import", "demo-seeded-v1", "manifest.json"}
+ALLOWED_ROOTS = {*DATABASES, "trace-import", "demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence", "manifest.json"}
 SUPPORTED_DB_SCHEMA_VERSIONS = {
     "gateway.sqlite3": SQLiteStore.SCHEMA_VERSION,
     "profiles.sqlite3": SQLiteProfileStore.SCHEMA_VERSION,
     "devices.sqlite3": DeviceRegistry.SCHEMA_VERSION,
+    "central.sqlite3": CentralStore.SCHEMA_VERSION,
 }
 
 
@@ -102,6 +105,8 @@ def _preflight_database_migrations(root: Path) -> None:
                 SQLiteProfileStore(path)
             elif name == "devices.sqlite3":
                 DeviceRegistry(path, allow_location=False)
+            elif name == "central.sqlite3":
+                CentralStore(path, retention_seconds=2_592_000, tombstone_retention_seconds=7_776_000)
         except Exception as exc:
             raise VolumeError(
                 f"database migration preflight failed for {name}: {type(exc).__name__}: {exc}"
@@ -150,9 +155,10 @@ def create_backup(destination: str | None = None) -> Path:
                 if item.is_symlink():
                     raise VolumeError("trace-import contains a symbolic link; backup refused")
             shutil.copytree(trace_source, stage / "trace-import", dirs_exist_ok=True)
-        marker = DATA / "demo-seeded-v1"
-        if marker.is_file():
-            shutil.copy2(marker, stage / marker.name)
+        for marker_name in ("demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence"):
+            marker = DATA / marker_name
+            if marker.is_file():
+                shutil.copy2(marker, stage / marker.name)
         files = {
             item.relative_to(stage).as_posix(): _sha256(item)
             for item in stage.rglob("*") if item.is_file()
@@ -189,7 +195,7 @@ def _safe_member(name: str) -> PurePosixPath:
         raise VolumeError("database backup entries must be top-level files")
     if candidate.as_posix() != name.rstrip("/"):
         raise VolumeError(f"non-canonical backup path: {name!r}")
-    if candidate.parts[0] in {*DATABASES, "demo-seeded-v1", "manifest.json"} and len(candidate.parts) != 1:
+    if candidate.parts[0] in {*DATABASES, "demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence", "manifest.json"} and len(candidate.parts) != 1:
         raise VolumeError("database, marker, and manifest entries must be top-level files")
     return candidate
 
@@ -283,12 +289,13 @@ def restore_backup(archive_path: str) -> None:
         staged_trace = stage / "trace-import"
         if staged_trace.exists():
             shutil.copytree(staged_trace, current_trace)
-        marker = DATA / "demo-seeded-v1"
-        if marker.exists():
-            marker.unlink()
-        staged_marker = stage / "demo-seeded-v1"
-        if staged_marker.exists():
-            shutil.copy2(staged_marker, marker)
+        for marker_name in ("demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence"):
+            marker = DATA / marker_name
+            if marker.exists():
+                marker.unlink()
+            staged_marker = stage / marker_name
+            if staged_marker.exists():
+                shutil.copy2(staged_marker, marker)
         secrets = DATA / "secrets"
         if secrets.exists():
             shutil.rmtree(secrets)
@@ -323,12 +330,19 @@ def diagnostics() -> int:
             result["http_health"] = response.status
     except Exception as exc:
         result["http_health"] = f"UNAVAILABLE: {type(exc).__name__}"
+    try:
+        tls = ssl.create_default_context(cafile=str(DATA / "secrets" / "ca.crt"))
+        with urllib.request.urlopen("https://127.0.0.1:9443/healthz", context=tls, timeout=2) as response:
+            result["central_https_health"] = response.status
+    except Exception as exc:
+        result["central_https_health"] = f"UNAVAILABLE: {type(exc).__name__}"
     result["volume_free_bytes"] = shutil.disk_usage(DATA).free
     print(json.dumps(result, sort_keys=True, indent=2))
     healthy = (
         result["resolver_available"] is True
         and result["data_volume_writable"] is True
         and result["http_health"] == 200
+        and result["central_https_health"] == 200
         and all(value in {"ok", "NOT_CREATED"} for value in databases.values())
     )
     return 0 if healthy else 1
