@@ -47,6 +47,10 @@
     const disconnectButton = rootNode.querySelector("#central-live-disconnect");
     const status = rootNode.querySelector("#central-live-status");
     const list = rootNode.querySelector("#central-live-events");
+    const incidentsList = rootNode.querySelector("#central-live-incidents");
+    const incidentsStatus = rootNode.querySelector("#central-live-incidents-status");
+    const refreshIncidentsButton = rootNode.querySelector("#central-live-incidents-refresh");
+    const responderIdInput = rootNode.querySelector("#central-live-responder-id");
     const configuredOrigin = rootNode.dataset.allowedOrigin || rootNode.ownerDocument.querySelector("meta[name='central-api-origin']")?.content || "";
     let controller = null;
     let token = "";
@@ -96,6 +100,90 @@
       list.prepend(item);
       while (list.children.length > MAX_VISIBLE_EVENTS) list.lastElementChild.remove();
       setStatus("Connected · " + freshness + " · cursor " + id, freshness.toLowerCase());
+    }
+
+    async function centralRequest(path, options = {}) {
+      const response = await fetch(normalizedOrigin(originInput.value.trim()) + path, {
+        ...options,
+        headers: {
+          Authorization: "Bearer " + token,
+          Accept: "application/json",
+          ...(options.body ? { "Content-Type": "application/json" } : {}),
+          ...(options.headers || {})
+        },
+        cache: "no-store",
+        credentials: "omit"
+      });
+      if (!response.ok) {
+        const error = new Error("Central API request failed (" + response.status + ").");
+        error.status = response.status;
+        throw error;
+      }
+      return response.json();
+    }
+
+    async function assignIncident(incident) {
+      const subjectId = responderIdInput.value.trim();
+      if (!subjectId || subjectId.length > 128) {
+        incidentsStatus.textContent = "Enter a provisioned responder subject ID (1–128 characters).";
+        return;
+      }
+      try {
+        await centralRequest("/v1/incidents/" + encodeURIComponent(incident.id) + "/transitions", {
+          method: "POST",
+          body: JSON.stringify({
+            action: "assign",
+            expected_version: incident.version,
+            reason: "Assigned from the central operator Dashboard.",
+            assignee_id: subjectId
+          })
+        });
+        incidentsStatus.textContent = "Incident assigned to " + subjectId + ".";
+        await refreshIncidents();
+      } catch (error) {
+        incidentsStatus.textContent = error.message + " Refresh the incident list before retrying.";
+      }
+    }
+
+    async function refreshIncidents() {
+      if (!token || !siteId) return;
+      refreshIncidentsButton.disabled = true;
+      incidentsStatus.textContent = "Loading tenant/site-scoped incidents…";
+      try {
+        const result = await centralRequest("/v1/incidents");
+        const incidents = Array.isArray(result.incidents) ? result.incidents : [];
+        incidentsList.replaceChildren();
+        if (!incidents.length) {
+          const empty = document.createElement("li");
+          empty.textContent = "No incidents are currently visible in this operator scope.";
+          incidentsList.append(empty);
+        }
+        for (const incident of incidents) {
+          const item = document.createElement("li");
+          const heading = document.createElement("strong");
+          heading.textContent = String(incident.state || "unknown").toUpperCase() +
+            " · " + String(incident.reason || "Incident");
+          const detail = document.createElement("span");
+          detail.textContent = "Device " + String(incident.device_id || "unknown") +
+            " · assigned to " + String(incident.assigned_to || "unassigned") +
+            " · version " + String(incident.version) +
+            " · incident " + String(incident.id);
+          item.append(heading, detail);
+          if (incident.state === "open" && !incident.assigned_to) {
+            const assign = document.createElement("button");
+            assign.type = "button";
+            assign.textContent = "Assign to responder";
+            assign.addEventListener("click", () => assignIncident(incident));
+            item.append(assign);
+          }
+          incidentsList.append(item);
+        }
+        incidentsStatus.textContent = incidents.length + " incident(s) visible in this operator scope.";
+      } catch (error) {
+        incidentsStatus.textContent = error.message;
+      } finally {
+        refreshIncidentsButton.disabled = false;
+      }
     }
 
     async function consume(signal) {
@@ -211,6 +299,8 @@
         list.replaceChildren();
         connectButton.disabled = true;
         disconnectButton.disabled = false;
+        refreshIncidentsButton.disabled = false;
+        refreshIncidents();
         run(controller.signal);
       } catch (error) {
         token = "";
@@ -226,6 +316,9 @@
       siteId = "";
       connectButton.disabled = false;
       disconnectButton.disabled = true;
+      refreshIncidentsButton.disabled = true;
+      incidentsList.replaceChildren();
+      incidentsStatus.textContent = "Connect to load tenant/site-scoped incidents.";
       setStatus("Disconnected · operator token cleared from memory.", "offline");
     });
 
@@ -238,6 +331,8 @@
       setStatus("Live central stream is not configured. Set CENTRAL_API_ORIGIN on the Dashboard service.", "warning");
     }
     disconnectButton.disabled = true;
+    refreshIncidentsButton.disabled = true;
+    refreshIncidentsButton.addEventListener("click", refreshIncidents);
     rootNode.ownerDocument?.defaultView?.addEventListener("pagehide", () => {
       if (controller) controller.abort();
       token = "";
