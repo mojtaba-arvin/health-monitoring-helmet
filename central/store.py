@@ -41,7 +41,7 @@ class CentralCursorExpiredError(CentralError):
         self.tenant_id = tenant_id
         self.site_id = site_id
         self.snapshot = snapshot
-        self.resume_cursor = int(snapshot[-1]["id"]) if snapshot else minimum_cursor
+        self.resume_cursor = max(minimum_cursor, int(snapshot[-1]["id"])) if snapshot else minimum_cursor
         super().__init__("replay cursor expired; a bounded retained-event snapshot is required")
 
 
