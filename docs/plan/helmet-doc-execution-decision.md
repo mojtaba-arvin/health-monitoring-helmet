@@ -1,6 +1,6 @@
 # Helmet proposal — execution decision
 
-- **Decision status:** approved as the execution baseline for the software work created by this review
+- **Decision status:** execution baseline recorded for maintainer review
 - **Reviewed:** 2026-12-20
 - **Proposal:** [commands/helmet-doc/upload20dec.md](https://github.com/mojtaba-arvin/commands/blob/main/helmet-doc/upload20dec.md)
 - **Proposal blob:** `9d690fa34264148d0bab229b72e594675885a16a`
@@ -12,7 +12,7 @@
 
 ## 1. Executive decision
 
-The 14-stage proposal is accepted as an input to product planning, **not as a literal backlog import**. Its original repository audit predates substantial implementation in this repository. Every proposed capability must therefore be reconciled against the current specification, accepted or proposed ADRs, the canonical plan DAG, source code, tests, and live GitHub Issues before creating work.
+The 14-stage proposal is used as an input to product planning, **not as a literal backlog import**. Its original repository audit predates substantial implementation in this repository. Every proposed capability must therefore be reconciled against the current specification, accepted or proposed ADRs, the canonical plan DAG, source code, tests, and live GitHub Issues before creating work.
 
 The project remains a software-first, hardware-independent occupational monitoring aid. It is not, by this decision, a medical device, diagnostic instrument, certified functional-safety system, emergency-response guarantee, or worker-performance evaluation system.
 
