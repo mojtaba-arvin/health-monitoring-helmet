@@ -68,7 +68,7 @@ class PullAndRunProductContractTests(unittest.TestCase):
         self.assertIn("github.event.workflow_run.event == 'workflow_run'", workflow)
         self.assertIn("github.event.workflow_run.head_branch == 'main'", workflow)
         self.assertIn('if [[ "$MAIN_SHA" != "$EVENT_SHA" ]]', workflow)
-        self.assertIn("workflow_dispatch", workflow)
+        self.assertNotIn("workflow_dispatch:", workflow)
         self.assertIn("manual dispatch stays excluded", workflow)
 
     def test_responder_browser_e2e_is_path_scoped_and_uses_local_chromium(self):
