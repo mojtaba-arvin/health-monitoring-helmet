@@ -37,3 +37,42 @@ footer { padding: 1rem 0 2rem; color: #536c7d; font-size: .9rem; }
 .skip-link { position: absolute; inset-inline-start: -999px; top: .5rem; background: #fff; padding: .75rem; z-index: 10; }
 .skip-link:focus { inset-inline-start: .5rem; }
 @media (max-width: 720px) { .workspace { grid-template-columns: 1fr; } header, main, footer { width: min(100% - 1rem, 1120px); } .panel { padding: 1rem; } #connection-state { margin-inline-start: 0; width: 100%; } }
+
+.receipt-panel {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border, #d5dee7);
+}
+.receipt-panel ul {
+  display: grid;
+  gap: .5rem;
+  padding-inline-start: 1.25rem;
+}
+.external-map-link {
+  display: inline-block;
+  margin-block: .35rem .75rem;
+  overflow-wrap: anywhere;
+}
+.external-map-link[hidden] {
+  display: none;
+}
+#pending-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+html[dir="rtl"] body {
+  direction: rtl;
+  text-align: right;
+}
+html[dir="rtl"] .workspace,
+html[dir="rtl"] .toolbar,
+html[dir="rtl"] .actions,
+html[dir="rtl"] .section-title {
+  direction: rtl;
+}
+html[dir="rtl"] .floor-plan {
+  direction: ltr;
+}

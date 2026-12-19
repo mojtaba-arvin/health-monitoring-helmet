@@ -94,6 +94,7 @@
     "maintenance.reset.note": "Reset deletes all databases, generated credentials and imported trace packages in the named volume. Export a backup first, stop the stack, identify the exact Compose volume name, and remove only that volume. Never use a wildcard.",
     "maintenance.guide": "Open the complete operations guide",
     "hardware.catalog": "A versioned support catalog ships in the image. Its entries are software metadata and do not mean real hardware is supported.",
-    "hardware.catalog.link": "View versioned hardware support catalog (JSON)"
+    "hardware.catalog.link": "View versioned hardware support catalog (JSON)",
+    "nav.responder": "Responder app"
   }
 }
