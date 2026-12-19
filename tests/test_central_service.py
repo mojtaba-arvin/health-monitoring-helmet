@@ -63,6 +63,12 @@ class CentralServiceTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_repeated_exact_gateway_provisioning_is_idempotent(self):
+        first = self.store.register_site_gateway(TENANT, SITE_A, "gateway-a", CERT_A)
+        second = self.store.register_site_gateway(TENANT, SITE_A, "gateway-a", CERT_A)
+        self.assertEqual(second, first)
+        self.assertEqual(second.identity_revision, 1)
+
     def test_two_site_gateways_are_isolated_by_certificate_and_site(self):
         self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
         self.service.ingest_envelope(CERT_B, envelope(TENANT_B, event(1, event_id="other-site-event")))
