@@ -18,4 +18,4 @@ The demo button loads a synthetic incident with an abstract floor zone (B2), not
 
 This is an operational response tool, not a medical diagnosis or dispatch guarantee. It does not claim that a responder accepted a mission until the central API confirms the transition. Browser storage contains operational incident snapshots and should be used only on managed devices. Clear local data when the device is shared or retired.
 
-The static PWA assets are in `dashboard/responder/`; serving them at `/responder` and wiring the central service endpoint are integration steps tracked separately from the static UI package.
+The static PWA assets are in `dashboard/responder/` and the local Dashboard serves them at `/responder/`. Set `CENTRAL_API_ORIGIN` in the Dashboard process to the exact central HTTPS origin so the responder page's Content Security Policy permits only that API origin. Set the same Dashboard origin in the central server's `CENTRAL_BROWSER_ORIGINS` allowlist. The central server must also be configured with the operator/responder tokens and subject IDs described in the incident-routing contract.
