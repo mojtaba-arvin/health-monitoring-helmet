@@ -238,6 +238,7 @@ done
 docker exec "$NAME" python - <<'PY'
 import json
 import pathlib
+import ssl
 import urllib.request
 credentials = pathlib.Path("/data/first-run-credentials.txt").read_text()
 token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Dashboard operator token: "))
