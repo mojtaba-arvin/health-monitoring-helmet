@@ -5,6 +5,7 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8765:8765"
+      - "127.0.0.1:9443:9443"
     volumes:
       - helmet-data:/data
     read_only: true
