@@ -204,6 +204,17 @@ with urllib.request.urlopen("https://127.0.0.1:9443/v1/site", context=tls, timeo
     assert json.load(response)["site_id"] == "local-demo-site"
 with urllib.request.urlopen("https://127.0.0.1:9443/v1/replay", context=tls, timeout=5) as response:
     assert len(json.load(response)["events"]) >= 5
+credentials = pathlib.Path("/data/first-run-credentials.txt").read_text()
+central_operator = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Central operator token: "))
+responder_token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Responder token: "))
+def incidents(token):
+    request = urllib.request.Request("https://127.0.0.1:9443/v1/incidents", headers={"Authorization": "Bearer " + token})
+    with urllib.request.urlopen(request, context=tls, timeout=5) as response:
+        return json.load(response)["incidents"]
+operator_incidents = incidents(central_operator)
+responder_incidents = incidents(responder_token)
+assert any(item["assigned_to"] == "demo-responder-01" for item in operator_incidents)
+assert any(item["assigned_to"] == "demo-responder-01" for item in responder_incidents)
 PY
 BACKUP="$(docker exec "$NAME" python /app/container/volume.py backup)"
 case "$BACKUP" in /data/backups/*.tar.gz) ;; *) echo "unexpected backup path: $BACKUP" >&2; exit 1 ;; esac
@@ -234,4 +245,16 @@ request = urllib.request.Request("http://127.0.0.1:8765/v1/devices/demo-helmet-0
 with urllib.request.urlopen(request, timeout=3) as response:
     events = json.load(response)["events"]
 assert len(events) == 5
+tls = ssl.create_default_context(cafile="/data/secrets/ca.crt")
+tls.load_cert_chain("/data/secrets/gateway-client.crt", "/data/secrets/gateway-client.key")
+with urllib.request.urlopen("https://127.0.0.1:9443/v1/site", context=tls, timeout=5) as response:
+    assert json.load(response)["site_id"] == "local-demo-site"
+with urllib.request.urlopen("https://127.0.0.1:9443/v1/replay", context=tls, timeout=5) as response:
+    assert len(json.load(response)["events"]) >= 5
+central_operator = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Central operator token: "))
+responder_token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Responder token: "))
+for token in (central_operator, responder_token):
+    request = urllib.request.Request("https://127.0.0.1:9443/v1/incidents", headers={"Authorization": "Bearer " + token})
+    with urllib.request.urlopen(request, context=tls, timeout=5) as response:
+        assert any(item["assigned_to"] == "demo-responder-01" for item in json.load(response)["incidents"])
 PY
