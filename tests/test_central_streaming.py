@@ -136,6 +136,11 @@ class CentralStreamingTests(unittest.TestCase):
             second = stream_request(self.service, environ)
             self.assertEqual(list(second), [b"frame"])
 
+    def test_stream_generator_rejects_oversized_replay_page(self):
+        from central.streaming import stream_events
+        with self.assertRaises(ValueError):
+            list(stream_events(self.service, CERT, page_size=101))
+
     def test_stream_generator_has_bounded_event_and_duration_configuration(self):
         from central.streaming import stream_events
 
