@@ -102,6 +102,10 @@ class CentralStreamingTests(unittest.TestCase):
             captured, _ = self.invoke(query=query)
             self.assertEqual(captured["status"], "400 Bad Request", query)
 
+    def test_stream_rejects_negative_last_event_id_header(self):
+        captured, _ = self.invoke(query="limit=1", last_event_id="-1")
+        self.assertEqual(captured["status"], "400 Bad Request")
+
     def test_stream_emits_keepalive_while_waiting_for_new_events(self):
         from central.streaming import stream_events
 
