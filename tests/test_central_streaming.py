@@ -218,7 +218,7 @@ class CentralStreamingTests(unittest.TestCase):
             "QUERY_STRING": "", "central.client_cert_sha256": CERT,
         }
         with patch("central.streaming_http._STREAM_SLOTS", threading.BoundedSemaphore(1)), \
-             patch("central.streaming_http.stream_events", return_value=iter([b"frame"])):
+             patch("central.streaming_http.stream_events", side_effect=lambda *args, **kwargs: iter([b"frame"])):
             first = stream_request(self.service, environ)
             with self.assertRaises(StreamCapacityError):
                 stream_request(self.service, environ)
