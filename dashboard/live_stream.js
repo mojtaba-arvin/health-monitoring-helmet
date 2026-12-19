@@ -152,15 +152,16 @@
     function wait(milliseconds, signal) {
       return new Promise(resolve => {
         if (signal.aborted) return resolve();
-        const timer = setTimeout(done, milliseconds);
-        function done() {
-          signal.removeEventListener("abort", done);
-          resolve();
-        }
-        signal.addEventListener("abort", () => {
+        const onAbort = () => {
           clearTimeout(timer);
-          done();
-        }, { once: true });
+          resolve();
+        };
+        const done = () => {
+          signal.removeEventListener("abort", onAbort);
+          resolve();
+        };
+        const timer = setTimeout(done, milliseconds);
+        signal.addEventListener("abort", onAbort, { once: true });
       });
     }
 
