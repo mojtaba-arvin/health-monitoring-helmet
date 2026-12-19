@@ -12,7 +12,7 @@
     on_scene: ["handoff", "resolve", "false_alarm"],
     handoff: ["accept"],
     declined: [],
-    unable_to_locate: ["assign"],
+    unable_to_locate: [],
     resolved: [],
     false_alarm: []
   };
