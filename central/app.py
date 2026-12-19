@@ -9,7 +9,7 @@ from urllib.parse import parse_qs
 from .service import CentralService
 from .streaming_http import StreamCapacityError, stream_headers, stream_request
 from .incidents import IncidentAuthorizationError, IncidentConflictError, IncidentError, IncidentManager
-from .store import (CentralAuthorizationError, CentralConflictError,
+from .store import (CentralAuthorizationError, CentralConflictError, CentralCursorExpiredError,
                     CentralDeletedDeviceError, CentralError, CentralStorageError)
 
 MAX_BODY_BYTES = 65536
@@ -68,6 +68,12 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                     stream = stream_request(service, environ, incident_manager=incident_manager)
                 except PermissionError:
                     return _response(start_response, "401 Unauthorized", {"error": "stream_scope_denied"}, extra_headers=cors_headers)
+                except CentralCursorExpiredError as exc:
+                    return _response(
+                        start_response, "410 Gone",
+                        {"error": "cursor_expired", "minimum_cursor": exc.minimum_cursor},
+                        extra_headers=cors_headers,
+                    )
                 except CentralAuthorizationError:
                     return _response(start_response, "403 Forbidden", {"error": "stream_site_unavailable"}, extra_headers=cors_headers)
                 except ValueError:
@@ -208,6 +214,11 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                     return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
                 return _response(start_response, "200 OK", service.replay(certificate, after_id=after_id, limit=limit))
             return _response(start_response, "404 Not Found", {"error": "not_found"})
+        except CentralCursorExpiredError as exc:
+            return _response(
+                start_response, "410 Gone",
+                {"error": "cursor_expired", "minimum_cursor": exc.minimum_cursor},
+            )
         except CentralAuthorizationError:
             return _response(start_response, "403 Forbidden", {"error": "scope_denied"})
         except CentralDeletedDeviceError:
