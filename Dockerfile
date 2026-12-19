@@ -4,6 +4,7 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 RUN cargo build --locked --release -p helmet-py
 
+# Wolfi packages keep the runtime on the project's supported Python 3.11 ABI.
 FROM cgr.dev/chainguard/wolfi-base AS python-deps
 USER root
 RUN apk add --no-cache python-3.11 py3.11-pip
