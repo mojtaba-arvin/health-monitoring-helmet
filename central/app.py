@@ -6,7 +6,7 @@ from typing import Any, Callable
 from urllib.parse import parse_qs
 
 from .service import CentralService
-from .streaming_http import stream_headers, stream_request
+from .streaming_http import StreamCapacityError, stream_headers, stream_request
 from .store import (CentralAuthorizationError, CentralConflictError,
                     CentralDeletedDeviceError, CentralError, CentralStorageError)
 
@@ -76,6 +76,8 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES)
                     return _response(start_response, "401 Unauthorized", {"error": "mutual_tls_identity_required"})
                 except ValueError:
                     return _response(start_response, "400 Bad Request", {"error": "invalid_stream_cursor"})
+                except StreamCapacityError:
+                    return _response(start_response, "503 Service Unavailable", {"error": "stream_capacity_exhausted"})
                 start_response("200 OK", stream_headers())
                 return stream
             if method == "GET" and path == "/v1/site":
