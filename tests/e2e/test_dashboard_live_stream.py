@@ -45,7 +45,10 @@ class DropFirstEventStream:
                 self.no_active_streams.set()
 
     def __call__(self, environ, start_response):
-        if environ.get("PATH_INFO") != "/v1/stream":
+        if (
+            environ.get("PATH_INFO") != "/v1/stream"
+            or environ.get("REQUEST_METHOD") != "GET"
+        ):
             return self.app(environ, start_response)
         with self.lock:
             self.last_event_ids.append(environ.get("HTTP_LAST_EVENT_ID"))
