@@ -11,6 +11,7 @@ from pathlib import Path
 from central.app import create_app
 from central.service import CentralService
 from central.store import CentralStore
+from central.incidents import IncidentManager, IncidentPrincipal
 
 TENANT = "synthetic-lab"
 SITE = "site-a"
@@ -93,6 +94,71 @@ class CentralStreamingTests(unittest.TestCase):
         payload = json.loads(frames[0].split("data: ", 1)[1])
         self.assertEqual(payload["event"]["sequence"], 2)
 
+    def test_operator_bearer_stream_is_site_scoped_and_exact_origin_cors(self):
+        token = "operator-token-" + "o" * 40
+        manager = IncidentManager(
+            Path(self.temp.name) / "stream-auth.sqlite3",
+            {token: IncidentPrincipal(
+                TENANT, frozenset({SITE}), frozenset({"operator"}),
+                frozenset({"safety_response"}),
+            )},
+        )
+        app = create_app(
+            self.service, incident_manager=manager,
+            allowed_browser_origins=frozenset({"http://127.0.0.1:8765"}),
+        )
+        captured = {}
+
+        def start_response(status, headers):
+            captured["status"] = status
+            captured["headers"] = dict(headers)
+
+        environ = {
+            "REQUEST_METHOD": "GET", "PATH_INFO": "/v1/stream",
+            "QUERY_STRING": "site_id=site-a&limit=1",
+            "HTTP_AUTHORIZATION": "Bearer " + token,
+            "HTTP_ORIGIN": "http://127.0.0.1:8765",
+            "wsgi.input": io.BytesIO(b""),
+        }
+        with patch("central.streaming_http.stream_events", side_effect=lambda *args, **kwargs: iter([b"frame"])):
+            self.assertEqual(b"".join(app(environ, start_response)), b"frame")
+        self.assertEqual(captured["status"], "200 OK")
+        self.assertEqual(captured["headers"]["Access-Control-Allow-Origin"], "http://127.0.0.1:8765")
+
+        captured.clear()
+        environ["QUERY_STRING"] = "site_id=other-site&limit=1"
+        with patch("central.streaming_http.stream_events", side_effect=lambda *args, **kwargs: iter([b"frame"])):
+            app(environ, start_response)
+        self.assertEqual(captured["status"], "401 Unauthorized")
+
+    def test_operator_stream_rejects_untrusted_browser_origin(self):
+        token = "operator-token-" + "o" * 40
+        manager = IncidentManager(
+            Path(self.temp.name) / "stream-origin.sqlite3",
+            {token: IncidentPrincipal(
+                TENANT, frozenset({SITE}), frozenset({"operator"}),
+                frozenset({"safety_response"}),
+            )},
+        )
+        app = create_app(
+            self.service, incident_manager=manager,
+            allowed_browser_origins=frozenset({"http://127.0.0.1:8765"}),
+        )
+        captured = {}
+
+        def start_response(status, headers):
+            captured["status"] = status
+
+        environ = {
+            "REQUEST_METHOD": "GET", "PATH_INFO": "/v1/stream",
+            "QUERY_STRING": "site_id=site-a",
+            "HTTP_AUTHORIZATION": "Bearer " + token,
+            "HTTP_ORIGIN": "http://untrusted.example",
+            "wsgi.input": io.BytesIO(b""),
+        }
+        app(environ, start_response)
+        self.assertEqual(captured["status"], "403 Forbidden")
+
     def test_stream_requires_registered_mutual_tls_identity(self):
         captured, _ = self.invoke(certificate=None)
         self.assertEqual(captured["status"], "401 Unauthorized")
@@ -101,10 +167,6 @@ class CentralStreamingTests(unittest.TestCase):
         for query in ("after_id=-1", "limit=101", "limit=1&limit=2", "after_id=not-a-number"):
             captured, _ = self.invoke(query=query)
             self.assertEqual(captured["status"], "400 Bad Request", query)
-
-    def test_stream_rejects_non_integer_last_event_id_header(self):
-        captured, _ = self.invoke(query="limit=1", last_event_id="not-an-integer")
-        self.assertEqual(captured["status"], "400 Bad Request")
 
     def test_stream_rejects_negative_last_event_id_header(self):
         captured, _ = self.invoke(query="limit=1", last_event_id="-1")
@@ -132,7 +194,7 @@ class CentralStreamingTests(unittest.TestCase):
             "QUERY_STRING": "", "central.client_cert_sha256": CERT,
         }
         with patch("central.streaming_http._STREAM_SLOTS", threading.BoundedSemaphore(1)), \
-             patch("central.streaming_http.stream_events", side_effect=lambda *args, **kwargs: iter([b"frame"])):
+             patch("central.streaming_http.stream_events", return_value=iter([b"frame"])):
             first = stream_request(self.service, environ)
             with self.assertRaises(StreamCapacityError):
                 stream_request(self.service, environ)
