@@ -473,6 +473,35 @@ class IncidentManager:
                 "location": json.loads(row["location_json"]) if row["location_json"] else None,
             } for row in rows]
 
+    def notification_history(self, token: str, incident_id: str) -> list[dict[str, Any]]:
+        principal = self._principal(token)
+        with closing(self._connect()) as db:
+            incident = db.execute(
+                "SELECT tenant_id, site_id, assigned_to FROM incidents WHERE id=?",
+                (incident_id,),
+            ).fetchone()
+            if incident is None:
+                raise IncidentAuthorizationError("incident notification scope denied")
+            if incident["tenant_id"] != principal.tenant_id or incident["site_id"] not in principal.site_ids:
+                raise IncidentAuthorizationError("incident notification scope denied")
+            if "responder" in principal.roles and incident["assigned_to"] != principal.subject_id:
+                raise IncidentAuthorizationError("incident notification scope denied")
+            query = (
+                "SELECT id, channel, recipient_role, status, attempts, created_at, updated_at "
+                "FROM notification_outbox WHERE incident_id=?"
+            )
+            parameters: tuple[Any, ...] = (incident_id,)
+            if "operator" not in principal.roles:
+                query += " AND recipient_role='responder'"
+            query += " ORDER BY id"
+            rows = db.execute(query, parameters).fetchall()
+            return [{
+                "id": row["id"], "channel": row["channel"],
+                "recipient_role": row["recipient_role"], "status": row["status"],
+                "attempts": row["attempts"], "created_at": row["created_at"],
+                "updated_at": row["updated_at"],
+            } for row in rows]
+
     def pending_notifications(self, *, limit: int = 50) -> list[dict[str, Any]]:
         if type(limit) is not int or not 1 <= limit <= 100:
             raise IncidentError("outbox page size is outside the supported bound")
