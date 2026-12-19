@@ -71,6 +71,7 @@ class ResponderPwaTests(unittest.TestCase):
         self.assertIn('id="handoff-note"', html)
         self.assertIn('function renderTeamActivity(incident)', source)
         self.assertIn('event.actor_role', source)
+        self.assertIn('event.actor_subject_id', source)
         self.assertIn('event.reason', source)
         self.assertIn('incident.state !== "handoff"', source)
         self.assertIn('incident.assigned_to', source)
