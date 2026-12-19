@@ -397,6 +397,21 @@ class IncidentManagerTests(unittest.TestCase):
         status, denied = invoke("POST", "/v1/incidents", RESPONDER, payload("wrong-role"))
         self.assertEqual(status, "403 Forbidden")
         self.assertEqual(denied["error"], "incident_scope_denied")
+        transition_payload = {
+            "action": "accept", "expected_version": 2,
+            "reason": "Responder accepted", "idempotency_key": "api-accept-1",
+        }
+        status, accepted = invoke(
+            "POST", "/v1/incidents/" + created["id"] + "/transitions",
+            RESPONDER, transition_payload,
+        )
+        self.assertEqual(status, "200 OK")
+        status, replayed = invoke(
+            "POST", "/v1/incidents/" + created["id"] + "/transitions",
+            RESPONDER, transition_payload,
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(replayed, accepted)
 
 
 if __name__ == "__main__":
