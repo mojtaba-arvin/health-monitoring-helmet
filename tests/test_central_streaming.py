@@ -287,21 +287,26 @@ class CentralStreamingTests(unittest.TestCase):
 
 
     def test_expired_cursor_is_explicit_and_watermark_survives_restart(self):
-        self.ingest(event(1))
+        self.ingest(event(1), event(2))
         with sqlite3.connect(self.store.path) as db:
             db.execute(
-                "UPDATE events SET received_at=0 WHERE tenant_id=? AND site_id=?",
-                (TENANT, SITE),
+                "UPDATE events SET received_at=0 WHERE tenant_id=? AND site_id=? AND event_id=?",
+                (TENANT, SITE, "event-1"),
             )
         self.assertEqual(self.store.purge_expired()["events"], 1)
 
         with self.assertRaises(CentralCursorExpiredError) as expired:
             self.service.replay(CERT, after_id=0)
         self.assertEqual(expired.exception.minimum_cursor, 1)
+        self.assertEqual(expired.exception.resume_cursor, 2)
+        self.assertEqual([item["event_id"] for item in expired.exception.snapshot], ["event-2"])
 
         captured, body = self.invoke(query="after_id=0")
         self.assertEqual(captured["status"], "410 Gone")
-        self.assertEqual(json.loads(body)["minimum_cursor"], 1)
+        payload = json.loads(body)
+        self.assertEqual(payload["minimum_cursor"], 1)
+        self.assertEqual(payload["resume_cursor"], 2)
+        self.assertEqual([item["event_id"] for item in payload["snapshot"]], ["event-2"])
 
         restarted_store = CentralStore(
             self.store.path, retention_seconds=3600, tombstone_retention_seconds=7200,
@@ -310,7 +315,8 @@ class CentralStreamingTests(unittest.TestCase):
         with self.assertRaises(CentralCursorExpiredError) as restarted:
             restarted_service.replay(CERT, after_id=0)
         self.assertEqual(restarted.exception.minimum_cursor, 1)
-        self.assertEqual(restarted_service.replay(CERT, after_id=1)["events"], [])
+        self.assertEqual(restarted.exception.resume_cursor, 2)
+        self.assertEqual(restarted_service.replay(CERT, after_id=2)["events"], [])
 
     def test_retention_watermarks_are_isolated_by_site(self):
         certificate_b = "c" * 64
