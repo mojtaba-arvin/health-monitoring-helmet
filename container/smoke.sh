@@ -4,6 +4,12 @@ IMAGE="${1:?usage: smoke.sh IMAGE}"
 NAME="helmet-smoke-$$"
 VOLUME="helmet-smoke-$$"
 cleanup() {
+    result=$?
+    if [ "$result" -ne 0 ]; then
+        echo "Container smoke test failed (exit $result); container diagnostics follow." >&2
+        docker inspect "$NAME" >&2 2>/dev/null || true
+        docker logs "$NAME" >&2 2>/dev/null || true
+    fi
     docker rm -f "$NAME" >/dev/null 2>&1 || true
     docker volume rm "$VOLUME" >/dev/null 2>&1 || true
 }
