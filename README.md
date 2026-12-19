@@ -14,6 +14,8 @@ The repository brings together several parts of the software platform:
 |---|---|
 | **Operator Dashboard** | A local browser interface for the interactive demo, device inventory, diagnostics, event history, telemetry inspection, hardware profiles, and trace import. |
 | **Gateway API** | A local service for authenticated operational events, device state, ordered replay, and scoped operator actions. |
+| **Central multi-site service** | A local TLS service for tenant/site-isolated Gateway ingestion, event replay, live SSE, and role-scoped incident workflows. |
+| **Responder application** | An installable local PWA for assigned incidents, acknowledgement, status transitions, and offline conflict-aware actions. |
 | **Local data store** | SQLite databases and imported trace data stored in the persistent application volume. |
 | **Hardware profile tools** | Versioned profile drafts, declarative compatibility checks, and a native Rust resolver for exact hardware and driver metadata. |
 | **Rust core and HAL** | Shared software contracts for sensor samples, device interfaces, timing, faults, and platform capabilities. |
@@ -38,7 +40,8 @@ The published image includes the application, runtime, native resolver, static a
 ```sh
 docker volume create helmet-data
 docker run -d --name health-monitoring-helmet --pull=always --restart unless-stopped \
-  --publish 127.0.0.1:8765:8765 --volume helmet-data:/data --read-only \
+  --publish 127.0.0.1:8765:8765 --publish 127.0.0.1:9443:9443 \
+  --volume helmet-data:/data --read-only \
   --tmpfs /tmp:rw,noexec,nosuid,size=64m --cap-drop ALL \
   --security-opt no-new-privileges:true --cpus 2 --memory 1g \
   ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
@@ -63,7 +66,7 @@ Open the Dashboard at:
 
 **http://127.0.0.1:8765**
 
-The Compose file publishes the port on 127.0.0.1, so the default installation is reachable from the local machine rather than exposed to your LAN. The container runs as a non-root user, uses a read-only root filesystem, drops Linux capabilities, and stores mutable application data in the named volume **helmet-data**.
+The Compose file publishes the Dashboard and central HTTPS API on 127.0.0.1 only, so the default installation is reachable from the local machine rather than exposed to your LAN. The container runs as a non-root user, uses a read-only root filesystem, drops Linux capabilities, and stores mutable application data in the named volume **helmet-data**.
 
 The GHCR package is public, so Docker can pull the published image anonymously. No GitHub account, personal access token, or `docker login` is required.
 
@@ -122,7 +125,17 @@ Some advanced API and profile operations require a local operator credential. Th
 docker exec health-monitoring-helmet cat /data/first-run-credentials.txt
 ```
 
-Treat the operator token in this file as a secret. The interactive demo does not require it. The Dashboard holds entered bearer credentials in page memory; it does not store them in browser local storage, session storage, cookies, or URLs. See the [Dashboard guide](dashboard/README.md) and [Gateway guide](gateway/README.md) for the authentication and permission model.
+Treat every token in this file as a secret. The interactive demo does not require them. The file also provides the central operator token, responder token, site ID, and local CA certificate path.
+
+To use the central live stream or responder PWA, copy the local CA certificate from the container and add it to the host/browser trust store:
+
+```sh
+docker cp health-monitoring-helmet:/data/secrets/ca.crt ./helmet-local-ca.crt
+```
+
+Open **http://127.0.0.1:8765/telemetry-view** for live central telemetry. Enter the site ID and central operator token from the first-run credentials. Open **http://127.0.0.1:8765/responder/** for the responder PWA and use its responder token. The live stream and incident APIs use the local central service at **https://127.0.0.1:9443**; no cloud account or external notification provider is required. Demo events are synthetic and are clearly marked.
+
+The Dashboard holds entered bearer credentials in page memory; it does not store them in browser local storage, session storage, cookies, or URLs. See the [Dashboard guide](dashboard/README.md), [Gateway guide](gateway/README.md), and [live streaming guide](docs/dashboard/live-streaming.md) for the authentication and permission model.
 
 ## How the application is structured
 

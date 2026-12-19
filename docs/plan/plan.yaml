@@ -2017,7 +2017,7 @@
    "execution_readiness": "READY",
    "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
    "mandatory_gate": false,
-   "next_action": "Implement the auditable incident lifecycle, transactional notification outbox, role/purpose routing and deterministic fake adapters without medical thresholds or real-provider dependencies.",
+   "next_action": "Incident-routing implementation merged in PR #842; continue the integrated incident stream and responder acceptance alongside the remaining live telemetry streaming work.",
    "external_prerequisites": [],
    "description": "Operational incident coordination only, not medical diagnosis or guaranteed emergency dispatch. Preserve local wearer warnings independently of the central service and external notification providers.",
    "parent_issue": 769

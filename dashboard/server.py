@@ -1606,10 +1606,24 @@ def create_app(
                     start_response, "404 Not Found", {"error": "dashboard asset not found"},
                 )
             content_type = mimetypes.guess_type(str(asset_path))[0] or "application/octet-stream"
+            page_headers = list(SECURITY_HEADERS)
+            if path in {"/responder/", "/responder/index.html"}:
+                try:
+                    central_origin = _central_api_origin()
+                except ValueError as exc:
+                    return _json_response(
+                        start_response, "503 Service Unavailable",
+                        {"error": str(exc)},
+                    )
+                page_headers = [
+                    (name, value.replace("connect-src 'self'", "connect-src 'self' " + central_origin)
+                     if name == "Content-Security-Policy" else value)
+                    for name, value in page_headers
+                ]
             start_response("200 OK", [
                 ("Content-Type", content_type),
                 ("Content-Length", str(len(content))),
-                *SECURITY_HEADERS,
+                *page_headers,
             ])
             return [content]
         if path.startswith("/v1/trace-import") or path.startswith("/v1/trace-packages"):

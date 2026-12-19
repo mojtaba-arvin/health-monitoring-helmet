@@ -226,6 +226,48 @@ class CentralStreamingTests(unittest.TestCase):
             second = stream_request(self.service, environ)
             self.assertEqual(list(second), [b"frame"])
 
+    def test_slow_client_does_not_block_ingest_and_disconnect_releases_capacity(self):
+        from central.streaming_http import StreamCapacityError, stream_request
+
+        self.ingest(event(1))
+        environ = {
+            "QUERY_STRING": "limit=1",
+            "central.client_cert_sha256": CERT,
+        }
+        with patch("central.streaming_http._STREAM_SLOTS", threading.BoundedSemaphore(1)):
+            slow_client = stream_request(self.service, environ)
+            self.assertIn(b"id: 1", next(slow_client))
+            with self.assertRaises(StreamCapacityError):
+                stream_request(self.service, environ)
+
+            completed = threading.Event()
+            errors = []
+
+            def ingest_while_client_is_paused():
+                try:
+                    self.ingest(*[event(sequence) for sequence in range(2, 52)])
+                except Exception as exc:
+                    errors.append(exc)
+                finally:
+                    completed.set()
+
+            producer = threading.Thread(target=ingest_while_client_is_paused)
+            producer.start()
+            self.assertTrue(
+                completed.wait(2),
+                "a paused SSE consumer must not block telemetry ingestion",
+            )
+            producer.join(timeout=1)
+            self.assertFalse(producer.is_alive())
+            self.assertEqual(errors, [])
+
+            self.assertIn(b"id: 2", next(slow_client))
+            slow_client.close()
+
+            replacement = stream_request(self.service, environ)
+            self.assertIn(b"id: 1", next(replacement))
+            replacement.close()
+
     def test_stream_generator_rejects_oversized_replay_page(self):
         from central.streaming import stream_events
         with self.assertRaises(ValueError):

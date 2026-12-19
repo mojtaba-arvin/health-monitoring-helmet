@@ -7,10 +7,17 @@ All notable product changes are documented here. This project follows the versio
 ### Added
 - Source-free Docker run installation guide with backup, restore, update, diagnostics, reset and uninstall procedures.
 - BME280 metadata in the native resolver catalog shipped inside the OCI image.
+- A local central HTTPS service with persistent CA/server/Gateway TLS identity and a deterministic synthetic mTLS uplink.
+- Role-scoped operator incident routing, audit history, notification outbox and responder workflows.
+- A phone-first installable responder PWA with offline-safe updates, conflict handling and scoped acknowledgement receipts.
+- Dashboard live telemetry streaming with bounded replay, Last-Event-ID resume, freshness states and simulated-source labeling.
+- Central SQLite state and synthetic cursor markers in backup/restore while preserving the original local identity bundle.
 
 ### Changed
 - Container smoke acceptance now verifies all three bundled resolver entries, including the BME280 environmental driver metadata.
 - Align the product, Python package and default image build version at 0.1.2.
+- Bundle the central service, synthetic uplink and OpenSSL TLS bootstrap tooling in the source-free OCI image.
+- Keep browser connections restricted to same-origin assets and the configured central API origin.
 
 ### Known limitations
 - BME280 remains HOST_TESTED metadata only; target firmware, physical integration and HIL acceptance are not claimed.

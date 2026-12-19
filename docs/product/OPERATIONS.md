@@ -29,7 +29,7 @@ docker exec health-monitoring-helmet python /app/container/volume.py backup
 docker cp health-monitoring-helmet:/data/backups ./helmet-backups
 ```
 
-The archive contains SQLite snapshots, imported trace packages and the demo seed marker. It excludes generated secrets and the first-run credential file. Keep exported archives private. The manifest contains SHA-256 file digests and each included database's `PRAGMA user_version`.
+The archive contains SQLite snapshots, imported trace packages, demo seed markers and the first-run credentials file. Generated secrets and TLS private keys are deliberately excluded. The archive is created with mode 0600 and contains operator/responder tokens in the credentials file; treat every exported archive as a secret. The manifest contains SHA-256 file digests and each included database's `PRAGMA user_version`.
 
 ## Restore
 
@@ -45,7 +45,7 @@ docker compose start helmet
 
 Replace the archive name with the exact file inside `/data/backups`. Restore verifies archive paths, rejects links and special files, verifies the complete file inventory and SHA-256 digests, runs SQLite integrity checks, validates database schema versions, and preflights supported migrations on staged copies before touching live files. An unsupported legacy schema or failed migration leaves live data unchanged. A backup with a schema version newer than the running image supports is rejected to prevent a silent downgrade. Older schemas are accepted only when the running application's normal startup migration path supports them.
 
-Restore removes generated secrets and first-run credentials so the next start creates fresh local credentials. Retrieve the new credential using the documented local container command and store it securely.
+Restore preserves the existing generated secrets and TLS identity in the original `/data` volume and restores the first-run credentials file from the archive. A backup containing central state or first-run credentials cannot be restored into a new volume without the original identity bundle; the command refuses that operation. After restore, the existing local tokens remain valid.
 
 ## Update and rollback
 
