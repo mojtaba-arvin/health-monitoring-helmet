@@ -4,10 +4,13 @@ from __future__ import annotations
 import json
 import os
 import ssl
+import sqlite3
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from central.notification_outbox import FakeNotificationAdapter, NotificationOutbox
+from central.server import _incident_manager, _store
 
 DATA = Path(os.environ.get("HELMET_DATA_DIR", "/data"))
 SECRETS = DATA / "secrets"
@@ -16,6 +19,11 @@ TENANT = "local-demo"
 SITE = "local-demo-site"
 DEVICE = "demo-helmet-01"
 OPERATOR = os.environ["CENTRAL_OPERATOR_TOKEN"]
+INCIDENT_MANAGER = _incident_manager(_store())
+if INCIDENT_MANAGER is None:
+    raise RuntimeError("local demo incident manager is not configured")
+NOTIFICATION_OUTBOX = NotificationOutbox(INCIDENT_MANAGER)
+NOTIFICATION_ADAPTER = FakeNotificationAdapter()
 
 
 def context() -> ssl.SSLContext:
@@ -101,6 +109,10 @@ def assign_open_incidents() -> None:
         )
 
 
+def dispatch_notifications() -> None:
+    NOTIFICATION_OUTBOX.dispatch_once(NOTIFICATION_ADAPTER)
+
+
 def seed_scenarios() -> None:
     sequence = next_sequence()
     scenarios = [
@@ -116,6 +128,7 @@ def seed_scenarios() -> None:
         sequence += 1
     publish(events)
     assign_open_incidents()
+    dispatch_notifications()
     save_sequence(sequence - 1)
     marker = DATA / "central-demo-seeded-v1"
     temporary = marker.with_suffix(".tmp")
@@ -137,8 +150,9 @@ def main() -> None:
                 seed_scenarios()
             else:
                 publish_live_event()
+            dispatch_notifications()
             time.sleep(5)
-        except (OSError, ValueError, RuntimeError, urllib.error.URLError, ssl.SSLError):
+        except (OSError, ValueError, RuntimeError, sqlite3.Error, urllib.error.URLError, ssl.SSLError):
             time.sleep(3)
 
 
