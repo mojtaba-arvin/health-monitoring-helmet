@@ -4416,11 +4416,11 @@
     "test_product_plan_registration_status_matches_merged_issue",
     "test_product_work_package_dependencies_are_acyclic",
     "test_product_work_packages_are_registered_once",
-    "test_product_work_packages_have_disjoint_implementation_paths",
     "test_product_work_packages_preserve_milestone_boundaries",
     "test_profile_guide_commands_are_executable",
     "test_pull_and_run_task_depends_on_product_components",
     "test_responder_pwa_serving_path_is_registered",
+    "test_shared_implementation_paths_are_ordered_by_transitive_dependencies",
     "test_unverified_tasks_follow_issue_creation_decision_classification"
    ],
    "evidence_required": false,
