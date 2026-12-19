@@ -188,6 +188,29 @@ class MainGuardTests(unittest.TestCase):
         result = self.run_guard(self.valid_pr())
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_accepts_security_conventional_commit_subject(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "security: remediate container image findings")
+        self.after = self.git("rev-parse", "HEAD")
+        pr = self.valid_pr()
+        pr[0]["title"] = "security: remediate container image findings"
+        result = self.run_guard(pr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_accepts_scoped_security_conventional_commit_subject(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "security(container): remediate runtime image")
+        self.after = self.git("rev-parse", "HEAD")
+        pr = self.valid_pr()
+        pr[0]["title"] = "security(container): remediate runtime image"
+        result = self.run_guard(pr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_rejects_security_commit_with_invalid_uppercase_scope(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "security(Container): remediate runtime image")
+        self.after = self.git("rev-parse", "HEAD")
+        result = self.run_guard(self.valid_pr())
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("non-conventional commit subject", result.stderr)
+
     def test_rejects_non_conventional_commit_subject(self) -> None:
         self.git("commit", "--allow-empty", "--quiet", "-m", "Update things")
         self.after = self.git("rev-parse", "HEAD")
