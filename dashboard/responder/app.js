@@ -5,8 +5,10 @@
   const SNAPSHOT_KEY = "helmet.responder.snapshot.v1";
   const QUEUE_KEY = "helmet.responder.queue.v1";
   const URL_KEY = "helmet.responder.central-url.v1";
+  const LOCALE_KEY = "helmet.responder.locale.v1";
+  const notificationCache = new Map();
   const transitions = {
-    assigned: ["accept", "decline"],
+    assigned: ["acknowledge_receipt", "accept", "decline"],
     accepted: ["en_route", "handoff", "resolve", "false_alarm"],
     en_route: ["on_scene", "handoff", "unable_to_locate"],
     on_scene: ["handoff", "resolve", "false_alarm"],
@@ -16,6 +18,142 @@
     resolved: [],
     false_alarm: []
   };
+  const translations = {
+    en: {
+      skip: "Skip to main content", eyebrow: "Health Monitoring Helmet · Software responder",
+      title: "Incident response", disclaimer: "Operational coordination only. This application does not diagnose medical conditions or guarantee emergency dispatch.",
+      language: "Language", connectTitle: "Secure connection", centralUrl: "Central service HTTPS URL",
+      responderToken: "Responder access token", connect: "Connect and sync", loadDemo: "Load offline demo",
+      clearLocal: "Clear local data", tokenHint: "The token is kept in memory only and is not written to browser storage. Configure the central service with an explicit responder role and site scope.",
+      inboxTitle: "Incident inbox", detailTitle: "Incident details", locationTitle: "Position and floor plan",
+      floorPlan: "Abstract floor plan. No real-world coordinates or map provider are used.",
+      floorHint: "A simulated zone is never presented as a GPS position. Missing or stale location remains explicit.",
+      actions: "Incident actions", notificationTitle: "Notification adapter receipt",
+      notificationNote: "Adapter status is not proof that a person received or acknowledged the notification.",
+      acknowledgementTitle: "Responder acknowledgement", queueTitle: "Offline update queue",
+      queueHint: "Queued actions are versioned and idempotent. Conflicting server versions are surfaced for resolution; they are never silently overwritten.",
+      footer: "All demo incidents and positions are synthetic software fixtures, not real people, measurements or dispatch records.",
+      noIncidents: "No incidents in the current authorized snapshot.",
+      selectIncident: "Select an incident to inspect its authorized operational details.",
+      fieldIncident: "Incident", fieldDevice: "Device", fieldCategory: "Category", fieldSeverity: "Severity",
+      fieldState: "State", fieldVersion: "Version", fieldReason: "Reason", fieldSite: "Site",
+      fieldUpdated: "Updated", fieldAssignee: "Assigned responder",
+      locationNone: "No verified position is available in this incident snapshot.",
+      locationSimulated: "SIMULATED · {zone} · captured {time}{freshness}",
+      locationGps: "GPS · {lat}, {lon} · accuracy ±{accuracy} m · captured {time}{freshness}",
+      freshnessStale: " · STALE", freshnessCurrent: " · CURRENT",
+      openMap: "Open supplied GPS coordinates in OpenStreetMap (network required)",
+      notificationLoading: "Loading adapter receipt history…", notificationConnect: "Connect to view adapter receipt history.",
+      notificationDemo: "Demo Mode does not send notifications; no provider delivery is claimed.",
+      notificationUnavailable: "Adapter receipt history is unavailable while offline.",
+      notificationEmpty: "No notification adapter receipt is recorded.",
+      notification_pending: "pending", notification_accepted: "accepted by adapter (not delivered)",
+      notification_sent: "sent (delivery unconfirmed)", notification_delivered: "adapter reports delivered",
+      notification_failed: "failed", notification_unknown: "unknown",
+      notification_acknowledged: "adapter acknowledgement (not human response)",
+      attempts: "attempts", acknowledgementNone: "No responder acknowledgement recorded.",
+      acknowledgementRecorded: "Responder acknowledged at {time}.",
+      requestFailed: "Central service request failed ({status}).",
+      connectFirst: "Connect with a responder token first.",
+      httpsRequired: "Use an HTTPS central-service origin without credentials, query or fragment.",
+      tokenShort: "Responder token must contain at least 32 characters.",
+      connecting: "Connecting…", connected: "Connected · authorized site scope",
+      demoConnection: "Offline demo · synthetic data", cleared: "Local snapshot and queue cleared",
+      offline: "Offline · cached snapshot available", offlineSnapshot: "Offline snapshot · reconnect to sync",
+      queueEmpty: "No pending updates.", pendingSync: "PENDING SYNC", conflict: "CONFLICT",
+      failed: "FAILED", discard: "Discard local update", discardAria: "Discard this conflicted or failed local update",
+      conflictMessage: "CONFLICT — server version changed; review the current incident before taking another action.",
+      pendingMessage: "PENDING SYNC — update is stored locally.",
+      duplicatePending: "A local update for this incident is already pending or conflicted.",
+      promptReason: "Enter a short operational reason for this transition:",
+      requestConflict: "CONFLICT — server version changed; refresh and review before retrying.",
+      queuedOffline: "PENDING SYNC — network unavailable; update queued locally.",
+      connectError: "Connect to load an authorized incident snapshot.",
+      state_open: "OPEN", state_acknowledged: "ACKNOWLEDGED", state_assigned: "ASSIGNED",
+      state_escalated: "ESCALATED", state_accepted: "ACCEPTED", state_en_route: "EN ROUTE",
+      state_on_scene: "ON SCENE", state_handoff: "HANDOFF", state_declined: "DECLINED",
+      state_unable_to_locate: "UNABLE TO LOCATE", state_resolved: "RESOLVED", state_false_alarm: "FALSE ALARM",
+      action_acknowledge_receipt: "acknowledge receipt", action_accept: "accept", action_decline: "decline",
+      action_en_route: "en route", action_on_scene: "on scene", action_handoff: "handoff",
+      action_resolve: "resolve", action_false_alarm: "false alarm", action_unable_to_locate: "unable to locate"
+    },
+    fa: {
+      skip: "رفتن به محتوای اصلی", eyebrow: "کلاه پایش سلامت · پاسخ‌گوی نرم‌افزاری",
+      title: "پاسخ به رخداد", disclaimer: "این ابزار فقط برای هماهنگی عملیاتی نرم‌افزاری است؛ تشخیص پزشکی یا تضمین اعزام اضطراری ارائه نمی‌کند.",
+      language: "زبان", connectTitle: "اتصال امن", centralUrl: "نشانی HTTPS سرویس مرکزی",
+      responderToken: "توکن دسترسی پاسخ‌گو", connect: "اتصال و همگام‌سازی", loadDemo: "اجرای دموی آفلاین",
+      clearLocal: "پاک‌کردن داده‌های محلی", tokenHint: "توکن فقط در حافظه نگهداری می‌شود و در فضای ذخیره‌سازی مرورگر نوشته نمی‌شود. نقش پاسخ‌گو و محدوده سایت باید در سرویس مرکزی تعریف شده باشد.",
+      inboxTitle: "صندوق رخدادها", detailTitle: "جزئیات رخداد", locationTitle: "موقعیت و نقشه طبقه",
+      floorPlan: "نقشه شماتیک طبقه؛ بدون مختصات واقعی یا ارائه‌دهنده نقشه.",
+      floorHint: "ناحیه شبیه‌سازی‌شده هرگز به‌عنوان موقعیت GPS نمایش داده نمی‌شود. موقعیت ناموجود یا قدیمی صریحاً مشخص می‌ماند.",
+      actions: "اقدام‌های رخداد", notificationTitle: "رسید وضعیت آداپتور اعلان",
+      notificationNote: "وضعیت آداپتور اثبات نمی‌کند که یک انسان اعلان را دریافت یا تأیید کرده است.",
+      acknowledgementTitle: "تأیید دریافت توسط پاسخ‌گو", queueTitle: "صف به‌روزرسانی آفلاین",
+      queueHint: "اقدام‌های صف‌شده نسخه‌دار و idempotent هستند. تعارض نسخه سرور برای رسیدگی نمایش داده می‌شود و بی‌صدا بازنویسی نمی‌شود.",
+      footer: "تمام رخدادها و موقعیت‌های دمو، داده‌های مصنوعی نرم‌افزاری‌اند و به افراد، اندازه‌گیری یا اعزام واقعی مربوط نیستند.",
+      noIncidents: "در تصویر مجاز فعلی رخدادی وجود ندارد.",
+      selectIncident: "برای مشاهده جزئیات عملیاتی مجاز، یک رخداد را انتخاب کنید.",
+      fieldIncident: "رخداد", fieldDevice: "دستگاه", fieldCategory: "دسته", fieldSeverity: "شدت",
+      fieldState: "وضعیت", fieldVersion: "نسخه", fieldReason: "دلیل", fieldSite: "سایت",
+      fieldUpdated: "آخرین به‌روزرسانی", fieldAssignee: "پاسخ‌گوی مسئول",
+      locationNone: "موقعیت تأییدشده‌ای در تصویر این رخداد موجود نیست.",
+      locationSimulated: "شبیه‌سازی‌شده · {zone} · زمان ثبت {time}{freshness}",
+      locationGps: "GPS · {lat}، {lon} · دقت ±{accuracy} متر · زمان ثبت {time}{freshness}",
+      freshnessStale: " · قدیمی", freshnessCurrent: " · به‌روز",
+      openMap: "نمایش مختصات GPS ارائه‌شده در OpenStreetMap (نیازمند شبکه)",
+      notificationLoading: "در حال دریافت تاریخچه رسید آداپتور…", notificationConnect: "برای مشاهده رسید آداپتور متصل شوید.",
+      notificationDemo: "حالت دمو اعلانی ارسال نمی‌کند و ادعایی درباره تحویل توسط ارائه‌دهنده ندارد.",
+      notificationUnavailable: "تاریخچه رسید آداپتور در حالت آفلاین در دسترس نیست.",
+      notificationEmpty: "رسید آداپتوری برای اعلان ثبت نشده است.",
+      notification_pending: "در انتظار", notification_accepted: "پذیرفته‌شده توسط آداپتور (تحویل نشده)",
+      notification_sent: "ارسال‌شده (تحویل تأیید نشده)", notification_delivered: "گزارش تحویل توسط آداپتور",
+      notification_failed: "ناموفق", notification_unknown: "نامشخص",
+      notification_acknowledged: "تأیید آداپتور (نه تأیید انسان)",
+      attempts: "تلاش", acknowledgementNone: "پاسخ‌گو دریافت را تأیید نکرده است.",
+      acknowledgementRecorded: "پاسخ‌گو در {time} دریافت را تأیید کرد.",
+      requestFailed: "درخواست سرویس مرکزی ناموفق بود ({status}).",
+      connectFirst: "ابتدا با توکن پاسخ‌گو متصل شوید.",
+      httpsRequired: "از نشانی HTTPS سرویس مرکزی بدون اطلاعات ورود، query یا fragment استفاده کنید.",
+      tokenShort: "توکن پاسخ‌گو باید حداقل ۳۲ نویسه داشته باشد.",
+      connecting: "در حال اتصال…", connected: "متصل · محدوده سایت مجاز",
+      demoConnection: "دموی آفلاین · داده مصنوعی", cleared: "تصویر محلی و صف پاک شد",
+      offline: "آفلاین · تصویر ذخیره‌شده در دسترس است", offlineSnapshot: "تصویر آفلاین · برای همگام‌سازی دوباره متصل شوید",
+      queueEmpty: "به‌روزرسانی در انتظاری وجود ندارد.", pendingSync: "در انتظار همگام‌سازی", conflict: "تعارض",
+      failed: "ناموفق", discard: "حذف تغییر محلی", discardAria: "حذف این تغییر محلی متعارض یا ناموفق",
+      conflictMessage: "تعارض — نسخه سرور تغییر کرده است؛ پیش از اقدام دوباره، رخداد فعلی را بررسی کنید.",
+      pendingMessage: "در انتظار همگام‌سازی — تغییر به‌صورت محلی ذخیره شده است.",
+      duplicatePending: "برای این رخداد یک تغییر محلی در انتظار یا متعارض وجود دارد.",
+      promptReason: "دلیل عملیاتی کوتاهی برای این تغییر وضعیت وارد کنید:",
+      requestConflict: "تعارض — نسخه سرور تغییر کرده است؛ پیش از تلاش دوباره، تصویر را تازه و بررسی کنید.",
+      queuedOffline: "در انتظار همگام‌سازی — شبکه در دسترس نیست؛ تغییر در صف محلی ذخیره شد.",
+      connectError: "برای بارگذاری تصویر مجاز رخدادها متصل شوید.",
+      state_open: "باز", state_acknowledged: "تأییدشده", state_assigned: "ارجاع‌شده",
+      state_escalated: "تشدیدشده", state_accepted: "پذیرفته‌شده", state_en_route: "در مسیر",
+      state_on_scene: "در محل", state_handoff: "تحویل مسئولیت", state_declined: "ردشده",
+      state_unable_to_locate: "عدم امکان مکان‌یابی", state_resolved: "حل‌شده", state_false_alarm: "هشدار کاذب",
+      action_acknowledge_receipt: "تأیید دریافت", action_accept: "پذیرش", action_decline: "رد",
+      action_en_route: "حرکت به سمت محل", action_on_scene: "رسیدن به محل", action_handoff: "تحویل مسئولیت",
+      action_resolve: "حل رخداد", action_false_alarm: "هشدار کاذب", action_unable_to_locate: "عدم امکان مکان‌یابی"
+    }
+  };
+  let locale = localStorage.getItem("helmet.responder.locale.v1") === "fa" ? "fa" : "en";
+
+  function t(key, values = {}) {
+    const template = (translations[locale] && translations[locale][key]) || translations.en[key] || key;
+    return template.replace(/\\{(\\w+)\\}/g, (_match, name) => String(values[name] ?? ""));
+  }
+
+  function setLocale(value) {
+    locale = value === "fa" ? "fa" : "en";
+    localStorage.setItem(LOCALE_KEY, locale);
+    document.documentElement.lang = locale;
+    document.documentElement.dir = locale === "fa" ? "rtl" : "ltr";
+    $("locale").value = locale;
+    document.querySelectorAll("[data-i18n]").forEach(node => { node.textContent = t(node.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-aria]").forEach(node => { node.setAttribute("aria-label", t(node.dataset.i18nAria)); });
+    render();
+  }
+
   let incidents = [];
   let queue = readJson(QUEUE_KEY, []);
   let token = "";
