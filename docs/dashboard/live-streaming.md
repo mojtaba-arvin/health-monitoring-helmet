@@ -10,7 +10,7 @@ Each event frame contains a monotonic central event ID, event name `telemetry`, 
 
 The response is deliberately bounded: at most 1,000 events and 25 seconds per connection, with a bounded page size and periodic keepalive comments. A separate eight-connection semaphore rejects excess streams with `503` so the threaded server retains capacity for ingest and control requests. EventSource reconnects after the response closes and resumes from the last delivered ID. Slow consumers do not cause an unbounded in-process event queue. A client must treat a reconnect as a new authenticated request.
 
-The first slice is a Gateway-certificate-authenticated transport contract. It does not yet provide browser/operator bearer sessions, a Dashboard client integration, incident event types, or a full end-to-end live UI; those remain part of the wider #804 acceptance and must not be marked complete from this endpoint alone. All current central event payloads remain synthetic/non-human.
+The endpoint supports both registered site-Gateway mutual-TLS identities and operator bearer sessions. Operator subscriptions must name one site and are authorized against the token's tenant, site, role and purpose before response headers are committed. The telemetry Dashboard consumes the same bounded stream and separately refreshes its site-scoped incident inbox. All current central event payloads remain synthetic/non-human.
 
 Run `python -m unittest tests.test_central_streaming` for the focused contract tests.
 
@@ -36,3 +36,12 @@ A browser stream requires a reachable central service and a valid operator token
 The same scoped operator session can refresh the central incident inbox. It shows incident state, device, assigned responder and optimistic version. An operator may assign an unassigned open incident to a provisioned responder subject ID. The server verifies that the responder is registered for the same tenant/site and commits the transition with the expected incident version. A stale version is surfaced as a conflict; the browser never silently overwrites it.
 
 Responders see only incidents assigned to their own subject ID in the responder PWA. The operator inbox provides site-scoped team status and assignment visibility; it does not claim a real-world dispatch or notification-provider delivery.
+
+
+## Retention and cursor expiry
+
+The initial connection starts at cursor 0 and replays retained site events in bounded pages before continuing with new events. Event retention and device deletion maintain a durable per-tenant/site cursor watermark in SQLite. If a reconnect cursor is older than an event deleted by retention or device deletion, the server returns HTTP 410 with `error=cursor_expired` and the minimum safe `minimum_cursor`.
+
+The browser makes this gap visible as **History gap**, advances only to the server-provided safe cursor, and reconnects to replay the remaining retained events. It does not fabricate or imply recovery of deleted history. Consumers that require a complete historical record must retain/archive it outside the bounded live stream before the retention window expires. A restarted central service preserves the watermark because it is stored in the same durable database.
+
+Operator authorization is revalidated on every connection. A revoked, expired or out-of-scope token receives 401/403 and the client stops retrying that stream. Duplicate IDs are ignored by the browser; the server rejects non-monotonic replay cursors. Slow clients remain bounded by the connection semaphore, event/page limits and stream duration.
