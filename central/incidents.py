@@ -120,6 +120,7 @@ class IncidentManager:
                     incident_id TEXT NOT NULL REFERENCES incidents(id),
                     channel TEXT NOT NULL,
                     recipient_role TEXT NOT NULL,
+                    recipient_subject_id TEXT,
                     status TEXT NOT NULL,
                     attempts INTEGER NOT NULL DEFAULT 0,
                     next_attempt_at REAL NOT NULL,
@@ -134,6 +135,8 @@ class IncidentManager:
                     version INTEGER NOT NULL,
                     action TEXT NOT NULL,
                     actor_role TEXT NOT NULL,
+                    actor_subject_id TEXT NOT NULL DEFAULT 'legacy',
+                    assignee_id TEXT,
                     reason TEXT NOT NULL,
                     state TEXT NOT NULL,
                     occurred_at REAL NOT NULL,
@@ -167,16 +170,29 @@ class IncidentManager:
                     SELECT RAISE(ABORT, 'incident audit is append-only');
                 END;
             """)
+            audit_columns = {row["name"] for row in db.execute("PRAGMA table_info(incident_audit)")}
+            if "actor_subject_id" not in audit_columns:
+                db.execute(
+                    "ALTER TABLE incident_audit ADD COLUMN actor_subject_id TEXT NOT NULL DEFAULT 'legacy'"
+                )
+            if "assignee_id" not in audit_columns:
+                db.execute("ALTER TABLE incident_audit ADD COLUMN assignee_id TEXT")
+            outbox_columns = {row["name"] for row in db.execute("PRAGMA table_info(notification_outbox)")}
+            if "recipient_subject_id" not in outbox_columns:
+                db.execute("ALTER TABLE notification_outbox ADD COLUMN recipient_subject_id TEXT")
 
     @staticmethod
     def _append_audit(db: sqlite3.Connection, incident_id: str, *, version: int,
-                      action: str, actor_role: str, reason: str, state: str,
-                      occurred_at: float, location: dict[str, Any] | None = None) -> None:
+                      action: str, actor_role: str, actor_subject_id: str,
+                      reason: str, state: str, occurred_at: float,
+                      assignee_id: str | None = None,
+                      location: dict[str, Any] | None = None) -> None:
         db.execute(
             "INSERT INTO incident_audit "
-            "(incident_id, version, action, actor_role, reason, state, occurred_at, location_json) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (incident_id, version, action, actor_role, reason, state, occurred_at,
+            "(incident_id, version, action, actor_role, actor_subject_id, assignee_id, reason, state, occurred_at, location_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (incident_id, version, action, actor_role, actor_subject_id, assignee_id, reason,
+             state, occurred_at,
              json.dumps(location, sort_keys=True, separators=(",", ":"), allow_nan=False) if location else None),
         )
 
@@ -236,8 +252,9 @@ class IncidentManager:
                 or not isinstance(payload["reason"], str) or not 1 <= len(payload["reason"]) <= 500
                 or payload["source_class"] != "synthetic" or payload["human_data"] is not False):
             raise IncidentError("incident category, severity, reason or source is invalid")
-        self._principal(token, role="operator",
-                        tenant_id=payload["tenant_id"], site_id=payload["site_id"])
+        principal = self._principal(token, role="operator",
+                                    tenant_id=payload["tenant_id"], site_id=payload["site_id"])
+        actor_subject_id = principal.subject_id or "operator"
         now = float(self._clock())
         incident_id = str(uuid.uuid4())
         location = payload.get("location")
@@ -265,7 +282,8 @@ class IncidentManager:
             else:
                 raise IncidentError("location source is unsupported")
         history = [{"version": 1, "action": "created", "actor_role": "operator",
-                    "reason": payload["reason"], "at": now, "location": location}]
+                    "actor_subject_id": actor_subject_id, "reason": payload["reason"],
+                    "at": now, "location": location}]
         try:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
@@ -277,12 +295,13 @@ class IncidentManager:
                 )
                 self._append_audit(
                     db, incident_id, version=1, action="created", actor_role="operator",
-                    reason=payload["reason"], state="open", occurred_at=now, location=location,
+                    actor_subject_id=actor_subject_id, reason=payload["reason"],
+                    state="open", occurred_at=now, location=location,
                 )
                 db.execute(
                     "INSERT INTO notification_outbox "
-                    "(incident_id, channel, recipient_role, status, attempts, next_attempt_at, created_at, updated_at) "
-                    "VALUES (?, 'in_app', 'responder', 'pending', 0, ?, ?, ?)",
+                    "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
+                    "VALUES (?, 'in_app', 'responder', NULL, 'pending', 0, ?, ?, ?)",
                     (incident_id, now, now, now),
                 )
                 db.commit()
@@ -324,7 +343,8 @@ class IncidentManager:
         now = float(self._clock())
         incident_id = str(uuid.uuid4())
         history = [{"version": 1, "action": "created", "actor_role": "system",
-                    "reason": payload["reason"], "at": now, "location": None}]
+                    "actor_subject_id": "system", "reason": payload["reason"],
+                    "at": now, "location": None}]
         try:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
@@ -336,12 +356,13 @@ class IncidentManager:
                 )
                 self._append_audit(
                     db, incident_id, version=1, action="created", actor_role="system",
-                    reason=payload["reason"], state="open", occurred_at=now,
+                    actor_subject_id="system", reason=payload["reason"],
+                    state="open", occurred_at=now,
                 )
                 db.execute(
                     "INSERT INTO notification_outbox "
-                    "(incident_id, channel, recipient_role, status, attempts, next_attempt_at, created_at, updated_at) "
-                    "VALUES (?, 'in_app', 'responder', 'pending', 0, ?, ?, ?)",
+                    "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
+                    "VALUES (?, 'in_app', 'responder', NULL, 'pending', 0, ?, ?, ?)",
                     (incident_id, now, now, now),
                 )
                 db.commit()
