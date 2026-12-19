@@ -788,7 +788,7 @@ class TaskGraphTests(unittest.TestCase):
 
         compatibility = next(task for task in plan["tasks"] if task["id"] == "M4-COMPATIBILITY-MATRIX")
         self.assertEqual(compatibility["status"], "verified")
-        self.assertEqual(compatibility["completed_by_pr"], 689)
+        self.assertEqual(compatibility["completed_by_pr"], 694)
         self.assertEqual(compatibility["execution_readiness"], "COMPLETE")
 
         expected_external = {
