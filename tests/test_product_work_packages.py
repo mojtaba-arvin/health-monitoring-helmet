@@ -46,6 +46,45 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         self.assertEqual(task["execution_readiness"], "COMPLETE")
         self.assertEqual(task["completed_by_pr"], 828)
 
+    def test_product_plan_reconciles_live_stream_and_incident_completion(self):
+        registration = self.tasks["M4-PRODUCT-PLAN-REGISTRATION"]
+        self.assertEqual(
+            (registration["status"], registration["execution_readiness"], registration["completed_by_pr"]),
+            ("verified", "COMPLETE", 824),
+        )
+        stream = self.tasks["M4-LIVE-TELEMETRY-STREAMING"]
+        incidents = self.tasks["M4-INCIDENT-ROUTING"]
+        responder = self.tasks["M4-RESPONDER-APPLICATION"]
+        product = self.tasks["M4-PULL-AND-RUN"]
+        self.assertEqual(
+            (stream["status"], stream["execution_readiness"], stream["completed_by_pr"]),
+            ("verified", "COMPLETE", 850),
+        )
+        self.assertEqual(
+            (incidents["status"], incidents["execution_readiness"], incidents["completed_by_pr"]),
+            ("verified", "COMPLETE", 852),
+        )
+        self.assertIn("tests/e2e/test_responder_pwa.py", incidents["paths"])
+        for name in (
+            "test_responder_roster_is_scoped_to_the_assigned_incident_site",
+            "test_responder_handoff_atomically_reassigns_and_binds_notification_and_audit",
+            "test_handoff_rejects_self_and_unprovisioned_recipients",
+            "test_audit_and_notification_schema_migrates_existing_rows",
+        ):
+            self.assertIn(name, incidents["acceptance"])
+        self.assertEqual(
+            (responder["status"], responder["execution_readiness"], responder["completed_by_pr"]),
+            ("verified", "COMPLETE", 853),
+        )
+        self.assertIn("merged PR #853", responder["next_action"])
+        self.assertIn("tests/e2e/test_responder_pwa.py", responder["paths"])
+        self.assertIn("test_team_activity_history_is_accessible_and_handoff_scope_is_explicit", responder["acceptance"])
+        self.assertIn("test_handoff_requires_authorized_roster_and_persists_recipient_for_retry", responder["acceptance"])
+        self.assertEqual(product["status"], "in_progress")
+        self.assertIn("v0.1.3", product["next_action"])
+        self.assertIn("PR #856 merged", product["next_action"])
+        self.assertIn("verify the immutable v0.1.3 tag", product["next_action"])
+
     def test_product_work_package_dependencies_are_acyclic(self):
         validate_plan(self.plan, require_issue_mapping=True)
         self.assertIn("M4-ENV-BME280", self.tasks["M4-PRODUCT-PLAN-REGISTRATION"]["depends_on"])
@@ -102,12 +141,16 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         self.assertIn("central/streaming_http.py", task["paths"])
         self.assertIn("tests/test_central_streaming.py", task["paths"])
         self.assertIn("tests/test_central_incidents.py", task["paths"])
+        self.assertIn("tests/e2e/test_responder_pwa.py", task["paths"])
 
     def test_responder_pwa_serving_path_is_registered(self):
         task = self.tasks["M4-RESPONDER-APPLICATION"]
         self.assertIn("dashboard/responder/", task["paths"])
         self.assertIn("dashboard/server.py", task["paths"])
         self.assertIn("tests/test_responder_app.py", task["paths"])
+        self.assertIn("tests/e2e/test_responder_pwa.py", task["paths"])
+        self.assertIn("test_team_activity_history_is_accessible_and_handoff_scope_is_explicit", task["acceptance"])
+        self.assertIn("test_handoff_requires_authorized_roster_and_persists_recipient_for_retry", task["acceptance"])
 
     def test_pull_and_run_task_depends_on_product_components(self):
         task = self.tasks["M4-PULL-AND-RUN"]
