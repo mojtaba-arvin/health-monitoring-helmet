@@ -29,6 +29,7 @@ class M5EthicsPreparationTests(unittest.TestCase):
         self.assertIn("World Medical Association, Declaration of Helsinki", content)
         self.assertIn("CIOMS, International Ethical Guidelines for Health-related Research", content)
         self.assertIn("Study country, site(s), and recruitment location.", content)
+        self.assertIn("The user/account location and repository ownership are not used to infer study jurisdiction.", content)
 
 
 if __name__ == "__main__":
