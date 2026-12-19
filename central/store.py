@@ -32,6 +32,14 @@ class CentralStorageError(CentralError):
     """A storage failure prevented a durable acknowledgement."""
 
 
+class CentralCursorExpiredError(CentralError):
+    """A replay cursor predates retained events and would silently omit history."""
+
+    def __init__(self, minimum_cursor: int) -> None:
+        self.minimum_cursor = minimum_cursor
+        super().__init__("replay cursor expired; retained history starts after a deleted event")
+
+
 @dataclass(frozen=True)
 class SiteGateway:
     tenant_id: str
@@ -43,7 +51,7 @@ class SiteGateway:
 
 
 class CentralStore:
-    SCHEMA_VERSION = 2
+    SCHEMA_VERSION = 3
 
     def __init__(self, path: str | Path, *, retention_seconds: int,
                  tombstone_retention_seconds: int, clock=time.time) -> None:
@@ -122,6 +130,13 @@ class CentralStore:
                         PRIMARY KEY (tenant_id, site_id, device_id)
                     );
                     CREATE INDEX IF NOT EXISTS tombstones_expiry ON device_tombstones(expires_at);
+                    CREATE TABLE IF NOT EXISTS event_retention_watermarks (
+                        tenant_id TEXT NOT NULL,
+                        site_id TEXT NOT NULL,
+                        max_deleted_id INTEGER NOT NULL CHECK(max_deleted_id > 0),
+                        updated_at REAL NOT NULL,
+                        PRIMARY KEY (tenant_id, site_id)
+                    );
                 """)
                 columns = {row["name"] for row in db.execute("PRAGMA table_info(site_gateways)")}
                 if "identity_revision" not in columns:
@@ -369,6 +384,12 @@ class CentralStore:
             raise CentralError("replay cursor and limit are outside the supported bounds")
         try:
             with closing(self._connect()) as db:
+                watermark = db.execute(
+                    "SELECT max_deleted_id FROM event_retention_watermarks WHERE tenant_id=? AND site_id=?",
+                    (tenant_id, site_id),
+                ).fetchone()
+                if watermark is not None and after_id < int(watermark["max_deleted_id"]):
+                    raise CentralCursorExpiredError(int(watermark["max_deleted_id"]))
                 rows = db.execute(
                     "SELECT id, event_id, device_id, sequence, device_timestamp_ms, state, fault_code, "
                     "source_class, received_at FROM events WHERE tenant_id=? AND site_id=? AND id>? "
@@ -383,8 +404,24 @@ class CentralStore:
         try:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
-                db.execute("DELETE FROM events WHERE tenant_id=? AND site_id=? AND device_id=?",
-                           (tenant_id, site_id, device_id))
+                deleted = db.execute(
+                    "SELECT MAX(id) AS max_deleted_id FROM events "
+                    "WHERE tenant_id=? AND site_id=? AND device_id=?",
+                    (tenant_id, site_id, device_id),
+                ).fetchone()
+                if deleted is not None and deleted["max_deleted_id"] is not None:
+                    db.execute(
+                        "INSERT INTO event_retention_watermarks "
+                        "(tenant_id, site_id, max_deleted_id, updated_at) VALUES (?, ?, ?, ?) "
+                        "ON CONFLICT(tenant_id, site_id) DO UPDATE SET "
+                        "max_deleted_id=MAX(max_deleted_id, excluded.max_deleted_id), "
+                        "updated_at=excluded.updated_at",
+                        (tenant_id, site_id, int(deleted["max_deleted_id"]), now),
+                    )
+                db.execute(
+                    "DELETE FROM events WHERE tenant_id=? AND site_id=? AND device_id=?",
+                    (tenant_id, site_id, device_id),
+                )
                 db.execute(
                     "INSERT INTO device_tombstones VALUES (?, ?, ?, ?, ?) "
                     "ON CONFLICT(tenant_id, site_id, device_id) DO UPDATE SET "
@@ -397,12 +434,30 @@ class CentralStore:
 
     def purge_expired(self) -> dict[str, int]:
         now = float(self._clock())
+        cutoff = now - self.retention_seconds
         try:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
-                events = db.execute("DELETE FROM events WHERE received_at < ?",
-                                    (now - self.retention_seconds,)).rowcount
-                tombstones = db.execute("DELETE FROM device_tombstones WHERE expires_at <= ?", (now,)).rowcount
+                deleted_scopes = db.execute(
+                    "SELECT tenant_id, site_id, MAX(id) AS max_deleted_id FROM events "
+                    "WHERE received_at < ? GROUP BY tenant_id, site_id",
+                    (cutoff,),
+                ).fetchall()
+                for scope in deleted_scopes:
+                    db.execute(
+                        "INSERT INTO event_retention_watermarks "
+                        "(tenant_id, site_id, max_deleted_id, updated_at) VALUES (?, ?, ?, ?) "
+                        "ON CONFLICT(tenant_id, site_id) DO UPDATE SET "
+                        "max_deleted_id=MAX(max_deleted_id, excluded.max_deleted_id), "
+                        "updated_at=excluded.updated_at",
+                        (scope["tenant_id"], scope["site_id"], int(scope["max_deleted_id"]), now),
+                    )
+                events = db.execute(
+                    "DELETE FROM events WHERE received_at < ?", (cutoff,),
+                ).rowcount
+                tombstones = db.execute(
+                    "DELETE FROM device_tombstones WHERE expires_at <= ?", (now,),
+                ).rowcount
                 db.commit()
                 return {"events": int(events), "tombstones": int(tombstones)}
         except sqlite3.Error as exc:
