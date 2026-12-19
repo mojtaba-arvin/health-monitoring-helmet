@@ -73,7 +73,7 @@
       state_escalated: "ESCALATED", state_accepted: "ACCEPTED", state_en_route: "EN ROUTE",
       state_on_scene: "ON SCENE", state_handoff: "HANDOFF", state_declined: "DECLINED",
       state_unable_to_locate: "UNABLE TO LOCATE", state_resolved: "RESOLVED", state_false_alarm: "FALSE ALARM",
-      action_acknowledge_receipt: "acknowledge receipt", action_accept: "accept", action_decline: "decline",
+      action_acknowledge: "acknowledge", action_assign: "assign", action_escalate: "escalate", action_acknowledge_receipt: "acknowledge receipt", action_accept: "accept", action_decline: "decline",
       action_en_route: "en route", action_on_scene: "on scene", action_handoff: "handoff",
       action_resolve: "resolve", action_false_alarm: "false alarm", action_unable_to_locate: "unable to locate"
     },
@@ -131,7 +131,7 @@
       state_escalated: "تشدیدشده", state_accepted: "پذیرفته‌شده", state_en_route: "در مسیر",
       state_on_scene: "در محل", state_handoff: "تحویل مسئولیت", state_declined: "ردشده",
       state_unable_to_locate: "عدم امکان مکان‌یابی", state_resolved: "حل‌شده", state_false_alarm: "هشدار کاذب",
-      action_acknowledge_receipt: "تأیید دریافت", action_accept: "پذیرش", action_decline: "رد",
+      action_acknowledge: "تأیید", action_assign: "تخصیص", action_escalate: "تشدید", action_acknowledge_receipt: "تأیید دریافت", action_accept: "پذیرش", action_decline: "رد",
       action_en_route: "حرکت به سمت محل", action_on_scene: "رسیدن به محل", action_handoff: "تحویل مسئولیت",
       action_resolve: "حل رخداد", action_false_alarm: "هشدار کاذب", action_unable_to_locate: "عدم امکان مکان‌یابی"
     }
