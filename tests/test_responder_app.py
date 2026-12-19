@@ -41,6 +41,28 @@ class ResponderPwaTests(unittest.TestCase):
         self.assertIn('url.pathname.includes("/v1/")', source)
         self.assertIn('event.request.method !== "GET"', source)
 
+    def test_dashboard_server_exposes_responder_shell_and_static_assets(self):
+        import io
+        from dashboard.server import ASSETS, create_app
+
+        self.assertIn("/responder/app.js", ASSETS)
+        self.assertIn("/responder/styles.css", ASSETS)
+        app = create_app(None)
+        captured = {}
+
+        def start_response(status, headers):
+            captured["status"] = status
+            captured["headers"] = dict(headers)
+
+        body = b"".join(app({
+            "REQUEST_METHOD": "GET", "PATH_INFO": "/responder/",
+            "QUERY_STRING": "", "wsgi.input": io.BytesIO(b""),
+            "REMOTE_ADDR": "127.0.0.1",
+        }, start_response))
+        self.assertEqual(captured["status"], "200 OK")
+        self.assertIn(b"Incident response", body)
+        self.assertIn("Content-Security-Policy", captured["headers"])
+
     def test_manifest_is_installable_and_local(self):
         manifest = json.loads((ROOT / "manifest.webmanifest").read_text(encoding="utf-8"))
         self.assertEqual(manifest["display"], "standalone")
