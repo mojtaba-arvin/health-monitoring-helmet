@@ -36,6 +36,8 @@ class M5ProtocolPreparationTests(unittest.TestCase):
         self.assertIn("Version: 0.1-draft", content)
         self.assertIn("PREPARATION ONLY — NOT FROZEN, NOT SIGNED, NOT TIMESTAMPED", content)
         self.assertIn("Execution authorization: NOT_GRANTED", content)
+        self.assertIn("Validation level: UNSET", content)
+        self.assertIn("No numeric physiological threshold or performance target may be inferred", content)
 
     def test_protocol_decisions_trace_to_m4_profile_and_ethics_record(self) -> None:
         protocol = PROTOCOL.read_text(encoding="utf-8")
