@@ -2778,7 +2778,7 @@
    "execution_readiness": "READY",
    "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
    "mandatory_gate": false,
-   "next_action": "After #806 merges, run exact-head T1 plus clean-network source-free pull, offline restart, central/responder workflow and backup/restore smoke; then publish the immutable v0.1.2 OCI release with SBOM and provenance.",
+   "next_action": "The immutable v0.1.2 release is already published at source commit cd41a2253a11d954d81186b6525e923868ea1d64 and predates the final #804 cursor-recovery and #805 handoff completions. After #806 merges, bump VERSION to 0.1.3, run exact-head T1 plus clean-network source-free pull, offline restart, central/responder workflow and backup/restore smoke, then publish immutable v0.1.3 with SBOM and provenance.",
    "external_prerequisites": [],
    "description": "Deliver an offline-capable OCI image and source-free operations for the complete software-only product; do not claim physical, clinical or safety acceptance."
   },
