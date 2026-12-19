@@ -3,7 +3,9 @@ from __future__ import annotations
 import io
 import json
 import tempfile
+import threading
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from central.app import create_app
@@ -114,6 +116,21 @@ class CentralStreamingTests(unittest.TestCase):
             clock=clock, sleep=sleep,
         ))
         self.assertTrue(any(frame == b": keepalive\\n\\n" for frame in frames))
+
+    def test_stream_capacity_is_reserved_and_released_after_disconnect_or_completion(self):
+        from central.streaming_http import StreamCapacityError, stream_request
+
+        environ = {
+            "QUERY_STRING": "", "central.client_cert_sha256": CERT,
+        }
+        with patch("central.streaming_http._STREAM_SLOTS", threading.BoundedSemaphore(1)), \
+             patch("central.streaming_http.stream_events", return_value=iter([b"frame"])):
+            first = stream_request(self.service, environ)
+            with self.assertRaises(StreamCapacityError):
+                stream_request(self.service, environ)
+            self.assertEqual(list(first), [b"frame"])
+            second = stream_request(self.service, environ)
+            self.assertEqual(list(second), [b"frame"])
 
     def test_stream_generator_has_bounded_event_and_duration_configuration(self):
         from central.streaming import stream_events
