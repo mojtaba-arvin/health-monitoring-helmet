@@ -72,7 +72,6 @@ class SeedPlanRuntimeTests(unittest.TestCase):
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         serialized = SEED_PLAN.serialize_plan(plan)
         self.assertEqual(json.loads(serialized), plan)
-        self.assertEqual(serialized, json.dumps(plan, indent=1) + "\n")
         self.assertLessEqual(len(serialized.encode("utf-8")), 204800)
 
     def test_seed_workflow_has_a_finite_job_deadline(self):

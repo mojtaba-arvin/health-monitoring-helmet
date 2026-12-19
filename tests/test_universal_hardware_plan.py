@@ -52,7 +52,7 @@ class UniversalHardwarePlanTests(unittest.TestCase):
             "M4-PLAN-SEED-RETRY": 631, "M0-PLAN-SEED-BOUNDED-EXECUTION": 634,
         }
         self.assertEqual({key: self.tasks[key]["issue"] for key in expected}, expected)
-        self.assertEqual(len(self.plan["tasks"]), 140)
+        self.assertEqual(len(self.plan["tasks"]), 141)
 
     def test_profile_resolver_completion_provenance_is_exact(self):
         task = self.tasks["M4-PROFILE-RESOLVER"]
