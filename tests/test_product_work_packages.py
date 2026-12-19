@@ -47,6 +47,9 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         self.assertEqual(task["completed_by_pr"], 828)
 
     def test_product_plan_reconciles_live_stream_and_incident_completion(self):
+        registration = self.tasks["M4-PRODUCT-PLAN-REGISTRATION"]
+        self.assertEqual((registration["status"], registration["execution_readiness"], registration["completed_by_pr"]),
+                         ("verified", "COMPLETE", 824))
         stream = self.tasks["M4-LIVE-TELEMETRY-STREAMING"]
         incidents = self.tasks["M4-INCIDENT-ROUTING"]
         responder = self.tasks["M4-RESPONDER-APPLICATION"]
