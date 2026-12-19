@@ -92,7 +92,7 @@ docker run --rm \
 docker start health-monitoring-helmet
 ```
 
-Replace the archive name with the exact path printed by the backup command. Restore validates the archive inventory, SHA-256 digests, database integrity and migration preflight before replacing local state. A successful restore removes old local credentials; the next start generates fresh credentials. Keep backups encrypted and access-controlled because they contain operational state and secrets.
+Replace the archive name with the exact path printed by the backup command. Restore validates the archive inventory, SHA-256 digests, database integrity and migration preflight before replacing local state. Restore preserves the existing credentials and local TLS identity in the target volume; archives deliberately exclude the secrets directory. When the archive contains central.sqlite3, restore it into the original data volume so its Gateway certificate identity still matches. A restore into a fresh volume is rejected until the original identity bundle is restored. Keep archives encrypted and access-controlled because they contain operational event and incident state.
 
 ## Update
 
