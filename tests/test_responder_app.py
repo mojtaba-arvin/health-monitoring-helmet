@@ -35,6 +35,13 @@ class ResponderPwaTests(unittest.TestCase):
         self.assertIn("No verified position is available", source)
         self.assertIn("No real-world coordinates or map provider", html)
 
+    def test_offline_queue_blocks_duplicate_actions_and_persists_conflicts(self):
+        source = (ROOT / "app.js").read_text(encoding="utf-8")
+        self.assertIn('queue.some(item => item.incident_id === incident.id)', source)
+        self.assertIn('queue.push(item)', source)
+        self.assertIn('status: "conflict"', source)
+        self.assertIn('error.status < 500 ? "failed" : "pending"', source)
+
     def test_real_location_displays_accuracy_and_staleness_without_external_map(self):
         source = (ROOT / "app.js").read_text(encoding="utf-8")
         self.assertIn('location.source === "gps"', source)
