@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONVENTIONAL_COMMIT = re.compile(
-    r"^(?:feat|fix|docs|chore|test|refactor|perf|build|ci|revert)"
+    r"^(?:feat|fix|docs|chore|test|refactor|perf|build|ci|security|revert)"
     r"(?:\([a-z0-9][a-z0-9._/-]*\))?!?: .+"
 )
 ISSUE_REFERENCE = re.compile(
