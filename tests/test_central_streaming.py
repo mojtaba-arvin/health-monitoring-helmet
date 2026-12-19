@@ -1,0 +1,116 @@
+from __future__ import annotations
+
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from central.app import create_app
+from central.service import CentralService
+from central.store import CentralStore
+
+TENANT = "synthetic-lab"
+SITE = "site-a"
+CERT = "a" * 64
+
+
+def event(sequence: int) -> dict:
+    return {
+        "event_id": f"event-{sequence}",
+        "device_id": "bench-device-01",
+        "sequence": sequence,
+        "device_timestamp_ms": sequence * 100,
+        "state": "current",
+        "fault_code": None,
+        "source_class": "synthetic",
+        "human_data": False,
+    }
+
+
+class CentralStreamingTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.store = CentralStore(
+            Path(self.temp.name) / "central.sqlite3",
+            retention_seconds=3600,
+            tombstone_retention_seconds=7200,
+        )
+        self.service = CentralService(self.store)
+        self.service.register_site_gateway(TENANT, SITE, "gateway-a", CERT)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def ingest(self, *items):
+        self.service.ingest_envelope(
+            CERT, {"protocol_version": 1, "tenant_id": TENANT, "events": list(items)}
+        )
+
+    def invoke(self, *, query="", last_event_id=None, certificate=CERT):
+        app = create_app(self.service)
+        captured = {}
+
+        def start_response(status, headers):
+            captured["status"] = status
+            captured["headers"] = dict(headers)
+
+        environ = {
+            "REQUEST_METHOD": "GET",
+            "PATH_INFO": "/v1/stream",
+            "QUERY_STRING": query,
+            "central.client_cert_sha256": certificate,
+            "wsgi.input": io.BytesIO(b""),
+        }
+        if last_event_id is not None:
+            environ["HTTP_LAST_EVENT_ID"] = last_event_id
+        body = b"".join(app(environ, start_response))
+        return captured, body
+
+    def test_sse_stream_replays_events_with_monotonic_ids_and_scoped_data(self):
+        self.ingest(event(1), event(2))
+        captured, body = self.invoke(query="limit=2")
+        self.assertEqual(captured["status"], "200 OK")
+        self.assertEqual(captured["headers"]["Content-Type"], "text/event-stream; charset=utf-8")
+        self.assertEqual(captured["headers"]["X-Accel-Buffering"], "no")
+        frames = [frame for frame in body.decode().split("\n\n") if frame.startswith("id:")]
+        self.assertEqual(len(frames), 2)
+        ids = [int(frame.splitlines()[0].split(": ", 1)[1]) for frame in frames]
+        self.assertEqual(ids, sorted(ids))
+        payload = json.loads(frames[0].split("data: ", 1)[1])
+        self.assertEqual(payload["tenant_id"], TENANT)
+        self.assertEqual(payload["site_id"], SITE)
+        self.assertEqual(payload["event"]["source_class"], "synthetic")
+
+    def test_last_event_id_header_takes_precedence_for_reconnect(self):
+        self.ingest(event(1), event(2))
+        captured, body = self.invoke(query="after_id=0&limit=1", last_event_id="1")
+        self.assertEqual(captured["status"], "200 OK")
+        frames = [frame for frame in body.decode().split("\n\n") if frame.startswith("id:")]
+        self.assertEqual(len(frames), 1)
+        payload = json.loads(frames[0].split("data: ", 1)[1])
+        self.assertEqual(payload["event"]["sequence"], 2)
+
+    def test_stream_requires_registered_mutual_tls_identity(self):
+        captured, _ = self.invoke(certificate=None)
+        self.assertEqual(captured["status"], "401 Unauthorized")
+
+    def test_stream_rejects_invalid_or_ambiguous_cursor(self):
+        for query in ("after_id=-1", "limit=101", "limit=1&limit=2", "after_id=not-a-number"):
+            captured, _ = self.invoke(query=query)
+            self.assertEqual(captured["status"], "400 Bad Request", query)
+
+    def test_stream_generator_has_bounded_event_and_duration_configuration(self):
+        from central.streaming import stream_events
+
+        self.ingest(event(1), event(2))
+        frames = list(stream_events(
+            self.service, CERT, max_events=1, max_duration_seconds=1,
+            heartbeat_seconds=1, clock=lambda: 0.0, sleep=lambda _delay: None,
+        ))
+        self.assertEqual(len(frames), 1)
+        self.assertIn(b"id: 1", frames[0])
+
+
+if __name__ == "__main__":
+    unittest.main()
