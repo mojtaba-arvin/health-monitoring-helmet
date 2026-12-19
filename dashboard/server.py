@@ -1501,7 +1501,7 @@ def create_app(
             if origin:
                 from urllib.parse import urlsplit
                 parsed = urlsplit(origin)
-                if (parsed.scheme not in {"https", "http"} or not parsed.netloc
+                if (parsed.scheme != "https" or not parsed.netloc
                         or parsed.path not in {"", "/"} or parsed.query or parsed.fragment
                         or parsed.username or parsed.password):
                     return _json_response(
