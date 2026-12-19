@@ -51,6 +51,13 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
             "M4-INCIDENT-ROUTING",
         }.issubset(set(self.tasks["M4-RESPONDER-APPLICATION"]["depends_on"])))
 
+    def test_product_plan_registration_status_matches_merged_issue(self):
+        task = self.tasks["M4-PRODUCT-PLAN-REGISTRATION"]
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertFalse(task["agent_executable"])
+        self.assertEqual(task["completed_by_pr"], 824)
+
     def test_product_work_packages_preserve_milestone_boundaries(self):
         forbidden = {"M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL", "M4-GATE", "M5-ENTRY", "M5-ETHICS", "M5-PREREG", "M5-EXPERIMENT", "M5-PAPER", "M5-GATE"}
         product_ids = (
