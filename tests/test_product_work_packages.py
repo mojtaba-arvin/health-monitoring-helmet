@@ -39,6 +39,12 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
                 self.assertEqual(mapped.get(issue), task_id)
         self.assertEqual(len([task for task in self.plan["tasks"] if task.get("issue") in expected]), len(expected))
 
+    def test_completed_central_service_status_matches_merged_acceptance(self):
+        task = self.tasks["M4-CENTRAL-SERVICE"]
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertEqual(task["completed_by_pr"], 828)
+
     def test_product_work_package_dependencies_are_acyclic(self):
         validate_plan(self.plan, require_issue_mapping=True)
         self.assertIn("M4-ENV-BME280", self.tasks["M4-PRODUCT-PLAN-REGISTRATION"]["depends_on"])
