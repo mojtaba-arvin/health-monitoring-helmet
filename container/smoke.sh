@@ -190,6 +190,7 @@ docker start "$NAME" >/dev/null
 docker exec "$NAME" python - <<'PY'
 import json
 import pathlib
+import ssl
 import urllib.request
 credentials = pathlib.Path("/data/first-run-credentials.txt").read_text()
 token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Dashboard operator token: "))
@@ -197,6 +198,12 @@ request = urllib.request.Request("http://127.0.0.1:8765/v1/devices/demo-helmet-0
 with urllib.request.urlopen(request, timeout=3) as response:
     events = json.load(response)["events"]
 assert len(events) == 5
+tls = ssl.create_default_context(cafile="/data/secrets/ca.crt")
+tls.load_cert_chain("/data/secrets/gateway-client.crt", "/data/secrets/gateway-client.key")
+with urllib.request.urlopen("https://127.0.0.1:9443/v1/site", context=tls, timeout=5) as response:
+    assert json.load(response)["site_id"] == "local-demo-site"
+with urllib.request.urlopen("https://127.0.0.1:9443/v1/replay", context=tls, timeout=5) as response:
+    assert len(json.load(response)["events"]) >= 5
 PY
 BACKUP="$(docker exec "$NAME" python /app/container/volume.py backup)"
 case "$BACKUP" in /data/backups/*.tar.gz) ;; *) echo "unexpected backup path: $BACKUP" >&2; exit 1 ;; esac
