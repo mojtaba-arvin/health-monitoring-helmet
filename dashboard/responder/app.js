@@ -212,7 +212,8 @@
   }
 
   function labelState(value) {
-    return t("state_" + String(value || "unknown")) || String(value || "unknown").replaceAll("_", " ").toUpperCase();
+    const key = "state_" + String(value || "unknown");
+    return (translations[locale] && translations[locale][key]) || String(value || "unknown").replaceAll("_", " ").toUpperCase();
   }
 
   function render() {
@@ -398,19 +399,38 @@
     }
   }
 
+  function discardQueueItem(idempotencyKey) {
+    queue = queue.filter(item => item.idempotency_key !== idempotencyKey);
+    persist();
+    render();
+  }
+
   function renderQueue() {
     const list = $("pending-list");
     list.replaceChildren();
     if (!queue.length) {
       const empty = document.createElement("li");
       empty.className = "empty";
-      empty.textContent = "No pending updates.";
+      empty.textContent = t("queueEmpty");
       list.append(empty);
       return;
     }
     for (const item of queue) {
       const row = document.createElement("li");
-      row.textContent = item.action + " · " + item.incident_id + " · " + item.status.toUpperCase();
+      const label = document.createElement("span");
+      const status = item.status === "conflict" ? t("conflict") :
+        (item.status === "failed" ? t("failed") : t("pendingSync"));
+      label.textContent = t("action_" + item.action) + " · " + item.incident_id + " · " + status;
+      row.append(label);
+      if (item.status === "conflict" || item.status === "failed") {
+        const discard = document.createElement("button");
+        discard.type = "button";
+        discard.className = "secondary";
+        discard.textContent = t("discard");
+        discard.setAttribute("aria-label", t("discardAria"));
+        discard.addEventListener("click", () => discardQueueItem(item.idempotency_key));
+        row.append(discard);
+      }
       list.append(row);
     }
   }
