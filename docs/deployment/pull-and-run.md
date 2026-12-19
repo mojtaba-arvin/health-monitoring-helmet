@@ -1,6 +1,6 @@
 # Pull-and-run product guide
 
-This guide is for the published local software product. It requires Docker only on the host. The image contains the Dashboard, Gateway, native Rust resolver, runtime dependencies, static assets and deterministic synthetic demo fixtures.
+This guide is for the published local software product. It requires Docker only on the host. The image contains the Dashboard, Gateway, central TLS service, responder PWA, native Rust resolver, runtime dependencies, static assets and deterministic synthetic demo fixtures.
 
 The current GHCR package is public by owner choice. No GitHub login or registry token is required for the public image. If package visibility is changed to private, authenticate once with a read-only **read:packages** token using **docker login ghcr.io**; do not put registry credentials in repository files or the application volume.
 
@@ -14,6 +14,7 @@ docker run -d \
   --pull=always \
   --restart unless-stopped \
   --publish 127.0.0.1:8765:8765 \
+  --publish 127.0.0.1:9443:9443 \
   --volume helmet-data:/data \
   --read-only \
   --tmpfs /tmp:rw,noexec,nosuid,size=64m \
@@ -24,13 +25,21 @@ docker run -d \
   ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
 ```
 
-Open **http://127.0.0.1:8765** and select **Start interactive demo**. The first-run credential is stored inside the named volume:
+Open **http://127.0.0.1:8765** and select **Start interactive demo**. The first-run credentials (Dashboard operator, central operator and responder) are stored inside the named volume:
 
 ```sh
 docker exec health-monitoring-helmet cat /data/first-run-credentials.txt
 ```
 
-Treat the operator token as a secret. The demo itself does not require the token.
+Treat every token in this file as a secret. The synthetic demo runs without entering them.
+
+The central service uses a local CA generated in the persistent volume. Copy the CA certificate and trust it on the host/browser before opening the central live stream or responder app:
+
+```sh
+docker cp health-monitoring-helmet:/data/secrets/ca.crt ./helmet-local-ca.crt
+```
+
+Open **http://127.0.0.1:8765/telemetry-view** and enter the central site ID and central operator token from the credentials file. Open **http://127.0.0.1:8765/responder/** and enter the responder token. The central HTTPS API is **https://127.0.0.1:9443** and is bound to host loopback only. The local demo uplink publishes synthetic, non-human events over mTLS; it does not require a sensor, cloud account or external notification provider.
 
 ## Compose alternative
 
@@ -42,7 +51,7 @@ docker compose up -d
 docker compose ps
 ```
 
-The Compose service binds to loopback, uses the same named persistent volume and applies the same non-root/read-only/capability restrictions.
+The Compose service binds both Dashboard and central API ports to loopback, uses the same named persistent volume and applies the same non-root/read-only/capability restrictions.
 
 ## Health, logs and diagnostics
 
@@ -59,7 +68,7 @@ docker logs --tail=100 health-monitoring-helmet
 docker exec health-monitoring-helmet python /app/container/volume.py diagnose
 ```
 
-The health endpoint verifies local service and storage readiness. It is not physical sensor or clinical validation.
+The Dashboard health endpoint verifies local service readiness; the diagnostics command also checks central HTTPS health and all local databases. These checks are not physical sensor or clinical validation.
 
 ## Backup and restore
 
@@ -135,6 +144,6 @@ For Compose, docker compose down preserves the named volume. docker compose down
 
 ## Offline operation and product boundaries
 
-After the image has been pulled, the application starts and its synthetic demo runs without network access. The runtime does not compile software, install packages, download a model, fetch a driver or contact a cloud account. The image includes the native resolver and packaged software catalog.
+After the image has been pulled, the application starts and its synthetic demo runs without network access. The runtime does not compile software, install packages, download a model, fetch a driver or contact a cloud account. The image includes the native resolver, packaged software catalog, central multi-site service and responder workflow. The local CA and bearer credentials are generated on first start and are not baked into the image.
 
 Demo data is deterministic, synthetic and explicitly non-human. It is not a physiological measurement or clinical result. Software driver availability, image inclusion, target-build status and physical/HIL acceptance remain separate support-matrix fields. A software-ready profile does not imply electrical, calibration, physical, safety, regulatory or scientific acceptance.
