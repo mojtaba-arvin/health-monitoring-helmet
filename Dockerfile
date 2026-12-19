@@ -4,12 +4,12 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 RUN cargo build --locked --release -p helmet-py
 
-FROM python:3.11-slim-trixie AS python-deps
+FROM python:3.11-slim-bookworm AS python-deps
 WORKDIR /build
 COPY requirements-trace.txt .
 RUN python -m pip install --no-cache-dir --prefix=/opt/python -r requirements-trace.txt
 
-FROM python:3.11-slim-trixie AS runtime
+FROM python:3.11-slim-bookworm AS runtime
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends openssl \
     && rm -rf /var/lib/apt/lists/*
