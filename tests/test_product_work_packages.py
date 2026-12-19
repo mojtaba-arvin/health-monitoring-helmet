@@ -78,6 +78,12 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
                 self.assertEqual(self.tasks[task_id]["milestone"], "M4")
                 self.assertTrue(forbidden.isdisjoint(self.ancestors(task_id)))
 
+    def test_incident_routing_paths_are_registered(self):
+        task = self.tasks["M4-INCIDENT-ROUTING"]
+        self.assertIn("central/incidents.py", task["paths"])
+        self.assertIn("central/notification_outbox.py", task["paths"])
+        self.assertIn("tests/test_central_incidents.py", task["paths"])
+
     def test_responder_pwa_serving_path_is_registered(self):
         task = self.tasks["M4-RESPONDER-APPLICATION"]
         self.assertIn("dashboard/responder/", task["paths"])
