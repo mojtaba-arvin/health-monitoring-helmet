@@ -22,7 +22,7 @@ from gateway.transport_https import HttpsTransportConfig, HttpsUpstreamTransport
 from central.app import create_app
 from central.service import CentralService
 from central.server import MutualTLSRequestHandler, ThreadingWSGIServer
-from central.store import (CentralAuthorizationError, CentralConflictError,
+from central.store import (CentralAuthorizationError, CentralConflictError, CentralCursorExpiredError,
                            CentralDeletedDeviceError, CentralStorageError, CentralStore)
 
 TENANT = "synthetic-lab"
@@ -85,7 +85,12 @@ class CentralServiceTests(unittest.TestCase):
     def test_tenant_mismatch_is_rejected_before_persistence(self):
         with self.assertRaises(CentralAuthorizationError):
             self.service.ingest_envelope(CERT_A, envelope("another-tenant", event(1)))
-        self.assertEqual(self.store.replay(TENANT, SITE_A), [])
+        with self.assertRaises(CentralCursorExpiredError) as expired:
+            self.store.replay(TENANT, SITE_A)
+        self.assertEqual(expired.exception.minimum_cursor, 1)
+        self.assertEqual(
+            self.store.replay(TENANT, SITE_A, after_id=expired.exception.resume_cursor), [],
+        )
 
     def test_durable_ack_is_returned_only_after_commit(self):
         result = self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1)))
