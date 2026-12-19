@@ -3411,16 +3411,19 @@
    "area": "server",
    "tier": "T1",
    "paths": [
+    "central/app.py",
     "central/incidents.py",
     "central/notification_outbox.py",
-    "tests/test_central_incidents.py",
-    "docs/alerts/incident-routing.md"
+    "central/server.py",
+    "docs/alerts/incident-routing.md",
+    "tests/test_central_incidents.py"
    ],
    "depends_on": [
-    "M4-ENTRY",
     "M4-CENTRAL-SERVICE",
-    "M4-SENSOR-TELEMETRY-INGEST",
+    "M4-ENTRY",
     "M4-FLEET-REPORTING",
+    "M4-LIVE-TELEMETRY-STREAMING",
+    "M4-SENSOR-TELEMETRY-INGEST",
     "M4-UPSTREAM-DELIVERY-SOFTWARE"
    ],
    "acceptance": [
@@ -3429,13 +3432,17 @@
     "test_incident_outbox_is_atomic_with_transitions",
     "test_incident_escalation_uses_controllable_clock",
     "test_notification_retry_is_bounded_and_delivery_states_are_distinct",
-    "test_local_wearer_alert_is_independent_of_remote_service"
+    "test_local_wearer_alert_is_independent_of_remote_service",
+    "test_central_ingest_projects_fault_events_into_deduplicated_incidents",
+    "test_incident_cors_preflight_requires_an_exact_allowed_origin",
+    "test_incident_audit_is_append_only_and_versioned",
+    "test_wsgi_incident_api_requires_bearer_and_applies_role_scope"
    ],
    "evidence_required": false,
    "human_gate": false,
    "research": false,
    "issue": 805,
-   "status": "planned",
+   "status": "in_progress",
    "parallel_group": "PRODUCT-CLIENTS",
    "issue_title": "feat(alerts): route and escalate role-scoped safety incidents",
    "work_class": "CORE_IMPLEMENTATION",
@@ -3649,13 +3656,14 @@
    "area": "dashboard",
    "tier": "T1",
    "paths": [
+    "central/app.py",
     "central/streaming.py",
     "central/streaming_http.py",
-    "dashboard/live_stream.js",
     "dashboard/live_stream.css",
+    "dashboard/live_stream.js",
+    "docs/dashboard/live-streaming.md",
     "tests/test_central_streaming.py",
-    "tests/test_dashboard_live_streaming.py",
-    "docs/dashboard/live-streaming.md"
+    "tests/test_dashboard_live_streaming.py"
    ],
    "depends_on": [
     "M4-ENTRY",
@@ -3675,7 +3683,7 @@
    "human_gate": false,
    "research": false,
    "issue": 804,
-   "status": "planned",
+   "status": "in_progress",
    "parallel_group": "PRODUCT-CLIENTS",
    "issue_title": "feat(dashboard): stream live telemetry with cursor replay",
    "work_class": "CORE_IMPLEMENTATION",
@@ -4839,18 +4847,20 @@
     "M4-DASHBOARD-ACCESSIBILITY"
    ],
    "acceptance": [
-    "test_responder_receives_and_acknowledges_assigned_incident",
-    "test_responder_transitions_are_authorized_versioned_and_audited",
-    "test_responder_location_shows_source_age_and_uncertainty",
-    "test_responder_offline_updates_queue_and_reconcile_idempotently",
-    "test_responder_concurrent_conflicts_are_visible",
-    "test_responder_mobile_keyboard_screenreader_rtl_ltr"
+    "test_offline_responder_shell_has_required_accessible_assets",
+    "test_responder_token_is_not_persisted_and_updates_are_versioned",
+    "test_offline_demo_is_explicitly_synthetic_and_uses_abstract_floor_zone",
+    "test_offline_queue_blocks_duplicate_actions_and_persists_conflicts",
+    "test_real_location_displays_accuracy_and_staleness_without_external_map",
+    "test_service_worker_caches_only_static_shell_not_api_responses",
+    "test_dashboard_server_exposes_responder_shell_and_static_assets",
+    "test_manifest_is_installable_and_local"
    ],
    "evidence_required": false,
    "human_gate": false,
    "research": false,
    "issue": 806,
-   "status": "planned",
+   "status": "in_progress",
    "parallel_group": "PRODUCT-RESPONDER",
    "issue_title": "feat(responder): add phone-first incident response application",
    "work_class": "CORE_IMPLEMENTATION",
