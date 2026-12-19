@@ -55,7 +55,8 @@ export CENTRAL_NOTIFICATION_MAX_ATTEMPTS=3
 export CENTRAL_INCIDENT_ESCALATION_INTERVAL_SECONDS=5
 
 if [ ! -s "$SECRET_DIR/ca.crt" ] || [ ! -s "$SECRET_DIR/ca.key" ] ||
-   [ ! -s "$SECRET_DIR/central-server.crt" ] || [ ! -s "$SECRET_DIR/gateway-client.crt" ]; then
+   [ ! -s "$SECRET_DIR/central-server.crt" ] || [ ! -s "$SECRET_DIR/central-server.key" ] ||
+   [ ! -s "$SECRET_DIR/gateway-client.crt" ] || [ ! -s "$SECRET_DIR/gateway-client.key" ]; then
     rm -f "$SECRET_DIR/ca.crt" "$SECRET_DIR/ca.key" "$SECRET_DIR/central-server.crt" \
         "$SECRET_DIR/central-server.key" "$SECRET_DIR/gateway-client.crt" \
         "$SECRET_DIR/gateway-client.key" "$SECRET_DIR/central-server.csr" \
