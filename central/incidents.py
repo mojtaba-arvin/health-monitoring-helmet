@@ -388,7 +388,8 @@ class IncidentManager:
         if not isinstance(action, str):
             raise IncidentError("transition action is invalid")
         if idempotency_key is not None and (
-                not isinstance(idempotency_key, str) or not 1 <= len(idempotency_key) <= 128
+                not isinstance(idempotency_key, str) or not idempotency_key.isascii()
+                or not 1 <= len(idempotency_key) <= 128
                 or any(not (char.isalnum() or char in "._:-") for char in idempotency_key)):
             raise IncidentError("idempotency key is invalid")
         request_hash = hashlib.sha256(json.dumps(
