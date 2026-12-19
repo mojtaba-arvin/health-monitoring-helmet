@@ -208,6 +208,23 @@
         error.fatal = true;
         throw error;
       }
+      if (response.status === 410) {
+        const expired = await response.json().catch(() => ({}));
+        const minimumCursor = Number(expired.minimum_cursor);
+        if (!Number.isSafeInteger(minimumCursor) || minimumCursor <= Number(lastEventId)) {
+          const error = new Error("Central stream reported an invalid expired-cursor recovery point.");
+          error.fatal = true;
+          throw error;
+        }
+        lastEventId = String(minimumCursor);
+        const warning = document.createElement("li");
+        warning.dataset.state = "stale";
+        warning.textContent = "History gap: older events expired. Resuming from retained cursor " + minimumCursor + ".";
+        list.prepend(warning);
+        const error = new Error("History gap: retained event history expired; resuming from cursor " + minimumCursor + ".");
+        error.cursorExpired = true;
+        throw error;
+      }
       if (!response.ok || !response.body) {
         throw new Error("Central stream unavailable (" + response.status + ").");
       }
@@ -267,6 +284,12 @@
           throw new Error("Central stream ended; reconnecting.");
         } catch (error) {
           if (signal.aborted) break;
+          if (error.cursorExpired) {
+            attempt = 0;
+            setStatus(error.message, "reconnecting");
+            await wait(100, signal);
+            continue;
+          }
           if (error.fatal) {
             setStatus(error.message, "error");
             break;
