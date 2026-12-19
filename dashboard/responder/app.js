@@ -30,7 +30,7 @@
       floorHint: "A simulated zone is never presented as a GPS position. Missing or stale location remains explicit.",
       actions: "Incident actions", notificationTitle: "Notification adapter receipt",
       notificationNote: "Adapter status is not proof that a person received or acknowledged the notification.",
-      acknowledgementTitle: "Responder acknowledgement", queueTitle: "Offline update queue",
+      acknowledgementTitle: "Responder acknowledgement", teamActivityTitle: "Team activity and handoff history", teamActivityEmpty: "No team activity has been recorded yet.", handoffPending: "Handoff recorded. The current assignee remains responsible until an authorized operator assigns another provisioned responder.", queueTitle: "Offline update queue",
       queueHint: "Queued actions are versioned and idempotent. Conflicting server versions are surfaced for resolution; they are never silently overwritten.",
       footer: "All demo incidents and positions are synthetic software fixtures, not real people, measurements or dispatch records.",
       noIncidents: "No incidents in the current authorized snapshot.",
@@ -88,7 +88,7 @@
       floorHint: "ناحیه شبیه‌سازی‌شده هرگز به‌عنوان موقعیت GPS نمایش داده نمی‌شود. موقعیت ناموجود یا قدیمی صریحاً مشخص می‌ماند.",
       actions: "اقدام‌های رخداد", notificationTitle: "رسید وضعیت آداپتور اعلان",
       notificationNote: "وضعیت آداپتور اثبات نمی‌کند که یک انسان اعلان را دریافت یا تأیید کرده است.",
-      acknowledgementTitle: "تأیید دریافت توسط پاسخ‌گو", queueTitle: "صف به‌روزرسانی آفلاین",
+      acknowledgementTitle: "تأیید دریافت توسط پاسخ‌گو", teamActivityTitle: "فعالیت تیم و تاریخچه تحویل مسئولیت", teamActivityEmpty: "هنوز فعالیتی برای تیم ثبت نشده است.", handoffPending: "تحویل مسئولیت ثبت شد. تا زمانی که اپراتور مجاز پاسخ‌گوی دیگری را که در سامانه تعریف شده تخصیص ندهد، مسئولیت با پاسخ‌گوی فعلی باقی می‌ماند.", queueTitle: "صف به‌روزرسانی آفلاین",
       queueHint: "اقدام‌های صف‌شده نسخه‌دار و idempotent هستند. تعارض نسخه سرور برای رسیدگی نمایش داده می‌شود و بی‌صدا بازنویسی نمی‌شود.",
       footer: "تمام رخدادها و موقعیت‌های دمو، داده‌های مصنوعی نرم‌افزاری‌اند و به افراد، اندازه‌گیری یا اعزام واقعی مربوط نیستند.",
       noIncidents: "در تصویر مجاز فعلی رخدادی وجود ندارد.",
@@ -336,7 +336,35 @@
     $("sync-state").textContent = pending
       ? (pending.status === "conflict" ? t("conflictMessage") :
          (pending.status === "failed" ? t("failedMessage") : t("pendingMessage"))) : "";
+    renderTeamActivity(incident);
     renderNotificationHistory(incident);
+  }
+
+  function renderTeamActivity(incident) {
+    const list = $("team-activity-list");
+    list.replaceChildren();
+    const history = Array.isArray(incident.history) ? incident.history.slice(-30) : [];
+    if (!history.length) {
+      const empty = document.createElement("li");
+      empty.className = "empty";
+      empty.textContent = t("teamActivityEmpty");
+      list.append(empty);
+    }
+    for (const event of history) {
+      const item = document.createElement("li");
+      const action = t("action_" + event.action) || String(event.action || "update").replaceAll("_", " ");
+      const state = event.state ? labelState(event.state) : "";
+      const actor = String(event.actor_role || "system").replaceAll("_", " ");
+      const stamp = event.occurred_at ?? event.at;
+      const time = Number.isFinite(stamp)
+        ? new Date(stamp * 1000).toLocaleString(locale === "fa" ? "fa-IR" : "en-US")
+        : "time unavailable";
+      const reason = typeof event.reason === "string" && event.reason ? event.reason : "";
+      item.textContent = [time, actor, action, state, reason].filter(Boolean).join(" · ");
+      list.append(item);
+    }
+    $("handoff-note").hidden = incident.state !== "handoff";
+    $("handoff-note").textContent = incident.state === "handoff" ? t("handoffPending") : "";
   }
 
   function renderNotificationHistory(incident) {
