@@ -136,6 +136,7 @@ assert [item["driver_id"] for item in catalog_result["entries"]] == [
 ]
 assert [item["source_revision"] for item in catalog_result["entries"]] == [
     "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
+    "7aee2f756f83abc26680f6b7980fbf9e4689b3df",
     "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
 ]
 assert all(item["conformance"] == "HOST_TESTED" for item in catalog_result["entries"])
