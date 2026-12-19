@@ -6,6 +6,31 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PullAndRunProductContractTests(unittest.TestCase):
+    def test_readme_matches_published_v013_release(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("Latest published release: v0.1.3", readme)
+        self.assertIn("/releases/tag/v0.1.3", readme)
+        self.assertIn("pin the exact `0.1.3` release tag", readme)
+        self.assertIn("The stable tag is a convenience pointer, not an immutable version.", readme)
+        self.assertIn("sha256:51f305c352c2767c4f90542d769f00248c7da5d6ceba69117eb506b8badb1af1", readme)
+        self.assertIn("b633b80a9c184594863cb5450e4aedf00e81fafb", readme)
+        self.assertIn(
+            "sha256:51f305c352c2767c4f90542d769f00248c7da5d6ceba69117eb506b8badb1af1",
+            readme,
+        )
+        self.assertIn(
+            "/releases/download/v0.1.3/release-manifest.json",
+            readme,
+        )
+        self.assertIn(
+            "The published v0.1.3 application image targets **linux/amd64**",
+            readme,
+        )
+        self.assertIn("The v0.1.3 image contains metadata-only catalog entries", readme)
+        self.assertNotIn("release will be published", readme)
+        self.assertNotIn("source changes for v0.1.3 are not yet published", readme)
+        self.assertNotIn("/releases/download/v0.1.1/release-manifest.json", readme)
+
     def test_readme_has_source_free_docker_run_and_compose_paths(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("docker run -d", readme)

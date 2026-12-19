@@ -4,7 +4,7 @@
 
 This repository currently delivers a **software and engineering preview**, not a ready-to-wear monitoring device. The published application lets you explore and test software workflows first. Hardware selection, complete device integration, physical acceptance, physiological validation, and regulatory approval are separate work.
 
-[Latest published release: v0.1.2](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.2) · Source now targets v0.1.3; its release will be published after final responder and product acceptance. · [Software license](LICENSE) · [Documentation checks](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/workflows/ci-docs.yml)
+[Latest published release: v0.1.3](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.3) · OCI digest: `sha256:51f305c352c2767c4f90542d769f00248c7da5d6ceba69117eb506b8badb1af1` · [Software license](LICENSE) · [Documentation checks](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/workflows/ci-docs.yml)
 
 ## What is included today
 
@@ -31,7 +31,7 @@ The primary way to try the product is the published Docker image. You do not nee
 - Docker Compose v2 (use the command docker compose, not the legacy docker-compose command).
 - Network access to pull the published image from GitHub Container Registry (GHCR).
 
-The currently published v0.1.1 application image targets **linux/amd64**. Other architectures are not advertised for that release.
+The published v0.1.3 application image targets **linux/amd64**. Other architectures are not advertised for this release.
 
 ### Pull and run without a source checkout
 
@@ -158,10 +158,10 @@ The local application does not send telemetry to a cloud service by default. Rem
 
 The source repository and the published container image are related, but they are not interchangeable:
 
-- The canonical source version is recorded in [VERSION](VERSION). The latest published release at the time of this source revision is [v0.1.2](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.2); source changes for v0.1.3 are not yet published.
+- The canonical source version is recorded in [VERSION](VERSION). The latest published release is [v0.1.3](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.3), built from source commit `b633b80a9c184594863cb5450e4aedf00e81fafb`.
 - The runnable application image is ghcr.io/mojtaba-arvin/health-monitoring-helmet. The checked-in Compose file uses the mutable stable convenience tag.
-- For reproducible deployments, pin an exact release tag or the immutable digest recorded in the [release manifest](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/download/v0.1.1/release-manifest.json). The stable tag is a convenience pointer, not an immutable version.
-- The v0.1.2 image contains metadata-only catalog entries for MAX86141 PPG, BME280 environmental sensing, and ICM-42686-P IMU candidates. BME280 remains host-tested only; target firmware, physical integration and HIL acceptance are not included or implied.
+- For reproducible deployments, pin the exact `0.1.3` release tag or the immutable OCI digest recorded in the [v0.1.3 release manifest](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/download/v0.1.3/release-manifest.json). The stable tag is a convenience pointer, not an immutable version.
+- The v0.1.3 image contains metadata-only catalog entries for MAX86141 PPG, BME280 environmental sensing, and ICM-42686-P IMU candidates. BME280 remains host-tested only; target firmware, physical integration and HIL acceptance are not included or implied.
 
 The schema-only [synthetic mixed-vendor hardware profile example](examples/hardware-profile/synthetic-mixed-vendor/README.md) uses fictional components and deliberately unverified values. It is an onboarding fixture only: no physical sensor assembly, HIL, or production hardware support is established.
 
