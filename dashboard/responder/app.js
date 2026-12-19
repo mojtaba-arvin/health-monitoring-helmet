@@ -140,7 +140,7 @@
 
   function t(key, values = {}) {
     const template = (translations[locale] && translations[locale][key]) || translations.en[key] || key;
-    return template.replace(/\\{(\\w+)\\}/g, (_match, name) => String(values[name] ?? ""));
+    return template.replace(/\{(\w+)\}/g, (_match, name) => String(values[name] ?? ""));
   }
 
   function setLocale(value) {
