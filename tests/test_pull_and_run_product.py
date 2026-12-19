@@ -59,6 +59,13 @@ class PullAndRunProductContractTests(unittest.TestCase):
         self.assertIn("Refuse to overwrite an existing versioned OCI image", workflow)
         self.assertIn("release-manifest.sha256", workflow)
 
+    def test_responder_browser_e2e_is_path_scoped_and_uses_local_chromium(self):
+        workflow = (ROOT / ".github" / "workflows" / "ci-responder-e2e.yml").read_text(encoding="utf-8")
+        self.assertIn('"dashboard/responder/**"', workflow)
+        self.assertIn("playwright install --with-deps chromium", workflow)
+        self.assertIn("tests/e2e", workflow)
+        self.assertIn("contents: read", workflow)
+
     def test_offline_demo_dispatches_only_through_fake_notification_adapter(self):
         demo = (ROOT / "container" / "demo_uplink.py").read_text(encoding="utf-8")
         self.assertIn("FakeNotificationAdapter()", demo)
