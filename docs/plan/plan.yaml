@@ -1246,11 +1246,11 @@
    "execution_readiness": "COMPLETE",
    "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
    "mandatory_gate": false,
-   "next_action": "Completed in PR #689; exact-head CI, documentation CI, commit identity and authorized merge gate must pass before main records this state.",
+   "next_action": "Completed in merged PR #694 at 638918f4a42b571e20bb480fc76853cdc80879d3; exact-head CI, documentation CI, commit identity and authorized merge gate passed.",
    "external_prerequisites": [],
    "description": "Part of Epic #580. Repository-owned software scope; does not change the separate physical M4 exit gate #81 or M5 entry requirements.",
    "parent_issue": 580,
-   "completed_by_pr": 689
+   "completed_by_pr": 694
   },
   {
    "id": "M4-CONFIG-ROLLOUT",
