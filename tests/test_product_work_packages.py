@@ -86,7 +86,12 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         self.assertIn("central/streaming.py", task["paths"])
         self.assertIn("central/streaming_http.py", task["paths"])
         self.assertIn("central/app.py", task["paths"])
+        self.assertIn("central/service.py", task["paths"])
+        self.assertIn("dashboard/server.py", task["paths"])
+        self.assertIn("dashboard/templates/telemetry_view.html", task["paths"])
+        self.assertIn("dashboard/live_stream.js", task["paths"])
         self.assertIn("tests/test_central_streaming.py", task["paths"])
+        self.assertIn("tests/test_dashboard_live_streaming.py", task["paths"])
 
     def test_incident_routing_paths_are_registered(self):
         task = self.tasks["M4-INCIDENT-ROUTING"]
@@ -94,6 +99,8 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         self.assertIn("central/notification_outbox.py", task["paths"])
         self.assertIn("central/app.py", task["paths"])
         self.assertIn("central/server.py", task["paths"])
+        self.assertIn("central/streaming_http.py", task["paths"])
+        self.assertIn("tests/test_central_streaming.py", task["paths"])
         self.assertIn("tests/test_central_incidents.py", task["paths"])
 
     def test_responder_pwa_serving_path_is_registered(self):
