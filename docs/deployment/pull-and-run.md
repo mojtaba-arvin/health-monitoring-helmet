@@ -112,7 +112,7 @@ docker stop health-monitoring-helmet
 docker rm health-monitoring-helmet
 ```
 
-Then re-run the original docker run command with the same helmet-data volume. The stable channel may advance; production installations should pin an immutable version tag such as **0.1.2** and verify the corresponding release manifest and OCI digest before upgrading.
+Then re-run the original docker run command with the same helmet-data volume. The stable channel may advance; production installations should pin an immutable version tag such as **0.1.3** and verify the corresponding release manifest and OCI digest before upgrading.
 
 ## Stop, reset and uninstall
 
