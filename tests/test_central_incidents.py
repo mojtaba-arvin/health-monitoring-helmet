@@ -335,6 +335,19 @@ class IncidentManagerTests(unittest.TestCase):
         status, listed = invoke("GET", "/v1/incidents", RESPONDER)
         self.assertEqual(status, "200 OK")
         self.assertEqual(listed["incidents"][0]["id"], created["id"])
+        status, notifications = invoke(
+            "GET", "/v1/incidents/" + created["id"] + "/notifications", RESPONDER,
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertTrue(notifications["notifications"])
+        self.assertEqual(
+            {item["recipient_role"] for item in notifications["notifications"]},
+            {"responder"},
+        )
+        status, denied_notifications = invoke(
+            "GET", "/v1/incidents/" + created["id"] + "/notifications", RESPONDER2,
+        )
+        self.assertEqual(status, "403 Forbidden")
         status, denied = invoke("POST", "/v1/incidents", RESPONDER, payload("wrong-role"))
         self.assertEqual(status, "403 Forbidden")
         self.assertEqual(denied["error"], "incident_scope_denied")
