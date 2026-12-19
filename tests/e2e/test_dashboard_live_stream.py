@@ -70,7 +70,7 @@ class DropFirstEventStream:
                         buffer += chunk
                     yield chunk
                     if request_number == 1 and b"data:" in buffer and (
-                        b"\\n\\n" in buffer or b"\\r\\n\\r\\n" in buffer
+                        b"\n\n" in buffer or b"\r\n\r\n" in buffer
                     ):
                         break
             finally:
