@@ -97,13 +97,20 @@ python -m central.server provision \
     --tenant local-demo --site local-demo-site --gateway local-demo-gateway \
     --certificate-sha256 "$CENTRAL_GATEWAY_CERT_SHA256" >/dev/null
 
-if [ ! -s "$DATA_DIR/first-run-credentials.txt" ]; then
+CREDENTIALS_FILE="$DATA_DIR/first-run-credentials.txt"
+if [ ! -s "$CREDENTIALS_FILE" ]; then
     {
         printf 'Local operator credentials for this data volume\n'
         printf 'Dashboard: http://127.0.0.1:8765\n'
-        printf 'Responder application: http://127.0.0.1:8765/responder/\n'
         printf 'Device ID: %s\n' "$GATEWAY_DEVICE_IDS"
-        printf 'Dashboard operator token: %s\n' "$GATEWAY_OPERATOR_TOKEN"
+    } > "$CREDENTIALS_FILE"
+fi
+if ! grep -q '^Dashboard operator token:' "$CREDENTIALS_FILE"; then
+    printf 'Dashboard operator token: %s\n' "$GATEWAY_OPERATOR_TOKEN" >> "$CREDENTIALS_FILE"
+fi
+if ! grep -q '^Central service:' "$CREDENTIALS_FILE"; then
+    {
+        printf 'Responder application: http://127.0.0.1:8765/responder/\n'
         printf 'Central service: %s\n' "$CENTRAL_API_ORIGIN"
         printf 'Central site ID: local-demo-site\n'
         printf 'Central operator token: %s\n' "$CENTRAL_OPERATOR_TOKEN"
@@ -111,9 +118,9 @@ if [ ! -s "$DATA_DIR/first-run-credentials.txt" ]; then
         printf 'Local CA certificate inside container: /data/secrets/ca.crt\n'
         printf '\nKeep this file private. Import the local CA certificate before using central HTTPS endpoints.\n'
         printf 'Copy it with: docker cp health-monitoring-helmet:/data/secrets/ca.crt ./helmet-local-ca.crt\n'
-    } > "$DATA_DIR/first-run-credentials.txt"
-    chmod 0600 "$DATA_DIR/first-run-credentials.txt"
+    } >> "$CREDENTIALS_FILE"
 fi
+chmod 0600 "$CREDENTIALS_FILE"
 
 export HELMET_CONTAINER_MODE=true
 export HELMET_DEMO_MODE=true
