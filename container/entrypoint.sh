@@ -1,6 +1,10 @@
 #!/bin/sh
 set -eu
 umask 077
+if ! command -v openssl >/dev/null 2>&1; then
+    echo "OpenSSL CLI is required for first-run local TLS identity creation." >&2
+    exit 1
+fi
 DATA_DIR=/data
 SECRET_DIR="$DATA_DIR/secrets"
 mkdir -p "$SECRET_DIR" "$DATA_DIR/trace-import"
