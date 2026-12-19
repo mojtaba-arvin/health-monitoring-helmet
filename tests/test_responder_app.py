@@ -35,6 +35,13 @@ class ResponderPwaTests(unittest.TestCase):
         self.assertIn("No verified position is available", source)
         self.assertIn("No real-world coordinates or map provider", html)
 
+    def test_real_location_displays_accuracy_and_staleness_without_external_map(self):
+        source = (ROOT / "app.js").read_text(encoding="utf-8")
+        self.assertIn('location.source === "gps"', source)
+        self.assertIn('accuracy ±', source)
+        self.assertIn('" · STALE"', source)
+        self.assertIn("No verified position is available", source)
+
     def test_service_worker_caches_only_static_shell_not_api_responses(self):
         source = (ROOT / "service-worker.js").read_text(encoding="utf-8")
         self.assertIn('cache.addAll(ASSETS)', source)
