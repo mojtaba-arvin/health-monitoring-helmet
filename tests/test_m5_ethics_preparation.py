@@ -28,6 +28,7 @@ class M5EthicsPreparationTests(unittest.TestCase):
         self.assertIn("GDPR 2016/679 Articles 4, 5 and 9 if territorial/material scope applies", content)
         self.assertIn("World Medical Association, Declaration of Helsinki", content)
         self.assertIn("CIOMS, International Ethical Guidelines for Health-related Research", content)
+        self.assertIn("Access date for all online sources below: 2026-12-14.", content)
         self.assertIn("Study country, site(s), and recruitment location.", content)
         self.assertIn("The user/account location and repository ownership are not used to infer study jurisdiction.", content)
 
