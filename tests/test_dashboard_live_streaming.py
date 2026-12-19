@@ -11,7 +11,7 @@ class DashboardLiveStreamingTests(unittest.TestCase):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "dashboard" / "live_stream.js").read_text(encoding="utf-8")
         self.assertIn("MAX_VISIBLE_EVENTS = 100", source)
-        self.assertIn('"Authorization": "Bearer " + token', source)
+        self.assertIn('Authorization: "Bearer " + token', source)
         self.assertIn('"Last-Event-ID": lastEventId', source)
         self.assertIn('credentials: "omit"', source)
         self.assertIn("error.fatal = true", source)
