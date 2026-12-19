@@ -141,8 +141,8 @@
             idempotency_key: idempotencyKey
           })
         });
-        incidentsStatus.textContent = "Incident assigned to " + subjectId + ".";
         await refreshIncidents();
+        incidentsStatus.textContent = "Incident assigned to " + subjectId + ".";
       } catch (error) {
         incidentsStatus.textContent = error.message + " Refresh the incident list before retrying.";
       }
