@@ -80,10 +80,17 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         self.assertIn("tests/e2e/test_responder_pwa.py", responder["paths"])
         self.assertIn("test_team_activity_history_is_accessible_and_handoff_scope_is_explicit", responder["acceptance"])
         self.assertIn("test_handoff_requires_authorized_roster_and_persists_recipient_for_retry", responder["acceptance"])
-        self.assertEqual(product["status"], "in_progress")
+        self.assertEqual(
+            (product["status"], product["execution_readiness"], product["completed_by_pr"]),
+            ("verified", "COMPLETE", 856),
+        )
         self.assertIn("v0.1.3", product["next_action"])
-        self.assertIn("PR #856 merged", product["next_action"])
-        self.assertIn("verify the immutable v0.1.3 tag", product["next_action"])
+        self.assertIn("b633b80a9c184594863cb5450e4aedf00e81fafb", product["next_action"])
+        self.assertIn("sha256:51f305c352c2767c4f90542d769f00248c7da5d6ceba69117eb506b8badb1af1", product["next_action"])
+        self.assertIn("release-manifest.json", product["next_action"])
+        self.assertIn("release-manifest.sha256", product["next_action"])
+        self.assertIn("50478018528", product["next_action"])
+        self.assertIn("offline pull-and-run", product["next_action"])
 
     def test_product_work_package_dependencies_are_acyclic(self):
         validate_plan(self.plan, require_issue_mapping=True)

@@ -2769,18 +2769,19 @@
    "human_gate": false,
    "research": false,
    "issue": 769,
-   "status": "in_progress",
+   "status": "verified",
    "parallel_group": "PRODUCT-DELIVERY",
    "issue_title": "feat(product): complete versioned pull-and-run oci delivery",
    "work_class": "CORE_IMPLEMENTATION",
    "responsible_actor": "Repository agent/contributor with repository write access",
    "agent_executable": true,
-   "execution_readiness": "READY",
+   "execution_readiness": "COMPLETE",
    "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
    "mandatory_gate": false,
-   "next_action": "VERSION and package metadata are 0.1.3, and #804–#806 software components are merged. With release-trigger correction PR #856 merged, verify the immutable v0.1.3 tag, GitHub Release manifest/checksum, OCI digest, SBOM/provenance and clean-network pull/run plus backup/restore smoke before closing #769.",
+   "next_action": "Verified by GitHub Release v0.1.3 from main SHA b633b80a9c184594863cb5450e4aedf00e81fafb; OCI image digest sha256:51f305c352c2767c4f90542d769f00248c7da5d6ceba69117eb506b8badb1af1; release-manifest.json and release-manifest.sha256 assets verified; Buildx SBOM/provenance generated; offline pull-and-run, non-root, restart and backup/restore smoke passed in run #50478018528.",
    "external_prerequisites": [],
-   "description": "Deliver an offline-capable OCI image and source-free operations for the complete software-only product; do not claim physical, clinical or safety acceptance."
+   "description": "Deliver an offline-capable OCI image and source-free operations for the complete software-only product; do not claim physical, clinical or safety acceptance.",
+   "completed_by_pr": 856
   },
   {
    "id": "M4-REMOTE-DEPLOYMENT",
