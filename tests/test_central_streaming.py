@@ -103,7 +103,7 @@ class CentralStreamingTests(unittest.TestCase):
             Path(self.temp.name) / "stream-auth.sqlite3",
             {
                 token: IncidentPrincipal(
-                    TENANT, frozenset({SITE}), frozenset({"operator"}),
+                    TENANT, frozenset({SITE, "inactive-site"}), frozenset({"operator"}),
                     frozenset({"safety_response"}),
                 ),
                 responder_token: IncidentPrincipal(
@@ -140,6 +140,13 @@ class CentralStreamingTests(unittest.TestCase):
         with patch("central.streaming_http.stream_events", side_effect=lambda *args, **kwargs: iter([b"frame"])):
             app(environ, start_response)
         self.assertEqual(captured["status"], "401 Unauthorized")
+
+        captured.clear()
+        environ["QUERY_STRING"] = "site_id=inactive-site&limit=1"
+        environ["HTTP_AUTHORIZATION"] = "Bearer " + token
+        with patch("central.streaming_http.stream_events", side_effect=lambda *args, **kwargs: iter([b"frame"])):
+            app(environ, start_response)
+        self.assertEqual(captured["status"], "403 Forbidden")
 
         captured.clear()
         environ["QUERY_STRING"] = "site_id=site-a&limit=1"
