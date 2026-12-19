@@ -17,6 +17,11 @@ from central.service import CentralService
 from central.store import CentralStore
 from dashboard.server import create_app as create_dashboard_app
 
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    sync_playwright = None
+
 TENANT = "stream-e2e"
 SITE = "stream-site"
 CERT = "b" * 64
@@ -98,6 +103,7 @@ def synthetic_event(sequence: int) -> dict:
     }
 
 
+@unittest.skipIf(sync_playwright is None, "Playwright is installed by ci-responder-e2e")
 class DashboardLiveStreamE2ETests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -201,8 +207,6 @@ class DashboardLiveStreamE2ETests(unittest.TestCase):
         cls.temporary.cleanup()
 
     def test_browser_receives_new_site_scoped_event_without_manual_refresh(self):
-        from playwright.sync_api import sync_playwright
-
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
             context = browser.new_context(ignore_https_errors=True)
