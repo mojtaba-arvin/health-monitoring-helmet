@@ -102,6 +102,10 @@ class CentralStreamingTests(unittest.TestCase):
             captured, _ = self.invoke(query=query)
             self.assertEqual(captured["status"], "400 Bad Request", query)
 
+    def test_stream_rejects_non_integer_last_event_id_header(self):
+        captured, _ = self.invoke(query="limit=1", last_event_id="not-an-integer")
+        self.assertEqual(captured["status"], "400 Bad Request")
+
     def test_stream_rejects_negative_last_event_id_header(self):
         captured, _ = self.invoke(query="limit=1", last_event_id="-1")
         self.assertEqual(captured["status"], "400 Bad Request")
