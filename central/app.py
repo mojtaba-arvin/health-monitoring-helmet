@@ -115,6 +115,14 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                         return _response(start_response, "400 Bad Request", {"error": "invalid_json"}, extra_headers=cors_headers)
                     return _response(start_response, "201 Created", incident_manager.create_incident(token, payload), extra_headers=cors_headers)
                 prefix = "/v1/incidents/"
+                responders_suffix = "/responders"
+                if method == "GET" and path.startswith(prefix) and path.endswith(responders_suffix):
+                    incident_id = path[len(prefix):-len(responders_suffix)]
+                    return _response(
+                        start_response, "200 OK",
+                        {"responders": incident_manager.list_responders(token, incident_id)},
+                        extra_headers=cors_headers,
+                    )
                 notifications_suffix = "/notifications"
                 if method == "GET" and path.startswith(prefix) and path.endswith(notifications_suffix):
                     incident_id = path[len(prefix):-len(notifications_suffix)]

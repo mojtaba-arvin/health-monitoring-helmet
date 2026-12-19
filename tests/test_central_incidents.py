@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +18,7 @@ from central.store import CentralStore
 OPERATOR = "operator-token-" + "o" * 40
 RESPONDER = "responder-token-" + "r" * 40
 RESPONDER2 = "responder-token-" + "s" * 40
+RESPONDER_OTHER_SITE = "responder-token-" + "t" * 40
 OTHER = "other-token-" + "x" * 40
 TENANT = "synthetic-lab"
 SITE = "site-a"
@@ -44,6 +46,8 @@ class IncidentManagerTests(unittest.TestCase):
                                              frozenset({"safety_response"}), subject_id="responder-1"),
                 RESPONDER2: IncidentPrincipal(TENANT, frozenset({SITE}), frozenset({"responder"}),
                                               frozenset({"safety_response"}), subject_id="responder-2"),
+                RESPONDER_OTHER_SITE: IncidentPrincipal(TENANT, frozenset({"site-b"}), frozenset({"responder"}),
+                                                        frozenset({"safety_response"}), subject_id="responder-site-b"),
                 OTHER: IncidentPrincipal("other-tenant", frozenset({"other-site"}),
                                          frozenset({"operator", "responder"}),
                                          frozenset({"safety_response"})),
@@ -128,6 +132,125 @@ class IncidentManagerTests(unittest.TestCase):
             )
         with self.assertRaises(IncidentAuthorizationError):
             self.manager.create_incident(RESPONDER, payload("wrong-role"))
+
+    def test_responder_roster_is_scoped_to_the_assigned_incident_site(self):
+        incident = self.manager.create_incident(OPERATOR, payload())
+        self.manager.transition(
+            OPERATOR, incident["id"], action="assign", expected_version=1,
+            reason="Assigned to responder", assignee_id="responder-1",
+        )
+        self.assertEqual(
+            self.manager.list_responders(RESPONDER, incident["id"]),
+            [{"subject_id": "responder-2"}],
+        )
+        with self.assertRaises(IncidentAuthorizationError):
+            self.manager.list_responders(RESPONDER2, incident["id"])
+
+    def test_responder_handoff_atomically_reassigns_and_binds_notification_and_audit(self):
+        incident = self.manager.create_incident(OPERATOR, payload())
+        self.manager.transition(
+            OPERATOR, incident["id"], action="assign", expected_version=1,
+            reason="Assigned to first responder", assignee_id="responder-1",
+        )
+        self.manager.transition(
+            RESPONDER, incident["id"], action="accept", expected_version=2,
+            reason="First responder accepted",
+        )
+        handoff_payload = {
+            "action": "handoff", "expected_version": 3,
+            "reason": "Second responder takes over",
+            "assignee_id": "responder-2", "idempotency_key": "handoff-incident-1",
+        }
+        handed_off = self.manager.transition(RESPONDER, incident["id"], **handoff_payload)
+        self.assertEqual(handed_off["state"], "handoff")
+        self.assertEqual(handed_off["assigned_to"], "responder-2")
+        self.assertEqual(handed_off["history"][-1]["actor_subject_id"], "responder-1")
+        self.assertEqual(handed_off["history"][-1]["assignee_id"], "responder-2")
+        self.assertEqual(self.manager.list_incidents(RESPONDER), [])
+        self.assertEqual(self.manager.list_incidents(RESPONDER2)[0]["id"], incident["id"])
+        with self.assertRaises(IncidentAuthorizationError):
+            self.manager.notification_history(RESPONDER, incident["id"])
+        recipient_history = self.manager.notification_history(RESPONDER2, incident["id"])
+        self.assertTrue(recipient_history)
+        self.assertTrue(all(item["recipient_subject_id"] == "responder-2" for item in recipient_history))
+        audit = self.manager.audit_history(incident["id"])
+        self.assertEqual(audit[-1]["actor_subject_id"], "responder-1")
+        self.assertEqual(audit[-1]["assignee_id"], "responder-2")
+        replayed = self.manager.transition(RESPONDER, incident["id"], **handoff_payload)
+        self.assertEqual(replayed, handed_off)
+        accepted = self.manager.transition(
+            RESPONDER2, incident["id"], action="accept", expected_version=4,
+            reason="Second responder accepted handoff",
+        )
+        self.assertEqual(accepted["state"], "accepted")
+        self.assertEqual(accepted["history"][-1]["actor_subject_id"], "responder-2")
+
+    def test_handoff_rejects_self_and_unprovisioned_recipients(self):
+        incident = self.manager.create_incident(OPERATOR, payload())
+        self.manager.transition(
+            OPERATOR, incident["id"], action="assign", expected_version=1,
+            reason="Assigned to first responder", assignee_id="responder-1",
+        )
+        self.manager.transition(
+            RESPONDER, incident["id"], action="accept", expected_version=2,
+            reason="First responder accepted",
+        )
+        for target in ("responder-1", "unknown-responder", "responder-site-b"):
+            with self.subTest(target=target):
+                with self.assertRaises(ValueError):
+                    self.manager.transition(
+                        RESPONDER, incident["id"], action="handoff",
+                        expected_version=3, reason="Invalid handoff recipient",
+                        assignee_id=target,
+                    )
+
+    def test_audit_and_notification_schema_migrates_existing_rows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "legacy-incidents.sqlite3"
+            connection = sqlite3.connect(database)
+            connection.executescript("""
+                CREATE TABLE incidents (
+                    id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, site_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL, source_event_id TEXT NOT NULL, category TEXT NOT NULL,
+                    severity TEXT NOT NULL, reason TEXT NOT NULL, state TEXT NOT NULL,
+                    assigned_to TEXT, version INTEGER NOT NULL, created_at REAL NOT NULL,
+                    updated_at REAL NOT NULL, history_json TEXT NOT NULL
+                );
+                CREATE TABLE incident_audit (
+                    incident_id TEXT NOT NULL, version INTEGER NOT NULL, action TEXT NOT NULL,
+                    actor_role TEXT NOT NULL, reason TEXT NOT NULL, state TEXT NOT NULL,
+                    occurred_at REAL NOT NULL, location_json TEXT,
+                    PRIMARY KEY (incident_id, version)
+                );
+                CREATE TABLE notification_outbox (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, incident_id TEXT NOT NULL,
+                    channel TEXT NOT NULL, recipient_role TEXT NOT NULL, status TEXT NOT NULL,
+                    attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at REAL NOT NULL,
+                    created_at REAL NOT NULL, updated_at REAL NOT NULL, last_error TEXT
+                );
+                INSERT INTO incidents VALUES
+                    ('legacy-incident', 'synthetic-lab', 'site-a', 'device', 'event',
+                     'configured_safety_event', 'P1', 'legacy', 'assigned', 'responder-1',
+                     2, 1, 2, '[]');
+                INSERT INTO incident_audit VALUES
+                    ('legacy-incident', 1, 'created', 'operator', 'legacy', 'open', 1, NULL);
+                INSERT INTO notification_outbox
+                    (incident_id, channel, recipient_role, status, attempts, next_attempt_at, created_at, updated_at)
+                    VALUES ('legacy-incident', 'in_app', 'responder', 'pending', 0, 2, 1, 2);
+            """)
+            connection.commit()
+            connection.close()
+            manager = IncidentManager(database, {
+                OPERATOR: IncidentPrincipal(TENANT, frozenset({SITE}), frozenset({"operator"}),
+                                            frozenset({"safety_response"})),
+                RESPONDER: IncidentPrincipal(TENANT, frozenset({SITE}), frozenset({"responder"}),
+                                             frozenset({"safety_response"}), subject_id="responder-1"),
+            })
+            audit = manager.audit_history("legacy-incident")
+            self.assertEqual(audit[0]["actor_subject_id"], "legacy")
+            self.assertIsNone(audit[0]["assignee_id"])
+            notifications = manager.notification_history(RESPONDER, "legacy-incident")
+            self.assertEqual(notifications[0]["recipient_subject_id"], "responder-1")
 
     def test_responder_transition_retries_are_idempotent(self):
         incident = self.manager.create_incident(OPERATOR, payload())
@@ -412,6 +535,33 @@ class IncidentManagerTests(unittest.TestCase):
         )
         self.assertEqual(status, "200 OK")
         self.assertEqual(replayed, accepted)
+        status, roster = invoke(
+            "GET", "/v1/incidents/" + created["id"] + "/responders", RESPONDER,
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(roster["responders"], [{"subject_id": "responder-2"}])
+        handoff_payload = {
+            "action": "handoff", "expected_version": 3,
+            "reason": "API handoff to second responder",
+            "assignee_id": "responder-2", "idempotency_key": "api-handoff-1",
+        }
+        status, handoff = invoke(
+            "POST", "/v1/incidents/" + created["id"] + "/transitions",
+            RESPONDER, handoff_payload,
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(handoff["assigned_to"], "responder-2")
+        status, replayed_handoff = invoke(
+            "POST", "/v1/incidents/" + created["id"] + "/transitions",
+            RESPONDER, handoff_payload,
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(replayed_handoff, handoff)
+        status, old_assignments = invoke("GET", "/v1/incidents", RESPONDER)
+        self.assertEqual(old_assignments["incidents"], [])
+        status, new_assignments = invoke("GET", "/v1/incidents", RESPONDER2)
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(new_assignments["incidents"][0]["id"], created["id"])
 
 
 if __name__ == "__main__":

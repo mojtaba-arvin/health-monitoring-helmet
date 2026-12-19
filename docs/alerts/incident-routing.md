@@ -27,3 +27,14 @@ Authenticated central Gateway events are projected into incidents using explicit
 Operators may inspect delivery attempts with GET /v1/incidents/{incident_id}/notifications. A responder may inspect only the responder-channel notifications for an incident assigned to that responder's exact subject ID. The response exposes channel, recipient role, attempt count, delivery status and timestamps, but not provider error payloads. Notification delivery state is separate from the incident lifecycle state and from a human responder acknowledgement; adapter acceptance is not proof of delivery.
 
 Responder receipt acknowledgement is a versioned action named acknowledge_receipt. It records a responder-authored audit event while leaving assignment state unchanged; accepting the assignment is a separate accept transition. Transition requests may include an idempotency_key. Repeating the same key and payload returns the original committed result; reusing a key with a different payload is rejected. This lets offline clients retry safely without treating a successful-but-unanswered request as a conflicting new action.
+
+
+## Provisioned team roster and safe handoff
+
+An assigned responder may call `GET /v1/incidents/{incident_id}/responders` to obtain only the other responder subject IDs provisioned for that incident's exact tenant and site. The route rejects unassigned subjects, other sites and other tenants; it does not expose bearer tokens or global user directories.
+
+A responder transfers responsibility with the versioned `handoff` transition and an explicit `assignee_id`. The recipient must be a different, provisioned `safety_response` responder for the same tenant/site. In one SQLite transaction the service advances the incident version, changes `assigned_to`, appends the transition history and audit record, and creates a recipient-subject-bound in-app outbox item. The old responder immediately loses incident and notification-history access; the new responder gains access and may accept the `handoff` state with their own token. Stale versions and unprovisioned recipients fail closed.
+
+Every human transition now records the authenticated `actor_subject_id` as well as role, action, reason and timestamp. Assignment/handoff records also retain the recipient subject. System escalation uses the explicit `system` actor. Existing databases migrate in place: historical audit rows retain their original data and are tagged with actor `legacy`; existing assigned responder outbox rows are backfilled to their current assignee. Audit rows remain append-only.
+
+Handoff retries use the same idempotency key and payload. The service checks a matching subject-bound idempotency record before enforcing current assignment, so a former assignee can safely replay a handoff whose response was lost without regaining read or transition access.

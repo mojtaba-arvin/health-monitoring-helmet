@@ -28,7 +28,9 @@ TENANT = "e2e-tenant"
 SITE = "e2e-site"
 OPERATOR_TOKEN = "operator-e2e-token-" + "o" * 40
 RESPONDER_TOKEN = "responder-e2e-token-" + "r" * 40
+RESPONDER2_TOKEN = "responder-e2e-token-" + "s" * 40
 RESPONDER_ID = "responder-e2e-01"
+RESPONDER2_ID = "responder-e2e-02"
 DASHBOARD_ORIGIN = "http://127.0.0.1:18765"
 CENTRAL_ORIGIN = "https://127.0.0.1:19443"
 
@@ -67,6 +69,10 @@ class ResponderBrowserE2ETests(unittest.TestCase):
                 RESPONDER_TOKEN: IncidentPrincipal(
                     TENANT, frozenset({SITE}), frozenset({"responder"}),
                     frozenset({"safety_response"}), subject_id=RESPONDER_ID,
+                ),
+                RESPONDER2_TOKEN: IncidentPrincipal(
+                    TENANT, frozenset({SITE}), frozenset({"responder"}),
+                    frozenset({"safety_response"}), subject_id=RESPONDER2_ID,
                 ),
             },
         )
@@ -224,7 +230,9 @@ class ResponderBrowserE2ETests(unittest.TestCase):
             self.manager.transition(
                 RESPONDER_TOKEN, incident_id, action="handoff",
                 expected_version=current["version"],
-                reason="Concurrent handoff from a second responder session",
+                reason="Concurrent handoff to a provisioned second responder",
+                assignee_id=RESPONDER2_ID,
+                idempotency_key="e2e-concurrent-handoff",
             )
             context.set_offline(False)
             page.wait_for_function(

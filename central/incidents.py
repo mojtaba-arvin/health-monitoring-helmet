@@ -120,6 +120,7 @@ class IncidentManager:
                     incident_id TEXT NOT NULL REFERENCES incidents(id),
                     channel TEXT NOT NULL,
                     recipient_role TEXT NOT NULL,
+                    recipient_subject_id TEXT,
                     status TEXT NOT NULL,
                     attempts INTEGER NOT NULL DEFAULT 0,
                     next_attempt_at REAL NOT NULL,
@@ -134,6 +135,8 @@ class IncidentManager:
                     version INTEGER NOT NULL,
                     action TEXT NOT NULL,
                     actor_role TEXT NOT NULL,
+                    actor_subject_id TEXT NOT NULL DEFAULT 'legacy',
+                    assignee_id TEXT,
                     reason TEXT NOT NULL,
                     state TEXT NOT NULL,
                     occurred_at REAL NOT NULL,
@@ -167,16 +170,36 @@ class IncidentManager:
                     SELECT RAISE(ABORT, 'incident audit is append-only');
                 END;
             """)
+            audit_columns = {row["name"] for row in db.execute("PRAGMA table_info(incident_audit)")}
+            if "actor_subject_id" not in audit_columns:
+                db.execute(
+                    "ALTER TABLE incident_audit ADD COLUMN actor_subject_id TEXT NOT NULL DEFAULT 'legacy'"
+                )
+            if "assignee_id" not in audit_columns:
+                db.execute("ALTER TABLE incident_audit ADD COLUMN assignee_id TEXT")
+            outbox_columns = {row["name"] for row in db.execute("PRAGMA table_info(notification_outbox)")}
+            if "recipient_subject_id" not in outbox_columns:
+                db.execute("ALTER TABLE notification_outbox ADD COLUMN recipient_subject_id TEXT")
+            db.execute(
+                "UPDATE notification_outbox SET recipient_subject_id=("
+                "SELECT assigned_to FROM incidents WHERE incidents.id=notification_outbox.incident_id) "
+                "WHERE recipient_role='responder' AND recipient_subject_id IS NULL "
+                "AND EXISTS (SELECT 1 FROM incidents WHERE incidents.id=notification_outbox.incident_id "
+                "AND assigned_to IS NOT NULL)"
+            )
 
     @staticmethod
     def _append_audit(db: sqlite3.Connection, incident_id: str, *, version: int,
-                      action: str, actor_role: str, reason: str, state: str,
-                      occurred_at: float, location: dict[str, Any] | None = None) -> None:
+                      action: str, actor_role: str, actor_subject_id: str,
+                      reason: str, state: str, occurred_at: float,
+                      assignee_id: str | None = None,
+                      location: dict[str, Any] | None = None) -> None:
         db.execute(
             "INSERT INTO incident_audit "
-            "(incident_id, version, action, actor_role, reason, state, occurred_at, location_json) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (incident_id, version, action, actor_role, reason, state, occurred_at,
+            "(incident_id, version, action, actor_role, actor_subject_id, assignee_id, reason, state, occurred_at, location_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (incident_id, version, action, actor_role, actor_subject_id, assignee_id, reason,
+             state, occurred_at,
              json.dumps(location, sort_keys=True, separators=(",", ":"), allow_nan=False) if location else None),
         )
 
@@ -236,8 +259,9 @@ class IncidentManager:
                 or not isinstance(payload["reason"], str) or not 1 <= len(payload["reason"]) <= 500
                 or payload["source_class"] != "synthetic" or payload["human_data"] is not False):
             raise IncidentError("incident category, severity, reason or source is invalid")
-        self._principal(token, role="operator",
-                        tenant_id=payload["tenant_id"], site_id=payload["site_id"])
+        principal = self._principal(token, role="operator",
+                                    tenant_id=payload["tenant_id"], site_id=payload["site_id"])
+        actor_subject_id = principal.subject_id or "operator"
         now = float(self._clock())
         incident_id = str(uuid.uuid4())
         location = payload.get("location")
@@ -265,7 +289,8 @@ class IncidentManager:
             else:
                 raise IncidentError("location source is unsupported")
         history = [{"version": 1, "action": "created", "actor_role": "operator",
-                    "reason": payload["reason"], "at": now, "location": location}]
+                    "actor_subject_id": actor_subject_id, "reason": payload["reason"],
+                    "at": now, "location": location}]
         try:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
@@ -277,12 +302,13 @@ class IncidentManager:
                 )
                 self._append_audit(
                     db, incident_id, version=1, action="created", actor_role="operator",
-                    reason=payload["reason"], state="open", occurred_at=now, location=location,
+                    actor_subject_id=actor_subject_id, reason=payload["reason"],
+                    state="open", occurred_at=now, location=location,
                 )
                 db.execute(
                     "INSERT INTO notification_outbox "
-                    "(incident_id, channel, recipient_role, status, attempts, next_attempt_at, created_at, updated_at) "
-                    "VALUES (?, 'in_app', 'responder', 'pending', 0, ?, ?, ?)",
+                    "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
+                    "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
                     (incident_id, now, now, now),
                 )
                 db.commit()
@@ -324,7 +350,8 @@ class IncidentManager:
         now = float(self._clock())
         incident_id = str(uuid.uuid4())
         history = [{"version": 1, "action": "created", "actor_role": "system",
-                    "reason": payload["reason"], "at": now, "location": None}]
+                    "actor_subject_id": "system", "reason": payload["reason"],
+                    "at": now, "location": None}]
         try:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
@@ -336,12 +363,13 @@ class IncidentManager:
                 )
                 self._append_audit(
                     db, incident_id, version=1, action="created", actor_role="system",
-                    reason=payload["reason"], state="open", occurred_at=now,
+                    actor_subject_id="system", reason=payload["reason"],
+                    state="open", occurred_at=now,
                 )
                 db.execute(
                     "INSERT INTO notification_outbox "
-                    "(incident_id, channel, recipient_role, status, attempts, next_attempt_at, created_at, updated_at) "
-                    "VALUES (?, 'in_app', 'responder', 'pending', 0, ?, ?, ?)",
+                    "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
+                    "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
                     (incident_id, now, now, now),
                 )
                 db.commit()
@@ -376,6 +404,29 @@ class IncidentManager:
                 raise IncidentAuthorizationError("incident role scope denied")
             return [self._decode(row) for row in rows]
 
+    def list_responders(self, token: str, incident_id: str) -> list[dict[str, str]]:
+        principal = self._principal(token, role="responder")
+        with closing(self._connect()) as db:
+            incident = db.execute(
+                "SELECT tenant_id, site_id, assigned_to FROM incidents WHERE id=?",
+                (incident_id,),
+            ).fetchone()
+            if (incident is None or incident["tenant_id"] != principal.tenant_id
+                    or incident["site_id"] not in principal.site_ids
+                    or incident["assigned_to"] != principal.subject_id):
+                raise IncidentAuthorizationError("responder roster scope denied")
+        subjects = sorted({
+            candidate.subject_id
+            for candidate in self._principals.values()
+            if candidate.tenant_id == principal.tenant_id
+            and incident["site_id"] in candidate.site_ids
+            and "responder" in candidate.roles
+            and "safety_response" in candidate.purposes
+            and candidate.subject_id
+            and candidate.subject_id != principal.subject_id
+        })
+        return [{"subject_id": subject} for subject in subjects]
+
     def transition(self, token: str, incident_id: str, *, action: str,
                    expected_version: int, reason: str, assignee_id: str | None = None,
                    idempotency_key: str | None = None) -> dict[str, Any]:
@@ -387,6 +438,8 @@ class IncidentManager:
             raise IncidentError("transition reason is required")
         if not isinstance(action, str):
             raise IncidentError("transition action is invalid")
+        if action not in {"assign", "handoff"} and assignee_id is not None:
+            raise IncidentError("assignee_id is valid only for assign or handoff")
         if idempotency_key is not None and (
                 not isinstance(idempotency_key, str) or not idempotency_key.isascii()
                 or not 1 <= len(idempotency_key) <= 128
@@ -407,8 +460,6 @@ class IncidentManager:
                     raise IncidentError("incident not found")
                 if row["tenant_id"] != principal.tenant_id or row["site_id"] not in principal.site_ids:
                     raise IncidentAuthorizationError("incident is outside the token scope")
-                if role == "responder" and row["assigned_to"] != principal.subject_id:
-                    raise IncidentAuthorizationError("incident is not assigned to this responder")
                 subject_id = principal.subject_id or "operator"
                 if idempotency_key is not None:
                     prior = db.execute(
@@ -423,14 +474,18 @@ class IncidentManager:
                             raise IncidentConflictError("idempotency key was reused for a different transition")
                         db.commit()
                         return json.loads(prior["response_json"])
+                if role == "responder" and row["assigned_to"] != principal.subject_id:
+                    raise IncidentAuthorizationError("incident is not assigned to this responder")
                 if row["version"] != expected_version:
                     raise IncidentConflictError("incident version changed")
                 target = _TRANSITIONS.get(row["state"], {}).get(action)
                 if target is None:
                     raise IncidentConflictError("transition is not allowed from the current state")
-                if action == "assign":
+                if action in {"assign", "handoff"}:
                     if not isinstance(assignee_id, str) or not 1 <= len(assignee_id) <= 128:
                         raise IncidentError("assignment requires an explicit responder identifier")
+                    if action == "handoff" and assignee_id == principal.subject_id:
+                        raise IncidentError("handoff must target a different responder")
                     provisioned = any(
                         candidate.tenant_id == row["tenant_id"]
                         and row["site_id"] in candidate.site_ids
@@ -444,9 +499,15 @@ class IncidentManager:
                 now = float(self._clock())
                 version = expected_version + 1
                 history = json.loads(row["history_json"])
-                history.append({"version": version, "action": action, "state": target,
-                                "actor_role": role, "reason": reason, "at": now})
-                assigned_to = assignee_id if action == "assign" else row["assigned_to"]
+                history_event = {
+                    "version": version, "action": action, "state": target,
+                    "actor_role": role, "actor_subject_id": subject_id,
+                    "reason": reason, "at": now,
+                }
+                if action in {"assign", "handoff"}:
+                    history_event["assignee_id"] = assignee_id
+                history.append(history_event)
+                assigned_to = assignee_id if action in {"assign", "handoff"} else row["assigned_to"]
                 db.execute(
                     "UPDATE incidents SET state=?, assigned_to=?, version=?, updated_at=?, history_json=? "
                     "WHERE id=? AND version=?",
@@ -455,14 +516,37 @@ class IncidentManager:
                 )
                 self._append_audit(
                     db, incident_id, version=version, action=action, actor_role=role,
+                    actor_subject_id=subject_id,
+                    assignee_id=assignee_id if action in {"assign", "handoff"} else None,
                     reason=reason, state=target, occurred_at=now,
                 )
-                if action in {"assign", "escalate", "handoff"}:
+                if action == "assign":
+                    updated = db.execute(
+                        "UPDATE notification_outbox SET recipient_subject_id=?, updated_at=? "
+                        "WHERE incident_id=? AND recipient_role='responder' "
+                        "AND recipient_subject_id IS NULL AND status IN ('pending','failed','unknown')",
+                        (assignee_id, now, incident_id),
+                    )
+                    if updated.rowcount == 0:
+                        db.execute(
+                            "INSERT INTO notification_outbox "
+                            "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
+                            "VALUES (?, 'in_app', 'responder', ?, 'pending', 0, ?, ?, ?)",
+                            (incident_id, assignee_id, now, now, now),
+                        )
+                elif action == "handoff":
                     db.execute(
                         "INSERT INTO notification_outbox "
-                        "(incident_id, channel, recipient_role, status, attempts, next_attempt_at, created_at, updated_at) "
-                        "VALUES (?, 'in_app', ?, 'pending', 0, ?, ?, ?)",
-                        (incident_id, "responder" if target != "escalated" else "operator", now, now, now),
+                        "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
+                        "VALUES (?, 'in_app', 'responder', ?, 'pending', 0, ?, ?, ?)",
+                        (incident_id, assignee_id, now, now, now),
+                    )
+                elif action == "escalate":
+                    db.execute(
+                        "INSERT INTO notification_outbox "
+                        "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
+                        "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
+                        (incident_id, now, now, now),
                     )
                 updated = db.execute("SELECT * FROM incidents WHERE id=?", (incident_id,)).fetchone()
                 result = self._decode(updated)
@@ -492,19 +576,21 @@ class IncidentManager:
                 history = json.loads(row["history_json"])
                 version = int(row["version"]) + 1
                 history.append({"version": version, "action": "escalate", "state": "escalated",
-                                "actor_role": "system", "reason": "acknowledgement_deadline_expired", "at": now})
+                                "actor_role": "system", "actor_subject_id": "system",
+                                "reason": "acknowledgement_deadline_expired", "at": now})
                 db.execute(
                     "UPDATE incidents SET state='escalated', version=?, updated_at=?, history_json=? WHERE id=? AND version=?",
                     (version, now, json.dumps(history, separators=(",", ":")), row["id"], row["version"]),
                 )
                 self._append_audit(
                     db, row["id"], version=version, action="escalate", actor_role="system",
-                    reason="acknowledgement_deadline_expired", state="escalated", occurred_at=now,
+                    actor_subject_id="system", reason="acknowledgement_deadline_expired",
+                    state="escalated", occurred_at=now,
                 )
                 db.execute(
                     "INSERT INTO notification_outbox "
-                    "(incident_id, channel, recipient_role, status, attempts, next_attempt_at, created_at, updated_at) "
-                    "VALUES (?, 'in_app', 'operator', 'pending', 0, ?, ?, ?)",
+                    "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
+                    "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
                     (row["id"], now, now, now),
                 )
                 changed += 1
@@ -514,13 +600,14 @@ class IncidentManager:
     def audit_history(self, incident_id: str) -> list[dict[str, Any]]:
         with closing(self._connect()) as db:
             rows = db.execute(
-                "SELECT version, action, actor_role, reason, state, occurred_at, location_json "
+                "SELECT version, action, actor_role, actor_subject_id, assignee_id, reason, state, occurred_at, location_json "
                 "FROM incident_audit WHERE incident_id=? ORDER BY version",
                 (incident_id,),
             ).fetchall()
             return [{
                 "version": row["version"], "action": row["action"],
-                "actor_role": row["actor_role"], "reason": row["reason"],
+                "actor_role": row["actor_role"], "actor_subject_id": row["actor_subject_id"],
+                "assignee_id": row["assignee_id"], "reason": row["reason"],
                 "state": row["state"], "occurred_at": row["occurred_at"],
                 "location": json.loads(row["location_json"]) if row["location_json"] else None,
             } for row in rows]
@@ -539,17 +626,19 @@ class IncidentManager:
             if "responder" in principal.roles and incident["assigned_to"] != principal.subject_id:
                 raise IncidentAuthorizationError("incident notification scope denied")
             query = (
-                "SELECT id, channel, recipient_role, status, attempts, created_at, updated_at "
+                "SELECT id, channel, recipient_role, recipient_subject_id, status, attempts, created_at, updated_at "
                 "FROM notification_outbox WHERE incident_id=?"
             )
             parameters: tuple[Any, ...] = (incident_id,)
             if "operator" not in principal.roles:
-                query += " AND recipient_role='responder'"
+                query += " AND recipient_role='responder' AND recipient_subject_id=?"
+                parameters = (incident_id, principal.subject_id)
             query += " ORDER BY id"
             rows = db.execute(query, parameters).fetchall()
             return [{
                 "id": row["id"], "channel": row["channel"],
-                "recipient_role": row["recipient_role"], "status": row["status"],
+                "recipient_role": row["recipient_role"],
+                "recipient_subject_id": row["recipient_subject_id"], "status": row["status"],
                 "attempts": row["attempts"], "created_at": row["created_at"],
                 "updated_at": row["updated_at"],
             } for row in rows]
