@@ -39,7 +39,7 @@ The central service uses a local CA generated in the persistent volume. Copy the
 docker cp health-monitoring-helmet:/data/secrets/ca.crt ./helmet-local-ca.crt
 ```
 
-Open **http://127.0.0.1:8765/telemetry-view** and enter the central site ID and central operator token from the credentials file. Open **http://127.0.0.1:8765/responder/** and enter the responder token. The central HTTPS API is **https://127.0.0.1:9443** and is bound to host loopback only. The local demo uplink publishes synthetic, non-human events over mTLS; it does not require a sensor, cloud account or external notification provider.
+Open **http://127.0.0.1:8765/telemetry-view** and enter the central site ID and central operator token from the credentials file. Open **http://127.0.0.1:8765/responder/** and enter the responder token. The central HTTPS API is **https://127.0.0.1:9443** and is bound to host loopback only. The local demo uplink publishes synthetic, non-human events over mTLS; it does not require a sensor, cloud account or external notification provider. The responder shell's Content-Security-Policy permits connections only to same-origin assets and the configured central API origin; it does not allow wildcard or arbitrary external connection targets.
 
 ## Compose alternative
 
