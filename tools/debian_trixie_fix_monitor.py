@@ -70,41 +70,6 @@ def find_new_fixes(tracker: dict, cves: list[str]) -> list[tuple[str, str, str]]
                 fixes.append((cve, source_package, version))
     return sorted(set(fixes))
 
-def load_tracked_cves(exceptions_path: Path) -> list[str]:
-    document = json.loads(exceptions_path.read_text(encoding="utf-8"))
-    if document.get("schema_version") != 1 or not isinstance(document.get("exceptions"), list):
-        raise ValueError("Unsupported vulnerability-exceptions.json schema")
-    cves = sorted({
-        item["vulnerability_id"]
-        for item in document["exceptions"]
-        if isinstance(item, dict)
-        and item.get("issue", "").rstrip("/").endswith(f"/issues/{ISSUE_NUMBER}")
-        and isinstance(item.get("vulnerability_id"), str)
-        and item["vulnerability_id"].startswith("CVE-")
-    })
-    if not cves:
-        raise ValueError("No CVEs linked to issue #792 were found in the exception policy")
-    return cves
-
-
-def find_new_fixes(tracker: dict, cves: list[str]) -> list[tuple[str, str]]:
-    if not isinstance(tracker, dict):
-        raise ValueError("Debian tracker JSON root is not an object")
-    missing = [cve for cve in cves if cve not in tracker]
-    if missing:
-        raise ValueError("Debian tracker feed omitted tracked CVEs; refusing to infer fixes: " + ", ".join(missing))
-    fixes: list[tuple[str, str]] = []
-    for cve in cves:
-        entry = tracker[cve]
-        if not isinstance(entry, dict):
-            raise ValueError(f"Unexpected Debian tracker entry for {cve}")
-        if not list(walk_trixie_records(entry)):
-            raise ValueError(f"Debian tracker entry for {cve} has no Trixie release data")
-        versions = fixed_versions_for_trixie(entry)
-        fixes.extend((cve, version) for version in versions)
-    return fixes
-
-
 def existing_markers(repository: str, token: str) -> set[str]:
     url = f"https://api.github.com/repos/{repository}/issues/{ISSUE_NUMBER}/comments?per_page=100"
     markers: set[str] = set()
