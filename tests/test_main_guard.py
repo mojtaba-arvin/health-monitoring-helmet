@@ -188,6 +188,14 @@ class MainGuardTests(unittest.TestCase):
         result = self.run_guard(self.valid_pr())
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_accepts_security_conventional_commit_subject(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "security: remediate container image findings")
+        self.after = self.git("rev-parse", "HEAD")
+        pr = self.valid_pr()
+        pr[0]["title"] = "security: remediate container image findings"
+        result = self.run_guard(pr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_rejects_non_conventional_commit_subject(self) -> None:
         self.git("commit", "--allow-empty", "--quiet", "-m", "Update things")
         self.after = self.git("rev-parse", "HEAD")
