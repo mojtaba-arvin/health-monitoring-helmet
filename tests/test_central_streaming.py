@@ -115,7 +115,7 @@ class CentralStreamingTests(unittest.TestCase):
             heartbeat_seconds=1, poll_interval_seconds=0.5,
             clock=clock, sleep=sleep,
         ))
-        self.assertTrue(any(frame == b": keepalive\\n\\n" for frame in frames))
+        self.assertTrue(any(frame == b": keepalive\n\n" for frame in frames))
 
     def test_stream_capacity_is_reserved_and_released_after_disconnect_or_completion(self):
         from central.streaming_http import StreamCapacityError, stream_request
