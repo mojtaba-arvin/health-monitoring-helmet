@@ -31,7 +31,22 @@ The primary way to try the product is the published Docker image. You do not nee
 
 The published v0.1.1 application image targets **linux/amd64**. Other architectures are not advertised for this release.
 
-### Start the application
+### Pull and run without a source checkout
+
+The published image includes the application, runtime, native resolver, static assets and synthetic demo. Run it directly with Docker:
+
+```sh
+docker volume create helmet-data
+docker run -d --name health-monitoring-helmet --pull=always --restart unless-stopped \
+  --publish 127.0.0.1:8765:8765 --volume helmet-data:/data --read-only \
+  --tmpfs /tmp:rw,noexec,nosuid,size=64m --cap-drop ALL \
+  --security-opt no-new-privileges:true --cpus 2 --memory 1g \
+  ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
+```
+
+Open **http://127.0.0.1:8765**. No source checkout, host compiler, Python installation or sensor hardware is required. See the [complete pull-and-run, backup, restore and update guide](docs/deployment/pull-and-run.md).
+
+### Compose alternative
 
 Clone the repository and start the Compose service:
 
