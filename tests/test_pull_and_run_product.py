@@ -108,7 +108,7 @@ class PullAndRunProductContractTests(unittest.TestCase):
     def test_lifecycle_guide_documents_backup_restore_and_destructive_reset(self):
         guide = (ROOT / "docs/deployment/pull-and-run.md").read_text(encoding="utf-8")
         for phrase in ("## Backup and restore", "## Update", "## Stop, reset and uninstall",
-                       "docker volume rm helmet-data", "offline"):
+                       "docker volume rm helmet-data", "offline", "0.1.3"):
             self.assertIn(phrase, guide)
 
 
