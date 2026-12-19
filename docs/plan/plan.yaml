@@ -3415,8 +3415,10 @@
     "central/incidents.py",
     "central/notification_outbox.py",
     "central/server.py",
+    "central/streaming_http.py",
     "docs/alerts/incident-routing.md",
-    "tests/test_central_incidents.py"
+    "tests/test_central_incidents.py",
+    "tests/test_central_streaming.py"
    ],
    "depends_on": [
     "M4-CENTRAL-SERVICE",
@@ -3657,10 +3659,13 @@
    "tier": "T1",
    "paths": [
     "central/app.py",
+    "central/service.py",
     "central/streaming.py",
     "central/streaming_http.py",
     "dashboard/live_stream.css",
     "dashboard/live_stream.js",
+    "dashboard/server.py",
+    "dashboard/templates/telemetry_view.html",
     "docs/dashboard/live-streaming.md",
     "tests/test_central_streaming.py",
     "tests/test_dashboard_live_streaming.py"
