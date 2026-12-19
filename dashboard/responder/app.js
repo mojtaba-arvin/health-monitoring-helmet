@@ -371,7 +371,9 @@
       const item = document.createElement("li");
       const action = t("action_" + event.action) || String(event.action || "update").replaceAll("_", " ");
       const state = event.state ? labelState(event.state) : "";
-      const actor = String(event.actor_role || "system").replaceAll("_", " ");
+      const actorRole = String(event.actor_role || "system").replaceAll("_", " ");
+      const actor = event.actor_subject_id
+        ? actorRole + " (" + event.actor_subject_id + ")" : actorRole;
       const stamp = event.occurred_at ?? event.at;
       const time = Number.isFinite(stamp)
         ? new Date(stamp * 1000).toLocaleString(locale === "fa" ? "fa-IR" : "en-US")
