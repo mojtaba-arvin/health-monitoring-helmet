@@ -74,6 +74,13 @@ for _ in range(30):
 assert assigned, incidents
 responder_incidents = central_get("/v1/incidents", responder_token)["incidents"]
 assert {item["id"] for item in assigned}.issubset({item["id"] for item in responder_incidents})
+notification_receipts = []
+for _ in range(30):
+    notification_receipts = central_get("/v1/incidents/" + assigned[0]["id"] + "/notifications", responder_token)["notifications"]
+    if any(item["status"] == "delivered" for item in notification_receipts):
+        break
+    time.sleep(1)
+assert any(item["status"] == "delivered" for item in notification_receipts), notification_receipts
 stream_request = urllib.request.Request(
     "https://127.0.0.1:9443/v1/stream?site_id=local-demo-site&after_id=0&limit=1",
     headers={"Authorization": "Bearer " + central_operator, "Last-Event-ID": "0"},
@@ -215,6 +222,10 @@ operator_incidents = incidents(central_operator)
 responder_incidents = incidents(responder_token)
 assert any(item["assigned_to"] == "demo-responder-01" for item in operator_incidents)
 assert any(item["assigned_to"] == "demo-responder-01" for item in responder_incidents)
+incident = next(item for item in responder_incidents if item["assigned_to"] == "demo-responder-01")
+request = urllib.request.Request("https://127.0.0.1:9443/v1/incidents/" + incident["id"] + "/notifications", headers={"Authorization": "Bearer " + responder_token})
+with urllib.request.urlopen(request, context=tls, timeout=5) as response:
+    assert any(item["status"] == "delivered" for item in json.load(response)["notifications"])
 PY
 BACKUP="$(docker exec "$NAME" python /app/container/volume.py backup)"
 case "$BACKUP" in /data/backups/*.tar.gz) ;; *) echo "unexpected backup path: $BACKUP" >&2; exit 1 ;; esac
@@ -258,4 +269,8 @@ for token in (central_operator, responder_token):
     request = urllib.request.Request("https://127.0.0.1:9443/v1/incidents", headers={"Authorization": "Bearer " + token})
     with urllib.request.urlopen(request, context=tls, timeout=5) as response:
         assert any(item["assigned_to"] == "demo-responder-01" for item in json.load(response)["incidents"])
+        incident = next(item for item in json.load(response)["incidents"] if item["assigned_to"] == "demo-responder-01")
+        notification_request = urllib.request.Request("https://127.0.0.1:9443/v1/incidents/" + incident["id"] + "/notifications", headers={"Authorization": "Bearer " + token})
+        with urllib.request.urlopen(notification_request, context=tls, timeout=5) as notification_response:
+            assert any(item["status"] == "delivered" for item in json.load(notification_response)["notifications"])
 PY
