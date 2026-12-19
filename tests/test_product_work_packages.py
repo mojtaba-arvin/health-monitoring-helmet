@@ -24,7 +24,7 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         return found
 
     def test_product_work_packages_are_registered_once(self):
-        self.assertEqual(len(self.plan["tasks"]), 140)
+        self.assertEqual(len(self.plan["tasks"]), 141)
         expected = {
             802: "M4-SENSOR-TELEMETRY-INGEST",
             803: "M4-CENTRAL-SERVICE",
@@ -32,6 +32,7 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
             805: "M4-INCIDENT-ROUTING",
             806: "M4-RESPONDER-APPLICATION",
             807: "M4-PRODUCT-PLAN-REGISTRATION",
+            769: "M4-PULL-AND-RUN",
         }
         mapped = {task.get("issue"): task["id"] for task in self.plan["tasks"]}
         for issue, task_id in expected.items():
@@ -72,6 +73,7 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
             "M4-LIVE-TELEMETRY-STREAMING",
             "M4-INCIDENT-ROUTING",
             "M4-RESPONDER-APPLICATION",
+            "M4-PULL-AND-RUN",
         )
         for task_id in product_ids:
             with self.subTest(task=task_id):
@@ -96,12 +98,27 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         self.assertIn("dashboard/server.py", task["paths"])
         self.assertIn("tests/test_responder_app.py", task["paths"])
 
+    def test_pull_and_run_task_depends_on_product_components(self):
+        task = self.tasks["M4-PULL-AND-RUN"]
+        self.assertEqual(task["issue"], 769)
+        self.assertEqual(task["milestone"], "M4")
+        self.assertTrue({
+            "M4-CENTRAL-SERVICE",
+            "M4-LIVE-TELEMETRY-STREAMING",
+            "M4-INCIDENT-ROUTING",
+            "M4-RESPONDER-APPLICATION",
+            "M4-ENV-BME280",
+        }.issubset(set(task["depends_on"])))
+        self.assertIn("docs/deployment/pull-and-run.md", task["paths"])
+        self.assertIn("tests/test_pull_and_run_product.py", task["paths"])
+
     def test_product_work_packages_have_disjoint_implementation_paths(self):
         product_ids = (
             "M4-CENTRAL-SERVICE",
             "M4-LIVE-TELEMETRY-STREAMING",
             "M4-INCIDENT-ROUTING",
             "M4-RESPONDER-APPLICATION",
+            "M4-PULL-AND-RUN",
         )
         owners = {}
         for task_id in product_ids:
