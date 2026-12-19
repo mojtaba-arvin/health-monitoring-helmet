@@ -58,6 +58,13 @@ class PullAndRunProductContractTests(unittest.TestCase):
         self.assertIn("Refuse to overwrite an existing versioned OCI image", workflow)
         self.assertIn("release-manifest.sha256", workflow)
 
+    def test_offline_demo_dispatches_only_through_fake_notification_adapter(self):
+        demo = (ROOT / "container" / "demo_uplink.py").read_text(encoding="utf-8")
+        self.assertIn("FakeNotificationAdapter()", demo)
+        self.assertIn("NotificationOutbox(INCIDENT_MANAGER)", demo)
+        self.assertIn("dispatch_once", demo)
+        self.assertIn("dispatch_notifications()", demo)
+
     def test_product_version_and_bundled_sensor_metadata_are_consistent(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         package = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
