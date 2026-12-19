@@ -2,8 +2,16 @@
 from __future__ import annotations
 
 from urllib.parse import parse_qs
+import threading
 
 from .streaming import stream_events
+
+
+class StreamCapacityError(RuntimeError):
+    pass
+
+
+_STREAM_SLOTS = threading.BoundedSemaphore(8)
 
 
 def stream_request(service, environ):
@@ -26,7 +34,17 @@ def stream_request(service, environ):
         raise PermissionError("mutual TLS identity required")
     # Validate the identity before response headers are committed.
     service.site(certificate)
-    return stream_events(service, certificate, after_id=cursor, page_size=page_size)
+    if not _STREAM_SLOTS.acquire(blocking=False):
+        raise StreamCapacityError("central live-stream capacity is full")
+    iterator = stream_events(service, certificate, after_id=cursor, page_size=page_size)
+
+    def leased_stream():
+        try:
+            yield from iterator
+        finally:
+            _STREAM_SLOTS.release()
+
+    return leased_stream()
 
 
 def stream_headers():
