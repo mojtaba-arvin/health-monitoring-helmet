@@ -557,11 +557,11 @@
     try {
       apiBase = safeBase($("central-url").value.trim());
       token = $("responder-token").value;
-      if (token.length < 32) throw new Error("Responder token must contain at least 32 characters.");
+      if (token.length < 32) throw new Error(t("tokenShort"));
       localStorage.setItem(URL_KEY, apiBase);
       demoMode = false;
       $("responder-token").value = "";
-      setConnection("Connecting…", "connecting");
+      setConnection(t("connecting"), "connecting");
       await refresh();
     } catch (error) {
       setConnection(error.message, "error");
@@ -577,11 +577,12 @@
   $("load-demo").addEventListener("click", () => {
     demoMode = true;
     token = "";
+    notificationCache.clear();
     incidents = [demoIncident()];
     queue = [];
     selectedId = incidents[0].id;
     render();
-    setConnection("Offline demo · synthetic data", "demo");
+    setConnection(t("demoConnection"), "demo");
   });
 
   $("clear-local").addEventListener("click", () => {
@@ -590,20 +591,18 @@
     queue = [];
     incidents = [];
     selectedId = null;
+    token = "";
+    notificationCache.clear();
     demoMode = false;
     render();
-    setConnection("Local snapshot and queue cleared", "offline");
+    setConnection(t("cleared"), "offline");
   });
 
   window.addEventListener("online", () => {
     if (token && !demoMode) refresh().catch(error => setConnection(error.message, "error"));
   });
-  window.addEventListener("offline", () => setConnection("Offline · cached snapshot available", "offline"));
-  $("locale").addEventListener("change", event => {
-    const persian = event.target.value === "fa";
-    document.documentElement.lang = persian ? "fa" : "en";
-    document.documentElement.dir = persian ? "rtl" : "ltr";
-  });
+  window.addEventListener("offline", () => setConnection(t("offline"), "offline"));
+  $("locale").addEventListener("change", event => setLocale(event.target.value));
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./service-worker.js").catch(() => {
@@ -611,8 +610,9 @@
     });
   }
   $("central-url").value = apiBase;
+  setLocale(locale);
   incidents = readJson(SNAPSHOT_KEY, []);
   selectedId = incidents[0]?.id || null;
   render();
-  if (incidents.length) setConnection("Offline snapshot · reconnect to sync", "offline");
+  if (incidents.length) setConnection(t("offlineSnapshot"), "offline");
 })();
