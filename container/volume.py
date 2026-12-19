@@ -257,7 +257,7 @@ def restore_backup(archive_path: str) -> None:
             raise VolumeError("backup file inventory or SHA-256 digest does not match manifest")
         if "gateway.sqlite3" not in actual:
             raise VolumeError("backup does not contain the Gateway database")
-        if "central.sqlite3" in actual:
+        if "central.sqlite3" in actual or "first-run-credentials.txt" in actual:
             required_identity = (
                 "secrets/ca.crt", "secrets/central-server.crt", "secrets/central-server.key",
                 "secrets/gateway-client.crt", "secrets/gateway-client.key",
