@@ -78,6 +78,12 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
                 self.assertEqual(self.tasks[task_id]["milestone"], "M4")
                 self.assertTrue(forbidden.isdisjoint(self.ancestors(task_id)))
 
+    def test_live_stream_paths_are_registered(self):
+        task = self.tasks["M4-LIVE-TELEMETRY-STREAMING"]
+        self.assertIn("central/streaming.py", task["paths"])
+        self.assertIn("central/streaming_http.py", task["paths"])
+        self.assertIn("tests/test_central_streaming.py", task["paths"])
+
     def test_incident_routing_paths_are_registered(self):
         task = self.tasks["M4-INCIDENT-ROUTING"]
         self.assertIn("central/incidents.py", task["paths"])
