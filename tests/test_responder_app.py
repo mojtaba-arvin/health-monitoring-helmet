@@ -110,6 +110,14 @@ class ResponderPwaTests(unittest.TestCase):
         self.assertIn(b"Incident response", body)
         self.assertIn("Content-Security-Policy", captured["headers"])
 
+    def test_dashboard_links_to_local_responder_app_in_both_locales(self):
+        dashboard = (Path(__file__).resolve().parents[1] / "dashboard" / "index.html").read_text(encoding="utf-8")
+        english = json.loads((Path(__file__).resolve().parents[1] / "dashboard" / "i18n" / "en.json").read_text(encoding="utf-8"))
+        persian = json.loads((Path(__file__).resolve().parents[1] / "dashboard" / "i18n" / "fa.json").read_text(encoding="utf-8"))
+        self.assertIn('href="/responder/"', dashboard)
+        self.assertEqual(english["strings"]["nav.responder"], "Responder app")
+        self.assertEqual(persian["strings"]["nav.responder"], "اپلیکیشن پاسخ‌گو")
+
     def test_manifest_is_installable_and_local(self):
         manifest = json.loads((ROOT / "manifest.webmanifest").read_text(encoding="utf-8"))
         self.assertEqual(manifest["display"], "standalone")
