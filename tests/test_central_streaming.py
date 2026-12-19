@@ -126,6 +126,7 @@ class CentralStreamingTests(unittest.TestCase):
             self.assertEqual(b"".join(app(environ, start_response)), b"frame")
         self.assertEqual(captured["status"], "200 OK")
         self.assertEqual(captured["headers"]["Access-Control-Allow-Origin"], "http://127.0.0.1:8765")
+        self.assertIn("Last-Event-ID", captured["headers"]["Access-Control-Allow-Headers"])
 
         captured.clear()
         environ["QUERY_STRING"] = "site_id=other-site&limit=1"
