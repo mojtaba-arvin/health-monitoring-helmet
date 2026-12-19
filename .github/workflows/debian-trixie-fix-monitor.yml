@@ -7,6 +7,14 @@ on:
       - "tools/test_debian_trixie_fix_monitor.py"
       - "security/vulnerability-exceptions.json"
       - ".github/workflows/debian-trixie-fix-monitor.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "tools/debian_trixie_fix_monitor.py"
+      - "tools/test_debian_trixie_fix_monitor.py"
+      - "security/vulnerability-exceptions.json"
+      - ".github/workflows/debian-trixie-fix-monitor.yml"
   schedule:
     - cron: "43 6 * * *"
   workflow_dispatch:
