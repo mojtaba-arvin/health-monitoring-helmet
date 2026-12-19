@@ -45,7 +45,7 @@ _TRANSITIONS = {
              "escalate": "escalated", "resolve": "resolved", "false_alarm": "false_alarm"},
     "acknowledged": {"assign": "assigned", "escalate": "escalated",
                      "resolve": "resolved", "false_alarm": "false_alarm"},
-    "assigned": {"accept": "accepted", "decline": "declined",
+    "assigned": {"acknowledge_receipt": "assigned", "accept": "accepted", "decline": "declined",
                  "resolve": "resolved", "false_alarm": "false_alarm"},
     "declined": {"assign": "assigned", "escalate": "escalated"},
     "escalated": {"acknowledge": "acknowledged", "assign": "assigned",
@@ -140,6 +140,24 @@ class IncidentManager:
                     location_json TEXT,
                     PRIMARY KEY (incident_id, version)
                 );
+                CREATE TABLE IF NOT EXISTS incident_idempotency (
+                    idempotency_key TEXT PRIMARY KEY,
+                    incident_id TEXT NOT NULL REFERENCES incidents(id),
+                    tenant_id TEXT NOT NULL,
+                    subject_id TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    request_hash TEXT NOT NULL,
+                    response_json TEXT NOT NULL,
+                    created_at REAL NOT NULL
+                );
+                CREATE TRIGGER IF NOT EXISTS incident_idempotency_no_update
+                BEFORE UPDATE ON incident_idempotency BEGIN
+                    SELECT RAISE(ABORT, 'incident idempotency records are immutable');
+                END;
+                CREATE TRIGGER IF NOT EXISTS incident_idempotency_no_delete
+                BEFORE DELETE ON incident_idempotency BEGIN
+                    SELECT RAISE(ABORT, 'incident idempotency records are immutable');
+                END;
                 CREATE TRIGGER IF NOT EXISTS incident_audit_no_update
                 BEFORE UPDATE ON incident_audit BEGIN
                     SELECT RAISE(ABORT, 'incident audit is append-only');
@@ -261,10 +279,6 @@ class IncidentManager:
                     db, incident_id, version=1, action="created", actor_role="operator",
                     reason=payload["reason"], state="open", occurred_at=now, location=location,
                 )
-                self._append_audit(
-                    db, incident_id, version=1, action="created", actor_role="system",
-                    reason=payload["reason"], state="open", occurred_at=now,
-                )
                 db.execute(
                     "INSERT INTO notification_outbox "
                     "(incident_id, channel, recipient_role, status, attempts, next_attempt_at, created_at, updated_at) "
@@ -320,6 +334,10 @@ class IncidentManager:
                      category, severity, payload["reason"], now, now,
                      json.dumps(history, separators=(",", ":"))),
                 )
+                self._append_audit(
+                    db, incident_id, version=1, action="created", actor_role="system",
+                    reason=payload["reason"], state="open", occurred_at=now,
+                )
                 db.execute(
                     "INSERT INTO notification_outbox "
                     "(incident_id, channel, recipient_role, status, attempts, next_attempt_at, created_at, updated_at) "
@@ -359,7 +377,8 @@ class IncidentManager:
             return [self._decode(row) for row in rows]
 
     def transition(self, token: str, incident_id: str, *, action: str,
-                   expected_version: int, reason: str, assignee_id: str | None = None) -> dict[str, Any]:
+                   expected_version: int, reason: str, assignee_id: str | None = None,
+                   idempotency_key: str | None = None) -> dict[str, Any]:
         if not isinstance(incident_id, str) or not incident_id or len(incident_id) > 64:
             raise IncidentError("incident ID is invalid")
         if type(expected_version) is not int or expected_version < 1:
@@ -368,6 +387,16 @@ class IncidentManager:
             raise IncidentError("transition reason is required")
         if not isinstance(action, str):
             raise IncidentError("transition action is invalid")
+        if idempotency_key is not None and (
+                not isinstance(idempotency_key, str) or not idempotency_key.isascii()
+                or not 1 <= len(idempotency_key) <= 128
+                or any(not (char.isalnum() or char in "._:-") for char in idempotency_key)):
+            raise IncidentError("idempotency key is invalid")
+        request_hash = hashlib.sha256(json.dumps(
+            {"action": action, "expected_version": expected_version,
+             "reason": reason, "assignee_id": assignee_id},
+            sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")).hexdigest()
         role = "operator" if action in {"acknowledge", "assign", "escalate"} else "responder"
         principal = self._principal(token, role=role)
         try:
@@ -380,6 +409,20 @@ class IncidentManager:
                     raise IncidentAuthorizationError("incident is outside the token scope")
                 if role == "responder" and row["assigned_to"] != principal.subject_id:
                     raise IncidentAuthorizationError("incident is not assigned to this responder")
+                subject_id = principal.subject_id or "operator"
+                if idempotency_key is not None:
+                    prior = db.execute(
+                        "SELECT incident_id, tenant_id, subject_id, action, request_hash, response_json "
+                        "FROM incident_idempotency WHERE idempotency_key=?",
+                        (idempotency_key,),
+                    ).fetchone()
+                    if prior is not None:
+                        if (prior["incident_id"] != incident_id or prior["tenant_id"] != principal.tenant_id
+                                or prior["subject_id"] != subject_id or prior["action"] != action
+                                or prior["request_hash"] != request_hash):
+                            raise IncidentConflictError("idempotency key was reused for a different transition")
+                        db.commit()
+                        return json.loads(prior["response_json"])
                 if row["version"] != expected_version:
                     raise IncidentConflictError("incident version changed")
                 target = _TRANSITIONS.get(row["state"], {}).get(action)
@@ -414,16 +457,25 @@ class IncidentManager:
                     db, incident_id, version=version, action=action, actor_role=role,
                     reason=reason, state=target, occurred_at=now,
                 )
-                if target in {"assigned", "escalated", "handoff"}:
+                if action in {"assign", "escalate", "handoff"}:
                     db.execute(
                         "INSERT INTO notification_outbox "
                         "(incident_id, channel, recipient_role, status, attempts, next_attempt_at, created_at, updated_at) "
                         "VALUES (?, 'in_app', ?, 'pending', 0, ?, ?, ?)",
                         (incident_id, "responder" if target != "escalated" else "operator", now, now, now),
                     )
-                db.commit()
                 updated = db.execute("SELECT * FROM incidents WHERE id=?", (incident_id,)).fetchone()
-                return self._decode(updated)
+                result = self._decode(updated)
+                if idempotency_key is not None:
+                    db.execute(
+                        "INSERT INTO incident_idempotency "
+                        "(idempotency_key, incident_id, tenant_id, subject_id, action, request_hash, response_json, created_at) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (idempotency_key, incident_id, principal.tenant_id, subject_id, action,
+                         request_hash, json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False), now),
+                    )
+                db.commit()
+                return result
         except sqlite3.Error as exc:
             raise IncidentError("incident transaction failed") from exc
 
@@ -471,6 +523,35 @@ class IncidentManager:
                 "actor_role": row["actor_role"], "reason": row["reason"],
                 "state": row["state"], "occurred_at": row["occurred_at"],
                 "location": json.loads(row["location_json"]) if row["location_json"] else None,
+            } for row in rows]
+
+    def notification_history(self, token: str, incident_id: str) -> list[dict[str, Any]]:
+        principal = self._principal(token)
+        with closing(self._connect()) as db:
+            incident = db.execute(
+                "SELECT tenant_id, site_id, assigned_to FROM incidents WHERE id=?",
+                (incident_id,),
+            ).fetchone()
+            if incident is None:
+                raise IncidentAuthorizationError("incident notification scope denied")
+            if incident["tenant_id"] != principal.tenant_id or incident["site_id"] not in principal.site_ids:
+                raise IncidentAuthorizationError("incident notification scope denied")
+            if "responder" in principal.roles and incident["assigned_to"] != principal.subject_id:
+                raise IncidentAuthorizationError("incident notification scope denied")
+            query = (
+                "SELECT id, channel, recipient_role, status, attempts, created_at, updated_at "
+                "FROM notification_outbox WHERE incident_id=?"
+            )
+            parameters: tuple[Any, ...] = (incident_id,)
+            if "operator" not in principal.roles:
+                query += " AND recipient_role='responder'"
+            query += " ORDER BY id"
+            rows = db.execute(query, parameters).fetchall()
+            return [{
+                "id": row["id"], "channel": row["channel"],
+                "recipient_role": row["recipient_role"], "status": row["status"],
+                "attempts": row["attempts"], "created_at": row["created_at"],
+                "updated_at": row["updated_at"],
             } for row in rows]
 
     def pending_notifications(self, *, limit: int = 50) -> list[dict[str, Any]]:

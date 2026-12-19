@@ -129,6 +129,70 @@ class IncidentManagerTests(unittest.TestCase):
         with self.assertRaises(IncidentAuthorizationError):
             self.manager.create_incident(RESPONDER, payload("wrong-role"))
 
+    def test_responder_transition_retries_are_idempotent(self):
+        incident = self.manager.create_incident(OPERATOR, payload())
+        assigned = self.manager.transition(
+            OPERATOR, incident["id"], action="assign", expected_version=1,
+            reason="Assigned to responder", assignee_id="responder-1",
+            idempotency_key="assign-incident-1",
+        )
+        replayed_assignment = self.manager.transition(
+            OPERATOR, incident["id"], action="assign", expected_version=1,
+            reason="Assigned to responder", assignee_id="responder-1",
+            idempotency_key="assign-incident-1",
+        )
+        self.assertEqual(replayed_assignment, assigned)
+        accepted = self.manager.transition(
+            RESPONDER, incident["id"], action="accept", expected_version=2,
+            reason="Responder accepted", idempotency_key="accept-incident-1",
+        )
+        replayed_accept = self.manager.transition(
+            RESPONDER, incident["id"], action="accept", expected_version=2,
+            reason="Responder accepted", idempotency_key="accept-incident-1",
+        )
+        self.assertEqual(replayed_accept, accepted)
+        self.assertEqual(next(item for item in self.manager.list_incidents(OPERATOR) if item["id"] == incident["id"])["version"], 3)
+        with self.assertRaises(IncidentConflictError):
+            self.manager.transition(
+                RESPONDER, incident["id"], action="accept", expected_version=2,
+                reason="Different payload", idempotency_key="accept-incident-1",
+            )
+
+    def test_responder_receipt_acknowledgement_is_distinct_from_notification_delivery(self):
+        incident = self.manager.create_incident(OPERATOR, payload())
+        self.manager.transition(
+            OPERATOR, incident["id"], action="assign", expected_version=1,
+            reason="Assigned to responder", assignee_id="responder-1",
+        )
+        before = self.manager.notification_history(RESPONDER, incident["id"])
+        acknowledged = self.manager.transition(
+            RESPONDER, incident["id"], action="acknowledge_receipt", expected_version=2,
+            reason="Responder received the incident notification.",
+            idempotency_key="receipt-incident-1",
+        )
+        self.assertEqual(acknowledged["state"], "assigned")
+        self.assertEqual(acknowledged["history"][-1]["action"], "acknowledge_receipt")
+        after = self.manager.notification_history(RESPONDER, incident["id"])
+        self.assertEqual(len(after), len(before))
+        self.assertEqual([item["status"] for item in after], [item["status"] for item in before])
+    def test_notification_history_is_separate_and_assignment_scoped(self):
+        incident = self.manager.create_incident(OPERATOR, payload())
+        operator_history = self.manager.notification_history(OPERATOR, incident["id"])
+        self.assertTrue(operator_history)
+        self.assertEqual({item["status"] for item in operator_history}, {"pending"})
+        with self.assertRaises(IncidentAuthorizationError):
+            self.manager.notification_history(RESPONDER, incident["id"])
+        assigned = self.manager.transition(
+            OPERATOR, incident["id"], action="assign", expected_version=1,
+            reason="Assigned to responder", assignee_id="responder-1",
+        )
+        self.assertEqual(assigned["state"], "assigned")
+        responder_history = self.manager.notification_history(RESPONDER, incident["id"])
+        self.assertTrue(responder_history)
+        self.assertEqual({item["recipient_role"] for item in responder_history}, {"responder"})
+        with self.assertRaises(IncidentAuthorizationError):
+            self.manager.notification_history(RESPONDER2, incident["id"])
+        self.assertEqual(next(item for item in self.manager.list_incidents(OPERATOR) if item["id"] == incident["id"])["state"], "assigned")
     def test_responder_cannot_read_or_transition_another_subjects_assignment(self):
         incident = self.manager.create_incident(OPERATOR, payload())
         self.manager.transition(
@@ -317,9 +381,37 @@ class IncidentManagerTests(unittest.TestCase):
         status, listed = invoke("GET", "/v1/incidents", RESPONDER)
         self.assertEqual(status, "200 OK")
         self.assertEqual(listed["incidents"][0]["id"], created["id"])
+        status, notifications = invoke(
+            "GET", "/v1/incidents/" + created["id"] + "/notifications", RESPONDER,
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertTrue(notifications["notifications"])
+        self.assertEqual(
+            {item["recipient_role"] for item in notifications["notifications"]},
+            {"responder"},
+        )
+        status, denied_notifications = invoke(
+            "GET", "/v1/incidents/" + created["id"] + "/notifications", RESPONDER2,
+        )
+        self.assertEqual(status, "403 Forbidden")
         status, denied = invoke("POST", "/v1/incidents", RESPONDER, payload("wrong-role"))
         self.assertEqual(status, "403 Forbidden")
         self.assertEqual(denied["error"], "incident_scope_denied")
+        transition_payload = {
+            "action": "accept", "expected_version": 2,
+            "reason": "Responder accepted", "idempotency_key": "api-accept-1",
+        }
+        status, accepted = invoke(
+            "POST", "/v1/incidents/" + created["id"] + "/transitions",
+            RESPONDER, transition_payload,
+        )
+        self.assertEqual(status, "200 OK")
+        status, replayed = invoke(
+            "POST", "/v1/incidents/" + created["id"] + "/transitions",
+            RESPONDER, transition_payload,
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(replayed, accepted)
 
 
 if __name__ == "__main__":
