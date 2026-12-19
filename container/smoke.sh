@@ -49,7 +49,7 @@ assert "SYNTHETIC DEMO DATA" in page
 catalog = json.load(urllib.request.urlopen("http://127.0.0.1:8765/v1/hardware/catalog", timeout=3))
 assert catalog["catalog_version"] == "0.1.0"
 assert len(catalog["profiles"]) == 3
-assert [entry["driver_id"] for entry in catalog["bundled_driver_catalog"]["entries"]] == ["adi.max86141.ppg", "tdk.icm42686.imu"]
+assert [entry["driver_id"] for entry in catalog["bundled_driver_catalog"]["entries"]] == ["adi.max86141.ppg", "bosch.bme280.environment", "tdk.icm42686.imu"]
 
 resolver_request = {
     "schema_version": 1,
@@ -136,6 +136,7 @@ assert [item["driver_id"] for item in catalog_result["entries"]] == [
 ]
 assert [item["source_revision"] for item in catalog_result["entries"]] == [
     "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
+    "7aee2f756f83abc26680f6b7980fbf9e4689b3df",
     "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
 ]
 assert all(item["conformance"] == "HOST_TESTED" for item in catalog_result["entries"])

@@ -2,6 +2,20 @@
 
 All notable product changes are documented here. This project follows the versioning and publication policy in [docs/release/versioning.md](docs/release/versioning.md). Product releases use Semantic Versioning; Git tags, GitHub Releases, and OCI images are bound to the same source commit.
 
+## [0.1.2] - 2026-12-19
+
+### Added
+- Source-free Docker run installation guide with backup, restore, update, diagnostics, reset and uninstall procedures.
+- BME280 metadata in the native resolver catalog shipped inside the OCI image.
+
+### Changed
+- Container smoke acceptance now verifies all three bundled resolver entries, including the BME280 environmental driver metadata.
+- Align the product, Python package and default image build version at 0.1.2.
+
+### Known limitations
+- BME280 remains HOST_TESTED metadata only; target firmware, physical integration and HIL acceptance are not claimed.
+- The image contains resolver metadata, not dynamically executable driver plugins or firmware blobs.
+
 ## [0.1.1] - 2026-12-18
 
 ### Added

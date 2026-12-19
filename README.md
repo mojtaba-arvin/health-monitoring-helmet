@@ -4,7 +4,7 @@
 
 This repository currently delivers a **software and engineering preview**, not a ready-to-wear monitoring device. The published application lets you explore and test software workflows first. Hardware selection, complete device integration, physical acceptance, physiological validation, and regulatory approval are separate work.
 
-[Published release: v0.1.1](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.1) · [Release manifest](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/download/v0.1.1/release-manifest.json) · [Software license](LICENSE) · [Documentation checks](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/workflows/ci-docs.yml)
+[Latest published release: v0.1.1](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.1) · Source now targets v0.1.2; its release will be published after integration acceptance. · [Software license](LICENSE) · [Documentation checks](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/workflows/ci-docs.yml)
 
 ## What is included today
 
@@ -29,9 +29,24 @@ The primary way to try the product is the published Docker image. You do not nee
 - Docker Compose v2 (use the command docker compose, not the legacy docker-compose command).
 - Network access to pull the published image from GitHub Container Registry (GHCR).
 
-The published v0.1.1 application image targets **linux/amd64**. Other architectures are not advertised for this release.
+The currently published v0.1.1 application image targets **linux/amd64**. Other architectures are not advertised for that release.
 
-### Start the application
+### Pull and run without a source checkout
+
+The published image includes the application, runtime, native resolver, static assets and synthetic demo. Run it directly with Docker:
+
+```sh
+docker volume create helmet-data
+docker run -d --name health-monitoring-helmet --pull=always --restart unless-stopped \
+  --publish 127.0.0.1:8765:8765 --volume helmet-data:/data --read-only \
+  --tmpfs /tmp:rw,noexec,nosuid,size=64m --cap-drop ALL \
+  --security-opt no-new-privileges:true --cpus 2 --memory 1g \
+  ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
+```
+
+Open **http://127.0.0.1:8765**. No source checkout, host compiler, Python installation or sensor hardware is required. See the [complete pull-and-run, backup, restore and update guide](docs/deployment/pull-and-run.md).
+
+### Compose alternative
 
 Clone the repository and start the Compose service:
 
@@ -130,10 +145,10 @@ The local application does not send telemetry to a cloud service by default. Rem
 
 The source repository and the published container image are related, but they are not interchangeable:
 
-- The canonical source version is recorded in [VERSION](VERSION). The published stable release at the time of this README revision is [v0.1.1](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.1).
+- The canonical source version is recorded in [VERSION](VERSION). The latest published release at the time of this source revision is [v0.1.1](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/tag/v0.1.1); source changes for v0.1.2 are not yet published.
 - The runnable application image is ghcr.io/mojtaba-arvin/health-monitoring-helmet. The checked-in Compose file uses the mutable stable convenience tag.
 - For reproducible deployments, pin an exact release tag or the immutable digest recorded in the [release manifest](https://github.com/mojtaba-arvin/health-monitoring-helmet/releases/download/v0.1.1/release-manifest.json). The stable tag is a convenience pointer, not an immutable version.
-- The v0.1.1 image contains metadata-only catalog entries for MAX86141 PPG and ICM-42686-P IMU candidates. Later source work, including the BME280 driver merged into main, must not be assumed to exist in that already-published image.
+- The v0.1.2 image contains metadata-only catalog entries for MAX86141 PPG, BME280 environmental sensing, and ICM-42686-P IMU candidates. BME280 remains host-tested only; target firmware, physical integration and HIL acceptance are not included or implied.
 
 The schema-only [synthetic mixed-vendor hardware profile example](examples/hardware-profile/synthetic-mixed-vendor/README.md) uses fictional components and deliberately unverified values. It is an onboarding fixture only: no physical sensor assembly, HIL, or production hardware support is established.
 
