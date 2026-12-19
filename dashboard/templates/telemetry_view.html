@@ -4,12 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
+  <meta name="central-api-origin" content="__CENTRAL_API_ORIGIN__">
   <title>Telemetry and trace inspection · Health Monitoring Helmet</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/accessibility.css">
   <link rel="stylesheet" href="/telemetry_view.css">
+  <link rel="stylesheet" href="/live_stream.css">
   <script src="/trace_inspector.js" defer></script>
   <script src="/telemetry_view.js" defer></script>
+  <script src="/live_stream.js" defer></script>
   <script src="/accessibility.js" defer></script>
 </head>
 <body>
@@ -49,6 +52,39 @@
       <p id="telemetry-live-status" class="telemetry-state" role="status" aria-live="polite">UNAVAILABLE</p>
       <dl id="telemetry-state-details" class="telemetry-metrics"></dl>
       <p class="telemetry-boundary">A LIVE label means only that the latest committed operational event is within the configured freshness window. It is not a physiological measurement or medical determination.</p>
+    </section>
+    <section id="central-live-panel" class="panel" aria-labelledby="central-live-title">
+      <h2 id="central-live-title">Live central telemetry</h2>
+      <p>Connect to one authorized site stream. The operator token is held in page memory only. Reconnect resumes from the last accepted event cursor.</p>
+      <form id="central-live-connect-form">
+        <label for="central-live-origin">Central service HTTPS origin
+          <input id="central-live-origin" type="url" autocomplete="url" required readonly>
+        </label>
+        <label for="central-live-site">Site identifier
+          <input id="central-live-site" maxlength="64" autocomplete="off" required>
+        </label>
+        <label for="central-live-token">Central operator bearer token (memory only)
+          <input id="central-live-token" type="password" autocomplete="off" minlength="32" required>
+        </label>
+        <div class="telemetry-controls">
+          <button id="central-live-connect" type="submit">Connect live stream</button>
+          <button id="central-live-disconnect" type="button" disabled>Disconnect</button>
+        </div>
+      </form>
+      <p id="central-live-status" class="status live-stream-status" role="status" aria-live="polite">Not connected.</p>
+      <ol id="central-live-events" aria-live="polite" aria-relevant="additions"></ol>
+      <section class="central-incident-panel" aria-labelledby="central-incidents-title">
+        <div class="central-incident-heading">
+          <h3 id="central-incidents-title">Central incident inbox</h3>
+          <button id="central-live-incidents-refresh" type="button" disabled>Refresh incidents</button>
+        </div>
+        <label for="central-live-responder-id">Provisioned responder subject ID
+          <input id="central-live-responder-id" maxlength="128" autocomplete="off" placeholder="demo-responder-01">
+        </label>
+        <p id="central-live-incidents-status" role="status" aria-live="polite">Connect to load tenant/site-scoped incidents.</p>
+        <ol id="central-live-incidents"></ol>
+      </section>
+      <p class="telemetry-boundary">SIMULATED events are synthetic fixtures. LIVE indicates recent software receipt only; it is not a physiological, medical or safety determination. Only the latest 100 events are retained in this view.</p>
     </section>
     <section class="panel" aria-labelledby="replay-title">
       <h2 id="replay-title" data-i18n="section.replay">Operational event timeline</h2>

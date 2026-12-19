@@ -30,3 +30,9 @@ The server checks the operator role, safety_response purpose, tenant and request
 The Dashboard distinguishes LIVE, DELAYED, STALE, UNAVAILABLE, INVALID, and SIMULATED events. Freshness labels are presentation hints based on receipt age; they are not medical or safety judgments. Synthetic events remain visibly marked as simulated. The view does not persist event data or bearer tokens to browser storage.
 
 A browser stream requires a reachable central service and a valid operator token. The rest of the Dashboard remains usable when live streaming is not configured.
+
+## Operator incident inbox and assignment
+
+The same scoped operator session can refresh the central incident inbox. It shows incident state, device, assigned responder and optimistic version. An operator may assign an unassigned open incident to a provisioned responder subject ID. The server verifies that the responder is registered for the same tenant/site and commits the transition with the expected incident version. A stale version is surfaced as a conflict; the browser never silently overwrites it.
+
+Responders see only incidents assigned to their own subject ID in the responder PWA. The operator inbox provides site-scoped team status and assignment visibility; it does not claim a real-world dispatch or notification-provider delivery.

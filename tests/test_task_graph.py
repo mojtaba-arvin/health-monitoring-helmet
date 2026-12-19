@@ -800,7 +800,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-LIVE-TELEMETRY-STREAMING",
             "M4-INCIDENT-ROUTING",
             "M4-RESPONDER-APPLICATION",
-            "M4-PRODUCT-PLAN-REGISTRATION",
+            "M4-PULL-AND-RUN",
         }
         expected_plan_waiting = set()
         completed_hardware = {
@@ -833,7 +833,10 @@ class TaskGraphTests(unittest.TestCase):
             {task_id for task_id, task in remaining.items() if not task["agent_executable"] and not task["mandatory_gate"]},
             expected_plan_waiting,
         )
-        self.assertEqual(remaining["M4-PRODUCT-PLAN-REGISTRATION"]["execution_readiness"], "READY")
+        registration = next(item for item in plan["tasks"] if item["id"] == "M4-PRODUCT-PLAN-REGISTRATION")
+        self.assertEqual(registration["status"], "verified")
+        self.assertEqual(registration["execution_readiness"], "COMPLETE")
+        self.assertFalse(registration["agent_executable"])
         self.assertEqual(remaining["M4-HIL"]["work_class"], "POST_COMPLETION_REAL_WORLD_ACCEPTANCE")
         self.assertEqual(remaining["M4-POWER-HIL"]["work_class"], "POST_COMPLETION_REAL_WORLD_ACCEPTANCE")
         self.assertEqual(remaining["M4-IRDA-SIR-HIL"]["execution_readiness"], "WAITING_DEPENDENCY")
