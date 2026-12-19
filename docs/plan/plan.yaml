@@ -2014,10 +2014,10 @@
    "work_class": "CORE_IMPLEMENTATION",
    "responsible_actor": "Repository agent/contributor",
    "agent_executable": true,
-   "execution_readiness": "WAITING_DEPENDENCY",
+   "execution_readiness": "READY",
    "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
    "mandatory_gate": false,
-   "next_action": "Incident-routing implementation merged in PR #842; complete and verify the M4-LIVE-TELEMETRY-STREAMING dependency before marking the integrated incident-routing task verified.",
+   "next_action": "Incident-routing implementation merged in PR #842; continue the integrated incident stream and responder acceptance alongside the remaining live telemetry streaming work.",
    "external_prerequisites": [],
    "description": "Operational incident coordination only, not medical diagnosis or guaranteed emergency dispatch. Preserve local wearer warnings independently of the central service and external notification providers.",
    "parent_issue": 769
