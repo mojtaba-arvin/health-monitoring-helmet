@@ -20,6 +20,7 @@ class DashboardLiveStreamingTests(unittest.TestCase):
         self.assertIn('action: "assign"', source)
         self.assertIn("expected_version: incident.version", source)
         self.assertIn("assignee_id: subjectId", source)
+        self.assertIn("idempotency_key: idempotencyKey", source)
         self.assertIn('centralRequest("/v1/incidents"', source)
 
     def test_browser_stream_classifies_freshness_and_synthetic_sources(self):
