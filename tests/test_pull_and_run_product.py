@@ -67,6 +67,7 @@ class PullAndRunProductContractTests(unittest.TestCase):
         self.assertIn("github.event.workflow_run.event == 'push'", workflow)
         self.assertIn("github.event.workflow_run.event == 'workflow_run'", workflow)
         self.assertIn("github.event.workflow_run.head_branch == 'main'", workflow)
+        self.assertIn("types: [completed]", workflow)
         self.assertIn('if [[ "$MAIN_SHA" != "$EVENT_SHA" ]]', workflow)
         self.assertNotIn("workflow_dispatch:", workflow)
         self.assertIn("manual dispatch stays excluded", workflow)
