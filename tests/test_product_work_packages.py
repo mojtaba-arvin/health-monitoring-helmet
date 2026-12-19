@@ -52,6 +52,7 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         self.assertIn("M4-SENSOR-TELEMETRY-INGEST", self.tasks["M4-CENTRAL-SERVICE"]["depends_on"])
         self.assertIn("M4-CENTRAL-SERVICE", self.tasks["M4-LIVE-TELEMETRY-STREAMING"]["depends_on"])
         self.assertIn("M4-CENTRAL-SERVICE", self.tasks["M4-INCIDENT-ROUTING"]["depends_on"])
+        self.assertIn("M4-LIVE-TELEMETRY-STREAMING", self.tasks["M4-INCIDENT-ROUTING"]["depends_on"])
         self.assertTrue({
             "M4-CENTRAL-SERVICE",
             "M4-LIVE-TELEMETRY-STREAMING",
@@ -84,12 +85,15 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         task = self.tasks["M4-LIVE-TELEMETRY-STREAMING"]
         self.assertIn("central/streaming.py", task["paths"])
         self.assertIn("central/streaming_http.py", task["paths"])
+        self.assertIn("central/app.py", task["paths"])
         self.assertIn("tests/test_central_streaming.py", task["paths"])
 
     def test_incident_routing_paths_are_registered(self):
         task = self.tasks["M4-INCIDENT-ROUTING"]
         self.assertIn("central/incidents.py", task["paths"])
         self.assertIn("central/notification_outbox.py", task["paths"])
+        self.assertIn("central/app.py", task["paths"])
+        self.assertIn("central/server.py", task["paths"])
         self.assertIn("tests/test_central_incidents.py", task["paths"])
 
     def test_responder_pwa_serving_path_is_registered(self):
@@ -112,7 +116,7 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         self.assertIn("docs/deployment/pull-and-run.md", task["paths"])
         self.assertIn("tests/test_pull_and_run_product.py", task["paths"])
 
-    def test_product_work_packages_have_disjoint_implementation_paths(self):
+    def test_shared_implementation_paths_are_ordered_by_transitive_dependencies(self):
         product_ids = (
             "M4-CENTRAL-SERVICE",
             "M4-LIVE-TELEMETRY-STREAMING",
@@ -120,11 +124,17 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
             "M4-RESPONDER-APPLICATION",
             "M4-PULL-AND-RUN",
         )
-        owners = {}
-        for task_id in product_ids:
-            for path in self.tasks[task_id]["paths"]:
-                self.assertNotIn(path, owners, f"{path} is owned by both {owners.get(path)} and {task_id}")
-                owners[path] = task_id
+        for index, left_id in enumerate(product_ids):
+            left_paths = set(self.tasks[left_id]["paths"])
+            for right_id in product_ids[index + 1:]:
+                shared = left_paths.intersection(self.tasks[right_id]["paths"])
+                if not shared:
+                    continue
+                with self.subTest(left=left_id, right=right_id, shared=sorted(shared)):
+                    self.assertTrue(
+                        left_id in self.ancestors(right_id) or right_id in self.ancestors(left_id),
+                        "shared paths lack a dependency ordering: " + ", ".join(sorted(shared)),
+                    )
 
 
 if __name__ == "__main__":
