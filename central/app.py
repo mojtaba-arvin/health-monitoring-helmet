@@ -7,6 +7,7 @@ from typing import Any, Callable
 from urllib.parse import parse_qs
 
 from .service import CentralService
+from .streaming_http import StreamCapacityError, stream_headers, stream_request
 from .incidents import IncidentAuthorizationError, IncidentConflictError, IncidentError, IncidentManager
 from .store import (CentralAuthorizationError, CentralConflictError,
                     CentralDeletedDeviceError, CentralError, CentralStorageError)
@@ -118,6 +119,17 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                 return _response(start_response, "409 Conflict", {"error": "incident_conflict"}, extra_headers=cors_headers)
             except IncidentError:
                 return _response(start_response, "400 Bad Request", {"error": "invalid_incident_request"}, extra_headers=cors_headers)
+            if method == "GET" and path == "/v1/stream":
+                try:
+                    stream = stream_request(service, environ)
+                except PermissionError:
+                    return _response(start_response, "401 Unauthorized", {"error": "mutual_tls_identity_required"})
+                except ValueError:
+                    return _response(start_response, "400 Bad Request", {"error": "invalid_stream_cursor"})
+                except StreamCapacityError:
+                    return _response(start_response, "503 Service Unavailable", {"error": "stream_capacity_exhausted"})
+                start_response("200 OK", stream_headers())
+                return stream
         certificate = environ.get("central.client_cert_sha256")
         if not isinstance(certificate, str):
             return _response(start_response, "401 Unauthorized", {"error": "mutual_tls_identity_required"})
