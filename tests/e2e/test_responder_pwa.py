@@ -152,7 +152,10 @@ class ResponderBrowserE2ETests(unittest.TestCase):
             page.on("console", lambda message: print("BROWSER CONSOLE:", message.type, message.text))
             page.on("pageerror", lambda error: print("BROWSER PAGE ERROR:", error))
             page.on("requestfailed", lambda request: print("BROWSER REQUEST FAILED:", request.url, request.failure))
-            page.goto(DASHBOARD_ORIGIN + "/responder/", wait_until="networkidle")
+            response = page.goto(DASHBOARD_ORIGIN + "/responder/", wait_until="networkidle")
+            self.assertIsNotNone(response)
+            self.assertIn("connect-src 'self' " + CENTRAL_ORIGIN,
+                          response.headers.get("content-security-policy", ""))
             page.fill("#central-url", CENTRAL_ORIGIN)
             page.fill("#responder-token", RESPONDER_TOKEN)
             page.get_by_role("button", name="Connect and sync").click()
