@@ -801,6 +801,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-INCIDENT-ROUTING",
             "M4-RESPONDER-APPLICATION",
             "M4-PRODUCT-PLAN-REGISTRATION",
+            "M4-PULL-AND-RUN",
         }
         expected_plan_waiting = set()
         completed_hardware = {
