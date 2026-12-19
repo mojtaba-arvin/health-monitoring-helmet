@@ -135,6 +135,6 @@ For Compose, docker compose down preserves the named volume. docker compose down
 
 ## Offline operation and product boundaries
 
-After the image has been pulled, the application starts and its synthetic demo runs without network access. The runtime does not compile software, install packages, download a model, fetch a driver or contact a cloud account. The image includes the native resolver and packaged software catalog.
+After the image has been pulled, the application starts and its synthetic demo runs offline without network access. The runtime does not compile software, install packages, download a model, fetch a driver or contact a cloud account. The image includes the native resolver and packaged software catalog.
 
 Demo data is deterministic, synthetic and explicitly non-human. It is not a physiological measurement or clinical result. Software driver availability, image inclusion, target-build status and physical/HIL acceptance remain separate support-matrix fields. A software-ready profile does not imply electrical, calibration, physical, safety, regulatory or scientific acceptance.
