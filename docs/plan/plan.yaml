@@ -4374,6 +4374,7 @@
     "docs/plan/plan.yaml",
     "tests/test_product_work_packages.py",
     "tests/test_seed_plan.py",
+    "tests/test_seed_plan_runtime.py",
     "tests/test_task_graph.py",
     "tests/test_universal_hardware_plan.py",
     "tools/seed-plan.py"
