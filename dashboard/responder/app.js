@@ -183,13 +183,13 @@
   function safeBase(value) {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) {
-      throw new Error("Use an HTTPS central-service origin without credentials, query or fragment.");
+      throw new Error(t("httpsRequired"));
     }
     return url.toString().replace(/\/$/, "");
   }
 
   async function request(path, options = {}) {
-    if (!token) throw new Error("Connect with a responder token first.");
+    if (!token) throw new Error(t("connectFirst"));
     const response = await fetch(apiBase + path, {
       ...options,
       headers: {
@@ -203,7 +203,7 @@
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const error = new Error(data.error || "Central service request failed (" + response.status + ").");
+      const error = new Error(data.error || t("requestFailed", {status: response.status}));
       error.status = response.status;
       error.data = data;
       throw error;
@@ -212,7 +212,7 @@
   }
 
   function labelState(value) {
-    return String(value || "unknown").replaceAll("_", " ").toUpperCase();
+    return t("state_" + String(value || "unknown")) || String(value || "unknown").replaceAll("_", " ").toUpperCase();
   }
 
   function render() {
@@ -222,7 +222,7 @@
     if (!incidents.length) {
       const item = document.createElement("li");
       item.className = "empty";
-      item.textContent = "No incidents in the current authorized snapshot.";
+      item.textContent = t("noIncidents");
       list.append(item);
     }
     for (const incident of incidents) {
@@ -252,7 +252,7 @@
     if (!incident) {
       const empty = document.createElement("p");
       empty.className = "empty";
-      empty.textContent = "Select an incident to inspect its authorized operational details.";
+      empty.textContent = t("selectIncident");
       detail.append(empty);
       return;
     }
