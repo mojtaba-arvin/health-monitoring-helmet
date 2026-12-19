@@ -76,3 +76,25 @@ html[dir="rtl"] .section-title {
 html[dir="rtl"] .floor-plan {
   direction: ltr;
 }
+
+
+.team-activity {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #d5e0e8;
+}
+#team-activity-list {
+  display: grid;
+  gap: .65rem;
+  padding-inline-start: 1.5rem;
+}
+#team-activity-list li {
+  padding-inline-start: .25rem;
+  overflow-wrap: anywhere;
+}
+.handoff-note:not([hidden]) {
+  border-inline-start: 4px solid #966900;
+  padding: .65rem .8rem;
+  background: #fff7df;
+  color: #543c00;
+}
