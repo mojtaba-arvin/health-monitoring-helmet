@@ -61,7 +61,7 @@
       demoConnection: "Offline demo · synthetic data", cleared: "Local snapshot and queue cleared",
       offline: "Offline · cached snapshot available", offlineSnapshot: "Offline snapshot · reconnect to sync",
       queueEmpty: "No pending updates.", pendingSync: "PENDING SYNC", conflict: "CONFLICT",
-      failed: "FAILED", discard: "Discard local update", discardAria: "Discard this conflicted or failed local update",
+      failed: "FAILED", failedMessage: "FAILED — the server rejected this update; discard it after review.", discard: "Discard local update", discardAria: "Discard this conflicted or failed local update",
       conflictMessage: "CONFLICT — server version changed; review the current incident before taking another action.",
       pendingMessage: "PENDING SYNC — update is stored locally.",
       duplicatePending: "A local update for this incident is already pending or conflicted.",
@@ -119,7 +119,7 @@
       demoConnection: "دموی آفلاین · داده مصنوعی", cleared: "تصویر محلی و صف پاک شد",
       offline: "آفلاین · تصویر ذخیره‌شده در دسترس است", offlineSnapshot: "تصویر آفلاین · برای همگام‌سازی دوباره متصل شوید",
       queueEmpty: "به‌روزرسانی در انتظاری وجود ندارد.", pendingSync: "در انتظار همگام‌سازی", conflict: "تعارض",
-      failed: "ناموفق", discard: "حذف تغییر محلی", discardAria: "حذف این تغییر محلی متعارض یا ناموفق",
+      failed: "ناموفق", failedMessage: "ناموفق — سرور این تغییر را نپذیرفت؛ پس از بررسی آن را حذف کنید.", discard: "حذف تغییر محلی", discardAria: "حذف این تغییر محلی متعارض یا ناموفق",
       conflictMessage: "تعارض — نسخه سرور تغییر کرده است؛ پیش از اقدام دوباره، رخداد فعلی را بررسی کنید.",
       pendingMessage: "در انتظار همگام‌سازی — تغییر به‌صورت محلی ذخیره شده است.",
       duplicatePending: "برای این رخداد یک تغییر محلی در انتظار یا متعارض وجود دارد.",
@@ -334,7 +334,8 @@
     }
     const pending = queue.find(item => item.incident_id === incident.id);
     $("sync-state").textContent = pending
-      ? (pending.status === "conflict" ? t("conflictMessage") : t("pendingMessage")) : "";
+      ? (pending.status === "conflict" ? t("conflictMessage") :
+         (pending.status === "failed" ? t("failedMessage") : t("pendingMessage"))) : "";
     renderNotificationHistory(incident);
   }
 
