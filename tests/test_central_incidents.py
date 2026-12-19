@@ -151,7 +151,7 @@ class IncidentManagerTests(unittest.TestCase):
             reason="Responder accepted", idempotency_key="accept-incident-1",
         )
         self.assertEqual(replayed_accept, accepted)
-        self.assertEqual(self.manager.get_incident(OPERATOR, incident["id"])["version"], 3)
+        self.assertEqual(next(item for item in self.manager.list_incidents(OPERATOR) if item["id"] == incident["id"])["version"], 3)
         with self.assertRaises(IncidentConflictError):
             self.manager.transition(
                 RESPONDER, incident["id"], action="accept", expected_version=2,
@@ -192,7 +192,7 @@ class IncidentManagerTests(unittest.TestCase):
         self.assertEqual({item["recipient_role"] for item in responder_history}, {"responder"})
         with self.assertRaises(IncidentAuthorizationError):
             self.manager.notification_history(RESPONDER2, incident["id"])
-        self.assertEqual(self.manager.get_incident(OPERATOR, incident["id"])["state"], "assigned")
+        self.assertEqual(next(item for item in self.manager.list_incidents(OPERATOR) if item["id"] == incident["id"])["state"], "assigned")
     def test_responder_cannot_read_or_transition_another_subjects_assignment(self):
         incident = self.manager.create_incident(OPERATOR, payload())
         self.manager.transition(
