@@ -10,6 +10,7 @@ class PullAndRunProductContractTests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("Latest published release: v0.1.3", readme)
         self.assertIn("/releases/tag/v0.1.3", readme)
+        self.assertIn("ghcr.io/mojtaba-arvin/health-monitoring-helmet:0.1.3", readme)
         self.assertIn("b633b80a9c184594863cb5450e4aedf00e81fafb", readme)
         self.assertIn(
             "sha256:51f305c352c2767c4f90542d769f00248c7da5d6ceba69117eb506b8badb1af1",
@@ -19,7 +20,10 @@ class PullAndRunProductContractTests(unittest.TestCase):
             "/releases/download/v0.1.3/release-manifest.json",
             readme,
         )
-        self.assertIn("The published v0.1.3 application image targets **linux/amd64**", readme)
+        self.assertIn(
+            "The published v0.1.3 application image targets **linux/amd64**",
+            readme,
+        )
         self.assertIn("The v0.1.3 image contains metadata-only catalog entries", readme)
         self.assertNotIn("release will be published", readme)
         self.assertNotIn("source changes for v0.1.3 are not yet published", readme)
