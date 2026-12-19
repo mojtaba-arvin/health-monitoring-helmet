@@ -112,7 +112,10 @@ class DashboardLiveStreamE2ETests(unittest.TestCase):
             check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
 
-        cls.dashboard_server = make_server(\n            "127.0.0.1", 0, create_dashboard_app(None),\n            server_class=ThreadingWSGIServer,\n        )
+        cls.dashboard_server = make_server(
+            "127.0.0.1", 0, create_dashboard_app(None),
+            server_class=ThreadingWSGIServer,
+        )
         cls.dashboard_port = cls.dashboard_server.server_port
         cls.dashboard_origin = f"http://127.0.0.1:{cls.dashboard_port}"
         cls.dashboard_thread = threading.Thread(
