@@ -74,6 +74,8 @@ class ResponderPwaTests(unittest.TestCase):
         self.assertIn('event.reason', source)
         self.assertIn('incident.state !== "handoff"', source)
         self.assertIn('incident.assigned_to', source)
+        self.assertIn('activity.replaceChildren()', source)
+        self.assertIn('activity.append(activityEmpty)', source)
         self.assertIn('action_assign', source)
         self.assertIn('action_escalate', source)
 
