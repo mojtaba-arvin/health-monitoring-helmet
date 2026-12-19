@@ -34,6 +34,16 @@ class PullAndRunProductContractTests(unittest.TestCase):
         self.assertIn("Refuse to overwrite an existing versioned OCI image", workflow)
         self.assertIn("release-manifest.sha256", workflow)
 
+    def test_product_version_and_bundled_sensor_metadata_are_consistent(self):
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        package = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        smoke = (ROOT / "container/smoke.sh").read_text(encoding="utf-8")
+        matrix = (ROOT / "docs/hardware/supported-matrix.yaml").read_text(encoding="utf-8")
+        self.assertEqual(version, "0.1.2")
+        self.assertIn('version = "0.1.2"', package)
+        self.assertIn("bosch.bme280.environment", smoke)
+        self.assertIn("bosch.bme280.environment", matrix)
+
     def test_clean_network_smoke_covers_offline_restart_and_backup_restore(self):
         smoke = (ROOT / "container/smoke.sh").read_text(encoding="utf-8")
         self.assertIn("--network none", smoke)
