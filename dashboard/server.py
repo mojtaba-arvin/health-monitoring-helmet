@@ -81,6 +81,12 @@ ASSETS = {
     "/i18n/fa.json": ROOT / "i18n" / "fa.json",
     "/trace-fixtures/manifest.json": ROOT / "trace-fixtures" / "manifest.json",
     "/trace-fixtures/synthetic-demo.json": ROOT / "trace-fixtures" / "synthetic-demo.json",
+    "/responder/": ROOT / "responder" / "index.html",
+    "/responder/index.html": ROOT / "responder" / "index.html",
+    "/responder/app.js": ROOT / "responder" / "app.js",
+    "/responder/styles.css": ROOT / "responder" / "styles.css",
+    "/responder/manifest.webmanifest": ROOT / "responder" / "manifest.webmanifest",
+    "/responder/service-worker.js": ROOT / "responder" / "service-worker.js",
 }
 PROFILE_TEMPLATE = ROOT / "templates" / "profile_builder.html"
 DEVICE_TEMPLATE = ROOT / "templates" / "device_inventory.html"
