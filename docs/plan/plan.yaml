@@ -2150,7 +2150,7 @@
    "area": "dashboard",
    "tier": "T1",
    "paths": ["central/app.py", "central/service.py", "central/store.py", "central/streaming.py", "central/streaming_http.py", "dashboard/live_stream.css", "dashboard/live_stream.js", "dashboard/server.py", "dashboard/templates/telemetry_view.html", "docs/dashboard/live-streaming.md", "tests/e2e/test_dashboard_live_stream.py", "tests/test_central_service.py", "tests/test_central_streaming.py", "tests/test_dashboard_live_streaming.py", "tests/test_product_work_packages.py", "tests/test_task_graph.py", "security/vulnerability-exceptions.json"],
-   "depends_on": ["M4-ENTRY", "M4-CENTRAL-SERVICE", "M4-SENSOR-TELEMETRY-INGEST", "M4-TELEMETRY-VIEW", "M4-DASHBOARD-ACCESSIBILITY"],
+   "depends_on": ["M4-ENTRY", "M4-CENTRAL-SERVICE", "M4-SENSOR-TELEMETRY-INGEST", "M4-TELEMETRY-VIEW", "M4-DASHBOARD-ACCESSIBILITY", "M4-PRODUCT-PLAN-REGISTRATION"],
    "acceptance": ["test_live_stream_authentication_and_tenant_scope", "test_live_stream_cursor_reconnect_and_replay", "test_live_stream_cursor_expiry_is_explicit_and_resumable", "test_live_stream_replay_survives_service_restart", "test_live_stream_revalidates_operator_authorization", "test_live_stream_rejects_non_monotonic_replay", "test_live_stream_backpressure_bounds_slow_clients", "test_live_stream_marks_stale_and_simulated_values", "test_dashboard_live_stream_rtl_ltr_and_accessibility"],
    "evidence_required": false,
    "human_gate": false,
