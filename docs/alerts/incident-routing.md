@@ -25,3 +25,5 @@ Authenticated central Gateway events are projected into incidents using explicit
 ## Notification receipt history
 
 Operators may inspect delivery attempts with GET /v1/incidents/{incident_id}/notifications. A responder may inspect only the responder-channel notifications for an incident assigned to that responder's exact subject ID. The response exposes channel, recipient role, attempt count, delivery status and timestamps, but not provider error payloads. Notification delivery state is separate from the incident lifecycle state and from a human responder acknowledgement; adapter acceptance is not proof of delivery.
+
+Responder receipt acknowledgement is a versioned action named acknowledge_receipt. It records a responder-authored audit event while leaving assignment state unchanged; accepting the assignment is a separate accept transition. Transition requests may include an idempotency_key. Repeating the same key and payload returns the original committed result; reusing a key with a different payload is rejected. This lets offline clients retry safely without treating a successful-but-unanswered request as a conflicting new action.
