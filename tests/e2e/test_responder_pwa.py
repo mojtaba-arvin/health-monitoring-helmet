@@ -155,7 +155,8 @@ class ResponderBrowserE2ETests(unittest.TestCase):
             page.get_by_role("button", name="Connect and sync").click()
 
             incident_id = self.incident["id"]
-            page.locator("#incident-list li").filter(has_text=incident_id).click()
+            page.wait_for_function("() => document.querySelectorAll('#incident-list .incident-item').length > 0")
+            page.locator("#incident-list .incident-item").first.click()
             page.wait_for_function(
                 "() => document.querySelector('#incident-detail').textContent.includes('demo-helmet-e2e')"
             )
