@@ -222,9 +222,9 @@ class ResponderBrowserE2ETests(unittest.TestCase):
                 "() => document.querySelector('#sync-state').textContent.includes('PENDING SYNC')"
             )
             self.manager.transition(
-                RESPONDER_TOKEN, incident_id, action="handoff",
+                RESPONDER_TOKEN, incident_id, action="false_alarm",
                 expected_version=current["version"],
-                reason="Concurrent handoff from a second responder session",
+                reason="Concurrent false-alarm resolution from a second responder session",
             )
             context.set_offline(False)
             page.wait_for_function(
