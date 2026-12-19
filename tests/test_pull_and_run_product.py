@@ -20,6 +20,7 @@ class PullAndRunProductContractTests(unittest.TestCase):
         for value in ("helmet-data:/data", "read_only: true", "cap_drop:", "no-new-privileges:true",
                       "127.0.0.1:8765:8765", "127.0.0.1:9443:9443", "https://127.0.0.1:9443/healthz", "restart: unless-stopped", "mem_limit: 1g", "cpus: 2.0", "pids_limit: 256"):
             self.assertIn(value, compose)
+        self.assertIn("default:\n    internal: true", compose)
 
     def test_image_contains_runtime_and_native_resolver(self):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
