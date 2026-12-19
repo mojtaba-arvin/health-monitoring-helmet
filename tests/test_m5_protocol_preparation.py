@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import re
 import unittest
 from pathlib import Path
 
@@ -72,13 +71,11 @@ class M5ProtocolPreparationTests(unittest.TestCase):
         integrity_text = INTEGRITY.read_text(encoding="utf-8")
 
         self.assertEqual(proposal_bytes, protocol_bytes)
-        match = re.fullmatch(
-            r"([0-9a-f]{64})  confirmatory-v1\\.md\\n?",
-            integrity_text,
-        )
-        self.assertIsNotNone(match, "protocol SHA-256 sidecar must use the canonical format")
-        assert match is not None
-        self.assertEqual(match.group(1), hashlib.sha256(protocol_bytes).hexdigest())
+        fields = integrity_text.split()
+        self.assertEqual(len(fields), 2)
+        self.assertEqual(fields[1], "confirmatory-v1.md")
+        self.assertEqual(len(fields[0]), 64)
+        self.assertEqual(fields[0], hashlib.sha256(protocol_bytes).hexdigest())
 
         content = protocol_bytes.decode("utf-8")
         self.assertIn("NOT FROZEN", content)
