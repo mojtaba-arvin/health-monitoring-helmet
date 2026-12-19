@@ -129,6 +129,24 @@ class IncidentManagerTests(unittest.TestCase):
         with self.assertRaises(IncidentAuthorizationError):
             self.manager.create_incident(RESPONDER, payload("wrong-role"))
 
+    def test_notification_history_is_separate_and_assignment_scoped(self):
+        incident = self.manager.create_incident(OPERATOR, payload())
+        operator_history = self.manager.notification_history(OPERATOR, incident["id"])
+        self.assertTrue(operator_history)
+        self.assertEqual({item["status"] for item in operator_history}, {"pending"})
+        with self.assertRaises(IncidentAuthorizationError):
+            self.manager.notification_history(RESPONDER, incident["id"])
+        assigned = self.manager.transition(
+            OPERATOR, incident["id"], action="assign", expected_version=1,
+            reason="Assigned to responder", assignee_id="responder-1",
+        )
+        self.assertEqual(assigned["state"], "assigned")
+        responder_history = self.manager.notification_history(RESPONDER, incident["id"])
+        self.assertTrue(responder_history)
+        self.assertEqual({item["recipient_role"] for item in responder_history}, {"responder"})
+        with self.assertRaises(IncidentAuthorizationError):
+            self.manager.notification_history(RESPONDER2, incident["id"])
+        self.assertEqual(self.manager.get_incident(OPERATOR, incident["id"])["state"], "assigned")
     def test_responder_cannot_read_or_transition_another_subjects_assignment(self):
         incident = self.manager.create_incident(OPERATOR, payload())
         self.manager.transition(
