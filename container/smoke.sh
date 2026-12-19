@@ -192,7 +192,7 @@ import json
 import pathlib
 import urllib.request
 credentials = pathlib.Path("/data/first-run-credentials.txt").read_text()
-token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Operator token: "))
+token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Dashboard operator token: "))
 request = urllib.request.Request("http://127.0.0.1:8765/v1/devices/demo-helmet-01/replay", headers={"Authorization": "Bearer " + token})
 with urllib.request.urlopen(request, timeout=3) as response:
     events = json.load(response)["events"]
@@ -222,7 +222,7 @@ import json
 import pathlib
 import urllib.request
 credentials = pathlib.Path("/data/first-run-credentials.txt").read_text()
-token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Operator token: "))
+token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Dashboard operator token: "))
 request = urllib.request.Request("http://127.0.0.1:8765/v1/devices/demo-helmet-01/replay", headers={"Authorization": "Bearer " + token})
 with urllib.request.urlopen(request, timeout=3) as response:
     events = json.load(response)["events"]
