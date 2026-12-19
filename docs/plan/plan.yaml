@@ -4372,10 +4372,11 @@
    "tier": "T1",
    "paths": [
     "docs/plan/plan.yaml",
-    "tests/test_seed_plan.py",
-    "tests/test_universal_hardware_plan.py",
     "tests/test_product_work_packages.py",
-    "tests/test_task_graph.py"
+    "tests/test_seed_plan.py",
+    "tests/test_task_graph.py",
+    "tests/test_universal_hardware_plan.py",
+    "tools/seed-plan.py"
    ],
    "depends_on": [
     "M0-PLAN",
@@ -4410,6 +4411,7 @@
    ],
    "acceptance": [
     "test_calibration_guide_is_discoverable_and_states_evidence_boundary",
+    "test_canonical_plan_serialization_stays_below_github_blob_limit",
     "test_completed_central_service_status_matches_merged_acceptance",
     "test_incident_routing_paths_are_registered",
     "test_live_stream_paths_are_registered",
