@@ -147,3 +147,7 @@ For Compose, docker compose down preserves the named volume. docker compose down
 After the image has been pulled, the application starts and its synthetic demo runs without network access. The runtime does not compile software, install packages, download a model, fetch a driver or contact a cloud account. The image includes the native resolver, packaged software catalog, central multi-site service and responder workflow. The local CA and bearer credentials are generated on first start and are not baked into the image.
 
 Demo data is deterministic, synthetic and explicitly non-human. It is not a physiological measurement or clinical result. Software driver availability, image inclusion, target-build status and physical/HIL acceptance remain separate support-matrix fields. A software-ready profile does not imply electrical, calibration, physical, safety, regulatory or scientific acceptance.
+
+### Local notification demo
+
+Demo Mode runs a deterministic fake notification adapter against the persistent central outbox. The adapter records an explicit simulated outcome for the software workflow; it does not send SMS, push notifications, email, radio traffic or emergency dispatch. The responder PWA shows adapter receipt separately from the responder's own acknowledgement and assignment state.
