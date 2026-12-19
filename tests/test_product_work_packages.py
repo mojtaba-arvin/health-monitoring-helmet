@@ -87,6 +87,8 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         self.assertIn("v0.1.3", product["next_action"])
         self.assertIn("b633b80a9c184594863cb5450e4aedf00e81fafb", product["next_action"])
         self.assertIn("sha256:51f305c352c2767c4f90542d769f00248c7da5d6ceba69117eb506b8badb1af1", product["next_action"])
+        self.assertIn("release-manifest.json", product["next_action"])
+        self.assertIn("release-manifest.sha256", product["next_action"])
         self.assertIn("50478018528", product["next_action"])
         self.assertIn("offline pull-and-run", product["next_action"])
 
