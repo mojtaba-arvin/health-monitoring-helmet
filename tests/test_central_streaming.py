@@ -83,6 +83,8 @@ class CentralStreamingTests(unittest.TestCase):
         payload = json.loads(frames[0].split("data: ", 1)[1])
         self.assertEqual(payload["tenant_id"], TENANT)
         self.assertEqual(payload["site_id"], SITE)
+        self.assertEqual(payload["schema_version"], 1)
+        self.assertEqual(payload["event"]["human_data"], False)
         self.assertEqual(payload["event"]["source_class"], "synthetic")
 
     def test_last_event_id_header_takes_precedence_for_reconnect(self):
@@ -96,12 +98,19 @@ class CentralStreamingTests(unittest.TestCase):
 
     def test_operator_bearer_stream_is_site_scoped_and_exact_origin_cors(self):
         token = "operator-token-" + "o" * 40
+        responder_token = "responder-token-" + "r" * 40
         manager = IncidentManager(
             Path(self.temp.name) / "stream-auth.sqlite3",
-            {token: IncidentPrincipal(
-                TENANT, frozenset({SITE}), frozenset({"operator"}),
-                frozenset({"safety_response"}),
-            )},
+            {
+                token: IncidentPrincipal(
+                    TENANT, frozenset({SITE, "inactive-site"}), frozenset({"operator"}),
+                    frozenset({"safety_response"}),
+                ),
+                responder_token: IncidentPrincipal(
+                    TENANT, frozenset({SITE}), frozenset({"responder"}),
+                    frozenset({"safety_response"}), subject_id="responder-1",
+                ),
+            },
         )
         app = create_app(
             self.service, incident_manager=manager,
@@ -124,9 +133,24 @@ class CentralStreamingTests(unittest.TestCase):
             self.assertEqual(b"".join(app(environ, start_response)), b"frame")
         self.assertEqual(captured["status"], "200 OK")
         self.assertEqual(captured["headers"]["Access-Control-Allow-Origin"], "http://127.0.0.1:8765")
+        self.assertIn("Last-Event-ID", captured["headers"]["Access-Control-Allow-Headers"])
 
         captured.clear()
         environ["QUERY_STRING"] = "site_id=other-site&limit=1"
+        with patch("central.streaming_http.stream_events", side_effect=lambda *args, **kwargs: iter([b"frame"])):
+            app(environ, start_response)
+        self.assertEqual(captured["status"], "401 Unauthorized")
+
+        captured.clear()
+        environ["QUERY_STRING"] = "site_id=inactive-site&limit=1"
+        environ["HTTP_AUTHORIZATION"] = "Bearer " + token
+        with patch("central.streaming_http.stream_events", side_effect=lambda *args, **kwargs: iter([b"frame"])):
+            app(environ, start_response)
+        self.assertEqual(captured["status"], "403 Forbidden")
+
+        captured.clear()
+        environ["QUERY_STRING"] = "site_id=site-a&limit=1"
+        environ["HTTP_AUTHORIZATION"] = "Bearer " + responder_token
         with patch("central.streaming_http.stream_events", side_effect=lambda *args, **kwargs: iter([b"frame"])):
             app(environ, start_response)
         self.assertEqual(captured["status"], "401 Unauthorized")

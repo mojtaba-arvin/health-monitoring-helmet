@@ -1,0 +1,19 @@
+.live-stream-status { padding: .65rem .8rem; border-radius: .5rem; background: #edf2f6; }
+.live-stream-status[data-state="live"] { background: #e6f4eb; color: #175c35; }
+.live-stream-status[data-state="simulated"] { background: #fff3d4; color: #795500; }
+.live-stream-status[data-state="stale"], .live-stream-status[data-state="error"] { background: #fbe9e7; color: #8a2424; }
+.live-stream-status[data-state="reconnecting"], .live-stream-status[data-state="delayed"] { background: #fff4df; color: #76520a; }
+#central-live-events { list-style: none; padding: 0; margin: .75rem 0; display: grid; gap: .5rem; }
+#central-live-events li { display: grid; gap: .2rem; padding: .7rem; border: 1px solid #d5e0e8; border-radius: .5rem; }
+#central-live-events li strong { font-size: .9rem; }
+#central-live-events li span { overflow-wrap: anywhere; color: #536c7d; font-size: .9rem; }
+
+.central-incident-panel { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #d5e0e8; }
+.central-incident-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.central-incident-heading h3 { margin: 0; }
+#central-live-incidents { list-style: none; padding: 0; margin: .75rem 0; display: grid; gap: .5rem; }
+#central-live-incidents li { display: grid; gap: .4rem; padding: .75rem; border: 1px solid #d5e0e8; border-radius: .5rem; }
+#central-live-incidents li strong { font-size: .95rem; }
+#central-live-incidents li span { overflow-wrap: anywhere; color: #536c7d; font-size: .9rem; }
+#central-live-incidents li button { justify-self: start; }
+.central-incident-heading button, #central-live-incidents button { min-height: 2.5rem; }

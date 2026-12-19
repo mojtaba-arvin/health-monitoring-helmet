@@ -52,7 +52,12 @@ def stream_events(
             if type(event_id) is not int or event_id <= cursor:
                 raise RuntimeError("central replay returned a non-monotonic cursor")
             payload = json.dumps(
-                {"tenant_id": page["tenant_id"], "site_id": page["site_id"], "event": event},
+                {
+                    "schema_version": 1,
+                    "tenant_id": page["tenant_id"],
+                    "site_id": page["site_id"],
+                    "event": {**event, "human_data": False},
+                },
                 sort_keys=True, separators=(",", ":"), allow_nan=False,
             )
             yield f"id: {event_id}\nevent: telemetry\ndata: {payload}\n\n".encode("utf-8")

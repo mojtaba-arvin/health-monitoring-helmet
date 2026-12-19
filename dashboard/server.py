@@ -14,6 +14,7 @@ import threading
 import time
 from collections import deque
 from pathlib import Path
+from urllib.parse import urlsplit
 from typing import Any, Callable
 from wsgiref.simple_server import make_server
 
@@ -68,6 +69,8 @@ ASSETS = {
     "/diagnostics.js": ROOT / "diagnostics.js",
     "/maintenance.js": ROOT / "maintenance.js",
     "/telemetry_view.js": ROOT / "telemetry_view.js",
+    "/live_stream.js": ROOT / "live_stream.js",
+    "/live_stream.css": ROOT / "live_stream.css",
     "/telemetry_view.css": ROOT / "telemetry_view.css",
     "/trace_inspector.js": ROOT / "trace_inspector.js",
     "/trace_import.js": ROOT / "trace_import.js",
@@ -78,10 +81,12 @@ ASSETS = {
     "/i18n/fa.json": ROOT / "i18n" / "fa.json",
     "/trace-fixtures/manifest.json": ROOT / "trace-fixtures" / "manifest.json",
     "/trace-fixtures/synthetic-demo.json": ROOT / "trace-fixtures" / "synthetic-demo.json",
+    "/responder/": ROOT / "responder" / "index.html",
+    "/responder/index.html": ROOT / "responder" / "index.html",
     "/responder/app.js": ROOT / "responder" / "app.js",
     "/responder/styles.css": ROOT / "responder" / "styles.css",
-    "/responder/service-worker.js": ROOT / "responder" / "service-worker.js",
     "/responder/manifest.webmanifest": ROOT / "responder" / "manifest.webmanifest",
+    "/responder/service-worker.js": ROOT / "responder" / "service-worker.js",
 }
 PROFILE_TEMPLATE = ROOT / "templates" / "profile_builder.html"
 DEVICE_TEMPLATE = ROOT / "templates" / "device_inventory.html"
@@ -170,6 +175,26 @@ def _json_response(
         headers.extend(extra_headers)
     start_response(status, headers)
     return [body]
+
+
+def _central_api_origin() -> str:
+    raw = os.environ.get("CENTRAL_API_ORIGIN", "").strip()
+    if not raw:
+        return ""
+    try:
+        parsed = urlsplit(raw)
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("CENTRAL_API_ORIGIN must be a valid HTTPS origin") from exc
+    if (not raw.isascii() or parsed.scheme != "https" or not parsed.hostname
+            or parsed.username or parsed.password or parsed.path not in {"", "/"}
+            or parsed.query or parsed.fragment):
+        raise ValueError("CENTRAL_API_ORIGIN must be an exact HTTPS origin")
+    host = parsed.hostname.lower()
+    if ":" in host:
+        host = "[" + host + "]"
+    authority = host + ((":" + str(port)) if port and port != 443 else "")
+    return "https://" + authority
 
 
 def _revision_payload(record: Any) -> dict[str, Any]:
@@ -1486,42 +1511,6 @@ def create_app(
                     {"error": "versioned hardware catalog is invalid"},
                 )
             return _json_response(start_response, "200 OK", catalog)
-        if method == "GET" and path == "/responder":
-            start_response("308 Permanent Redirect", [("Location", "/responder/"), *SECURITY_HEADERS])
-            return []
-        if method == "GET" and path == "/responder/":
-            try:
-                content = (ROOT / "responder" / "index.html").read_bytes()
-            except OSError:
-                return _json_response(
-                    start_response, "404 Not Found", {"error": "responder application not found"},
-                )
-            origin = os.environ.get("CENTRAL_API_ORIGIN", "").strip()
-            connect_src = "'self'"
-            if origin:
-                from urllib.parse import urlsplit
-                parsed = urlsplit(origin)
-                if (parsed.scheme != "https" or not parsed.netloc
-                        or parsed.path not in {"", "/"} or parsed.query or parsed.fragment
-                        or parsed.username or parsed.password):
-                    return _json_response(
-                        start_response, "503 Service Unavailable",
-                        {"error": "CENTRAL_API_ORIGIN must be an exact origin"},
-                    )
-                connect_src += " " + origin.rstrip("/")
-            responder_headers = [
-                ("Content-Type", "text/html; charset=utf-8"),
-                ("Content-Length", str(len(content))),
-                ("Cache-Control", "no-store"),
-                ("X-Content-Type-Options", "nosniff"),
-                ("Referrer-Policy", "no-referrer"),
-                ("Content-Security-Policy",
-                 "default-src 'self'; connect-src " + connect_src + "; script-src 'self'; "
-                 "style-src 'self'; object-src 'none'; base-uri 'none'; "
-                 "frame-ancestors 'none'; form-action 'self'"),
-            ]
-            start_response("200 OK", responder_headers)
-            return [content]
         if method == "GET" and path == "/device-inventory":
             try:
                 content = DEVICE_TEMPLATE.read_bytes()
@@ -1555,10 +1544,25 @@ def create_app(
                 return _json_response(
                     start_response, "404 Not Found", {"error": "telemetry view page not found"},
                 )
+            try:
+                central_origin = _central_api_origin()
+            except ValueError as exc:
+                return _json_response(
+                    start_response, "503 Service Unavailable",
+                    {"error": str(exc)},
+                )
+            content = content.replace(b"__CENTRAL_API_ORIGIN__", central_origin.encode("ascii"))
+            page_headers = list(SECURITY_HEADERS)
+            if central_origin:
+                page_headers = [
+                    (name, value.replace("connect-src 'self'", "connect-src 'self' " + central_origin)
+                     if name == "Content-Security-Policy" else value)
+                    for name, value in page_headers
+                ]
             start_response("200 OK", [
                 ("Content-Type", "text/html; charset=utf-8"),
                 ("Content-Length", str(len(content))),
-                *SECURITY_HEADERS,
+                *page_headers,
             ])
             return [content]
         if method == "GET" and path == "/trace-import":
