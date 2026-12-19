@@ -4746,14 +4746,20 @@
    "area": "product",
    "tier": "T1",
    "paths": [
-    "Dockerfile",
     "CHANGELOG.md",
+    "Dockerfile",
+    "README.md",
     "VERSION",
+    "central/store.py",
     "compose.yaml",
+    "container/demo_uplink.py",
+    "container/entrypoint.sh",
     "container/smoke.sh",
+    "container/volume.py",
     "docs/deployment/pull-and-run.md",
     "pyproject.toml",
-    "README.md",
+    "tests/test_central_service.py",
+    "tests/test_container_volume.py",
     "tests/test_pull_and_run_product.py"
    ],
    "depends_on": [
@@ -4768,13 +4774,18 @@
     "M4-RESPONDER-APPLICATION"
    ],
    "acceptance": [
-    "test_readme_has_source_free_docker_run_and_compose_paths",
+    "test_backup_restore_includes_central_state_and_preserves_identity",
+    "test_central_database_and_demo_cursor_restore_with_existing_identity",
+    "test_central_restore_requires_the_original_identity_bundle",
+    "test_clean_network_smoke_covers_offline_restart_and_backup_restore",
     "test_compose_uses_persistent_hardened_local_service",
     "test_image_contains_runtime_and_native_resolver",
-    "test_release_workflow_publishes_sbom_provenance_and_immutable_version",
+    "test_lifecycle_guide_documents_backup_restore_and_destructive_reset",
+    "test_product_startup_runs_local_central_tls_and_synthetic_uplink",
     "test_product_version_and_bundled_sensor_metadata_are_consistent",
-    "test_clean_network_smoke_covers_offline_restart_and_backup_restore",
-    "test_lifecycle_guide_documents_backup_restore_and_destructive_reset"
+    "test_readme_has_source_free_docker_run_and_compose_paths",
+    "test_release_workflow_publishes_sbom_provenance_and_immutable_version",
+    "test_repeated_exact_gateway_provisioning_is_idempotent"
    ],
    "evidence_required": false,
    "human_gate": false,
@@ -4789,7 +4800,7 @@
    "execution_readiness": "READY",
    "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
    "mandatory_gate": false,
-   "next_action": "Complete exact-head T1 and clean-network smoke; publish v0.1.2 after #804–#806 acceptance.",
+   "next_action": "Pass exact-head T1 and clean-network central/responder smoke; publish v0.1.2 after #804–#806 merge.",
    "external_prerequisites": [],
    "description": "Deliver an offline-capable OCI image and source-free operations for the complete software-only product; do not claim physical, clinical or safety acceptance."
   },
