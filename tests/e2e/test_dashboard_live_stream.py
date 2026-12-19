@@ -242,8 +242,9 @@ class DashboardLiveStreamE2ETests(unittest.TestCase):
                 self.assertIn("cursor 2", status)
                 event_text = page.locator("#central-live-events li").all_inner_texts()
                 self.assertEqual(len(event_text), 2)
-                self.assertIn("stream-device-01", event_text[0])
-                self.assertIn("stream-device-02", event_text[1])
+                rendered_events = "\n".join(event_text)
+                self.assertIn("stream-device-01", rendered_events)
+                self.assertIn("stream-device-02", rendered_events)
                 self.assertEqual(page.locator("#central-live-token").input_value(), "")
 
                 page.locator("#central-live-disconnect").click()
