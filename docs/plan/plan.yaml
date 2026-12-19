@@ -4760,7 +4760,7 @@
    "issue": 769,
    "status": "in_progress",
    "parallel_group": "PRODUCT-DELIVERY",
-   "issue_title": "feat(product): complete versioned pull-and-run OCI delivery",
+   "issue_title": "feat(product): complete versioned pull-and-run oci delivery",
    "work_class": "CORE_IMPLEMENTATION",
    "responsible_actor": "Repository agent/contributor with repository write access",
    "agent_executable": true,
