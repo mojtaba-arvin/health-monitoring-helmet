@@ -200,9 +200,13 @@
     const reason = window.prompt("Enter a short operational reason for this transition:");
     if (!reason || !reason.trim()) return;
     if (demoMode) {
-      incident.state = action === "accept" ? "accepted" : action === "en_route" ? "en_route" :
-        action === "on_scene" ? "on_scene" : action === "resolve" ? "resolved" :
-        action === "false_alarm" ? "false_alarm" : action;
+      const nextState = {
+        accept: "accepted", decline: "declined", en_route: "en_route",
+        on_scene: "on_scene", handoff: "handoff", resolve: "resolved",
+        false_alarm: "false_alarm", unable_to_locate: "unable_to_locate",
+        assign: "assigned"
+      };
+      incident.state = nextState[action] || incident.state;
       incident.version += 1;
       incident.updated_at = Math.floor(Date.now() / 1000);
       incident.history = [...(incident.history || []), {action, reason, version: incident.version, at: incident.updated_at}];
