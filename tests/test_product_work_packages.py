@@ -122,6 +122,12 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         }.issubset(set(task["depends_on"])))
         self.assertIn("docs/deployment/pull-and-run.md", task["paths"])
         self.assertIn("tests/test_pull_and_run_product.py", task["paths"])
+        self.assertIn("container/entrypoint.sh", task["paths"])
+        self.assertIn("container/demo_uplink.py", task["paths"])
+        self.assertIn("container/volume.py", task["paths"])
+        self.assertIn("central/store.py", task["paths"])
+        self.assertIn("tests/test_central_service.py", task["paths"])
+        self.assertIn("tests/test_container_volume.py", task["paths"])
 
     def test_shared_implementation_paths_are_ordered_by_transitive_dependencies(self):
         product_ids = (
