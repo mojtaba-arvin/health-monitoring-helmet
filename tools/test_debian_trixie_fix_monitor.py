@@ -3,10 +3,28 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from debian_trixie_fix_monitor import find_new_fixes
+from debian_trixie_fix_monitor import find_new_fixes, load_tracked_cves
 
 
 class DebianTrixieFixMonitorTests(unittest.TestCase):
+    def test_loads_unique_cves_linked_to_issue_792(self):
+        import json
+        import tempfile
+
+        document = {
+            "schema_version": 1,
+            "exceptions": [
+                {"vulnerability_id": "CVE-2026-154739", "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/792"},
+                {"vulnerability_id": "CVE-2026-154739", "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/792"},
+                {"vulnerability_id": "CVE-2026-16742", "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/792"},
+                {"vulnerability_id": "CVE-2026-99999", "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/999"},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "exceptions.json"
+            path.write_text(json.dumps(document), encoding="utf-8")
+            self.assertEqual(load_tracked_cves(path), ["CVE-2026-154739", "CVE-2026-16742"])
+
     def test_reports_resolved_trixie_fixed_version_by_source_package(self):
         tracker = {
             "sqlite3": {

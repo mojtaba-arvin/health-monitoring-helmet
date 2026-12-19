@@ -45,6 +45,27 @@ def fixed_version_for_release(release: Any) -> str | None:
     return version
 
 
+def load_tracked_cves(exceptions_path: Path) -> list[str]:
+    document = json.loads(exceptions_path.read_text(encoding="utf-8"))
+    if not isinstance(document, dict) or document.get("schema_version") != 1:
+        raise ValueError("Unsupported vulnerability-exceptions.json schema")
+    exceptions = document.get("exceptions")
+    if not isinstance(exceptions, list):
+        raise ValueError("vulnerability-exceptions.json exceptions must be a list")
+    cves = sorted({
+        item["vulnerability_id"]
+        for item in exceptions
+        if isinstance(item, dict)
+        and isinstance(item.get("issue"), str)
+        and item["issue"].rstrip("/").endswith(f"/issues/{ISSUE_NUMBER}")
+        and isinstance(item.get("vulnerability_id"), str)
+        and item["vulnerability_id"].startswith("CVE-")
+    })
+    if not cves:
+        raise ValueError("No CVEs linked to issue #792 were found in the exception policy")
+    return cves
+
+
 def find_new_fixes(tracker: dict, cves: list[str]) -> list[tuple[str, str, str]]:
     # Debian's documented JSON schema is source-package -> CVE -> vulnerability.
     # It is not CVE -> vulnerability. Keep this explicit and fail closed.
