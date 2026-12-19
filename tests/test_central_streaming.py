@@ -100,6 +100,21 @@ class CentralStreamingTests(unittest.TestCase):
             captured, _ = self.invoke(query=query)
             self.assertEqual(captured["status"], "400 Bad Request", query)
 
+    def test_stream_emits_keepalive_while_waiting_for_new_events(self):
+        from central.streaming import stream_events
+
+        now = [0.0]
+        def clock():
+            return now[0]
+        def sleep(delay):
+            now[0] += delay
+        frames = list(stream_events(
+            self.service, CERT, max_events=1, max_duration_seconds=2,
+            heartbeat_seconds=1, poll_interval_seconds=0.5,
+            clock=clock, sleep=sleep,
+        ))
+        self.assertTrue(any(frame == b": keepalive\\n\\n" for frame in frames))
+
     def test_stream_generator_has_bounded_event_and_duration_configuration(self):
         from central.streaming import stream_events
 
