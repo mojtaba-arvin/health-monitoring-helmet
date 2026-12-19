@@ -535,6 +535,33 @@ class IncidentManagerTests(unittest.TestCase):
         )
         self.assertEqual(status, "200 OK")
         self.assertEqual(replayed, accepted)
+        status, roster = invoke(
+            "GET", "/v1/incidents/" + created["id"] + "/responders", RESPONDER,
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(roster["responders"], [{"subject_id": "responder-2"}])
+        handoff_payload = {
+            "action": "handoff", "expected_version": 3,
+            "reason": "API handoff to second responder",
+            "assignee_id": "responder-2", "idempotency_key": "api-handoff-1",
+        }
+        status, handoff = invoke(
+            "POST", "/v1/incidents/" + created["id"] + "/transitions",
+            RESPONDER, handoff_payload,
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(handoff["assigned_to"], "responder-2")
+        status, replayed_handoff = invoke(
+            "POST", "/v1/incidents/" + created["id"] + "/transitions",
+            RESPONDER, handoff_payload,
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(replayed_handoff, handoff)
+        status, old_assignments = invoke("GET", "/v1/incidents", RESPONDER)
+        self.assertEqual(old_assignments["incidents"], [])
+        status, new_assignments = invoke("GET", "/v1/incidents", RESPONDER2)
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(new_assignments["incidents"][0]["id"], created["id"])
 
 
 if __name__ == "__main__":
