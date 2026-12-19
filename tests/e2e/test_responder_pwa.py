@@ -176,6 +176,7 @@ class ResponderBrowserE2ETests(unittest.TestCase):
                 "() => document.querySelector('#team-activity-list').textContent.includes('assign')"
             )
             self.assertIn("operator", page.locator("#team-activity-list").inner_text())
+            self.assertIn(RESPONDER_ID, page.locator("#incident-detail").inner_text())
             page.wait_for_function(
                 "() => document.querySelector('#notification-list').textContent.includes('adapter reports delivered')"
             )
