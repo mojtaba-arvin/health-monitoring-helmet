@@ -4,6 +4,12 @@ IMAGE="${1:?usage: smoke.sh IMAGE}"
 NAME="helmet-smoke-$$"
 VOLUME="helmet-smoke-$$"
 cleanup() {
+    result=$?
+    if [ "$result" -ne 0 ]; then
+        echo "Container smoke test failed (exit $result); container diagnostics follow." >&2
+        docker inspect "$NAME" >&2 2>/dev/null || true
+        docker logs "$NAME" >&2 2>/dev/null || true
+    fi
     docker rm -f "$NAME" >/dev/null 2>&1 || true
     docker volume rm "$VOLUME" >/dev/null 2>&1 || true
 }
@@ -28,11 +34,13 @@ docker exec "$NAME" sh -c 'test "$(id -u)" = 10001 && test -x /usr/local/bin/hel
 docker exec "$NAME" python - <<'PY'
 import json
 import pathlib
+import ssl
 import subprocess
+import time
 import urllib.request
 
 credentials = pathlib.Path("/data/first-run-credentials.txt").read_text()
-token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Operator token: "))
+token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Dashboard operator token: "))
 headers = {"Authorization": "Bearer " + token}
 def get(path):
     request = urllib.request.Request("http://127.0.0.1:8765" + path, headers=headers)
@@ -44,6 +52,51 @@ events = get("/v1/devices/demo-helmet-01/replay")["events"]
 assert len(events) == 5, events
 assert [item["state"] for item in events] == ["current", "stale", "unavailable", "fault", "current"]
 assert all(item["source_class"] == "synthetic" and item["human_data"] is False for item in events)
+central_operator = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Central operator token: "))
+responder_token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Responder token: "))
+tls = ssl.create_default_context(cafile="/data/secrets/ca.crt")
+tls.load_cert_chain("/data/secrets/gateway-client.crt", "/data/secrets/gateway-client.key")
+
+def central_get(path, bearer=None):
+    request_headers = {"Accept": "application/json"}
+    if bearer:
+        request_headers["Authorization"] = "Bearer " + bearer
+    request = urllib.request.Request("https://127.0.0.1:9443" + path, headers=request_headers)
+    with urllib.request.urlopen(request, context=tls, timeout=5) as response:
+        return json.load(response)
+
+site = central_get("/v1/site")
+assert site["site_id"] == "local-demo-site"
+central_events = central_get("/v1/replay")["events"]
+assert len(central_events) >= 5
+assert all(item["source_class"] == "synthetic" and item["human_data"] is False for item in central_events)
+incidents = []
+for _ in range(30):
+    incidents = central_get("/v1/incidents", central_operator)["incidents"]
+    assigned = [item for item in incidents if item["device_id"] == "demo-helmet-01" and item["assigned_to"] == "demo-responder-01"]
+    if assigned:
+        break
+    time.sleep(1)
+assert assigned, incidents
+responder_incidents = central_get("/v1/incidents", responder_token)["incidents"]
+assert {item["id"] for item in assigned}.issubset({item["id"] for item in responder_incidents})
+notification_receipts = []
+for _ in range(30):
+    notification_receipts = central_get("/v1/incidents/" + assigned[0]["id"] + "/notifications", responder_token)["notifications"]
+    if any(item["status"] == "delivered" for item in notification_receipts):
+        break
+    time.sleep(1)
+assert any(item["status"] == "delivered" for item in notification_receipts), notification_receipts
+stream_request = urllib.request.Request(
+    "https://127.0.0.1:9443/v1/stream?site_id=local-demo-site&after_id=0&limit=1",
+    headers={"Authorization": "Bearer " + central_operator, "Last-Event-ID": "0"},
+)
+with urllib.request.urlopen(stream_request, context=tls, timeout=5) as response:
+    assert response.readline().startswith(b"id: ")
+telemetry_page = urllib.request.urlopen("http://127.0.0.1:8765/telemetry-view", timeout=3).read().decode()
+assert "Live central telemetry" in telemetry_page
+responder_page = urllib.request.urlopen("http://127.0.0.1:8765/responder/", timeout=3).read().decode()
+assert "Responder" in responder_page
 page = urllib.request.urlopen("http://127.0.0.1:8765/", timeout=3).read().decode()
 assert "SYNTHETIC DEMO DATA" in page
 catalog = json.load(urllib.request.urlopen("http://127.0.0.1:8765/v1/hardware/catalog", timeout=3))
@@ -150,13 +203,35 @@ docker start "$NAME" >/dev/null
 docker exec "$NAME" python - <<'PY'
 import json
 import pathlib
+import ssl
 import urllib.request
 credentials = pathlib.Path("/data/first-run-credentials.txt").read_text()
-token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Operator token: "))
+token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Dashboard operator token: "))
 request = urllib.request.Request("http://127.0.0.1:8765/v1/devices/demo-helmet-01/replay", headers={"Authorization": "Bearer " + token})
 with urllib.request.urlopen(request, timeout=3) as response:
     events = json.load(response)["events"]
 assert len(events) == 5
+tls = ssl.create_default_context(cafile="/data/secrets/ca.crt")
+tls.load_cert_chain("/data/secrets/gateway-client.crt", "/data/secrets/gateway-client.key")
+with urllib.request.urlopen("https://127.0.0.1:9443/v1/site", context=tls, timeout=5) as response:
+    assert json.load(response)["site_id"] == "local-demo-site"
+with urllib.request.urlopen("https://127.0.0.1:9443/v1/replay", context=tls, timeout=5) as response:
+    assert len(json.load(response)["events"]) >= 5
+credentials = pathlib.Path("/data/first-run-credentials.txt").read_text()
+central_operator = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Central operator token: "))
+responder_token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Responder token: "))
+def incidents(token):
+    request = urllib.request.Request("https://127.0.0.1:9443/v1/incidents", headers={"Authorization": "Bearer " + token})
+    with urllib.request.urlopen(request, context=tls, timeout=5) as response:
+        return json.load(response)["incidents"]
+operator_incidents = incidents(central_operator)
+responder_incidents = incidents(responder_token)
+assert any(item["assigned_to"] == "demo-responder-01" for item in operator_incidents)
+assert any(item["assigned_to"] == "demo-responder-01" for item in responder_incidents)
+incident = next(item for item in responder_incidents if item["assigned_to"] == "demo-responder-01")
+request = urllib.request.Request("https://127.0.0.1:9443/v1/incidents/" + incident["id"] + "/notifications", headers={"Authorization": "Bearer " + responder_token})
+with urllib.request.urlopen(request, context=tls, timeout=5) as response:
+    assert any(item["status"] == "delivered" for item in json.load(response)["notifications"])
 PY
 BACKUP="$(docker exec "$NAME" python /app/container/volume.py backup)"
 case "$BACKUP" in /data/backups/*.tar.gz) ;; *) echo "unexpected backup path: $BACKUP" >&2; exit 1 ;; esac
@@ -180,11 +255,29 @@ done
 docker exec "$NAME" python - <<'PY'
 import json
 import pathlib
+import ssl
 import urllib.request
 credentials = pathlib.Path("/data/first-run-credentials.txt").read_text()
-token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Operator token: "))
+token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Dashboard operator token: "))
 request = urllib.request.Request("http://127.0.0.1:8765/v1/devices/demo-helmet-01/replay", headers={"Authorization": "Bearer " + token})
 with urllib.request.urlopen(request, timeout=3) as response:
     events = json.load(response)["events"]
 assert len(events) == 5
+tls = ssl.create_default_context(cafile="/data/secrets/ca.crt")
+tls.load_cert_chain("/data/secrets/gateway-client.crt", "/data/secrets/gateway-client.key")
+with urllib.request.urlopen("https://127.0.0.1:9443/v1/site", context=tls, timeout=5) as response:
+    assert json.load(response)["site_id"] == "local-demo-site"
+with urllib.request.urlopen("https://127.0.0.1:9443/v1/replay", context=tls, timeout=5) as response:
+    assert len(json.load(response)["events"]) >= 5
+central_operator = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Central operator token: "))
+responder_token = next(line.split(": ", 1)[1] for line in credentials.splitlines() if line.startswith("Responder token: "))
+for token in (central_operator, responder_token):
+    request = urllib.request.Request("https://127.0.0.1:9443/v1/incidents", headers={"Authorization": "Bearer " + token})
+    with urllib.request.urlopen(request, context=tls, timeout=5) as response:
+        restored_incidents = json.load(response)["incidents"]
+        assert any(item["assigned_to"] == "demo-responder-01" for item in restored_incidents)
+        incident = next(item for item in restored_incidents if item["assigned_to"] == "demo-responder-01")
+        notification_request = urllib.request.Request("https://127.0.0.1:9443/v1/incidents/" + incident["id"] + "/notifications", headers={"Authorization": "Bearer " + token})
+        with urllib.request.urlopen(notification_request, context=tls, timeout=5) as notification_response:
+            assert any(item["status"] == "delivered" for item in json.load(notification_response)["notifications"])
 PY

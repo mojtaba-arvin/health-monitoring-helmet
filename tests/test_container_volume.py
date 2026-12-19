@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from container import volume
+from central.store import CentralStore
 
 
 class ContainerVolumeSchemaTests(unittest.TestCase):
@@ -180,6 +181,81 @@ class ContainerVolumeSchemaTests(unittest.TestCase):
                 self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], volume.SQLiteStore.SCHEMA_VERSION)
             finally:
                 connection.close()
+
+    def test_central_database_and_demo_cursor_restore_with_existing_identity(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            backups = root / "backups"
+            gateway = root / "gateway.sqlite3"
+            volume.SQLiteStore(
+                gateway, retention_seconds=86_400,
+                tombstone_retention_seconds=7_776_000,
+                audit_retention_seconds=86_400,
+            )
+            central = root / "central.sqlite3"
+            CentralStore(central, retention_seconds=2_592_000, tombstone_retention_seconds=7_776_000)
+            secrets = root / "secrets"
+            secrets.mkdir()
+            for name in (
+                "ca.crt", "central-server.crt", "central-server.key",
+                "gateway-client.crt", "gateway-client.key",
+                "central-operator-token", "central-responder-token",
+            ):
+                (secrets / name).write_text("preserve-" + name, encoding="utf-8")
+            (root / "first-run-credentials.txt").write_text("keep credentials", encoding="utf-8")
+            (root / "central-demo-seeded-v1").write_text("1\n", encoding="ascii")
+            (root / "central-demo-sequence").write_text("5\n", encoding="ascii")
+            with patch.object(volume, "DATA", root), patch.object(volume, "BACKUPS", backups):
+                archive = volume.create_backup()
+                with tarfile.open(archive, "r:gz") as bundle:
+                    names = set(bundle.getnames())
+                self.assertIn("central.sqlite3", names)
+                self.assertIn("central-demo-seeded-v1", names)
+                self.assertIn("central-demo-sequence", names)
+                with patch.object(volume.os, "getpid", return_value=1):
+                    volume.restore_backup(str(archive))
+            self.assertEqual((secrets / "ca.crt").read_text(encoding="utf-8"), "preserve-ca.crt")
+            self.assertEqual((root / "first-run-credentials.txt").read_text(encoding="utf-8"), "keep credentials")
+            self.assertEqual((root / "central-demo-sequence").read_text(encoding="ascii"), "5\n")
+            self.assertTrue((root / "central.sqlite3").is_file())
+
+    def test_central_restore_requires_the_original_identity_bundle(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            backups = root / "backups"
+            backups.mkdir()
+            stage = root / "stage"
+            stage.mkdir()
+            central = stage / "central.sqlite3"
+            CentralStore(central, retention_seconds=2_592_000, tombstone_retention_seconds=7_776_000)
+            gateway = stage / "gateway.sqlite3"
+            volume.SQLiteStore(
+                gateway, retention_seconds=86_400,
+                tombstone_retention_seconds=7_776_000,
+                audit_retention_seconds=86_400,
+            )
+            files = {
+                name: hashlib.sha256((stage / name).read_bytes()).hexdigest()
+                for name in ("gateway.sqlite3", "central.sqlite3")
+            }
+            manifest = {
+                "schema_version": 1,
+                "files": files,
+                "database_schema_versions": {
+                    "gateway.sqlite3": volume.SQLiteStore.SCHEMA_VERSION,
+                    "central.sqlite3": CentralStore.SCHEMA_VERSION,
+                },
+            }
+            manifest_path = stage / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            archive = backups / "central.tar.gz"
+            with tarfile.open(archive, "w:gz") as bundle:
+                bundle.add(gateway, arcname="gateway.sqlite3")
+                bundle.add(central, arcname="central.sqlite3")
+                bundle.add(manifest_path, arcname="manifest.json")
+            with patch.object(volume, "DATA", root), patch.object(volume, "BACKUPS", backups), patch.object(volume.os, "getpid", return_value=1):
+                with self.assertRaisesRegex(volume.VolumeError, "original local identity bundle"):
+                    volume.restore_backup(str(archive))
 
     def test_database_schema_version_manifest_mismatch_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
