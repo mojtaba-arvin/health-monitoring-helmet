@@ -308,7 +308,7 @@ class IncidentManager:
                 db.execute(
                     "INSERT INTO notification_outbox "
                     "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                    "VALUES (?, 'in_app', 'responder', NULL, 'pending', 0, ?, ?, ?)",
+                    "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
                     (incident_id, now, now, now),
                 )
                 db.commit()
@@ -369,7 +369,7 @@ class IncidentManager:
                 db.execute(
                     "INSERT INTO notification_outbox "
                     "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                    "VALUES (?, 'in_app', 'responder', NULL, 'pending', 0, ?, ?, ?)",
+                    "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
                     (incident_id, now, now, now),
                 )
                 db.commit()
