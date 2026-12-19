@@ -4,13 +4,13 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 RUN cargo build --locked --release -p helmet-py
 
-FROM cgr.dev/chainguard/python:3.11-dev AS python-deps
+FROM cgr.dev/chainguard/python:latest-dev AS python-deps
 USER root
 WORKDIR /build
 COPY requirements-trace.txt .
 RUN python -m pip install --no-cache-dir --prefix=/opt/python -r requirements-trace.txt
 
-FROM cgr.dev/chainguard/python:3.11-dev AS runtime
+FROM cgr.dev/chainguard/python:latest-dev AS runtime
 USER root
 RUN apk add --no-cache openssl
 ARG HELMET_VERSION=0.1.3
