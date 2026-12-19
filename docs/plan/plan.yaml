@@ -4422,7 +4422,7 @@
    "execution_readiness": "COMPLETE",
    "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
    "mandatory_gate": false,
-   "next_action": "Canonical product work-package registration completed and merged by PR #824; implementation work remains tracked independently in Issues #804–#806.",
+   "next_action": "Registration and dependency graph verified by merged PR #824; keep the registered software work packages independently tracked.",
    "external_prerequisites": [],
    "description": "Canonical task-DAG registration only. It does not complete #803–#806 and does not alter physical M4 or scientific M5 acceptance.",
    "parent_issue": 769,
