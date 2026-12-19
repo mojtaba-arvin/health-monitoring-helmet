@@ -268,8 +268,9 @@ responder_token = next(line.split(": ", 1)[1] for line in credentials.splitlines
 for token in (central_operator, responder_token):
     request = urllib.request.Request("https://127.0.0.1:9443/v1/incidents", headers={"Authorization": "Bearer " + token})
     with urllib.request.urlopen(request, context=tls, timeout=5) as response:
-        assert any(item["assigned_to"] == "demo-responder-01" for item in json.load(response)["incidents"])
-        incident = next(item for item in json.load(response)["incidents"] if item["assigned_to"] == "demo-responder-01")
+        restored_incidents = json.load(response)["incidents"]
+        assert any(item["assigned_to"] == "demo-responder-01" for item in restored_incidents)
+        incident = next(item for item in restored_incidents if item["assigned_to"] == "demo-responder-01")
         notification_request = urllib.request.Request("https://127.0.0.1:9443/v1/incidents/" + incident["id"] + "/notifications", headers={"Authorization": "Bearer " + token})
         with urllib.request.urlopen(notification_request, context=tls, timeout=5) as notification_response:
             assert any(item["status"] == "delivered" for item in json.load(notification_response)["notifications"])
