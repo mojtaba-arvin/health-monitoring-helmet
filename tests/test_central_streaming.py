@@ -83,6 +83,8 @@ class CentralStreamingTests(unittest.TestCase):
         payload = json.loads(frames[0].split("data: ", 1)[1])
         self.assertEqual(payload["tenant_id"], TENANT)
         self.assertEqual(payload["site_id"], SITE)
+        self.assertEqual(payload["schema_version"], 1)
+        self.assertEqual(payload["event"]["human_data"], False)
         self.assertEqual(payload["event"]["source_class"], "synthetic")
 
     def test_last_event_id_header_takes_precedence_for_reconnect(self):
