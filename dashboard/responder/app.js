@@ -260,6 +260,14 @@
       $("location-summary").textContent = t("locationNone");
       $("position-marker").classList.remove("marker-visible");
       $("acknowledgement-state").textContent = t("acknowledgementNone");
+      const activity = $("team-activity-list");
+      activity.replaceChildren();
+      const activityEmpty = document.createElement("li");
+      activityEmpty.className = "empty";
+      activityEmpty.textContent = t("teamActivityEmpty");
+      activity.append(activityEmpty);
+      $("handoff-note").hidden = true;
+      $("handoff-note").textContent = "";
       const notice = document.createElement("li");
       notice.textContent = t("notificationConnect");
       $("notification-list").replaceChildren(notice);
