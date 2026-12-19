@@ -17,6 +17,10 @@ class DashboardLiveStreamingTests(unittest.TestCase):
         self.assertIn("error.fatal = true", source)
         self.assertNotIn("localStorage", source)
         self.assertIn("siteId", source)
+        self.assertIn('action: "assign"', source)
+        self.assertIn("expected_version: incident.version", source)
+        self.assertIn("assignee_id: subjectId", source)
+        self.assertIn('centralRequest("/v1/incidents"', source)
 
     def test_browser_stream_classifies_freshness_and_synthetic_sources(self):
         from pathlib import Path
@@ -30,6 +34,8 @@ class DashboardLiveStreamingTests(unittest.TestCase):
         html = (root / "dashboard" / "templates" / "telemetry_view.html").read_text(encoding="utf-8")
         self.assertIn('id="central-live-connect-form"', html)
         self.assertIn('id="central-live-events"', html)
+        self.assertIn('id="central-live-incidents"', html)
+        self.assertIn('id="central-live-responder-id"', html)
         self.assertIn('/live_stream.js', html)
         self.assertIn('/live_stream.css', html)
         self.assertIn('__CENTRAL_API_ORIGIN__', html)
