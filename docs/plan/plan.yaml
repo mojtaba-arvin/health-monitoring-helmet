@@ -5533,8 +5533,9 @@
    "tier": "T1",
    "paths": [
     "dashboard/responder/",
-    "tests/test_responder_app.py",
-    "docs/product/responder-app.md"
+    "dashboard/server.py",
+    "docs/product/responder-app.md",
+    "tests/test_responder_app.py"
    ],
    "depends_on": [
     "M4-ENTRY",
@@ -5565,7 +5566,7 @@
    "execution_readiness": "READY",
    "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
    "mandatory_gate": false,
-   "next_action": "Implement the responsive PWA responder inbox, assignment/status lifecycle, simulated map, offline snapshots and idempotent queued updates.",
+   "next_action": "Serve the offline responder PWA from the local Dashboard and complete central bearer-token integration, assignment scoping, location freshness and conflict-safe synchronization.",
    "external_prerequisites": [],
    "description": "Software-only responder experience. Simulated location is visibly marked; no GPS hardware, map API, native app store, carrier, push provider or live dispatch account is required for acceptance.",
    "parent_issue": 769
