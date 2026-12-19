@@ -206,6 +206,10 @@
   }
 
   async function applyTransition(incident, action) {
+    if (queue.some(item => item.incident_id === incident.id)) {
+      $("sync-state").textContent = "A local update for this incident is already pending or conflicted.";
+      return;
+    }
     const reason = window.prompt("Enter a short operational reason for this transition:");
     if (!reason || !reason.trim()) return;
     if (demoMode) {
@@ -237,6 +241,8 @@
     } catch (error) {
       if (error.status === 409) {
         item.status = "conflict";
+        queue.push(item);
+        persist();
         $("sync-state").textContent = "CONFLICT — refresh the incident before taking another action.";
       } else if (!error.status || error.status >= 500) {
         queue.push(item);
@@ -253,7 +259,7 @@
     if (demoMode || !token || !queue.length) return;
     const remaining = [];
     for (const item of queue) {
-      if (item.status === "conflict") {
+      if (item.status !== "pending") {
         remaining.push(item);
         continue;
       }
@@ -272,7 +278,7 @@
         });
         incidents = incidents.map(incident => incident.id === item.incident_id ? updated : incident);
       } catch (error) {
-        remaining.push({...item, status: error.status === 409 ? "conflict" : "pending"});
+        remaining.push({...item, status: error.status === 409 ? "conflict" : (error.status && error.status < 500 ? "failed" : "pending")});
       }
     }
     queue = remaining;
