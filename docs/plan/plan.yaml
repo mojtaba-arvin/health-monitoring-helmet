@@ -2778,7 +2778,7 @@
    "execution_readiness": "READY",
    "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
    "mandatory_gate": false,
-   "next_action": "The immutable v0.1.2 release is already published at source commit cd41a2253a11d954d81186b6525e923868ea1d64 and predates the final #804 cursor-recovery and #805 handoff completions. After #806 merges, bump VERSION to 0.1.3, run exact-head T1 plus clean-network source-free pull, offline restart, central/responder workflow and backup/restore smoke, then publish immutable v0.1.3 with SBOM and provenance.",
+   "next_action": "VERSION and package metadata are 0.1.3, and #804–#806 software components are merged. Merge release-trigger correction PR #856, then verify the immutable v0.1.3 tag, GitHub Release manifest/checksum, OCI digest, SBOM/provenance and clean-network pull/run plus backup/restore smoke before closing #769.",
    "external_prerequisites": [],
    "description": "Deliver an offline-capable OCI image and source-free operations for the complete software-only product; do not claim physical, clinical or safety acceptance."
   },
@@ -2823,19 +2823,20 @@
    "human_gate": false,
    "research": false,
    "issue": 806,
-   "status": "in_progress",
+   "status": "verified",
    "parallel_group": "PRODUCT-RESPONDER",
    "issue_title": "feat(responder): add phone-first incident response application",
    "work_class": "CORE_IMPLEMENTATION",
    "responsible_actor": "Repository agent/contributor",
    "agent_executable": true,
-   "execution_readiness": "READY",
+   "execution_readiness": "COMPLETE",
    "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
    "mandatory_gate": false,
-   "next_action": "Complete the recipient-selecting handoff UI, authenticated team activity timeline and offline conflict behavior in PR #853; then verify the receiving responder can accept with their own token.",
+   "next_action": "Responder application and safe handoff completed in merged PR #853; browser E2E verifies authorized recipient selection, transfer, new-responder acceptance, keyboard timeline and offline conflict behavior.",
    "external_prerequisites": [],
    "description": "Software-only responder experience. Simulated location is visibly marked; no GPS hardware, map API, native app store, carrier, push provider or live dispatch account is required for acceptance.",
-   "parent_issue": 769
+   "parent_issue": 769,
+   "completed_by_pr": 853
   },
   {
    "id": "M4-SECOND-MCU-BSP",
