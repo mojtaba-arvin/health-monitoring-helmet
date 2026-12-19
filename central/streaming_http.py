@@ -52,6 +52,7 @@ def stream_request(service, environ, *, incident_manager=None):
             tenant_id, site_id = incident_manager.stream_scope(token, site_values[0])
         except ValueError as exc:
             raise PermissionError("operator stream scope denied") from exc
+        service.replay_for_scope(tenant_id, site_id, after_id=cursor, limit=1)
         replay_service = _ScopedReplayService(service, tenant_id, site_id)
         identity = None
     else:
