@@ -71,12 +71,14 @@ class ResponderBrowserE2ETests(unittest.TestCase):
             },
         )
         cls.incident = cls.manager.create_incident(OPERATOR_TOKEN, {
+            "tenant_id": TENANT,
             "site_id": SITE,
             "device_id": "demo-helmet-e2e",
             "category": "configured_safety_event",
             "severity": "P1",
             "reason": "Synthetic browser end-to-end fixture",
             "source_event_id": "responder-e2e-event-1",
+            "source_class": "synthetic",
             "human_data": False,
             "location": {
                 "source": "simulated",
