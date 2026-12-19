@@ -64,6 +64,32 @@ class ResponderPwaTests(unittest.TestCase):
         self.assertIn('data-i18n="title"', html)
         self.assertIn('html[dir="rtl"] body', css)
 
+    def test_team_activity_history_is_accessible_and_handoff_scope_is_explicit(self):
+        source = (ROOT / "app.js").read_text(encoding="utf-8")
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="team-activity-list" aria-live="polite"', html)
+        self.assertIn('id="handoff-note"', html)
+        self.assertIn('function renderTeamActivity(incident)', source)
+        self.assertIn('event.actor_role', source)
+        self.assertIn('event.reason', source)
+        self.assertIn('incident.state !== "handoff"', source)
+        self.assertIn('incident.assigned_to', source)
+        self.assertIn('activity.replaceChildren()', source)
+        self.assertIn('activity.append(activityEmpty)', source)
+        self.assertIn('action_assign', source)
+        self.assertIn('action_escalate', source)
+
+    def test_handoff_requires_authorized_roster_and_persists_recipient_for_retry(self):
+        source = (ROOT / "app.js").read_text(encoding="utf-8")
+        self.assertIn('"/responders"', source)
+        self.assertIn('function prepareHandoff(incident, actions)', source)
+        self.assertIn('id = "handoff-recipient"', source)
+        self.assertIn('handoffConfirm', source)
+        self.assertIn('assignee_id: assigneeId', source)
+        self.assertIn('...(item.assignee_id ? {assignee_id: item.assignee_id} : {})', source)
+        self.assertIn('if (action === "handoff" && demoMode)', source)
+        self.assertIn('recipient = typeof event.assignee_id === "string"', source)
+
     def test_notification_adapter_receipts_are_distinct_from_human_acknowledgement(self):
         source = (ROOT / "app.js").read_text(encoding="utf-8")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
