@@ -270,6 +270,15 @@ class ResponderBrowserE2ETests(unittest.TestCase):
             page.wait_for_function(
                 "() => document.querySelector('#incident-detail').textContent.includes('ACCEPTED')"
             )
+            page.get_by_role("button", name="handoff").click()
+            page.wait_for_selector("#handoff-recipient")
+            page.select_option("#handoff-recipient", RESPONDER_ID)
+            page.once("dialog", lambda dialog: dialog.accept("Transfer back to first responder through the PWA"))
+            page.get_by_role("button", name="Transfer responsibility").click()
+            page.wait_for_function(
+                "() => document.querySelector('#incident-detail').textContent.includes('HANDOFF')"
+            )
+            self.assertIn(RESPONDER_ID, page.locator("#incident-detail").inner_text())
             browser.close()
 
 
