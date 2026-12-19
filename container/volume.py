@@ -257,6 +257,18 @@ def restore_backup(archive_path: str) -> None:
             raise VolumeError("backup file inventory or SHA-256 digest does not match manifest")
         if "gateway.sqlite3" not in actual:
             raise VolumeError("backup does not contain the Gateway database")
+        if "central.sqlite3" in actual:
+            required_identity = (
+                "secrets/ca.crt", "secrets/central-server.crt", "secrets/central-server.key",
+                "secrets/gateway-client.crt", "secrets/gateway-client.key",
+                "secrets/central-operator-token", "secrets/central-responder-token",
+            )
+            missing_identity = [name for name in required_identity if not (DATA / name).is_file()]
+            if missing_identity:
+                raise VolumeError(
+                    "restoring central state requires the original local identity bundle in /data; "
+                    "restore this archive into its original data volume"
+                )
         for name in DATABASES:
             candidate = stage / name
             if candidate.exists():
@@ -296,13 +308,7 @@ def restore_backup(archive_path: str) -> None:
             staged_marker = stage / marker_name
             if staged_marker.exists():
                 shutil.copy2(staged_marker, marker)
-        secrets = DATA / "secrets"
-        if secrets.exists():
-            shutil.rmtree(secrets)
-        credentials = DATA / "first-run-credentials.txt"
-        if credentials.exists():
-            credentials.unlink()
-    print("Restore completed. Restart the product to generate fresh local credentials.")
+    print("Restore completed. Restart the product; the existing local credentials and TLS identity are preserved.")
 
 
 def diagnostics() -> int:
