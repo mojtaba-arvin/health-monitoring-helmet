@@ -115,8 +115,8 @@ def seed_scenarios() -> None:
         events.append(make_event(sequence, state, fault))
         sequence += 1
     publish(events)
-    save_sequence(sequence - 1)
     assign_open_incidents()
+    save_sequence(sequence - 1)
     marker = DATA / "central-demo-seeded-v1"
     temporary = marker.with_suffix(".tmp")
     temporary.write_text("1\n", encoding="ascii")
