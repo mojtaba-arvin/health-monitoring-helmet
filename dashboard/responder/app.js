@@ -249,23 +249,30 @@
     const actions = $("transition-actions");
     detail.replaceChildren();
     actions.replaceChildren();
+    $("external-map-link").hidden = true;
+    $("external-map-link").removeAttribute("href");
     if (!incident) {
       const empty = document.createElement("p");
       empty.className = "empty";
       empty.textContent = t("selectIncident");
       detail.append(empty);
+      $("location-summary").textContent = t("locationNone");
+      $("position-marker").classList.remove("marker-visible");
+      $("acknowledgement-state").textContent = t("acknowledgementNone");
+      $("notification-list").replaceChildren();
       return;
     }
     const fields = [
-      ["Incident", incident.id],
-      ["Device", incident.device_id],
-      ["Category", incident.category],
-      ["Severity", incident.severity],
-      ["State", labelState(incident.state)],
-      ["Version", String(incident.version)],
-      ["Reason", incident.reason],
-      ["Site", incident.site_id],
-      ["Updated", new Date(incident.updated_at * 1000).toLocaleString()]
+      [t("fieldIncident"), incident.id],
+      [t("fieldDevice"), incident.device_id],
+      [t("fieldCategory"), incident.category],
+      [t("fieldSeverity"), incident.severity],
+      [t("fieldState"), labelState(incident.state)],
+      [t("fieldVersion"), String(incident.version)],
+      [t("fieldReason"), incident.reason],
+      [t("fieldSite"), incident.site_id],
+      [t("fieldAssignee"), incident.assigned_to || "Not assigned"],
+      [t("fieldUpdated"), new Date(incident.updated_at * 1000).toLocaleString(locale === "fa" ? "fa-IR" : "en-US")]
     ];
     for (const [label, value] of fields) {
       const row = document.createElement("p");
@@ -274,34 +281,121 @@
       row.append(strong, document.createTextNode(String(value ?? "Not supplied")));
       detail.append(row);
     }
+    const history = Array.isArray(incident.history) ? incident.history : [];
+    const acknowledgement = [...history].reverse().find(item => item.action === "acknowledge_receipt");
+    if (acknowledgement) {
+      const stamp = acknowledgement.occurred_at ?? acknowledgement.at ?? incident.updated_at;
+      $("acknowledgement-state").textContent = t("acknowledgementRecorded", {
+        time: new Date(stamp * 1000).toLocaleString(locale === "fa" ? "fa-IR" : "en-US")
+      });
+    } else {
+      $("acknowledgement-state").textContent = t("acknowledgementNone");
+    }
     const location = incident.location;
     if (location && location.source === "simulated") {
       const age = location.captured_at ? Date.now() / 1000 - location.captured_at : null;
-      const freshness = age !== null && age > 60 ? " · STALE" : "";
-      $("location-summary").textContent = "SIMULATED · " + (location.floor_zone || "Zone not supplied") +
-        " · captured " + (location.captured_at ? new Date(location.captured_at * 1000).toLocaleString() : "time unavailable") + freshness;
+      const freshness = age !== null && age > 60 ? t("freshnessStale") : "";
+      $("location-summary").textContent = t("locationSimulated", {
+        zone: location.floor_zone || "Zone not supplied",
+        time: location.captured_at ? new Date(location.captured_at * 1000).toLocaleString(locale === "fa" ? "fa-IR" : "en-US") : "time unavailable",
+        freshness
+      });
       $("position-marker").classList.toggle("marker-visible", Boolean(location.floor_zone));
-    } else if (location && location.source === "gps") {
+    } else if (location && location.source === "gps" &&
+               Number.isFinite(location.latitude) && Number.isFinite(location.longitude) &&
+               Number.isFinite(location.captured_at) && Number.isFinite(location.accuracy_m)) {
       const age = Date.now() / 1000 - location.captured_at;
-      const freshness = age > 60 ? " · STALE" : " · CURRENT";
-      $("location-summary").textContent = "GPS · " + location.latitude + ", " + location.longitude +
-        " · accuracy ±" + location.accuracy_m + " m · captured " +
-        new Date(location.captured_at * 1000).toLocaleString() + freshness;
+      const freshness = age > 60 ? t("freshnessStale") : t("freshnessCurrent");
+      $("location-summary").textContent = t("locationGps", {
+        lat: location.latitude, lon: location.longitude, accuracy: location.accuracy_m,
+        time: new Date(location.captured_at * 1000).toLocaleString(locale === "fa" ? "fa-IR" : "en-US"),
+        freshness
+      });
       $("position-marker").classList.toggle("marker-visible", Boolean(location.floor_zone));
+      const map = $("external-map-link");
+      map.href = "https://www.openstreetmap.org/?mlat=" + encodeURIComponent(location.latitude) +
+        "&mlon=" + encodeURIComponent(location.longitude) + "#map=18/" +
+        encodeURIComponent(location.latitude) + "/" + encodeURIComponent(location.longitude);
+      map.hidden = false;
+      map.textContent = t("openMap");
     } else {
-      $("location-summary").textContent = "No verified position is available in this incident snapshot.";
+      $("location-summary").textContent = t("locationNone");
       $("position-marker").classList.remove("marker-visible");
     }
-    const available = demoMode ? (transitions[incident.state] || []) : (transitions[incident.state] || []);
-    for (const action of available) {
+    for (const action of (transitions[incident.state] || [])) {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = action.replaceAll("_", " ");
+      button.textContent = t("action_" + action);
       button.addEventListener("click", () => applyTransition(incident, action));
       actions.append(button);
     }
     const pending = queue.find(item => item.incident_id === incident.id);
-    $("sync-state").textContent = pending ? (pending.status === "conflict" ? "CONFLICT — server version changed; manual resolution required." : "PENDING SYNC — update is stored locally.") : "";
+    $("sync-state").textContent = pending
+      ? (pending.status === "conflict" ? t("conflictMessage") : t("pendingMessage")) : "";
+    renderNotificationHistory(incident);
+  }
+
+  function renderNotificationHistory(incident) {
+    const list = $("notification-list");
+    list.replaceChildren();
+    if (demoMode) {
+      const item = document.createElement("li");
+      item.textContent = t("notificationDemo");
+      list.append(item);
+      return;
+    }
+    if (!token) {
+      const item = document.createElement("li");
+      item.textContent = t("notificationConnect");
+      list.append(item);
+      return;
+    }
+    const cached = notificationCache.get(incident.id);
+    if (!cached || cached.loading) {
+      const item = document.createElement("li");
+      item.textContent = t("notificationLoading");
+      list.append(item);
+      if (!cached) void loadNotificationHistory(incident.id);
+      return;
+    }
+    if (cached.error) {
+      const item = document.createElement("li");
+      item.textContent = t("notificationUnavailable");
+      list.append(item);
+      return;
+    }
+    const records = cached.notifications || [];
+    if (!records.length) {
+      const item = document.createElement("li");
+      item.textContent = t("notificationEmpty");
+      list.append(item);
+      return;
+    }
+    for (const record of records) {
+      const item = document.createElement("li");
+      const status = translations[locale]["notification_" + record.status] ||
+        translations.en["notification_" + record.status] || t("notification_unknown");
+      item.textContent = String(record.channel || "in-app") + " · " +
+        String(record.recipient_role || "recipient") + " · " + status + " · " +
+        String(record.attempts ?? 0) + " " + t("attempts");
+      list.append(item);
+    }
+  }
+
+  async function loadNotificationHistory(incidentId) {
+    notificationCache.set(incidentId, {loading: true});
+    try {
+      const data = await request("/v1/incidents/" + encodeURIComponent(incidentId) + "/notifications");
+      notificationCache.set(incidentId, {
+        notifications: Array.isArray(data.notifications) ? data.notifications : []
+      });
+    } catch (error) {
+      notificationCache.set(incidentId, {error: error.message});
+    }
+    if (selectedId === incidentId) {
+      const incident = incidents.find(item => item.id === incidentId);
+      if (incident) renderNotificationHistory(incident);
+    }
   }
 
   function renderQueue() {
