@@ -181,6 +181,14 @@ class IncidentManager:
             raise IncidentAuthorizationError("incident site scope denied")
         return principal
 
+    def stream_scope(self, token: str, site_id: str) -> tuple[str, str]:
+        """Authorize an operator token for one explicitly selected site stream."""
+        try:
+            principal = self._principal(token, role="operator", site_id=site_id)
+        except IncidentAuthorizationError as exc:
+            raise IncidentAuthorizationError("live stream scope denied") from exc
+        return principal.tenant_id, site_id
+
     @staticmethod
     def _decode(row: sqlite3.Row) -> dict[str, Any]:
         history = json.loads(row["history_json"])
