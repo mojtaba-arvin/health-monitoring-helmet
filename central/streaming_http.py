@@ -62,6 +62,7 @@ def stream_request(service, environ, *, incident_manager=None):
         site = service.site(certificate)
         if site_values and site_values[0] != site["site_id"]:
             raise PermissionError("requested site does not match the Gateway certificate scope")
+        service.replay(certificate, after_id=cursor, limit=1)
         replay_service = service
         identity = certificate
 
