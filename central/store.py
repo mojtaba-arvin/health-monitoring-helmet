@@ -35,9 +35,14 @@ class CentralStorageError(CentralError):
 class CentralCursorExpiredError(CentralError):
     """A replay cursor predates retained events and would silently omit history."""
 
-    def __init__(self, minimum_cursor: int) -> None:
+    def __init__(self, minimum_cursor: int, *, tenant_id: str, site_id: str,
+                 snapshot: list[dict[str, Any]]) -> None:
         self.minimum_cursor = minimum_cursor
-        super().__init__("replay cursor expired; retained history starts after a deleted event")
+        self.tenant_id = tenant_id
+        self.site_id = site_id
+        self.snapshot = snapshot
+        self.resume_cursor = int(snapshot[-1]["id"]) if snapshot else minimum_cursor
+        super().__init__("replay cursor expired; a bounded retained-event snapshot is required")
 
 
 @dataclass(frozen=True)
@@ -389,7 +394,17 @@ class CentralStore:
                     (tenant_id, site_id),
                 ).fetchone()
                 if watermark is not None and after_id < int(watermark["max_deleted_id"]):
-                    raise CentralCursorExpiredError(int(watermark["max_deleted_id"]))
+                    snapshot_rows = db.execute(
+                        "SELECT id, event_id, device_id, sequence, device_timestamp_ms, state, fault_code, "
+                        "source_class, received_at FROM events WHERE tenant_id=? AND site_id=? "
+                        "ORDER BY id DESC LIMIT 100",
+                        (tenant_id, site_id),
+                    ).fetchall()
+                    snapshot = [dict(row) for row in reversed(snapshot_rows)]
+                    raise CentralCursorExpiredError(
+                        int(watermark["max_deleted_id"]), tenant_id=tenant_id,
+                        site_id=site_id, snapshot=snapshot,
+                    )
                 rows = db.execute(
                     "SELECT id, event_id, device_id, sequence, device_timestamp_ms, state, fault_code, "
                     "source_class, received_at FROM events WHERE tenant_id=? AND site_id=? AND id>? "
