@@ -3,6 +3,9 @@ services:
     image: ghcr.io/mojtaba-arvin/health-monitoring-helmet:stable
     container_name: health-monitoring-helmet
     restart: unless-stopped
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 256
     ports:
       - "127.0.0.1:8765:8765"
       - "127.0.0.1:9443:9443"
