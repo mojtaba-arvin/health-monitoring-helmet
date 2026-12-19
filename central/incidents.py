@@ -180,6 +180,13 @@ class IncidentManager:
             outbox_columns = {row["name"] for row in db.execute("PRAGMA table_info(notification_outbox)")}
             if "recipient_subject_id" not in outbox_columns:
                 db.execute("ALTER TABLE notification_outbox ADD COLUMN recipient_subject_id TEXT")
+            db.execute(
+                "UPDATE notification_outbox SET recipient_subject_id=("
+                "SELECT assigned_to FROM incidents WHERE incidents.id=notification_outbox.incident_id) "
+                "WHERE recipient_role='responder' AND recipient_subject_id IS NULL "
+                "AND EXISTS (SELECT 1 FROM incidents WHERE incidents.id=notification_outbox.incident_id "
+                "AND assigned_to IS NOT NULL)"
+            )
 
     @staticmethod
     def _append_audit(db: sqlite3.Connection, incident_id: str, *, version: int,
