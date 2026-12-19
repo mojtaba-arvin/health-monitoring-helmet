@@ -460,8 +460,6 @@ class IncidentManager:
                     raise IncidentError("incident not found")
                 if row["tenant_id"] != principal.tenant_id or row["site_id"] not in principal.site_ids:
                     raise IncidentAuthorizationError("incident is outside the token scope")
-                if role == "responder" and row["assigned_to"] != principal.subject_id:
-                    raise IncidentAuthorizationError("incident is not assigned to this responder")
                 subject_id = principal.subject_id or "operator"
                 if idempotency_key is not None:
                     prior = db.execute(
@@ -476,6 +474,8 @@ class IncidentManager:
                             raise IncidentConflictError("idempotency key was reused for a different transition")
                         db.commit()
                         return json.loads(prior["response_json"])
+                if role == "responder" and row["assigned_to"] != principal.subject_id:
+                    raise IncidentAuthorizationError("incident is not assigned to this responder")
                 if row["version"] != expected_version:
                     raise IncidentConflictError("incident version changed")
                 target = _TRANSITIONS.get(row["state"], {}).get(action)
