@@ -12,7 +12,7 @@ Configure the self-hosted process with a local secret-backed `CENTRAL_INCIDENT_T
 
 `POST /v1/incidents` creates an incident from a typed event. The initial software path accepts only `source_class=synthetic` and `human_data=false`. Categories are device fault, quality degradation, motion candidate, configured safety event, connectivity failure and recovery. Priority is P0/P1/P2/INFO; no physiological threshold or medical diagnosis is embedded.
 
-`GET /v1/incidents` returns the authenticated tenant/site scope. `POST /v1/incidents/{id}/transitions` requires an expected version, an authorized role, and a structured reason. State changes and append-only history updates are committed together. Duplicate source events are rejected by a tenant/site uniqueness constraint; stale concurrent writes fail with a conflict.
+`GET /v1/incidents` returns the authenticated tenant/site scope. `POST /v1/incidents/{id}/transitions` requires an expected version, an authorized role, and a structured reason. State changes, append-only audit ledger rows and incident history updates are committed together. Database triggers reject audit-row updates and deletes. Duplicate source events are rejected by a tenant/site uniqueness constraint; stale concurrent writes fail with a conflict.
 
 ## Escalation and notifications
 

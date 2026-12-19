@@ -8,7 +8,6 @@ from urllib.parse import parse_qs
 
 from .service import CentralService
 from .incidents import IncidentAuthorizationError, IncidentConflictError, IncidentError, IncidentManager
-from .streaming_http import StreamCapacityError, stream_headers, stream_request
 from .store import (CentralAuthorizationError, CentralConflictError,
                     CentralDeletedDeviceError, CentralError, CentralStorageError)
 
@@ -152,20 +151,11 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                                 site["tenant_id"], site["site_id"], event,
                             )
                     except (IncidentError, sqlite3.Error):
+                        # Telemetry is already durable; a Gateway retry safely replays event IDs
+                        # and the incident source-event uniqueness constraint prevents duplicates.
                         return _response(start_response, "503 Service Unavailable",
                                          {"error": "incident_projection_unavailable"})
                 return _response(start_response, "200 OK", result)
-            if method == "GET" and path == "/v1/stream":
-                try:
-                    stream = stream_request(service, environ)
-                except PermissionError:
-                    return _response(start_response, "401 Unauthorized", {"error": "mutual_tls_identity_required"})
-                except ValueError:
-                    return _response(start_response, "400 Bad Request", {"error": "invalid_stream_cursor"})
-                except StreamCapacityError:
-                    return _response(start_response, "503 Service Unavailable", {"error": "stream_capacity_exhausted"})
-                start_response("200 OK", stream_headers())
-                return stream
             if method == "GET" and path == "/v1/site":
                 return _response(start_response, "200 OK", service.site(certificate))
             if method == "GET" and path == "/v1/fleet":

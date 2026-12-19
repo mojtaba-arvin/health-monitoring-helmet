@@ -16,6 +16,7 @@ from central.store import CentralStore
 
 OPERATOR = "operator-token-" + "o" * 40
 RESPONDER = "responder-token-" + "r" * 40
+RESPONDER2 = "responder-token-" + "s" * 40
 OTHER = "other-token-" + "x" * 40
 TENANT = "synthetic-lab"
 SITE = "site-a"
@@ -41,6 +42,8 @@ class IncidentManagerTests(unittest.TestCase):
                                             frozenset({"safety_response"})),
                 RESPONDER: IncidentPrincipal(TENANT, frozenset({SITE}), frozenset({"responder"}),
                                              frozenset({"safety_response"}), subject_id="responder-1"),
+                RESPONDER2: IncidentPrincipal(TENANT, frozenset({SITE}), frozenset({"responder"}),
+                                              frozenset({"safety_response"}), subject_id="responder-2"),
                 OTHER: IncidentPrincipal("other-tenant", frozenset({"other-site"}),
                                          frozenset({"operator", "responder"}),
                                          frozenset({"safety_response"})),
@@ -231,6 +234,23 @@ class IncidentManagerTests(unittest.TestCase):
         captured.clear()
         app(environ, start_response)
         self.assertEqual(captured["status"], "403 Forbidden")
+
+    def test_incident_audit_is_append_only_and_versioned(self):
+        import sqlite3
+        incident = self.manager.create_incident(OPERATOR, payload())
+        self.manager.transition(
+            OPERATOR, incident["id"], action="assign", expected_version=1,
+            reason="Assigned to responder", assignee_id="responder-1",
+        )
+        audit = self.manager.audit_history(incident["id"])
+        self.assertEqual([item["version"] for item in audit], [1, 2])
+        self.assertEqual([item["action"] for item in audit], ["created", "assign"])
+        self.assertEqual(audit[1]["actor_role"], "operator")
+        with sqlite3.connect(self.manager.path) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE incident_audit SET reason='tampered' WHERE incident_id=?", (incident["id"],))
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM incident_audit WHERE incident_id=?", (incident["id"],))
 
     def test_incident_and_pending_outbox_survive_manager_restart(self):
         created = self.manager.create_incident(OPERATOR, payload())

@@ -129,7 +129,38 @@ class IncidentManager:
                 );
                 CREATE INDEX IF NOT EXISTS notification_outbox_due
                     ON notification_outbox(status, next_attempt_at, id);
+                CREATE TABLE IF NOT EXISTS incident_audit (
+                    incident_id TEXT NOT NULL REFERENCES incidents(id),
+                    version INTEGER NOT NULL,
+                    action TEXT NOT NULL,
+                    actor_role TEXT NOT NULL,
+                    reason TEXT NOT NULL,
+                    state TEXT NOT NULL,
+                    occurred_at REAL NOT NULL,
+                    location_json TEXT,
+                    PRIMARY KEY (incident_id, version)
+                );
+                CREATE TRIGGER IF NOT EXISTS incident_audit_no_update
+                BEFORE UPDATE ON incident_audit BEGIN
+                    SELECT RAISE(ABORT, 'incident audit is append-only');
+                END;
+                CREATE TRIGGER IF NOT EXISTS incident_audit_no_delete
+                BEFORE DELETE ON incident_audit BEGIN
+                    SELECT RAISE(ABORT, 'incident audit is append-only');
+                END;
             """)
+
+    @staticmethod
+    def _append_audit(db: sqlite3.Connection, incident_id: str, *, version: int,
+                      action: str, actor_role: str, reason: str, state: str,
+                      occurred_at: float, location: dict[str, Any] | None = None) -> None:
+        db.execute(
+            "INSERT INTO incident_audit "
+            "(incident_id, version, action, actor_role, reason, state, occurred_at, location_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (incident_id, version, action, actor_role, reason, state, occurred_at,
+             json.dumps(location, sort_keys=True, separators=(",", ":"), allow_nan=False) if location else None),
+        )
 
     def _principal(self, token: str, *, role: str | None = None,
                    tenant_id: str | None = None, site_id: str | None = None) -> IncidentPrincipal:
@@ -211,6 +242,14 @@ class IncidentManager:
                     (incident_id, payload["tenant_id"], payload["site_id"], payload["device_id"],
                      payload["source_event_id"], payload["category"], payload["severity"],
                      payload["reason"], now, now, json.dumps(history, separators=(",", ":"))),
+                )
+                self._append_audit(
+                    db, incident_id, version=1, action="created", actor_role="operator",
+                    reason=payload["reason"], state="open", occurred_at=now, location=location,
+                )
+                self._append_audit(
+                    db, incident_id, version=1, action="created", actor_role="system",
+                    reason=payload["reason"], state="open", occurred_at=now,
                 )
                 db.execute(
                     "INSERT INTO notification_outbox "
@@ -332,8 +371,19 @@ class IncidentManager:
                 target = _TRANSITIONS.get(row["state"], {}).get(action)
                 if target is None:
                     raise IncidentConflictError("transition is not allowed from the current state")
-                if action == "assign" and (not isinstance(assignee_id, str) or not 1 <= len(assignee_id) <= 128):
-                    raise IncidentError("assignment requires an explicit responder identifier")
+                if action == "assign":
+                    if not isinstance(assignee_id, str) or not 1 <= len(assignee_id) <= 128:
+                        raise IncidentError("assignment requires an explicit responder identifier")
+                    provisioned = any(
+                        candidate.tenant_id == row["tenant_id"]
+                        and row["site_id"] in candidate.site_ids
+                        and "responder" in candidate.roles
+                        and "safety_response" in candidate.purposes
+                        and candidate.subject_id == assignee_id
+                        for candidate in self._principals.values()
+                    )
+                    if not provisioned:
+                        raise IncidentError("assignee is not provisioned for this tenant/site")
                 now = float(self._clock())
                 version = expected_version + 1
                 history = json.loads(row["history_json"])
@@ -345,6 +395,10 @@ class IncidentManager:
                     "WHERE id=? AND version=?",
                     (target, assigned_to, version, now, json.dumps(history, separators=(",", ":")),
                      incident_id, expected_version),
+                )
+                self._append_audit(
+                    db, incident_id, version=version, action=action, actor_role=role,
+                    reason=reason, state=target, occurred_at=now,
                 )
                 if target in {"assigned", "escalated", "handoff"}:
                     db.execute(
@@ -377,6 +431,10 @@ class IncidentManager:
                     "UPDATE incidents SET state='escalated', version=?, updated_at=?, history_json=? WHERE id=? AND version=?",
                     (version, now, json.dumps(history, separators=(",", ":")), row["id"], row["version"]),
                 )
+                self._append_audit(
+                    db, row["id"], version=version, action="escalate", actor_role="system",
+                    reason="acknowledgement_deadline_expired", state="escalated", occurred_at=now,
+                )
                 db.execute(
                     "INSERT INTO notification_outbox "
                     "(incident_id, channel, recipient_role, status, attempts, next_attempt_at, created_at, updated_at) "
@@ -386,6 +444,20 @@ class IncidentManager:
                 changed += 1
             db.commit()
         return changed
+
+    def audit_history(self, incident_id: str) -> list[dict[str, Any]]:
+        with closing(self._connect()) as db:
+            rows = db.execute(
+                "SELECT version, action, actor_role, reason, state, occurred_at, location_json "
+                "FROM incident_audit WHERE incident_id=? ORDER BY version",
+                (incident_id,),
+            ).fetchall()
+            return [{
+                "version": row["version"], "action": row["action"],
+                "actor_role": row["actor_role"], "reason": row["reason"],
+                "state": row["state"], "occurred_at": row["occurred_at"],
+                "location": json.loads(row["location_json"]) if row["location_json"] else None,
+            } for row in rows]
 
     def pending_notifications(self, *, limit: int = 50) -> list[dict[str, Any]]:
         if type(limit) is not int or not 1 <= limit <= 100:
