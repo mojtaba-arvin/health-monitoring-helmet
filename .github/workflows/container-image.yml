@@ -19,12 +19,17 @@ on:
       - "CHANGELOG.md"
       - ".github/workflows/container-image.yml"
       - ".github/workflows/product-release.yml"
+  # Recheck vendor security updates even when no pull request changes the image.
+  schedule:
+    - cron: "17 6 * * 1"
+  # Allow maintainers to request an immediate non-publishing scan.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: container-image-pr-${{ github.event.pull_request.number }}
+  group: container-image-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -32,9 +37,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - name: Check out reviewed pull request source
+      - name: Check out the exact source revision
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Buildx
         run: |
@@ -43,16 +49,16 @@ jobs:
       - name: Build local image for scan and smoke
         id: build
         env:
-          PR_SHA: ${{ github.event.pull_request.head.sha }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          docker buildx build --pull --platform linux/amd64 --load --build-arg "HELMET_VERSION=pr-$PR_SHA" --build-arg "HELMET_REVISION=$PR_SHA" --tag helmet-local:pr .
+          docker buildx build --pull --platform linux/amd64 --load --build-arg "HELMET_VERSION=scan-${SOURCE_SHA:0:12}" --build-arg "HELMET_REVISION=$SOURCE_SHA" --tag helmet-local:scan .
 
       - name: Scan image with Trivy
         id: scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0, verified release commit
         with:
-          image-ref: helmet-local:pr
+          image-ref: helmet-local:scan
           format: json
           output: trivy-report.json
           severity: HIGH,CRITICAL
@@ -78,4 +84,4 @@ jobs:
 
       - name: Smoke-test without publishing
         if: always() && steps.build.outcome == 'success'
-        run: container/smoke.sh helmet-local:pr
+        run: container/smoke.sh helmet-local:scan
