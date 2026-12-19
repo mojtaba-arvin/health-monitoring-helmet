@@ -92,7 +92,7 @@ jobs:
           timeout: 10m
 
       - name: Enforce vulnerability acceptance policy
-        run: python3 tools/check_trivy_report.py trivy-report.json --exceptions security/vulnerability-exceptions.json
+        run: python3 tools/check_trivy_report.py trivy-report.json --exceptions security/wolfi-vulnerability-exceptions.json
 
       - name: Upload Trivy report
         if: always() && steps.scan.outcome != 'skipped'
