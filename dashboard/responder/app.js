@@ -443,7 +443,7 @@
       category: "configured_safety_event", severity: "P1", reason: "Synthetic responder workflow fixture",
       state: "assigned", assigned_to: "demo-responder", version: 1,
       created_at: now, updated_at: now,
-      location: {source: "simulated", floor_zone: "B2", captured_at: now}
+      location: {source: "simulated", floor_zone: "B2", captured_at: now}, history: []
     };
   }
 
@@ -451,10 +451,11 @@
     const data = await request("/v1/incidents");
     incidents = Array.isArray(data.incidents) ? data.incidents : [];
     selectedId = incidents[0]?.id || null;
+    notificationCache.clear();
     persist();
     render();
     await reconcileQueue();
-    setConnection("Connected · authorized site scope", "online");
+    setConnection(t("connected"), "online");
   }
 
   async function applyTransition(incident, action) {
@@ -462,32 +463,43 @@
       $("sync-state").textContent = "A local update for this incident is already pending or conflicted.";
       return;
     }
-    const reason = window.prompt("Enter a short operational reason for this transition:");
+    const reason = window.prompt(t("promptReason"));
     if (!reason || !reason.trim()) return;
     if (demoMode) {
       const nextState = {
         accept: "accepted", decline: "declined", en_route: "en_route",
         on_scene: "on_scene", handoff: "handoff", resolve: "resolved",
         false_alarm: "false_alarm", unable_to_locate: "unable_to_locate",
-        assign: "assigned"
+        acknowledge_receipt: incident.state, assign: "assigned"
       };
       incident.state = nextState[action] || incident.state;
       incident.version += 1;
       incident.updated_at = Math.floor(Date.now() / 1000);
-      incident.history = [...(incident.history || []), {action, reason, version: incident.version, at: incident.updated_at}];
+      incident.history = [...(incident.history || []), {
+        action, reason, version: incident.version, at: incident.updated_at,
+        occurred_at: incident.updated_at, actor_role: "responder"
+      }];
+      notificationCache.delete(incident.id);
       render();
       return;
     }
+    const idempotencyKey = (globalThis.crypto && globalThis.crypto.randomUUID)
+      ? globalThis.crypto.randomUUID()
+      : "responder-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
     const item = {
       incident_id: incident.id, action, reason: reason.trim(),
-      expected_version: incident.version, status: "pending"
+      expected_version: incident.version, idempotency_key: idempotencyKey, status: "pending"
     };
     try {
       const updated = await request("/v1/incidents/" + encodeURIComponent(incident.id) + "/transitions", {
         method: "POST",
-        body: JSON.stringify({action, reason: item.reason, expected_version: item.expected_version})
+        body: JSON.stringify({
+          action, reason: item.reason, expected_version: item.expected_version,
+          idempotency_key: item.idempotency_key
+        })
       });
       incidents = incidents.map(current => current.id === incident.id ? updated : current);
+      notificationCache.delete(incident.id);
       persist();
       render();
     } catch (error) {
@@ -495,11 +507,11 @@
         item.status = "conflict";
         queue.push(item);
         persist();
-        $("sync-state").textContent = "CONFLICT — refresh the incident before taking another action.";
+        $("sync-state").textContent = t("requestConflict");
       } else if (!error.status || error.status >= 500) {
         queue.push(item);
         persist();
-        $("sync-state").textContent = "PENDING SYNC — network unavailable; update queued locally.";
+        $("sync-state").textContent = t("queuedOffline");
       } else {
         $("sync-state").textContent = error.message;
       }
@@ -516,7 +528,7 @@
         continue;
       }
       const current = incidents.find(incident => incident.id === item.incident_id);
-      if (!current || current.version !== item.expected_version) {
+      if (!current) {
         remaining.push({...item, status: "conflict"});
         continue;
       }
@@ -525,10 +537,12 @@
           method: "POST",
           body: JSON.stringify({
             action: item.action, reason: item.reason,
-            expected_version: item.expected_version
+            expected_version: item.expected_version,
+            idempotency_key: item.idempotency_key
           })
         });
         incidents = incidents.map(incident => incident.id === item.incident_id ? updated : incident);
+        notificationCache.delete(item.incident_id);
       } catch (error) {
         remaining.push({...item, status: error.status === 409 ? "conflict" : (error.status && error.status < 500 ? "failed" : "pending")});
       }
