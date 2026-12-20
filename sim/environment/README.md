@@ -26,7 +26,9 @@ driver identity is pinned to
 - Recovery is represented by a later valid frame after a fault or reconnect;
   no persistent healthy state is inferred from absent data.
 
-The fixture packs and exposes raw register bytes and raw HAL-shaped counts. It
+The Python `SampleMetadata` and `EnvironmentalSample` types structurally mirror
+`helmet_hal::SampleMetadata` and `helmet_hal::EnvironmentalSample`. The fixture
+packs and exposes raw register bytes and raw HAL-shaped counts. It
 does not implement temperature/pressure/humidity compensation, conversion
 formulas, environmental units, altitude, weather, thermal response, or sensor
 noise models. It does not claim that a simulated register image is produced by
