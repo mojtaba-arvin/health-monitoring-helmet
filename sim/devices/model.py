@@ -12,6 +12,7 @@ import zlib
 from sim.environment import (
     BME280_DRIVER_ID,
     BME280_DRIVER_VERSION,
+    BME280_SOURCE_REVISION,
     Bme280FixtureConfig,
     Bme280FixtureFrame,
     EnvironmentalMetadata,
@@ -58,6 +59,7 @@ class VirtualDevice:
     model: str
     driver_id: str
     driver_version: str
+    driver_source_revision: str | None
     bus_ids: tuple[str, ...]
     capabilities: tuple[str, ...]
 
@@ -163,6 +165,17 @@ def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
         driver = item.get("driver")
         driver_id = driver.get("id") if isinstance(driver, Mapping) else None
         driver_version = driver.get("version") if isinstance(driver, Mapping) else None
+        driver_source = driver.get("source") if isinstance(driver, Mapping) else None
+        provenance = item.get("provenance", {})
+        provenance_sources = provenance.get("sources", []) if isinstance(provenance, Mapping) else []
+        driver_source_revision = next(
+            (
+                source.get("revision")
+                for source in provenance_sources
+                if isinstance(source, Mapping) and source.get("uri") == driver_source
+            ),
+            None,
+        )
         if not isinstance(device_id, str) or not device_id or device_id in device_ids:
             raise ValueError("device identifiers must be unique non-empty strings")
         if not isinstance(role, str) or not role:
@@ -201,6 +214,7 @@ def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
             model=model,
             driver_id=driver_id,
             driver_version=driver_version,
+            driver_source_revision=driver_source_revision,
             bus_ids=tuple(assigned_buses),
             capabilities=tuple(capabilities),
         ))
@@ -267,6 +281,7 @@ def simulate_virtual_hardware(
             device.role in _BME280_ROLES
             and device.driver_id == BME280_DRIVER_ID
             and device.driver_version == BME280_DRIVER_VERSION
+            and device.driver_source_revision == BME280_SOURCE_REVISION
             and device.vendor.lower() == "bosch"
             and device.model.upper() == "BME280"
         ):
@@ -296,6 +311,7 @@ def simulate_virtual_hardware(
                 target.role not in _BME280_ROLES
                 or target.driver_id != BME280_DRIVER_ID
                 or target.driver_version != BME280_DRIVER_VERSION
+                or target.driver_source_revision != BME280_SOURCE_REVISION
                 or target.vendor.lower() != "bosch"
                 or target.model.upper() != "BME280"
             ):
