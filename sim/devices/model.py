@@ -36,6 +36,7 @@ _DEVICE_EVENTS = {
     *_ENVIRONMENTAL_EVENTS,
 }
 _PROFILE_EVENTS = {"power_loss", "power_restore"}
+_BME280_ROLES = {"temperature", "pressure"}
 
 
 @dataclass(frozen=True)
@@ -247,7 +248,7 @@ def simulate_virtual_hardware(
     for device in hardware.devices:
         if device.role in {"ppg", "imu"}:
             continue
-        if device.role == "temperature" and device.driver_id == BME280_DRIVER_ID:
+        if device.role in _BME280_ROLES and device.driver_id == BME280_DRIVER_ID:
             continue
         raise ValueError(
             f"unsupported virtual-device role/driver combination: "
@@ -265,7 +266,7 @@ def simulate_virtual_hardware(
             raise ValueError(f"event references unknown device: {event.device_id}")
         if event.kind in _ENVIRONMENTAL_EVENTS:
             target = devices_by_id[event.device_id]
-            if target.role != "temperature" or target.driver_id != BME280_DRIVER_ID:
+            if target.role not in _BME280_ROLES or target.driver_id != BME280_DRIVER_ID:
                 raise ValueError(f"{event.kind} is supported only for a BME280 environmental device")
         key = (event.kind, event.sequence, event.device_id)
         if key in seen_events:
