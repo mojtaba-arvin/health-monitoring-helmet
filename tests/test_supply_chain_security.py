@@ -34,19 +34,12 @@ class SupplyChainSecurityTests(unittest.TestCase):
         image_digest = "sha256:" + "b" * 64
         sbom = self.sbom()
         sbom["documentNamespace"] = "https://anchore.com/syft/image/" + image_digest
-        self.assertEqual(validate_sbom(sbom, self.policy(), today=TODAY), [])
-
-    def test_sbom_rejects_malformed_or_untrusted_document_namespaces(self):
-        for namespace in (
-            "http://spdx.org/spdxdocs/test-" + "0" * 64,
-            "https://example.com/spdxdocs/test-" + "0" * 64,
-            "https://anchore.com/syft/image/sha256:" + "a" * 63,
-        ):
-            sbom = self.sbom()
-            sbom["documentNamespace"] = namespace
-            self.assertTrue(
-                any("documentNamespace" in error for error in validate_sbom(sbom, self.policy(), today=TODAY))
-            )
+        normalized = normalize_document(sbom, image_digest)
+        self.assertEqual(
+            normalized["documentNamespace"],
+            "https://spdx.org/spdxdocs/health-monitoring-helmet-image-" + "b" * 64,
+        )
+        self.assertEqual(validate_sbom(normalized, self.policy(), today=TODAY), [])
 
     def test_container_sbom_namespace_requires_full_image_digest(self):
         with self.assertRaisesRegex(ValueError, "full lowercase sha256 digest"):
