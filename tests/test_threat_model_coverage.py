@@ -52,6 +52,20 @@ class ThreatModelCoverageTests(unittest.TestCase):
             for test_path in test_paths:
                 self.assertTrue((ROOT / test_path).is_file(), test_path)
 
+    def test_hazard_and_requirement_references_resolve_to_canonical_registers(self):
+        hazards = (ROOT / "docs" / "safety" / "hazards.yaml").read_text(encoding="utf-8")
+        requirements = (ROOT / "docs" / "requirements" / "requirements.yaml").read_text(encoding="utf-8")
+        hazard_ids = set(re.findall(r"^\\s*- id: (HAZ-\\d+)$", hazards, re.MULTILINE))
+        requirement_ids = set(re.findall(r"^\\s*- id: ([A-Z]+-\\d+)$", requirements, re.MULTILINE))
+        for context in CONTEXTS:
+            content = (ROOT / "docs" / "security" / "contexts" / f"{context}.md").read_text(encoding="utf-8")
+            referenced_hazards = set(re.findall(r"HAZ-\\d+", content))
+            referenced_requirements = set(re.findall(r"\\b(?:SYS|FR|NFR)-\\d+\\b", content))
+            self.assertTrue(referenced_hazards)
+            self.assertTrue(referenced_requirements)
+            self.assertTrue(referenced_hazards <= hazard_ids, (context, referenced_hazards - hazard_ids))
+            self.assertTrue(referenced_requirements <= requirement_ids, (context, referenced_requirements - requirement_ids))
+
     def test_residual_risks_and_nonclaims_are_explicit(self):
         register = (ROOT / "docs" / "security" / "threat-model.md").read_text(encoding="utf-8")
         self.assertIn("## Residual risk register", register)
