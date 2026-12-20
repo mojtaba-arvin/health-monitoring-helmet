@@ -164,7 +164,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         vector = "sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"
         self.assertIn(load, commands)
         self.assertLess(commands.index(load), commands.index(vector))
-        self.assertLess(commands.index(vector), commands.index(expected[0]))
+        self.assertLess(commands.index(vector), commands.index(required_order[6]))
         self.assertIn('python mc_icm42686_set_fault("stale")', commands)
         self.assertIn('python mc_icm42686_set_fault("disconnect")', commands)
         self.assertFalse(any("`" in command or command.startswith("echo `") for command in commands))
