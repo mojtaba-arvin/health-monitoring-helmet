@@ -18,7 +18,7 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 
 | Canonical section | Subject | Detailed repository artifact(s) | Coverage status / qualification |
 |---|---|---|---|
-| 0 | Authority, document integrity, confidentiality | ENGINEERING.md; AGENTS.md; ADRs | DOCUMENTED; private source materials intentionally excluded |
+| 0 | Authority, document integrity, confidentiality | ENGINEERING.md; AGENTS.md; ADRs | DOCUMENTED; confidentiality boundaries are defined by the canonical policy |
 | 1 | Purpose, intended use, limits | ENGINEERING.md; ENGINEERING-CONTRACT §1; ADR 0001 | DOCUMENTED; intended-use rationale and evidence limits are documented |
 | 2 | System context and data flow | ENGINEERING.md; ENGINEERING-CONTRACT §3 | DOCUMENTED |
 | 3 | Twelve components and boundaries | ENGINEERING.md; README architecture map | DOCUMENTED; most components NOT_STARTED |
@@ -115,9 +115,9 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 8. A matrix row cannot claim a stronger status than its cited evidence.
 
 
-## Source-document obligation audit
+## Requirement-to-artifact traceability
 
-The canonical specification is a sanitized technical specification, not a verbatim transcript. The detailed obligations from the supplied working document are intentionally retained as requirements or explicit pending assumptions:
+The following table maps requirement groups to their canonical artifacts and current evidence:
 
 | Source obligation group | Canonical location | Evidence / status |
 |---|---|---|

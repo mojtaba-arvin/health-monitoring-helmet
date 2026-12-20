@@ -551,7 +551,3 @@ The original one-job proposal is superseded by ADR 0014: up to two global T1 slo
 - Confirmatory protocols are committed before data collection/evaluation with hypotheses, endpoints, metrics, thresholds, split, exclusions, statistical tests and sample-size rationale. A signed immutable protocol tag and timestamped hash preserve the pre-registration history. Exploratory and confirmatory results remain separately labelled.
 - Repeat confirmatory T4 runs and report instability rather than selectively rerunning until a preferred result appears. Fixed seeds, deterministic configuration, versioned tools, subject-wise splits and stated confidence-interval methods are mandatory for reproducibility.
 - Human-subject raw data MUST remain in an ethics-approved storage location outside Git, Releases and CI. Only permitted hashes, non-identifying metadata and approved derived outputs may enter the evidence process.
-
-### 21.9 Explicitly excluded private material
-
-The ready-made setup, milestone, experiment and independent-review prompts in the private working brief are operational material, not repository source. They MUST NOT be copied verbatim into Git. Their durable engineering requirements are represented by §§18, 20–21, AGENTS.md, ACCEPTANCE.md and AGENT-READINESS.md. Private plans, budget details, credentials, personal data, unpublished prompts and agent conversations remain excluded. If an owner later wants reusable public prompts, they must be separately authored as sanitized templates and reviewed for confidentiality.

@@ -15,8 +15,6 @@ Before changing anything, read:
 
 Authority order: accepted evidence-backed ADRs under ADR 0017 > canonical engineering specification > engineering contract > agent operating rules > milestone acceptance > implementation detail. A lower-level artifact cannot silently amend a higher-level contract. If active engineering documents conflict, record the exact conflict and reconcile them through a sourced ADR or specification update; do not wait for a separate owner yes/no. If the conflict concerns an external legal, ethics, data-rights, procurement, or safety authorization, block only the affected external activity until the responsible authority's evidence exists. Do not resolve ambiguity by guessing. Live GitHub metadata governs current branch, PR, Issue, and workflow state; `docs/STATUS.md` is a dated snapshot, not a live API.
 
-The private working brief is intentionally not mirrored verbatim. The repository contains its sanitized technical obligations; private research plans, budgets, prompts, credentials, personal data, and agent conversations remain outside Git.
-
 ## 2. Current phase boundary and authorized scope
 
 The current phase and next work must be determined from live GitHub state and the task DAG. Mechanical owner-attestation gates are removed; the owner has authorized evidence-based agent decisions. Verify dependencies, CI admission, and actual external prerequisites before selecting work. Budget enforcement, private backup/restore, pre-product safety review, and acceptance reconciliation are not M0 exit gates. Blind Onboarding is complete and must not be rerun as a self-review. Legacy human-gate labels do not block admission or merge; external prerequisites and scientific evidence remain mandatory.
