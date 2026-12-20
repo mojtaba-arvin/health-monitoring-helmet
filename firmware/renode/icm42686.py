@@ -194,10 +194,11 @@ class Icm42686RenodeSlave(object):
     def _on_data(self, data):
         values = []
         for value in data:
-            if isinstance(value, int):
-                values.append(value & 0xFF)
-            else:
-                values.append(ord(value) & 0xFF)
+            try:
+                converted = int(value)
+            except (TypeError, ValueError):
+                converted = ord(value)
+            values.append(converted & 0xFF)
         response = self.model.handle_write(values)
         if response is not None:
             self.slave.EnqueueResponseBytes(response)
