@@ -18,18 +18,8 @@ def validate_sbom(sbom: dict[str, Any], policy: dict[str, Any], *, today: date |
     if sbom.get("SPDXID") != "SPDXRef-DOCUMENT": errors.append("SBOM must declare SPDXRef-DOCUMENT")
     namespace = str(sbom.get("documentNamespace", "")).strip()
     parsed_namespace = urlsplit(namespace)
-    spdx_namespace = (
-        parsed_namespace.scheme == "https"
-        and parsed_namespace.netloc == "spdx.org"
-        and re.fullmatch(r"/spdxdocs/[A-Za-z0-9._/-]+-[0-9a-f]{64}", parsed_namespace.path)
-    )
-    syft_namespace = (
-        parsed_namespace.scheme == "https"
-        and parsed_namespace.netloc == "anchore.com"
-        and re.fullmatch(r"/syft/image/sha256:[0-9a-f]{64}", parsed_namespace.path)
-    )
-    if not (spdx_namespace or syft_namespace):
-        errors.append("SBOM documentNamespace must be a stable SPDX HTTPS namespace or a canonical Anchore Syft image namespace with a SHA-256 digest")
+    if parsed_namespace.scheme != "https" or parsed_namespace.netloc != "spdx.org" or not re.fullmatch(r"/spdxdocs/[A-Za-z0-9._/-]+-[0-9a-f]{64}", parsed_namespace.path):
+        errors.append("SBOM documentNamespace must be a stable SPDX HTTPS namespace ending in a SHA-256 digest")
     if policy.get("schema_version") != 1: return errors + ["license policy schema_version must equal 1"]
     allowed, allowed_exceptions = set(policy.get("allowed_spdx_ids", [])), set(policy.get("allowed_spdx_exceptions", []))
     custom_tokens = policy.get("allowed_non_spdx_license_tokens", {})
