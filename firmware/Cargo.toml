@@ -11,6 +11,7 @@ license = "Apache-2.0"
 [dependencies]
 helmet-core = { path = "../crates/helmet-core" }
 helmet-hal = { path = "../crates/helmet-hal" }
+helmet-drivers-imu-icm42686 = { path = "../crates/helmet-drivers-imu-icm42686" }
 helmet-transport-irda-sir = { path = "../crates/helmet-transport-irda-sir" }
 
 [features]
