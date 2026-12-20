@@ -1,7 +1,9 @@
 # BME280 environmental fixtures
 
 This package provides deterministic, software-only BME280 register fixtures for
-profile-driven simulation. The supported driver identity is pinned to
+profile-driven simulation. The profile's `temperature` and `pressure` roles
+map explicitly to the BME280 driver's environmental capability. The supported
+driver identity is pinned to
 `bosch.bme280.environment@0.1.0`, source revision
 `7aee2f756f83abc26680f6b7980fbf9e4689b3df`, and datasheet
 `BST-BME280-DS001-24 Rev 1.24 (2024-02)`.
