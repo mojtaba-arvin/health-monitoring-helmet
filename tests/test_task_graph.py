@@ -796,7 +796,11 @@ class TaskGraphTests(unittest.TestCase):
             "M5-ENTRY", "M5-ETHICS", "M5-PREREG", "M5-EXPERIMENT",
             "M5-PAPER", "M5-GATE",
         }
-        expected_agent = set()
+        expected_agent = {
+            "M4-SIM-SIGNAL-MODELS",
+            "M4-SIM-BME280",
+            "M4-RENODE-SENSOR-CHANNEL",
+        }
         expected_plan_waiting = set()
         completed_hardware = {
             "M4-HW-THREAT-MODEL": 709,

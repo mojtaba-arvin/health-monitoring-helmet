@@ -24,7 +24,7 @@ class ProductWorkPackagePlanTests(unittest.TestCase):
         return found
 
     def test_product_work_packages_are_registered_once(self):
-        self.assertEqual(len(self.plan["tasks"]), 141)
+        self.assertEqual(len(self.plan["tasks"]), 144)
         expected = {
             802: "M4-SENSOR-TELEMETRY-INGEST",
             803: "M4-CENTRAL-SERVICE",

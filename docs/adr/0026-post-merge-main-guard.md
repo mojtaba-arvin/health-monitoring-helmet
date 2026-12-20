@@ -31,11 +31,14 @@ A later live merge exposed a different resolver defect. Authorized merge gate ru
 
 6. **Reuse the existing detector.** Invoke `tools/main_guard.py` over the resolved range. Keep the one-parent linear-history, Conventional Commit, merged-PR association, and Issue-reference checks. Recognize valid GitHub-qualified closing syntax such as `Fixes owner/repo#123`; do not rewrite historical PRs whose references are already valid.
 
-7. **Preserve least privilege and Gateway compatibility.** The workflow retains read-only contents, pull-request, and actions permissions. Existing Gateway `workflow_dispatch` inputs, including `gateway_request_id`, remain unchanged. No PAT, `actions:write`, or additional Gateway permission is required.
+7. **Serialize merge evaluations by exact source head.** The Authorized merge gate uses a concurrency group derived from `workflow_run.head_sha`. Duplicate evaluations for the same source commit remain serialized, while unrelated PR heads cannot cancel one another's pending evaluation. A single global pending slot is rejected because GitHub may replace an older pending run when a newer run enters the same group.
+
+8. **Preserve least privilege and Gateway compatibility.** The workflow retains read-only contents, pull-request, and actions permissions. Existing Gateway `workflow_dispatch` inputs, including `gateway_request_id`, remain unchanged. No PAT, `actions:write`, or additional Gateway permission is required.
 
 ## Consequences
 
 - Successful Authorized merge gate completions continue to trigger a detective audit even when GitHub suppresses the corresponding `GITHUB_TOKEN` push event.
+- Independent PR merge evaluations are isolated by exact source head; a new PR event cannot starve another PR's pending merge evaluation.
 - The resolver handles both pre-merge main anchors and already-merged main commits without confusing either with a PR source branch.
 - The latest successful guard baseline prevents gaps across delayed or duplicate workflow-run completions. A non-ancestor baseline remains a fail-closed condition.
 - A successful no-op Authorized merge gate completion does not create a false failure when current main is already covered by the latest successful guard.
@@ -51,6 +54,7 @@ A later live merge exposed a different resolver defect. Authorized merge gate ru
 - **Use only the exact merge commit as `AFTER_SHA`.** Rejected because other merges may reach main while the guard is queued; current `origin/main` is the complete audit endpoint.
 - **Use `pull_request_target` with `types: [closed]`.** Rejected by PR #553's live negative evidence.
 - **Grant `actions:write` to dispatch a second workflow.** Rejected because the successful `workflow_run` completion event already provides the trigger without widening permissions.
+- **Use one global Authorized merge gate concurrency group.** Rejected because a newer pending workflow completion can replace an unrelated PR's pending evaluation.
 - **Rely on `push` only.** Rejected because `GITHUB_TOKEN` suppresses the follow-on push trigger.
 - **Treat this workflow as preventive protection.** Rejected: the main guard is detective and cannot replace server-side branch protection.
 
