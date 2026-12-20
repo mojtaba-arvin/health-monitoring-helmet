@@ -30,6 +30,13 @@ use platform::validate_selected_profile;
 #[no_mangle]
 pub static mut HELMET_BOOT_TICKS: u32 = 0;
 
+#[allow(unsafe_code)]
+fn increment_boot_ticks() {
+    unsafe {
+        HELMET_BOOT_TICKS = HELMET_BOOT_TICKS.wrapping_add(1);
+    }
+}
+
 #[cfg(feature = "renode-sensor-test")]
 #[repr(C)]
 pub struct RenodeStatus {
@@ -118,6 +125,7 @@ async fn main(_spawner: Spawner) -> ! {
 
         let mut tick = 0u32;
         loop {
+            increment_boot_ticks();
             let due_slots = acquisition
                 .due(clock.now_ticks())
                 .expect("Renode acquisition scheduler");
@@ -174,6 +182,7 @@ async fn main(_spawner: Spawner) -> ! {
     {
         let mut tick = 0u32;
         loop {
+            increment_boot_ticks();
             let alert_active = local_alert_on(AlertLevel::Clear, tick);
             led.set_level(if alert_active { Level::High } else { Level::Low });
             tick = tick.wrapping_add(1);
