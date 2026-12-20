@@ -23,6 +23,13 @@ class ContainerProductContractTests(unittest.TestCase):
         self.assertNotIn("cargo build", entrypoint)
         self.assertNotIn("apt-get", entrypoint)
 
+    def test_runtime_entrypoint_sanitizes_glibc_locale_environment(self):
+        shell_entrypoint = (ROOT / "container" / "entrypoint.sh").read_text(encoding="utf-8")
+        python_entrypoint = (ROOT / "container" / "entrypoint.py").read_text(encoding="utf-8")
+        self.assertIn("export LANG=C LC_ALL=C", shell_entrypoint)
+        self.assertIn('"LANG": "C"', python_entrypoint)
+        self.assertIn('"LC_ALL": "C"', python_entrypoint)
+
     def test_compose_is_loopback_only_and_persistent(self):
         compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
         self.assertIn("127.0.0.1:8765:8765", compose)

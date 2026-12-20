@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 umask 077
+export LANG=C LC_ALL=C
 if ! command -v openssl >/dev/null 2>&1; then
     echo "OpenSSL CLI is required for first-run local TLS identity creation." >&2
     exit 1
