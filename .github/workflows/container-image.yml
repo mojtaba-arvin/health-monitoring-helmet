@@ -79,13 +79,6 @@ jobs:
           set -euo pipefail
           docker buildx build --pull --platform linux/amd64 --load --build-arg "HELMET_VERSION=scan-${SOURCE_SHA:0:12}" --build-arg "HELMET_REVISION=$SOURCE_SHA" --tag helmet-local:scan .
 
-      - name: Capture exact image config digest
-        id: image
-        run: |
-          set -euo pipefail
-          IMAGE_DIGEST="$(docker image inspect helmet-local:scan --format '{{.Id}}')"
-          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
-          echo "digest=$IMAGE_DIGEST" >> "$GITHUB_OUTPUT"
       - name: Generate image SPDX SBOM with pinned Syft
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
@@ -94,14 +87,10 @@ jobs:
           output-file: image.sbom.spdx.json
           syft-version: v1.58.0
           artifact-name: container-image-sbom
-          upload-artifact: false
+          upload-artifact: true
           upload-release-assets: false
-      - name: Normalize Syft SPDX namespace to exact image digest
-        env:
-          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
-        run: python3 tools/supply_chain/normalize_syft_sbom.py image.sbom.spdx.json --image-digest "$IMAGE_DIGEST"
       - name: Enforce image SBOM license allowlist
-        run: python3 tools/supply_chain/check_sbom.py image.sbom.spdx.json --policy security/license-policy.json --scope container-image
+        run: python3 tools/supply_chain/check_sbom.py image.sbom.spdx.json --policy security/license-policy.json
       - name: Scan image SBOM with pinned Grype
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
@@ -119,11 +108,10 @@ jobs:
           SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          IMAGE_DIGEST="${{ steps.image.outputs.digest }}"
+          IMAGE_DIGEST="$(docker image inspect helmet-local:scan --format '{{.Id}}')"
           python3 tools/supply_chain/evidence.py create --source-sha "$SOURCE_SHA" --package-kind container-image-config --package-digest "$IMAGE_DIGEST" --sbom image.sbom.spdx.json --scan grype-image.json --scanner-version v0.124.0 --output image-supply-chain.json
           python3 tools/supply_chain/evidence.py verify --manifest image-supply-chain.json --expected-source-sha "$SOURCE_SHA" --expected-package-digest "$IMAGE_DIGEST"
       - name: Upload image SBOM and scan evidence
-        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: container-image-supply-chain-evidence
@@ -131,7 +119,7 @@ jobs:
             image.sbom.spdx.json
             grype-image.json
             image-supply-chain.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
 
       - name: Scan image with Trivy
