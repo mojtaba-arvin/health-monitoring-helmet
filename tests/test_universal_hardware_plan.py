@@ -50,9 +50,11 @@ class UniversalHardwarePlanTests(unittest.TestCase):
             "M4-SENSOR-FUSION": 626, "M4-PROFILE-BUDGETS": 627,
             "M4-DASHBOARD-ACCESSIBILITY": 628, "M4-PLAN-EXTENSION": 629,
             "M4-PLAN-SEED-RETRY": 631, "M0-PLAN-SEED-BOUNDED-EXECUTION": 634,
+            "M4-SIM-SIGNAL-MODELS": 888, "M4-SIM-BME280": 889,
+            "M4-RENODE-SENSOR-CHANNEL": 890,
         }
         self.assertEqual({key: self.tasks[key]["issue"] for key in expected}, expected)
-        self.assertEqual(len(self.plan["tasks"]), 141)
+        self.assertEqual(len(self.plan["tasks"]), 144)
 
     def test_profile_resolver_completion_provenance_is_exact(self):
         task = self.tasks["M4-PROFILE-RESOLVER"]
