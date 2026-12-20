@@ -76,6 +76,8 @@ class EnvironmentalSample:
             type(self.raw_humidity) is not int or not 0 <= self.raw_humidity <= _RAW16_MAX
         ):
             raise ValueError("raw_humidity must fit the BME280 16-bit ADC field")
+        if self.raw_temperature is None and self.raw_pressure is None and self.raw_humidity is None:
+            raise ValueError("at least one BME280 environmental channel must be present")
         if type(self.calibration_id) is not int or not 0 <= self.calibration_id <= 0xFFFFFFFF:
             raise ValueError("calibration_id must be an unsigned 32-bit integer")
         if type(self.configuration_id) is not int or not 0 <= self.configuration_id <= 0xFFFFFFFF:
@@ -120,6 +122,24 @@ class Bme280FixtureFrame:
     driver_version: str = BME280_DRIVER_VERSION
     source_revision: str = BME280_SOURCE_REVISION
     datasheet_revision: str = BME280_DATASHEET_REVISION
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.metadata, EnvironmentalMetadata):
+            raise ValueError("metadata must be EnvironmentalMetadata")
+        if not isinstance(self.raw_registers, bytes) or len(self.raw_registers) != 8:
+            raise ValueError("BME280 data register image must contain exactly 8 bytes")
+        if not isinstance(self.calibration_first, bytes) or len(self.calibration_first) != 26:
+            raise ValueError("BME280 calibration image must contain exactly 26 first-block bytes")
+        if not isinstance(self.calibration_humidity, bytes) or len(self.calibration_humidity) != 7:
+            raise ValueError("BME280 calibration image must contain exactly 7 humidity-block bytes")
+        if self.sample is not None and self.sample.metadata != self.metadata:
+            raise ValueError("fixture and sample metadata must match")
+        if self.driver_id != BME280_DRIVER_ID or self.driver_version != BME280_DRIVER_VERSION:
+            raise ValueError("fixture driver identity must match the pinned BME280 driver")
+        if self.source_revision != BME280_SOURCE_REVISION:
+            raise ValueError("fixture source revision must match the pinned BME280 driver")
+        if self.datasheet_revision != BME280_DATASHEET_REVISION:
+            raise ValueError("fixture datasheet revision must match the pinned BME280 source")
 
 
 class _XorShift64Star:
