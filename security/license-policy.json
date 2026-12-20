@@ -1,6 +1,35 @@
 {
   "schema_version": 1,
-  "allowed_spdx_ids": ["0BSD", "Apache-2.0", "Artistic-2.0", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "CC0-1.0", "CC-BY-4.0", "ISC", "MIT", "MPL-2.0", "NCSA", "OpenSSL", "PostgreSQL", "Unicode-3.0", "Unlicense", "Zlib"],
-  "allowed_spdx_exceptions": ["Classpath-exception-2.0", "LLVM-exception"],
+  "allowed_spdx_ids": [
+    "0BSD",
+    "Apache-2.0",
+    "Artistic-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC-BY-4.0",
+    "CC0-1.0",
+    "GPL-2.0-only",
+    "GPL-3.0-or-later",
+    "ISC",
+    "LGPL-2.1-or-later",
+    "MIT",
+    "MPL-2.0",
+    "NCSA",
+    "OpenSSL",
+    "PSF-2.0",
+    "PostgreSQL",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Unlicense",
+    "Zlib",
+    "blessing",
+    "bzip2-1.0.6"
+  ],
+  "allowed_spdx_exceptions": [
+    "Classpath-exception-2.0",
+    "GCC-exception-3.1",
+    "LLVM-exception"
+  ],
   "exceptions": []
 }
