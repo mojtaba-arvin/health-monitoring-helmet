@@ -17,6 +17,7 @@ helmet-transport-irda-sir = { path = "../crates/helmet-transport-irda-sir" }
 [features]
 default = []
 nrf52840 = []
+renode-sensor-test = ["nrf52840"]
 
 [[bin]]
 name = "helmet-firmware"
