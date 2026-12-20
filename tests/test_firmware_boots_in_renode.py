@@ -1,10 +1,37 @@
 from __future__ import annotations
+import json
 import os
 import re
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
+from sim.signals import SignalScenarioConfig, simulate_signal_scenarios
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def build_signal_scenario(seed: int = 20261220, frame_count: int = 12, timestamp_step_us: int = 10_000) -> dict:
+    frames = simulate_signal_scenarios(
+        SignalScenarioConfig(
+            seed=seed,
+            frame_count=frame_count,
+            timestamp_step_us=timestamp_step_us,
+            configuration_id=7,
+        )
+    )
+    return {
+        "scenario_id": "M4-SIM-SIGNAL-MODELS",
+        "seed": seed,
+        "timestamp_step_us": timestamp_step_us,
+        "imu_samples": [
+            {
+                "acceleration_counts": list(frame.imu.sample.acceleration_counts),
+                "angular_rate_counts": list(frame.imu.sample.angular_rate_counts),
+            }
+            for frame in frames
+        ],
+    }
+
 class FirmwareRenodeTests(unittest.TestCase):
     def test_tier2_admission_handles_squash_merged_pr_provenance(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
@@ -196,10 +223,17 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
             self.skipTest("Renode boot is an explicit Tier 2 test")
-        result = subprocess.run(
-            ["bash", "firmware/renode/run.sh"],
-            cwd=ROOT, text=True, capture_output=True, timeout=600, check=False,
-        )
+        with tempfile.TemporaryDirectory(prefix="helmet-renode-scenario-") as directory:
+            scenario_path = Path(directory) / "scenario.json"
+            scenario_path.write_text(
+                json.dumps(build_signal_scenario()), encoding="utf-8"
+            )
+            env = os.environ.copy()
+            env["RENODE_SCENARIO_JSON"] = str(scenario_path)
+            result = subprocess.run(
+                ["bash", "firmware/renode/run.sh"],
+                cwd=ROOT, env=env, text=True, capture_output=True, timeout=600, check=False,
+            )
         output = result.stdout + "\n" + result.stderr
         diagnostics = [
             line for line in output.splitlines()
