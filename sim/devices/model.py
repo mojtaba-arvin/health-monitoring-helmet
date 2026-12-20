@@ -245,10 +245,16 @@ def simulate_virtual_hardware(
 
     known_ids = {device.device_id for device in hardware.devices}
     devices_by_id = {device.device_id: device for device in hardware.devices}
+    buses_by_id = {bus.bus_id: bus for bus in hardware.buses}
     for device in hardware.devices:
         if device.role in {"ppg", "imu"}:
             continue
         if device.role in _BME280_ROLES and device.driver_id == BME280_DRIVER_ID:
+            if not device.bus_ids or any(
+                buses_by_id[bus_id].kind not in {"i2c", "spi"}
+                for bus_id in device.bus_ids
+            ):
+                raise ValueError("BME280 virtual devices require an explicit I2C or SPI bus")
             continue
         raise ValueError(
             f"unsupported virtual-device role/driver combination: "
