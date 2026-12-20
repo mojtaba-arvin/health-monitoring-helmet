@@ -7,6 +7,9 @@ from sim.environment import (
     BME280_DRIVER_ID,
     BME280_SOURCE_REVISION,
     Bme280FixtureConfig,
+    EnvironmentalMetadata,
+    EnvironmentalSample,
+    pack_bme280_data_registers,
 )
 from sim.profiles import ProfileSimulationConfig, simulate_profile
 from test_profile_simulation import profile_fixture, validate_profile_schema
@@ -104,12 +107,21 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
         self.assertEqual(result.frames[0].observations[1].role, "imu")
 
         unsupported = copy.deepcopy(profile)
-        unsupported["devices"][1]["role"] = "pressure"
+        unsupported["devices"][1]["role"] = "proximity"
         with self.assertRaisesRegex(ValueError, "unsupported virtual-device role"):
             simulate_profile(
                 unsupported,
                 ProfileSimulationConfig(seed=5, frame_count=2, timestamp_step_us=10),
             )
+
+        pressure_role = copy.deepcopy(profile)
+        pressure_role["devices"][0]["role"] = "pressure"
+        validate_profile_schema(pressure_role)
+        pressure_result = simulate_profile(
+            pressure_role,
+            ProfileSimulationConfig(seed=5, frame_count=2, timestamp_step_us=10),
+        )
+        self.assertIsNotNone(pressure_result.frames[0].observations[0].environmental_fixture)
 
         wrong_driver = copy.deepcopy(profile)
         wrong_driver["devices"][0]["driver"]["id"] = "fixture.temperature"
@@ -126,15 +138,16 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
             VirtualDeviceEvent("stale", 2, "bme280-main"),
             VirtualDeviceEvent("saturated", 3, "bme280-main"),
             VirtualDeviceEvent("invalid_sample", 4, "bme280-main"),
-            VirtualDeviceEvent("device_fault", 5, "bme280-main"),
-            VirtualDeviceEvent("remove", 6, "bme280-main"),
-            VirtualDeviceEvent("reconnect", 7, "bme280-main"),
+            VirtualDeviceEvent("transport_fault", 5, "bme280-main"),
+            VirtualDeviceEvent("device_fault", 6, "bme280-main"),
+            VirtualDeviceEvent("remove", 7, "bme280-main"),
+            VirtualDeviceEvent("reconnect", 8, "bme280-main"),
         )
         result = simulate_profile(
             profile,
             ProfileSimulationConfig(
                 seed=17,
-                frame_count=8,
+                frame_count=9,
                 timestamp_step_us=50,
                 events=events,
             ),
@@ -151,13 +164,42 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
         self.assertEqual(observations[4].status, "invalid")
         self.assertEqual(observations[4].environmental_fixture.sample.raw_temperature, 0x80000)
         self.assertEqual(observations[4].environmental_fixture.sample.raw_humidity, 0x8000)
-        self.assertEqual(observations[5].status, "device_fault")
+        self.assertEqual(observations[5].status, "transport_fault")
         self.assertIsNone(observations[5].environmental_fixture.sample)
-        self.assertEqual(observations[6].status, "missing")
+        self.assertEqual(observations[6].status, "device_fault")
         self.assertIsNone(observations[6].environmental_fixture.sample)
-        self.assertEqual(observations[7].status, "valid")
-        self.assertIsNotNone(observations[7].environmental_fixture.sample)
+        self.assertEqual(observations[7].status, "missing")
+        self.assertIsNone(observations[7].environmental_fixture.sample)
+        self.assertEqual(observations[8].status, "valid")
+        self.assertIsNotNone(observations[8].environmental_fixture.sample)
         self.assertEqual(result.frames[1].observations[1].status, "valid")
+
+    def test_raw_register_boundaries_are_validated_without_compensation(self):
+        calibration_id = Bme280FixtureConfig().calibration_id
+        sample = EnvironmentalSample(
+            metadata=EnvironmentalMetadata(0, 0, "valid"),
+            raw_temperature=0,
+            raw_pressure=0xFFFFF,
+            raw_humidity=0xFFFF,
+            calibration_id=calibration_id,
+            configuration_id=3,
+        )
+        self.assertEqual(sample.raw_temperature, 0)
+        self.assertEqual(sample.raw_pressure, 0xFFFFF)
+        self.assertEqual(sample.raw_humidity, 0xFFFF)
+        self.assertEqual(
+            len(pack_bme280_data_registers(0xFFFFF, 0, 0xFFFF)),
+            8,
+        )
+        with self.assertRaises(ValueError):
+            EnvironmentalSample(
+                metadata=EnvironmentalMetadata(0, 0, "valid"),
+                raw_temperature=0x100000,
+                raw_pressure=0,
+                raw_humidity=0,
+                calibration_id=calibration_id,
+                configuration_id=3,
+            )
 
     def test_environment_simulation_preserves_profile_and_evidence_provenance(self):
         result = simulate_profile(
