@@ -52,30 +52,14 @@ class SupplyChainSecurityTests(unittest.TestCase):
         }]
         self.assertTrue(any("file-only inventories" in error for error in validate_sbom(sbom, self.policy(), today=TODAY)))
 
-    def test_source_sbom_merges_syft_file_inventory_with_cargo_dependencies(self):
-        from tools.supply_chain.create_cargo_sbom import merge_sbom_documents
-        syft = {
-            "spdxVersion": "SPDX-2.3",
-            "dataLicense": "CC0-1.0",
-            "SPDXID": "SPDXRef-DOCUMENT",
-            "name": "syft-source-files",
-            "creationInfo": {"created": "2026-12-20T00:00:00Z", "creators": ["Tool: syft"]},
-            "documentNamespace": "https://spdx.org/spdxdocs/source-files",
-            "packages": [{"name": "source-file", "versionInfo": "NOASSERTION", "SPDXID": "SPDXRef-File", "primaryPackagePurpose": "FILE"}],
-            "relationships": [],
-        }
-        cargo = {
-            "packages": [{
-                "name": "demo-crate", "versionInfo": "1.2.3", "SPDXID": "SPDXRef-demo",
-                "licenseDeclared": "MIT", "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:cargo/demo-crate@1.2.3"}],
-            }],
-            "relationships": [],
-        }
-        merged = merge_sbom_documents(syft, [cargo], "2026-12-20T00:00:00Z")
-        self.assertEqual(len(merged["packages"]), 2)
-        self.assertIn("SPDXRef-File", [package["SPDXID"] for package in merged["packages"]])
-        self.assertIn("SPDXRef-demo", [package["SPDXID"] for package in merged["packages"]])
-        self.assertIn("Tool: helmet-source-cargo-sbom", merged["creationInfo"]["creators"])
+    def test_source_file_inventory_and_cargo_dependency_sbom_are_separate(self):
+        source = (ROOT / ".github" / "workflows" / "supply-chain.yml").read_text(encoding="utf-8")
+        self.assertIn("output-file: source-files.sbom.spdx.json", source)
+        self.assertIn("--output source-cargo.sbom.spdx.json", source)
+        self.assertIn("check_sbom.py source-cargo.sbom.spdx.json", source)
+        self.assertIn("sbom: source-cargo.sbom.spdx.json", source)
+        self.assertIn("source-files.sbom.spdx.json", source)
+
 
     def test_cargo_spdx_packages_include_purls_for_vulnerability_matching(self):
         from tools.firmware_matrix import build_spdx

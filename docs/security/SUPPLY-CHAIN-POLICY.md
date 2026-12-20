@@ -6,7 +6,7 @@ The repository scans three distinct software surfaces:
 
 - OCI image: Syft emits an SPDX 2.3 SBOM for the exact locally built image; Trivy and Grype scan it. The evidence manifest binds the source SHA, image-config digest, SBOM SHA-256 and scan-report SHA-256.
 - Firmware build bundles: the profile build emits a locked Cargo SPDX SBOM, exact artifact hashes, profile/toolchain/lockfile provenance and a third-party notice bundle. Grype scans each profile SBOM. The bundle evidence binds the exact source SHA and build-manifest digest.
-- Source dependencies: the source SBOM merges a pinned Syft file inventory with Cargo metadata from the root and firmware workspaces, including dependency relationships and package URLs; file-purpose entries are retained while the license policy validates declared software-package SPDX expressions and Grype scans the combined document. The OCI SBOM covers the installed Python and operating-system runtime dependencies. The source evidence manifest binds the Git tree SHA, SBOM digest and scan-report digest.
+- Source dependencies: the source file inventory is emitted separately by pinned Syft; a package-level SPDX SBOM is generated from Cargo metadata for the root and firmware workspaces, including dependency relationships and package URLs. License policy and Grype scan the Cargo SBOM. The OCI SBOM covers installed Python and operating-system runtime dependencies. The OCI SBOM covers the installed Python and operating-system runtime dependencies. The source evidence manifest binds the Git tree SHA, SBOM digest and scan-report digest.
 
 Buildx SBOM and provenance remain enabled for immutable OCI releases. A successful software scan or simulator build is not physical, clinical, safety, regulatory or certification evidence.
 
