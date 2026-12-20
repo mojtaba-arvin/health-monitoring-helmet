@@ -102,7 +102,7 @@ jobs:
       - name: Validate firmware SBOM license allowlist
         env:
           OUTPUT_DIR: dist/${{ matrix.profile_id }}
-        run: python3 tools/supply_chain/check_sbom.py "$OUTPUT_DIR/sbom.spdx.json" --policy security/license-policy.json --scope firmware
+        run: python3 tools/supply_chain/check_sbom.py "$OUTPUT_DIR/sbom.spdx.json" --policy security/license-policy.json
       - name: Scan firmware SBOM with pinned Grype
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
