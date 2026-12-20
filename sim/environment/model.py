@@ -1,0 +1,219 @@
+"""Deterministic BME280 raw-register fixtures for software-only simulation.
+
+The fixture emits datasheet-layout register bytes and raw HAL values. It does
+not compensate ADC counts or model physical environmental behaviour.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+_MASK64 = 0xFFFFFFFFFFFFFFFF
+_NONZERO_SEED = 0x9E3779B97F4A7C15
+_MULTIPLIER = 0x2545F4914F6CDD1D
+_RAW20_MAX = 0x000F_FFFF
+_RAW16_MAX = 0xFFFF
+_RAW20_INVALID = 0x0008_0000
+_RAW16_INVALID = 0x8000
+
+BME280_DRIVER_ID = "bosch.bme280.environment"
+BME280_DRIVER_VERSION = "0.1.0"
+BME280_SOURCE_REVISION = "7aee2f756f83abc26680f6b7980fbf9e4689b3df"
+BME280_DATASHEET_REVISION = "BST-BME280-DS001-24 Rev 1.24 (2024-02)"
+
+# Synthetic calibration bytes shared with the host driver's fake-register
+# fixture. They are test bytes, not a physical sensor calibration record.
+_DEFAULT_CALIBRATION_FIRST = bytes([
+    0x70, 0x6B, 0x00, 0x00, 0x00, 0x00, 0x7D, 0x8E,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x4B,
+])
+_DEFAULT_CALIBRATION_HUMIDITY = bytes([0x6A, 0x01, 0x00, 0x14, 0x2E, 0x03, 0x1E])
+
+
+@dataclass(frozen=True)
+class EnvironmentalMetadata:
+    timestamp_us: int
+    sequence: int
+    status: str
+
+    def __post_init__(self) -> None:
+        if type(self.timestamp_us) is not int or not 0 <= self.timestamp_us <= _MASK64:
+            raise ValueError("timestamp_us must be an unsigned 64-bit integer")
+        if type(self.sequence) is not int or self.sequence < 0:
+            raise ValueError("sequence must be a non-negative integer")
+        if self.status not in {
+            "valid", "missing", "stale", "saturated", "invalid",
+            "transport_fault", "device_fault", "fifo_overrun", "power_fault",
+        }:
+            raise ValueError(f"unsupported environmental sample status: {self.status}")
+
+
+@dataclass(frozen=True)
+class EnvironmentalSample:
+    """Raw HAL environmental sample; values are never compensated or converted."""
+
+    metadata: EnvironmentalMetadata
+    raw_temperature: int | None
+    raw_pressure: int | None
+    raw_humidity: int | None
+    calibration_id: int
+    configuration_id: int
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.metadata, EnvironmentalMetadata):
+            raise ValueError("metadata must be EnvironmentalMetadata")
+        if self.raw_temperature is not None and (
+            type(self.raw_temperature) is not int or not 0 <= self.raw_temperature <= _RAW20_MAX
+        ):
+            raise ValueError("raw_temperature must fit the BME280 20-bit ADC field")
+        if self.raw_pressure is not None and (
+            type(self.raw_pressure) is not int or not 0 <= self.raw_pressure <= _RAW20_MAX
+        ):
+            raise ValueError("raw_pressure must fit the BME280 20-bit ADC field")
+        if self.raw_humidity is not None and (
+            type(self.raw_humidity) is not int or not 0 <= self.raw_humidity <= _RAW16_MAX
+        ):
+            raise ValueError("raw_humidity must fit the BME280 16-bit ADC field")
+        if type(self.calibration_id) is not int or not 0 <= self.calibration_id <= 0xFFFFFFFF:
+            raise ValueError("calibration_id must be an unsigned 32-bit integer")
+        if type(self.configuration_id) is not int or not 0 <= self.configuration_id <= 0xFFFFFFFF:
+            raise ValueError("configuration_id must be an unsigned 32-bit integer")
+
+
+@dataclass(frozen=True)
+class Bme280FixtureConfig:
+    """Version-pinned synthetic register/calibration image."""
+
+    calibration_first: bytes = _DEFAULT_CALIBRATION_FIRST
+    calibration_humidity: bytes = _DEFAULT_CALIBRATION_HUMIDITY
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.calibration_first, bytes) or len(self.calibration_first) != 26:
+            raise ValueError("BME280 first calibration block must contain exactly 26 bytes")
+        if not isinstance(self.calibration_humidity, bytes) or len(self.calibration_humidity) != 7:
+            raise ValueError("BME280 humidity calibration block must contain exactly 7 bytes")
+        if int.from_bytes(self.calibration_first[0:2], "little") == 0:
+            raise ValueError("synthetic BME280 T1 calibration coefficient cannot be zero")
+        if int.from_bytes(self.calibration_first[6:8], "little") == 0:
+            raise ValueError("synthetic BME280 P1 calibration coefficient cannot be zero")
+
+    @property
+    def calibration_id(self) -> int:
+        """Match the driver's FNV-1a identity over the exact calibration bytes."""
+        value = 0x811C9DC5
+        for byte in self.calibration_first + self.calibration_humidity:
+            value ^= byte
+            value = (value * 0x01000193) & 0xFFFFFFFF
+        return value
+
+
+@dataclass(frozen=True)
+class Bme280FixtureFrame:
+    metadata: EnvironmentalMetadata
+    sample: EnvironmentalSample
+    raw_registers: bytes
+    calibration_first: bytes
+    calibration_humidity: bytes
+    driver_id: str = BME280_DRIVER_ID
+    driver_version: str = BME280_DRIVER_VERSION
+    source_revision: str = BME280_SOURCE_REVISION
+    datasheet_revision: str = BME280_DATASHEET_REVISION
+
+
+class _XorShift64Star:
+    """Fixed fixture PRNG independent of Python's random-module version."""
+
+    def __init__(self, seed: int) -> None:
+        self._state = seed if seed != 0 else _NONZERO_SEED
+
+    def next_u64(self) -> int:
+        value = self._state
+        value ^= value >> 12
+        value ^= (value << 25) & _MASK64
+        value ^= value >> 27
+        self._state = value & _MASK64
+        return (self._state * _MULTIPLIER) & _MASK64
+
+
+def _raw_value(value: int, maximum: int, invalid_sentinel: int) -> int:
+    result = value & maximum
+    return (result + 1) & maximum if result == invalid_sentinel else result
+
+
+def _pack_data_registers(pressure: int, temperature: int, humidity: int) -> bytes:
+    """Pack registers 0xF7..0xFE using the BME280 datasheet bit layout."""
+    return bytes([
+        (pressure >> 12) & 0xFF,
+        (pressure >> 4) & 0xFF,
+        (pressure & 0x0F) << 4,
+        (temperature >> 12) & 0xFF,
+        (temperature >> 4) & 0xFF,
+        (temperature & 0x0F) << 4,
+        (humidity >> 8) & 0xFF,
+        humidity & 0xFF,
+    ])
+
+
+def _unpack_data_registers(registers: bytes) -> tuple[int, int, int]:
+    if len(registers) != 8:
+        raise ValueError("BME280 data register image must contain exactly 8 bytes")
+    pressure = ((registers[0] << 12) | (registers[1] << 4) | (registers[2] >> 4)) & _RAW20_MAX
+    temperature = ((registers[3] << 12) | (registers[4] << 4) | (registers[5] >> 4)) & _RAW20_MAX
+    humidity = (registers[6] << 8) | registers[7]
+    return temperature, pressure, humidity
+
+
+def simulate_bme280_fixture(
+    *,
+    seed: int,
+    frame_count: int,
+    timestamp_step_us: int,
+    configuration_id: int = 0,
+    fixture: Bme280FixtureConfig | None = None,
+) -> tuple[Bme280FixtureFrame, ...]:
+    """Generate seeded raw BME280 register images and HAL-shaped samples."""
+    if type(seed) is not int or not 0 <= seed <= _MASK64:
+        raise ValueError("seed must be an unsigned 64-bit integer")
+    if type(frame_count) is not int or not 1 <= frame_count <= 4096:
+        raise ValueError("frame_count must be between 1 and 4096")
+    if type(timestamp_step_us) is not int or timestamp_step_us <= 0:
+        raise ValueError("timestamp_step_us must be an explicit positive integer")
+    if (frame_count - 1) * timestamp_step_us > _MASK64:
+        raise ValueError("fixture timestamps exceed the unsigned 64-bit range")
+    if type(configuration_id) is not int or not 0 <= configuration_id <= 0xFFFFFFFF:
+        raise ValueError("configuration_id must be an unsigned 32-bit integer")
+    fixture = fixture or Bme280FixtureConfig()
+    if not isinstance(fixture, Bme280FixtureConfig):
+        raise ValueError("fixture must be Bme280FixtureConfig")
+
+    generator = _XorShift64Star(seed)
+    frames: list[Bme280FixtureFrame] = []
+    for sequence in range(frame_count):
+        pressure = _raw_value(generator.next_u64(), _RAW20_MAX, _RAW20_INVALID)
+        temperature = _raw_value(generator.next_u64(), _RAW20_MAX, _RAW20_INVALID)
+        humidity = _raw_value(generator.next_u64(), _RAW16_MAX, _RAW16_INVALID)
+        registers = _pack_data_registers(pressure, temperature, humidity)
+        raw_temperature, raw_pressure, raw_humidity = _unpack_data_registers(registers)
+        metadata = EnvironmentalMetadata(
+            timestamp_us=sequence * timestamp_step_us,
+            sequence=sequence,
+            status="valid",
+        )
+        sample = EnvironmentalSample(
+            metadata=metadata,
+            raw_temperature=raw_temperature,
+            raw_pressure=raw_pressure,
+            raw_humidity=raw_humidity,
+            calibration_id=fixture.calibration_id,
+            configuration_id=configuration_id,
+        )
+        frames.append(Bme280FixtureFrame(
+            metadata=metadata,
+            sample=sample,
+            raw_registers=registers,
+            calibration_first=fixture.calibration_first,
+            calibration_humidity=fixture.calibration_humidity,
+        ))
+    return tuple(frames)
