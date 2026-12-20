@@ -9,7 +9,7 @@ if [[ "${RENODE_BUILD_FIRMWARE:-1}" == "1" ]]; then
     echo "[renode] ERROR: cargo is required to build the sensor-test firmware." >&2
     exit 1
   fi
-  cargo rustc --manifest-path "$ROOT/firmware/Cargo.toml" --target thumbv7em-none-eabihf --release --features renode-sensor-test --bin helmet-firmware -- -C link-arg=--undefined=HELMET_BOOT_TICKS -C link-arg=--undefined=HELMET_RENODE_STATUS
+  cargo rustc --locked --manifest-path "$ROOT/firmware/Cargo.toml" --target thumbv7em-none-eabihf --release --features renode-sensor-test --bin helmet-firmware -- -C link-arg=--undefined=HELMET_BOOT_TICKS -C link-arg=--undefined=HELMET_RENODE_STATUS
 fi
 if [[ ! -f "$SCENARIO_JSON" ]]; then
   echo "[renode] ERROR: deterministic scenario JSON not found: $SCENARIO_JSON" >&2
