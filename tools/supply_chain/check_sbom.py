@@ -18,8 +18,8 @@ def validate_sbom(sbom: dict[str, Any], policy: dict[str, Any], *, today: date |
     if sbom.get("SPDXID") != "SPDXRef-DOCUMENT": errors.append("SBOM must declare SPDXRef-DOCUMENT")
     namespace = str(sbom.get("documentNamespace", "")).strip()
     parsed_namespace = urlsplit(namespace)
-    if not parsed_namespace.scheme or not parsed_namespace.netloc or not parsed_namespace.path:
-        errors.append("SBOM documentNamespace must be an absolute URI with a scheme, authority and path")
+    if parsed_namespace.scheme != "https" or parsed_namespace.netloc != "spdx.org" or not re.fullmatch(r"/spdxdocs/[A-Za-z0-9._/-]+-[0-9a-f]{64}", parsed_namespace.path):
+        errors.append("SBOM documentNamespace must be a stable SPDX HTTPS namespace ending in a SHA-256 digest")
     if policy.get("schema_version") != 1: return errors + ["license policy schema_version must equal 1"]
     allowed, allowed_exceptions = set(policy.get("allowed_spdx_ids", [])), set(policy.get("allowed_spdx_exceptions", []))
     entries = policy.get("exceptions")

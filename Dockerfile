@@ -16,6 +16,22 @@ RUN mkdir -p /data && chown 10001:10001 /data
 FROM cgr.dev/chainguard/wolfi-base AS runtime
 USER root
 RUN apk add --no-cache python-3.11 openssl && ln -sf /usr/bin/python3.11 /usr/bin/python
+RUN python3.11 - <<'PY'
+from pathlib import Path
+target = Path("/usr/share/licenses/third-party")
+target.mkdir(parents=True, exist_ok=True)
+for root in (Path("/usr/share/licenses"), Path("/usr/share/doc")):
+    if root.exists():
+        for source in root.rglob("*"):
+            if not source.is_file() or target in source.parents:
+                continue
+            if not any(token in source.name.lower() for token in ("license", "copying", "notice", "copyright")):
+                continue
+            destination = target / source.relative_to(root.parent)
+            if destination != source and not destination.exists():
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(source.read_bytes())
+PY
 ARG HELMET_VERSION=0.1.3
 ARG HELMET_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/mojtaba-arvin/health-monitoring-helmet" org.opencontainers.image.title="Health Monitoring Helmet" org.opencontainers.image.version="${HELMET_VERSION}" org.opencontainers.image.revision="${HELMET_REVISION}"
