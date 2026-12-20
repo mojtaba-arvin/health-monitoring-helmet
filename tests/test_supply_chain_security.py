@@ -16,7 +16,7 @@ class SupplyChainSecurityTests(unittest.TestCase):
         return {"schema_version": 1, "allowed_spdx_ids": ["Apache-2.0", "MIT", "MPL-2.0"], "allowed_spdx_exceptions": ["LLVM-exception"], "exceptions": []}
 
     def sbom(self, license_id="MIT"):
-        return {"spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT", "documentNamespace": "https://spdx.org/spdxdocs/test", "packages": [{"name": "example", "versionInfo": "1.2.3", "SPDXID": "SPDXRef-example", "licenseDeclared": license_id}]}
+        return {"spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT", "documentNamespace": "https://spdx.org/spdxdocs/test-0000000000000000000000000000000000000000000000000000000000000000", "packages": [{"name": "example", "versionInfo": "1.2.3", "SPDXID": "SPDXRef-example", "licenseDeclared": license_id}]}
 
     def grype_report(self, severity="Low", vulnerability_id="GHSA-0000-0000-0000", package="example", fixed=()):
         return {"matches": [{"vulnerability": {"id": vulnerability_id, "severity": severity, "fix": {"versions": list(fixed)}}, "artifact": {"name": package, "version": "1.2.3"}}]}
@@ -31,8 +31,18 @@ class SupplyChainSecurityTests(unittest.TestCase):
 
     def test_sbom_accepts_valid_https_namespace_from_container_scanner(self):
         sbom = self.sbom()
-        sbom["documentNamespace"] = "https://anchore.com/syft/image/sha256:example"
+        sbom["documentNamespace"] = "https://anchore.com/syft/image/sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         self.assertEqual(validate_sbom(sbom, self.policy(), today=TODAY), [])
+
+    def test_sbom_rejects_malformed_or_untrusted_document_namespaces(self):
+        for namespace in (
+            "http://spdx.org/spdxdocs/test-" + "0" * 64,
+            "https://example.com/spdxdocs/test-" + "0" * 64,
+            "https://anchore.com/syft/image/sha256:" + "a" * 63,
+        ):
+            sbom = self.sbom()
+            sbom["documentNamespace"] = namespace
+            self.assertTrue(any("documentNamespace" in error for error in validate_sbom(sbom, self.policy(), today=TODAY)))
 
     def test_sbom_rejects_unresolved_license_without_exact_exception(self):
         self.assertTrue(any("unresolved" in e for e in validate_sbom(self.sbom("NOASSERTION"), self.policy(), today=TODAY)))
