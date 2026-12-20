@@ -178,6 +178,7 @@ jobs:
           actual_head="$(git rev-parse HEAD)"
           test "$actual_head" = "$EXPECTED_HEAD_SHA"
           python3 -m pip install --disable-pip-version-check -r requirements-trace.txt
+          cargo build -p helmet-py --locked
           bash tools/ci_check.sh full
           cargo test --manifest-path firmware/Cargo.toml --locked --lib
           # The Renode runner reads this global by ELF symbol; force retention through linker section GC.
