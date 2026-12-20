@@ -57,7 +57,6 @@ pub static HELMET_RENODE_STATUS: RenodeStatus = RenodeStatus {
 #[cfg(feature = "renode-sensor-test")]
 use embassy_nrf::{bind_interrupts, peripherals, twim};
 #[cfg(feature = "renode-sensor-test")]
-use static_cell::StaticCell;
 
 #[cfg(feature = "renode-sensor-test")]
 bind_interrupts!(struct Irqs {
@@ -65,7 +64,6 @@ bind_interrupts!(struct Irqs {
 });
 
 #[cfg(feature = "renode-sensor-test")]
-static TWIM_BUFFER: StaticCell<[u8; 64]> = StaticCell::new();
 
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) -> ! {
@@ -79,8 +77,8 @@ async fn main(_spawner: Spawner) -> ! {
         use acquisition::{
             AcquisitionEngine, AcquisitionSample, CompletionSource, SensorRole, SensorSchedule,
         };
-        use helmet_hal::timebase::ClockDomain;
-        use helmet_hal::sensor::{ImuPort, SampleRead};
+        use helmet_hal::peripherals::timebase::ClockDomain;
+        use helmet_hal::{ImuPort, SampleRead};
         use renode_sensor::{
             make_driver, EmbassyMonotonicClock, RENODE_IMU_CONFIG,
             RENODE_IMU_CONFIGURATION_ID, RENODE_IMU_PERIOD_US,
@@ -88,13 +86,14 @@ async fn main(_spawner: Spawner) -> ! {
 
         let mut bus_config = twim::Config::default();
         bus_config.frequency = twim::Frequency::K400;
+        let mut twim_buffer = [0u8; 64];
         let twim = twim::Twim::new(
             p.TWISPI0,
+            Irqs,
             p.P0_04,
             p.P0_03,
-            Irqs,
-            TWIM_BUFFER.init([0; 64]),
             bus_config,
+            &mut twim_buffer,
         );
 
         let mut imu = make_driver(twim).expect("Renode ICM-42686 transport configuration");
