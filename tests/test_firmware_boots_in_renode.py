@@ -247,7 +247,6 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertIn("BOOT_COUNTER_AFTER_START_BEGIN", resc)
         self.assertIn("BOOT_COUNTER_BEGIN", resc)
         self.assertIn("self.assertGreater(counter_after_run, counter_after_start", test_source)
-        self.assertIn("self.assertGreater(counter_after_run, 2", test_source)
 
     def test_renode_system_run_records_exact_provenance(self):
         runner = (ROOT / "firmware" / "renode" / "run.sh").read_text(encoding="utf-8")

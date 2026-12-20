@@ -62,6 +62,8 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
         self.assertEqual(MODEL.DATASHEET_REVISION, "DS-000348 Rev 1.4 (2024-11-19)")
         self.assertEqual(MODEL.WHO_AM_I_VALUE, 0x44)
         self.assertEqual(MODEL.FIFO_PACKET_BYTES, 16)
+        self.assertEqual(first.pending_packets[0][0], 0x68)
+        self.assertEqual(len(first.pending_packets[0]), 16)
         self.assertEqual(first.read_register(MODEL.REG_WHO_AM_I), [MODEL.WHO_AM_I_VALUE])
         self.assertEqual(first.read_register(MODEL.REG_FIFO_COUNTL), replay.read_register(MODEL.REG_FIFO_COUNTL))
         self.assertEqual(first.read_register(MODEL.REG_FIFO_DATA), replay.read_register(MODEL.REG_FIFO_DATA))
