@@ -112,7 +112,7 @@ class Bme280FixtureConfig:
 @dataclass(frozen=True)
 class Bme280FixtureFrame:
     metadata: EnvironmentalMetadata
-    sample: EnvironmentalSample
+    sample: EnvironmentalSample | None
     raw_registers: bytes
     calibration_first: bytes
     calibration_humidity: bytes
