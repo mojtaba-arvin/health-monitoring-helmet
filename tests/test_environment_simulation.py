@@ -149,7 +149,7 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
 
         unsupported_bus = copy.deepcopy(profile)
         unsupported_bus["bus_topology"][0]["kind"] = "uart"
-        with self.assertRaisesRegex(ValueError, "require an explicit I2C or SPI bus"):
+        with self.assertRaisesRegex(ValueError, "explicit I2C or SPI bus"):
             simulate_profile(
                 unsupported_bus,
                 ProfileSimulationConfig(seed=5, frame_count=2, timestamp_step_us=10),
