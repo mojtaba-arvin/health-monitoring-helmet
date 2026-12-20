@@ -27,6 +27,12 @@ python mc_icm42686_set_fault("none")
 emulation RunFor "0.25"
 python mc_icm42686_set_fault("disconnect")
 emulation RunFor "0.1"
+echo "IMU_LINK_DURING_DISCONNECT_BEGIN"
+sysbus ReadDoubleWord __STATUS_LINK_ADDRESS__
+echo "IMU_LINK_DURING_DISCONNECT_END"
+echo "LOCAL_ALERT_DURING_DISCONNECT_BEGIN"
+sysbus ReadDoubleWord __STATUS_ALERT_ADDRESS__
+echo "LOCAL_ALERT_DURING_DISCONNECT_END"
 python mc_icm42686_set_fault("none")
 emulation RunFor "0.1"
 echo "CPU_SP_AFTER_RUN"
