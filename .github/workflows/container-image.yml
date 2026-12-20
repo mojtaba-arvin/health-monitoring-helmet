@@ -79,10 +79,12 @@ jobs:
           set -euo pipefail
           docker buildx build --pull --platform linux/amd64 --load --build-arg "HELMET_VERSION=scan-${SOURCE_SHA:0:12}" --build-arg "HELMET_REVISION=$SOURCE_SHA" --tag helmet-local:scan .
 
-      - name: Capture exact image digest
+      - name: Capture exact image config digest
         id: image
         run: |
-          IMAGE_DIGEST="${{ steps.image.outputs.digest }}"
+          set -euo pipefail
+          IMAGE_DIGEST="$(docker image inspect helmet-local:scan --format '{{.Id}}')"
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           echo "digest=$IMAGE_DIGEST" >> "$GITHUB_OUTPUT"
       - name: Generate image SPDX SBOM with pinned Syft
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
