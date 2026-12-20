@@ -16,10 +16,8 @@ permissions:
 
 jobs:
   merge:
-    # Static job-level concurrency runs after GitHub has materialized the
-    # workflow_run job graph; the group deliberately uses no event fields.
     concurrency:
-      group: helmet-authorized-merge-global
+      group: helmet-authorized-merge-${{ github.event.workflow_run.head_sha }}
       cancel-in-progress: false
     # Keep the job graph static for workflow_run events. Filter unsuccessful
     # source runs in steps so GitHub can always materialize the job graph.
