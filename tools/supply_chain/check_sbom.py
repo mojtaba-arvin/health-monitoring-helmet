@@ -5,6 +5,7 @@ import argparse, json, re, sys
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+-]*")
 ISSUE_URL = re.compile(r"^https://github\.com/mojtaba-arvin/health-monitoring-helmet/issues/[1-9][0-9]*$")
 OPERATORS = {"AND", "OR", "WITH"}
@@ -15,7 +16,10 @@ def validate_sbom(sbom: dict[str, Any], policy: dict[str, Any], *, today: date |
     errors: list[str] = []
     if sbom.get("spdxVersion") != "SPDX-2.3": errors.append("SBOM must use SPDX-2.3")
     if sbom.get("SPDXID") != "SPDXRef-DOCUMENT": errors.append("SBOM must declare SPDXRef-DOCUMENT")
-    if not str(sbom.get("documentNamespace", "")).startswith("https://spdx.org/spdxdocs/"): errors.append("SBOM documentNamespace must be a stable SPDX document namespace")
+    namespace = str(sbom.get("documentNamespace", "")).strip()
+    parsed_namespace = urlparse(namespace)
+    if parsed_namespace.scheme != "https" or not parsed_namespace.netloc or any(ord(char) < 0x20 for char in namespace):
+        errors.append("SBOM documentNamespace must be an absolute HTTPS URI")
     if policy.get("schema_version") != 1: return errors + ["license policy schema_version must equal 1"]
     allowed, allowed_exceptions = set(policy.get("allowed_spdx_ids", [])), set(policy.get("allowed_spdx_exceptions", []))
     entries = policy.get("exceptions")
