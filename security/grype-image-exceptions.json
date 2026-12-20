@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "exceptions": [
+    {
+      "vulnerability_id": "CVE-2026-146837",
+      "package": "glibc-2.44",
+      "severity": "HIGH",
+      "expires_on": "2027-01-19",
+      "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/1067",
+      "rationale": "No fixed Wolfi/glibc package version is published in the exact scan. Runtime entrypoints now force LANG=C and LC_ALL=C before application child processes; this narrowly scoped exception tracks the upstream patch and must be removed after a verified fixed-image rescan."
+    }
+  ]
+}

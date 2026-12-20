@@ -13,6 +13,12 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
+
+try:
+    from tools.supply_chain.notices import NoticeError, collect_cargo_notices, verify_notice_bundle
+except ModuleNotFoundError:
+    from supply_chain.notices import NoticeError, collect_cargo_notices, verify_notice_bundle
 
 SCHEMA_VERSION = 1
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
@@ -205,6 +211,11 @@ def build_spdx(metadata: dict[str, Any], created: str) -> dict[str, Any]:
             "licenseDeclared": package.get("license") or NOASSERTION,
             "copyrightText": NOASSERTION,
             "primaryPackagePurpose": "APPLICATION" if any("bin" in target.get("kind", []) for target in package.get("targets", [])) else "LIBRARY",
+            "externalRefs": [{
+                "referenceCategory": "PACKAGE-MANAGER",
+                "referenceType": "purl",
+                "referenceLocator": f"pkg:cargo/{quote(str(package.get('name', 'UNKNOWN')), safe='-._~')}@{quote(str(package.get('version', 'UNKNOWN')), safe='.-_~')}",
+            }],
         })
     relationships = []
     resolve = metadata.get("resolve") or {}
@@ -274,6 +285,8 @@ def write_build_manifest(
     artifact_paths: list[Path],
     sbom_path: Path,
     workflow: dict[str, Any],
+    notices_manifest_path: Path | None = None,
+    notices_markdown_path: Path | None = None,
 ) -> Path:
     artifacts = []
     for path in sorted(artifact_paths, key=lambda item: item.name):
@@ -324,6 +337,13 @@ def write_build_manifest(
         },
         "workflow": workflow,
     }
+    if notices_manifest_path is not None and notices_markdown_path is not None:
+        manifest["notices"] = {
+            "manifest_path": notices_manifest_path.name,
+            "manifest_sha256": sha256_file(notices_manifest_path),
+            "markdown_path": notices_markdown_path.name,
+            "markdown_sha256": sha256_file(notices_markdown_path),
+        }
     path = output_dir / "build-manifest.json"
     path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return path
@@ -366,6 +386,7 @@ def build_profile(root: Path, profile_id: str, source_sha: str, output_dir: Path
     sbom = build_spdx(metadata, created)
     sbom_path = output_dir / "sbom.spdx.json"
     sbom_path.write_text(json.dumps(sbom, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    notices_manifest_path, notices_markdown_path = collect_cargo_notices(metadata, output_dir, root)
     pattern = str(manifest_dir / profile["artifact_glob"])
     candidates = sorted(Path(item) for item in glob.glob(pattern))
     if not candidates:
@@ -391,7 +412,10 @@ def build_profile(root: Path, profile_id: str, source_sha: str, output_dir: Path
             else None
         ),
     }
-    return write_build_manifest(output_dir, profile, source_sha, command, copied, sbom_path, workflow)
+    return write_build_manifest(
+        output_dir, profile, source_sha, command, copied, sbom_path, workflow,
+        notices_manifest_path, notices_markdown_path,
+    )
 
 
 def verify_manifest(manifest_path: Path) -> list[str]:
@@ -423,8 +447,16 @@ def verify_manifest(manifest_path: Path) -> list[str]:
         sbom_path = confined_file(root, str(sbom.get("path", "")), "SBOM")
         if sha256_file(sbom_path) != sbom.get("sha256"):
             errors.append("SBOM SHA-256 does not match")
-    except MatrixError as error:
+    except (MatrixError, NoticeError) as error:
         errors.append(str(error))
+    notices = manifest.get("notices")
+    if notices is not None:
+        for path_key, hash_key in (("manifest_path", "manifest_sha256"), ("markdown_path", "markdown_sha256")):
+            try:
+                notice_path = confined_file(root, str(notices.get(path_key, "")), "third-party notices")
+                if sha256_file(notice_path) != notices.get(hash_key): errors.append(f"third-party notices SHA-256 does not match: {path_key}")
+            except MatrixError as error: errors.append(str(error))
+        errors.extend(verify_notice_bundle(root / str(notices.get("manifest_path", ""))))
     for artifact in manifest.get("artifacts", []):
         try:
             path = confined_file(root, str(artifact.get("path", "")), "artifact")
@@ -478,7 +510,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             print("firmware artifact manifest and SHA-256 checks: passed")
             return 0
-    except (MatrixError, OSError, json.JSONDecodeError, subprocess.TimeoutExpired) as error:
+    except (MatrixError, NoticeError, OSError, json.JSONDecodeError, subprocess.TimeoutExpired) as error:
         print(f"firmware-matrix: {error}", file=sys.stderr)
         return 2
     return 2

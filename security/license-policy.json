@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "allowed_spdx_ids": [
+    "0BSD",
+    "Apache-2.0",
+    "Artistic-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC-BY-4.0",
+    "CC0-1.0",
+    "GPL-2.0-only",
+    "GPL-2.0-or-later",
+    "GPL-3.0-or-later",
+    "ISC",
+    "LGPL-2.1-or-later",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "NCSA",
+    "NIST-PD",
+    "OpenSSL",
+    "PSF-2.0",
+    "PostgreSQL",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Unlicense",
+    "Zlib",
+    "blessing",
+    "bzip2-1.0.6"
+  ],
+  "allowed_spdx_exceptions": [
+    "Classpath-exception-2.0",
+    "GCC-exception-3.1",
+    "LLVM-exception"
+  ],
+  "exceptions": [
+    {
+      "package": "PQC-RFC-10024",
+      "version": "1-r0",
+      "license": "LicenseRef-scancode-ietf",
+      "expires_on": "2027-01-19",
+      "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/975",
+      "rationale": "Wolfi defines this as an empty RFC 10024 SBOM indicator metapackage with no code payload; keep an exact temporary exception until its IETF rights metadata has a stable SPDX mapping.",
+      "scope": "container-image"
+    }
+  ],
+  "allowed_non_spdx_license_tokens": {
+    "NIST-PD": {
+      "policy_url": "https://www.nist.gov/nist-research-library/library-faqs",
+      "rationale": "NIST's official library policy states that NIST publications as federal-government publications are generally public domain in the United States; exact FIPS source publications are listed below and attribution remains required.",
+      "packages": [
+        {
+          "name": "PQC-MLDSA",
+          "version": "1-r0",
+          "source_url": "https://csrc.nist.gov/pubs/fips/204/final"
+        },
+        {
+          "name": "PQC-MLKEM",
+          "version": "1-r0",
+          "source_url": "https://csrc.nist.gov/pubs/fips/203/final"
+        },
+        {
+          "name": "PQC-SLHDSA",
+          "version": "1-r0",
+          "source_url": "https://csrc.nist.gov/pubs/fips/205/final"
+        }
+      ]
+    }
+  }
+}
