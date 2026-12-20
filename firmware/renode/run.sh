@@ -3,6 +3,19 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$BASH_SOURCE")/../.." && pwd)"
 ELF="$ROOT/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"
 TEMPLATE="$ROOT/firmware/renode/nrf52840dk.resc.in"
+SCENARIO_JSON="${RENODE_SCENARIO_JSON:-$ROOT/firmware/renode/default-scenario.json}"
+if [[ "${RENODE_BUILD_FIRMWARE:-1}" == "1" ]]; then
+  if ! command -v cargo >/dev/null 2>&1; then
+    echo "[renode] ERROR: cargo is required to build the sensor-test firmware." >&2
+    exit 1
+  fi
+  cargo build --manifest-path "$ROOT/firmware/Cargo.toml" --target thumbv7em-none-eabihf --release --features renode-sensor-test
+fi
+if [[ ! -f "$SCENARIO_JSON" ]]; then
+  echo "[renode] ERROR: deterministic scenario JSON not found: $SCENARIO_JSON" >&2
+  exit 1
+fi
+SCENARIO_JSON="$(cd "$(dirname "$SCENARIO_JSON")" && pwd)/$(basename "$SCENARIO_JSON")"
 if [[ ! -f "$ELF" ]]; then
   echo "[renode] ERROR: firmware ELF not found: $ELF" >&2
   exit 1
@@ -53,12 +66,30 @@ if [[ -z "$ADDRESS" ]]; then
   exit 1
 fi
 echo "[renode] boot counter symbol address: $ADDRESS"
+STATUS_ADDRESS="$(awk '$NF == "HELMET_RENODE_STATUS" { print "0x" $1; exit }' <<< "$NM_OUTPUT")"
+if [[ -z "$STATUS_ADDRESS" ]]; then
+  echo "[renode] ERROR: HELMET_RENODE_STATUS was not found; build with renode-sensor-test." >&2
+  exit 1
+fi
+STATUS_SAMPLES_ADDRESS="$(printf '0x%08x' "$((STATUS_ADDRESS))")"
+STATUS_MISSED_ADDRESS="$(printf '0x%08x' "$((STATUS_ADDRESS + 4))")"
+STATUS_LINK_ADDRESS="$(printf '0x%08x' "$((STATUS_ADDRESS + 8))")"
+STATUS_ALERT_ADDRESS="$(printf '0x%08x' "$((STATUS_ADDRESS + 12))")"
+echo "[renode] Renode status symbol address: $STATUS_ADDRESS"
+echo "[renode] deterministic scenario file: $SCENARIO_JSON"
 SCRIPT="$(mktemp)"
 trap 'rm -f "$SCRIPT"' EXIT
-sed -e "s/__BOOT_COUNTER_ADDRESS__/$ADDRESS/" -e "s/__VECTOR_TABLE_ADDRESS__/$VECTOR_TABLE_ADDRESS/" -e "s/__VECTOR_TABLE_RESET_ADDRESS__/$VECTOR_TABLE_RESET_ADDRESS/" "$TEMPLATE" > "$SCRIPT"
+sed -e "s/__BOOT_COUNTER_ADDRESS__/$ADDRESS/" \
+  -e "s/__VECTOR_TABLE_ADDRESS__/$VECTOR_TABLE_ADDRESS/" \
+  -e "s/__VECTOR_TABLE_RESET_ADDRESS__/$VECTOR_TABLE_RESET_ADDRESS/" \
+  -e "s/__STATUS_SAMPLES_ADDRESS__/$STATUS_SAMPLES_ADDRESS/" \
+  -e "s/__STATUS_MISSED_ADDRESS__/$STATUS_MISSED_ADDRESS/" \
+  -e "s/__STATUS_LINK_ADDRESS__/$STATUS_LINK_ADDRESS/" \
+  -e "s/__STATUS_ALERT_ADDRESS__/$STATUS_ALERT_ADDRESS/" "$TEMPLATE" > "$SCRIPT"
 echo "[renode] starting pinned Renode container."
 docker run --rm \
   -v "$ROOT:/workspace" \
+  -v "$SCENARIO_JSON:/tmp/helmet-scenario.json:ro" \
   -v "$SCRIPT:/tmp/helmet-nrf52840dk.resc:ro" \
   mcr.microsoft.com/dotnet/runtime:10.0-noble \
   bash -lc '
