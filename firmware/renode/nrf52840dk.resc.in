@@ -21,6 +21,8 @@ echo "BOOT_COUNTER_AFTER_START_BEGIN"
 sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__
 echo "BOOT_COUNTER_AFTER_START_END"
 emulation RunFor "0.25"
+python mc_icm42686_set_fault("none")
+emulation RunFor "0.25"
 python mc_icm42686_set_fault("stale")
 emulation RunFor "0.1"
 python mc_icm42686_set_fault("none")
