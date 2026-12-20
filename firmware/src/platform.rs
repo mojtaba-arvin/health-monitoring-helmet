@@ -62,24 +62,6 @@ pub const FIRMWARE_REQUIREMENTS: ProfileRequirements<'static> = ProfileRequireme
 /// Validate the selected simulator profile before initializing peripherals.
 pub fn validate_selected_profile() -> Result<(), ProfileValidationError> {
     validate_profile(&RENODE_NRF52840_DK_PROFILE, &FIRMWARE_REQUIREMENTS)
-
-    #[test]
-    fn renode_sensor_requirements_reject_a_profile_without_imu() {
-        let profile_without_imu = HardwareProfile {
-            devices: &[],
-            ..RENODE_NRF52840_DK_PROFILE
-        };
-        let requirements = ProfileRequirements {
-            platform_capabilities: CapabilitySet::EMPTY
-                .with(PlatformCapability::GpioOutput)
-                .with(PlatformCapability::I2c),
-            device_roles: &["imu"],
-        };
-        assert_eq!(
-            validate_profile(&profile_without_imu, &requirements),
-            Err(ProfileValidationError::MissingRequiredDeviceRole)
-        );
-    }
 }
 
 #[cfg(test)]
@@ -87,11 +69,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn renode_profile_satisfies_only_the_current_simulator_requirements() {
+    fn renode_profile_satisfies_current_simulator_requirements() {
         assert_eq!(validate_selected_profile(), Ok(()));
         assert_eq!(RENODE_NRF52840_DK_PROFILE.devices.len(), 1);
         assert_eq!(RENODE_NRF52840_DK_PROFILE.devices[0].role, "imu");
-        assert_eq!(RENODE_NRF52840_DK_PROFILE.devices[0].driver_id, "helmet-drivers-imu-icm42686");
+        assert_eq!(
+            RENODE_NRF52840_DK_PROFILE.devices[0].driver_id,
+            "helmet-drivers-imu-icm42686"
+        );
         assert_eq!(
             RENODE_NRF52840_DK_PROFILE.capabilities.bits(),
             CapabilitySet::EMPTY
@@ -110,6 +95,24 @@ mod tests {
         assert_eq!(
             validate_profile(&RENODE_NRF52840_DK_PROFILE, &requirements),
             Err(ProfileValidationError::MissingRequiredPlatformCapability)
+        );
+    }
+
+    #[test]
+    fn renode_sensor_requirements_reject_a_profile_without_imu() {
+        let profile_without_imu = HardwareProfile {
+            devices: &[],
+            ..RENODE_NRF52840_DK_PROFILE
+        };
+        let requirements = ProfileRequirements {
+            platform_capabilities: CapabilitySet::EMPTY
+                .with(PlatformCapability::GpioOutput)
+                .with(PlatformCapability::I2c),
+            device_roles: &["imu"],
+        };
+        assert_eq!(
+            validate_profile(&profile_without_imu, &requirements),
+            Err(ProfileValidationError::MissingRequiredDeviceRole)
         );
     }
 }
