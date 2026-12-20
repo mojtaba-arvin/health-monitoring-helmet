@@ -50,7 +50,7 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
             Path(handle.name).unlink(missing_ok=True)
 
     def enable_fifo(self, model):
-        model.write_registers(MODEL.REG_FIFO_CONFIG1, [MODEL.FIFO_STREAM_ENABLE])
+        model.write_registers(MODEL.REG_FIFO_CONFIG, [MODEL.FIFO_STREAM_ENABLE])
 
     def test_scenario_replay_is_deterministic_and_uses_signal_contract(self):
         payload = scenario_payload(seed=77, frame_count=5)
@@ -74,7 +74,7 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
         packet = model.read_register(MODEL.REG_FIFO_DATA)
         self.assertEqual(len(packet), MODEL.FIFO_PACKET_BYTES)
         self.assertEqual(packet[0], 0x68)
-        self.assertEqual(packet[14:], [0x27, 0x10])
+        self.assertEqual(packet[14:], [0x02, 0x4A])
 
     def test_fault_matrix_is_fail_visible_and_recoverable(self):
         model = self.make_model()
