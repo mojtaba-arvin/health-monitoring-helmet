@@ -473,10 +473,19 @@ name = "helmet-core"
 version = "0.1.0"
 
 [[package]]
+name = "helmet-drivers-imu-icm42686"
+version = "0.1.0"
+dependencies = [
+ "helmet-core",
+ "helmet-hal",
+]
+
+[[package]]
 name = "helmet-firmware"
 version = "0.1.0"
 dependencies = [
  "helmet-core",
+ "helmet-drivers-imu-icm42686",
  "helmet-hal",
  "helmet-transport-irda-sir",
  "cortex-m",
