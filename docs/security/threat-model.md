@@ -51,4 +51,4 @@ This inventory is not a penetration-test report, formal threat proof, security c
 
 ## Governance
 
-Changes to trust boundaries, threat severity, controls, or residual-risk treatment require a linked Issue and reviewable PR. Do not mark an external or physical risk accepted by changing documentation alone. See related hardware threat model in hardware-profile-threat-model.md, identity/audit work in Issue #600, and this cross-context inventory in Issue #974.
+Changes to trust boundaries, threat severity, controls, or residual-risk treatment require a linked Issue and reviewable PR. Do not mark an external or physical risk accepted by changing documentation alone. See the related hardware/profile threat model in hardware-profile-threat-model.md and Issue #607, identity/audit work in Issue #600, and this cross-context inventory in Issue #974.
