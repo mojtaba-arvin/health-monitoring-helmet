@@ -148,6 +148,13 @@ class Bme280FixtureFrame:
         expected_timestamp += (expected_timestamp * self.clock_drift_ppm) // 1_000_000
         if self.metadata.timestamp_us != expected_timestamp:
             raise ValueError("fixture timestamp does not match its clock provenance")
+        unavailable_statuses = {
+            "missing", "transport_fault", "device_fault", "fifo_overrun", "power_fault"
+        }
+        if self.sample is None and self.metadata.status not in unavailable_statuses:
+            raise ValueError("a valid or sample-level fault frame must retain its raw sample")
+        if self.sample is not None and self.metadata.status in unavailable_statuses:
+            raise ValueError("an unavailable frame cannot retain an environmental sample")
         if self.sample is not None and self.sample.metadata != self.metadata:
             raise ValueError("fixture and sample metadata must match")
         if self.sample is not None and self.sample.configuration_id != self.configuration_id:
