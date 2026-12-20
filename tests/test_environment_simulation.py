@@ -12,6 +12,7 @@ from sim.environment import (
     pack_bme280_data_registers,
 )
 from sim.profiles import ProfileSimulationConfig, simulate_profile
+from tools.validate_hil_evidence import ManifestError, validate_manifest
 from test_profile_simulation import profile_fixture, validate_profile_schema
 
 
@@ -243,6 +244,26 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
         self.assertFalse(metadata["physical_hil_eligible"])
         self.assertNotIn("target_build_verified", metadata)
         self.assertNotIn("physically_verified", metadata)
+        simulated_manifest = {
+            "schema_version": 1,
+            "evidence_class": metadata["evidence_class"],
+            "evidence_origin": metadata["evidence_origin"],
+            "record_state": "executed",
+            "overall_outcome": "pass",
+            "validation_level": metadata["validation_level"],
+            "claim_scope": "software-hardware-integration",
+            "run": {},
+            "hardware": {},
+            "firmware": {},
+            "power": {},
+            "instruments": [],
+            "procedure": {},
+            "environment": {},
+            "tests": [],
+            "artifacts": [],
+        }
+        with self.assertRaises(ManifestError):
+            validate_manifest(simulated_manifest)
 
 
 if __name__ == "__main__":
