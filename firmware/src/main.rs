@@ -1,40 +1,41 @@
-#![no_std]
-#![no_main]
+#![cfg_attr(target_arch = "arm", no_std)]
+#![cfg_attr(target_arch = "arm", no_main)]
 
+#[cfg(target_arch = "arm")]
 use core::sync::atomic::{AtomicU32, Ordering};
 
+#[cfg(target_arch = "arm")]
 use embassy_executor::Spawner;
+#[cfg(target_arch = "arm")]
 use embassy_nrf::gpio::{Level, Output, OutputDrive};
+#[cfg(target_arch = "arm")]
 use embassy_time::Timer;
 
-use helmet_firmware::{local_alert_on, AlertLevel};
+#[cfg(target_arch = "arm")]
+use helmet_firmware::{local_alert_on, validate_selected_profile, AlertLevel};
 
-#[path = "platform.rs"]
-mod platform;
-
-#[path = "power_management/mod.rs"]
-mod power_management;
-
+#[cfg(target_arch = "arm")]
 #[path = "acquisition/mod.rs"]
 mod acquisition;
 
-#[cfg(feature = "renode-sensor-test")]
+#[cfg(all(target_arch = "arm", feature = "renode-sensor-test"))]
 #[path = "renode_sensor.rs"]
 mod renode_sensor;
 
-use platform::validate_selected_profile;
 
 #[allow(unsafe_code)]
 #[used]
 #[link_section = ".data.HELMET_BOOT_TICKS"]
 #[no_mangle]
+#[cfg(target_arch = "arm")]
 pub static HELMET_BOOT_TICKS: AtomicU32 = AtomicU32::new(0);
 
+#[cfg(target_arch = "arm")]
 fn increment_boot_ticks() {
     HELMET_BOOT_TICKS.fetch_add(1, Ordering::Relaxed);
 }
 
-#[cfg(feature = "renode-sensor-test")]
+#[cfg(all(target_arch = "arm", feature = "renode-sensor-test"))]
 #[repr(C)]
 pub struct RenodeStatus {
     pub imu_samples: AtomicU32,
@@ -63,6 +64,7 @@ bind_interrupts!(struct Irqs {
     TWISPI0 => twim::InterruptHandler<peripherals::TWISPI0>;
 });
 
+#[cfg(target_arch = "arm")]
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) -> ! {
     validate_selected_profile().expect("Renode firmware profile must satisfy declared requirements");
@@ -186,3 +188,6 @@ async fn main(_spawner: Spawner) -> ! {
         }
     }
 }
+
+#[cfg(not(target_arch = "arm"))]
+fn main() {}
