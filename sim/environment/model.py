@@ -144,6 +144,10 @@ class Bme280FixtureFrame:
             raise ValueError("fixture configuration_id must be an unsigned 32-bit integer")
         if type(self.clock_drift_ppm) is not int or not -100_000 <= self.clock_drift_ppm <= 100_000:
             raise ValueError("fixture clock_drift_ppm must be between -100000 and 100000")
+        expected_timestamp = self.metadata.sequence * self.timestamp_step_us
+        expected_timestamp += (expected_timestamp * self.clock_drift_ppm) // 1_000_000
+        if self.metadata.timestamp_us != expected_timestamp:
+            raise ValueError("fixture timestamp does not match its clock provenance")
         if self.sample is not None and self.sample.metadata != self.metadata:
             raise ValueError("fixture and sample metadata must match")
         if self.sample is not None and self.sample.configuration_id != self.configuration_id:
