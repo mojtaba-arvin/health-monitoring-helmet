@@ -53,6 +53,13 @@ class SignalScenarioTests(unittest.TestCase):
         self.assertEqual(imu.configuration_id, 9)
         self.assertEqual(ppg.metadata.status, InputStatus.VALID)
         self.assertEqual(imu.metadata.status, InputStatus.VALID)
+        self.assertEqual(frames[0].truth.seed, 7)
+        self.assertEqual(frames[0].truth.scenario_version, 1)
+        self.assertEqual(frames[0].truth.timestamp_step_us, 100)
+        self.assertEqual(frames[0].truth.configuration_id, 9)
+        self.assertEqual(frames[0].truth.channel_id, 2)
+        self.assertEqual(frames[0].truth.led_slot_id, 1)
+        self.assertEqual(frames[0].truth.optical_noise_counts, 1_000)
 
     def test_motion_artifact_and_baseline_drift_are_deterministic_truth_labels(self):
         baseline = simulate_signal_scenarios(
