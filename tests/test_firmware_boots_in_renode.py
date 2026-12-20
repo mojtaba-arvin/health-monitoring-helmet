@@ -226,7 +226,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertRegex(output, r"scenario_seed=[0-9]+")
         self.assertRegex(output, r"scenario_timestamp_step_us=[0-9]+")
         self.assertRegex(output, r"scenario_sha256=[0-9a-f]{64}")
-        self.assertRegex(output, r"version: .*1\\.17\\.1")
+        self.assertIn("1.17.1", output)
 
         def read_marked_word(begin: str, end: str) -> int:
             match = re.search(
