@@ -30,8 +30,12 @@ def bme280_profile():
     environmental["driver"]["source"] = "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/main/crates/helmet-drivers-env-bme280"
     environmental["driver"]["license"] = "MPL-2.0"
     environmental["calibration"] = {"required": True, "references": []}
-    environmental["provenance"]["sources"][0]["uri"] = "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf"
+    environmental["provenance"]["sources"][0]["uri"] = environmental["driver"]["source"]
     environmental["provenance"]["sources"][0]["revision"] = BME280_SOURCE_REVISION
+    environmental["provenance"]["sources"].append({
+        "uri": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf",
+        "revision": BME280_DATASHEET_REVISION,
+    })
     profile["devices"] = [environmental, profile["devices"][1]]
     validate_profile_schema(profile)
     return profile
