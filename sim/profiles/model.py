@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
+from sim.environment import Bme280FixtureConfig
 from sim.devices import (
     VirtualDeviceEvent,
     VirtualHardware,
@@ -21,6 +22,7 @@ class ProfileSimulationConfig:
     configuration_id: int = 0
     clock_drift_ppm: int = 0
     events: tuple[VirtualDeviceEvent, ...] = ()
+    environmental_fixture: Bme280FixtureConfig = field(default_factory=Bme280FixtureConfig)
 
     def __post_init__(self) -> None:
         from sim.model import SimulationConfig
@@ -33,6 +35,8 @@ class ProfileSimulationConfig:
         )
         if type(self.clock_drift_ppm) is not int or not -100_000 <= self.clock_drift_ppm <= 100_000:
             raise ValueError("clock_drift_ppm must be an integer between -100000 and 100000")
+        if not isinstance(self.environmental_fixture, Bme280FixtureConfig):
+            raise ValueError("environmental_fixture must be Bme280FixtureConfig")
 
 
 @dataclass(frozen=True)
@@ -79,6 +83,7 @@ def simulate_profile(
         configuration_id=config.configuration_id,
         clock_drift_ppm=config.clock_drift_ppm,
         events=config.events,
+        environmental_fixture=config.environmental_fixture,
     )
     return ProfileSimulationResult(
         profile_id=hardware.profile_id,
