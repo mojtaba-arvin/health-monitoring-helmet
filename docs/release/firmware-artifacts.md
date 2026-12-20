@@ -19,8 +19,8 @@ The workflow is manually dispatched from the default `main` branch and requires 
 2. Supply the full 40-character SHA of the current `main` commit.
 3. The planning job validates that SHA and emits a deterministic profile matrix.
 4. Each profile is built with its own pinned toolchain, target and lockfile.
-5. The build job emits an SPDX 2.3 Cargo dependency SBOM, a profile-bound build manifest, and the compiled artifact.
-6. GitHub build-provenance attestations are generated for the bundle; the workflow artifact name includes both profile ID and source SHA.
+5. The build job emits an SPDX 2.3 Cargo dependency SBOM, a profile-bound build manifest, the compiled artifact, and a THIRD_PARTY_NOTICES bundle. Declared Cargo license_file entries and conventional upstream LICENSE/COPYING/NOTICE files that exist are copied with SHA-256 records; the project MPL license and license map are included.
+6. Grype scans each firmware SBOM with a pinned tool version and an issue-backed exception policy. GitHub build-provenance attestations are generated for non-PR bundles; the workflow artifact name includes both profile ID and exact source SHA.
 
 The equivalent local planning command is:
 
