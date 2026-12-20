@@ -206,8 +206,9 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             'echo "RENODE_BOOT_OK"',
             "quit",
         ]
-        for earlier, later in zip(required_order, required_order[1:]):
-            self.assertLess(commands.index(earlier), commands.index(later))
+        cursor = 0
+        for expected in required_order:
+            cursor = commands.index(expected, cursor) + 1
         load = "sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"
         vector = "sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"
         self.assertIn(load, commands)
