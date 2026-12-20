@@ -2,8 +2,7 @@
 
 - **Decision status:** execution baseline recorded for maintainer review
 - **Reviewed:** 2026-12-20
-- **Proposal:** [commands/helmet-doc/upload20dec.md](https://github.com/mojtaba-arvin/commands/blob/main/helmet-doc/upload20dec.md)
-- **Proposal blob:** `9d690fa34264148d0bab229b72e594675885a16a`
+- **Source basis:** maintainer-supplied product proposal reviewed on 2026-12-20; source repository identity, path, and URL are intentionally not recorded in this repository.
 - **Target baseline:** `main` at `fff8f1520d24f8790f02751b14091dfadba7a440`
 - **Canonical target specification:** [docs/spec/ENGINEERING.md](../spec/ENGINEERING.md)
 - **Canonical task graph:** [docs/plan/plan.yaml](plan.yaml)
@@ -183,7 +182,7 @@ These are scope decisions, not claims that such work is technically impossible. 
 
 ## 8. Source register
 
-- Proposal: [upload20dec.md](https://github.com/mojtaba-arvin/commands/blob/main/helmet-doc/upload20dec.md), blob `9d690fa34264148d0bab229b72e594675885a16a`.
+- Proposal basis: the maintainer-supplied product requirements reviewed on 2026-12-20. Private source repository metadata is intentionally excluded.
 - Target baseline: [main commit `fff8f152`](https://github.com/mojtaba-arvin/health-monitoring-helmet/commit/fff8f1520d24f8790f02751b14091dfadba7a440).
 - Canonical spec: [ENGINEERING.md](../spec/ENGINEERING.md), blob `6efb104557608fcd3f107e0d9d40f16913080fd7`.
 - Canonical DAG: [plan.yaml](plan.yaml), baseline blob `e84df0d4a0a5d6cb685e64509e6ccfcdb7a0c22d`.
