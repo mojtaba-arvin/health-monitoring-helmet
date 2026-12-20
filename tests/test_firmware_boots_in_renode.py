@@ -110,7 +110,9 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
         self.assertIn("cargo rustc --manifest-path firmware/Cargo.toml", workflow)
         self.assertIn("--bin helmet-firmware", workflow)
+        self.assertIn("--features renode-sensor-test", workflow)
         self.assertIn("-C link-arg=--undefined=HELMET_BOOT_TICKS", workflow)
+        self.assertIn("-C link-arg=--undefined=HELMET_RENODE_STATUS", workflow)
 
     def test_embassy_msrv_dependency_pins_match_the_committed_lockfile(self) -> None:
         manifest = (ROOT / "firmware" / "Cargo.toml").read_text(encoding="utf-8")
