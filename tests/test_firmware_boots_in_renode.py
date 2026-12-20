@@ -143,6 +143,8 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             'emulation RunFor "0.001"',
             'echo "BOOT_COUNTER_AFTER_START_BEGIN"',
             'emulation RunFor "0.25"',
+            'python mc_icm42686_set_fault("none")',
+            'emulation RunFor "0.25"',
             'python mc_icm42686_set_fault("stale")',
             'emulation RunFor "0.1"',
             'python mc_icm42686_set_fault("none")',
