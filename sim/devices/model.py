@@ -37,6 +37,8 @@ _DEVICE_EVENTS = {
     *_ENVIRONMENTAL_EVENTS,
 }
 _PROFILE_EVENTS = {"power_loss", "power_restore"}
+# The profile schema exposes environmental channels as temperature/pressure
+# roles; both map explicitly to the driver's environmental capability.
 _BME280_ROLES = {"temperature", "pressure"}
 
 
