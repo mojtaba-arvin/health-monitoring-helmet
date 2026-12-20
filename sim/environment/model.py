@@ -78,6 +78,12 @@ class EnvironmentalSample:
             raise ValueError("raw_humidity must fit the BME280 16-bit ADC field")
         if self.raw_temperature is None and self.raw_pressure is None and self.raw_humidity is None:
             raise ValueError("at least one BME280 environmental channel must be present")
+        if self.metadata.status == "valid" and (
+            self.raw_temperature == _RAW20_INVALID
+            or self.raw_pressure == _RAW20_INVALID
+            or self.raw_humidity == _RAW16_INVALID
+        ):
+            raise ValueError("valid BME280 samples cannot contain invalid ADC sentinels")
         if type(self.calibration_id) is not int or not 0 <= self.calibration_id <= 0xFFFFFFFF:
             raise ValueError("calibration_id must be an unsigned 32-bit integer")
         if type(self.configuration_id) is not int or not 0 <= self.configuration_id <= 0xFFFFFFFF:
@@ -159,6 +165,25 @@ class Bme280FixtureFrame:
             raise ValueError("fixture and sample metadata must match")
         if self.sample is not None and self.sample.configuration_id != self.configuration_id:
             raise ValueError("fixture and sample configuration IDs must match")
+        if self.sample is not None:
+            decoded_temperature, decoded_pressure, decoded_humidity = _unpack_data_registers(
+                self.raw_registers
+            )
+            if (
+                self.sample.raw_temperature is not None
+                and self.sample.raw_temperature != decoded_temperature
+            ):
+                raise ValueError("raw temperature sample does not match the register image")
+            if (
+                self.sample.raw_pressure is not None
+                and self.sample.raw_pressure != decoded_pressure
+            ):
+                raise ValueError("raw pressure sample does not match the register image")
+            if (
+                self.sample.raw_humidity is not None
+                and self.sample.raw_humidity != decoded_humidity
+            ):
+                raise ValueError("raw humidity sample does not match the register image")
         if self.driver_id != BME280_DRIVER_ID or self.driver_version != BME280_DRIVER_VERSION:
             raise ValueError("fixture driver identity must match the pinned BME280 driver")
         if self.source_revision != BME280_SOURCE_REVISION:
