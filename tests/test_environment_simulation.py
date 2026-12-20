@@ -151,6 +151,14 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
                 ProfileSimulationConfig(seed=5, frame_count=2, timestamp_step_us=10),
             )
 
+        wrong_source_revision = copy.deepcopy(profile)
+        wrong_source_revision["devices"][0]["provenance"]["sources"][0]["revision"] = "deadbeef"
+        with self.assertRaisesRegex(ValueError, "unsupported virtual-device role"):
+            simulate_profile(
+                wrong_source_revision,
+                ProfileSimulationConfig(seed=5, frame_count=2, timestamp_step_us=10),
+            )
+
         unsupported_bus = copy.deepcopy(profile)
         unsupported_bus["bus_topology"][0]["kind"] = "uart"
         with self.assertRaisesRegex(ValueError, "explicit I2C or SPI bus"):
