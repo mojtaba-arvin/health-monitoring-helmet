@@ -206,6 +206,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             'echo "RENODE_BOOT_OK"',
             "quit",
         ]
+        # Repeated commands must match successive occurrences, not the first occurrence each time.
         cursor = 0
         for expected in required_order:
             cursor = commands.index(expected, cursor) + 1
