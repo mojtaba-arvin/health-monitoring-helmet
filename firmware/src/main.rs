@@ -80,7 +80,7 @@ async fn main(_spawner: Spawner) -> ! {
             AcquisitionEngine, AcquisitionSample, CompletionSource, SensorRole, SensorSchedule,
         };
         use helmet_hal::timebase::ClockDomain;
-        use helmet_hal::{ImuPort, SampleRead};
+        use helmet_hal::sensor::{ImuPort, SampleRead};
         use renode_sensor::{
             make_driver, EmbassyMonotonicClock, RENODE_IMU_CONFIG,
             RENODE_IMU_CONFIGURATION_ID, RENODE_IMU_PERIOD_US,
