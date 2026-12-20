@@ -7,7 +7,7 @@ from sim.environment import (
     BME280_DRIVER_ID,
     BME280_SOURCE_REVISION,
     Bme280FixtureConfig,
-    EnvironmentalMetadata,
+    SampleMetadata,
     EnvironmentalSample,
     pack_bme280_data_registers,
 )
@@ -214,7 +214,7 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
     def test_raw_register_boundaries_are_validated_without_compensation(self):
         calibration_id = Bme280FixtureConfig().calibration_id
         sample = EnvironmentalSample(
-            metadata=EnvironmentalMetadata(0, 0, "valid"),
+            metadata=SampleMetadata(0, 0, "valid"),
             raw_temperature=0,
             raw_pressure=0xFFFFF,
             raw_humidity=0xFFFF,
@@ -230,7 +230,7 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             EnvironmentalSample(
-                metadata=EnvironmentalMetadata(0, 0, "valid"),
+                metadata=SampleMetadata(0, 0, "valid"),
                 raw_temperature=0x100000,
                 raw_pressure=0,
                 raw_humidity=0,
