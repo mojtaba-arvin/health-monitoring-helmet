@@ -216,6 +216,15 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         print("\n".join(diagnostics))
         self.assertEqual(result.returncode, 0, output[-6000:])
         self.assertIn("RENODE_BOOT_OK", output)
+        self.assertRegex(output, r"firmware_git_sha=[0-9a-f]{40}")
+        self.assertRegex(output, r"firmware_elf_sha256=[0-9a-f]{64}")
+        self.assertIn("model_revision=icm42686-register-model-v1", output)
+        self.assertRegex(output, r"model_sha256=[0-9a-f]{64}")
+        self.assertIn("scenario_id=M4-SIM-SIGNAL-MODELS", output)
+        self.assertRegex(output, r"scenario_seed=[0-9]+")
+        self.assertRegex(output, r"scenario_timestamp_step_us=[0-9]+")
+        self.assertRegex(output, r"scenario_sha256=[0-9a-f]{64}")
+        self.assertRegex(output, r"version: .*1\\.17\\.1")
 
         def read_marked_word(begin: str, end: str) -> int:
             match = re.search(
