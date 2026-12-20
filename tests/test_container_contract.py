@@ -57,7 +57,7 @@ class ContainerProductContractTests(unittest.TestCase):
         server = (ROOT / "dashboard" / "server.py").read_text(encoding="utf-8")
         dashboard = (ROOT / "dashboard" / "index.html").read_text(encoding="utf-8")
         matrix = json.loads((ROOT / "docs" / "hardware" / "supported-matrix.yaml").read_text(encoding="utf-8"))
-        self.assertIn("COPY docs/hardware/supported-matrix.yaml ./docs/hardware/supported-matrix.yaml", dockerfile)
+        self.assertIn("COPY --chown=10001:10001 docs/hardware/supported-matrix.yaml ./docs/hardware/supported-matrix.yaml", dockerfile)
         self.assertIn('HARDWARE_CATALOG = ROOT.parent / "docs" / "hardware" / "supported-matrix.yaml"', server)
         self.assertIn('path == "/v1/hardware/catalog"', server)
         self.assertIn('href="/v1/hardware/catalog"', dashboard)
