@@ -33,6 +33,23 @@ def build_signal_scenario(seed: int = 20261220, frame_count: int = 12, timestamp
     }
 
 class FirmwareRenodeTests(unittest.TestCase):
+    def test_seeded_signal_scenario_payload_is_bounded_and_replayable(self):
+        scenario = build_signal_scenario(seed=20261220, frame_count=12)
+        self.assertEqual(scenario["scenario_id"], "M4-SIM-SIGNAL-MODELS")
+        self.assertEqual(scenario["seed"], 20261220)
+        self.assertEqual(scenario["timestamp_step_us"], 10_000)
+        self.assertEqual(len(scenario["imu_samples"]), 12)
+        for sample in scenario["imu_samples"]:
+            self.assertEqual(len(sample["acceleration_counts"]), 3)
+            self.assertEqual(len(sample["angular_rate_counts"]), 3)
+            self.assertTrue(
+                all(-32768 <= value <= 32767 for value in sample["acceleration_counts"])
+            )
+            self.assertTrue(
+                all(-32768 <= value <= 32767 for value in sample["angular_rate_counts"])
+            )
+        self.assertEqual(scenario, build_signal_scenario(seed=20261220, frame_count=12))
+
     def test_tier2_admission_handles_squash_merged_pr_provenance(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
         self.assertIn("merge_commit_sha", workflow)
