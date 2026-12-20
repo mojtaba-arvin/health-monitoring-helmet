@@ -17,9 +17,10 @@ profile-driven simulation. The supported driver identity is pinned to
 - Explicit profile dispatch for `temperature` or `pressure` roles only when
   the driver ID is the pinned BME280 driver. Existing `ppg` and `imu` roles
   retain their separate raw simulators. Unsupported roles fail closed.
-- Deterministic seeded register images, timestamp/sequence/configuration
-  provenance, and explicit stale, saturated, invalid, missing, FIFO,
-  power, bus-timeout, transport, and device-fault states.
+- Deterministic seeded register images, device-specific replay seed,
+  fixture-clock step/drift, timestamp/sequence/configuration provenance, and
+  explicit stale, saturated, invalid, missing, FIFO, power, bus-timeout,
+  transport, and device-fault states.
 - Recovery is represented by a later valid frame after a fault or reconnect;
   no persistent healthy state is inferred from absent data.
 
