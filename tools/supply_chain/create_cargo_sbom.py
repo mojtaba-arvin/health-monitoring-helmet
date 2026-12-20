@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a package-level SPDX 2.3 SBOM from the repository Cargo workspaces."""
+"""Create a combined SPDX 2.3 SBOM from the repository Cargo workspaces."""
 from __future__ import annotations
 
 import argparse
@@ -46,16 +46,16 @@ def create_source_sbom(root: Path, manifests: list[Path], source_sha: str) -> di
             raise ValueError(f"Cargo manifest is missing or outside repository: {manifest}")
         part = build_spdx(run_metadata(root, resolved), created)
         for package in part["packages"]:
-            key = str(package["SPDXID"])
+            key = package["SPDXID"]
             existing = packages.get(key)
             if existing is not None and existing != package:
                 raise ValueError(f"conflicting Cargo package identity in SBOM: {key}")
             packages[key] = package
         for relation in part["relationships"]:
             relationships.add((
-                str(relation["spdxElementId"]),
-                str(relation["relationshipType"]),
-                str(relation["relatedSpdxElement"]),
+                relation["spdxElementId"],
+                relation["relationshipType"],
+                relation["relatedSpdxElement"],
             ))
     document: dict[str, Any] = {
         "spdxVersion": "SPDX-2.3",
@@ -67,7 +67,7 @@ def create_source_sbom(root: Path, manifests: list[Path], source_sha: str) -> di
             "creators": ["Tool: helmet-source-cargo-sbom"],
         },
         "documentNamespace": "",
-        "packages": sorted(packages.values(), key=lambda item: str(item["SPDXID"])),
+        "packages": sorted(packages.values(), key=lambda item: item["SPDXID"]),
         "relationships": [
             {
                 "spdxElementId": source,
@@ -78,7 +78,7 @@ def create_source_sbom(root: Path, manifests: list[Path], source_sha: str) -> di
         ],
     }
     digest = sha256_bytes(canonical_json({key: value for key, value in document.items() if key != "documentNamespace"}))
-    document["documentNamespace"] = f"https://spdx.org/spdxdocs/health-monitoring-helmet-cargo-{digest}"
+    document["documentNamespace"] = f"https://spdx.org/spdxdocs/health-monitoring-helmet-source-{digest}"
     return document
 
 
@@ -95,7 +95,7 @@ def main() -> int:
     except (OSError, ValueError, RuntimeError, MatrixError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
-    print(f"Generated SPDX-2.3 Cargo dependency SBOM with {len(sbom['packages'])} packages.")
+    print(f"Generated SPDX-2.3 source SBOM with {len(sbom['packages'])} Cargo packages.")
     return 0
 
 
