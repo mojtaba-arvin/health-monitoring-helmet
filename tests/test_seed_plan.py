@@ -34,8 +34,8 @@ class SeedPlanTests(unittest.TestCase):
         second = serialize_plan(sample)
         self.assertEqual(first, second)
         self.assertEqual(json.loads(first), sample)
-        self.assertTrue(first.endswith("\\n"))
-        self.assertNotIn("\\n ", first)
+        self.assertTrue(first.endswith("\n"))
+        self.assertNotIn("\n ", first)
 
     def test_canonical_plan_serialization_stays_below_github_blob_limit(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
