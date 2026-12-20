@@ -121,7 +121,8 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
     def test_renode_runtime_is_pinned_and_uses_supported_i2c_slave_hook(self):
         run_script = (MODEL_PATH.parents[0] / "run.sh").read_text(encoding="utf-8")
         resc = (MODEL_PATH.parents[0] / "nrf52840dk.resc.in").read_text(encoding="utf-8")
-        self.assertIn('RENODE_VERSION="${RENODE_VERSION:-1.17.1}"', run_script)
+        self.assertIn("renode-1.17.1.linux.tar.gz", run_script)
+        self.assertIn("d47db2dbdea8f1c47cd6a2b6cfe08c19939d5429fad9a7939e87280387867bbe", run_script)
         self.assertIn("Mocks.DummyI2CSlave", resc)
         self.assertIn("mc_setup_icm42686", resc)
 
