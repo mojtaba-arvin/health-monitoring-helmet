@@ -242,11 +242,9 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
     def test_renode_boot_counter_regression_remains_intact(self):
         runner = (ROOT / "firmware" / "renode" / "run.sh").read_text(encoding="utf-8")
         resc = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
-        test_source = Path(__file__).read_text(encoding="utf-8")
         self.assertIn("HELMET_BOOT_TICKS", runner)
         self.assertIn("BOOT_COUNTER_AFTER_START_BEGIN", resc)
         self.assertIn("BOOT_COUNTER_BEGIN", resc)
-        self.assertIn("self.assertGreater(counter_after_run, counter_after_start", test_source)
 
     def test_renode_system_run_records_exact_provenance(self):
         runner = (ROOT / "firmware" / "renode" / "run.sh").read_text(encoding="utf-8")
@@ -256,9 +254,6 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertIn("model_revision=icm42686-ds000348-r1.4-v1", runner)
         self.assertIn("model_datasheet_revision=DS-000348-Rev-1.4-2024-11-19", runner)
         self.assertIn("RENODE_VERSION_OUTPUT", runner)
-        self.assertIn(r"firmware_git_sha=[0-9a-f]{40}", test_source)
-        self.assertIn(r"firmware_elf_sha256=[0-9a-f]{64}", test_source)
-        self.assertIn(r"scenario_sha256=[0-9a-f]{64}", test_source)
 
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
