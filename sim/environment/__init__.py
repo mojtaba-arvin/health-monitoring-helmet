@@ -9,6 +9,7 @@ from .model import (
     Bme280FixtureFrame,
     EnvironmentalMetadata,
     EnvironmentalSample,
+    pack_bme280_data_registers,
     simulate_bme280_fixture,
 )
 
@@ -21,5 +22,6 @@ __all__ = [
     "Bme280FixtureFrame",
     "EnvironmentalMetadata",
     "EnvironmentalSample",
+    "pack_bme280_data_registers",
     "simulate_bme280_fixture",
 ]
