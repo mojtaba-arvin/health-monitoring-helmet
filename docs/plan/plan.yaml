@@ -3417,7 +3417,7 @@
    "area": "hil",
    "tier": "T2",
    "paths": ["firmware/Cargo.toml", "firmware/src/main.rs", "firmware/src/renode_sensor.rs", "firmware/renode/", "tests/test_firmware_boots_in_renode.py", "tests/test_renode_sensor_channel_simulation.py", "tests/test_sensor_acquisition.py", "tests/test_task_graph.py"],
-   "depends_on": ["M2-FIRMWARE", "M4-ENTRY", "M4-SIM-SIGNAL-MODELS"],
+   "depends_on": ["M2-FIRMWARE", "M4-ENTRY", "M4-SIM-SIGNAL-MODELS", "M4-ACQUISITION"],
    "acceptance": ["test_renode_sensor_model_is_version_pinned_and_deterministic", "test_renode_scenario_exercises_firmware_sensor_interface", "test_renode_sensor_faults_remain_explicit", "test_renode_channel_faults_are_observable_and_recoverable", "test_renode_local_alert_path_survives_channel_loss", "test_renode_boot_counter_regression_remains_intact", "test_renode_system_run_records_exact_provenance"],
    "evidence_required": false,
    "human_gate": false,
