@@ -34,8 +34,9 @@ class SeedPlanTests(unittest.TestCase):
         second = serialize_plan(sample)
         self.assertEqual(first, second)
         self.assertEqual(json.loads(first), sample)
-        self.assertTrue(first.endswith("\\n"))
-        self.assertNotIn("\\n ", first)
+        self.assertTrue(first.endswith("\n"))
+        self.assertFalse(first.endswith("\\n"))
+        self.assertNotIn("\n ", first)
 
     def test_canonical_plan_serialization_stays_below_github_blob_limit(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -507,9 +508,14 @@ class SeedPlanTests(unittest.TestCase):
     def test_seed_plan_task_count_matches_canonical_plan(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(plan["tasks"]), 141)
+        self.assertEqual(len(plan["tasks"]), 144)
         self.assertIn("M1-PLAN-RECONCILIATION", {task["id"] for task in plan["tasks"]})
         self.assertTrue({"M4-SENSOR-TELEMETRY-INGEST", "M4-CENTRAL-SERVICE", "M4-LIVE-TELEMETRY-STREAMING", "M4-INCIDENT-ROUTING", "M4-RESPONDER-APPLICATION", "M4-PRODUCT-PLAN-REGISTRATION", "M4-PULL-AND-RUN"}.issubset({task["id"] for task in plan["tasks"]}))
+        self.assertTrue({
+            "M4-SIM-SIGNAL-MODELS",
+            "M4-SIM-BME280",
+            "M4-RENODE-SENSOR-CHANNEL",
+        }.issubset({task["id"] for task in plan["tasks"]}))
 
     def test_seed_job_is_restricted_to_main_push_and_manual_dispatch(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")

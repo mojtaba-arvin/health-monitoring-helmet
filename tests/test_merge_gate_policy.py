@@ -54,12 +54,13 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn("NEED_DOCS=0", workflow)
         self.assertIn('if [[ "$NEED_DOCS" -eq 1 ]]; then', workflow)
 
-    def test_authorized_merge_serializes_after_static_job_admission(self):
+    def test_authorized_merge_serializes_per_source_head_after_static_job_admission(self):
         workflow = (ROOT / ".github" / "workflows" / "authorized-merge-v2.yml").read_text()
         self.assertNotIn("concurrency:", workflow.split("jobs:", 1)[0])
         job = workflow.split("jobs:", 1)[1].split("steps:", 1)[0]
-        self.assertIn("concurrency:\n      group: helmet-authorized-merge-global\n      cancel-in-progress: false", job)
-        self.assertNotIn("${{", job.split("concurrency:", 1)[1].split("runs-on:", 1)[0])
+        self.assertIn("concurrency:\n      group: helmet-authorized-merge-${{ github.event.workflow_run.head_sha }}\n      cancel-in-progress: false", job)
+        self.assertIn("${{ github.event.workflow_run.head_sha }}", job)
+        self.assertNotIn("helmet-authorized-merge-global", workflow)
         self.assertIn("runs-on: ubuntu-latest", job)
         self.assertNotIn("if:", job)
         self.assertIn("Ignore unsuccessful source workflow completions", workflow)
