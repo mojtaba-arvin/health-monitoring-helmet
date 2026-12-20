@@ -13,6 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 try:
     from tools.supply_chain.notices import NoticeError, collect_cargo_notices, verify_notice_bundle
@@ -210,6 +211,11 @@ def build_spdx(metadata: dict[str, Any], created: str) -> dict[str, Any]:
             "licenseDeclared": package.get("license") or NOASSERTION,
             "copyrightText": NOASSERTION,
             "primaryPackagePurpose": "APPLICATION" if any("bin" in target.get("kind", []) for target in package.get("targets", [])) else "LIBRARY",
+            "externalRefs": [{
+                "referenceCategory": "PACKAGE-MANAGER",
+                "referenceType": "purl",
+                "referenceLocator": f"pkg:cargo/{quote(str(package.get('name', 'UNKNOWN')), safe='-._~')}@{quote(str(package.get('version', 'UNKNOWN')), safe='.-_~')}",
+            }],
         })
     relationships = []
     resolve = metadata.get("resolve") or {}

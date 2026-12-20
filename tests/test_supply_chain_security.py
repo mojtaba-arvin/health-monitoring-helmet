@@ -103,6 +103,8 @@ class SupplyChainSecurityTests(unittest.TestCase):
         release = (ROOT / ".github" / "workflows" / "product-release.yml").read_text(encoding="utf-8")
         matrix = (ROOT / "tools" / "firmware_matrix.py").read_text(encoding="utf-8")
         self.assertIn("output-file: image.sbom.spdx.json", container)
+        source = (ROOT / ".github" / "workflows" / "supply-chain.yml").read_text(encoding="utf-8")
+        self.assertIn("create_cargo_sbom.py", source)
         self.assertIn("sbom.spdx.json", firmware)
         self.assertIn('sbom_path.write_text', matrix)
         self.assertIn("notices_manifest_path", matrix)

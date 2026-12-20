@@ -30,6 +30,8 @@ def validate_sbom(sbom: dict[str, Any], policy: dict[str, Any], *, today: date |
         exception_map[key] = item
     packages = sbom.get("packages")
     if not isinstance(packages, list) or not packages: return errors + ["SBOM must contain a non-empty packages array"]
+    packages = [package for package in packages if not isinstance(package, dict) or package.get("primaryPackagePurpose") != "FILE"]
+    if not packages: return errors + ["SBOM must contain at least one software package (file-only inventories are not dependency SBOMs)"]
     seen: set[str] = set()
     used: set[tuple[str, str, str]] = set()
     for index, package in enumerate(packages):
