@@ -22,6 +22,8 @@ def validate_sbom(sbom: dict[str, Any], policy: dict[str, Any], *, today: date |
         errors.append("SBOM documentNamespace must be a stable SPDX HTTPS namespace ending in a SHA-256 digest")
     if policy.get("schema_version") != 1: return errors + ["license policy schema_version must equal 1"]
     allowed, allowed_exceptions = set(policy.get("allowed_spdx_ids", [])), set(policy.get("allowed_spdx_exceptions", []))
+    custom_tokens = policy.get("allowed_non_spdx_license_tokens", {})
+    if not isinstance(custom_tokens, dict): return errors + ["allowed_non_spdx_license_tokens must be an object"]
     entries = policy.get("exceptions")
     if not isinstance(entries, list): return errors + ["license policy exceptions must be a list"]
     exception_map: dict[tuple[str, str, str], dict[str, Any]] = {}
@@ -59,6 +61,16 @@ def validate_sbom(sbom: dict[str, Any], policy: dict[str, Any], *, today: date |
             tokens = []
         for token in tokens:
             if token in allowed or token in allowed_exceptions: continue
+            custom = custom_tokens.get(token)
+            if custom is not None:
+                if not isinstance(custom, dict):
+                    errors.append(f"{name}@{version}: custom license token policy is malformed: {token}")
+                    continue
+                packages_for_token = custom.get("packages", [])
+                match = next((item for item in packages_for_token if isinstance(item, dict) and item.get("name") == name and item.get("version") == version), None)
+                if not match or not str(match.get("source_url", "")).startswith("https://") or not str(custom.get("policy_url", "")).startswith("https://") or len(str(custom.get("rationale", "")).strip()) < 20:
+                    errors.append(f"{name}@{version}: custom license token lacks exact package and authoritative source mapping: {token}")
+                continue
             if key not in exception_map: errors.append(f"{name}@{version}: SPDX license token is not allowlisted: {token} ({expression})")
             else: used.add(key)
         if key in used:

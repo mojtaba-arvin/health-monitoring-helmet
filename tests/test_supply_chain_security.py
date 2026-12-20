@@ -78,6 +78,39 @@ class SupplyChainSecurityTests(unittest.TestCase):
         references = sbom["packages"][0]["externalRefs"]
         self.assertIn("pkg:cargo/demo-crate@1.2.3", [item["referenceLocator"] for item in references])
 
+    def test_nist_public_domain_alias_is_mapped_to_exact_packages_and_official_sources(self):
+        policy = self.policy()
+        policy["allowed_non_spdx_license_tokens"] = {
+            "NIST-PD": {
+                "policy_url": "https://www.nist.gov/nist-research-library/library-faqs",
+                "rationale": "NIST publications are generally public domain in the United States.",
+                "packages": [{"name": "PQC-MLDSA", "version": "1-r0", "source_url": "https://csrc.nist.gov/pubs/fips/204/final"}],
+            }
+        }
+        sbom = self.sbom("NIST-PD")
+        sbom["packages"][0]["name"] = "PQC-MLDSA"
+        sbom["packages"][0]["versionInfo"] = "1-r0"
+        self.assertEqual(validate_sbom(sbom, policy, today=TODAY), [])
+        sbom["packages"][0]["name"] = "unreviewed-package"
+        self.assertTrue(any("exact package and authoritative source mapping" in e for e in validate_sbom(sbom, policy, today=TODAY)))
+
+    def test_non_spdx_ietf_license_ref_requires_exact_time_bounded_exception(self):
+        policy = self.policy()
+        policy["exceptions"] = [{
+            "package": "PQC-RFC-10024",
+            "version": "1-r0",
+            "license": "LicenseRef-scancode-ietf",
+            "expires_on": "2027-01-19",
+            "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/975",
+            "rationale": "Verify the exact bundled RFC and IETF Trust notice before accepting this custom license reference.",
+        }]
+        sbom = self.sbom("LicenseRef-scancode-ietf")
+        sbom["packages"][0]["name"] = "PQC-RFC-10024"
+        sbom["packages"][0]["versionInfo"] = "1-r0"
+        self.assertEqual(validate_sbom(sbom, policy, today=TODAY), [])
+        sbom["packages"][0]["name"] = "different-package"
+        self.assertTrue(any("not allowlisted" in e for e in validate_sbom(sbom, policy, today=TODAY)))
+
     def test_sbom_rejects_unresolved_license_without_exact_exception(self):
         self.assertTrue(any("unresolved" in e for e in validate_sbom(self.sbom("NOASSERTION"), self.policy(), today=TODAY)))
 
