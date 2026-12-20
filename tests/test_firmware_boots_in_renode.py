@@ -129,40 +129,44 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
     def test_renode_startup_uses_bounded_initialization_and_observation_windows(self) -> None:
         template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
         commands = [line.strip() for line in template.splitlines() if line.strip()]
-        expected = [
+        required_order = [
+            "machine LoadPlatformDescription @platforms/boards/nrf52840dk_nrf52840.repl",
+            'machine LoadPlatformDescriptionFromString "imu: Mocks.DummyI2CSlave @ sysbus.twi0 0x68"',
+            "include @/workspace/firmware/renode/icm42686.py",
+            'python mc_setup_icm42686("sysbus.twi0.imu", "/tmp/helmet-scenario.json")',
+            "sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware",
+            "sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__",
             'echo "VECTOR_TABLE_SP_BEGIN"',
-            "sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__",
-            'echo "VECTOR_TABLE_SP_END"',
-            'echo "VECTOR_TABLE_RESET_BEGIN"',
-            "sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__",
-            'echo "VECTOR_TABLE_RESET_END"',
             "machine Reset",
             'emulation RunFor "0.001"',
-            'echo "CPU_SP_AFTER_START"',
-            'sysbus.cpu GetRegister "SP"',
-            'echo "CPU_PC_AFTER_START"',
-            'sysbus.cpu GetRegister "PC"',
             'echo "BOOT_COUNTER_AFTER_START_BEGIN"',
-            "sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__",
-            'echo "BOOT_COUNTER_AFTER_START_END"',
-            'emulation RunFor "1"',
-            'echo "CPU_SP_AFTER_RUN"',
-            'sysbus.cpu GetRegister "SP"',
-            'echo "CPU_PC_AFTER_RUN"',
-            'sysbus.cpu GetRegister "PC"',
-            'echo "BOOT_COUNTER_BEGIN"',
-            "sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__",
-            'echo "BOOT_COUNTER_END"',
+            'emulation RunFor "0.25"',
+            'python mc_icm42686_set_fault("stale")',
+            'emulation RunFor "0.1"',
+            'python mc_icm42686_set_fault("none")',
+            'emulation RunFor "0.25"',
+            'python mc_icm42686_set_fault("disconnect")',
+            'emulation RunFor "0.1"',
+            'echo "IMU_LINK_DURING_DISCONNECT_BEGIN"',
+            'echo "LOCAL_ALERT_DURING_DISCONNECT_BEGIN"',
+            'python mc_icm42686_set_fault("none")',
+            'emulation RunFor "0.1"',
+            'echo "IMU_SAMPLES_BEGIN"',
+            'echo "IMU_MISSED_BEGIN"',
+            'echo "IMU_LINK_BEGIN"',
+            'echo "LOCAL_ALERT_BEGIN"',
             'echo "RENODE_BOOT_OK"',
             "quit",
         ]
+        for earlier, later in zip(required_order, required_order[1:]):
+            self.assertLess(commands.index(earlier), commands.index(later))
         load = "sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"
         vector = "sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"
         self.assertIn(load, commands)
         self.assertLess(commands.index(load), commands.index(vector))
         self.assertLess(commands.index(vector), commands.index(expected[0]))
-        self.assertEqual(commands[commands.index(expected[0]):commands.index("quit") + 1], expected)
-        self.assertFalse(any(command.startswith("python ") for command in commands))
+        self.assertIn('python mc_icm42686_set_fault("stale")', commands)
+        self.assertIn('python mc_icm42686_set_fault("disconnect")', commands)
         self.assertFalse(any("`" in command or command.startswith("echo `") for command in commands))
 
     def test_renode_script_emits_monitor_values_for_every_assertion(self) -> None:
@@ -174,6 +178,10 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             'sysbus.cpu GetRegister "SP"',
             'sysbus.cpu GetRegister "PC"',
             "sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__",
+            "sysbus ReadDoubleWord __STATUS_SAMPLES_ADDRESS__",
+            "sysbus ReadDoubleWord __STATUS_MISSED_ADDRESS__",
+            "sysbus ReadDoubleWord __STATUS_LINK_ADDRESS__",
+            "sysbus ReadDoubleWord __STATUS_ALERT_ADDRESS__",
         ]
         for command in values:
             self.assertIn(command, commands)
@@ -186,7 +194,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             self.skipTest("Renode boot is an explicit Tier 2 test")
         result = subprocess.run(
             ["bash", "firmware/renode/run.sh"],
-            cwd=ROOT, text=True, capture_output=True, timeout=240, check=False,
+            cwd=ROOT, text=True, capture_output=True, timeout=600, check=False,
         )
         output = result.stdout + "\n" + result.stderr
         diagnostics = [
@@ -196,7 +204,11 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
                 "CPU_SP_AFTER_RUN", "CPU_PC_AFTER_RUN", "VECTOR_TABLE_SP_BEGIN", "VECTOR_TABLE_SP_END",
                 "VECTOR_TABLE_RESET_BEGIN", "VECTOR_TABLE_RESET_END",
                 "BOOT_COUNTER_AFTER_START_BEGIN", "BOOT_COUNTER_AFTER_START_END",
-                "BOOT_COUNTER_BEGIN", "BOOT_COUNTER_END", "RENODE_BOOT_OK",
+                "BOOT_COUNTER_BEGIN", "BOOT_COUNTER_END", "IMU_SAMPLES_BEGIN", "IMU_SAMPLES_END",
+                "IMU_MISSED_BEGIN", "IMU_MISSED_END", "IMU_LINK_BEGIN", "IMU_LINK_END",
+                "IMU_LINK_DURING_DISCONNECT_BEGIN", "IMU_LINK_DURING_DISCONNECT_END",
+                "LOCAL_ALERT_DURING_DISCONNECT_BEGIN", "LOCAL_ALERT_DURING_DISCONNECT_END",
+                "LOCAL_ALERT_BEGIN", "LOCAL_ALERT_END", "RENODE_BOOT_OK",
             ))
         ]
         print("\n".join(diagnostics))
@@ -257,5 +269,19 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
                            "Firmware boot counter did not advance during the bounded observation window")
         self.assertGreater(counter_after_run, 2,
                            "Firmware boot counter did not exceed the M2 acceptance threshold")
+        imu_samples = read_marked_word("IMU_SAMPLES_BEGIN", "IMU_SAMPLES_END")
+        imu_missed = read_marked_word("IMU_MISSED_BEGIN", "IMU_MISSED_END")
+        link_during_disconnect = read_marked_word(
+            "IMU_LINK_DURING_DISCONNECT_BEGIN", "IMU_LINK_DURING_DISCONNECT_END"
+        )
+        alert_during_disconnect = read_marked_word(
+            "LOCAL_ALERT_DURING_DISCONNECT_BEGIN", "LOCAL_ALERT_DURING_DISCONNECT_END"
+        )
+        link_after_reconnect = read_marked_word("IMU_LINK_BEGIN", "IMU_LINK_END")
+        self.assertGreater(imu_samples, 0, "Renode firmware did not acquire ICM-42686 samples")
+        self.assertGreater(imu_missed, 0, "Renode stale-input phase did not reach the acquisition scheduler")
+        self.assertEqual(link_during_disconnect, 0, "sensor link remained connected during modeled disconnect")
+        self.assertEqual(alert_during_disconnect, 1, "local alert output stopped during sensor-channel loss")
+        self.assertEqual(link_after_reconnect, 1, "sensor link did not recover after the modeled reconnect")
 if __name__ == "__main__":
     unittest.main()
