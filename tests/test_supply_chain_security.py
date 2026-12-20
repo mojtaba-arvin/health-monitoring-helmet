@@ -29,6 +29,11 @@ class SupplyChainSecurityTests(unittest.TestCase):
         invalid = self.sbom(); invalid["spdxVersion"] = "SPDX-2.2"
         self.assertTrue(any("SPDX-2.3" in e for e in validate_sbom(invalid, self.policy(), today=TODAY)))
 
+    def test_sbom_accepts_valid_https_namespace_from_container_scanner(self):
+        sbom = self.sbom()
+        sbom["documentNamespace"] = "https://anchore.com/syft/image/sha256:example"
+        self.assertEqual(validate_sbom(sbom, self.policy(), today=TODAY), [])
+
     def test_sbom_rejects_unresolved_license_without_exact_exception(self):
         self.assertTrue(any("unresolved" in e for e in validate_sbom(self.sbom("NOASSERTION"), self.policy(), today=TODAY)))
 
