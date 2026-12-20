@@ -11,6 +11,7 @@ import zlib
 
 from sim.environment import (
     BME280_DRIVER_ID,
+    BME280_DRIVER_VERSION,
     Bme280FixtureConfig,
     Bme280FixtureFrame,
     EnvironmentalMetadata,
@@ -263,7 +264,7 @@ def simulate_virtual_hardware(
         if (
             device.role in _BME280_ROLES
             and device.driver_id == BME280_DRIVER_ID
-            and device.driver_version == "0.1.0"
+            and device.driver_version == BME280_DRIVER_VERSION
             and device.vendor.lower() == "bosch"
             and device.model.upper() == "BME280"
         ):
@@ -292,7 +293,7 @@ def simulate_virtual_hardware(
             if (
                 target.role not in _BME280_ROLES
                 or target.driver_id != BME280_DRIVER_ID
-                or target.driver_version != "0.1.0"
+                or target.driver_version != BME280_DRIVER_VERSION
                 or target.vendor.lower() != "bosch"
                 or target.model.upper() != "BME280"
             ):
