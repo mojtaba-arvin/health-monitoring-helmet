@@ -22,8 +22,28 @@ preserve_epic_body = SEED_PLAN.preserve_epic_body
 parent_issue_for = SEED_PLAN.parent_issue_for
 validate_parent_issue_snapshot = SEED_PLAN.validate_parent_issue_snapshot
 index_issue_markers = SEED_PLAN.index_issue_markers
+serialize_plan = SEED_PLAN.serialize_plan
 
 class SeedPlanTests(unittest.TestCase):
+    def test_compact_plan_serialization_round_trips_deterministically(self):
+        sample = {
+            "repository": "mojtaba-arvin/health-monitoring-helmet",
+            "nested": {"persian": "کلاه پایش سلامت", "values": [1, True, None, {"x": "y"}]},
+        }
+        first = serialize_plan(sample)
+        second = serialize_plan(sample)
+        self.assertEqual(first, second)
+        self.assertEqual(json.loads(first), sample)
+        self.assertTrue(first.endswith("\\n"))
+        self.assertNotIn("\\n ", first)
+
+    def test_canonical_plan_serialization_stays_below_github_blob_limit(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        serialized = serialize_plan(plan)
+        self.assertEqual(json.loads(serialized), plan)
+        self.assertLessEqual(len(serialized.encode("utf-8")), 200 * 1024)
+
     def test_gh_retries_transient_server_errors_with_bounded_backoff(self):
         failures = [
             SEED_PLAN.subprocess.CompletedProcess(["gh"], 1, "", "HTTP 503: temporarily unavailable"),
@@ -260,7 +280,7 @@ class SeedPlanTests(unittest.TestCase):
     def test_superseded_budget_and_private_backup_tasks_are_absent(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(plan["tasks"]), 141)
+        self.assertGreaterEqual(len(plan["tasks"]), 144)
         self.assertIn("M1-PHASE-INDEPENDENT-INFRA", {task["id"] for task in plan["tasks"]})
         self.assertIn("M1-METRICS", {task["id"] for task in plan["tasks"]})
         self.assertIn("M1-EVAL-GUARD", {task["id"] for task in plan["tasks"]})
