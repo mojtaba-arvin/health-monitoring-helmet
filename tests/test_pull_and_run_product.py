@@ -58,7 +58,7 @@ class PullAndRunProductContractTests(unittest.TestCase):
         self.assertIn("COPY --chown=10001:10001 central ./central", dockerfile)
         self.assertIn("COPY --chown=10001:10001 container/demo_uplink.py", dockerfile)
         self.assertIn("EXPOSE 8765 9443", dockerfile)
-        self.assertIn("https://127.0.0.1:9443/healthz", dockerfile)
+        self.assertIn("http://127.0.0.1:8765/healthz", dockerfile)
         self.assertIn("USER 10001:10001", dockerfile)
         self.assertIn("HELMET_DEMO_MODE=true", dockerfile)
 
