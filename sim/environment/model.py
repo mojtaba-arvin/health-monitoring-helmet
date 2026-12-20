@@ -142,8 +142,14 @@ def _raw_value(value: int, maximum: int, invalid_sentinel: int) -> int:
     return (result + 1) & maximum if result == invalid_sentinel else result
 
 
-def _pack_data_registers(pressure: int, temperature: int, humidity: int) -> bytes:
+def pack_bme280_data_registers(pressure: int, temperature: int, humidity: int) -> bytes:
     """Pack registers 0xF7..0xFE using the BME280 datasheet bit layout."""
+    if type(pressure) is not int or not 0 <= pressure <= _RAW20_MAX:
+        raise ValueError("pressure must fit the BME280 20-bit ADC field")
+    if type(temperature) is not int or not 0 <= temperature <= _RAW20_MAX:
+        raise ValueError("temperature must fit the BME280 20-bit ADC field")
+    if type(humidity) is not int or not 0 <= humidity <= _RAW16_MAX:
+        raise ValueError("humidity must fit the BME280 16-bit ADC field")
     return bytes([
         (pressure >> 12) & 0xFF,
         (pressure >> 4) & 0xFF,
@@ -194,7 +200,7 @@ def simulate_bme280_fixture(
         pressure = _raw_value(generator.next_u64(), _RAW20_MAX, _RAW20_INVALID)
         temperature = _raw_value(generator.next_u64(), _RAW20_MAX, _RAW20_INVALID)
         humidity = _raw_value(generator.next_u64(), _RAW16_MAX, _RAW16_INVALID)
-        registers = _pack_data_registers(pressure, temperature, humidity)
+        registers = pack_bme280_data_registers(pressure, temperature, humidity)
         raw_temperature, raw_pressure, raw_humidity = _unpack_data_registers(registers)
         metadata = EnvironmentalMetadata(
             timestamp_us=sequence * timestamp_step_us,
