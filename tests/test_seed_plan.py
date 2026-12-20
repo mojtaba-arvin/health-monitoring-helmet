@@ -35,6 +35,7 @@ class SeedPlanTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(json.loads(first), sample)
         self.assertTrue(first.endswith("\n"))
+        self.assertFalse(first.endswith("\\n"))
         self.assertNotIn("\n ", first)
 
     def test_canonical_plan_serialization_stays_below_github_blob_limit(self):
