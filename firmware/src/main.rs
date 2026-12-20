@@ -24,6 +24,7 @@ mod renode_sensor;
 
 use platform::validate_selected_profile;
 
+#[allow(unsafe_code)]
 #[used]
 #[link_section = ".data.HELMET_BOOT_TICKS"]
 #[no_mangle]
