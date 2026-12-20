@@ -157,7 +157,7 @@ def environment() -> dict[str, str]:
         "CENTRAL_SERVER_KEY_FILE": str(certs["central-server.key"]),
         "CENTRAL_CLIENT_CA_FILE": str(certs["ca.crt"]),
         "HELMET_CONTAINER_MODE": "true", "HELMET_DEMO_MODE": "true",
-        "PYTHONUNBUFFERED": "1", "PYTHONPATH": "/opt/python:/app",
+        "PYTHONUNBUFFERED": "1", "PYTHONPATH": "/opt/python:/app", "LANG": "C", "LC_ALL": "C",
     }
     cert = x509.load_pem_x509_certificate(certs["gateway-client.crt"].read_bytes())
     values["CENTRAL_GATEWAY_CERT_SHA256"] = hashlib.sha256(cert.public_bytes(serialization.Encoding.DER)).hexdigest()
