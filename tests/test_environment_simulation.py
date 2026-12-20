@@ -26,8 +26,10 @@ def bme280_profile():
     environmental["model"] = "BME280"
     environmental["driver"]["id"] = BME280_DRIVER_ID
     environmental["driver"]["version"] = "0.1.0"
-    environmental["driver"]["source"] = "https://example.invalid/bme280-driver"
+    environmental["driver"]["source"] = "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/main/crates/helmet-drivers-env-bme280"
+    environmental["driver"]["license"] = "MPL-2.0"
     environmental["calibration"] = {"required": True, "references": []}
+    environmental["provenance"]["sources"][0]["uri"] = "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf"
     environmental["provenance"]["sources"][0]["revision"] = BME280_SOURCE_REVISION
     profile["devices"] = [environmental, profile["devices"][1]]
     validate_profile_schema(profile)
@@ -131,6 +133,14 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
                 ProfileSimulationConfig(seed=5, frame_count=2, timestamp_step_us=10),
             )
 
+        unsupported_bus = copy.deepcopy(profile)
+        unsupported_bus["bus_topology"][0]["kind"] = "uart"
+        with self.assertRaisesRegex(ValueError, "require an explicit I2C or SPI bus"):
+            simulate_profile(
+                unsupported_bus,
+                ProfileSimulationConfig(seed=5, frame_count=2, timestamp_step_us=10),
+            )
+
     def test_bme280_fixture_faults_are_fail_visible_and_recoverable(self):
         profile = bme280_profile()
         events = (
@@ -142,12 +152,15 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
             VirtualDeviceEvent("device_fault", 6, "bme280-main"),
             VirtualDeviceEvent("remove", 7, "bme280-main"),
             VirtualDeviceEvent("reconnect", 8, "bme280-main"),
+            VirtualDeviceEvent("fifo_overflow", 9, "bme280-main"),
+            VirtualDeviceEvent("power_loss", 10),
+            VirtualDeviceEvent("power_restore", 11),
         )
         result = simulate_profile(
             profile,
             ProfileSimulationConfig(
                 seed=17,
-                frame_count=9,
+                frame_count=12,
                 timestamp_step_us=50,
                 events=events,
             ),
@@ -172,6 +185,12 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
         self.assertIsNone(observations[7].environmental_fixture.sample)
         self.assertEqual(observations[8].status, "valid")
         self.assertIsNotNone(observations[8].environmental_fixture.sample)
+        self.assertEqual(observations[9].status, "fifo_overrun")
+        self.assertIsNone(observations[9].environmental_fixture.sample)
+        self.assertEqual(observations[10].status, "power_fault")
+        self.assertIsNone(observations[10].environmental_fixture.sample)
+        self.assertEqual(observations[11].status, "valid")
+        self.assertIsNotNone(observations[11].environmental_fixture.sample)
         self.assertEqual(result.frames[1].observations[1].status, "valid")
 
     def test_raw_register_boundaries_are_validated_without_compensation(self):
