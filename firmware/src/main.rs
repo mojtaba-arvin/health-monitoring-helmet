@@ -44,7 +44,7 @@ pub struct RenodeStatus {
     pub alert_active: AtomicU32,
 }
 
-#[cfg(feature = "renode-sensor-test")]
+#[cfg(all(target_arch = "arm", feature = "renode-sensor-test"))]
 #[allow(unsafe_code)]
 #[used]
 #[link_section = ".data.HELMET_RENODE_STATUS"]
@@ -56,10 +56,10 @@ pub static HELMET_RENODE_STATUS: RenodeStatus = RenodeStatus {
     alert_active: AtomicU32::new(0),
 };
 
-#[cfg(feature = "renode-sensor-test")]
+#[cfg(all(target_arch = "arm", feature = "renode-sensor-test"))]
 use embassy_nrf::{bind_interrupts, peripherals, twim};
 
-#[cfg(feature = "renode-sensor-test")]
+#[cfg(all(target_arch = "arm", feature = "renode-sensor-test"))]
 bind_interrupts!(struct Irqs {
     TWISPI0 => twim::InterruptHandler<peripherals::TWISPI0>;
 });
@@ -72,7 +72,7 @@ async fn main(_spawner: Spawner) -> ! {
     let p = embassy_nrf::init(Default::default());
     let mut led = Output::new(p.P0_13, Level::Low, OutputDrive::Standard);
 
-    #[cfg(feature = "renode-sensor-test")]
+    #[cfg(all(target_arch = "arm", feature = "renode-sensor-test"))]
     {
         use acquisition::{
             AcquisitionEngine, AcquisitionSample, CompletionSource, SensorRole, SensorSchedule,
