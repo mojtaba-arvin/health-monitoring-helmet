@@ -16,7 +16,7 @@ class SupplyChainSecurityTests(unittest.TestCase):
         return {"schema_version": 1, "allowed_spdx_ids": ["Apache-2.0", "MIT", "MPL-2.0"], "allowed_spdx_exceptions": ["LLVM-exception"], "exceptions": []}
 
     def sbom(self, license_id="MIT"):
-        return {"spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT", "documentNamespace": "https://spdx.org/spdxdocs/test", "packages": [{"name": "example", "versionInfo": "1.2.3", "SPDXID": "SPDXRef-example", "licenseDeclared": license_id}]}
+        return {"spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT", "documentNamespace": "https://spdx.org/spdxdocs/test-0000000000000000000000000000000000000000000000000000000000000000", "packages": [{"name": "example", "versionInfo": "1.2.3", "SPDXID": "SPDXRef-example", "licenseDeclared": license_id}]}
 
     def grype_report(self, severity="Low", vulnerability_id="GHSA-0000-0000-0000", package="example", fixed=()):
         return {"matches": [{"vulnerability": {"id": vulnerability_id, "severity": severity, "fix": {"versions": list(fixed)}}, "artifact": {"name": package, "version": "1.2.3"}}]}
@@ -51,6 +51,31 @@ class SupplyChainSecurityTests(unittest.TestCase):
             "primaryPackagePurpose": "FILE",
         }]
         self.assertTrue(any("file-only inventories" in error for error in validate_sbom(sbom, self.policy(), today=TODAY)))
+
+    def test_container_aggregate_package_is_excluded_but_components_are_checked(self):
+        sbom = self.sbom()
+        sbom["packages"] = [
+            {"name": "helmet-local", "versionInfo": "scan", "SPDXID": "SPDXRef-container", "primaryPackagePurpose": "CONTAINER", "licenseDeclared": "NOASSERTION"},
+            {"name": "runtime-library", "versionInfo": "1.2.3", "SPDXID": "SPDXRef-runtime", "licenseDeclared": "MIT"},
+        ]
+        self.assertEqual(validate_sbom(sbom, self.policy(), today=TODAY), [])
+        sbom["packages"][1]["licenseDeclared"] = "GPL-3.0-only"
+        self.assertTrue(any("not allowlisted" in error for error in validate_sbom(sbom, self.policy(), today=TODAY)))
+
+    def test_syft_image_sbom_namespace_is_bound_to_exact_image_digest(self):
+        from tools.supply_chain.normalize_syft_sbom import normalize_document
+        sbom = self.sbom()
+        sbom["documentNamespace"] = "https://anchore.com/syft/image/random-id"
+        digest = "sha256:" + "a" * 64
+        normalized = normalize_document(sbom, digest)
+        self.assertEqual(normalized["documentNamespace"], "https://spdx.org/spdxdocs/health-monitoring-helmet-image-" + "a" * 64)
+        self.assertIn("Tool: helmet-syft-spdx-normalizer", normalized["creationInfo"]["creators"])
+
+    def test_container_image_retains_upstream_runtime_license_notices(self):
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("/usr/share/licenses/third-party", dockerfile)
+        self.assertIn("/usr/share/doc", dockerfile)
+        self.assertIn("COPY LICENSES", dockerfile)
 
     def test_source_file_inventory_and_cargo_dependency_sbom_are_separate(self):
         source = (ROOT / ".github" / "workflows" / "supply-chain.yml").read_text(encoding="utf-8")

@@ -10,6 +10,7 @@
     "CC-BY-4.0",
     "CC0-1.0",
     "GPL-2.0-only",
+    "GPL-2.0-or-later",
     "GPL-3.0-or-later",
     "ISC",
     "LGPL-2.1-or-later",
@@ -17,6 +18,7 @@
     "MIT-0",
     "MPL-2.0",
     "NCSA",
+    "NIST-PD",
     "OpenSSL",
     "PSF-2.0",
     "PostgreSQL",
@@ -39,7 +41,7 @@
       "license": "LicenseRef-scancode-ietf",
       "expires_on": "2027-01-19",
       "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/975",
-      "rationale": "Temporary exact-package exception while verifying the Wolfi package's bundled source and notice against RFC 10024 and the IETF Trust Legal Provisions; remove or replace this exception after notice evidence is reviewed."
+      "rationale": "Wolfi defines this as an empty RFC 10024 SBOM indicator metapackage with no code payload; keep an exact temporary exception until its IETF rights metadata has a stable SPDX mapping."
     }
   ],
   "allowed_non_spdx_license_tokens": {

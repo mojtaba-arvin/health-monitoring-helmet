@@ -117,7 +117,7 @@ jobs:
           SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          IMAGE_DIGEST="$(docker image inspect helmet-local:scan --format '{{.Id}}')"
+          IMAGE_DIGEST="${{ steps.image.outputs.digest }}"
           python3 tools/supply_chain/evidence.py create --source-sha "$SOURCE_SHA" --package-kind container-image-config --package-digest "$IMAGE_DIGEST" --sbom image.sbom.spdx.json --scan grype-image.json --scanner-version v0.124.0 --output image-supply-chain.json
           python3 tools/supply_chain/evidence.py verify --manifest image-supply-chain.json --expected-source-sha "$SOURCE_SHA" --expected-package-digest "$IMAGE_DIGEST"
       - name: Upload image SBOM and scan evidence
