@@ -97,7 +97,7 @@ class SupplyChainSecurityTests(unittest.TestCase):
     def test_sbom_rejects_unresolved_license_without_exact_exception(self):
         self.assertTrue(any("unresolved" in e for e in validate_sbom(self.sbom("NOASSERTION"), self.policy(), today=TODAY)))
 
-    def test_grype_critical_and_fixable_high_findings_block(self):
+    def test_high_critical_findings_fail_or_require_a_documented_scoped_exception(self):
         self.assertTrue(any("CRITICAL" in e for e in validate_grype_report(self.grype_report("Critical"), self.exceptions(), today=TODAY)))
         self.assertTrue(any("has a fix" in e for e in validate_grype_report(self.grype_report("High", fixed=("1.2.4",)), self.exceptions(), today=TODAY)))
 
@@ -111,7 +111,7 @@ class SupplyChainSecurityTests(unittest.TestCase):
         exception = {"vulnerability_id": "CVE-2026-1234", "package": "example", "severity": "HIGH", "expires_on": "2026-12-19", "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/975", "rationale": "No vendor fix is available; isolate the affected optional component."}
         self.assertTrue(any("unused" in e for e in validate_grype_report(self.grype_report(), self.exceptions(exception), today=TODAY)))
 
-    def test_evidence_binds_exact_source_package_sbom_and_scan_hashes(self):
+    def test_scan_artifacts_bind_exact_source_and_package_digest(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary); sbom = root / "sbom.spdx.json"; scan = root / "grype.json"; manifest = root / "evidence.json"
             sbom.write_text(json.dumps(self.sbom()), encoding="utf-8"); scan.write_text(json.dumps(self.grype_report()), encoding="utf-8")
@@ -148,7 +148,7 @@ class SupplyChainSecurityTests(unittest.TestCase):
             metadata = {"packages": [{"name": "example", "version": "1.0.0", "manifest_path": str(manifest), "license": "MIT", "license_file": "MISSING-LICENSE"}]}
             with self.assertRaisesRegex(ValueError, "declares a missing license_file"): collect_cargo_notices(metadata, root / "dist", root)
 
-    def test_dependabot_and_security_workflows_are_pinned_and_non_automerge(self):
+    def test_dependency_update_configuration_covers_supported_manifests_and_actions(self):
         dependabot = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
         for ecosystem in ("cargo", "pip", "docker", "github-actions"): self.assertIn(f"package-ecosystem: {ecosystem}", dependabot)
         self.assertIn("applies-to: version-updates", dependabot); self.assertNotIn("auto-merge", dependabot.lower())
