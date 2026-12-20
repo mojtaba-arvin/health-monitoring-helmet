@@ -6,6 +6,7 @@ from sim.signals import (
     SignalFaultInjection,
     SignalScenario,
     SignalScenarioConfig,
+    SignalScenarioFrame,
     simulate_signal_scenarios,
 )
 
