@@ -180,9 +180,7 @@ The following are deliberately not new active engineering Issues in this decisio
 
 These are scope decisions, not claims that such work is technically impossible. A future proposal must first establish a concrete product requirement, source-backed alternatives, privacy/safety implications, exact ownership, and an independent acceptance outcome.
 
-## 8. Source register
-
-- Proposal basis: the maintainer-supplied product requirements reviewed on 2026-12-20. Private source repository metadata is intentionally excluded.
+## 8. Reference baseline
 - Target baseline: [main commit `fff8f152`](https://github.com/mojtaba-arvin/health-monitoring-helmet/commit/fff8f1520d24f8790f02751b14091dfadba7a440).
 - Canonical spec: [ENGINEERING.md](../spec/ENGINEERING.md), blob `6efb104557608fcd3f107e0d9d40f16913080fd7`.
 - Canonical DAG: [plan.yaml](plan.yaml), baseline blob `e84df0d4a0a5d6cb685e64509e6ccfcdb7a0c22d`.
