@@ -303,6 +303,7 @@ def simulate_virtual_hardware(
                 frame_count=frame_count,
                 timestamp_step_us=timestamp_step_us,
                 configuration_id=configuration_id,
+                clock_drift_ppm=clock_drift_ppm,
                 fixture=environmental_fixture,
             )
 
