@@ -6,10 +6,11 @@ import json
 
 REG_DEVICE_CONFIG = 0x11
 REG_INT_STATUS = 0x2D
-REG_FIFO_COUNTL = 0x2E
-REG_FIFO_COUNTH = 0x2F
+REG_FIFO_COUNTH = 0x2E
+REG_FIFO_COUNTL = 0x2F
 REG_FIFO_DATA = 0x30
 REG_SIGNAL_PATH_RESET = 0x4B
+REG_FIFO_CONFIG = 0x16
 REG_FIFO_CONFIG1 = 0x5F
 REG_FIFO_LOST_PKT0 = 0x6C
 REG_FIFO_LOST_PKT1 = 0x6D
@@ -47,7 +48,8 @@ def encode_fifo_packet(sample, timestamp_delta_us):
     for value in angular_rate:
         packet.extend(_s16(value))
     packet.append(0)
-    packet.extend(_u16(timestamp_delta_us))
+    timestamp_ticks = (int(timestamp_delta_us) * 30 + 256) // 512
+    packet.extend(_u16(timestamp_ticks))
     if len(packet) != FIFO_PACKET_BYTES:
         raise ValueError("ICM-42686 FIFO packet must be exactly 16 bytes")
     return packet
@@ -133,7 +135,7 @@ class Icm42686RegisterModel(object):
         elif register == REG_SIGNAL_PATH_RESET and values and (int(values[0]) & FIFO_FLUSH):
             self.fifo_packets = []
             self.fifo_count_latch = 0
-        elif register == REG_FIFO_CONFIG1 and values:
+        elif register == REG_FIFO_CONFIG and values:
             self.fifo_enabled = bool(int(values[0]) & FIFO_STREAM_ENABLE)
             if self.fifo_enabled:
                 self._rebuild_fifo()
