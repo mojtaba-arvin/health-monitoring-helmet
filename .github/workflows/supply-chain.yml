@@ -47,27 +47,18 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Generate pinned Syft source-file inventory SPDX SBOM
-        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
-        with:
-          path: .
-          format: spdx-json
-          output-file: source-files.sbom.spdx.json
-          syft-version: v1.58.0
-          upload-artifact: false
-          upload-release-assets: false
       - name: Install stable Rust metadata toolchain
         run: rustup toolchain install stable --profile minimal
-      - name: Generate package-level root and firmware Cargo SPDX SBOM
+      - name: Generate combined root and firmware Cargo SPDX SBOM
         env:
           SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: python3 tools/supply_chain/create_cargo_sbom.py --root-manifest Cargo.toml --firmware-manifest firmware/Cargo.toml --source-sha "$SOURCE_SHA" --output source-cargo.sbom.spdx.json
+        run: python3 tools/supply_chain/create_cargo_sbom.py --root-manifest Cargo.toml --firmware-manifest firmware/Cargo.toml --source-sha "$SOURCE_SHA" --output source.sbom.spdx.json
       - name: Enforce source dependency license allowlist
-        run: python3 tools/supply_chain/check_sbom.py source-cargo.sbom.spdx.json --policy security/license-policy.json --scope source-cargo
+        run: python3 tools/supply_chain/check_sbom.py source.sbom.spdx.json --policy security/license-policy.json
       - name: Scan source dependency SBOM with pinned Grype
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
-          sbom: source-cargo.sbom.spdx.json
+          sbom: source.sbom.spdx.json
           fail-build: "false"
           output-format: json
           output-file: grype-source.json
@@ -83,17 +74,15 @@ jobs:
           set -euo pipefail
           SOURCE_TREE="$(git rev-parse "${SOURCE_SHA}^{tree}")"
           PACKAGE_DIGEST="git-tree:$SOURCE_TREE"
-          python3 tools/supply_chain/evidence.py create --source-sha "$SOURCE_SHA" --package-kind source-dependency-tree --package-digest "$PACKAGE_DIGEST" --sbom source-cargo.sbom.spdx.json --scan grype-source.json --scanner-version v0.124.0 --output source-supply-chain.json
+          python3 tools/supply_chain/evidence.py create --source-sha "$SOURCE_SHA" --package-kind source-dependency-tree --package-digest "$PACKAGE_DIGEST" --sbom source.sbom.spdx.json --scan grype-source.json --scanner-version v0.124.0 --output source-supply-chain.json
           python3 tools/supply_chain/evidence.py verify --manifest source-supply-chain.json --expected-source-sha "$SOURCE_SHA" --expected-package-digest "$PACKAGE_DIGEST"
       - name: Upload source SBOM and scan evidence
-        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: source-supply-chain-evidence
           path: |
-            source-files.sbom.spdx.json
-            source-cargo.sbom.spdx.json
+            source.sbom.spdx.json
             grype-source.json
             source-supply-chain.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
