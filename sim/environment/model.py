@@ -33,7 +33,8 @@ _DEFAULT_CALIBRATION_HUMIDITY = bytes([0x6A, 0x01, 0x00, 0x14, 0x2E, 0x03, 0x1E]
 
 
 @dataclass(frozen=True)
-class EnvironmentalMetadata:
+class SampleMetadata:
+    """Python structural mirror of `helmet_hal::SampleMetadata`."""
     timestamp_us: int
     sequence: int
     status: str
@@ -52,9 +53,10 @@ class EnvironmentalMetadata:
 
 @dataclass(frozen=True)
 class EnvironmentalSample:
+    """Raw ADC payload mirroring `helmet_hal::EnvironmentalSample`; no units are derived."""
     """Raw HAL environmental sample; values are never compensated or converted."""
 
-    metadata: EnvironmentalMetadata
+    metadata: SampleMetadata
     raw_temperature: int | None
     raw_pressure: int | None
     raw_humidity: int | None
@@ -62,8 +64,8 @@ class EnvironmentalSample:
     configuration_id: int
 
     def __post_init__(self) -> None:
-        if not isinstance(self.metadata, EnvironmentalMetadata):
-            raise ValueError("metadata must be EnvironmentalMetadata")
+        if not isinstance(self.metadata, SampleMetadata):
+            raise ValueError("metadata must be SampleMetadata")
         if self.raw_temperature is not None and (
             type(self.raw_temperature) is not int or not 0 <= self.raw_temperature <= _RAW20_MAX
         ):
@@ -119,7 +121,7 @@ class Bme280FixtureConfig:
 
 @dataclass(frozen=True)
 class Bme280FixtureFrame:
-    metadata: EnvironmentalMetadata
+    metadata: SampleMetadata
     sample: EnvironmentalSample | None
     raw_registers: bytes
     calibration_first: bytes
@@ -134,8 +136,8 @@ class Bme280FixtureFrame:
     datasheet_revision: str = BME280_DATASHEET_REVISION
 
     def __post_init__(self) -> None:
-        if not isinstance(self.metadata, EnvironmentalMetadata):
-            raise ValueError("metadata must be EnvironmentalMetadata")
+        if not isinstance(self.metadata, SampleMetadata):
+            raise ValueError("metadata must be SampleMetadata")
         if not isinstance(self.raw_registers, bytes) or len(self.raw_registers) != 8:
             raise ValueError("BME280 data register image must contain exactly 8 bytes")
         if not isinstance(self.calibration_first, bytes) or len(self.calibration_first) != 26:
@@ -279,7 +281,7 @@ def simulate_bme280_fixture(
         timestamp_us += (timestamp_us * clock_drift_ppm) // 1_000_000
         if timestamp_us > _MASK64:
             raise ValueError("fixture timestamp exceeds the unsigned 64-bit range")
-        metadata = EnvironmentalMetadata(
+        metadata = SampleMetadata(
             timestamp_us=timestamp_us,
             sequence=sequence,
             status="valid",
