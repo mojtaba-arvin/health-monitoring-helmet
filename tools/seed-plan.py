@@ -25,28 +25,15 @@ GH_MAX_ATTEMPTS = 5
 GH_COMMAND_TIMEOUT_SECONDS = 30
 
 
-def _format_plan_value(value: Any, depth: int = 0) -> str:
-    """Keep scalar arrays compact while preserving readable object/task boundaries."""
-    indent = " " * depth
-    child_indent = " " * (depth + 1)
-    if isinstance(value, list):
-        if all(not isinstance(item, (dict, list)) for item in value):
-            return "[" + ", ".join(json.dumps(item, ensure_ascii=False) for item in value) + "]"
-        return "[\n" + ",\n".join(
-            child_indent + _format_plan_value(item, depth + 1) for item in value
-        ) + "\n" + indent + "]"
-    if isinstance(value, dict):
-        return "{\n" + ",\n".join(
-            child_indent + json.dumps(key, ensure_ascii=False) + ": " +
-            _format_plan_value(item, depth + 1)
-            for key, item in value.items()
-        ) + "\n" + indent + "}"
-    return json.dumps(value, ensure_ascii=False)
-
-
 def serialize_plan(plan: dict[str, Any]) -> str:
-    """Serialize the canonical registry below GitHub's per-blob size ceiling."""
-    return _format_plan_value(plan) + "\n"
+    """Serialize the canonical registry as deterministic compact JSON.
+
+    The plan is intentionally JSON-compatible YAML so the task graph and seed
+    workflow can parse it without a separate YAML dependency. Compact separators
+    preserve every field while keeping the GitHub single-blob size below 200 KiB
+    as the full product roadmap expands.
+    """
+    return json.dumps(plan, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
 def gh_command_is_retry_safe(args: list[str]) -> bool:
