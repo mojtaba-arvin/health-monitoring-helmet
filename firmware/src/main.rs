@@ -56,14 +56,11 @@ pub static HELMET_RENODE_STATUS: RenodeStatus = RenodeStatus {
 
 #[cfg(feature = "renode-sensor-test")]
 use embassy_nrf::{bind_interrupts, peripherals, twim};
-#[cfg(feature = "renode-sensor-test")]
 
 #[cfg(feature = "renode-sensor-test")]
 bind_interrupts!(struct Irqs {
     TWISPI0 => twim::InterruptHandler<peripherals::TWISPI0>;
 });
-
-#[cfg(feature = "renode-sensor-test")]
 
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) -> ! {
