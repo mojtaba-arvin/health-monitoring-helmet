@@ -29,6 +29,46 @@ class SupplyChainSecurityTests(unittest.TestCase):
         invalid = self.sbom(); invalid["spdxVersion"] = "SPDX-2.2"
         self.assertTrue(any("SPDX-2.3" in e for e in validate_sbom(invalid, self.policy(), today=TODAY)))
 
+    def test_license_exceptions_are_exact_and_time_bounded(self):
+        policy = self.policy()
+        policy["exceptions"] = [{
+            "package": "example",
+            "version": "1.2.3",
+            "license": "GPL-3.0-only",
+            "expires_on": "2027-01-10",
+            "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/975",
+            "rationale": "Upstream license metadata needs verification before the next release.",
+        }]
+        self.assertEqual(validate_sbom(self.sbom("GPL-3.0-only"), policy, today=TODAY), [])
+        policy["exceptions"][0]["expires_on"] = "2027-01-20"
+        self.assertTrue(any("within 30 days" in error for error in validate_sbom(self.sbom("GPL-3.0-only"), policy, today=TODAY)))
+
+    def test_file_only_spdx_inventory_is_not_accepted_as_dependency_sbom(self):
+        sbom = self.sbom()
+        sbom["packages"] = [{
+            "name": "source-file",
+            "SPDXID": "SPDXRef-file",
+            "primaryPackagePurpose": "FILE",
+        }]
+        self.assertTrue(any("file-only inventories" in error for error in validate_sbom(sbom, self.policy(), today=TODAY)))
+
+    def test_cargo_spdx_packages_include_purls_for_vulnerability_matching(self):
+        from tools.firmware_matrix import build_spdx
+        metadata = {
+            "packages": [{
+                "id": "demo-crate 1.2.3 (registry+https://github.com/rust-lang/crates.io-index)",
+                "name": "demo-crate",
+                "version": "1.2.3",
+                "source": "registry+https://github.com/rust-lang/crates.io-index",
+                "license": "MIT OR Apache-2.0",
+                "targets": [{"kind": ["lib"]}],
+            }],
+            "resolve": {"root": None, "nodes": []},
+        }
+        sbom = build_spdx(metadata, "2026-12-20T00:00:00Z")
+        references = sbom["packages"][0]["externalRefs"]
+        self.assertIn("pkg:cargo/demo-crate@1.2.3", [item["referenceLocator"] for item in references])
+
     def test_sbom_rejects_unresolved_license_without_exact_exception(self):
         self.assertTrue(any("unresolved" in e for e in validate_sbom(self.sbom("NOASSERTION"), self.policy(), today=TODAY)))
 
