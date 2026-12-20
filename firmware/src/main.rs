@@ -12,7 +12,7 @@ use embassy_nrf::gpio::{Level, Output, OutputDrive};
 use embassy_time::Timer;
 
 #[cfg(target_arch = "arm")]
-use helmet_firmware::{local_alert_on, validate_selected_profile, AlertLevel};
+use helmet_firmware::{local_alert_on, validate_selected_profile, AlertLevel, FirmwarePowerCoordinator};
 
 #[cfg(target_arch = "arm")]
 use {defmt_rtt as _, panic_probe as _};
@@ -71,6 +71,7 @@ bind_interrupts!(struct Irqs {
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) -> ! {
     validate_selected_profile().expect("Renode firmware profile must satisfy declared requirements");
+    let _power_lifecycle = FirmwarePowerCoordinator::new();
 
     let p = embassy_nrf::init(Default::default());
     let mut led = Output::new(p.P0_13, Level::Low, OutputDrive::Standard);
