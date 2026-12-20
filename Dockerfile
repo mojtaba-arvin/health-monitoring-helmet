@@ -13,7 +13,9 @@ COPY requirements-trace.txt ./
 RUN python3.11 -m pip install --no-cache-dir --target=/opt/python -r requirements-trace.txt
 RUN mkdir -p /data && chown 10001:10001 /data
 
-FROM cgr.dev/chainguard/python:3.11 AS runtime
+FROM cgr.dev/chainguard/wolfi-base AS runtime
+USER root
+RUN apk add --no-cache python-3.11 openssl && ln -sf /usr/bin/python3.11 /usr/bin/python
 ARG HELMET_VERSION=0.1.3
 ARG HELMET_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/mojtaba-arvin/health-monitoring-helmet" org.opencontainers.image.title="Health Monitoring Helmet" org.opencontainers.image.version="${HELMET_VERSION}" org.opencontainers.image.revision="${HELMET_REVISION}"
