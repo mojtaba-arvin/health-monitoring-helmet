@@ -76,6 +76,13 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
         self.assertEqual(packet[0], 0x68)
         self.assertEqual(packet[14:], [0x02, 0x4A])
 
+    def test_fifo_flush_command_self_clears_and_discards_buffered_packets(self):
+        model = self.make_model()
+        self.enable_fifo(model)
+        model.write_registers(MODEL.REG_SIGNAL_PATH_RESET, [MODEL.FIFO_FLUSH])
+        self.assertEqual(model.read_register(MODEL.REG_SIGNAL_PATH_RESET), [0])
+        self.assertEqual(model.read_register(MODEL.REG_FIFO_COUNTL), [0])
+
     def test_fault_matrix_is_fail_visible_and_recoverable(self):
         model = self.make_model()
         self.enable_fifo(model)
@@ -125,6 +132,7 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
     def test_renode_runtime_is_pinned_and_uses_supported_i2c_slave_hook(self):
         run_script = (MODEL_PATH.parents[0] / "run.sh").read_text(encoding="utf-8")
         resc = (MODEL_PATH.parents[0] / "nrf52840dk.resc.in").read_text(encoding="utf-8")
+        self.assertEqual(MODEL.MODEL_REVISION, "icm42686-register-model-v1")
         self.assertIn("renode-1.17.1.linux.tar.gz", run_script)
         self.assertIn("d47db2dbdea8f1c47cd6a2b6cfe08c19939d5429fad9a7939e87280387867bbe", run_script)
         self.assertIn("Mocks.DummyI2CSlave", resc)
