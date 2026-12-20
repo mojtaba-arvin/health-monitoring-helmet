@@ -222,6 +222,16 @@ class ScenarioTruth:
     seed: int
     motion_artifact_active: bool
     baseline_drift_active: bool
+    timestamp_step_us: int
+    configuration_id: int
+    channel_id: int
+    led_slot_id: int
+    optical_baseline_counts: int
+    optical_noise_counts: int
+    baseline_drift_counts_per_frame: int
+    motion_artifact_gain: int
+    imu_noise_counts: int
+    faults: tuple[SignalFaultInjection, ...]
 
 
 @dataclass(frozen=True)
@@ -333,6 +343,16 @@ def simulate_signal_scenarios(
                     seed=config.seed,
                     motion_artifact_active=config.scenario is SignalScenario.MOTION_ARTIFACT,
                     baseline_drift_active=config.scenario is SignalScenario.BASELINE_DRIFT,
+                    timestamp_step_us=config.timestamp_step_us,
+                    configuration_id=config.configuration_id,
+                    channel_id=config.channel_id,
+                    led_slot_id=config.led_slot_id,
+                    optical_baseline_counts=config.optical_baseline_counts,
+                    optical_noise_counts=config.optical_noise_counts,
+                    baseline_drift_counts_per_frame=config.baseline_drift_counts_per_frame,
+                    motion_artifact_gain=config.motion_artifact_gain,
+                    imu_noise_counts=config.imu_noise_counts,
+                    faults=config.faults,
                 ),
             )
         )
