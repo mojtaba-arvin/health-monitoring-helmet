@@ -136,6 +136,7 @@ class Icm42686RegisterModel(object):
         elif register == REG_SIGNAL_PATH_RESET and values and (int(values[0]) & FIFO_FLUSH):
             self.fifo_packets = []
             self.fifo_count_latch = 0
+            self.registers[REG_SIGNAL_PATH_RESET] = int(values[0]) & ~FIFO_FLUSH
         elif register == REG_FIFO_CONFIG and values:
             self.fifo_enabled = bool(int(values[0]) & FIFO_STREAM_ENABLE)
             if self.fifo_enabled:
@@ -157,7 +158,7 @@ class Icm42686RegisterModel(object):
             return self.fifo_packets.pop(0)
         if register == REG_INT_STATUS:
             count = len(self.fifo_packets) * FIFO_PACKET_BYTES
-            return [0x02 if count >= FIFO_WATERMARK_BYTES else 0x00]
+            return [0x04 if count >= FIFO_WATERMARK_BYTES else 0x00]
         if register == REG_FIFO_LOST_PKT0:
             return [self.lost_packets & 0xFF]
         if register == REG_FIFO_LOST_PKT1:
