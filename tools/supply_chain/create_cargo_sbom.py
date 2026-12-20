@@ -28,7 +28,55 @@ def run_metadata(root: Path, manifest: Path) -> dict[str, Any]:
     return json.loads(result.stdout)
 
 
-def create_source_sbom(root: Path, manifests: list[Path], source_sha: str) -> dict[str, Any]:
+def merge_sbom_documents(syft_document: dict[str, Any], cargo_documents: list[dict[str, Any]], created: str) -> dict[str, Any]:
+    if syft_document.get("spdxVersion") != "SPDX-2.3" or syft_document.get("SPDXID") != "SPDXRef-DOCUMENT":
+        raise ValueError("Syft source inventory must be a valid SPDX-2.3 document")
+    packages: dict[str, dict[str, Any]] = {}
+    for package in syft_document.get("packages", []):
+        if not isinstance(package, dict) or not package.get("SPDXID"):
+            raise ValueError("Syft source inventory contains a package without SPDXID")
+        packages[str(package["SPDXID"])] = package
+    relationships: set[tuple[str, str, str]] = set()
+    for relation in syft_document.get("relationships", []):
+        relationships.add((
+            str(relation["spdxElementId"]),
+            str(relation["relationshipType"]),
+            str(relation["relatedSpdxElement"]),
+        ))
+    for part in cargo_documents:
+        for package in part["packages"]:
+            key = str(package["SPDXID"])
+            existing = packages.get(key)
+            if existing is not None and existing != package:
+                raise ValueError(f"conflicting SPDX package identity while merging source inventory: {key}")
+            packages[key] = package
+        for relation in part["relationships"]:
+            relationships.add((
+                str(relation["spdxElementId"]),
+                str(relation["relationshipType"]),
+                str(relation["relatedSpdxElement"]),
+            ))
+    document = dict(syft_document)
+    document["name"] = "health-monitoring-helmet-source-and-cargo-dependencies"
+    document["packages"] = sorted(packages.values(), key=lambda item: str(item["SPDXID"]))
+    document["relationships"] = [
+        {"spdxElementId": source, "relationshipType": relation, "relatedSpdxElement": target}
+        for source, relation, target in sorted(relationships)
+    ]
+    creation = dict(document.get("creationInfo") or {})
+    creation["created"] = created
+    creators = list(creation.get("creators") or [])
+    if "Tool: helmet-source-cargo-sbom" not in creators:
+        creators.append("Tool: helmet-source-cargo-sbom")
+    creation["creators"] = creators
+    document["creationInfo"] = creation
+    document["documentNamespace"] = ""
+    digest = sha256_bytes(canonical_json({key: value for key, value in document.items() if key != "documentNamespace"}))
+    document["documentNamespace"] = f"https://spdx.org/spdxdocs/health-monitoring-helmet-source-{digest}"
+    return document
+
+
+def create_source_sbom(root: Path, manifests: list[Path], source_sha: str, syft_sbom_path: Path) -> dict[str, Any]:
     if not SHA40.fullmatch(source_sha):
         raise ValueError("source SHA must be a full lowercase Git commit SHA")
     created_result = subprocess.run(
@@ -38,48 +86,14 @@ def create_source_sbom(root: Path, manifests: list[Path], source_sha: str) -> di
     if created_result.returncode or not created_result.stdout.strip():
         raise RuntimeError("unable to read exact source commit timestamp")
     created = created_result.stdout.strip().replace("+00:00", "Z")
-    packages: dict[str, dict[str, Any]] = {}
-    relationships: set[tuple[str, str, str]] = set()
+    syft_document = json.loads(syft_sbom_path.read_text(encoding="utf-8"))
+    cargo_documents = []
     for manifest in manifests:
         resolved = manifest.resolve()
         if root.resolve() not in resolved.parents or not resolved.is_file():
             raise ValueError(f"Cargo manifest is missing or outside repository: {manifest}")
-        part = build_spdx(run_metadata(root, resolved), created)
-        for package in part["packages"]:
-            key = package["SPDXID"]
-            existing = packages.get(key)
-            if existing is not None and existing != package:
-                raise ValueError(f"conflicting Cargo package identity in SBOM: {key}")
-            packages[key] = package
-        for relation in part["relationships"]:
-            relationships.add((
-                relation["spdxElementId"],
-                relation["relationshipType"],
-                relation["relatedSpdxElement"],
-            ))
-    document: dict[str, Any] = {
-        "spdxVersion": "SPDX-2.3",
-        "dataLicense": "CC0-1.0",
-        "SPDXID": "SPDXRef-DOCUMENT",
-        "name": "health-monitoring-helmet-source-cargo-dependencies",
-        "creationInfo": {
-            "created": created,
-            "creators": ["Tool: helmet-source-cargo-sbom"],
-        },
-        "documentNamespace": "",
-        "packages": sorted(packages.values(), key=lambda item: item["SPDXID"]),
-        "relationships": [
-            {
-                "spdxElementId": source,
-                "relationshipType": relation,
-                "relatedSpdxElement": target,
-            }
-            for source, relation, target in sorted(relationships)
-        ],
-    }
-    digest = sha256_bytes(canonical_json({key: value for key, value in document.items() if key != "documentNamespace"}))
-    document["documentNamespace"] = f"https://spdx.org/spdxdocs/health-monitoring-helmet-source-{digest}"
-    return document
+        cargo_documents.append(build_spdx(run_metadata(root, resolved), created))
+    return merge_sbom_documents(syft_document, cargo_documents, created)
 
 
 def main() -> int:
@@ -87,15 +101,16 @@ def main() -> int:
     parser.add_argument("--root-manifest", type=Path, default=Path("Cargo.toml"))
     parser.add_argument("--firmware-manifest", type=Path, default=Path("firmware/Cargo.toml"))
     parser.add_argument("--source-sha", required=True)
+    parser.add_argument("--syft-sbom", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        sbom = create_source_sbom(ROOT, [ROOT / args.root_manifest, ROOT / args.firmware_manifest], args.source_sha)
+        sbom = create_source_sbom(ROOT, [ROOT / args.root_manifest, ROOT / args.firmware_manifest], args.source_sha, args.syft_sbom)
         args.output.write_text(json.dumps(sbom, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except (OSError, ValueError, RuntimeError, MatrixError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
-    print(f"Generated SPDX-2.3 source SBOM with {len(sbom['packages'])} Cargo packages.")
+    print(f"Generated combined SPDX-2.3 source SBOM with {len(sbom['packages'])} file and Cargo package entries.")
     return 0
 
 

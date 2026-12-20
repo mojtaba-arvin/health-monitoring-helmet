@@ -47,12 +47,21 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Generate pinned Syft source-file inventory SPDX SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: spdx-json
+          output-file: source-files.sbom.spdx.json
+          syft-version: v1.58.0
+          upload-artifact: false
+          upload-release-assets: false
       - name: Install stable Rust metadata toolchain
         run: rustup toolchain install stable --profile minimal
       - name: Generate combined root and firmware Cargo SPDX SBOM
         env:
           SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: python3 tools/supply_chain/create_cargo_sbom.py --root-manifest Cargo.toml --firmware-manifest firmware/Cargo.toml --source-sha "$SOURCE_SHA" --output source.sbom.spdx.json
+        run: python3 tools/supply_chain/create_cargo_sbom.py --root-manifest Cargo.toml --firmware-manifest firmware/Cargo.toml --source-sha "$SOURCE_SHA" --syft-sbom source-files.sbom.spdx.json --output source.sbom.spdx.json
       - name: Enforce source dependency license allowlist
         run: python3 tools/supply_chain/check_sbom.py source.sbom.spdx.json --policy security/license-policy.json
       - name: Scan source dependency SBOM with pinned Grype
@@ -81,6 +90,7 @@ jobs:
         with:
           name: source-supply-chain-evidence
           path: |
+            source-files.sbom.spdx.json
             source.sbom.spdx.json
             grype-source.json
             source-supply-chain.json
