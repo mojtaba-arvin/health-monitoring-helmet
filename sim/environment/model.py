@@ -118,6 +118,10 @@ class Bme280FixtureFrame:
     raw_registers: bytes
     calibration_first: bytes
     calibration_humidity: bytes
+    seed: int
+    timestamp_step_us: int
+    configuration_id: int
+    clock_drift_ppm: int = 0
     driver_id: str = BME280_DRIVER_ID
     driver_version: str = BME280_DRIVER_VERSION
     source_revision: str = BME280_SOURCE_REVISION
@@ -132,8 +136,18 @@ class Bme280FixtureFrame:
             raise ValueError("BME280 calibration image must contain exactly 26 first-block bytes")
         if not isinstance(self.calibration_humidity, bytes) or len(self.calibration_humidity) != 7:
             raise ValueError("BME280 calibration image must contain exactly 7 humidity-block bytes")
+        if type(self.seed) is not int or not 0 <= self.seed <= _MASK64:
+            raise ValueError("fixture seed must be an unsigned 64-bit integer")
+        if type(self.timestamp_step_us) is not int or self.timestamp_step_us <= 0:
+            raise ValueError("fixture timestamp_step_us must be positive")
+        if type(self.configuration_id) is not int or not 0 <= self.configuration_id <= 0xFFFFFFFF:
+            raise ValueError("fixture configuration_id must be an unsigned 32-bit integer")
+        if type(self.clock_drift_ppm) is not int or not -100_000 <= self.clock_drift_ppm <= 100_000:
+            raise ValueError("fixture clock_drift_ppm must be between -100000 and 100000")
         if self.sample is not None and self.sample.metadata != self.metadata:
             raise ValueError("fixture and sample metadata must match")
+        if self.sample is not None and self.sample.configuration_id != self.configuration_id:
+            raise ValueError("fixture and sample configuration IDs must match")
         if self.driver_id != BME280_DRIVER_ID or self.driver_version != BME280_DRIVER_VERSION:
             raise ValueError("fixture driver identity must match the pinned BME280 driver")
         if self.source_revision != BME280_SOURCE_REVISION:
@@ -197,6 +211,7 @@ def simulate_bme280_fixture(
     frame_count: int,
     timestamp_step_us: int,
     configuration_id: int = 0,
+    clock_drift_ppm: int = 0,
     fixture: Bme280FixtureConfig | None = None,
 ) -> tuple[Bme280FixtureFrame, ...]:
     """Generate seeded raw BME280 register images and HAL-shaped samples."""
@@ -210,6 +225,8 @@ def simulate_bme280_fixture(
         raise ValueError("fixture timestamps exceed the unsigned 64-bit range")
     if type(configuration_id) is not int or not 0 <= configuration_id <= 0xFFFFFFFF:
         raise ValueError("configuration_id must be an unsigned 32-bit integer")
+    if type(clock_drift_ppm) is not int or not -100_000 <= clock_drift_ppm <= 100_000:
+        raise ValueError("clock_drift_ppm must be between -100000 and 100000")
     fixture = fixture or Bme280FixtureConfig()
     if not isinstance(fixture, Bme280FixtureConfig):
         raise ValueError("fixture must be Bme280FixtureConfig")
@@ -222,8 +239,12 @@ def simulate_bme280_fixture(
         humidity = _raw_value(generator.next_u64(), _RAW16_MAX, _RAW16_INVALID)
         registers = pack_bme280_data_registers(pressure, temperature, humidity)
         raw_temperature, raw_pressure, raw_humidity = _unpack_data_registers(registers)
+        timestamp_us = sequence * timestamp_step_us
+        timestamp_us += (timestamp_us * clock_drift_ppm) // 1_000_000
+        if timestamp_us > _MASK64:
+            raise ValueError("fixture timestamp exceeds the unsigned 64-bit range")
         metadata = EnvironmentalMetadata(
-            timestamp_us=sequence * timestamp_step_us,
+            timestamp_us=timestamp_us,
             sequence=sequence,
             status="valid",
         )
@@ -241,5 +262,9 @@ def simulate_bme280_fixture(
             raw_registers=registers,
             calibration_first=fixture.calibration_first,
             calibration_humidity=fixture.calibration_humidity,
+            seed=seed,
+            timestamp_step_us=timestamp_step_us,
+            configuration_id=configuration_id,
+            clock_drift_ppm=clock_drift_ppm,
         ))
     return tuple(frames)
