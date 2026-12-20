@@ -55,12 +55,12 @@ class ThreatModelCoverageTests(unittest.TestCase):
     def test_hazard_and_requirement_references_resolve_to_canonical_registers(self):
         hazards = (ROOT / "docs" / "safety" / "hazards.yaml").read_text(encoding="utf-8")
         requirements = (ROOT / "docs" / "requirements" / "requirements.yaml").read_text(encoding="utf-8")
-        hazard_ids = set(re.findall(r"^\\s*- id: (HAZ-\\d+)$", hazards, re.MULTILINE))
-        requirement_ids = set(re.findall(r"^\\s*- id: ([A-Z]+-\\d+)$", requirements, re.MULTILINE))
+        hazard_ids = set(re.findall(r"^\s*- id: (HAZ-\d+)$", hazards, re.MULTILINE))
+        requirement_ids = set(re.findall(r"^\s*- id: ([A-Z]+-\d+)$", requirements, re.MULTILINE))
         for context in CONTEXTS:
             content = (ROOT / "docs" / "security" / "contexts" / f"{context}.md").read_text(encoding="utf-8")
-            referenced_hazards = set(re.findall(r"HAZ-\\d+", content))
-            referenced_requirements = set(re.findall(r"\\b(?:SYS|FR|NFR)-\\d+\\b", content))
+            referenced_hazards = set(re.findall(r"HAZ-\d+", content))
+            referenced_requirements = set(re.findall(r"\b(?:SYS|FR|NFR)-\d+\b", content))
             self.assertTrue(referenced_hazards)
             self.assertTrue(referenced_requirements)
             self.assertTrue(referenced_hazards <= hazard_ids, (context, referenced_hazards - hazard_ids))

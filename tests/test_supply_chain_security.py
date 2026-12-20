@@ -90,7 +90,7 @@ class SupplyChainSecurityTests(unittest.TestCase):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
         self.assertIn("/usr/share/licenses/third-party", dockerfile)
         self.assertIn("/usr/share/doc", dockerfile)
-        self.assertIn("COPY LICENSES", dockerfile)
+        self.assertIn("COPY --chown=10001:10001 LICENSES", dockerfile)
 
     def test_source_file_inventory_and_cargo_dependency_sbom_are_separate(self):
         source = (ROOT / ".github" / "workflows" / "supply-chain.yml").read_text(encoding="utf-8")
