@@ -4,7 +4,6 @@
 //! It uses bounded synchronous TWIM transfers against the local modeled I2C
 //! slave; it is not a physical-board BSP or a claim of hardware validation.
 
-use embassy_nrf::peripherals;
 use embassy_nrf::twim::Twim;
 use embassy_time::Instant;
 use helmet_drivers_imu_icm42686::{
@@ -43,12 +42,12 @@ impl MonotonicClock for EmbassyMonotonicClock {
     }
 }
 
-pub struct EmbassyI2cBus {
-    twim: Twim<'static, peripherals::TWISPI0>,
+pub struct EmbassyI2cBus<'d> {
+    twim: Twim<'d>,
 }
 
-impl EmbassyI2cBus {
-    pub fn new(twim: Twim<'static, peripherals::TWISPI0>) -> Self {
+impl<'d> EmbassyI2cBus<'d> {
+    pub fn new(twim: Twim<'d>) -> Self {
         Self { twim }
     }
 
@@ -85,7 +84,7 @@ impl EmbassyI2cBus {
     }
 }
 
-impl I2cBus for EmbassyI2cBus {
+impl I2cBus for EmbassyI2cBus<'_> {
     type Error = embassy_nrf::twim::Error;
 
     fn write(
@@ -141,12 +140,12 @@ impl I2cBus for EmbassyI2cBus {
     }
 }
 
-pub type RenodeIcm42686Driver =
-    Icm42686Driver<Icm42686I2cTransport<EmbassyI2cBus>, EmbassyMonotonicClock>;
+pub type RenodeIcm42686Driver<'d> =
+    Icm42686Driver<Icm42686I2cTransport<EmbassyI2cBus<'d>>, EmbassyMonotonicClock>;
 
-pub fn make_driver(
-    twim: Twim<'static, peripherals::TWISPI0>,
-) -> Result<RenodeIcm42686Driver, DriverFault> {
+pub fn make_driver<'d>(
+    twim: Twim<'d>,
+) -> Result<RenodeIcm42686Driver<'d>, DriverFault> {
     let transport = Icm42686I2cTransport::new(
         EmbassyI2cBus::new(twim),
         I2cAddress::SevenBit(ICM42686_I2C_ADDRESS_AD0_LOW),
