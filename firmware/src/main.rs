@@ -24,17 +24,13 @@ mod renode_sensor;
 
 use platform::validate_selected_profile;
 
-#[allow(unsafe_code)]
 #[used]
 #[link_section = ".data.HELMET_BOOT_TICKS"]
 #[no_mangle]
-pub static mut HELMET_BOOT_TICKS: u32 = 0;
+pub static HELMET_BOOT_TICKS: AtomicU32 = AtomicU32::new(0);
 
-#[allow(unsafe_code)]
 fn increment_boot_ticks() {
-    unsafe {
-        HELMET_BOOT_TICKS = HELMET_BOOT_TICKS.wrapping_add(1);
-    }
+    HELMET_BOOT_TICKS.fetch_add(1, Ordering::Relaxed);
 }
 
 #[cfg(feature = "renode-sensor-test")]
