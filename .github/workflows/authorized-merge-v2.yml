@@ -16,6 +16,7 @@ permissions:
 
 jobs:
   merge:
+    # Same-head duplicates serialize; unrelated PR heads keep independent pending slots.
     concurrency:
       group: helmet-authorized-merge-${{ github.event.workflow_run.head_sha }}
       cancel-in-progress: false
