@@ -52,12 +52,16 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
     def enable_fifo(self, model):
         model.write_registers(MODEL.REG_FIFO_CONFIG, [MODEL.FIFO_STREAM_ENABLE])
 
-    def test_scenario_replay_is_deterministic_and_uses_signal_contract(self):
+    def test_renode_sensor_model_is_version_pinned_and_deterministic(self):
         payload = scenario_payload(seed=77, frame_count=5)
         first = self.make_model(payload)
         replay = self.make_model(payload)
         self.enable_fifo(first)
         self.enable_fifo(replay)
+        self.assertEqual(MODEL.MODEL_REVISION, "icm42686-ds000348-r1.4-v1")
+        self.assertEqual(MODEL.DATASHEET_REVISION, "DS-000348 Rev 1.4 (2024-11-19)")
+        self.assertEqual(MODEL.WHO_AM_I_VALUE, 0x44)
+        self.assertEqual(MODEL.FIFO_PACKET_BYTES, 16)
         self.assertEqual(first.read_register(MODEL.REG_WHO_AM_I), [MODEL.WHO_AM_I_VALUE])
         self.assertEqual(first.read_register(MODEL.REG_FIFO_COUNTL), replay.read_register(MODEL.REG_FIFO_COUNTL))
         self.assertEqual(first.read_register(MODEL.REG_FIFO_DATA), replay.read_register(MODEL.REG_FIFO_DATA))
@@ -83,7 +87,7 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
         self.assertEqual(model.read_register(MODEL.REG_SIGNAL_PATH_RESET), [0])
         self.assertEqual(model.read_register(MODEL.REG_FIFO_COUNTL), [0])
 
-    def test_fault_matrix_is_fail_visible_and_recoverable(self):
+    def test_renode_sensor_faults_remain_explicit(self):
         model = self.make_model()
         self.enable_fifo(model)
 
@@ -117,6 +121,43 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
         self.assertEqual(model.read_register(MODEL.REG_WHO_AM_I), [MODEL.WHO_AM_I_VALUE])
         self.assertEqual(model.status()["fifo_packets"], 4)
 
+    def test_renode_channel_faults_are_observable_and_recoverable(self):
+        model = self.make_model()
+        self.enable_fifo(model)
+        model.set_fault("drop")
+        self.assertEqual(model.status()["lost_packets"], 1)
+        self.assertEqual(model.status()["fifo_packets"], 3)
+        model.set_fault("duplicate")
+        self.assertEqual(model.status()["fifo_packets"], 5)
+        model.set_fault("reorder")
+        self.assertEqual(model.fifo_packets[0], model.pending_packets[1])
+        model.set_fault("disconnect")
+        self.assertEqual(model.read_register(MODEL.REG_WHO_AM_I), [0])
+        model.set_fault("none")
+        self.assertEqual(model.read_register(MODEL.REG_WHO_AM_I), [0x44])
+        self.assertEqual(model.status()["fifo_packets"], 4)
+
+    def test_renode_scenario_exercises_firmware_sensor_interface(self):
+        main = (MODEL_PATH.parents[1] / "src" / "main.rs").read_text(encoding="utf-8")
+        adapter = (MODEL_PATH.parents[1] / "src" / "renode_sensor.rs").read_text(encoding="utf-8")
+        self.assertIn("Icm42686Driver", main)
+        self.assertIn("AcquisitionEngine", main)
+        self.assertIn("ImuPort", main)
+        self.assertIn("Icm42686I2cTransport", adapter)
+        self.assertIn("impl I2cBus for EmbassyI2cBus", adapter)
+        self.assertIn("blocking_write_read_timeout", adapter)
+
+    def test_renode_local_alert_path_survives_channel_loss(self):
+        main = (MODEL_PATH.parents[1] / "src" / "main.rs").read_text(encoding="utf-8")
+        resc = (MODEL_PATH.parent / "nrf52840dk.resc.in").read_text(encoding="utf-8")
+        boot_test = (MODEL_PATH.parents[2] / "tests" / "test_firmware_boots_in_renode.py").read_text(encoding="utf-8")
+        self.assertIn("local_alert_on(AlertLevel::Critical, tick)", main)
+        self.assertIn("led.set_level(if alert_active", main)
+        self.assertIn("alert_active: AtomicU32", main)
+        self.assertIn("LOCAL_ALERT_DURING_DISCONNECT_BEGIN", resc)
+        self.assertIn("alert_during_disconnect", boot_test)
+        self.assertIn("self.assertEqual(alert_during_disconnect, 1", boot_test)
+
     def test_packet_encoder_rejects_non_raw_or_out_of_range_values(self):
         with self.assertRaises(ValueError):
             MODEL.encode_fifo_packet(
@@ -132,7 +173,7 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
     def test_renode_runtime_is_pinned_and_uses_supported_i2c_slave_hook(self):
         run_script = (MODEL_PATH.parents[0] / "run.sh").read_text(encoding="utf-8")
         resc = (MODEL_PATH.parents[0] / "nrf52840dk.resc.in").read_text(encoding="utf-8")
-        self.assertEqual(MODEL.MODEL_REVISION, "icm42686-register-model-v1")
+        self.assertEqual(MODEL.MODEL_REVISION, "icm42686-ds000348-r1.4-v1")
         self.assertIn("renode-1.17.1.linux.tar.gz", run_script)
         self.assertIn("d47db2dbdea8f1c47cd6a2b6cfe08c19939d5429fad9a7939e87280387867bbe", run_script)
         self.assertIn("Mocks.DummyI2CSlave", resc)

@@ -239,6 +239,28 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertIn('echo "RENODE_BOOT_OK"', commands)
         self.assertNotIn("echo RENODE_BOOT_OK", commands)
 
+    def test_renode_boot_counter_regression_remains_intact(self):
+        runner = (ROOT / "firmware" / "renode" / "run.sh").read_text(encoding="utf-8")
+        resc = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
+        test_source = Path(__file__).read_text(encoding="utf-8")
+        self.assertIn("HELMET_BOOT_TICKS", runner)
+        self.assertIn("BOOT_COUNTER_AFTER_START_BEGIN", resc)
+        self.assertIn("BOOT_COUNTER_BEGIN", resc)
+        self.assertIn("self.assertGreater(counter_after_run, counter_after_start", test_source)
+        self.assertIn("self.assertGreater(counter_after_run, 2", test_source)
+
+    def test_renode_system_run_records_exact_provenance(self):
+        runner = (ROOT / "firmware" / "renode" / "run.sh").read_text(encoding="utf-8")
+        test_source = Path(__file__).read_text(encoding="utf-8")
+        for field in ("FIRMWARE_GIT_SHA", "FIRMWARE_ELF_SHA256", "MODEL_SHA256", "SCENARIO_SHA256", "SCENARIO_ID", "SCENARIO_SEED", "SCENARIO_TIMESTAMP_STEP_US"):
+            self.assertIn(field, runner)
+        self.assertIn("model_revision=icm42686-ds000348-r1.4-v1", runner)
+        self.assertIn("model_datasheet_revision=DS-000348-Rev-1.4-2024-11-19", runner)
+        self.assertIn("RENODE_VERSION_OUTPUT", runner)
+        self.assertIn(r"firmware_git_sha=[0-9a-f]{40}", test_source)
+        self.assertIn(r"firmware_elf_sha256=[0-9a-f]{64}", test_source)
+        self.assertIn(r"scenario_sha256=[0-9a-f]{64}", test_source)
+
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
             self.skipTest("Renode boot is an explicit Tier 2 test")
@@ -273,7 +295,8 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertIn("RENODE_BOOT_OK", output)
         self.assertRegex(output, r"firmware_git_sha=[0-9a-f]{40}")
         self.assertRegex(output, r"firmware_elf_sha256=[0-9a-f]{64}")
-        self.assertIn("model_revision=icm42686-register-model-v1", output)
+        self.assertIn("model_revision=icm42686-ds000348-r1.4-v1", output)
+        self.assertIn("model_datasheet_revision=DS-000348-Rev-1.4-2024-11-19", output)
         self.assertRegex(output, r"model_sha256=[0-9a-f]{64}")
         self.assertIn("scenario_id=M4-SIM-SIGNAL-MODELS", output)
         self.assertRegex(output, r"scenario_seed=[0-9]+")
@@ -347,7 +370,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertGreater(imu_samples, 0, "Renode firmware did not acquire ICM-42686 samples")
         self.assertGreater(imu_missed, 0, "Renode stale-input phase did not reach the acquisition scheduler")
         self.assertEqual(link_during_disconnect, 0, "sensor link remained connected during modeled disconnect")
-        self.assertEqual(alert_during_disconnect, 1, "local alert output stopped during sensor-channel loss")
+        self.assertEqual(alert_during_disconnect, 1, "local alert intent was not retained during sensor-channel loss")
         self.assertEqual(link_after_reconnect, 1, "sensor link did not recover after the modeled reconnect")
 if __name__ == "__main__":
     unittest.main()

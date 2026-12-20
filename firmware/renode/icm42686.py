@@ -1,6 +1,9 @@
 # Renode 1.17.1 Python model for the product ICM-42686 IMU register/FIFO path.
 # This is a deterministic simulation fixture, not a physical sensor model.
 # Python 2.7-compatible: Renode's monitor scripting runtime is IronPython-based.
+# Register/FIFO behavior is pinned to TDK InvenSense DS-000348 Rev 1.4 (2024-11-19).
+# WHO_AM_I=0x44; six-axis 16-bit FIFO packet 3 uses header 0x68 and 16 bytes.
+# TMST_RES=1 uses 16-us nominal ticks with the datasheet's 32/30 internal-clock scaling.
 
 import json
 
@@ -17,7 +20,8 @@ REG_FIFO_LOST_PKT1 = 0x6D
 REG_WHO_AM_I = 0x75
 REG_BANK_SEL = 0x76
 
-MODEL_REVISION = "icm42686-register-model-v1"
+DATASHEET_REVISION = "DS-000348 Rev 1.4 (2024-11-19)"
+MODEL_REVISION = "icm42686-ds000348-r1.4-v1"
 WHO_AM_I_VALUE = 0x44
 FIFO_PACKET_BYTES = 16
 FIFO_WATERMARK_BYTES = 32
