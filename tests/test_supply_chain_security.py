@@ -43,6 +43,21 @@ class SupplyChainSecurityTests(unittest.TestCase):
         policy["exceptions"][0]["expires_on"] = "2027-01-20"
         self.assertTrue(any("within 30 days" in error for error in validate_sbom(self.sbom("GPL-3.0-only"), policy, today=TODAY)))
 
+    def test_scoped_license_exception_only_applies_to_matching_sbom_scope(self):
+        policy = self.policy()
+        policy["exceptions"] = [{
+            "package": "example",
+            "version": "1.2.3",
+            "license": "LicenseRef-scancode-ietf",
+            "scope": "container-image",
+            "expires_on": "2027-01-10",
+            "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/975",
+            "rationale": "The exact runtime metadata source is under review and time bounded.",
+        }]
+        sbom = self.sbom("LicenseRef-scancode-ietf")
+        self.assertTrue(any("not allowlisted" in error for error in validate_sbom(sbom, policy, today=TODAY, scope="source-cargo")))
+        self.assertEqual(validate_sbom(sbom, policy, today=TODAY, scope="container-image"), [])
+
     def test_file_only_spdx_inventory_is_not_accepted_as_dependency_sbom(self):
         sbom = self.sbom()
         sbom["packages"] = [{
@@ -81,7 +96,7 @@ class SupplyChainSecurityTests(unittest.TestCase):
         source = (ROOT / ".github" / "workflows" / "supply-chain.yml").read_text(encoding="utf-8")
         self.assertIn("output-file: source-files.sbom.spdx.json", source)
         self.assertIn("--output source-cargo.sbom.spdx.json", source)
-        self.assertIn("check_sbom.py source-cargo.sbom.spdx.json", source)
+        self.assertIn("check_sbom.py source-cargo.sbom.spdx.json --policy security/license-policy.json --scope source-cargo", source)
         self.assertIn("sbom: source-cargo.sbom.spdx.json", source)
         self.assertIn("source-files.sbom.spdx.json", source)
 

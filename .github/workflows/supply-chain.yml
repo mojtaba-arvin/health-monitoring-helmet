@@ -63,7 +63,7 @@ jobs:
           SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: python3 tools/supply_chain/create_cargo_sbom.py --root-manifest Cargo.toml --firmware-manifest firmware/Cargo.toml --source-sha "$SOURCE_SHA" --output source-cargo.sbom.spdx.json
       - name: Enforce source dependency license allowlist
-        run: python3 tools/supply_chain/check_sbom.py source-cargo.sbom.spdx.json --policy security/license-policy.json
+        run: python3 tools/supply_chain/check_sbom.py source-cargo.sbom.spdx.json --policy security/license-policy.json --scope source-cargo
       - name: Scan source dependency SBOM with pinned Grype
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:

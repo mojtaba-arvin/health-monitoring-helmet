@@ -99,7 +99,7 @@ jobs:
           IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
         run: python3 tools/supply_chain/normalize_syft_sbom.py image.sbom.spdx.json --image-digest "$IMAGE_DIGEST"
       - name: Enforce image SBOM license allowlist
-        run: python3 tools/supply_chain/check_sbom.py image.sbom.spdx.json --policy security/license-policy.json
+        run: python3 tools/supply_chain/check_sbom.py image.sbom.spdx.json --policy security/license-policy.json --scope container-image
       - name: Scan image SBOM with pinned Grype
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:

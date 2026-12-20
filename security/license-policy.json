@@ -41,7 +41,8 @@
       "license": "LicenseRef-scancode-ietf",
       "expires_on": "2027-01-19",
       "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/975",
-      "rationale": "Wolfi defines this as an empty RFC 10024 SBOM indicator metapackage with no code payload; keep an exact temporary exception until its IETF rights metadata has a stable SPDX mapping."
+      "rationale": "Wolfi defines this as an empty RFC 10024 SBOM indicator metapackage with no code payload; keep an exact temporary exception until its IETF rights metadata has a stable SPDX mapping.",
+      "scope": "container-image"
     }
   ],
   "allowed_non_spdx_license_tokens": {
