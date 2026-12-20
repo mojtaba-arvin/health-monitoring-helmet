@@ -142,9 +142,10 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
     def test_renode_scenario_exercises_firmware_sensor_interface(self):
         main = (MODEL_PATH.parents[1] / "src" / "main.rs").read_text(encoding="utf-8")
         adapter = (MODEL_PATH.parents[1] / "src" / "renode_sensor.rs").read_text(encoding="utf-8")
-        self.assertIn("Icm42686Driver", main)
+        self.assertIn("make_driver", main)
         self.assertIn("AcquisitionEngine", main)
         self.assertIn("ImuPort", main)
+        self.assertIn("Icm42686Driver", adapter)
         self.assertIn("Icm42686I2cTransport", adapter)
         self.assertIn("impl I2cBus for EmbassyI2cBus", adapter)
         self.assertIn("blocking_write_read_timeout", adapter)
