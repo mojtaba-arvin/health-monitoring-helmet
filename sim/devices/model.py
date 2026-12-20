@@ -5,11 +5,37 @@ hardware, infers electrical compatibility, or creates physical evidence.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Mapping
 import zlib
 
+from sim.environment import (
+    BME280_DRIVER_ID,
+    Bme280FixtureConfig,
+    Bme280FixtureFrame,
+    EnvironmentalMetadata,
+    EnvironmentalSample,
+    pack_bme280_data_registers,
+    simulate_bme280_fixture,
+)
 from sim.model import SimulationConfig, simulate
+
+_ENVIRONMENTAL_EVENTS = {
+    "bus_timeout",
+    "conversion_timeout",
+    "transport_fault",
+    "device_fault",
+    "stale",
+    "saturated",
+    "invalid_sample",
+}
+_DEVICE_EVENTS = {
+    "remove",
+    "reconnect",
+    "fifo_overflow",
+    *_ENVIRONMENTAL_EVENTS,
+}
+_PROFILE_EVENTS = {"power_loss", "power_restore"}
 
 
 @dataclass(frozen=True)
@@ -26,6 +52,7 @@ class VirtualDevice:
     role: str
     vendor: str
     model: str
+    driver_id: str
     bus_ids: tuple[str, ...]
     capabilities: tuple[str, ...]
 
@@ -47,11 +74,11 @@ class VirtualDeviceEvent:
     device_id: str | None = None
 
     def __post_init__(self) -> None:
-        if self.kind not in {"remove", "reconnect", "fifo_overflow", "power_loss", "power_restore"}:
+        if self.kind not in _DEVICE_EVENTS | _PROFILE_EVENTS:
             raise ValueError(f"unsupported virtual-device event: {self.kind}")
         if type(self.sequence) is not int or self.sequence < 0:
             raise ValueError("event sequence must be a non-negative integer")
-        if self.kind in {"remove", "reconnect", "fifo_overflow"}:
+        if self.kind in _DEVICE_EVENTS:
             if not isinstance(self.device_id, str) or not self.device_id:
                 raise ValueError(f"{self.kind} requires a device_id")
         elif self.device_id is not None:
@@ -67,6 +94,7 @@ class VirtualObservation:
     status: str
     raw_counts: tuple[int, ...] | None
     configuration_id: int
+    environmental_fixture: Bme280FixtureFrame | None = None
 
 
 @dataclass(frozen=True)
@@ -125,12 +153,16 @@ def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
             raise ValueError("each device descriptor must be an object")
         device_id, role = item.get("device_id"), item.get("role")
         vendor, model = item.get("vendor"), item.get("model")
+        driver = item.get("driver")
+        driver_id = driver.get("id") if isinstance(driver, Mapping) else None
         if not isinstance(device_id, str) or not device_id or device_id in device_ids:
             raise ValueError("device identifiers must be unique non-empty strings")
         if not isinstance(role, str) or not role:
             raise ValueError(f"device {device_id} has no role")
         if not isinstance(vendor, str) or not vendor or not isinstance(model, str) or not model:
             raise ValueError(f"device {device_id} must declare vendor and model")
+        if not isinstance(driver_id, str) or not driver_id:
+            raise ValueError(f"device {device_id} must declare a driver ID")
         interfaces = item.get("interfaces")
         capabilities = item.get("capabilities")
         if not isinstance(interfaces, list) or not isinstance(capabilities, list):
@@ -153,11 +185,35 @@ def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
             role=role,
             vendor=vendor,
             model=model,
+            driver_id=driver_id,
             bus_ids=tuple(assigned_buses),
             capabilities=tuple(capabilities),
         ))
 
     return VirtualHardware(profile_id, revision, tuple(buses), tuple(devices))
+
+
+def _with_environmental_status(
+    fixture: Bme280FixtureFrame,
+    *,
+    timestamp_us: int,
+    status: str,
+    sample: EnvironmentalSample | None,
+    raw_registers: bytes | None = None,
+) -> Bme280FixtureFrame:
+    metadata = EnvironmentalMetadata(
+        timestamp_us=timestamp_us,
+        sequence=fixture.metadata.sequence,
+        status=status,
+    )
+    if sample is not None:
+        sample = replace(sample, metadata=metadata)
+    return replace(
+        fixture,
+        metadata=metadata,
+        sample=sample,
+        raw_registers=fixture.raw_registers if raw_registers is None else raw_registers,
+    )
 
 
 def simulate_virtual_hardware(
@@ -169,8 +225,11 @@ def simulate_virtual_hardware(
     configuration_id: int = 0,
     clock_drift_ppm: int = 0,
     events: tuple[VirtualDeviceEvent, ...] = (),
+    environmental_fixture: Bme280FixtureConfig | None = None,
 ) -> tuple[VirtualHardwareFrame, ...]:
-    """Generate repeatable opaque per-device traces and explicit fault scenarios."""
+    """Generate typed PPG/IMU traces and explicit BME280 environmental fixtures."""
+    if not isinstance(hardware, VirtualHardware):
+        raise ValueError("hardware must be VirtualHardware")
     base_config = SimulationConfig(
         seed=seed,
         frame_count=frame_count,
@@ -179,8 +238,24 @@ def simulate_virtual_hardware(
     )
     if type(clock_drift_ppm) is not int or not -100_000 <= clock_drift_ppm <= 100_000:
         raise ValueError("clock_drift_ppm must be an integer between -100000 and 100000")
+    environmental_fixture = environmental_fixture or Bme280FixtureConfig()
+    if not isinstance(environmental_fixture, Bme280FixtureConfig):
+        raise ValueError("environmental_fixture must be Bme280FixtureConfig")
+
     known_ids = {device.device_id for device in hardware.devices}
+    devices_by_id = {device.device_id: device for device in hardware.devices}
+    for device in hardware.devices:
+        if device.role in {"ppg", "imu"}:
+            continue
+        if device.role == "temperature" and device.driver_id == BME280_DRIVER_ID:
+            continue
+        raise ValueError(
+            f"unsupported virtual-device role/driver combination: "
+            f"{device.role}/{device.driver_id}"
+        )
+
     seen_events: set[tuple[str, int, str | None]] = set()
+    seen_device_sequence: set[tuple[str, int]] = set()
     for event in events:
         if not isinstance(event, VirtualDeviceEvent):
             raise ValueError("events must contain VirtualDeviceEvent values")
@@ -188,20 +263,41 @@ def simulate_virtual_hardware(
             raise ValueError("event sequence is outside the configured simulation")
         if event.device_id is not None and event.device_id not in known_ids:
             raise ValueError(f"event references unknown device: {event.device_id}")
+        if event.kind in _ENVIRONMENTAL_EVENTS:
+            target = devices_by_id[event.device_id]
+            if target.role != "temperature" or target.driver_id != BME280_DRIVER_ID:
+                raise ValueError(f"{event.kind} is supported only for a BME280 environmental device")
         key = (event.kind, event.sequence, event.device_id)
         if key in seen_events:
             raise ValueError(f"duplicate virtual-device event: {key}")
         seen_events.add(key)
+        if event.device_id is not None:
+            device_key = (event.device_id, event.sequence)
+            if device_key in seen_device_sequence:
+                raise ValueError(f"conflicting device events at sequence {device_key}")
+            seen_device_sequence.add(device_key)
 
-    traces = {}
+    traces: dict[str, tuple[Any, ...]] = {}
+    environmental_traces: dict[str, tuple[Bme280FixtureFrame, ...]] = {}
     for device in hardware.devices:
-        device_seed = (base_config.seed + zlib.crc32(device.device_id.encode("utf-8"))) & 0xFFFFFFFFFFFFFFFF
-        traces[device.device_id] = simulate(SimulationConfig(
-            seed=device_seed,
-            frame_count=frame_count,
-            timestamp_step_us=timestamp_step_us,
-            configuration_id=configuration_id,
-        ))
+        device_seed = (
+            base_config.seed + zlib.crc32(device.device_id.encode("utf-8"))
+        ) & 0xFFFFFFFFFFFFFFFF
+        if device.role in {"ppg", "imu"}:
+            traces[device.device_id] = simulate(SimulationConfig(
+                seed=device_seed,
+                frame_count=frame_count,
+                timestamp_step_us=timestamp_step_us,
+                configuration_id=configuration_id,
+            ))
+        else:
+            environmental_traces[device.device_id] = simulate_bme280_fixture(
+                seed=device_seed,
+                frame_count=frame_count,
+                timestamp_step_us=timestamp_step_us,
+                configuration_id=configuration_id,
+                fixture=environmental_fixture,
+            )
 
     events_by_sequence: dict[int, list[VirtualDeviceEvent]] = {}
     for event in events:
@@ -212,6 +308,7 @@ def simulate_virtual_hardware(
     frames: list[VirtualHardwareFrame] = []
     for sequence in range(frame_count):
         overflowed: set[str] = set()
+        device_faults: dict[str, str] = {}
         for event in events_by_sequence.get(sequence, ()):
             if event.kind == "remove":
                 present[event.device_id] = False
@@ -223,21 +320,114 @@ def simulate_virtual_hardware(
                 power_available = False
             elif event.kind == "power_restore":
                 power_available = True
+            elif event.device_id is not None:
+                device_faults[event.device_id] = event.kind
 
         timestamp_us = sequence * timestamp_step_us
         timestamp_us += (timestamp_us * clock_drift_ppm) // 1_000_000
         observations: list[VirtualObservation] = []
         for device in hardware.devices:
-            raw = traces[device.device_id][sequence]
-            sample = raw.optical if device.role == "ppg" else raw.imu
             status = "valid"
-            counts = sample.raw_counts
+            counts: tuple[int, ...] | None = None
+            environmental: Bme280FixtureFrame | None = None
+            if device.role in {"ppg", "imu"}:
+                raw = traces[device.device_id][sequence]
+                sample = raw.optical if device.role == "ppg" else raw.imu
+                counts = sample.raw_counts
+            else:
+                environmental = environmental_traces[device.device_id][sequence]
+                sample = environmental.sample
+                fault = device_faults.get(device.device_id)
+                if fault in {"bus_timeout", "conversion_timeout", "transport_fault"}:
+                    status, sample = "transport_fault", None
+                elif fault == "device_fault":
+                    status, sample = "device_fault", None
+                elif fault == "stale":
+                    status = "stale"
+                elif fault == "saturated":
+                    status = "saturated"
+                    sample = replace(
+                        sample,
+                        raw_temperature=0x000F_FFFF,
+                        raw_pressure=0x000F_FFFF,
+                        raw_humidity=0xFFFF,
+                    )
+                    environmental = _with_environmental_status(
+                        environmental,
+                        timestamp_us=timestamp_us,
+                        status=status,
+                        sample=sample,
+                        raw_registers=pack_bme280_data_registers(
+                            0x000F_FFFF, 0x000F_FFFF, 0xFFFF
+                        ),
+                    )
+                elif fault == "invalid_sample":
+                    status = "invalid"
+                    sample = replace(
+                        sample,
+                        raw_temperature=0x0008_0000,
+                        raw_pressure=0x0008_0000,
+                        raw_humidity=0x8000,
+                    )
+                    environmental = _with_environmental_status(
+                        environmental,
+                        timestamp_us=timestamp_us,
+                        status=status,
+                        sample=sample,
+                        raw_registers=pack_bme280_data_registers(
+                            0x0008_0000, 0x0008_0000, 0x8000
+                        ),
+                    )
+                if fault in {"stale", "saturated", "invalid_sample"}:
+                    environmental = _with_environmental_status(
+                        environmental,
+                        timestamp_us=timestamp_us,
+                        status=status,
+                        sample=sample,
+                    )
+                elif fault in {"bus_timeout", "conversion_timeout", "transport_fault", "device_fault"}:
+                    environmental = _with_environmental_status(
+                        environmental,
+                        timestamp_us=timestamp_us,
+                        status=status,
+                        sample=None,
+                    )
+                elif environmental.metadata.timestamp_us != timestamp_us:
+                    environmental = _with_environmental_status(
+                        environmental,
+                        timestamp_us=timestamp_us,
+                        status=status,
+                        sample=sample,
+                    )
+
             if not power_available:
-                status, counts = "power_fault", None
+                status, counts, environmental = "power_fault", None, (
+                    _with_environmental_status(
+                        environmental,
+                        timestamp_us=timestamp_us,
+                        status="power_fault",
+                        sample=None,
+                    ) if environmental is not None else None
+                )
             elif not present[device.device_id]:
-                status, counts = "missing", None
+                status, counts, environmental = "missing", None, (
+                    _with_environmental_status(
+                        environmental,
+                        timestamp_us=timestamp_us,
+                        status="missing",
+                        sample=None,
+                    ) if environmental is not None else None
+                )
             elif device.device_id in overflowed:
-                status, counts = "fifo_overrun", None
+                status, counts, environmental = "fifo_overrun", None, (
+                    _with_environmental_status(
+                        environmental,
+                        timestamp_us=timestamp_us,
+                        status="fifo_overrun",
+                        sample=None,
+                    ) if environmental is not None else None
+                )
+
             observations.append(VirtualObservation(
                 device_id=device.device_id,
                 role=device.role,
@@ -246,6 +436,7 @@ def simulate_virtual_hardware(
                 status=status,
                 raw_counts=counts,
                 configuration_id=configuration_id,
+                environmental_fixture=environmental,
             ))
         frames.append(VirtualHardwareFrame(
             timestamp_us=timestamp_us,
