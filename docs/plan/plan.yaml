@@ -5871,7 +5871,8 @@
         "M4-SIM-SIGNAL-MODELS",
         "M4-ACQUISITION",
         "M4-ENV-BME280",
-        "M4-IRDA-TRANSPORT"
+        "M4-IRDA-TRANSPORT",
+      "M4-LIVE-TELEMETRY-STREAMING"
       ],
       "acceptance": [
         "test_renode_sensor_model_is_version_pinned_and_deterministic",
