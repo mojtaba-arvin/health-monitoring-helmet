@@ -10,7 +10,7 @@ use helmet_drivers_imu_icm42686::{
     AccelFullScale, DriverFault, GyroFullScale, Icm42686Config, Icm42686Driver,
     Icm42686I2cTransport, OutputDataRate, ICM42686_I2C_ADDRESS_AD0_LOW,
 };
-use helmet_hal::bus::{BusError, I2cAddress, I2cBus, OperationBounds};
+use helmet_hal::bus::{BoundsError, BusError, I2cAddress, I2cBus, OperationBounds};
 use helmet_hal::peripherals::MonotonicClock;
 
 pub const RENODE_IMU_CONFIGURATION_ID: u32 = 7;
@@ -63,13 +63,11 @@ impl<'d> EmbassyI2cBus<'d> {
         read_len: usize,
         bounds: OperationBounds,
     ) -> Result<(), BusError<embassy_nrf::twim::Error>> {
-        if bounds.timeout_us == 0 {
-            return Err(BusError::Timeout);
+        match bounds.validate_transfer(write_len, read_len) {
+            Ok(()) => Ok(()),
+            Err(BoundsError::InvalidBounds) => Err(BusError::Timeout),
+            Err(BoundsError::TransferTooLarge) => Err(BusError::TransferTooLarge),
         }
-        if write_len.saturating_add(read_len) > bounds.max_bytes {
-            return Err(BusError::TransferTooLarge);
-        }
-        Ok(())
     }
 
     fn check_deadline(
