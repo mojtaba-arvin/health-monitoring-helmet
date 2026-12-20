@@ -23,6 +23,8 @@ WORKDIR /app
 COPY --from=python-deps /opt/python /opt/python
 
 COPY --from=resolver-build /src/target/release/helmet-py /usr/local/bin/helmet-py
+COPY LICENSE /usr/share/licenses/health-monitoring-helmet/LICENSE
+COPY LICENSES /usr/share/licenses/health-monitoring-helmet/LICENSES
 COPY dashboard ./dashboard
 COPY central ./central
 COPY gateway ./gateway
