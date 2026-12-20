@@ -12,7 +12,7 @@ driver identity is pinned to
 
 - Raw data registers `0xF7..0xFE`: 20-bit pressure, 20-bit temperature,
   and 16-bit humidity ADC fields.
-- Factory calibration register images: 26-byte temperature/pressure block and
+- Synthetic calibration register images: 26-byte temperature/pressure block and
   7-byte humidity block. The fixture identity uses the same FNV-1a byte hash
   as the host driver; it is a synthetic fixture identity, not a physical
   calibration record.
