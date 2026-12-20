@@ -504,7 +504,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             print("firmware artifact manifest and SHA-256 checks: passed")
             return 0
-    except (MatrixError, OSError, json.JSONDecodeError, subprocess.TimeoutExpired) as error:
+    except (MatrixError, NoticeError, OSError, json.JSONDecodeError, subprocess.TimeoutExpired) as error:
         print(f"firmware-matrix: {error}", file=sys.stderr)
         return 2
     return 2
