@@ -96,4 +96,47 @@ class SupplyChainSecurityTests(unittest.TestCase):
         self.assertIn("pull_request:", firmware); self.assertIn("pull_request:", source)
 
 
+
+    def test_sbom_is_generated_for_each_declared_release_artifact(self):
+        container = (ROOT / ".github" / "workflows" / "container-image.yml").read_text(encoding="utf-8")
+        firmware = (ROOT / ".github" / "workflows" / "firmware-matrix.yml").read_text(encoding="utf-8")
+        release = (ROOT / ".github" / "workflows" / "product-release.yml").read_text(encoding="utf-8")
+        matrix = (ROOT / "tools" / "firmware_matrix.py").read_text(encoding="utf-8")
+        self.assertIn("output-file: image.sbom.spdx.json", container)
+        self.assertIn("sbom.spdx.json", firmware)
+        self.assertIn('sbom_path.write_text', matrix)
+        self.assertIn("notices_manifest_path", matrix)
+        self.assertIn("--sbom=true", release)
+        self.assertIn("--provenance=mode=max", release)
+
+    def test_container_and_firmware_scans_are_pinned_and_reproducible(self):
+        container = (ROOT / ".github" / "workflows" / "container-image.yml").read_text(encoding="utf-8")
+        firmware = (ROOT / ".github" / "workflows" / "firmware-matrix.yml").read_text(encoding="utf-8")
+        self.assertIn("anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56", container)
+        for workflow in (container, firmware):
+            self.assertIn("anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6", workflow)
+            self.assertIn("grype-version: v0.124.0", workflow)
+        self.assertIn("aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25", container)
+        self.assertIn("version: v0.77.0", container)
+
+    def test_dependency_update_pull_requests_run_required_security_and_compatibility_gates(self):
+        paths = {
+            "ci": ROOT / ".github" / "workflows" / "ci-pr.yml",
+            "container": ROOT / ".github" / "workflows" / "container-image.yml",
+            "firmware": ROOT / ".github" / "workflows" / "firmware-matrix.yml",
+            "source": ROOT / ".github" / "workflows" / "supply-chain.yml",
+        }
+        for workflow in paths.values():
+            self.assertIn("pull_request:", workflow.read_text(encoding="utf-8"))
+        self.assertIn('"Cargo.lock"', paths["firmware"].read_text(encoding="utf-8"))
+        self.assertIn('"requirements-trace.txt"', paths["source"].read_text(encoding="utf-8"))
+        self.assertIn('"Dockerfile"', paths["container"].read_text(encoding="utf-8"))
+
+    def test_dependency_update_policy_documents_grouping_review_and_safe_merge_boundaries(self):
+        policy = (ROOT / "docs" / "security" / "SUPPLY-CHAIN-POLICY.md").read_text(encoding="utf-8")
+        self.assertIn("weekly", policy.lower())
+        self.assertIn("patch/minor", policy.lower())
+        self.assertIn("No dependency update is auto-merged", policy)
+        self.assertIn("human review", policy)
+
 if __name__ == "__main__": unittest.main()
