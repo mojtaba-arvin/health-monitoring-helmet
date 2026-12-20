@@ -415,6 +415,7 @@ def simulate_virtual_hardware(
                     status = "invalid"
                     sample = replace(
                         sample,
+                        metadata=replace(sample.metadata, status=status),
                         raw_temperature=0x0008_0000,
                         raw_pressure=0x0008_0000,
                         raw_humidity=0x8000,
