@@ -45,6 +45,7 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
             frame_count=8,
             timestamp_step_us=250,
             configuration_id=19,
+            clock_drift_ppm=10_000,
         )
         first = simulate_profile(profile, config)
         replay = simulate_profile(copy.deepcopy(profile), config)
@@ -67,6 +68,11 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
         self.assertEqual(first_fixture.driver_id, BME280_DRIVER_ID)
         self.assertEqual(first_fixture.source_revision, BME280_SOURCE_REVISION)
         self.assertEqual(first_fixture.datasheet_revision, BME280_DATASHEET_REVISION)
+        self.assertEqual(first_fixture.seed, replay_fixture.seed)
+        self.assertEqual(first_fixture.timestamp_step_us, 250)
+        self.assertEqual(first_fixture.configuration_id, 19)
+        self.assertEqual(first_fixture.clock_drift_ppm, 10_000)
+        self.assertEqual(first.frames[1].observations[0].environmental_fixture.metadata.timestamp_us, 252)
 
     def test_environmental_virtual_device_uses_raw_hal_contract(self):
         result = simulate_profile(
@@ -95,6 +101,13 @@ class Bme280EnvironmentSimulationTests(unittest.TestCase):
         self.assertTrue(0 <= sample.raw_temperature <= 0xFFFFF)
         self.assertTrue(0 <= sample.raw_pressure <= 0xFFFFF)
         self.assertTrue(0 <= sample.raw_humidity <= 0xFFFF)
+        registers = fixture.raw_registers
+        decoded_pressure = (registers[0] << 12) | (registers[1] << 4) | (registers[2] >> 4)
+        decoded_temperature = (registers[3] << 12) | (registers[4] << 4) | (registers[5] >> 4)
+        decoded_humidity = (registers[6] << 8) | registers[7]
+        self.assertEqual(sample.raw_pressure, decoded_pressure)
+        self.assertEqual(sample.raw_temperature, decoded_temperature)
+        self.assertEqual(sample.raw_humidity, decoded_humidity)
         self.assertFalse(hasattr(sample, "temperature_c"))
         self.assertFalse(hasattr(sample, "pressure_pa"))
         self.assertFalse(hasattr(sample, "humidity_percent"))
