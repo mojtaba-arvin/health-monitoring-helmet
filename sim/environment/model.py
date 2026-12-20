@@ -53,8 +53,7 @@ class SampleMetadata:
 
 @dataclass(frozen=True)
 class EnvironmentalSample:
-    """Raw ADC payload mirroring `helmet_hal::EnvironmentalSample`; no units are derived."""
-    """Raw HAL environmental sample; values are never compensated or converted."""
+    """Raw `helmet_hal::EnvironmentalSample` mirror; ADC counts remain uncompensated."""
 
     metadata: SampleMetadata
     raw_temperature: int | None
