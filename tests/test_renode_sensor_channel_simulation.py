@@ -1,0 +1,130 @@
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from sim.signals import SignalScenarioConfig, simulate_signal_scenarios
+
+
+MODEL_PATH = Path(__file__).parents[1] / "firmware" / "renode" / "icm42686.py"
+SPEC = importlib.util.spec_from_file_location("renode_icm42686_model", MODEL_PATH)
+MODEL = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODEL)
+
+
+def scenario_payload(seed=41, frame_count=4, timestamp_step_us=10_000):
+    frames = simulate_signal_scenarios(
+        SignalScenarioConfig(
+            seed=seed,
+            frame_count=frame_count,
+            timestamp_step_us=timestamp_step_us,
+            configuration_id=7,
+        )
+    )
+    return {
+        "scenario_id": "M4-SIM-SIGNAL-MODELS",
+        "seed": seed,
+        "timestamp_step_us": timestamp_step_us,
+        "imu_samples": [
+            {
+                "acceleration_counts": list(frame.imu.sample.acceleration_counts),
+                "angular_rate_counts": list(frame.imu.sample.angular_rate_counts),
+            }
+            for frame in frames
+        ],
+    }
+
+
+class RenodeIcm42686ModelTests(unittest.TestCase):
+    def make_model(self, payload=None):
+        payload = payload or scenario_payload()
+        handle = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json", delete=False)
+        try:
+            json.dump(payload, handle)
+            handle.close()
+            model = MODEL.Icm42686RegisterModel()
+            model.load_scenario(handle.name)
+            return model
+        finally:
+            Path(handle.name).unlink(missing_ok=True)
+
+    def enable_fifo(self, model):
+        model.write_registers(MODEL.REG_FIFO_CONFIG1, [MODEL.FIFO_STREAM_ENABLE])
+
+    def test_scenario_replay_is_deterministic_and_uses_signal_contract(self):
+        payload = scenario_payload(seed=77, frame_count=5)
+        first = self.make_model(payload)
+        replay = self.make_model(payload)
+        self.enable_fifo(first)
+        self.enable_fifo(replay)
+        self.assertEqual(first.read_register(MODEL.REG_WHO_AM_I), [MODEL.WHO_AM_I_VALUE])
+        self.assertEqual(first.read_register(MODEL.REG_FIFO_COUNTL), replay.read_register(MODEL.REG_FIFO_COUNTL))
+        self.assertEqual(first.read_register(MODEL.REG_FIFO_DATA), replay.read_register(MODEL.REG_FIFO_DATA))
+        self.assertEqual(first.status()["scenario_id"], "M4-SIM-SIGNAL-MODELS")
+        self.assertEqual(first.status()["seed"], 77)
+
+    def test_fifo_registers_expose_bounded_six_axis_packets(self):
+        model = self.make_model()
+        self.enable_fifo(model)
+        count_low = model.read_register(MODEL.REG_FIFO_COUNTL)[0]
+        count_high = model.read_register(MODEL.REG_FIFO_COUNTH)[0]
+        self.assertEqual(count_low | (count_high << 8), 4 * MODEL.FIFO_PACKET_BYTES)
+        self.assertEqual(model.read_register(MODEL.REG_INT_STATUS), [0x02])
+        packet = model.read_register(MODEL.REG_FIFO_DATA)
+        self.assertEqual(len(packet), MODEL.FIFO_PACKET_BYTES)
+        self.assertEqual(packet[0], 0x68)
+        self.assertEqual(packet[14:], [0x27, 0x10])
+
+    def test_fault_matrix_is_fail_visible_and_recoverable(self):
+        model = self.make_model()
+        self.enable_fifo(model)
+
+        model.set_fault("stale")
+        self.assertEqual(model.read_register(MODEL.REG_FIFO_COUNTL), [0])
+        self.assertEqual(model.status()["fifo_packets"], 0)
+
+        model.set_fault("invalid")
+        self.assertEqual(model.read_register(MODEL.REG_FIFO_DATA)[0], 0x00)
+
+        model.set_fault("drop")
+        self.assertEqual(model.status()["lost_packets"], 1)
+        self.assertEqual(model.status()["fifo_packets"], 3)
+
+        model.set_fault("duplicate")
+        self.assertEqual(model.status()["fifo_packets"], 5)
+        duplicate = model.fifo_packets[1]
+        self.assertEqual(duplicate[14:], [0, 0])
+
+        model.set_fault("reorder")
+        self.assertNotEqual(model.fifo_packets[0], model.pending_packets[0])
+        self.assertEqual(model.fifo_packets[0], model.pending_packets[1])
+
+        model.set_fault("disconnect")
+        self.assertEqual(model.read_register(MODEL.REG_WHO_AM_I), [0])
+        model.set_fault("none")
+        self.assertEqual(model.read_register(MODEL.REG_WHO_AM_I), [MODEL.WHO_AM_I_VALUE])
+        self.assertEqual(model.status()["fifo_packets"], 4)
+
+    def test_packet_encoder_rejects_non_raw_or_out_of_range_values(self):
+        with self.assertRaises(ValueError):
+            MODEL.encode_fifo_packet(
+                {"acceleration_counts": [0, 0, 32768], "angular_rate_counts": [0, 0, 0]},
+                10_000,
+            )
+        with self.assertRaises(ValueError):
+            MODEL.encode_fifo_packet(
+                {"acceleration_counts": [0, 0], "angular_rate_counts": [0, 0, 0]},
+                10_000,
+            )
+
+    def test_renode_runtime_is_pinned_and_uses_supported_i2c_slave_hook(self):
+        run_script = (MODEL_PATH.parents[0] / "run.sh").read_text(encoding="utf-8")
+        resc = (MODEL_PATH.parents[0] / "nrf52840dk.resc.in").read_text(encoding="utf-8")
+        self.assertIn('RENODE_VERSION="${RENODE_VERSION:-1.17.1}"', run_script)
+        self.assertIn("Mocks.DummyI2CSlave", resc)
+        self.assertIn("mc_setup_icm42686", resc)
+
+
+if __name__ == "__main__":
+    unittest.main()
