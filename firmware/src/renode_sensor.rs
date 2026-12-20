@@ -5,7 +5,7 @@
 //! slave; it is not a physical-board BSP or a claim of hardware validation.
 
 use embassy_nrf::twim::Twim;
-use embassy_time::Instant;
+use embassy_time::{Duration, Instant};
 use helmet_drivers_imu_icm42686::{
     AccelFullScale, DriverFault, GyroFullScale, Icm42686Config, Icm42686Driver,
     Icm42686I2cTransport, OutputDataRate, ICM42686_I2C_ADDRESS_AD0_LOW,
@@ -98,7 +98,7 @@ impl I2cBus for EmbassyI2cBus<'_> {
         let started = Instant::now();
         let result = self
             .twim
-            .blocking_write(address, bytes)
+            .blocking_write_timeout(address, bytes, Duration::from_micros(bounds.timeout_us as u64))
             .map_err(BusError::Transport);
         Self::check_deadline(started, bounds)?;
         result
@@ -115,7 +115,7 @@ impl I2cBus for EmbassyI2cBus<'_> {
         let started = Instant::now();
         let result = self
             .twim
-            .blocking_read(address, bytes)
+            .blocking_read_timeout(address, bytes, Duration::from_micros(bounds.timeout_us as u64))
             .map_err(BusError::Transport);
         Self::check_deadline(started, bounds)?;
         result
@@ -133,7 +133,7 @@ impl I2cBus for EmbassyI2cBus<'_> {
         let started = Instant::now();
         let result = self
             .twim
-            .blocking_write_read(address, write, read)
+            .blocking_write_read_timeout(address, write, read, Duration::from_micros(bounds.timeout_us as u64))
             .map_err(BusError::Transport);
         Self::check_deadline(started, bounds)?;
         result
