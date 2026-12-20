@@ -122,7 +122,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("shell: bash", verify_step)
         self.assertIn("result=${PIPESTATUS[0]}", verify_step)
 
-    def test_authorized_merge_gate_builds_static_job_graph_and_filters_at_step_level(self):
+    def test_authorized_merge_gate_serializes_per_source_head_and_filters_at_step_level(self):
         workflow = (WORKFLOWS / "authorized-merge-v2.yml").read_text(encoding="utf-8")
         self.assertIn('workflows: ["ci-pr", "ci-docs", "Commit identity"]', workflow)
         self.assertIn("types: [completed]", workflow)
