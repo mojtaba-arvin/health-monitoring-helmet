@@ -70,7 +70,7 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
         count_low = model.read_register(MODEL.REG_FIFO_COUNTL)[0]
         count_high = model.read_register(MODEL.REG_FIFO_COUNTH)[0]
         self.assertEqual(count_low | (count_high << 8), 4 * MODEL.FIFO_PACKET_BYTES)
-        self.assertEqual(model.read_register(MODEL.REG_INT_STATUS), [0x02])
+        self.assertEqual(model.read_register(MODEL.REG_INT_STATUS), [0x04])
         packet = model.read_register(MODEL.REG_FIFO_DATA)
         self.assertEqual(len(packet), MODEL.FIFO_PACKET_BYTES)
         self.assertEqual(packet[0], 0x68)
@@ -99,6 +99,10 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
         model.set_fault("reorder")
         self.assertNotEqual(model.fifo_packets[0], model.pending_packets[0])
         self.assertEqual(model.fifo_packets[0], model.pending_packets[1])
+
+        model.set_fault("transport_fault")
+        self.assertEqual(model.read_register(MODEL.REG_FIFO_COUNTL), [0])
+        self.assertEqual(model.status()["fault"], "transport_fault")
 
         model.set_fault("disconnect")
         self.assertEqual(model.read_register(MODEL.REG_WHO_AM_I), [0])
