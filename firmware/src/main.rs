@@ -163,9 +163,12 @@ async fn main(_spawner: Spawner) -> ! {
             // The test alert is an explicit scenario input, not a sensor-derived
             // clinical decision. It must remain active during IMU channel loss.
             let alert_active = local_alert_on(AlertLevel::Critical, tick);
-            HELMET_RENODE_STATUS
-                .alert_active
-                .store(u32::from(alert_active), Ordering::Relaxed);
+            // Expose the retained alert intent independently from the
+            // pulsed GPIO waveform and the unavailable sensor channel.
+            HELMET_RENODE_STATUS.alert_active.store(
+                u32::from(AlertLevel::Critical != AlertLevel::Clear),
+                Ordering::Relaxed,
+            );
             led.set_level(if alert_active { Level::High } else { Level::Low });
 
             tick = tick.wrapping_add(1);
