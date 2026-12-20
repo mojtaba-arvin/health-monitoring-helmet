@@ -54,6 +54,7 @@ class VirtualDevice:
     vendor: str
     model: str
     driver_id: str
+    driver_version: str
     bus_ids: tuple[str, ...]
     capabilities: tuple[str, ...]
 
@@ -130,6 +131,7 @@ def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
 
     buses: list[VirtualBus] = []
     bus_ids: set[str] = set()
+    bus_kinds: dict[str, str] = {}
     for item in raw_buses:
         if not isinstance(item, Mapping):
             raise ValueError("each bus descriptor must be an object")
@@ -145,6 +147,7 @@ def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
         if type(optional) is not bool:
             raise ValueError(f"bus {bus_id} must declare optional as a boolean")
         bus_ids.add(bus_id)
+        bus_kinds[bus_id] = kind
         buses.append(VirtualBus(bus_id, kind, frequency, optional))
 
     devices: list[VirtualDevice] = []
@@ -156,6 +159,7 @@ def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
         vendor, model = item.get("vendor"), item.get("model")
         driver = item.get("driver")
         driver_id = driver.get("id") if isinstance(driver, Mapping) else None
+        driver_version = driver.get("version") if isinstance(driver, Mapping) else None
         if not isinstance(device_id, str) or not device_id or device_id in device_ids:
             raise ValueError("device identifiers must be unique non-empty strings")
         if not isinstance(role, str) or not role:
@@ -164,6 +168,8 @@ def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
             raise ValueError(f"device {device_id} must declare vendor and model")
         if not isinstance(driver_id, str) or not driver_id:
             raise ValueError(f"device {device_id} must declare a driver ID")
+        if not isinstance(driver_version, str) or not driver_version:
+            raise ValueError(f"device {device_id} must declare a driver version")
         interfaces = item.get("interfaces")
         capabilities = item.get("capabilities")
         if not isinstance(interfaces, list) or not isinstance(capabilities, list):
@@ -176,6 +182,10 @@ def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
             if bus_id is not None:
                 if not isinstance(bus_id, str) or bus_id not in bus_ids:
                     raise ValueError(f"device {device_id} references an undeclared bus")
+                if role in _BME280_ROLES and driver_id == BME280_DRIVER_ID:
+                    interface_kind = interface.get("kind")
+                    if interface_kind not in {"i2c", "spi"} or bus_kinds[bus_id] != interface_kind:
+                        raise ValueError("BME280 interface kind must match an explicit I2C or SPI bus")
                 if bus_id not in assigned_buses:
                     assigned_buses.append(bus_id)
         if any(not isinstance(value, str) or not value for value in capabilities):
@@ -187,6 +197,7 @@ def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
             vendor=vendor,
             model=model,
             driver_id=driver_id,
+            driver_version=driver_version,
             bus_ids=tuple(assigned_buses),
             capabilities=tuple(capabilities),
         ))
@@ -249,7 +260,13 @@ def simulate_virtual_hardware(
     for device in hardware.devices:
         if device.role in {"ppg", "imu"}:
             continue
-        if device.role in _BME280_ROLES and device.driver_id == BME280_DRIVER_ID:
+        if (
+            device.role in _BME280_ROLES
+            and device.driver_id == BME280_DRIVER_ID
+            and device.driver_version == "0.1.0"
+            and device.vendor.lower() == "bosch"
+            and device.model.upper() == "BME280"
+        ):
             if not device.bus_ids or any(
                 buses_by_id[bus_id].kind not in {"i2c", "spi"}
                 for bus_id in device.bus_ids
@@ -272,7 +289,13 @@ def simulate_virtual_hardware(
             raise ValueError(f"event references unknown device: {event.device_id}")
         if event.kind in _ENVIRONMENTAL_EVENTS:
             target = devices_by_id[event.device_id]
-            if target.role not in _BME280_ROLES or target.driver_id != BME280_DRIVER_ID:
+            if (
+                target.role not in _BME280_ROLES
+                or target.driver_id != BME280_DRIVER_ID
+                or target.driver_version != "0.1.0"
+                or target.vendor.lower() != "bosch"
+                or target.model.upper() != "BME280"
+            ):
                 raise ValueError(f"{event.kind} is supported only for a BME280 environmental device")
         key = (event.kind, event.sequence, event.device_id)
         if key in seen_events:
