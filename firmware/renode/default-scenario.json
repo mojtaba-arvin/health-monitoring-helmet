@@ -1,0 +1,15 @@
+{
+  "scenario_id": "M4-SIM-SIGNAL-MODELS",
+  "seed": 20261220,
+  "timestamp_step_us": 10000,
+  "imu_samples": [
+    {"acceleration_counts": [0, 0, 16384], "angular_rate_counts": [0, 0, 0]},
+    {"acceleration_counts": [120, -80, 16360], "angular_rate_counts": [12, -9, 4]},
+    {"acceleration_counts": [240, -160, 16320], "angular_rate_counts": [24, -18, 8]},
+    {"acceleration_counts": [360, -240, 16260], "angular_rate_counts": [36, -27, 12]},
+    {"acceleration_counts": [480, -320, 16180], "angular_rate_counts": [48, -36, 16]},
+    {"acceleration_counts": [600, -400, 16080], "angular_rate_counts": [60, -45, 20]},
+    {"acceleration_counts": [720, -480, 15960], "angular_rate_counts": [72, -54, 24]},
+    {"acceleration_counts": [840, -560, 15820], "angular_rate_counts": [84, -63, 28]}
+  ]
+}
