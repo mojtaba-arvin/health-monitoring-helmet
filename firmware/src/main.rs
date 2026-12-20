@@ -15,6 +15,9 @@ use embassy_time::Timer;
 use helmet_firmware::{local_alert_on, validate_selected_profile, AlertLevel};
 
 #[cfg(target_arch = "arm")]
+use {defmt_rtt as _, panic_probe as _};
+
+#[cfg(target_arch = "arm")]
 #[path = "acquisition/mod.rs"]
 mod acquisition;
 
