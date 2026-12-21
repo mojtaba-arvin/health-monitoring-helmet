@@ -1,3 +1,5 @@
+> **Superseded by the full-scope coverage map:** This earlier gap-only disposition is historical context only. Do not use it to defer any software, simulator, mock, firmware, EDA/modeling, documentation, CI, packaging, or integration requirement. The authoritative full-scope section-to-Issue mapping is [maintainer-supplied-product-proposal-coverage-map.md](maintainer-supplied-product-proposal-coverage-map.md) and Issue #910.
+
 # Helmet proposal — execution decision
 
 - **Decision status:** execution baseline recorded for maintainer review
