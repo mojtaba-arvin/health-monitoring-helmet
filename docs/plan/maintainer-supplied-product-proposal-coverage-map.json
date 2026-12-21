@@ -703,8 +703,8 @@
       "issue": 1044,
       "task_id": "M4-SIM-PPG-PHYSIOLOGY",
       "title": "Implement the physiological-model portion of Stage 1.1 that is intentionally outside the raw signal-fixture contract: a deterministic, bounded synthetic PPG waveform generator with separate red and infrared optical channels and explicit latent scenario parameters",
-      "issue_state": "closed",
-      "plan_status": "verified",
+      "issue_state": "open",
+      "plan_status": "planned",
       "readiness": "READY",
       "dependencies": [
         "M4-ENTRY",
@@ -714,14 +714,14 @@
         "M4-SIM-SIGNAL-MODELS"
       ],
       "work_class": "CORE_IMPLEMENTATION",
-      "completed_by_pr": 1123
+      "completed_by_pr": null
     },
     {
       "issue": 1045,
       "task_id": "M4-SIM-IMU-MOTION-FALL",
       "title": "Complete the Stage 1.2 IMU scenario model beyond raw vector fixtures by generating deterministic motion-state trajectories and explicit synthetic fall-event sequences with independent ground truth",
-      "issue_state": "closed",
-      "plan_status": "verified",
+      "issue_state": "open",
+      "plan_status": "planned",
       "readiness": "READY",
       "dependencies": [
         "M4-ENTRY",
@@ -731,7 +731,7 @@
         "M4-SIM-SIGNAL-MODELS"
       ],
       "work_class": "CORE_IMPLEMENTATION",
-      "completed_by_pr": 1124
+      "completed_by_pr": null
     },
     {
       "issue": 1046,
@@ -1089,8 +1089,8 @@
       "issue": 951,
       "task_id": "M4-S8-LATENCY-OBS",
       "title": "Add correlated stage timestamps from produced to Gateway received, Central received, published, client received, and rendered, plus P50/P95/P99 aggregation for software test paths",
-      "issue_state": "closed",
-      "plan_status": "verified",
+      "issue_state": "open",
+      "plan_status": "planned",
       "readiness": "READY",
       "dependencies": [
         "M4-ENTRY",
@@ -1100,7 +1100,7 @@
         "M4-UPSTREAM-DELIVERY-SOFTWARE"
       ],
       "work_class": "CORE_IMPLEMENTATION",
-      "completed_by_pr": 1122
+      "completed_by_pr": null
     },
     {
       "issue": 1013,
