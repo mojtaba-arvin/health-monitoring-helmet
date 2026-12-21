@@ -798,7 +798,6 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-RENODE-SENSOR-CHANNEL",
             "M4-FND-ADR-GOVERNANCE",
             "M4-FND-STRUCTURED-LOGGING",
             "M4-FND-ONCALL-GOVERNANCE",
