@@ -107,6 +107,7 @@ class Icm42686RegisterModel(object):
         self.fifo_packets = []
         self.fifo_count_latch = 0
         self.fifo_enabled = False
+        self.odr_change_marker_pending = False
 
     def _rebuild_fifo(self):
         packets = [list(packet) for packet in self.pending_packets]
