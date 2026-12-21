@@ -6364,8 +6364,7 @@
    "paths": [
     ".github/workflows/bootstrap-cancel-closed-pr-runs.yml",
     ".github/scripts/closed_pr_run_selection.js",
-    "tests/ci/closed_pr_run_selection.test.js",
-    "tools/ci_check.sh"
+    "tests/ci/closed_pr_run_selection.test.js"
    ],
    "depends_on": [],
    "acceptance": [
@@ -6381,10 +6380,13 @@
    "parallel_group": "Z",
    "issue": 1099,
    "status": "verified",
-   "description": "The closed-PR cleanup workflow does not reliably cancel all active validation runs for a closed pull request.\n\nThe workflow at .github/workflows/bootstrap-cancel-closed-pr-runs.yml currently:\n- lists only the pull_request event, omitting pull_request_target runs such as the commit-identity workflow;\n- identifies runs only through run.pull_requests[].number, but GitHub returns an empty pull_requests array for these closed-PR runs even while preserving the exact head_repository, head_branch, and head_sha.\n\nThe workflow can therefore report success while queued/pending jobs for a closed PR remain active and occupy the T1 CI queue.",
+   "description": "The closed-PR cleanup workflow does not reliably cancel all active validation runs for a closed pull request.\n\nThe workflow at .github/workflows/bootstrap-cancel-closed-pr-runs.yml currently:\n- lists only the pull_request event, omitting pull_request_target runs such as the commit-identity workflow;\n- identifies runs only through run.pull_requests[].number, but GitHub returns an empty pull_requests array for these closed-PR runs even while preserving the exact head_repository, head_branch, and head_sha.\n\nThe workflow can therefore report success while queued/pending jobs for a closed PR remain active and occupy the T1 CI queue. The narrow T1 invocation in tools/ci_check.sh is a shared-file touchpoint, not exclusive path ownership.",
    "next_action": "Verified in merged PR #1111; closed-PR cancellation is keyed to exact repository, ref, and SHA.",
    "parent_issue": 894,
-   "completed_by_pr": 1111
+   "completed_by_pr": 1111,
+   "shared_paths": [
+    "tools/ci_check.sh"
+   ]
   },
   {
    "id": "M4-HDOC-DDD-ARCH",
