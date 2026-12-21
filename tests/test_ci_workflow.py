@@ -196,6 +196,19 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("permissions:\n  actions: read\n  contents: read\n  pull-requests: read", workflow)
         self.assertNotIn("actions: write", workflow)
 
+    def test_main_guard_uses_workflow_run_head_branch_for_admission(self):
+        workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
+        self.assertIn("github.event_name == 'workflow_run'", workflow)
+        self.assertIn("github.event.workflow_run.head_branch == 'main'", workflow)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", workflow)
+        self.assertIn(
+            "(github.event_name != 'workflow_run' && github.ref == 'refs/heads/main')",
+            workflow,
+        )
+        self.assertIn("Record authorized merge trigger context", workflow)
+        self.assertIn("MERGE_GATE_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}", workflow)
+        self.assertIn("MERGE_GATE_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}", workflow)
+
     def test_main_guard_resolves_merged_pr_by_workflow_run_head_and_merge_parent(self):
         workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
         resolver = (ROOT / "tools" / "resolve_main_guard_range.py").read_text(encoding="utf-8")

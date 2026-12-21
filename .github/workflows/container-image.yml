@@ -1,5 +1,7 @@
 name: container-image
 
+run-name: Container image security scan [gateway_request_id=${{ inputs.gateway_request_id }}]
+
 on:
   pull_request:
     paths:
@@ -13,6 +15,7 @@ on:
       - "gateway/**"
       - "tools/**"
       - "security/**"
+      - "tests/test_supply_chain_security.py"
       - "schemas/**"
       - "crates/**"
       - "requirements-trace.txt"
@@ -36,6 +39,7 @@ on:
       - "gateway/**"
       - "tools/**"
       - "security/**"
+      - "tests/test_supply_chain_security.py"
       - "schemas/**"
       - "crates/**"
       - "requirements-trace.txt"
@@ -49,6 +53,11 @@ on:
     - cron: "17 6 * * 1"
   # Allow maintainers to request an immediate non-publishing scan.
   workflow_dispatch:
+    inputs:
+      gateway_request_id:
+        description: Optional Gateway request ID used to correlate the dispatched run
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -63,7 +72,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out the exact source revision
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -124,7 +133,7 @@ jobs:
           python3 tools/supply_chain/evidence.py verify --manifest image-supply-chain.json --expected-source-sha "$SOURCE_SHA" --expected-package-digest "$IMAGE_DIGEST"
       - name: Upload image SBOM and scan evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: container-image-supply-chain-evidence
           path: |
@@ -155,7 +164,7 @@ jobs:
 
       - name: Upload Trivy report
         if: always() && steps.scan.outcome != 'skipped'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: trivy-image-report
           path: trivy-report.json
