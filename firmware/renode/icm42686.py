@@ -6,7 +6,10 @@
 # TMST_RES=1 uses 16-us nominal ticks with the datasheet's 32/30 internal-clock scaling.
 
 import json
-from System import Byte
+try:
+    from System import Byte
+except ImportError:
+    Byte = int
 
 REG_DEVICE_CONFIG = 0x11
 REG_INT_STATUS = 0x2D
