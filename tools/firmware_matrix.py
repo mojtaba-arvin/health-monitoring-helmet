@@ -32,7 +32,7 @@ PROFILE_BUILDS: tuple[dict[str, Any], ...] = (
         "profile_source": "firmware/src/platform.rs",
         "manifest_path": "firmware/Cargo.toml",
         "target_triple": "thumbv7em-none-eabihf",
-        "toolchain": "1.85.0",
+        "toolchain": "1.88.0",
         "features": ["nrf52840"],
         "artifact_glob": "target/thumbv7em-none-eabihf/release/helmet-firmware",
         "driver_ids": [],
