@@ -109,6 +109,9 @@ class ImuMotionConfig:
             raise ValueError("exactly one profile is required for every non-fall motion state")
         if len(profile_states) != len(set(profile_states)):
             raise ValueError("motion profiles must not duplicate a state")
+        sample_rate_hz = 1_000_000 / self.timestamp_step_us
+        if any(profile.frequency_hz >= sample_rate_hz / 2 for profile in self.profiles):
+            raise ValueError("motion profile frequencies must remain below the fixture Nyquist rate")
 
         segments = self.state_segments or (MotionStateSegment(0, self.frame_count, self.motion_state),)
         if not isinstance(self.state_segments, tuple) or any(
@@ -182,7 +185,17 @@ class ImuMotionConfig:
                     raise ValueError("configured motion profile can exceed signed 16-bit sample range")
         if self.fall_trajectory is not None:
             fall = self.fall_trajectory
+            if fall.weak_motion_frequency_hz >= sample_rate_hz / 2:
+                raise ValueError("weak-motion frequency must remain below the fixture Nyquist rate")
             for axis in range(3):
+                drift_bound = max(
+                    abs(self.acceleration_drift_counts_per_frame[axis]),
+                    abs(self.angular_rate_drift_counts_per_frame[axis]),
+                ) * (self.frame_count - 1)
+                bias_bound = max(
+                    abs(self.acceleration_bias_counts[axis]),
+                    abs(self.angular_rate_bias_counts[axis]),
+                )
                 bound = max(
                     abs(fall.rest_acceleration_counts[axis]),
                     abs(fall.rest_angular_rate_counts[axis]),
