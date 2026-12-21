@@ -216,7 +216,9 @@ class PpgPhysiologySimulationTests(unittest.TestCase):
 
     def test_configuration_rejects_aliasing_and_unbounded_artifacts(self):
         with self.assertRaises(ValueError):
-            make_config(sampling_rate_hz=25, pulse_rate_bpm=200.0)
+            make_config(sampling_rate_hz=24)
+        with self.assertRaises(ValueError):
+            make_config(pulse_rate_bpm=201.0)
         with self.assertRaises(ValueError):
             make_config(frame_count=0)
         with self.assertRaises(ValueError):
