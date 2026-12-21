@@ -6311,7 +6311,21 @@
    "area": "security",
    "tier": "T1",
    "paths": [
-    "tools/supply_chain/"
+    "tools/supply_chain/",
+    "tests/test_supply_chain_security.py",
+    ".github/workflows/supply-chain.yml",
+    ".github/workflows/container-image.yml",
+    ".github/workflows/firmware-matrix.yml",
+    ".github/dependabot.yml",
+    "security/license-policy.json",
+    "security/grype-image-exceptions.json",
+    "security/source-vulnerability-exceptions.json",
+    "security/firmware-vulnerability-exceptions.json",
+    "tools/firmware_matrix.py",
+    "Dockerfile",
+    "docs/security/SUPPLY-CHAIN-POLICY.md",
+    "docs/release/firmware-artifacts.md",
+    "docs/plan/plan.yaml"
    ],
    "depends_on": [
     "M4-ENTRY",
@@ -6348,10 +6362,10 @@
    "area": "ci",
    "tier": "T1",
    "paths": [
-    "github/workflows/bootstrap-cancel-closed-pr-runsyml",
-    "github/scripts/closed_pr_run_selectionjs",
-    "tests/ci/closed_pr_run_selectiontestjs",
-    "the narrow T1 invocation in tools/ci_checksh"
+    ".github/workflows/bootstrap-cancel-closed-pr-runs.yml",
+    ".github/scripts/closed_pr_run_selection.js",
+    "tests/ci/closed_pr_run_selection.test.js",
+    "tools/ci_check.sh"
    ],
    "depends_on": [],
    "acceptance": [
