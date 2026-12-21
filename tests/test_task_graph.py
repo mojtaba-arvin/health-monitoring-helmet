@@ -821,7 +821,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S7-SIM-GATEWAY-CLIENT",
             "M4-S7-EVENT-ENGINE",
             "M4-S7-CENTRAL-OUTBOX",
-            "M4-S8-LATENCY-OBS",
             "M4-FND-METRICS-OPS",
             "M4-S11-RESILIENCE",
             "M4-S11-RUNBOOKS",
