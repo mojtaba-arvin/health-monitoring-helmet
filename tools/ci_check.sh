@@ -6,6 +6,12 @@ SUITE="${1:-full}"
 DOCS_CHECKED_SEPARATELY="${2:-false}"
 python3 tools/size_guard.py
 
+if ! command -v node >/dev/null 2>&1; then
+  echo "Node.js is required for closed-PR workflow selector tests." >&2
+  exit 1
+fi
+node tests/ci/closed_pr_run_selection.test.js
+
 check_second_vendor_bsp() {
   local manifest="crates/helmet-bsp-second-vendor/Cargo.toml"
   local target="thumbv8m.main-none-eabihf"
