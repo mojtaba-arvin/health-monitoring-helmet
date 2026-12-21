@@ -13,6 +13,8 @@ use embassy_time::Timer;
 
 #[cfg(target_arch = "arm")]
 use helmet_firmware::{local_alert_on, validate_selected_profile, AlertLevel, FirmwarePowerCoordinator};
+#[cfg(all(target_arch = "arm", feature = "renode-sensor-test"))]
+use helmet_hal::peripherals::MonotonicClock;
 
 #[cfg(target_arch = "arm")]
 use {defmt_rtt as _, panic_probe as _};
