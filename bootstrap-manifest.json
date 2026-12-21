@@ -387,9 +387,7 @@
         "source_path": ".github/agent-tasks/test.sh"
       },
       ".github/workflows/agent-task.yml": {
-        "owner": "bootstrap-managed",
-        "sha256": "616ca23746c9c534d5d2e72ce4bbad042c55a0573b10ddb88d446fe2e6e06b1e",
-        "source_path": ".github/workflows/agent-task.yml"
+        "owner": "owner-managed"
       },
       ".github/workflows/initialize-template.yml": {
         "owner": "repository-owned"
@@ -537,14 +535,10 @@
         "source_path": ".agents/skills/versioning-and-release-engineering/SKILL.md"
       },
       ".github/workflows/pending-actions-manual.yml": {
-        "owner": "bootstrap-managed",
-        "sha256": "3cf835708dbf0749c25e311bf7b8fd758c1ee6e4a408a13f7b42aa2b680a0539",
-        "source_path": ".github/workflows/pending-actions-manual.yml"
+        "owner": "owner-managed"
       },
       ".github/workflows/pending-actions.yml": {
-        "owner": "bootstrap-managed",
-        "sha256": "8cbb0b7cc8639369abd503ca2f110b3321a78fb33cfa64de19b52760f75d510f",
-        "source_path": ".github/workflows/pending-actions.yml"
+        "owner": "owner-managed"
       },
       "docs/architecture/canonical-contracts.md": {
         "owner": "bootstrap-managed",
@@ -617,9 +611,7 @@
         "source_path": ".agents/skills/project-execution-specification/references/EXECUTION-SPECIFICATION-TEMPLATE.md"
       },
       ".github/workflows/bootstrap-cancel-closed-pr-runs.yml": {
-        "owner": "bootstrap-managed",
-        "sha256": "237ee28f2bdcb281743c462bf3dac445e91727d436bfa67aa6ee42767056f1ef",
-        "source_path": ".github/workflows/bootstrap-cancel-closed-pr-runs.yml"
+        "owner": "owner-managed"
       },
       "docs/architecture/repository-administration-reconciliation.md": {
         "owner": "bootstrap-managed",
