@@ -33,7 +33,10 @@ class BootstrapManifestProvenanceTests(unittest.TestCase):
         self.assertEqual(evidence["attestation_sha256"], QUALIFICATION_SHA256)
 
         managed = manifest["desired_state"]["managed_paths"]
-        self.assertEqual(managed[".github/agent-capabilities.md"]["owner"], "owner-managed")
+        capabilities = managed[".github/agent-capabilities.md"]
+        self.assertEqual(capabilities["owner"], "externally-managed")
+        self.assertEqual(capabilities["sha256"], child["files"][".github/agent-capabilities.md"])
+        self.assertEqual(capabilities["reconciliation"]["migration_id"], "gateway-capabilities-v2")
         for path, expected_sha256 in child["files"].items():
             actual_sha256 = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
             self.assertEqual(actual_sha256, expected_sha256, path)
