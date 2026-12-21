@@ -1,5 +1,8 @@
 mach create "helmet"
 machine LoadPlatformDescription @platforms/boards/nrf52840dk_nrf52840.repl
+machine LoadPlatformDescriptionFromString "imu: Mocks.DummyI2CSlave @ twi0 0x68"
+include @/workspace/firmware/renode/icm42686.py
+python "mc_setup_icm42686('sysbus.twi0.imu', '/tmp/helmet-scenario.json')"
 sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware
 sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__
 echo "VECTOR_TABLE_SP_BEGIN"
@@ -17,7 +20,39 @@ sysbus.cpu GetRegister "PC"
 echo "BOOT_COUNTER_AFTER_START_BEGIN"
 sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__
 echo "BOOT_COUNTER_AFTER_START_END"
-emulation RunFor "1"
+emulation RunFor "0.25"
+python "mc_icm42686_set_fault('none')"
+emulation RunFor "0.25"
+python "mc_icm42686_set_fault('drop')"
+emulation RunFor "0.1"
+python "mc_icm42686_set_fault('none')"
+emulation RunFor "0.1"
+python "mc_icm42686_set_fault('invalid')"
+emulation RunFor "0.1"
+python "mc_icm42686_set_fault('none')"
+emulation RunFor "0.1"
+python "mc_icm42686_set_fault('duplicate')"
+emulation RunFor "0.1"
+python "mc_icm42686_set_fault('none')"
+emulation RunFor "0.1"
+python "mc_icm42686_set_fault('reorder')"
+emulation RunFor "0.1"
+python "mc_icm42686_set_fault('none')"
+emulation RunFor "0.1"
+python "mc_icm42686_set_fault('stale')"
+emulation RunFor "0.1"
+python "mc_icm42686_set_fault('none')"
+emulation RunFor "0.25"
+python "mc_icm42686_set_fault('disconnect')"
+emulation RunFor "0.1"
+echo "IMU_LINK_DURING_DISCONNECT_BEGIN"
+sysbus ReadDoubleWord __STATUS_LINK_ADDRESS__
+echo "IMU_LINK_DURING_DISCONNECT_END"
+echo "LOCAL_ALERT_DURING_DISCONNECT_BEGIN"
+sysbus ReadDoubleWord __STATUS_ALERT_ADDRESS__
+echo "LOCAL_ALERT_DURING_DISCONNECT_END"
+python "mc_icm42686_set_fault('none')"
+emulation RunFor "0.1"
 echo "CPU_SP_AFTER_RUN"
 sysbus.cpu GetRegister "SP"
 echo "CPU_PC_AFTER_RUN"
@@ -25,5 +60,20 @@ sysbus.cpu GetRegister "PC"
 echo "BOOT_COUNTER_BEGIN"
 sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__
 echo "BOOT_COUNTER_END"
+echo "IMU_SAMPLES_BEGIN"
+sysbus ReadDoubleWord __STATUS_SAMPLES_ADDRESS__
+echo "IMU_SAMPLES_END"
+echo "IMU_MISSED_BEGIN"
+sysbus ReadDoubleWord __STATUS_MISSED_ADDRESS__
+echo "IMU_MISSED_END"
+echo "IMU_LINK_BEGIN"
+sysbus ReadDoubleWord __STATUS_LINK_ADDRESS__
+echo "IMU_LINK_END"
+echo "LOCAL_ALERT_BEGIN"
+sysbus ReadDoubleWord __STATUS_ALERT_ADDRESS__
+echo "LOCAL_ALERT_END"
+echo "ICM42686_MODEL_STATUS_BEGIN"
+python "print(mc_icm42686_status())"
+echo "ICM42686_MODEL_STATUS_END"
 echo "RENODE_BOOT_OK"
 quit

@@ -288,3 +288,8 @@ Official vendor and project sources used for this decision:
 ## 17. Review and supersession
 
 This ADR records the architecture boundary and candidate comparison. It does not supersede ADR 0007, select a production MCU, or declare STM32U585CI supported. If #613's exact build and licensing evidence passes, record the accepted compile-only target and pinned dependency/toolchain in a follow-up ADR amendment or a new decision record before promoting its support maturity. If the build fails, retain the explicit failure and compare alternatives without silently changing the project toolchain.
+
+
+## Subsequent firmware toolchain update — 2026-12-21
+
+The earlier statement that the existing nRF firmware remains on Rust 1.83.0 is superseded by PR #1107. The firmware dependency graph now requires Rust 1.88.0, and the repository uses that shared toolchain for both nRF52840 and STM32U585CI compile targets. The STM32 profile remains compile-only; this toolchain consolidation does not change its physical-support status.

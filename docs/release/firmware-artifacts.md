@@ -6,7 +6,7 @@ The firmware matrix produces reproducible, profile-specific compile artifacts fo
 
 | Profile | Manifest | Toolchain | Target | Build result |
 |---|---|---:|---|---|
-| `renode-nrf52840-dk-simulator` | `firmware/Cargo.toml` | Rust 1.83.0 | `thumbv7em-none-eabihf` | simulator firmware binary |
+| `renode-nrf52840-dk-simulator` | `firmware/Cargo.toml` | Rust 1.88.0 | `thumbv7em-none-eabihf` | simulator firmware binary |
 | `stm32u585ci-compile-only` | `crates/helmet-bsp-second-vendor/Cargo.toml` | Rust 1.88.0 | `thumbv8m.main-none-eabihf` | compile-only BSP library |
 
 The matrix is explicit and fail-closed. It binds each profile source, manifest, Cargo.lock, toolchain, target triple, feature set, and driver selection. Unsupported or incomplete profile combinations fail before compilation. The current profiles declare no installed sensor devices and no selected drivers.

@@ -58,7 +58,7 @@ jobs:
             --output /tmp/rustup-init
           echo "6aeece6993e902708983b209d04c0d1dbb14ebb405ddb87def578d41f920f56d  /tmp/rustup-init" | sha256sum --check
           chmod +x /tmp/rustup-init
-          /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain 1.83.0 --component rustfmt --component clippy
+          /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain 1.88.0 --component rustfmt --component clippy
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.cargo/bin:$PATH"
           cargo install just --version 1.40.0 --locked
