@@ -99,6 +99,8 @@ Parent UX epic: #895. The mapped child Issues cover personas, journeys, task ana
 The machine-readable companion `maintainer-supplied-product-proposal-coverage-map.json` contains every task row from `docs/plan/tasks/m4-requirements.json`, with its Issue number, task identifier, title, live Issue state, plan status, execution readiness, and dependencies. This prevents a stage or foundation epic from hiding an unmapped child requirement.
 
 - PPG red/infrared waveform and IMU motion/fall trajectories: #1044, #1045.
+
+Issues #951, #1044, and #1045 were reopened after their earlier PRs merged because the canonical task graph still classifies the full acceptance as agent-executable and unverified. Their earlier merged changes remain; follow-up implementation is still required.
 - GNSS and environmental event simulation, then reproducible profiles: #914, #915, #916.
 - Transport provider, selection, failover and diagnostics: #917–#920.
 - Complete signal pipeline validation: #921.
