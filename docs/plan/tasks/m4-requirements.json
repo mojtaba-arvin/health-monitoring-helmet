@@ -208,7 +208,7 @@
       "research": false,
       "parallel_group": "Z",
       "issue": 1044,
-      "status": "planned",
+      "status": "verified",
       "description": "The simulator can generate repeatable synthetic optical waveforms for configured heart-rate scenarios, pulse morphology, red/infrared channel intensities, and an explicitly synthetic ratio parameter. It also models the declared software-level noise and artifact families while preserving raw-sample provenance and quality state.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -216,9 +216,10 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the bounded red/infrared waveform generator and its deterministic signal-quality test matrix",
+      "next_action": "Verified in merged PR #1123.",
       "external_prerequisites": [],
-      "parent_issue": 887
+      "parent_issue": 887,
+      "completed_by_pr": 1123
     },
     {
       "id": "M4-SIM-IMU-MOTION-FALL",
@@ -254,7 +255,7 @@
       "research": false,
       "parallel_group": "Z",
       "issue": 1045,
-      "status": "planned",
+      "status": "verified",
       "description": "The simulator produces bounded accelerometer and gyroscope trajectories for standing, walking, running, sitting, lying, and fall scenarios. A fall scenario represents a configurable sequence of free-fall-like motion, impact-like impulse, post-event stillness, and optional weak movement, with explicit noise, bias, saturation, and provenance.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -262,9 +263,10 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the deterministic motion-state and fall-trajectory model using the existing raw IMU sample contract",
+      "next_action": "Verified in merged PR #1124.",
       "external_prerequisites": [],
-      "parent_issue": 887
+      "parent_issue": 887,
+      "completed_by_pr": 1124
     },
     {
       "id": "M4-FND-SECURE-BOOT",
@@ -1255,7 +1257,7 @@
       "research": false,
       "parallel_group": "F",
       "issue": 951,
-      "status": "planned",
+      "status": "verified",
       "description": "Add correlated stage timestamps from produced to Gateway received, Central received, published, client received, and rendered, plus P50/P95/P99 aggregation for software test paths.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -1263,9 +1265,10 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Add correlated stage timestamps from produced to Gateway received, Central received, published, client received, and rendered, plus P50/P95/P99 aggregation for software test paths",
+      "next_action": "Verified in merged PR #1122.",
       "external_prerequisites": [],
-      "parent_issue": 903
+      "parent_issue": 903,
+      "completed_by_pr": 1122
     },
     {
       "id": "M4-FND-METRICS-OPS",
