@@ -177,7 +177,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         commands = [line.strip() for line in template.splitlines() if line.strip()]
         required_order = [
             "machine LoadPlatformDescription @platforms/boards/nrf52840dk_nrf52840.repl",
-            'machine LoadPlatformDescriptionFromString "imu: Mocks.DummyI2CSlave @ sysbus.twi0 0x68"',
+            'machine LoadPlatformDescriptionFromString "imu: Mocks.DummyI2CSlave @ twi0 0x68"',
             "include @/workspace/firmware/renode/icm42686.py",
             'python mc_setup_icm42686("sysbus.twi0.imu", "/tmp/helmet-scenario.json")',
             "sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware",
