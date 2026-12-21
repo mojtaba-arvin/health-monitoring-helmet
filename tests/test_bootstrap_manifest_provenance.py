@@ -37,7 +37,23 @@ class BootstrapManifestProvenanceTests(unittest.TestCase):
         self.assertEqual(instance["target_repository_id"], 1468247139)
         self.assertEqual(instance["attestation_sha256"], CHILD_READONLY_QUALIFICATION_SHA256)
         self.assertEqual(instance["permissions"], {"contents": "read", "metadata": "read"})
+        self.assertEqual(instance["qualification_issue_number"], 11666)
+        self.assertEqual(
+            instance["qualification_request_id"],
+            "gh022-bootstrap-v027-healthmonitoringhelmet-child-readonly-20261221-01",
+        )
         self.assertEqual(template["attestation_sha256"], TEMPLATE_UPDATE_QUALIFICATION_SHA256)
+        self.assertEqual(template["qualification_issue_number"], 11579)
+        self.assertEqual(
+            template["permissions"],
+            {
+                "contents": "write",
+                "issues": "write",
+                "metadata": "read",
+                "pull_requests": "write",
+                "workflows": "write",
+            },
+        )
 
         capabilities = managed[".github/agent-capabilities.md"]
         self.assertEqual(capabilities["owner"], "externally-managed")
