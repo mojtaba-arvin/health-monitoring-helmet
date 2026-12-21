@@ -34,7 +34,18 @@
     "repository_id": 1485549376,
     "app_id": 6081322,
     "visibility": "public",
-    "skill_version": "0.2.0"
+    "skill_version": "0.2.0",
+    "child_bundle": {
+      "status": "INSTALLED_QUALIFIED",
+      "source_commit": "3a4c433942f0f35d253efb3114a7ec351d3f075b",
+      "skill_version": "0.2.0",
+      "files": {
+        ".github/agent-capabilities.md": "a6de704c10d3ee449608845371e9bcf4904e45ae765e5d8fa0aed81b38377e5e",
+        ".github/agent-gateway-skill.json": "6838021b6192711652edb32098ddc2a92ff7ab429306693d1114b4e90f419c27",
+        ".github/agent-gateway.json": "4457c87f1bb1f53a9920cd95971d31ddfcdee74396bec566d05eb0e181cb3b7d"
+      },
+      "qualification_attestation_sha256": "fdab09df4ef4a93e2258876fe7ff3bce6d8e63c4e36f57cac358a070b5a0c0de"
+    }
   },
   "identity": {
     "trusted_actor_ids": []
@@ -126,6 +137,24 @@
           "contents": "read"
         },
         "attestation_sha256": "c530ae94f745b24649b21c4c85520df7d24b91e1e57b741709c087c77f56f759"
+      },
+      "gateway_template_update_qualification": {
+        "status": "GATEWAY_INSTANCE_QUALIFIED",
+        "gateway_ref": "3a4c433942f0f35d253efb3114a7ec351d3f075b",
+        "gateway_skill_version": "0.2.0",
+        "target_repository_id": 1468247139,
+        "installation_id": 189590100,
+        "app_id": 6081322,
+        "permissions": {
+          "contents": "write",
+          "issues": "write",
+          "metadata": "read",
+          "pull_requests": "write",
+          "workflows": "write"
+        },
+        "attestation_sha256": "fdab09df4ef4a93e2258876fe7ff3bce6d8e63c4e36f57cac358a070b5a0c0de",
+        "qualification_issue_number": 11579,
+        "qualification_request_id": "gh022-bootstrap-v027-healthmonitoringhelmet-20261221-01"
       }
     }
   },
