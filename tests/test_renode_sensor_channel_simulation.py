@@ -89,6 +89,22 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
         self.assertEqual(model.read_register(MODEL.REG_SIGNAL_PATH_RESET), [0])
         self.assertEqual(model.read_register(MODEL.REG_FIFO_COUNTL), [0])
 
+    def test_odr_change_emits_one_fifo_marker_packet_and_reset_clears_it(self):
+        model = self.make_model()
+        self.enable_fifo(model)
+        model.write_registers(MODEL.REG_GYRO_CONFIG0, [0x40])
+        self.assertTrue(model.status()["odr_change_marker_pending"])
+        first = model.read_register(MODEL.REG_FIFO_DATA)
+        self.assertEqual(first[0] & 0x03, 0x01)
+        self.assertFalse(model.status()["odr_change_marker_pending"])
+        second = model.read_register(MODEL.REG_FIFO_DATA)
+        self.assertEqual(second[0] & 0x03, 0x00)
+
+        model.write_registers(MODEL.REG_ACCEL_CONFIG0, [0x40])
+        self.assertTrue(model.status()["odr_change_marker_pending"])
+        model.write_registers(MODEL.REG_DEVICE_CONFIG, [MODEL.SOFT_RESET])
+        self.assertFalse(model.status()["odr_change_marker_pending"])
+
     def test_renode_sensor_faults_remain_explicit(self):
         model = self.make_model()
         self.enable_fifo(model)
