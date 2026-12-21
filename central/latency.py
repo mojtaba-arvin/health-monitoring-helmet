@@ -8,6 +8,7 @@ from typing import Any
 
 from gateway.latency import (
     STAGE_ORDER,
+    SOURCE_CLASSES,
     LatencyTraceError,
     _timestamp,
     record_stage as _record_stage,
@@ -43,8 +44,15 @@ def analyze_trace(trace: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(trace, Mapping):
         raise LatencyTraceError("trace must be a mapping")
     timestamps = trace.get("timestamps")
-    if not isinstance(timestamps, Mapping):
-        raise LatencyTraceError("trace timestamps must be a mapping")
+    if (
+        not isinstance(timestamps, Mapping)
+        or not isinstance(trace.get("event_id"), str)
+        or not trace.get("event_id")
+        or trace.get("source_class") not in SOURCE_CLASSES
+        or type(trace.get("human_data")) is not bool
+        or set(timestamps) - set(STAGE_ORDER)
+    ):
+        raise LatencyTraceError("trace identity, provenance, or timestamps are invalid")
     normalized = {
         stage: _timestamp(timestamps.get(stage), stage)
         for stage in STAGE_ORDER
