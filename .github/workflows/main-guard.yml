@@ -48,12 +48,12 @@ jobs:
         run: |
           set -euo pipefail
           {
-            printf 'Merge gate workflow: %s\\n' "$MERGE_GATE_NAME"
-            printf 'Merge gate trigger event: %s\\n' "$MERGE_GATE_EVENT"
-            printf 'Merge gate conclusion: %s\\n' "$MERGE_GATE_CONCLUSION"
-            printf 'Merge gate head branch: %s\\n' "$MERGE_GATE_HEAD_BRANCH"
-            printf 'Merge gate head SHA: %s\\n' "$MERGE_GATE_HEAD_SHA"
-            printf 'main-guard github.ref: %s\\n' "$EVENT_REF"
+            printf 'Merge gate workflow: %s\n' "$MERGE_GATE_NAME"
+            printf 'Merge gate trigger event: %s\n' "$MERGE_GATE_EVENT"
+            printf 'Merge gate conclusion: %s\n' "$MERGE_GATE_CONCLUSION"
+            printf 'Merge gate head branch: %s\n' "$MERGE_GATE_HEAD_BRANCH"
+            printf 'Merge gate head SHA: %s\n' "$MERGE_GATE_HEAD_SHA"
+            printf 'main-guard github.ref: %s\n' "$EVENT_REF"
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Checkout history
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
