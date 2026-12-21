@@ -6,7 +6,7 @@
 # TMST_RES=1 uses 16-us nominal ticks with the datasheet's 32/30 internal-clock scaling.
 
 import json
-from System import Array, Int32
+from System import Byte
 
 REG_DEVICE_CONFIG = 0x11
 REG_INT_STATUS = 0x2D
@@ -206,8 +206,8 @@ class Icm42686RenodeSlave(object):
             values.append(converted & 0xFF)
         response = self.model.handle_write(values)
         if response is not None:
-            response_values = Array[Int32]([int(value) for value in response])
-            self.slave.EnqueueResponseBytes(response_values)
+            for value in response:
+                self.slave.EnqueueResponseByte(Byte(int(value) & 0xFF))
 
 
 ICM42686_RENODE = None
