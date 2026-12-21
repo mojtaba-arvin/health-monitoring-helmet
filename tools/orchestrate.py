@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "docs/plan/plan.yaml"
 STATE = ROOT / ".orchestrator/ci_slots.json"
 REPO_DEFAULT = "mojtaba-arvin/health-monitoring-helmet"
+from tools.task_graph import load_plan as load_task_plan, validate_plan
+
 ACTIVE_RUN_STATES = {"queued", "in_progress", "waiting", "requested"}
 
 
@@ -41,10 +43,9 @@ def gh_json(args: list[str]) -> Any:
 
 def load_plan() -> dict[str, Any]:
     try:
-        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        plan = load_task_plan(PLAN)
     except (OSError, json.JSONDecodeError) as exc:
         raise OrchestratorError(f"cannot read plan: {exc}") from exc
-    from tools.task_graph import validate_plan
     validate_plan(plan, require_issue_mapping=True)
     return plan
 

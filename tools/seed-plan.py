@@ -5,7 +5,7 @@ import argparse, json, re, subprocess, sys, time
 from pathlib import Path
 from typing import Any
 
-from tools.task_graph import GraphError, validate_issue_title, validate_plan
+from tools.task_graph import GraphError, load_plan, validate_issue_title, validate_plan
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = re.compile(r"<!-- helmet-plan:(epic|task):([A-Z0-9-]+) -->")
@@ -486,7 +486,7 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     try:
-        plan = json.loads(args.plan.read_text(encoding="utf-8"))
+        plan = load_plan(args.plan)
         validate_plan(plan, require_issue_mapping=True)
         gh(["auth", "status"])
         version = gh(["--version"])

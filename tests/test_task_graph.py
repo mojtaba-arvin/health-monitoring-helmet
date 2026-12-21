@@ -1,8 +1,9 @@
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
-from tools.task_graph import GraphError, validate_plan
+from tools.task_graph import GraphError, load_plan, validate_plan
 
 
 def task(task_id, *, milestone="M0", paths=None, depends_on=None, **extra):
@@ -63,7 +64,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_repository_plan_has_valid_conventional_issue_titles_and_epic_mappings(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         validate_plan(plan, require_issue_mapping=True)
         expected = {"M0": 4, "M1": 38, "M2": 39, "M3": 40, "M4": 41, "M5": 42}
         self.assertEqual({epic["id"]: epic["existing_issue"] for epic in plan["epics"]}, expected)
@@ -73,14 +74,14 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_repository_plan_has_valid_milestone_entry_dependencies(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         validate_plan(plan, require_issue_mapping=True)
 
 
 
     def test_repository_plan_has_unique_issue_mapping_or_explicit_disposition(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         validate_plan(plan, require_issue_mapping=True)
         owners = {}
         for item in plan["tasks"]:
@@ -93,7 +94,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_closed_research_tasks_have_verified_pr_provenance(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {task["id"]: task for task in plan["tasks"]}
         expected = {
             "M3-OFFLINE-DELIVERY": 210,
@@ -107,7 +108,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {item["id"]: item for item in plan["tasks"]}
         expected = {
             "M0-PLAN": 43, "M0-MERGE": 44, "M0-CI": 45, "M0-EVIDENCE": 46,
@@ -155,7 +156,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_plan_parallel_groups_preserve_path_ownership(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         # validate_plan rejects overlapping owned paths unless a transitive
         # dependency orders the tasks; parallel workers therefore cannot own
         # the same path without an explicit DAG edge.
@@ -163,7 +164,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_irda_controller_and_adapter_tasks_preserve_native_gates(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {item["id"]: item for item in plan["tasks"]}
         controller = tasks["M4-IRDA-SIR-CONTROLLER"]
         software = tasks["M4-IRDA-SIR-SOFTWARE"]
@@ -187,7 +188,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_m4_candidate_hardware_research_does_not_gate_software_or_profile_acceptance(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {item["id"]: item for item in plan["tasks"]}
         independent = [
             "M4-IRDA-SIR-CONTROLLER",
@@ -219,7 +220,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_m4_hardware_neutrality_task_completion_is_bound_to_merged_pr(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         task = {item["id"]: item for item in plan["tasks"]}["M4-HARDWARE-NEUTRALITY-RECONCILE"]
         self.assertEqual(task["status"], "verified")
         self.assertEqual(task["completed_by_pr"], 563)
@@ -227,7 +228,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_synthetic_event_pipeline_has_independent_ground_truth_and_path_owners(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {item["id"]: item for item in plan["tasks"]}
         task = tasks["M1-SYNTHETIC-PIPELINE"]
         self.assertEqual(task["issue"], 258)
@@ -243,7 +244,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_m1_core_foundation_is_algorithm_agnostic(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertNotIn("M1-ALGORITHM-DECISIONS", tasks["M1-CORE"]["depends_on"])
         self.assertIn("M1-SENSOR", tasks["M1-CORE"]["depends_on"])
@@ -253,7 +254,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_m1_core_does_not_require_experiment_manifest(self):
         repo_root = Path(__file__).resolve().parents[1]
-        plan = json.loads((repo_root / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
+        plan = load_plan(repo_root / "docs" / "plan" / "plan.yaml")
         tasks = {task["id"]: task for task in plan["tasks"]}
         core = tasks["M1-CORE"]
 
@@ -310,7 +311,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_m1_eval_guard_is_in_plan_and_t4_depends_on_it(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertIn("M1-PROTOCOL", tasks["M1-EVAL-GUARD"]["depends_on"])
         self.assertIn("M1-METRICS", tasks["M1-EVAL-GUARD"]["depends_on"])
@@ -323,7 +324,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_m1_gate_requires_algorithm_decision(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertIn("M1-ALGORITHM-DECISIONS", tasks["M1-GATE"]["depends_on"])
 
@@ -399,7 +400,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_m5_release_infrastructure_is_preparable_but_publication_remains_gated(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {item["id"]: item for item in plan["tasks"]}
         release = tasks["M5-RELEASE-WORKFLOW"]
         self.assertTrue(release["phase_independent"])
@@ -502,7 +503,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_completed_m1_research_tasks_record_merge_provenance(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertEqual(tasks["M1-EDGE-RESEARCH-SKILL"]["status"], "verified")
         self.assertEqual(tasks["M1-EDGE-RESEARCH-SKILL"]["completed_by_pr"], 190)
@@ -517,7 +518,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_power_lifecycle_and_hil_tasks_preserve_plan_and_profile_gates(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {item["id"]: item for item in plan["tasks"]}
         lifecycle = tasks["M4-POWER-LIFECYCLE"]
         hil = tasks["M4-POWER-HIL"]
@@ -539,7 +540,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_closed_research_tasks_record_verified_merge_provenance(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {item["id"]: item for item in plan["tasks"]}
         expected = {
             "M3-OFFLINE-DELIVERY": {
@@ -579,7 +580,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_live_closed_task_status_matches_merged_pr_provenance(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {item["id"]: item for item in plan["tasks"]}
 
         expected = {
@@ -643,7 +644,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_profile_dashboard_resolver_is_verified_after_merge(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {item["id"]: item for item in plan["tasks"]}
         onboarding = tasks["M4-PROFILE-ONBOARDING"]
         resolver = tasks["M4-PROFILE-DASHBOARD-RESOLVER"]
@@ -671,7 +672,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_driver_trust_and_max86141_workspace_dependencies_are_registered(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {item["id"]: item for item in plan["tasks"]}
         trust = tasks["M4-DRIVER-TRUST"]
         ppg = tasks["M4-PPG-MAX86141"]
@@ -746,7 +747,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_unverified_tasks_follow_issue_creation_decision_classification(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         validate_plan(plan, require_issue_mapping=True)
         acquisition = next(task for task in plan["tasks"] if task["id"] == "M4-ACQUISITION")
         self.assertEqual(acquisition["status"], "verified")
@@ -797,7 +798,57 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PAPER", "M5-GATE",
         }
         expected_agent = {
-            "M4-RENODE-SENSOR-CHANNEL",
+            "M4-FND-ADR-GOVERNANCE",
+            "M4-FND-STRUCTURED-LOGGING",
+            "M4-FND-ONCALL-GOVERNANCE",
+            "M4-FND-STAGING-CD",
+            "M4-SIM-PPG-PHYSIOLOGY",
+            "M4-SIM-IMU-MOTION-FALL",
+            "M4-FND-SECURE-BOOT",
+            "M4-FND-IMMUTABLE-AUDIT",
+            "M4-FND-SAST-DAST",
+            "M4-HDOC-DDD-ARCH",
+            "M4-HDOC-REQ-TRACE",
+            "M4-S11-OTEL",
+            "M4-S11-ERROR-TAXONOMY",
+            "M4-FND-CLOCK-WATERMARK",
+            "M4-FND-SLO-BUDGET",
+            "M4-S14-OPS-DOCS",
+            "M4-FND-API-VERSIONS",
+            "M4-S14-COMPOSE-PROFILES",
+            "M4-S7-FULL-E2E",
+            "M4-FND-SIGNED-RELEASES",
+            "M4-FND-DATA-CATALOG",
+            "M4-HDOC-COVERAGE-MAP",
+            "M4-S7-SIM-GATEWAY-CLIENT",
+            "M4-S7-EVENT-ENGINE",
+            "M4-S7-CENTRAL-OUTBOX",
+            "M4-S8-LATENCY-OBS",
+            "M4-FND-METRICS-OPS",
+            "M4-S11-RESILIENCE",
+            "M4-S11-RUNBOOKS",
+            "M4-FND-API-EVOLUTION",
+            "M4-S14-MOCK-TOOL",
+            "M4-S14-RESEARCH-ENV",
+            "M4-S11-SECRETS",
+            "M4-S11-DR",
+            "M4-S7-RESPONDER-OFFLINE-E2E",
+            "M4-S9-SETUP-WIZARD",
+            "M4-S1-SHIFT-PROFILES",
+            "M4-S3-END-TO-END",
+            "M4-S2-FAILOVER",
+            "M4-S11-CHAOS",
+            "M4-S6-MOCK-BINDINGS",
+            "M4-S14-EXPERIMENT-MANAGER",
+            "M4-S14-IMPORT-WIZARD",
+            "M4-S2-WIZARD",
+            "M4-S6-WIZARD-SIM-ACTIVATION",
+            "M4-S1-GNSS-SIM",
+            "M4-S1-ENV-GAS",
+            "M4-S2-TRANSPORT-CORE",
+            "M4-S2-SELECTOR",
+            "M4-S6-PROFILE-CATALOG",
+            "M4-S5-LOCATION-CONTRACT",
         }
         expected_plan_waiting = set()
         completed_hardware = {
@@ -842,7 +893,10 @@ class TaskGraphTests(unittest.TestCase):
         self.assertTrue(all(remaining[task_id]["mandatory_gate"] for task_id in expected_external))
         self.assertTrue(all(not remaining[task_id]["agent_executable"] for task_id in expected_external))
         self.assertTrue(all(remaining[task_id]["execution_readiness"] != "READY" for task_id in expected_external))
-        self.assertTrue(all(not remaining[task_id]["mandatory_gate"] for task_id in expected_agent))
+        self.assertEqual(
+            {task_id for task_id in expected_agent if remaining[task_id]["mandatory_gate"]},
+            {"M4-FND-STAGING-CD"},
+        )
         self.assertTrue(all(remaining[task_id]["agent_executable"] for task_id in expected_agent))
         self.assertTrue(all(not remaining[task_id]["mandatory_gate"] for task_id in expected_plan_waiting))
         self.assertTrue(all(not remaining[task_id]["agent_executable"] for task_id in expected_plan_waiting))
@@ -873,7 +927,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_preparatory_work_is_ready_without_opening_m5_or_physical_gates(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {item["id"]: item for item in plan["tasks"]}
         ready_ids = [
             "M5-DATA-FLOW-PREP", "M5-PRIVACY-MATRIX-PREP",
@@ -898,7 +952,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_all_existing_requirement_children_are_registered_exactly_once(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         expected = {
             1039, 1040, 1041, 1042, 1044, 1045, 1046, 1047, 1048, 975, 1099,
             911, 912, 973, 981, 1025, 1034, 1001, 1018, 1006, 950, 1035, 1024,
@@ -914,7 +968,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         task_ids = [task["id"] for task in plan["tasks"]]
         issue_ids = [task["issue"] for task in plan["tasks"] if task.get("issue") is not None]
         self.assertEqual(len(task_ids), len(set(task_ids)))
@@ -922,7 +976,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_all_declared_dependencies_resolve_to_registered_tasks(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         task_ids = {task["id"] for task in plan["tasks"]}
         for task in plan["tasks"]:
             with self.subTest(task=task["id"]):
@@ -931,12 +985,12 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_task_graph_is_acyclic(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         validate_plan(plan, require_issue_mapping=True)
 
     def test_verified_task_statuses_are_not_regressed(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
         for issue_number in (890, 974, 975, 1099):
             with self.subTest(issue=issue_number):
@@ -944,7 +998,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_plan_completion_provenance_remains_consistent(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
         expected = {890: 1115, 974: 1066, 975: 1102, 1099: 1111}
         for issue_number, pr_number in expected.items():
@@ -954,9 +1008,55 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_no_duplicate_issue_is_created_for_an_existing_child(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         issue_numbers = [task["issue"] for task in plan["tasks"] if task.get("issue") is not None]
         self.assertEqual(len(issue_numbers), len(set(issue_numbers)))
+
+
+    def test_plan_fragments_load_and_expand_the_canonical_graph(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        # Expand the canonical manifest and its bounded fragments before graph validation.
+        plan = load_plan(plan_path)
+        self.assertEqual(len(plan["tasks"]), 198)
+        self.assertEqual(plan["task_fragments"], ["tasks/m4-requirements.json"])
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 198)
+
+    def test_plan_fragment_paths_reject_traversal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            plan_path = Path(directory) / "plan.yaml"
+            plan_path.write_text(
+                json.dumps({
+                    "schema_version": 1,
+                    "epics": [],
+                    "tasks": [],
+                    "task_fragments": ["../outside.json"],
+                }),
+                encoding="utf-8",
+            )
+            with self.assertRaises(GraphError):
+                load_plan(plan_path)
+
+
+
+    def test_plan_fragment_loader_rejects_duplicate_references(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fragment_path = root / "tasks" / "empty.json"
+            fragment_path.parent.mkdir()
+            fragment_path.write_text(json.dumps({"tasks": []}), encoding="utf-8")
+            plan_path = root / "plan.yaml"
+            plan_path.write_text(
+                json.dumps({
+                    "schema_version": 1,
+                    "epics": [],
+                    "tasks": [],
+                    "task_fragments": ["tasks/empty.json", "tasks/empty.json"],
+                }),
+                encoding="utf-8",
+            )
+            with self.assertRaises(GraphError):
+                load_plan(plan_path)
+
 
 
 if __name__ == "__main__":
