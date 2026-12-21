@@ -262,7 +262,9 @@
           "repository": "mojtaba-arvin/health-monitoring-helmet",
           "repository_id": 1468247139,
           "visibility": "public"
-        }
+        },
+        "attestation_sha256": "fdab09df4ef4a93e2258876fe7ff3bce6d8e63c4e36f57cac358a070b5a0c0de",
+        "qualification_issue_number": 11579
       }
     }
   },
