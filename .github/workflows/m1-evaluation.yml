@@ -120,7 +120,7 @@ jobs:
 
       - name: Upload sanitized manifest, report, and test inventory only
         if: always() && steps.evidence.outputs.evidence_ready == 'true'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: m1-evaluation-evidence-${{ github.run_id }}
           # This directory contains manifest.json, report.json, and test-inventory.json.
@@ -149,7 +149,7 @@ jobs:
           fetch-depth: 0
 
       - name: Download this run's sanitized evidence only
-        uses: actions/download-artifact@0d2ec9d4cbcefe257d822f108de2a1f15f8da9f6 # v7.0.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v7.0.0
         with:
           name: m1-evaluation-evidence-${{ github.run_id }}
           path: ${{ runner.temp }}/m1-eval-evidence

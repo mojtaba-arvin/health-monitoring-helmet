@@ -7,7 +7,7 @@ requires-python = ">=3.11"
 dependencies = ["cryptography==51.0.1"]
 
 [project.optional-dependencies]
-trace = ["pyarrow==23.0.1"]
+trace = ["pyarrow==26.0.1"]
 
 [tool.ruff]
 line-length = 100
