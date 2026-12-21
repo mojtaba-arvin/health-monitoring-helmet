@@ -93,5 +93,16 @@ assert.equal(
 const missingMetadata = fixtureRun(13, "pending");
 delete missingMetadata.pull_requests;
 assert.equal(shouldCancelRun(missingMetadata, target), true);
+assert.equal(
+  shouldCancelRun(
+    fixtureRun(15, "queued", {
+      head_repository: null,
+      pull_requests: [{ number: 1099 }],
+    }),
+    target,
+  ),
+  true,
+);
+assert.equal(shouldCancelRun(fixtureRun(16, "queued", { head_repository: null }), target), false);
 
 console.log("closed-PR run selection fixtures: PASS");
