@@ -18,28 +18,209 @@ jobs:
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea
         with:
           script: |
-            const pullNumber = context.issue.number;
-            const active = new Set(["queued", "in_progress", "waiting", "pending"]);
-            const runs = await github.paginate(
-              github.rest.actions.listWorkflowRunsForRepo,
-              {
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                event: "pull_request",
-                per_page: 100,
-              },
-            );
-            const obsolete = runs.filter((run) =>
-              run.id !== context.runId &&
-              active.has(run.status) &&
-              (run.pull_requests || []).some((pull) => pull.number === pullNumber)
-            );
-            for (const run of obsolete) {
-              await github.rest.actions.cancelWorkflowRun({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                run_id: run.id,
-              });
-              core.info(`Cancelled run ${run.id} (${run.name}) for closed PR #${pullNumber}`);
+            const assert = require("node:assert/strict");
+            const active = new Set(["queued", "pending", "in_progress", "waiting", "requested"]);
+            const events = ["pull_request", "pull_request_target"];
+            const pull = context.payload.pull_request;
+            const pullNumber = pull.number;
+            const head = {
+              repository: pull.head.repo ? pull.head.repo.full_name : null,
+              ref: pull.head.ref,
+              sha: pull.head.sha,
+            };
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const currentRunId = Number(context.runId);
+
+            function shouldCancelRun(run, target) {
+              if (Number(run.id) === target.currentRunId || !target.active.has(run.status)) {
+                return false;
+              }
+
+              const pullRequests = Array.isArray(run.pull_requests) ? run.pull_requests : [];
+              if (pullRequests.some((item) => target.openHeadPRNumbers.has(item.number))) {
+                return false;
+              }
+
+              const exactHeadMatch =
+                Boolean(target.head.repository) &&
+                run.head_repository?.full_name === target.head.repository &&
+                run.head_branch === target.head.ref &&
+                run.head_sha === target.head.sha;
+
+              if (exactHeadMatch && target.hasOpenHeadCollision) {
+                return false;
+              }
+
+              const closedPRMatch = pullRequests.some((item) => item.number === target.pullNumber);
+              return closedPRMatch || (exactHeadMatch && !target.hasOpenHeadCollision);
             }
-            core.notice(`Cancelled ${obsolete.length} active validation run(s) for closed PR #${pullNumber}`);
+
+            const testTarget = {
+              pullNumber: 1099,
+              head: {
+                repository: "mojtaba-arvin/health-monitoring-helmet",
+                ref: "test/closed-pr-fixture",
+                sha: "a".repeat(40),
+              },
+              currentRunId: 999,
+              active,
+              openHeadPRNumbers: new Set(),
+              hasOpenHeadCollision: false,
+            };
+            const fixtureRun = (id, status, overrides = {}) => ({
+              id,
+              status,
+              event: "pull_request",
+              head_repository: { full_name: testTarget.head.repository },
+              head_branch: testTarget.head.ref,
+              head_sha: testTarget.head.sha,
+              pull_requests: [],
+              ...overrides,
+            });
+
+            assert.deepEqual(events, ["pull_request", "pull_request_target"]);
+            assert.equal(shouldCancelRun(fixtureRun(1, "queued"), testTarget), true);
+            assert.equal(shouldCancelRun(fixtureRun(2, "pending", { event: "pull_request_target" }), testTarget), true);
+            assert.equal(shouldCancelRun(fixtureRun(3, "waiting"), testTarget), true);
+            assert.equal(shouldCancelRun(fixtureRun(4, "requested"), testTarget), true);
+            assert.equal(
+              shouldCancelRun(fixtureRun(5, "in_progress", { pull_requests: [{ number: 1099 }], head_sha: "b".repeat(40) }), testTarget),
+              true,
+            );
+            assert.equal(shouldCancelRun(fixtureRun(6, "in_progress", { head_sha: "b".repeat(40) }), testTarget), false);
+            assert.equal(shouldCancelRun(fixtureRun(7, "in_progress", { head_branch: "another-branch" }), testTarget), false);
+            assert.equal(
+              shouldCancelRun(fixtureRun(8, "in_progress", { head_repository: { full_name: "fork/health-monitoring-helmet" } }), testTarget),
+              false,
+            );
+            assert.equal(shouldCancelRun(fixtureRun(9, "completed"), testTarget), false);
+            assert.equal(shouldCancelRun(fixtureRun(999, "queued"), testTarget), false);
+
+            const openCollisionTarget = {
+              ...testTarget,
+              hasOpenHeadCollision: true,
+              openHeadPRNumbers: new Set([1100]),
+            };
+            assert.equal(shouldCancelRun(fixtureRun(10, "queued"), openCollisionTarget), false);
+            assert.equal(
+              shouldCancelRun(fixtureRun(11, "queued", { pull_requests: [{ number: 1100 }] }), openCollisionTarget),
+              false,
+            );
+
+            let openPRs = [];
+            if (head.repository) {
+              const headOwner = head.repository.split("/")[0];
+              openPRs = await github.paginate(github.rest.pulls.list, {
+                owner,
+                repo,
+                state: "open",
+                head: headOwner + ":" + head.ref,
+                per_page: 100,
+              });
+            } else {
+              core.warning("The PR head repository was deleted or unavailable; only PR-number metadata can identify its runs.");
+            }
+
+            const openHeadPRNumbers = new Set(
+              openPRs
+                .filter((item) =>
+                  item.head.repo &&
+                  item.head.repo.full_name === head.repository &&
+                  item.head.ref === head.ref &&
+                  item.head.sha === head.sha
+                )
+                .map((item) => item.number),
+            );
+            const target = {
+              pullNumber,
+              head,
+              currentRunId,
+              active,
+              openHeadPRNumbers,
+              hasOpenHeadCollision: openHeadPRNumbers.size > 0,
+            };
+
+            const runsById = new Map();
+            for (const event of events) {
+              const runs = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, {
+                owner,
+                repo,
+                event,
+                branch: head.ref,
+                per_page: 100,
+              });
+              for (const run of runs) {
+                runsById.set(run.id, run);
+              }
+            }
+
+            const obsolete = Array.from(runsById.values()).filter((run) => shouldCancelRun(run, target));
+            core.info(
+              "Closed PR #" + pullNumber +
+              " head " + String(head.repository) + "/" + head.ref + "@" + head.sha +
+              "; open exact-head PR collision: " + target.hasOpenHeadCollision +
+              "; matching active runs: " + obsolete.length,
+            );
+
+            const cancellationRequested = [];
+            for (const run of obsolete) {
+              try {
+                await github.rest.actions.cancelWorkflowRun({
+                  owner,
+                  repo,
+                  run_id: run.id,
+                });
+                cancellationRequested.push(run.id);
+                core.info("Cancellation requested for run " + run.id + " (" + run.event + ", " + run.status + ")");
+              } catch (error) {
+                if (error.status === 404 || error.status === 409) {
+                  core.info("Run " + run.id + " became terminal before cancellation: " + error.message);
+                } else {
+                  throw error;
+                }
+              }
+            }
+
+            const readback = [];
+            for (const run of obsolete) {
+              try {
+                const response = await github.rest.actions.getWorkflowRun({
+                  owner,
+                  repo,
+                  run_id: run.id,
+                });
+                readback.push({
+                  id: run.id,
+                  status: response.data.status,
+                  conclusion: response.data.conclusion,
+                });
+              } catch (error) {
+                if (error.status === 404) {
+                  readback.push({ id: run.id, status: "not_found", conclusion: null });
+                } else {
+                  throw error;
+                }
+              }
+            }
+
+            const remaining = readback.filter((run) => active.has(run.status));
+            core.info("Cancellation requested for run IDs: " + cancellationRequested.join(", "));
+            for (const run of readback) {
+              core.info(
+                "Read-back run " + run.id + ": " + run.status +
+                (run.conclusion ? " (" + run.conclusion + ")" : ""),
+              );
+            }
+            core.notice(
+              "Closed PR #" + pullNumber + ": matched " + obsolete.length +
+              ", cancellation requests accepted " + cancellationRequested.length +
+              ", still active on read-back " + remaining.length + ".",
+            );
+
+            if (remaining.length > 0) {
+              core.setFailed(
+                "Closed-PR cleanup left active workflow runs: " +
+                remaining.map((run) => run.id).join(", "),
+              );
+            }
