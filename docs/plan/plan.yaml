@@ -5904,7 +5904,7 @@
    "title": "Establish a repeatable lifecycle for architecture decisions across the product, including creation, review, supersession, and periodic validity checks",
    "issue_title": "docs(architecture): establish adr lifecycle and periodic review controls",
    "milestone": "M4",
-   "area": "CI",
+   "area": "docs",
    "tier": "T1",
    "paths": [
     "docs/adr/",
@@ -5946,7 +5946,7 @@
    "title": "Complete the structured logging contract across firmware-facing Gateway, Central services, simulator, and web application boundaries",
    "issue_title": "feat(observability): add structured logs and cross-service correlation context",
    "milestone": "M4",
-   "area": "CI",
+   "area": "server",
    "tier": "T1",
    "paths": [
     "observability/logging/",
@@ -5989,7 +5989,7 @@
    "title": "Define the operational ownership and on-call procedures required to respond consistently to critical service and delivery failures",
    "issue_title": "docs(ops): define on-call ownership, escalation, and operational handoff",
    "milestone": "M4",
-   "area": "CI",
+   "area": "docs",
    "tier": "T1",
    "paths": [
     "docs/operations/on-call/",
@@ -6032,7 +6032,7 @@
    "title": "Complete the source CI/CD path from a verified main-branch build to a reproducible staging deployment and controlled production promotion",
    "issue_title": "build(release): add gated local staging promotion and deployment verification",
    "milestone": "M4",
-   "area": "CI",
+   "area": "release",
    "tier": "T1",
    "paths": [
     ".github/workflows/deploy.yml",
@@ -6077,7 +6077,7 @@
    "title": "Implement the physiological-model portion of Stage 1.1 that is intentionally outside the raw signal-fixture contract: a deterministic, bounded synthetic PPG waveform generator with separate red and infrared optical channels and explicit latent scenario parameters",
    "issue_title": "feat(sim): add bounded synthetic physiological ppg waveform and optical channel model",
    "milestone": "M4",
-   "area": "CI",
+   "area": "sim",
    "tier": "T1",
    "paths": [
     "sim/physiology/ppg.py",
@@ -6124,7 +6124,7 @@
    "title": "Complete the Stage 1.2 IMU scenario model beyond raw vector fixtures by generating deterministic motion-state trajectories and explicit synthetic fall-event sequences with independent ground truth",
    "issue_title": "feat(sim): model deterministic imu motion states and fall-event trajectories",
    "milestone": "M4",
-   "area": "CI",
+   "area": "sim",
    "tier": "T1",
    "paths": [
     "sim/physiology/imu.py",
@@ -6170,7 +6170,7 @@
    "title": "Complete the secure-boot portion of source security foundation 4.4 with a board-capability-aware boot-chain contract, deterministic software verification, and explicit separation of software evidence from hardware-rooted trust",
    "issue_title": "feat(firmware): define per-board secure boot chain and verified boot policy",
    "milestone": "M4",
-   "area": "CI",
+   "area": "security",
    "tier": "T1",
    "paths": [
     "firmware/boot/",
@@ -6216,7 +6216,7 @@
    "title": "Complete source foundation 4.15 by providing an append-only, tamper-evident audit record for sensitive identity, device, profile, alert, data-access, export, retention, and administrative actions",
    "issue_title": "feat(audit): add append-only tamper-evident security audit ledger",
    "milestone": "M4",
-   "area": "CI",
+   "area": "security",
    "tier": "T1",
    "paths": [
     "gateway/audit/",
@@ -6263,7 +6263,7 @@
    "title": "Complete source testing strategy security coverage with pinned static and dynamic application security analysis for repository-owned services and web interfaces",
    "issue_title": "ci(security): add reproducible sast and dast coverage with semgrep and owasp zap",
    "milestone": "M4",
-   "area": "CI",
+   "area": "security",
    "tier": "T1",
    "paths": [
     ".github/workflows/security-analysis.yml",
@@ -6345,7 +6345,7 @@
    "title": "fix(ci): cancel closed-PR runs by exact head repository, ref, and SHA",
    "issue_title": "fix(ci): cancel closed-pr runs by exact head repository, ref, and sha",
    "milestone": "M4",
-   "area": "CI",
+   "area": "ci",
    "tier": "T1",
    "paths": [
     "github/workflows/bootstrap-cancel-closed-pr-runsyml",
