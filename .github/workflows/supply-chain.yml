@@ -12,6 +12,7 @@ on:
       - "container/**"
       - "tools/**"
       - "security/**"
+      - "tests/test_supply_chain_security.py"
       - ".github/dependabot.yml"
       - ".github/workflows/**"
   push:
@@ -27,6 +28,7 @@ on:
       - "container/**"
       - "tools/**"
       - "security/**"
+      - "tests/test_supply_chain_security.py"
       - ".github/dependabot.yml"
       - ".github/workflows/**"
   schedule:
