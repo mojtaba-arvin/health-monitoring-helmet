@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "edge_semantics": "consumer_depends_on_provider",
+  "critical_services": [
+    "device_runtime",
+    "acquisition_hal",
+    "signal_processing",
+    "local_alerting",
+    "telemetry_delivery",
+    "gateway_edge",
+    "central_operations",
+    "event_engine",
+    "operational_persistence",
+    "identity_access"
+  ],
+  "noncritical_services": [
+    "operator_dashboard",
+    "responder_client",
+    "research_evidence",
+    "operations_observability",
+    "reporting"
+  ],
+  "nodes": [
+    {"id":"device_runtime","owner":"Device & Profile","critical":true},
+    {"id":"acquisition_hal","owner":"Acquisition & HAL","critical":true},
+    {"id":"signal_processing","owner":"Signal Processing","critical":true},
+    {"id":"local_alerting","owner":"Alerting & Event","critical":true},
+    {"id":"telemetry_delivery","owner":"Telemetry & Delivery","critical":true},
+    {"id":"gateway_edge","owner":"Gateway / Edge","critical":true},
+    {"id":"central_operations","owner":"Central Operations","critical":true},
+    {"id":"event_engine","owner":"Alerting & Event","critical":true},
+    {"id":"operational_persistence","owner":"Central Operations","critical":true},
+    {"id":"identity_access","owner":"Identity & Access","critical":true},
+    {"id":"operator_dashboard","owner":"Operator Experience","critical":false},
+    {"id":"responder_client","owner":"Response","critical":false},
+    {"id":"research_evidence","owner":"Research & Evidence","critical":false},
+    {"id":"operations_observability","owner":"Operations & Observability","critical":false},
+    {"id":"reporting","owner":"Operator Experience","critical":false}
+  ],
+  "edges": [
+    {"from":"device_runtime","to":"acquisition_hal"},
+    {"from":"device_runtime","to":"signal_processing"},
+    {"from":"signal_processing","to":"acquisition_hal"},
+    {"from":"local_alerting","to":"signal_processing"},
+    {"from":"telemetry_delivery","to":"device_runtime"},
+    {"from":"telemetry_delivery","to":"signal_processing"},
+    {"from":"gateway_edge","to":"telemetry_delivery"},
+    {"from":"gateway_edge","to":"identity_access"},
+    {"from":"central_operations","to":"gateway_edge"},
+    {"from":"central_operations","to":"identity_access"},
+    {"from":"event_engine","to":"central_operations"},
+    {"from":"event_engine","to":"signal_processing"},
+    {"from":"operational_persistence","to":"identity_access"},
+    {"from":"operator_dashboard","to":"central_operations"},
+    {"from":"operator_dashboard","to":"identity_access"},
+    {"from":"responder_client","to":"central_operations"},
+    {"from":"responder_client","to":"identity_access"},
+    {"from":"research_evidence","to":"operational_persistence"},
+    {"from":"operations_observability","to":"gateway_edge"},
+    {"from":"operations_observability","to":"central_operations"},
+    {"from":"reporting","to":"operational_persistence"}
+  ],
+  "local_alert_path": ["device_runtime","acquisition_hal","signal_processing","local_alerting"],
+  "canonical_decisions": [
+    "docs/adr/0008-protocol-wire-contract.md",
+    "docs/adr/0009-privacy-retention.md",
+    "docs/adr/0021-offline-delivery-and-recovery.md",
+    "docs/adr/0028-universal-hardware-platform-and-fleet-operations.md",
+    "docs/adr/0029-device-integration-and-signal-processing.md"
+  ]
+}
