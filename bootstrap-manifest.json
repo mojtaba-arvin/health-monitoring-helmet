@@ -43,7 +43,8 @@
         ".github/agent-capabilities.md": "fb2a3c7a1d4df5c9f1e94af6e1fc252a99ab4f0087cdae529ed2ac1ae291821e",
         ".github/agent-gateway-skill.json": "6838021b6192711652edb32098ddc2a92ff7ab429306693d1114b4e90f419c27",
         ".github/agent-gateway.json": "4457c87f1bb1f53a9920cd95971d31ddfcdee74396bec566d05eb0e181cb3b7d"
-      }
+      },
+      "qualification_attestation_sha256": "de42eda46d2ed89b2b6ee68fdf2e41fe6ed60f535401ab9b8e0ba9a5cefee45e"
     }
   },
   "identity": {
@@ -113,7 +114,7 @@
         "attestation": {
           "digest": {
             "algorithm": "sha256",
-            "value": "fdab09df4ef4a93e2258876fe7ff3bce6d8e63c4e36f57cac358a070b5a0c0de"
+            "value": "de42eda46d2ed89b2b6ee68fdf2e41fe6ed60f535401ab9b8e0ba9a5cefee45e"
           },
           "gateway": {
             "ref": "3a4c433942f0f35d253efb3114a7ec351d3f075b",
@@ -126,11 +127,8 @@
             "app_id": 6081322,
             "installation_id": 189590100,
             "permissions": {
-              "contents": "write",
-              "issues": "write",
-              "metadata": "read",
-              "pull_requests": "write",
-              "workflows": "write"
+              "contents": "read",
+              "metadata": "read"
             },
             "verified": true
           },
@@ -168,11 +166,8 @@
           "app_id": 6081322,
           "installation_id": 189590100,
           "permissions": {
-            "contents": "write",
-            "issues": "write",
-            "metadata": "read",
-            "pull_requests": "write",
-            "workflows": "write"
+            "contents": "read",
+            "metadata": "read"
           },
           "verified": true
         },
@@ -198,6 +193,18 @@
           "repository_id": 1468247139,
           "visibility": "public"
         },
+        "gateway_ref": "3a4c433942f0f35d253efb3114a7ec351d3f075b",
+        "gateway_skill_version": "0.2.0",
+        "target_repository_id": 1468247139,
+        "installation_id": 189590100,
+        "app_id": 6081322,
+        "permissions": {
+          "contents": "read",
+          "metadata": "read"
+        },
+        "attestation_sha256": "de42eda46d2ed89b2b6ee68fdf2e41fe6ed60f535401ab9b8e0ba9a5cefee45e",
+        "qualification_issue_number": 11666,
+        "qualification_request_id": "gh022-bootstrap-v027-healthmonitoringhelmet-child-readonly-20261221-01",
         "previous_gateway_ref": "e9920a81af2ca57e0843c494c9241bceb9ee852c",
         "previous_gateway_skill_version": "0.1.0-dev.14"
       },
