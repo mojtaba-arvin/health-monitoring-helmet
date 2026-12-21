@@ -962,6 +962,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_plan_fragments_load_and_expand_the_canonical_graph(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
         self.assertEqual(len(plan["tasks"]), 198)
         self.assertEqual(plan["task_fragments"], ["tasks/m4-requirements.json"])
