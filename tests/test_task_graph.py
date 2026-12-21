@@ -985,5 +985,26 @@ class TaskGraphTests(unittest.TestCase):
 
 
 
+    def test_plan_fragment_loader_rejects_duplicate_references(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fragment_path = root / "tasks" / "empty.json"
+            fragment_path.parent.mkdir()
+            fragment_path.write_text(json.dumps({"tasks": []}), encoding="utf-8")
+            plan_path = root / "plan.yaml"
+            plan_path.write_text(
+                json.dumps({
+                    "schema_version": 1,
+                    "epics": [],
+                    "tasks": [],
+                    "task_fragments": ["tasks/empty.json", "tasks/empty.json"],
+                }),
+                encoding="utf-8",
+            )
+            with self.assertRaises(GraphError):
+                load_plan(plan_path)
+
+
+
 if __name__ == "__main__":
     unittest.main()
