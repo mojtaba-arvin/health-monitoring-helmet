@@ -171,7 +171,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             index = lock_lines.index(f'name = "{package}"')
             self.assertEqual(lock_lines[index + 1], f'version = "{version}"')
         self.assertIn('embassy-usb-driver = { version = "=0.3.0"', manifest)
-        self.assertIn('name = "embassy-usb-driver"\\nversion = "0.3.0"', lockfile)
+        self.assertIn('name = "embassy-usb-driver"\nversion = "0.3.0"', lockfile)
         self.assertIn('"embassy-usb-driver 0.2.2"', lockfile)
 
     def test_renode_startup_uses_bounded_initialization_and_observation_windows(self) -> None:
