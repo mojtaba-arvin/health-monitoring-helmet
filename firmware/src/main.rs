@@ -61,13 +61,6 @@ pub static HELMET_RENODE_STATUS: RenodeStatus = RenodeStatus {
     alert_active: AtomicU32::new(0),
 };
 
-#[cfg(all(target_arch = "arm", feature = "renode-sensor-test"))]
-use embassy_nrf::{bind_interrupts, peripherals, twim};
-
-#[cfg(all(target_arch = "arm", feature = "renode-sensor-test"))]
-bind_interrupts!(struct Irqs {
-    TWISPI0 => twim::InterruptHandler<peripherals::TWISPI0>;
-});
 
 #[cfg(target_arch = "arm")]
 #[embassy_executor::main]
@@ -90,19 +83,7 @@ async fn main(_spawner: Spawner) -> ! {
             RENODE_IMU_CONFIGURATION_ID, RENODE_IMU_PERIOD_US,
         };
 
-        let mut bus_config = twim::Config::default();
-        bus_config.frequency = twim::Frequency::K400;
-        let mut twim_buffer = [0u8; 64];
-        let twim = twim::Twim::new(
-            p.TWISPI0,
-            Irqs,
-            p.P0_04,
-            p.P0_03,
-            bus_config,
-            &mut twim_buffer,
-        );
-
-        let mut imu = make_driver(twim).expect("Renode ICM-42686 transport configuration");
+        let mut imu = make_driver().expect("Renode ICM-42686 transport configuration");
         imu.probe().expect("Renode ICM-42686 WHO_AM_I");
         imu.configure(RENODE_IMU_CONFIG)
             .expect("Renode ICM-42686 profile configuration");

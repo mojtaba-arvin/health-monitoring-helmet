@@ -6,6 +6,10 @@
 # TMST_RES=1 uses 16-us nominal ticks with the datasheet's 32/30 internal-clock scaling.
 
 import json
+try:
+    from System import Byte
+except ImportError:
+    Byte = int
 
 REG_DEVICE_CONFIG = 0x11
 REG_INT_STATUS = 0x2D
@@ -14,6 +18,8 @@ REG_FIFO_COUNTL = 0x2F
 REG_FIFO_DATA = 0x30
 REG_SIGNAL_PATH_RESET = 0x4B
 REG_FIFO_CONFIG = 0x16
+REG_GYRO_CONFIG0 = 0x4F
+REG_ACCEL_CONFIG0 = 0x50
 REG_FIFO_CONFIG1 = 0x5F
 REG_FIFO_LOST_PKT0 = 0x6C
 REG_FIFO_LOST_PKT1 = 0x6D
@@ -70,6 +76,7 @@ class Icm42686RegisterModel(object):
         self.lost_packets = 0
         self.fault = "none"
         self.fifo_enabled = False
+        self.odr_change_marker_pending = False
         self.read_packets = 0
         self.write_transactions = 0
         self.scenario_id = None
@@ -102,6 +109,7 @@ class Icm42686RegisterModel(object):
         self.fifo_packets = []
         self.fifo_count_latch = 0
         self.fifo_enabled = False
+        self.odr_change_marker_pending = False
 
     def _rebuild_fifo(self):
         packets = [list(packet) for packet in self.pending_packets]
@@ -145,6 +153,8 @@ class Icm42686RegisterModel(object):
             self.fifo_enabled = bool(int(values[0]) & FIFO_STREAM_ENABLE)
             if self.fifo_enabled:
                 self._rebuild_fifo()
+        elif register in (REG_GYRO_CONFIG0, REG_ACCEL_CONFIG0) and values and self.fifo_enabled:
+            self.odr_change_marker_pending = True
 
     def read_register(self, register):
         register = int(register) & 0x7F
@@ -159,7 +169,12 @@ class Icm42686RegisterModel(object):
             if not self.fifo_enabled or not self.fifo_packets:
                 return [0] * FIFO_PACKET_BYTES
             self.read_packets += 1
-            return self.fifo_packets.pop(0)
+            packet = self.fifo_packets.pop(0)
+            if self.odr_change_marker_pending:
+                packet = list(packet)
+                packet[0] |= 0x01
+                self.odr_change_marker_pending = False
+            return packet
         if register == REG_INT_STATUS:
             count = len(self.fifo_packets) * FIFO_PACKET_BYTES
             return [0x04 if count >= FIFO_WATERMARK_BYTES else 0x00]
@@ -183,6 +198,7 @@ class Icm42686RegisterModel(object):
             "seed": self.seed,
             "fault": self.fault,
             "fifo_packets": len(self.fifo_packets),
+            "odr_change_marker_pending": self.odr_change_marker_pending,
             "read_packets": self.read_packets,
             "lost_packets": self.lost_packets,
             "who_am_i": self.registers[REG_WHO_AM_I],
@@ -205,7 +221,8 @@ class Icm42686RenodeSlave(object):
             values.append(converted & 0xFF)
         response = self.model.handle_write(values)
         if response is not None:
-            self.slave.EnqueueResponseBytes(response)
+            for value in response:
+                self.slave.EnqueueResponseByte(Byte(int(value) & 0xFF))
 
 
 ICM42686_RENODE = None

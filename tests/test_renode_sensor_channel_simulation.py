@@ -89,6 +89,22 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
         self.assertEqual(model.read_register(MODEL.REG_SIGNAL_PATH_RESET), [0])
         self.assertEqual(model.read_register(MODEL.REG_FIFO_COUNTL), [0])
 
+    def test_odr_change_emits_one_fifo_marker_packet_and_reset_clears_it(self):
+        model = self.make_model()
+        self.enable_fifo(model)
+        model.write_registers(MODEL.REG_GYRO_CONFIG0, [0x40])
+        self.assertTrue(model.status()["odr_change_marker_pending"])
+        first = model.read_register(MODEL.REG_FIFO_DATA)
+        self.assertEqual(first[0] & 0x03, 0x01)
+        self.assertFalse(model.status()["odr_change_marker_pending"])
+        second = model.read_register(MODEL.REG_FIFO_DATA)
+        self.assertEqual(second[0] & 0x03, 0x00)
+
+        model.write_registers(MODEL.REG_ACCEL_CONFIG0, [0x40])
+        self.assertTrue(model.status()["odr_change_marker_pending"])
+        model.write_registers(MODEL.REG_DEVICE_CONFIG, [MODEL.SOFT_RESET])
+        self.assertFalse(model.status()["odr_change_marker_pending"])
+
     def test_renode_sensor_faults_remain_explicit(self):
         model = self.make_model()
         self.enable_fifo(model)
@@ -154,13 +170,25 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
     def test_renode_scenario_exercises_firmware_sensor_interface(self):
         main = (MODEL_PATH.parents[1] / "src" / "main.rs").read_text(encoding="utf-8")
         adapter = (MODEL_PATH.parents[1] / "src" / "renode_sensor.rs").read_text(encoding="utf-8")
+        model_source = (MODEL_PATH.parent / "icm42686.py").read_text(encoding="utf-8")
+        self.assertIn("from System import Byte", model_source)
+        self.assertIn("except ImportError:", model_source)
+        self.assertIn("Byte = int", model_source)
+        self.assertIn("EnqueueResponseByte(Byte(int(value) & 0xFF))", model_source)
         self.assertIn("make_driver", main)
         self.assertIn("AcquisitionEngine", main)
         self.assertIn("ImuPort", main)
         self.assertIn("Icm42686Driver", adapter)
         self.assertIn("Icm42686I2cTransport", adapter)
         self.assertIn("impl I2cBus for EmbassyI2cBus", adapter)
-        self.assertIn("blocking_write_read_timeout", adapter)
+        self.assertIn("pac::TWI0", adapter)
+        self.assertIn("tasks_starttx", adapter)
+        self.assertIn("tasks_suspend", adapter)
+        self.assertIn("tasks_startrx", adapter)
+        self.assertIn("events_rxdready", adapter)
+        self.assertIn("RENODE_IMU_BOUNDS", adapter)
+        self.assertNotIn("blocking_write_read_timeout", adapter)
+        self.assertIn("must not be used as a physical-board driver", adapter)
 
     def test_renode_local_alert_path_survives_channel_loss(self):
         main = (MODEL_PATH.parents[1] / "src" / "main.rs").read_text(encoding="utf-8")
