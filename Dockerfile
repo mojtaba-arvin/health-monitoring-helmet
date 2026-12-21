@@ -1,4 +1,4 @@
-FROM rust:1.83-bookworm AS resolver-build
+FROM rust:1.99-bookworm AS resolver-build
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
