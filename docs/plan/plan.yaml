@@ -5866,6 +5866,7 @@
    "depends_on": [
     "M2-FIRMWARE",
     "M4-ENTRY",
+    "M4-ACQUISITION",
     "M4-SIM-SIGNAL-MODELS"
    ],
    "acceptance": [
