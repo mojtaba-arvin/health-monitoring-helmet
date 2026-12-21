@@ -1,7 +1,7 @@
 import dataclasses
 import unittest
 
-from sim.physiology.ppg import SyntheticRatioMapping, ppg_pulse_morphology
+from sim.physiology.ppg import SyntheticRatioMapping, SyntheticRatioTarget, ppg_pulse_morphology
 from sim.signals.model import InputStatus, PpgSample
 from sim.signals.ppg_waveform import (
     PpgChannelFault,
@@ -215,3 +215,12 @@ class PpgPhysiologySimulationTests(unittest.TestCase):
             "calibration_verified",
         ):
             self.assertFalse(hasattr(result, forbidden))
+        with self.assertRaises(ValueError):
+            dataclasses.replace(result, evidence_scope="CLINICAL_VALIDATED")
+        with self.assertRaises(ValueError):
+            SyntheticRatioTarget(
+                value=0.9,
+                mapping_id="unverified-test",
+                mapping_version=1,
+                verification_status="VERIFIED",
+            )
