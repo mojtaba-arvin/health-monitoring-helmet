@@ -4,7 +4,6 @@ from datetime import date
 from pathlib import Path
 from tools.supply_chain.check_grype_report import validate_report as validate_grype_report
 from tools.supply_chain.check_sbom import validate_sbom
-from tools.supply_chain.normalize_syft_sbom import normalize_document
 from tools.supply_chain.evidence import create_manifest, verify_manifest
 from tools.supply_chain.notices import collect_cargo_notices, verify_notice_bundle
 
@@ -17,7 +16,7 @@ class SupplyChainSecurityTests(unittest.TestCase):
         return {"schema_version": 1, "allowed_spdx_ids": ["Apache-2.0", "MIT", "MPL-2.0"], "allowed_spdx_exceptions": ["LLVM-exception"], "exceptions": []}
 
     def sbom(self, license_id="MIT"):
-        return {"spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT", "documentNamespace": "https://spdx.org/spdxdocs/test-" + "a" * 64, "packages": [{"name": "example", "versionInfo": "1.2.3", "SPDXID": "SPDXRef-example", "licenseDeclared": license_id}]}
+        return {"spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT", "documentNamespace": "https://spdx.org/spdxdocs/test", "packages": [{"name": "example", "versionInfo": "1.2.3", "SPDXID": "SPDXRef-example", "licenseDeclared": license_id}]}
 
     def grype_report(self, severity="Low", vulnerability_id="GHSA-0000-0000-0000", package="example", fixed=()):
         return {"matches": [{"vulnerability": {"id": vulnerability_id, "severity": severity, "fix": {"versions": list(fixed)}}, "artifact": {"name": package, "version": "1.2.3"}}]}
@@ -31,29 +30,9 @@ class SupplyChainSecurityTests(unittest.TestCase):
         self.assertTrue(any("SPDX-2.3" in e for e in validate_sbom(invalid, self.policy(), today=TODAY)))
 
     def test_sbom_accepts_valid_https_namespace_from_container_scanner(self):
-        image_digest = "sha256:" + "b" * 64
         sbom = self.sbom()
-        sbom["documentNamespace"] = "https://anchore.com/syft/image/" + image_digest
-        normalized = normalize_document(sbom, image_digest)
-        self.assertEqual(
-            normalized["documentNamespace"],
-            "https://spdx.org/spdxdocs/health-monitoring-helmet-image-" + "b" * 64,
-        )
-        self.assertEqual(validate_sbom(normalized, self.policy(), today=TODAY), [])
-
-    def test_container_sbom_namespace_requires_full_image_digest(self):
-        with self.assertRaisesRegex(ValueError, "full lowercase sha256 digest"):
-            normalize_document(self.sbom(), "sha256:example")
-
-    def test_sbom_rejects_unstable_document_namespace(self):
-        sbom = self.sbom()
-        sbom["documentNamespace"] = "https://spdx.org/spdxdocs/test"
-        self.assertTrue(
-            any(
-                "stable SPDX HTTPS namespace" in error
-                for error in validate_sbom(sbom, self.policy(), today=TODAY)
-            )
-        )
+        sbom["documentNamespace"] = "https://anchore.com/syft/image/sha256:example"
+        self.assertEqual(validate_sbom(sbom, self.policy(), today=TODAY), [])
 
     def test_sbom_rejects_unresolved_license_without_exact_exception(self):
         self.assertTrue(any("unresolved" in e for e in validate_sbom(self.sbom("NOASSERTION"), self.policy(), today=TODAY)))

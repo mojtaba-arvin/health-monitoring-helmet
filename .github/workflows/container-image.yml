@@ -1,7 +1,5 @@
 name: container-image
 
-run-name: Container image security scan [gateway_request_id=${{ inputs.gateway_request_id }}]
-
 on:
   pull_request:
     paths:
@@ -51,11 +49,6 @@ on:
     - cron: "17 6 * * 1"
   # Allow maintainers to request an immediate non-publishing scan.
   workflow_dispatch:
-    inputs:
-      gateway_request_id:
-        description: Optional Gateway request ID used to correlate the dispatched run
-        required: false
-        type: string
 
 permissions:
   contents: read
