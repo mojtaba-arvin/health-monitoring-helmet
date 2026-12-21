@@ -23,6 +23,7 @@ parent_issue_for = SEED_PLAN.parent_issue_for
 validate_parent_issue_snapshot = SEED_PLAN.validate_parent_issue_snapshot
 index_issue_markers = SEED_PLAN.index_issue_markers
 serialize_plan = SEED_PLAN.serialize_plan
+load_plan = SEED_PLAN.load_plan
 
 class SeedPlanTests(unittest.TestCase):
     def test_compact_plan_serialization_round_trips_deterministically(self):
@@ -38,12 +39,19 @@ class SeedPlanTests(unittest.TestCase):
         self.assertFalse(first.endswith("\\n"))
         self.assertNotIn("\n ", first)
 
-    def test_canonical_plan_serialization_stays_below_github_blob_limit(self):
+    def test_canonical_plan_and_each_fragment_stay_below_github_blob_limit(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        serialized = serialize_plan(plan)
-        self.assertEqual(json.loads(serialized), plan)
+        raw_plan = load_plan(plan_path)
+        serialized = serialize_plan(raw_plan)
+        self.assertEqual(json.loads(serialized), raw_plan)
+        self.assertLessEqual(plan_path.stat().st_size, 200 * 1024)
         self.assertLessEqual(len(serialized.encode("utf-8")), 200 * 1024)
+        for relative_path in raw_plan.get("task_fragments", []):
+            fragment_path = plan_path.parent / relative_path
+            fragment = json.loads(fragment_path.read_text(encoding="utf-8"))
+            self.assertLessEqual(fragment_path.stat().st_size, 200 * 1024)
+            self.assertLessEqual(len(serialize_plan(fragment).encode("utf-8")), 200 * 1024)
+        self.assertEqual(len(load_plan(plan_path)["tasks"]), 198)
 
     def test_gh_retries_transient_server_errors_with_bounded_backoff(self):
         failures = [
@@ -259,7 +267,7 @@ class SeedPlanTests(unittest.TestCase):
 
     def test_release_runtime_gate_is_not_seeded_as_a_native_dependency(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         release = next(task for task in plan["tasks"] if task["id"] == "M5-RELEASE-WORKFLOW")
         self.assertTrue(release["phase_independent"])
         self.assertEqual(release["runtime_gate"], "M5-ENTRY")
@@ -274,13 +282,13 @@ class SeedPlanTests(unittest.TestCase):
 
     def test_plan_assigns_justfile_to_one_recipe_task(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         owners = [task["id"] for task in plan["tasks"] if "justfile" in task["paths"]]
         self.assertEqual(owners, ["M0-RECIPES"])
 
     def test_superseded_budget_and_private_backup_tasks_are_absent(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         self.assertGreaterEqual(len(plan["tasks"]), 144)
         self.assertIn("M1-PHASE-INDEPENDENT-INFRA", {task["id"] for task in plan["tasks"]})
         self.assertIn("M1-METRICS", {task["id"] for task in plan["tasks"]})
@@ -313,7 +321,7 @@ class SeedPlanTests(unittest.TestCase):
 
     def test_t4_evidence_workflow_is_phase_gated(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertNotIn(".github/workflows/evidence.yml", tasks["M0-EVIDENCE"]["paths"])
         self.assertIn(".github/workflows/evidence.yml", tasks["M5-RELEASE-WORKFLOW"]["paths"])
@@ -333,7 +341,7 @@ class SeedPlanTests(unittest.TestCase):
 
     def test_core_algorithms_depend_on_researched_sensor_and_algorithm_decisions(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertTrue(tasks["M1-ALGORITHM-DECISIONS"]["research"])
         self.assertFalse(tasks["M1-ALGORITHM-DECISIONS"]["human_gate"])
@@ -360,7 +368,7 @@ class SeedPlanTests(unittest.TestCase):
 
     def test_m1_status_provenance(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {task["id"]: task for task in plan["tasks"]}
 
         self.assertEqual(tasks["M1-SIM"]["status"], "verified")
@@ -507,7 +515,7 @@ class SeedPlanTests(unittest.TestCase):
 
     def test_seed_plan_task_count_matches_canonical_plan(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         self.assertEqual(len(plan["tasks"]), 144)
         self.assertIn("M1-PLAN-RECONCILIATION", {task["id"] for task in plan["tasks"]})
         self.assertTrue({"M4-SENSOR-TELEMETRY-INGEST", "M4-CENTRAL-SERVICE", "M4-LIVE-TELEMETRY-STREAMING", "M4-INCIDENT-ROUTING", "M4-RESPONDER-APPLICATION", "M4-PRODUCT-PLAN-REGISTRATION", "M4-PULL-AND-RUN"}.issubset({task["id"] for task in plan["tasks"]}))
