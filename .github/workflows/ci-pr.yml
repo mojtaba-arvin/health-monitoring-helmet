@@ -2,6 +2,7 @@ name: ci-pr
 
 on:
   pull_request:
+    # Re-evaluate admission when a CI slot/allow label is added or removed after PR open.
     types: [opened, ready_for_review, synchronize, reopened, labeled, unlabeled]
 
 # Keep one active validation per PR. A newer head supersedes and cancels stale work;
