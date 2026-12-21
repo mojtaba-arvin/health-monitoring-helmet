@@ -63,3 +63,11 @@ def test_full_scope_execution_policy_does_not_defer_software_for_hardware():
     policy = " ".join(load_map()["implementation_policy"]).lower()
     assert "without waiting for physical hardware" in policy
     assert "only genuinely physical acceptance" in policy
+
+
+def test_closed_m4_issues_have_verified_plan_status_and_merge_provenance():
+    coverage = load_map()
+    for row in coverage["m4_task_rows"]:
+        if row["issue_state"] == "closed":
+            assert row["plan_status"] == "verified", row["issue"]
+            assert row["completed_by_pr"] is not None, row["issue"]
