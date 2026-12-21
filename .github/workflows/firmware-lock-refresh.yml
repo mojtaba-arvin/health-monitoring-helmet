@@ -1,4 +1,6 @@
 name: firmware-lock-refresh
+# Include the Gateway correlation ID in run names for exact workflow-dispatch verification.
+run-name: Firmware lock refresh PR #${{ inputs.pr_number }} [gateway_request_id=${{ inputs.reason }}]
 
 on:
   workflow_dispatch:
