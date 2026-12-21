@@ -34,7 +34,18 @@
     "repository_id": 1485549376,
     "app_id": 6081322,
     "visibility": "public",
-    "skill_version": "0.2.0"
+    "skill_version": "0.2.0",
+    "child_bundle": {
+      "status": "INSTALLED_QUALIFIED",
+      "source_commit": "3a4c433942f0f35d253efb3114a7ec351d3f075b",
+      "skill_version": "0.2.0",
+      "files": {
+        ".github/agent-capabilities.md": "fb2a3c7a1d4df5c9f1e94af6e1fc252a99ab4f0087cdae529ed2ac1ae291821e",
+        ".github/agent-gateway-skill.json": "6838021b6192711652edb32098ddc2a92ff7ab429306693d1114b4e90f419c27",
+        ".github/agent-gateway.json": "4457c87f1bb1f53a9920cd95971d31ddfcdee74396bec566d05eb0e181cb3b7d"
+      },
+      "qualification_attestation_sha256": "de42eda46d2ed89b2b6ee68fdf2e41fe6ed60f535401ab9b8e0ba9a5cefee45e"
+    }
   },
   "identity": {
     "trusted_actor_ids": []
@@ -100,19 +111,102 @@
         ".github/agent-gateway-skill.json"
       ],
       "gateway_instance_qualification": {
+        "attestation": {
+          "digest": {
+            "algorithm": "sha256",
+            "value": "de42eda46d2ed89b2b6ee68fdf2e41fe6ed60f535401ab9b8e0ba9a5cefee45e"
+          },
+          "gateway": {
+            "ref": "3a4c433942f0f35d253efb3114a7ec351d3f075b",
+            "repository": "mojtaba-arvin/github-agent-gateway",
+            "repository_id": 1485549376,
+            "skill_version": "0.2.0",
+            "visibility": "public"
+          },
+          "installation": {
+            "app_id": 6081322,
+            "installation_id": 189590100,
+            "permissions": {
+              "contents": "read",
+              "metadata": "read"
+            },
+            "verified": true
+          },
+          "predicate_type": "https://github.com/mojtaba-arvin/github-agent-gateway/attestations/gateway-instance-qualification/v1",
+          "schema_version": 1,
+          "source": {
+            "capability_catalog": {
+              "path": "docs/reference/gateway/github-app-capabilities.json",
+              "sha256": "757331b866dd4f639998533a41837e3baef5082745768c6464085c093c3490e6"
+            },
+            "commit": "3a4c433942f0f35d253efb3114a7ec351d3f075b",
+            "routing_document": {
+              "path": ".github/agent-capabilities.md",
+              "sha256": "e62d239d8baae4119ef2584a703be8d3bd0998331e0598ddb6e8699bea8b7458"
+            },
+            "skill": {
+              "path": "skills/github-agent-gateway/SKILL.md",
+              "sha256": "a483dea89aff80a951b3cb7c84343099355f2ecb22e4024712cefe017abdcb19"
+            }
+          },
+          "target": {
+            "repository": "mojtaba-arvin/health-monitoring-helmet",
+            "repository_id": 1468247139,
+            "visibility": "public"
+          }
+        },
+        "gateway": {
+          "ref": "3a4c433942f0f35d253efb3114a7ec351d3f075b",
+          "repository": "mojtaba-arvin/github-agent-gateway",
+          "repository_id": 1485549376,
+          "skill_version": "0.2.0",
+          "visibility": "public"
+        },
+        "installation": {
+          "app_id": 6081322,
+          "installation_id": 189590100,
+          "permissions": {
+            "contents": "read",
+            "metadata": "read"
+          },
+          "verified": true
+        },
+        "qualified": true,
+        "source": {
+          "capability_catalog": {
+            "path": "docs/reference/gateway/github-app-capabilities.json",
+            "sha256": "757331b866dd4f639998533a41837e3baef5082745768c6464085c093c3490e6"
+          },
+          "commit": "3a4c433942f0f35d253efb3114a7ec351d3f075b",
+          "routing_document": {
+            "path": ".github/agent-capabilities.md",
+            "sha256": "e62d239d8baae4119ef2584a703be8d3bd0998331e0598ddb6e8699bea8b7458"
+          },
+          "skill": {
+            "path": "skills/github-agent-gateway/SKILL.md",
+            "sha256": "a483dea89aff80a951b3cb7c84343099355f2ecb22e4024712cefe017abdcb19"
+          }
+        },
         "status": "GATEWAY_INSTANCE_QUALIFIED",
-        "gateway_ref": "72b81a9ec8310aa73dbd326dd56f411b64bac384",
-        "gateway_skill_version": "0.1.0-rc.5",
+        "target": {
+          "repository": "mojtaba-arvin/health-monitoring-helmet",
+          "repository_id": 1468247139,
+          "visibility": "public"
+        },
+        "gateway_ref": "3a4c433942f0f35d253efb3114a7ec351d3f075b",
+        "gateway_skill_version": "0.2.0",
         "target_repository_id": 1468247139,
         "installation_id": 189590100,
         "app_id": 6081322,
         "permissions": {
-          "metadata": "read",
-          "contents": "read"
+          "contents": "read",
+          "metadata": "read"
         },
+        "attestation_sha256": "de42eda46d2ed89b2b6ee68fdf2e41fe6ed60f535401ab9b8e0ba9a5cefee45e",
+        "qualification_issue_number": 11666,
+        "qualification_request_id": "gh022-bootstrap-v027-healthmonitoringhelmet-child-readonly-20261221-01",
         "previous_gateway_ref": "e9920a81af2ca57e0843c494c9241bceb9ee852c",
-        "previous_gateway_skill_version": "0.1.0-dev.14",
-        "attestation_sha256": "2aa0b15ed7d961f765e87d6a973f98e28879bff1003383df21f6f1f48a855fae"
+        "previous_gateway_skill_version": "0.1.0-dev.14"
       },
       "gateway_child_read_only_qualification": {
         "status": "GATEWAY_INSTANCE_QUALIFIED",
@@ -126,6 +220,52 @@
           "contents": "read"
         },
         "attestation_sha256": "c530ae94f745b24649b21c4c85520df7d24b91e1e57b741709c087c77f56f759"
+      },
+      "gateway_template_update_qualification": {
+        "gateway": {
+          "ref": "3a4c433942f0f35d253efb3114a7ec351d3f075b",
+          "repository": "mojtaba-arvin/github-agent-gateway",
+          "repository_id": 1485549376,
+          "skill_version": "0.2.0",
+          "visibility": "public"
+        },
+        "installation": {
+          "app_id": 6081322,
+          "installation_id": 189590100,
+          "permissions": {
+            "contents": "write",
+            "issues": "write",
+            "metadata": "read",
+            "pull_requests": "write",
+            "workflows": "write"
+          },
+          "verified": true
+        },
+        "qualified": true,
+        "source": {
+          "capability_catalog": {
+            "path": "docs/reference/gateway/github-app-capabilities.json",
+            "sha256": "757331b866dd4f639998533a41837e3baef5082745768c6464085c093c3490e6"
+          },
+          "commit": "3a4c433942f0f35d253efb3114a7ec351d3f075b",
+          "routing_document": {
+            "path": ".github/agent-capabilities.md",
+            "sha256": "e62d239d8baae4119ef2584a703be8d3bd0998331e0598ddb6e8699bea8b7458"
+          },
+          "skill": {
+            "path": "skills/github-agent-gateway/SKILL.md",
+            "sha256": "a483dea89aff80a951b3cb7c84343099355f2ecb22e4024712cefe017abdcb19"
+          }
+        },
+        "status": "GATEWAY_INSTANCE_QUALIFIED",
+        "target": {
+          "repository": "mojtaba-arvin/health-monitoring-helmet",
+          "repository_id": 1468247139,
+          "visibility": "public"
+        },
+        "attestation_sha256": "fdab09df4ef4a93e2258876fe7ff3bce6d8e63c4e36f57cac358a070b5a0c0de",
+        "qualification_issue_number": 11579,
+        "qualification_request_id": "gh022-bootstrap-v027-healthmonitoringhelmet-20261221-01"
       }
     }
   },
