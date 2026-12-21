@@ -9,7 +9,7 @@ class CiWorkflowTests(unittest.TestCase):
     def test_draft_prs_skip_t1_and_exact_head_is_checked(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         self.assertIn("github.event.pull_request.draft == false", workflow)
-        self.assertIn("types: [opened, ready_for_review, synchronize, reopened]", workflow)
+        self.assertIn("types: [opened, ready_for_review, synchronize, reopened, labeled, unlabeled]", workflow)
         self.assertIn("ref: ${{ github.event.pull_request.head.sha }}", workflow)
         self.assertIn("Supervisor T0: just check", workflow)
         self.assertIn("bash tools/ci_check.sh", workflow)
@@ -281,6 +281,36 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("tier3-acceptance Environment scope", slots)
         self.assertNotIn("tier3-acceptance environment approval", slots)
 
+    def test_ci_slot_label_changes_retrigger_admission_without_rechecking_other_labels(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("labeled, unlabeled", workflow)
+        self.assertIn("github.event.label.name == 'ci-slot-1'", workflow)
+        self.assertIn("github.event.label.name == 'ci-slot-2'", workflow)
+        self.assertIn("github.event.label.name == 'ci-allow'", workflow)
+        self.assertIn("github.event.action != 'labeled'", workflow)
+        self.assertIn("github.event.action != 'unlabeled'", workflow)
+        t1 = workflow.split("\n  t1:", 1)[1]
+        self.assertIn("github.event.action != 'labeled'", t1)
+        self.assertIn("github.event.action != 'unlabeled'", t1)
+
+    def test_ci_admission_emits_non_secret_queue_and_slot_diagnostics(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("Emit non-secret CI admission and queue diagnostics", workflow)
+        for field in (
+            "workflow_concurrency_group=ci-%s",
+            "t1_concurrency_group=ci-t1-%s",
+            "ci_mode=%s",
+            "t1_slot_label=%s",
+            "t1_admission_expected=%s",
+            "GITHUB_RUN_ID",
+            "GITHUB_RUN_ATTEMPT",
+        ):
+            with self.subTest(field=field):
+                self.assertIn(field, workflow)
+        self.assertNotIn("secrets.", workflow)
+        diagnostics = workflow.split("Emit non-secret CI admission and queue diagnostics", 1)[1].split("\n  t1:", 1)[0]
+        self.assertNotIn("GH_TOKEN:", diagnostics)
+        self.assertNotIn("secrets.", diagnostics)
 
 if __name__ == "__main__":
     unittest.main()
