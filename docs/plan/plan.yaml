@@ -5851,7 +5851,6 @@
    "tier": "T2",
    "paths": [
     ".github/workflows/ci-tier2.yml",
-    "docs/plan/plan.yaml",
     "firmware/Cargo.lock",
     "firmware/Cargo.toml",
     "firmware/renode/",
@@ -5860,14 +5859,15 @@
     "firmware/src/renode_sensor.rs",
     "tests/test_firmware_boots_in_renode.py",
     "tests/test_renode_sensor_channel_simulation.py",
-    "tests/test_sensor_acquisition.py",
-    "tests/test_task_graph.py"
+    "tests/test_sensor_acquisition.py"
    ],
    "depends_on": [
     "M2-FIRMWARE",
     "M4-ENTRY",
     "M4-ACQUISITION",
-    "M4-SIM-SIGNAL-MODELS"
+    "M4-SIM-SIGNAL-MODELS",
+    "M4-IRDA-TRANSPORT",
+    "M4-PROFILE-DASHBOARD-RESOLVER"
    ],
    "acceptance": [
     "test_renode_sensor_model_is_version_pinned_and_deterministic",
