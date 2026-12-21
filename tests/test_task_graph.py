@@ -896,5 +896,68 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(tasks["M4-GATE"]["depends_on"], ["M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL"])
 
 
+    def test_all_existing_requirement_children_are_registered_exactly_once(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        expected = {
+            1039, 1040, 1041, 1042, 1044, 1045, 1046, 1047, 1048, 975, 1099,
+            911, 912, 973, 981, 1025, 1034, 1001, 1018, 1006, 950, 1035, 1024,
+            974, 910, 946, 947, 948, 951, 1013, 972, 980, 1009, 1005, 1003,
+            976, 977, 949, 956, 916, 921, 919, 978, 943, 1004, 1002, 920,
+            945, 914, 915, 917, 918, 944, 937,
+        }
+        mapped = [task.get("issue") for task in plan["tasks"]]
+        for issue_number in expected:
+            with self.subTest(issue=issue_number):
+                self.assertEqual(mapped.count(issue_number), 1)
+        self.assertEqual(len(plan["tasks"]), 198)
+
+    def test_task_issue_ids_and_stable_task_ids_are_unique(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        task_ids = [task["id"] for task in plan["tasks"]]
+        issue_ids = [task["issue"] for task in plan["tasks"] if task.get("issue") is not None]
+        self.assertEqual(len(task_ids), len(set(task_ids)))
+        self.assertEqual(len(issue_ids), len(set(issue_ids)))
+
+    def test_all_declared_dependencies_resolve_to_registered_tasks(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        task_ids = {task["id"] for task in plan["tasks"]}
+        for task in plan["tasks"]:
+            with self.subTest(task=task["id"]):
+                self.assertTrue(set(task["depends_on"]).issubset(task_ids))
+        validate_plan(plan, require_issue_mapping=True)
+
+    def test_task_graph_is_acyclic(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        validate_plan(plan, require_issue_mapping=True)
+
+    def test_verified_task_statuses_are_not_regressed(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
+        for issue_number in (890, 974, 975, 1099):
+            with self.subTest(issue=issue_number):
+                self.assertEqual(tasks[issue_number]["status"], "verified")
+
+    def test_plan_completion_provenance_remains_consistent(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
+        expected = {890: 1115, 974: 1066, 975: 1102, 1099: 1111}
+        for issue_number, pr_number in expected.items():
+            with self.subTest(issue=issue_number):
+                self.assertEqual(tasks[issue_number]["status"], "verified")
+                self.assertEqual(tasks[issue_number]["completed_by_pr"], pr_number)
+
+    def test_no_duplicate_issue_is_created_for_an_existing_child(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        issue_numbers = [task["issue"] for task in plan["tasks"] if task.get("issue") is not None]
+        self.assertEqual(len(issue_numbers), len(set(issue_numbers)))
+
+
 if __name__ == "__main__":
     unittest.main()
