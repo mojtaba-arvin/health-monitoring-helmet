@@ -119,6 +119,12 @@ class EndToEndLatencyTests(unittest.TestCase):
         self.assertNotIn("slo_pass", summary)
         self.assertNotIn("target_ms", summary["groups"]["synthetic"]["percentiles_ms"])
 
+    def test_empty_latency_fixture_has_no_inferred_slo_result(self):
+        summary = aggregate_traces([])
+        self.assertEqual(summary["sample_count"], 0)
+        self.assertEqual(summary["groups"], {})
+        self.assertFalse(summary["candidate_targets_enforced"])
+
     def test_trace_rejects_duplicate_or_out_of_order_stage_capture(self):
         trace = start_trace(
             "stage-order",
