@@ -1,6 +1,6 @@
 mach create "helmet"
 machine LoadPlatformDescription @platforms/boards/nrf52840dk_nrf52840.repl
-machine LoadPlatformDescriptionFromString "imu: Mocks.DummyI2CSlave @ sysbus.twi0 0x68"
+machine LoadPlatformDescriptionFromString "imu: Mocks.DummyI2CSlave @ twi0 0x68"
 include @/workspace/firmware/renode/icm42686.py
 python mc_setup_icm42686("sysbus.twi0.imu", "/tmp/helmet-scenario.json")
 sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware
