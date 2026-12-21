@@ -10,6 +10,7 @@ on:
       - "tools/firmware_matrix.py"
       - "tools/supply_chain/**"
       - "security/**"
+      - "tests/test_supply_chain_security.py"
       - ".github/workflows/firmware-matrix.yml"
   push:
     branches:
@@ -22,6 +23,7 @@ on:
       - "tools/firmware_matrix.py"
       - "tools/supply_chain/**"
       - "security/**"
+      - "tests/test_supply_chain_security.py"
       - ".github/workflows/firmware-matrix.yml"
   workflow_dispatch:
     inputs:
