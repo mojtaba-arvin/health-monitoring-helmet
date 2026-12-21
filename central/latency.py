@@ -48,6 +48,7 @@ def analyze_trace(trace: Mapping[str, Any]) -> dict[str, Any]:
         not isinstance(timestamps, Mapping)
         or not isinstance(trace.get("event_id"), str)
         or not trace.get("event_id")
+        or not isinstance(trace.get("source_class"), str)
         or trace.get("source_class") not in SOURCE_CLASSES
         or type(trace.get("human_data")) is not bool
         or set(timestamps) - set(STAGE_ORDER)
