@@ -1,0 +1,18 @@
+flowchart TD
+  subgraph DeviceRuntime["Device runtime — critical path"]
+    Raw["Raw HAL sample<br/>source + timestamp + sequence + quality"]
+    Quality["Signal quality / fault state"]
+    Candidate["Deterministic candidate estimator"]
+    LocalPolicy["Local alert state machine"]
+    Buffer["Bounded telemetry buffer"]
+    Raw --> Quality --> Candidate
+    Candidate --> LocalPolicy
+    Candidate --> Buffer
+  end
+  LocalPolicy --> LocalOutput["Local output adapter"]
+  Buffer --> Gateway["Gateway transport adapter"]
+  Gateway --> Central["Central event / persistence path"]
+  Central --> UI["Operator and Responder projections"]
+
+  classDef critical fill:#eef6ff,stroke:#365f91,color:#17324d
+  class Raw,Quality,Candidate,LocalPolicy,Buffer critical

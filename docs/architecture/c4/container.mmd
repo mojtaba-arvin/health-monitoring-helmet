@@ -1,0 +1,33 @@
+C4Container
+title HMH — Container View (target architecture)
+
+Person(operator, "Site Operator")
+Person(responder, "Responder")
+
+System_Boundary(hmh, "Helmet Monitoring System") {
+  Container(device, "Device Runtime", "Rust firmware / host simulator", "HAL acquisition, deterministic signal processing, local alert policy and bounded buffer.")
+  Container(gateway, "Gateway Service", "Rust/Python service", "Authenticated ingest, schema validation, durable queue, replay/deduplication and offline operation.")
+  ContainerDb(edgeStore, "Edge Store", "SQLite WAL / bounded local storage", "Durable telemetry and synchronization cursor.")
+  Container(api, "Central API", "HTTP API", "Tenant-scoped device, profile and incident resources.")
+  Container(events, "Event Engine", "Domain service", "Configuration-driven event evaluation and incident lifecycle.")
+  ContainerDb(store, "Operational Store", "Relational database", "Authorized operational state, audit references and history.")
+  Container(outbox, "Notification Outbox", "Durable worker", "Provider-neutral, retryable notification intents.")
+  Container(dashboard, "Operator Dashboard", "Web application", "Profile, fleet, diagnostics and incident workflows.")
+  Container(responderApp, "Responder Client", "PWA", "Assigned incidents, acknowledgement and offline action queue.")
+  Container(research, "Research & Evidence", "Local tooling", "Dataset registry, experiment manifests and sanitized derived evidence.")
+  Container(observability, "Observability", "Metrics / logs / traces", "Sanitized diagnostics; non-critical to runtime.")
+}
+
+Rel(device, gateway, "Versioned telemetry", "Authenticated transport")
+Rel(gateway, edgeStore, "Append / deduplicate")
+Rel(gateway, api, "Forward and reconcile", "Authenticated API")
+Rel(api, events, "Validated domain commands")
+Rel(events, store, "Persist state transitions")
+Rel(events, outbox, "Create notification intents")
+Rel(dashboard, api, "Authorized queries and commands", "HTTPS")
+Rel(responderApp, api, "Incident actions", "HTTPS")
+Rel(research, store, "Authorized classified export only")
+Rel(observability, gateway, "Sanitized telemetry")
+Rel(observability, api, "Sanitized telemetry")
+Rel(operator, dashboard, "Uses")
+Rel(responder, responderApp, "Uses")

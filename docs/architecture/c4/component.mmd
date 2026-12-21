@@ -1,0 +1,20 @@
+C4Component
+title HMH — Gateway Component View (target architecture)
+
+Container_Boundary(gateway, "Site Gateway") {
+  Component(auth, "Authentication Boundary", "Gateway middleware", "Validates device/service identity and authorization scope.")
+  Component(ingest, "Ingest API", "HTTP / transport adapter", "Receives bounded versioned envelopes.")
+  Component(schema, "Contract Validator", "Schema / version validator", "Rejects unknown or malformed contracts without plausible defaults.")
+  Component(dedupe, "Replay & Idempotency", "Sequence / event identity", "Deduplicates retries and detects replay or ordering faults.")
+  Component(queue, "Durable Queue", "SQLite WAL adapter", "Persists accepted events and synchronization cursors.")
+  Component(sync, "Upstream Synchronizer", "Retry worker", "Forwards at-least-once and reconciles acknowledgements.")
+  Component(localStatus, "Local Status API", "Read model", "Exposes freshness, queue depth, device and transport health.")
+}
+
+Rel(ingest, auth, "Authenticate request")
+Rel(ingest, schema, "Validate envelope")
+Rel(schema, dedupe, "Validated identity and sequence")
+Rel(dedupe, queue, "Append accepted event")
+Rel(sync, queue, "Read pending events / persist receipt")
+Rel(localStatus, queue, "Read bounded queue state")
+Rel(localStatus, auth, "Authorize scoped query")
