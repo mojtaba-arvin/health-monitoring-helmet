@@ -647,7 +647,8 @@
         "M4-HDOC-DDD-ARCH",
         "M4-HDOC-REQ-TRACE"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1040,
@@ -662,7 +663,8 @@
         "M4-S11-ERROR-TAXONOMY",
         "M4-FND-CLOCK-WATERMARK"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1041,
@@ -677,7 +679,8 @@
         "M4-S14-OPS-DOCS",
         "M4-FND-STRUCTURED-LOGGING"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1042,
@@ -693,14 +696,15 @@
         "M4-S14-COMPOSE-PROFILES",
         "M4-S7-FULL-E2E"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1044,
       "task_id": "M4-SIM-PPG-PHYSIOLOGY",
       "title": "Implement the physiological-model portion of Stage 1.1 that is intentionally outside the raw signal-fixture contract: a deterministic, bounded synthetic PPG waveform generator with separate red and infrared optical channels and explicit latent scenario parameters",
       "issue_state": "closed",
-      "plan_status": "planned",
+      "plan_status": "verified",
       "readiness": "READY",
       "dependencies": [
         "M4-ENTRY",
@@ -709,14 +713,15 @@
         "M4-VIRTUAL-HARDWARE",
         "M4-SIM-SIGNAL-MODELS"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": 1123
     },
     {
       "issue": 1045,
       "task_id": "M4-SIM-IMU-MOTION-FALL",
       "title": "Complete the Stage 1.2 IMU scenario model beyond raw vector fixtures by generating deterministic motion-state trajectories and explicit synthetic fall-event sequences with independent ground truth",
       "issue_state": "closed",
-      "plan_status": "planned",
+      "plan_status": "verified",
       "readiness": "READY",
       "dependencies": [
         "M4-ENTRY",
@@ -725,7 +730,8 @@
         "M4-VIRTUAL-HARDWARE",
         "M4-SIM-SIGNAL-MODELS"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": 1124
     },
     {
       "issue": 1046,
@@ -741,7 +747,8 @@
         "M4-DEVICE-PROVISIONING",
         "M4-FND-SIGNED-RELEASES"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1047,
@@ -757,7 +764,8 @@
         "M4-FND-DATA-CATALOG",
         "M4-FND-STRUCTURED-LOGGING"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1048,
@@ -772,7 +780,8 @@
         "M4-S11-SUPPLY-CHAIN",
         "M4-S14-COMPOSE-PROFILES"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 975,
@@ -787,7 +796,8 @@
         "M4-FIRMWARE-MATRIX",
         "M4-PULL-AND-RUN"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": 1102
     },
     {
       "issue": 1099,
@@ -797,7 +807,8 @@
       "plan_status": "verified",
       "readiness": null,
       "dependencies": [],
-      "work_class": null
+      "work_class": null,
+      "completed_by_pr": 1111
     },
     {
       "issue": 911,
@@ -811,7 +822,8 @@
         "M4-ADR-0028",
         "M4-ADR-0029"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 912,
@@ -824,7 +836,8 @@
         "M4-ENTRY",
         "M4-HDOC-COVERAGE-MAP"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 973,
@@ -842,7 +855,8 @@
         "M3-GATEWAY",
         "M4-UPSTREAM-DELIVERY-SOFTWARE"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 981,
@@ -858,7 +872,8 @@
         "M4-HDOC-DDD-ARCH",
         "M1-CORE"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1025,
@@ -875,7 +890,8 @@
         "M3-GATEWAY",
         "M4-UPSTREAM-DELIVERY-SOFTWARE"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1034,
@@ -890,7 +906,8 @@
         "M4-FND-METRICS-OPS",
         "M4-S11-RESILIENCE"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1001,
@@ -903,7 +920,8 @@
         "M4-ENTRY",
         "M4-S11-RUNBOOKS"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1018,
@@ -918,7 +936,8 @@
         "M4-FIRMWARE-MATRIX",
         "M4-PULL-AND-RUN"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1006,
@@ -935,7 +954,8 @@
         "M4-S11-SECRETS",
         "M4-S11-DR"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 950,
@@ -952,7 +972,8 @@
         "M4-S7-RESPONDER-OFFLINE-E2E",
         "M4-S9-SETUP-WIZARD"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1035,
@@ -967,7 +988,8 @@
         "M4-FND-API-VERSIONS",
         "M4-PULL-AND-RUN"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1024,
@@ -982,7 +1004,8 @@
         "M4-S14-RESEARCH-ENV",
         "M4-S7-SIM-GATEWAY-CLIENT"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 974,
@@ -997,7 +1020,8 @@
         "M4-HW-THREAT-MODEL",
         "M4-IDENTITY-AUDIT"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": 1066
     },
     {
       "issue": 910,
@@ -1010,7 +1034,8 @@
         "M4-ENTRY",
         "M4-PLAN-GRAPH-CI"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 946,
@@ -1025,7 +1050,8 @@
         "M4-S1-SHIFT-PROFILES",
         "M4-SENSOR-TELEMETRY-INGEST"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 947,
@@ -1040,7 +1066,8 @@
         "M4-INCIDENT-ROUTING",
         "M4-S3-END-TO-END"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 948,
@@ -1055,14 +1082,15 @@
         "M4-INCIDENT-ROUTING",
         "M4-S7-EVENT-ENGINE"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 951,
       "task_id": "M4-S8-LATENCY-OBS",
       "title": "Add correlated stage timestamps from produced to Gateway received, Central received, published, client received, and rendered, plus P50/P95/P99 aggregation for software test paths",
       "issue_state": "closed",
-      "plan_status": "planned",
+      "plan_status": "verified",
       "readiness": "READY",
       "dependencies": [
         "M4-ENTRY",
@@ -1071,7 +1099,8 @@
         "M3-GATEWAY",
         "M4-UPSTREAM-DELIVERY-SOFTWARE"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": 1122
     },
     {
       "issue": 1013,
@@ -1086,7 +1115,8 @@
         "M4-S8-LATENCY-OBS",
         "M4-S11-RESILIENCE"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 972,
@@ -1103,7 +1133,8 @@
         "M3-GATEWAY",
         "M4-UPSTREAM-DELIVERY-SOFTWARE"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 980,
@@ -1118,7 +1149,8 @@
         "M4-S11-DR",
         "M4-S11-CHAOS"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1009,
@@ -1133,7 +1165,8 @@
         "M3-GATEWAY",
         "M4-CENTRAL-SERVICE"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1005,
@@ -1148,7 +1181,8 @@
         "M4-S6-MOCK-BINDINGS",
         "M4-S14-EXPERIMENT-MANAGER"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1003,
@@ -1165,7 +1199,8 @@
         "M5-ETHICS",
         "M5-DATA-FLOW-PREP"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 976,
@@ -1179,7 +1214,8 @@
         "M4-S11-THREAT-STRIDE",
         "M4-PULL-AND-RUN"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 977,
@@ -1194,7 +1230,8 @@
         "M4-CENTRAL-SERVICE",
         "M4-S11-RESILIENCE"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 949,
@@ -1208,7 +1245,8 @@
         "M4-RESPONDER-APPLICATION",
         "M4-S7-CENTRAL-OUTBOX"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 956,
@@ -1223,7 +1261,8 @@
         "M4-S2-WIZARD",
         "M4-S6-WIZARD-SIM-ACTIVATION"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 916,
@@ -1240,7 +1279,8 @@
         "M4-S1-GNSS-SIM",
         "M4-S1-ENV-GAS"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 921,
@@ -1257,7 +1297,8 @@
         "M4-PPG-QUALITY",
         "M4-IMU-FALL-CANDIDATE"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 919,
@@ -1272,7 +1313,8 @@
         "M4-S2-SELECTOR",
         "M3-OFFLINE-DELIVERY"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 978,
@@ -1287,7 +1329,8 @@
         "M4-S11-DR",
         "M4-S7-FULL-E2E"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 943,
@@ -1304,7 +1347,8 @@
         "M4-SIM-SIGNAL-MODELS",
         "M4-SIM-BME280"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1004,
@@ -1320,7 +1364,8 @@
         "M1-EVAL",
         "M1-METRICS"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 1002,
@@ -1335,7 +1380,8 @@
         "M4-IDENTITY-AUDIT",
         "M4-HDOC-REQ-TRACE"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 920,
@@ -1349,7 +1395,8 @@
         "M4-S2-SELECTOR",
         "M4-PROFILE-ONBOARDING"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 945,
@@ -1366,7 +1413,8 @@
         "M4-S6-PROFILE-CATALOG",
         "M4-S1-SHIFT-PROFILES"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 914,
@@ -1380,7 +1428,8 @@
         "M1-SIM",
         "M4-ENTRY"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 915,
@@ -1396,7 +1445,8 @@
         "M4-ENV-BME280",
         "M4-SIM-BME280"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 917,
@@ -1410,7 +1460,8 @@
         "M4-ENTRY",
         "M4-BLE-TRANSPORT"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 918,
@@ -1424,7 +1475,8 @@
         "M4-S2-TRANSPORT-CORE",
         "M4-PROFILE-RESOLVER"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 944,
@@ -1440,7 +1492,8 @@
         "M4-S2-TRANSPORT-CORE",
         "M4-S5-LOCATION-CONTRACT"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     },
     {
       "issue": 937,
@@ -1453,7 +1506,8 @@
         "M4-ENTRY",
         "M1-HAL"
       ],
-      "work_class": "CORE_IMPLEMENTATION"
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
     }
   ],
   "implementation_policy": [
