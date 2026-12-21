@@ -4,7 +4,7 @@ This directory records the compile-only reference profile for STM32U585CI, accep
 
 ## Reproducible target build
 
-The BSP crate pins `embassy-stm32 = 0.5.0`, feature `stm32u585ci`, and the repository's Rust 1.88.0 BSP-only toolchain; the existing nRF firmware remains on Rust 1.83.0. The exact cross-build is:
+The BSP crate pins `embassy-stm32 = 0.5.0`, feature `stm32u585ci`, and the shared repository Rust 1.88.0 toolchain, used by both the nRF firmware and this compile-only BSP. The exact cross-build is:
 
 ```sh
 rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
