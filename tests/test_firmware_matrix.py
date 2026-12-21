@@ -50,7 +50,7 @@ class FirmwareMatrixTests(unittest.TestCase):
                 output,
                 profile,
                 SOURCE_SHA,
-                ["cargo", "+1.83.0", "build", "--locked"],
+                ["cargo", "+1.88.0", "build", "--locked"],
                 [artifact],
                 sbom,
                 {"repository": "example/helmet", "run_id": "123"},
