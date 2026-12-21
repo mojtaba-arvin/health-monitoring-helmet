@@ -217,11 +217,6 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertLess(commands.index(vector), commands.index(required_order[6]))
         self.assertIn("python \"mc_icm42686_set_fault('stale')\"", commands)
         self.assertIn("python \"mc_icm42686_set_fault('disconnect')\"", commands)
-        self.assertIn('python "print(mc_icm42686_status())"', commands)
-        self.assertTrue(
-            all(command.startswith('python "') for command in commands if command.startswith("python ")),
-            "every Renode Python monitor command must use a quoted expression",
-        )
         self.assertFalse(any("`" in command or command.startswith("echo `") for command in commands))
 
     def test_renode_script_emits_monitor_values_for_every_assertion(self) -> None:
@@ -241,6 +236,11 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         for command in values:
             self.assertIn(command, commands)
             self.assertFalse(any(line.startswith("echo ") and command in line for line in commands))
+        self.assertIn('python "print(mc_icm42686_status())"', commands)
+        self.assertTrue(
+            all(command.startswith('python "') for command in commands if command.startswith("python ")),
+            "every Renode Python monitor command must use a quoted expression",
+        )
         self.assertIn('echo "RENODE_BOOT_OK"', commands)
         self.assertNotIn("echo RENODE_BOOT_OK", commands)
 
