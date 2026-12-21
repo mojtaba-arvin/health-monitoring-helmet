@@ -179,7 +179,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             "machine LoadPlatformDescription @platforms/boards/nrf52840dk_nrf52840.repl",
             'machine LoadPlatformDescriptionFromString "imu: Mocks.DummyI2CSlave @ twi0 0x68"',
             "include @/workspace/firmware/renode/icm42686.py",
-            'python mc_setup_icm42686("sysbus.twi0.imu", "/tmp/helmet-scenario.json")',
+            'python "mc_setup_icm42686('sysbus.twi0.imu', '/tmp/helmet-scenario.json')"',
             "sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware",
             "sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__",
             'echo "VECTOR_TABLE_SP_BEGIN"',
@@ -187,17 +187,17 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             'emulation RunFor "0.001"',
             'echo "BOOT_COUNTER_AFTER_START_BEGIN"',
             'emulation RunFor "0.25"',
-            'python mc_icm42686_set_fault("none")',
+            'python "mc_icm42686_set_fault('none')"',
             'emulation RunFor "0.25"',
-            'python mc_icm42686_set_fault("stale")',
+            'python "mc_icm42686_set_fault('stale')"',
             'emulation RunFor "0.1"',
-            'python mc_icm42686_set_fault("none")',
+            'python "mc_icm42686_set_fault('none')"',
             'emulation RunFor "0.25"',
-            'python mc_icm42686_set_fault("disconnect")',
+            'python "mc_icm42686_set_fault('disconnect')"',
             'emulation RunFor "0.1"',
             'echo "IMU_LINK_DURING_DISCONNECT_BEGIN"',
             'echo "LOCAL_ALERT_DURING_DISCONNECT_BEGIN"',
-            'python mc_icm42686_set_fault("none")',
+            'python "mc_icm42686_set_fault('none')"',
             'emulation RunFor "0.1"',
             'echo "IMU_SAMPLES_BEGIN"',
             'echo "IMU_MISSED_BEGIN"',
@@ -215,8 +215,8 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         self.assertIn(load, commands)
         self.assertLess(commands.index(load), commands.index(vector))
         self.assertLess(commands.index(vector), commands.index(required_order[6]))
-        self.assertIn('python mc_icm42686_set_fault("stale")', commands)
-        self.assertIn('python mc_icm42686_set_fault("disconnect")', commands)
+        self.assertIn('python "mc_icm42686_set_fault('stale')"', commands)
+        self.assertIn('python "mc_icm42686_set_fault('disconnect')"', commands)
         self.assertFalse(any("`" in command or command.startswith("echo `") for command in commands))
 
     def test_renode_script_emits_monitor_values_for_every_assertion(self) -> None:
