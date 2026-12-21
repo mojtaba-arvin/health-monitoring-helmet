@@ -16,7 +16,7 @@ from gateway.latency import (
 )
 
 
-def complete_trace(event_id: str, *, source_class: str = "synthetic", offset: float = 0.0):
+def complete_trace(event_id: str, *, source_class: str = "synthetic", offset: float = 0.0, rendered_extra: float = 0.0):
     trace = start_trace(
         event_id,
         source_class=source_class,
@@ -27,7 +27,7 @@ def complete_trace(event_id: str, *, source_class: str = "synthetic", offset: fl
     trace = record_central_received(trace, 100.030 + offset)
     trace = record_published(trace, 100.040 + offset)
     trace = record_client_received(trace, 100.050 + offset)
-    return record_rendered(trace, 100.070 + offset)
+    return record_rendered(trace, 100.070 + offset + rendered_extra)
 
 
 class EndToEndLatencyTests(unittest.TestCase):
@@ -51,15 +51,15 @@ class EndToEndLatencyTests(unittest.TestCase):
     def test_latency_percentiles_are_reproducible_for_fixed_load_fixture(self):
         fixture = [
             complete_trace("load-1", offset=0.0),
-            complete_trace("load-2", offset=1.0),
-            complete_trace("load-3", offset=2.0),
-            complete_trace("load-4", offset=3.0),
+            complete_trace("load-2", offset=1.0, rendered_extra=0.010),
+            complete_trace("load-3", offset=2.0, rendered_extra=0.020),
+            complete_trace("load-4", offset=3.0, rendered_extra=0.030),
         ]
         first = aggregate_traces(fixture)
         second = aggregate_traces(fixture)
         self.assertEqual(first, second)
         end_to_end = first["groups"]["synthetic"]["percentiles_ms"]["end_to_end_ms"]
-        self.assertEqual(end_to_end, {"p50": 70.0, "p95": 70.0, "p99": 70.0, "sample_count": 4})
+        self.assertEqual(end_to_end, {"p50": 80.0, "p95": 100.0, "p99": 100.0, "sample_count": 4})
         self.assertEqual(percentile([10, 20, 30, 40], 50), 20.0)
         self.assertEqual(percentile([10, 20, 30, 40], 95), 40.0)
         self.assertEqual(percentile([], 99), None)
@@ -129,6 +129,6 @@ class EndToEndLatencyTests(unittest.TestCase):
         trace = record_gateway_received(trace, 2.0)
         with self.assertRaises(LatencyTraceError):
             record_gateway_received(trace, 2.1)
+        trace = record_published(trace, 4.0)
         with self.assertRaises(LatencyTraceError):
             record_central_received(trace, 3.0)
-            record_published(trace, 4.0)
