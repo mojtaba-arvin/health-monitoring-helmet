@@ -145,6 +145,18 @@ class ImuMotionSimulationTests(unittest.TestCase):
                 self.assertFalse(hasattr(obj, forbidden))
         self.assertEqual(result.frames[2].ground_truth.fall_phase, FallPhase.FREEFALL)
 
+    def test_motion_state_segments_and_fixture_frequencies_are_validated(self):
+        with self.assertRaises(ValueError):
+            make_config(timestamp_step_us=1_000_000)
+        with self.assertRaises(ValueError):
+            make_config(
+                frame_count=20,
+                state_segments=(
+                    MotionStateSegment(0, 8, MotionState.STANDING),
+                    MotionStateSegment(9, 20, MotionState.WALKING),
+                ),
+            )
+
     def test_simulated_imu_scenarios_cannot_upgrade_physical_hil_or_safety_evidence(self):
         result = generate_imu_motion(make_config())
         self.assertEqual(result.evidence_scope, "SOFTWARE_SIMULATION_ONLY")
