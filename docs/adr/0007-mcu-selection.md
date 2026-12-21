@@ -265,3 +265,8 @@ Primary sources, accessed 2026-12-02:
 - https://renode.readthedocs.io/en/latest/introduction/supported-boards.html
 
 The 2026-12-12 decision selects the nRF52840 SoC family as the initial firmware baseline and PCA10056 as the laboratory reference board only. This refresh does not change the unresolved exact order code, silicon revision, physical possession, production-board, or procurement status.
+
+
+## Subsequent firmware toolchain update — 2026-12-21
+
+The Rust 1.83.0 statements and Tier 2 evidence above describe the historical scaffold and remain historical evidence. PR #1107 moved the shared firmware toolchain to Rust 1.88.0 after the locked firmware dependency graph required that MSRV (`heapless 0.9.4`). Current nRF52840 and second-vendor builds use Rust 1.88.0; this does not change the ADR's physical-board or HIL acceptance boundary.
