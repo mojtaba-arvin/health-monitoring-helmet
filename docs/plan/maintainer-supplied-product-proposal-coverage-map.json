@@ -39,7 +39,9 @@
         918,
         919,
         946,
-        947
+        947,
+        1015,
+        1030
       ]
     },
     {
@@ -76,6 +78,7 @@
         914,
         915,
         916,
+        1030,
         1044,
         1045
       ]
@@ -101,7 +104,10 @@
         87,
         88,
         921,
-        1004
+        1004,
+        1011,
+        1012,
+        1015
       ]
     },
     {
@@ -186,6 +192,7 @@
         49,
         53,
         634,
+        1015,
         1023,
         1042,
         1048
@@ -209,7 +216,14 @@
         1006,
         1007,
         1008,
+        1011,
+        1012,
+        1015,
         1024,
+        1027,
+        1028,
+        1029,
+        1030,
         1047
       ]
     }
@@ -444,7 +458,9 @@
       "issues": [
         83,
         84,
-        1003
+        1003,
+        1011,
+        1012
       ]
     },
     {
@@ -458,16 +474,19 @@
       "id": "4.7",
       "title": "Operational metrics and dashboards",
       "issues": [
-        1013
+        973,
+        1013,
+        1040,
+        1041
       ]
     },
     {
       "id": "4.8",
       "title": "Tracing, structured logging, correlation and on-call operations",
       "issues": [
-        973,
-        1040,
-        1041
+        1015,
+        921,
+        943
       ]
     },
     {
@@ -481,9 +500,8 @@
       "id": "4.10",
       "title": "Testing strategy and automated security analysis",
       "issues": [
-        1048,
-        921,
-        943
+        1042,
+        1048
       ]
     },
     {
@@ -542,7 +560,8 @@
       "issues": [
         1027,
         1028,
-        1029
+        1029,
+        1030
       ]
     },
     {
@@ -1433,5 +1452,31 @@
     "Software, simulator, mock, firmware, documentation, EDA/modeling, CI, packaging, and local integration work proceeds without waiting for physical hardware or external provider accounts.",
     "Only genuinely physical acceptance and human-research execution remain conditional on their exact external prerequisites; those conditions do not defer software preparation or simulation.",
     "Use the dependency graph and exact-head CI to execute mapped Issues in dependency order; close each Issue and retire its branch after merge."
+  ],
+  "additional_requirement_rows": [
+    {
+      "issue": 1011,
+      "source_section": "4.5",
+      "title": "Versioned, revocable purpose/scope consent framework",
+      "issue_state": "open"
+    },
+    {
+      "issue": 1012,
+      "source_section": "4.5",
+      "title": "Managed encryption-at-rest and key rotation boundaries",
+      "issue_state": "open"
+    },
+    {
+      "issue": 1015,
+      "source_section": "4.8",
+      "title": "Cross-service contract compatibility and golden-vector verification",
+      "issue_state": "open"
+    },
+    {
+      "issue": 1030,
+      "source_section": "4.18",
+      "title": "Optional version-pinned LoRaWAN network profile and mock adapter",
+      "issue_state": "open"
+    }
   ]
 }
