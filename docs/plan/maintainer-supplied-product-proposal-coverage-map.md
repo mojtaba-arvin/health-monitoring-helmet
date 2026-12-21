@@ -15,16 +15,16 @@ The source numbering is preserved. The 12 top-level product sections are normali
 |---|---|---|
 | 1 | Processing core | #57, #59, #62, #69, #711, #888, #921 |
 | 2 | HAL and sensor contracts | #60, #78, #80, #195, #196, #943, #944 |
-| 3 | Telemetry protocol | #68, #69, #917, #918, #919, #946, #947 |
+| 3 | Telemetry protocol | #68, #69, #917, #918, #919, #946, #947, #1015, #1030 |
 | 4 | MCU firmware | #70, #890, #922, #923, #924, #925, #926, #927, #928, #929, #930, #931, #932, #933, #934, #935, #1046 |
-| 5 | Simulator | #61, #888, #889, #890, #914, #915, #916, #1044, #1045 |
+| 5 | Simulator | #61, #888, #889, #890, #914, #915, #916, #1030, #1044, #1045 |
 | 6 | Python bindings | #62, #69, #669 |
-| 7 | Evaluation and experiments | #63, #64, #83, #84, #86, #87, #88, #921, #1004 |
+| 7 | Evaluation and experiments | #63, #64, #83, #84, #86, #87, #88, #921, #1003, #1004, #1011, #1012, #1015 |
 | 8 | Gateway | #74, #544, #547, #583, #586, #596, #598, #599, #600, #601, #602, #603, #619, #620, #802, #946, #947, #948, #950, #972, #973, #976, #1010, #1025, #1047 |
 | 9 | Dashboard | #584, #597, #598, #628, #669, #904, #920, #942, #945, #956, #957, #958, #959, #960, #961, #962, #963, #964, #1020, #1021, #1032 |
 | 10 | Hardware-in-the-loop | #80, #81, #195, #196, #491, #494, #890 |
-| 11 | Engineering tools and CI | #43, #44, #45, #46, #49, #53, #634, #1023, #1042, #1048 |
-| 12 | Documentation and evidence | #85, #87, #909, #910, #911, #912, #1001, #1002, #1003, #1004, #1005, #1006, #1007, #1008, #1024, #1047 |
+| 11 | Engineering tools and CI | #43, #44, #45, #46, #49, #53, #634, #1015, #1023, #1042, #1048 |
+| 12 | Documentation and evidence | #85, #87, #909, #910, #911, #912, #1001, #1002, #1003, #1004, #1005, #1006, #1007, #1008, #1011, #1012, #1015, #1024, #1027, #1028, #1029, #1030, #1047 |
 
 ## 2. Fourteen delivery stages
 
@@ -33,7 +33,7 @@ Stage 0 is a prerequisite pre-stage and is not counted among the fourteen delive
 | Stage | Scope | Epic | Requirement / child Issues |
 |---:|---|---:|---|
 | 1 | Physiologic and environmental simulator | #887 | #888, #889, #890, #914, #915, #916, #1044, #1045 |
-| 2 | Transport abstraction and auto-selection | #897 | #917, #918, #919, #920 |
+| 2 | Transport abstraction and auto-selection | #897 | #917, #918, #919, #920, #1030 |
 | 3 | Complete signal-processing pipelines | #898 | #921 |
 | 4 | MCU BSP targets and firmware examples | #899 | #922, #923, #924, #925, #926, #927, #928, #929, #930, #931, #932, #933, #934, #935 |
 | 5 | Multi-technology location providers | #900 | #937, #938, #939, #940, #941, #942 |
@@ -55,12 +55,12 @@ Stage 0 is a prerequisite pre-stage and is not counted among the fourteen delive
 | 4.2 | Stakeholder requirements, NFRs and executable traceability | #912 |
 | 4.3 | REST API semantics, OpenAPI, compatibility, pagination, rate limits and idempotency | #1009 |
 | 4.4 | Security, threat modeling, supply-chain provenance and secure boot | #974, #976, #1035, #1046, #1048 |
-| 4.5 | Privacy, consent, data governance and research access boundaries | #83, #84, #1003 |
+| 4.5 | Privacy, consent, data governance and research access boundaries | #83, #84, #1003, #1011, #1012 |
 | 4.6 | Measurable SLOs and error-budget policy | #1034 |
-| 4.7 | Operational metrics and dashboards | #1013 |
-| 4.8 | Tracing, structured logging, correlation and on-call operations | #973, #1040, #1041 |
+| 4.7 | Operational metrics and dashboards | #973, #1013, #1040, #1041 |
+| 4.8 | Cross-service contract compatibility and golden-vector verification | #1015, #921, #943 |
 | 4.9 | Semantic versioning and API deprecation policy | #1018 |
-| 4.10 | Testing strategy and automated security analysis | #1048, #921, #943 |
+| 4.10 | CI/CD, controlled staging promotion and security analysis | #1042, #1048 |
 | 4.11 | Accessibility, localization and RTL across user applications | #1020 |
 | 4.12 | Shared design tokens, components and component documentation | #1021 |
 | 4.13 | System FMEA, fail-safe analysis and safety traceability | #1022 |
@@ -68,7 +68,7 @@ Stage 0 is a prerequisite pre-stage and is not counted among the fourteen delive
 | 4.15 | Dataset catalog, data lineage and tamper-evident audit | #1024, #1047 |
 | 4.16 | Clock synchronization, drift handling and event watermarks | #1025 |
 | 4.17 | Multi-tenancy, capacity planning and storage partitioning | #1026 |
-| 4.18 | Standards and interoperability adapters | #1027, #1028, #1029 |
+| 4.18 | Standards and interoperability adapters | #1027, #1028, #1029, #1030 |
 | 4.19 | Provisioned, active, suspended and retired device lifecycle | #1031 |
 
 ## 4. Seven UX foundation sections
@@ -85,7 +85,16 @@ Stage 0 is a prerequisite pre-stage and is not counted among the fourteen delive
 
 Parent UX epic: #895. The mapped child Issues cover personas, journeys, task analysis, usability tooling and sessions, progressive disclosure, recovery/undo, and onboarding/empty states.
 
-## 5. Requirement-level M4 task inventory
+## 5. Additional foundation requirements outside the M4 task fragment
+
+| Source section | Requirement | Delivery Issue |
+|---|---|---|
+| 4.5 | Versioned, revocable purpose/scope consent framework | #1011 |
+| 4.5 | Managed encryption-at-rest and key rotation boundaries | #1012 |
+| 4.8 | Cross-service contract compatibility and golden-vector verification | #1015 |
+| 4.18 | Optional version-pinned LoRaWAN network profile and mock adapter | #1030 |
+
+## 6. Requirement-level M4 task inventory
 
 The machine-readable companion `maintainer-supplied-product-proposal-coverage-map.json` contains every task row from `docs/plan/tasks/m4-requirements.json`, with its Issue number, task identifier, title, live Issue state, plan status, execution readiness, and dependencies. This prevents a stage or foundation epic from hiding an unmapped child requirement.
 
@@ -103,13 +112,13 @@ The machine-readable companion `maintainer-supplied-product-proposal-coverage-ma
 - Research/data import, dataset catalog, lineage and audit: #1002–#1004, #1024, #1047.
 - Device lifecycle, standards adapters, design system, FMEA, code quality and accessibility: #1020–#1023, #1026–#1031.
 
-## 6. Hardware and research boundaries
+## 7. Hardware and research boundaries
 
 - Physical board bring-up, instrumented power/brownout, and conditional IrDA SIR acceptance remain explicitly tracked by #80, #195, #196, with M4 reconciliation in #81.
 - These physical gates do not block software BSP contracts, deterministic simulations, host tests, firmware compilation, reference circuits, behavioral models, documentation, or reproducible local workflows.
 - Research tooling, synthetic fixtures, dataset cataloging, provenance, and non-human test paths proceed independently. Actual human-data collection or confirmatory research remains subject to the applicable ethics, consent, data-rights, and signed/timestamped protocol prerequisites (#82–#88, #1003, #1004).
 - No simulator, mock, software build, or diagram may be promoted to physical, clinical, regulatory, or field evidence.
 
-## 7. Execution gate
+## 8. Execution gate
 
 The coverage map is the prerequisite for feature implementation. After acceptance, execute the mapped Issues in dependency order using normal PRs, exact-head CI, and evidence-backed merge gates. After each successful merge, close the linked Issue and delete the branch if no useful unique work remains. Do not leave a branch merely because its commit differs from main; do not delete useful unique work without first transferring it through a normal PR.
