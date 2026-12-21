@@ -12,7 +12,7 @@
     "hal": "embassy-stm32 0.5.0",
     "feature": "stm32u585ci",
     "target_triple": "thumbv8m.main-none-eabihf",
-    "base_firmware_toolchain": "Rust 1.83.0 (unchanged)"
+    "base_firmware_toolchain": "Rust 1.88.0 (shared repository toolchain)"
   },
   "board": {
     "selected": false,

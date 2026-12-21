@@ -332,7 +332,7 @@ class EvidenceReleaseTests(unittest.TestCase):
         self.assertNotIn("contents: write", validate_job)
         self.assertIn("contents: write", publish_job)
         self.assertIn("persist-credentials: false", workflow)
-        self.assertIn("actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683", workflow)
+        self.assertIn("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", workflow)
         self.assertIn("gh release create", workflow)
         self.assertIn("M5-ENTRY", workflow)
         self.assertIn("M5-ETHICS", workflow)

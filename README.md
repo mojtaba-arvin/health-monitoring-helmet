@@ -203,7 +203,7 @@ The application includes local diagnostics, backup, restore, update, reset, and 
 
 Use the development toolchain only when you are changing or testing repository source code. The versions are defined by the repository:
 
-- Rust **1.83.0**, pinned in [rust-toolchain.toml](rust-toolchain.toml).
+- Rust **1.88.0**, pinned in [rust-toolchain.toml](rust-toolchain.toml).
 - Python **3.11 or newer**, declared in [pyproject.toml](pyproject.toml).
 - [just](https://just.systems/) to run the repository's common tasks.
 
