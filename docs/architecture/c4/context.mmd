@@ -1,0 +1,33 @@
+C4Context
+title HMH — System Context (target architecture)
+
+Person(operator, "Site Operator", "Reviews device health, alerts, profiles and authorized incident state.")
+Person(responder, "Responder", "Receives assigned incident projections and submits acknowledgements/actions.")
+Person(integrator, "Hardware Integrator", "Defines a versioned profile and selects compatible, implemented adapters.")
+
+System_Boundary(hmh, "Helmet Monitoring System") {
+  System(device, "Device Runtime", "Acquires raw samples, runs deterministic signal processing and local alerts.")
+  System(gateway, "Site Gateway", "Authenticates, validates, buffers and forwards telemetry; supports offline operation.")
+  System(central, "Central Operations", "Owns tenant-scoped incidents, event lifecycle, history and authorization.")
+  System(dashboard, "Operator Dashboard", "Presents authorized profile, device, diagnostics and incident workflows.")
+  System(pwa, "Responder Client", "Presents assigned incidents and queues offline actions.")
+  System(research, "Research & Evidence", "Maintains isolated experiment provenance and classified derived evidence.")
+}
+
+System_Ext(sensors, "Sensors / Simulator", "Physical drivers or deterministic synthetic fixtures.")
+System_Ext(identity, "Identity Provider / Device Credentials", "Authentication material and identity proofs; deployment-specific.")
+System_Ext(notify, "Notification Adapters", "Optional provider-neutral delivery; never the local alert path.")
+
+Rel(integrator, dashboard, "Creates or reviews a declarative profile")
+Rel(sensors, device, "Raw observations and explicit faults")
+Rel(device, gateway, "Versioned telemetry; local alerts remain local")
+Rel(gateway, central, "Authenticated, replay-safe delivery")
+Rel(identity, gateway, "Authenticates device and service principals")
+Rel(identity, central, "Authenticates users and enforces tenant scopes")
+Rel(central, dashboard, "Authorized operational projections")
+Rel(central, pwa, "Assigned incident projections")
+Rel(pwa, central, "Idempotent acknowledgement/action")
+Rel(central, notify, "Optional notification intent")
+Rel(central, research, "Classified, authorized export only")
+Rel(operator, dashboard, "Uses")
+Rel(responder, pwa, "Uses")
