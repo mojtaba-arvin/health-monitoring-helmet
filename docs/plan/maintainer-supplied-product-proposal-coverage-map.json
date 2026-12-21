@@ -1,0 +1,1437 @@
+{
+  "schema_version": 1,
+  "authority": "Full-scope delivery baseline. Public labels are normalized; private source identity, location, and revision metadata are intentionally omitted.",
+  "supersedes": "docs/plan/helmet-doc-execution-decision.md",
+  "top_level_sections": [
+    {
+      "id": "1",
+      "heading": "Processing core",
+      "issues": [
+        57,
+        59,
+        62,
+        69,
+        711,
+        888,
+        921
+      ]
+    },
+    {
+      "id": "2",
+      "heading": "HAL and sensor contracts",
+      "issues": [
+        60,
+        78,
+        80,
+        195,
+        196,
+        943,
+        944
+      ]
+    },
+    {
+      "id": "3",
+      "heading": "Telemetry protocol",
+      "issues": [
+        68,
+        69,
+        917,
+        918,
+        919,
+        946,
+        947
+      ]
+    },
+    {
+      "id": "4",
+      "heading": "MCU firmware",
+      "issues": [
+        70,
+        890,
+        922,
+        923,
+        924,
+        925,
+        926,
+        927,
+        928,
+        929,
+        930,
+        931,
+        932,
+        933,
+        934,
+        935,
+        1046
+      ]
+    },
+    {
+      "id": "5",
+      "heading": "Simulator",
+      "issues": [
+        61,
+        888,
+        889,
+        890,
+        914,
+        915,
+        916,
+        1044,
+        1045
+      ]
+    },
+    {
+      "id": "6",
+      "heading": "Python bindings",
+      "issues": [
+        62,
+        69,
+        669
+      ]
+    },
+    {
+      "id": "7",
+      "heading": "Evaluation and experiments",
+      "issues": [
+        63,
+        64,
+        83,
+        84,
+        86,
+        87,
+        88,
+        921,
+        1004
+      ]
+    },
+    {
+      "id": "8",
+      "heading": "Gateway",
+      "issues": [
+        74,
+        544,
+        547,
+        583,
+        586,
+        596,
+        598,
+        599,
+        600,
+        601,
+        602,
+        603,
+        619,
+        620,
+        802,
+        946,
+        947,
+        948,
+        950,
+        972,
+        973,
+        976,
+        1010,
+        1025,
+        1047
+      ]
+    },
+    {
+      "id": "9",
+      "heading": "Dashboard",
+      "issues": [
+        584,
+        597,
+        598,
+        628,
+        669,
+        904,
+        920,
+        942,
+        945,
+        956,
+        957,
+        958,
+        959,
+        960,
+        961,
+        962,
+        963,
+        964,
+        1020,
+        1021,
+        1032
+      ]
+    },
+    {
+      "id": "10",
+      "heading": "Hardware-in-the-loop",
+      "issues": [
+        80,
+        81,
+        195,
+        196,
+        491,
+        494,
+        890
+      ]
+    },
+    {
+      "id": "11",
+      "heading": "Engineering tools and CI",
+      "issues": [
+        43,
+        44,
+        45,
+        46,
+        49,
+        53,
+        634,
+        1023,
+        1042,
+        1048
+      ]
+    },
+    {
+      "id": "12",
+      "heading": "Documentation and evidence",
+      "issues": [
+        85,
+        87,
+        909,
+        910,
+        911,
+        912,
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008,
+        1024,
+        1047
+      ]
+    }
+  ],
+  "pre_stage": {
+    "id": 0,
+    "title": "Product contracts and status of truth",
+    "epic": 896,
+    "counts_as_delivery_stage": false
+  },
+  "delivery_stages": [
+    {
+      "id": 1,
+      "title": "Physiologic and environmental simulator",
+      "epic": 887,
+      "issues": [
+        888,
+        889,
+        890,
+        914,
+        915,
+        916,
+        1044,
+        1045
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Transport abstraction and auto-selection",
+      "epic": 897,
+      "issues": [
+        917,
+        918,
+        919,
+        920
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Complete signal-processing pipelines",
+      "epic": 898,
+      "issues": [
+        921
+      ]
+    },
+    {
+      "id": 4,
+      "title": "MCU BSP targets and firmware examples",
+      "epic": 899,
+      "issues": [
+        922,
+        923,
+        924,
+        925,
+        926,
+        927,
+        928,
+        929,
+        930,
+        931,
+        932,
+        933,
+        934,
+        935
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Multi-technology location providers",
+      "epic": 900,
+      "issues": [
+        937,
+        938,
+        939,
+        940,
+        941,
+        942
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Mock adapters and ready-made profiles",
+      "epic": 901,
+      "issues": [
+        943,
+        944,
+        945
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Simulator-to-Gateway-Central-Responder flow",
+      "epic": 902,
+      "issues": [
+        946,
+        947,
+        948,
+        949,
+        950
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Live telemetry and display latency",
+      "epic": 903,
+      "issues": [
+        951,
+        955
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Dashboard and stakeholder workflows",
+      "epic": 904,
+      "issues": [
+        956,
+        957,
+        958,
+        959,
+        960,
+        961,
+        962,
+        963,
+        964
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Worker helmet mobile application",
+      "epic": 905,
+      "issues": [
+        966,
+        971
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Reliability, security and observability",
+      "epic": 906,
+      "issues": [
+        972,
+        973,
+        974,
+        976,
+        977,
+        978,
+        979,
+        980,
+        981,
+        1009,
+        1013,
+        1025,
+        1034,
+        1040,
+        1041,
+        1042,
+        1048
+      ]
+    },
+    {
+      "id": 12,
+      "title": "2026 sensor catalog and no-redevelopment guarantee",
+      "epic": 907,
+      "issues": [
+        944
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Reference circuits and behavioral models",
+      "epic": 908,
+      "issues": [
+        80,
+        195,
+        196
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Documentation, research tools and packaging",
+      "epic": 909,
+      "issues": [
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008,
+        1024,
+        1047
+      ]
+    }
+  ],
+  "engineering_foundations": [
+    {
+      "id": "4.1",
+      "title": "Architecture and bounded contexts",
+      "issues": [
+        911
+      ]
+    },
+    {
+      "id": "4.2",
+      "title": "Stakeholder requirements, NFRs and executable traceability",
+      "issues": [
+        912
+      ]
+    },
+    {
+      "id": "4.3",
+      "title": "REST API semantics, OpenAPI, compatibility, pagination, rate limits and idempotency",
+      "issues": [
+        1009
+      ]
+    },
+    {
+      "id": "4.4",
+      "title": "Security, threat modeling, supply-chain provenance and secure boot",
+      "issues": [
+        974,
+        976,
+        1035,
+        1046,
+        1048
+      ]
+    },
+    {
+      "id": "4.5",
+      "title": "Privacy, consent, data governance and research access boundaries",
+      "issues": [
+        83,
+        84,
+        1003
+      ]
+    },
+    {
+      "id": "4.6",
+      "title": "Measurable SLOs and error-budget policy",
+      "issues": [
+        1034
+      ]
+    },
+    {
+      "id": "4.7",
+      "title": "Operational metrics and dashboards",
+      "issues": [
+        1013
+      ]
+    },
+    {
+      "id": "4.8",
+      "title": "Tracing, structured logging, correlation and on-call operations",
+      "issues": [
+        973,
+        1040,
+        1041
+      ]
+    },
+    {
+      "id": "4.9",
+      "title": "Semantic versioning and API deprecation policy",
+      "issues": [
+        1018
+      ]
+    },
+    {
+      "id": "4.10",
+      "title": "Testing strategy and automated security analysis",
+      "issues": [
+        1048,
+        921,
+        943
+      ]
+    },
+    {
+      "id": "4.11",
+      "title": "Accessibility, localization and RTL across user applications",
+      "issues": [
+        1020
+      ]
+    },
+    {
+      "id": "4.12",
+      "title": "Shared design tokens, components and component documentation",
+      "issues": [
+        1021
+      ]
+    },
+    {
+      "id": "4.13",
+      "title": "System FMEA, fail-safe analysis and safety traceability",
+      "issues": [
+        1022
+      ]
+    },
+    {
+      "id": "4.14",
+      "title": "Maintainability, code quality and technical-debt controls",
+      "issues": [
+        1023
+      ]
+    },
+    {
+      "id": "4.15",
+      "title": "Dataset catalog, data lineage and tamper-evident audit",
+      "issues": [
+        1024,
+        1047
+      ]
+    },
+    {
+      "id": "4.16",
+      "title": "Clock synchronization, drift handling and event watermarks",
+      "issues": [
+        1025
+      ]
+    },
+    {
+      "id": "4.17",
+      "title": "Multi-tenancy, capacity planning and storage partitioning",
+      "issues": [
+        1026
+      ]
+    },
+    {
+      "id": "4.18",
+      "title": "Standards and interoperability adapters",
+      "issues": [
+        1027,
+        1028,
+        1029
+      ]
+    },
+    {
+      "id": "4.19",
+      "title": "Provisioned, active, suspended and retired device lifecycle",
+      "issues": [
+        1031
+      ]
+    }
+  ],
+  "ux_sections": [
+    {
+      "id": "5.1",
+      "title": "Stakeholder personas and permissions",
+      "issues": [
+        961
+      ]
+    },
+    {
+      "id": "5.2",
+      "title": "Stakeholder journeys and failure paths",
+      "issues": [
+        962
+      ]
+    },
+    {
+      "id": "5.3",
+      "title": "Critical tasks and onboarding failure analysis",
+      "issues": [
+        963
+      ]
+    },
+    {
+      "id": "5.4",
+      "title": "Reproducible usability-study metrics and sessions",
+      "issues": [
+        964,
+        1037
+      ]
+    },
+    {
+      "id": "5.5",
+      "title": "Progressive disclosure by stakeholder role",
+      "issues": [
+        1032
+      ]
+    },
+    {
+      "id": "5.6",
+      "title": "Validation, recovery, undo and critical confirmation",
+      "issues": [
+        960
+      ]
+    },
+    {
+      "id": "5.7",
+      "title": "Guided onboarding tours and page-specific empty states",
+      "issues": [
+        959
+      ]
+    }
+  ],
+  "m4_task_rows": [
+    {
+      "issue": 1039,
+      "task_id": "M4-FND-ADR-GOVERNANCE",
+      "title": "Establish a repeatable lifecycle for architecture decisions across the product, including creation, review, supersession, and periodic validity checks",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-HDOC-DDD-ARCH",
+        "M4-HDOC-REQ-TRACE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1040,
+      "task_id": "M4-FND-STRUCTURED-LOGGING",
+      "title": "Complete the structured logging contract across firmware-facing Gateway, Central services, simulator, and web application boundaries",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S11-OTEL",
+        "M4-S11-ERROR-TAXONOMY",
+        "M4-FND-CLOCK-WATERMARK"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1041,
+      "task_id": "M4-FND-ONCALL-GOVERNANCE",
+      "title": "Define the operational ownership and on-call procedures required to respond consistently to critical service and delivery failures",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-FND-SLO-BUDGET",
+        "M4-S14-OPS-DOCS",
+        "M4-FND-STRUCTURED-LOGGING"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1042,
+      "task_id": "M4-FND-STAGING-CD",
+      "title": "Complete the source CI/CD path from a verified main-branch build to a reproducible staging deployment and controlled production promotion",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S11-SUPPLY-CHAIN",
+        "M4-FND-API-VERSIONS",
+        "M4-S14-COMPOSE-PROFILES",
+        "M4-S7-FULL-E2E"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1044,
+      "task_id": "M4-SIM-PPG-PHYSIOLOGY",
+      "title": "Implement the physiological-model portion of Stage 1.1 that is intentionally outside the raw signal-fixture contract: a deterministic, bounded synthetic PPG waveform generator with separate red and infrared optical channels and explicit latent scenario parameters",
+      "issue_state": "closed",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M1-HAL",
+        "M1-SIM",
+        "M4-VIRTUAL-HARDWARE",
+        "M4-SIM-SIGNAL-MODELS"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1045,
+      "task_id": "M4-SIM-IMU-MOTION-FALL",
+      "title": "Complete the Stage 1.2 IMU scenario model beyond raw vector fixtures by generating deterministic motion-state trajectories and explicit synthetic fall-event sequences with independent ground truth",
+      "issue_state": "closed",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M1-HAL",
+        "M1-SIM",
+        "M4-VIRTUAL-HARDWARE",
+        "M4-SIM-SIGNAL-MODELS"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1046,
+      "task_id": "M4-FND-SECURE-BOOT",
+      "title": "Complete the secure-boot portion of source security foundation 4.4 with a board-capability-aware boot-chain contract, deterministic software verification, and explicit separation of software evidence from hardware-rooted trust",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-FIRMWARE-UPDATE",
+        "M4-FIRMWARE-MATRIX",
+        "M4-DEVICE-PROVISIONING",
+        "M4-FND-SIGNED-RELEASES"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1047,
+      "task_id": "M4-FND-IMMUTABLE-AUDIT",
+      "title": "Complete source foundation 4.15 by providing an append-only, tamper-evident audit record for sensitive identity, device, profile, alert, data-access, export, retention, and administrative actions",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-IDENTITY-AUDIT",
+        "M4-DATA-LIFECYCLE",
+        "M4-FND-DATA-CATALOG",
+        "M4-FND-STRUCTURED-LOGGING"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1048,
+      "task_id": "M4-FND-SAST-DAST",
+      "title": "Complete source testing strategy security coverage with pinned static and dynamic application security analysis for repository-owned services and web interfaces",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S11-THREAT-STRIDE",
+        "M4-S11-SUPPLY-CHAIN",
+        "M4-S14-COMPOSE-PROFILES"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 975,
+      "task_id": "M4-S11-SUPPLY-CHAIN",
+      "title": "Implement automated SBOM generation and vulnerability/license scanning for OCI images, firmware artifacts, and software dependencies using pinned tools and reproducible allowlist policy",
+      "issue_state": "closed",
+      "plan_status": "verified",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-FIRMWARE-UPDATE",
+        "M4-FIRMWARE-MATRIX",
+        "M4-PULL-AND-RUN"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1099,
+      "task_id": "M4-CI-CLOSED-PR-RUN-CANCELLATION",
+      "title": "fix(ci): cancel closed-PR runs by exact head repository, ref, and SHA",
+      "issue_state": "closed",
+      "plan_status": "verified",
+      "readiness": null,
+      "dependencies": [],
+      "work_class": null
+    },
+    {
+      "issue": 911,
+      "task_id": "M4-HDOC-DDD-ARCH",
+      "title": "Deliver the DDD and architecture artifacts required by maintainer-supplied product proposal section 4.1",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-ADR-0028",
+        "M4-ADR-0029"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 912,
+      "task_id": "M4-HDOC-REQ-TRACE",
+      "title": "Complete maintainer-supplied product proposal section 4.2 with stable stakeholder requirements and executable traceability",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-HDOC-COVERAGE-MAP"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 973,
+      "task_id": "M4-S11-OTEL",
+      "title": "Implement local-first OpenTelemetry tracing from simulator/firmware boundary through Gateway, Central, event processing, and WebSocket/Responder clients, with trace_id in message metadata and debug tooling",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S7-SIM-GATEWAY-CLIENT",
+        "M4-S7-EVENT-ENGINE",
+        "M4-S7-CENTRAL-OUTBOX",
+        "M4-S8-LATENCY-OBS",
+        "M3-GATEWAY",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 981,
+      "task_id": "M4-S11-ERROR-TAXONOMY",
+      "title": "Define stable structured error classes/codes for sensor, network, schema/validation, authorization, storage, and internal failures with safe user-facing messages and correlation metadata",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M1-HAL",
+        "M2-PROTO",
+        "M4-HDOC-DDD-ARCH",
+        "M1-CORE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1025,
+      "task_id": "M4-FND-CLOCK-WATERMARK",
+      "title": "Complete source foundation 4.16 with UTC server/Gateway time, sync-on-connect clock offset estimation for devices, drift handling, strict sequence/timestamp semantics and event-engine watermarks",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M1-HAL",
+        "M2-PROTO",
+        "M4-S7-EVENT-ENGINE",
+        "M3-GATEWAY",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1034,
+      "task_id": "M4-FND-SLO-BUDGET",
+      "title": "Complete foundation 4.6 and Stage 11.1 by defining measurable service-level indicators/objectives and error-budget burn policies for local ingest, alert delivery, streaming, data durability and service availability",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S8-LATENCY-OBS",
+        "M4-FND-METRICS-OPS",
+        "M4-S11-RESILIENCE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1001,
+      "task_id": "M4-S14-OPS-DOCS",
+      "title": "Complete Stage 14.1 operational documentation: incident runbooks, blameless postmortem template, and release-note generation from Conventional Commit metadata",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S11-RUNBOOKS"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1018,
+      "task_id": "M4-FND-API-VERSIONS",
+      "title": "Complete source 4.9 semantic versioning for firmware, API, Dashboard and apps; record firmware major/minor/patch+build in device registry and enforce API deprecation policy",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-FND-API-EVOLUTION",
+        "M4-FIRMWARE-MATRIX",
+        "M4-PULL-AND-RUN"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1006,
+      "task_id": "M4-S14-COMPOSE-PROFILES",
+      "title": "Complete Stage 14.3 Docker packaging with a simulator-enabled image and isolated Compose profiles for demo, research, and production, plus safe local defaults and a hardware-connection path",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-PULL-AND-RUN",
+        "M4-S14-MOCK-TOOL",
+        "M4-S14-RESEARCH-ENV",
+        "M4-S11-SECRETS",
+        "M4-S11-DR"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 950,
+      "task_id": "M4-S7-FULL-E2E",
+      "title": "Deliver one reproducible source-document Stage 7 acceptance scenario from a simulated worker signal through Gateway, Central, Dashboard and assigned Responder PWA without hardware or external provider accounts",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S7-SIM-GATEWAY-CLIENT",
+        "M4-S7-EVENT-ENGINE",
+        "M4-S7-CENTRAL-OUTBOX",
+        "M4-S7-RESPONDER-OFFLINE-E2E",
+        "M4-S9-SETUP-WIZARD"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1035,
+      "task_id": "M4-FND-SIGNED-RELEASES",
+      "title": "Implement the source foundation 4.4 signing and provenance workflow for OCI images, firmware artifacts and release manifests using a documented cosign/minisign/Sigstore-compatible approach with keyless local/test modes and external protected key references",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S11-SUPPLY-CHAIN",
+        "M4-FND-API-VERSIONS",
+        "M4-PULL-AND-RUN"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1024,
+      "task_id": "M4-FND-DATA-CATALOG",
+      "title": "Complete source foundation 4.15 by cataloging datasets with owner/source/version/hash/retention and tracing sensor→process→store→report lineage with immutable audit references",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-DATA-LIFECYCLE",
+        "M4-S14-RESEARCH-ENV",
+        "M4-S7-SIM-GATEWAY-CLIENT"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 974,
+      "task_id": "M4-S11-THREAT-STRIDE",
+      "title": "Complete the source section 4.4 STRIDE process for Device, Telemetry, Alerting, Response, Identity, and Research bounded contexts, linking threats to controls, hazards, executable tests and residual risks",
+      "issue_state": "closed",
+      "plan_status": "verified",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-HDOC-DDD-ARCH",
+        "M4-HW-THREAT-MODEL",
+        "M4-IDENTITY-AUDIT"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 910,
+      "task_id": "M4-HDOC-COVERAGE-MAP",
+      "title": "Create a complete source-to-delivery coverage map for every section, heading, table row, action, and acceptance requirement in maintainer-supplied product proposal",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-PLAN-GRAPH-CI"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 946,
+      "task_id": "M4-S7-SIM-GATEWAY-CLIENT",
+      "title": "Add a simulator Gateway client that sends the same versioned telemetry envelope through the authenticated production Gateway API, marking every event source as SIMULATED",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M3-GATEWAY",
+        "M4-S1-SHIFT-PROFILES",
+        "M4-SENSOR-TELEMETRY-INGEST"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 947,
+      "task_id": "M4-S7-EVENT-ENGINE",
+      "title": "Complete the source-document Event Engine contract for configuration-driven event evaluation, duplicate-safe event_id handling, explicit candidate/confirmed semantics, and fault-state events",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-CENTRAL-SERVICE",
+        "M4-INCIDENT-ROUTING",
+        "M4-S3-END-TO-END"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 948,
+      "task_id": "M4-S7-CENTRAL-OUTBOX",
+      "title": "Add a durable idempotent Central outbox for role-scoped incident notifications to the Responder client, with provider-neutral delivery and retry behavior",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-CENTRAL-SERVICE",
+        "M4-INCIDENT-ROUTING",
+        "M4-S7-EVENT-ENGINE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 951,
+      "task_id": "M4-S8-LATENCY-OBS",
+      "title": "Add correlated stage timestamps from produced to Gateway received, Central received, published, client received, and rendered, plus P50/P95/P99 aggregation for software test paths",
+      "issue_state": "closed",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-LIVE-TELEMETRY-STREAMING",
+        "M4-CENTRAL-SERVICE",
+        "M3-GATEWAY",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1013,
+      "task_id": "M4-FND-METRICS-OPS",
+      "title": "Complete foundation 4.7 operational metrics and dashboards with a local Prometheus-compatible exporter and Grafana dashboards for ingest rate, latency histograms, online/offline devices, outbox depth, schema errors and synthetic/real alert feedback counts",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S11-OTEL",
+        "M4-S8-LATENCY-OBS",
+        "M4-S11-RESILIENCE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 972,
+      "task_id": "M4-S11-RESILIENCE",
+      "title": "Implement Stage 11.2 service-level circuit breakers, bounded queue backpressure, retry with exponential backoff+jitter, and bulkhead isolation between critical alert and non-critical workloads",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S7-EVENT-ENGINE",
+        "M4-S7-CENTRAL-OUTBOX",
+        "M4-S2-FAILOVER",
+        "M3-GATEWAY",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 980,
+      "task_id": "M4-S11-RUNBOOKS",
+      "title": "Provide actionable operational runbooks for MQTT outage, disk saturation, database failure, certificate loss, Gateway/Central partition, and notification failure, plus a blameless postmortem template",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S11-RESILIENCE",
+        "M4-S11-DR",
+        "M4-S11-CHAOS"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1009,
+      "task_id": "M4-FND-API-EVOLUTION",
+      "title": "Complete foundation 4.3: REST resource/method semantics, API versioning, OpenAPI 3.1 generation, compatibility/deprecation rules, cursor pagination, per-device/user rate limiting, and request idempotency",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M2-PROTO",
+        "M3-GATEWAY",
+        "M4-CENTRAL-SERVICE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1005,
+      "task_id": "M4-S14-MOCK-TOOL",
+      "title": "Expose the deterministic Mock Device Simulator as a stable CLI/API used by developers, researchers, examples and the Worker/Responder E2E suite",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S1-SHIFT-PROFILES",
+        "M4-S6-MOCK-BINDINGS",
+        "M4-S14-EXPERIMENT-MANAGER"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1003,
+      "task_id": "M4-S14-RESEARCH-ENV",
+      "title": "Create the separate Research Environment required by the source: isolated local workspace, dataset catalog/owner/source/retention, pseudonymization, versioned consent records, scoped researcher access, lineage and lifecycle controls",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S14-IMPORT-WIZARD",
+        "M4-DATA-LIFECYCLE",
+        "M4-IDENTITY-AUDIT",
+        "M5-ETHICS",
+        "M5-DATA-FLOW-PREP"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 976,
+      "task_id": "M4-S11-SECRETS",
+      "title": "Provide local self-hosted Vault/SOPS-compatible secret handling patterns, encrypted configuration examples, rotation procedures and safe development fixtures without storing plaintext credentials",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S11-THREAT-STRIDE",
+        "M4-PULL-AND-RUN"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 977,
+      "task_id": "M4-S11-DR",
+      "title": "Complete Stage 11 disaster recovery for all self-hosted persisted stores and brokers: define measurable RPO/RTO candidates, automated backup, restore validation, failover/recovery procedure, and data-integrity checks",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-DATA-LIFECYCLE",
+        "M4-CENTRAL-SERVICE",
+        "M4-S11-RESILIENCE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 949,
+      "task_id": "M4-S7-RESPONDER-OFFLINE-E2E",
+      "title": "Verify Stage 7.4 offline action queue, pending sync, conflict resolution, reconnect, and incident lifecycle using the actual Responder PWA and Central APIs",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-RESPONDER-APPLICATION",
+        "M4-S7-CENTRAL-OUTBOX"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 956,
+      "task_id": "M4-S9-SETUP-WIZARD",
+      "title": "Implement the complete Stage 9 first-run wizard: select/create site, select a plain-language sensor profile, select Auto-detect/manual connection, then start simulation or present an honest not-yet-supported real-device state",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-PROFILE-ONBOARDING",
+        "M4-S2-WIZARD",
+        "M4-S6-WIZARD-SIM-ACTIVATION"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 916,
+      "task_id": "M4-S1-SHIFT-PROFILES",
+      "title": "Complete Stage 1.5 by integrating the sensor/environment models into reproducible named simulator profiles",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M1-SIM",
+        "M4-ENTRY",
+        "M4-SIM-SIGNAL-MODELS",
+        "M4-SIM-BME280",
+        "M4-S1-GNSS-SIM",
+        "M4-S1-ENV-GAS"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 921,
+      "task_id": "M4-S3-END-TO-END",
+      "title": "Validate the already implemented PPG quality, HR, SpO2, and IMU candidate pipelines against the new Stage 1 signal scenarios",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-SIM-SIGNAL-MODELS",
+        "M4-SIM-BME280",
+        "M4-HR-ESTIMATOR",
+        "M4-PPG-QUALITY",
+        "M4-IMU-FALL-CANDIDATE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 919,
+      "task_id": "M4-S2-FAILOVER",
+      "title": "Implement Stage 2.4 fallback behavior for link loss and recovery while preserving message ordering and P0 priority",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S2-TRANSPORT-CORE",
+        "M4-S2-SELECTOR",
+        "M3-OFFLINE-DELIVERY"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 978,
+      "task_id": "M4-S11-CHAOS",
+      "title": "Add deterministic local chaos scenarios for Gateway/Central link loss, latency, disk saturation, DB failure, certificate loss, and slow consumers to verify Store-and-Forward and recovery",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S11-RESILIENCE",
+        "M4-S11-DR",
+        "M4-S7-FULL-E2E"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 943,
+      "task_id": "M4-S6-MOCK-BINDINGS",
+      "title": "Extend the profile resolution result so it contains exact adapter bindings and a simulation scenario, not only validated metadata, with typed PPG, IMU, GNSS, environment, BLE, and IP mock adapters",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-PROFILE-SCHEMA",
+        "M4-PROFILE-RESOLVER",
+        "M4-DRIVER-CATALOG",
+        "M4-SIM-SIGNAL-MODELS",
+        "M4-SIM-BME280"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1004,
+      "task_id": "M4-S14-EXPERIMENT-MANAGER",
+      "title": "Implement a local Experiment Manager that stores versioned simulator parameters, source/configuration/seed, launches deterministic runs, compares result distributions, and exports sanitized provenance",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S1-SHIFT-PROFILES",
+        "M4-S14-RESEARCH-ENV",
+        "M1-EVAL",
+        "M1-METRICS"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 1002,
+      "task_id": "M4-S14-IMPORT-WIZARD",
+      "title": "Build Stage 14.2 CSV/JSON Data Import Wizard with automatic column detection, preview, typed schema mapping, validation, rejection reasons, source provenance and a synthetic/released non-human fixture mode",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-DATA-LIFECYCLE",
+        "M4-IDENTITY-AUDIT",
+        "M4-HDOC-REQ-TRACE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 920,
+      "task_id": "M4-S2-WIZARD",
+      "title": "Integrate Stage 2 provider discovery and selection with the Setup Wizard and advanced diagnostics",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S2-SELECTOR",
+        "M4-PROFILE-ONBOARDING"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 945,
+      "task_id": "M4-S6-WIZARD-SIM-ACTIVATION",
+      "title": "Complete the source-document Stage 6 UX: a user chooses a plain-language catalog profile, the resolver activates its mock bindings/scenario, and the Dashboard shows the resulting stream with unmistakable SIMULATED mode",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-PROFILE-ONBOARDING",
+        "M4-PROFILE-RESOLVER",
+        "M4-S6-MOCK-BINDINGS",
+        "M4-S6-PROFILE-CATALOG",
+        "M4-S1-SHIFT-PROFILES"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 914,
+      "task_id": "M4-S1-GNSS-SIM",
+      "title": "Implement Stage 1.3 GNSS and position simulation in sim/position/gnss.py",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M1-HAL",
+        "M1-SIM",
+        "M4-ENTRY"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 915,
+      "task_id": "M4-S1-ENV-GAS",
+      "title": "Implement Stage 1.4 environmental event simulation for temperature, humidity, pressure, CO, and CO2 changes",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M1-HAL",
+        "M1-SIM",
+        "M4-ENTRY",
+        "M4-ENV-BME280",
+        "M4-SIM-BME280"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 917,
+      "task_id": "M4-S2-TRANSPORT-CORE",
+      "title": "Implement the Stage 2 TransportProvider abstraction and deterministic BLE, Wi-Fi, LTE, and LoRa/LoRaWAN simulation adapters",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M2-PROTO",
+        "M4-ENTRY",
+        "M4-BLE-TRANSPORT"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 918,
+      "task_id": "M4-S2-SELECTOR",
+      "title": "Implement Stage 2.3 transport selection using profile compatibility, availability, quality confidence, payload, bandwidth, latency, and configured cost/power preferences",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S2-TRANSPORT-CORE",
+        "M4-PROFILE-RESOLVER"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 944,
+      "task_id": "M4-S6-PROFILE-CATALOG",
+      "title": "Create the user-facing source-document catalog for PPG, IMU, environmental, GNSS, UWB, LoRa and LTE parts, including the exact driver/profile/board and evidence limitations",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-PROFILE-SCHEMA",
+        "M4-DRIVER-CATALOG",
+        "M4-S2-TRANSPORT-CORE",
+        "M4-S5-LOCATION-CONTRACT"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    },
+    {
+      "issue": 937,
+      "task_id": "M4-S5-LOCATION-CONTRACT",
+      "title": "Define the project-owned LocationProvider and LocationEstimate contracts for GNSS, UWB, BLE, Wi-Fi, fused, and unknown location sources",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M1-HAL"
+      ],
+      "work_class": "CORE_IMPLEMENTATION"
+    }
+  ],
+  "implementation_policy": [
+    "No feature implementation PR is eligible for merge until this coverage map is accepted and every actionable source row has an Issue mapping.",
+    "Stages 1–14 are the fourteen delivery stages; Stage 0 is the prerequisite pre-stage.",
+    "Software, simulator, mock, firmware, documentation, EDA/modeling, CI, packaging, and local integration work proceeds without waiting for physical hardware or external provider accounts.",
+    "Only genuinely physical acceptance and human-research execution remain conditional on their exact external prerequisites; those conditions do not defer software preparation or simulation.",
+    "Use the dependency graph and exact-head CI to execute mapped Issues in dependency order; close each Issue and retire its branch after merge."
+  ]
+}
