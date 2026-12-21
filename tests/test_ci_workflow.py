@@ -308,7 +308,9 @@ class CiWorkflowTests(unittest.TestCase):
             with self.subTest(field=field):
                 self.assertIn(field, workflow)
         self.assertNotIn("secrets.", workflow)
-        self.assertNotIn("GH_TOKEN:", workflow.split("Emit non-secret CI admission and queue diagnostics", 1)[1].split("jobs:", 1)[0])
+        diagnostics = workflow.split("Emit non-secret CI admission and queue diagnostics", 1)[1].split("\n  t1:", 1)[0]
+        self.assertNotIn("GH_TOKEN:", diagnostics)
+        self.assertNotIn("secrets.", diagnostics)
 
 if __name__ == "__main__":
     unittest.main()
