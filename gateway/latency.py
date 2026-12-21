@@ -41,7 +41,7 @@ def start_trace(
     """Start a trace without inventing a missing device/producer clock value."""
     if not isinstance(event_id, str) or not event_id or len(event_id) > 128:
         raise LatencyTraceError("event_id must be a non-empty bounded identifier")
-    if source_class not in SOURCE_CLASSES:
+    if not isinstance(source_class, str) or source_class not in SOURCE_CLASSES:
         raise LatencyTraceError("source_class must be synthetic, non_human_bench, or live")
     if type(human_data) is not bool:
         raise LatencyTraceError("human_data must be an explicit boolean")
@@ -72,7 +72,7 @@ def record_stage(
     timestamps = trace.get("timestamps")
     if (
         not isinstance(event_id, str) or not event_id
-        or source_class not in SOURCE_CLASSES
+        or not isinstance(source_class, str) or source_class not in SOURCE_CLASSES
         or type(human_data) is not bool
         or not isinstance(timestamps, Mapping)
     ):
