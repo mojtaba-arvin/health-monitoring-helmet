@@ -802,8 +802,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-STRUCTURED-LOGGING",
             "M4-FND-ONCALL-GOVERNANCE",
             "M4-FND-STAGING-CD",
-            "M4-SIM-PPG-PHYSIOLOGY",
-            "M4-SIM-IMU-MOTION-FALL",
             "M4-FND-SECURE-BOOT",
             "M4-FND-IMMUTABLE-AUDIT",
             "M4-FND-SAST-DAST",
@@ -860,6 +858,9 @@ class TaskGraphTests(unittest.TestCase):
             "M4-HR-ESTIMATOR": 715,
             "M4-SPO2-ESTIMATOR": 716,
             "M4-IMU-FALL-CANDIDATE": 714,
+            "M4-SIM-PPG-PHYSIOLOGY": 1123,
+            "M4-SIM-IMU-MOTION-FALL": 1124,
+            "M4-S8-LATENCY-OBS": 1122,
             "M4-SENSOR-FUSION": 717,
             "M4-PROFILE-BUDGETS": 718,
         }
