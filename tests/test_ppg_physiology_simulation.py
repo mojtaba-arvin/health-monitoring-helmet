@@ -43,6 +43,17 @@ class PpgPhysiologySimulationTests(unittest.TestCase):
                 self.assertLessEqual(read.sample.raw_count, 0xFFFFFFFF)
                 self.assertIsInstance(read.sample, PpgSample)
 
+    def test_zero_seed_replay_is_stable(self):
+        config = make_config(seed=0, frame_count=32, thermal_noise_stddev_counts=25.0)
+        first = generate_ppg_waveform(config)
+        second = generate_ppg_waveform(config)
+        self.assertEqual(first, second)
+        self.assertNotEqual(
+            raw_sample(first.frames[10].estimator_input.red).raw_count,
+            config.red_baseline_counts
+            + int(round(first.frames[10].latent_truth.red_pulse_component_counts)),
+        )
+
     def test_ppg_pulse_morphology_and_dominant_frequency_follow_scenario_parameters(self):
         systolic_peak = ppg_pulse_morphology(0.18)
         dicrotic_notch = ppg_pulse_morphology(0.55)
