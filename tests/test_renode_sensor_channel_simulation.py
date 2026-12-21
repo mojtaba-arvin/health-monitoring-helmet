@@ -160,7 +160,14 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
         self.assertIn("Icm42686Driver", adapter)
         self.assertIn("Icm42686I2cTransport", adapter)
         self.assertIn("impl I2cBus for EmbassyI2cBus", adapter)
-        self.assertIn("blocking_write_read_timeout", adapter)
+        self.assertIn("pac::TWI0", adapter)
+        self.assertIn("tasks_starttx", adapter)
+        self.assertIn("tasks_suspend", adapter)
+        self.assertIn("tasks_startrx", adapter)
+        self.assertIn("events_rxdready", adapter)
+        self.assertIn("RENODE_IMU_BOUNDS", adapter)
+        self.assertNotIn("blocking_write_read_timeout", adapter)
+        self.assertIn("must not be used as a physical-board driver", adapter)
 
     def test_renode_local_alert_path_survives_channel_loss(self):
         main = (MODEL_PATH.parents[1] / "src" / "main.rs").read_text(encoding="utf-8")
