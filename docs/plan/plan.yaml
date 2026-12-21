@@ -6386,7 +6386,9 @@
    "completed_by_pr": 1111,
    "shared_paths": [
     "tools/ci_check.sh"
-   ]
+   ],
+   "phase_independent": true,
+   "runtime_gate": "M4-ENTRY"
   },
   {
    "id": "M4-HDOC-DDD-ARCH",
