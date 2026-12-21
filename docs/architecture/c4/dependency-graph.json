@@ -20,47 +20,420 @@
     "operations_observability",
     "reporting"
   ],
+  "contexts": [
+    {
+      "id": "device_profile",
+      "owner": "Device & Profile",
+      "inputs": [
+        "provisioning records",
+        "validated profile documents",
+        "device capability and health records"
+      ],
+      "outputs": [
+        "immutable profile revision",
+        "device identity and support maturity"
+      ],
+      "depends_on": [],
+      "boundaries": [
+        "does not own incident assignment",
+        "does not depend on Response"
+      ]
+    },
+    {
+      "id": "acquisition_hal",
+      "owner": "Acquisition & HAL",
+      "inputs": [
+        "sensor driver observations",
+        "deterministic simulator observations",
+        "clock and bus status"
+      ],
+      "outputs": [
+        "typed raw samples",
+        "sequence, timestamp, channel, configuration and fault metadata"
+      ],
+      "depends_on": [
+        "device_profile"
+      ],
+      "boundaries": [
+        "no physiological estimate",
+        "no alert decision",
+        "no physical acceptance claim"
+      ]
+    },
+    {
+      "id": "signal_processing",
+      "owner": "Signal Processing",
+      "inputs": [
+        "typed raw samples",
+        "versioned algorithm configuration"
+      ],
+      "outputs": [
+        "quality state",
+        "candidate estimates and motion/fall events"
+      ],
+      "depends_on": [
+        "acquisition_hal"
+      ],
+      "boundaries": [
+        "latent simulator truth is not estimator input",
+        "no tenant or incident persistence ownership"
+      ]
+    },
+    {
+      "id": "telemetry_delivery",
+      "owner": "Telemetry & Delivery",
+      "inputs": [
+        "raw samples",
+        "candidate events",
+        "device identity"
+      ],
+      "outputs": [
+        "versioned telemetry envelope",
+        "delivery receipt and replay metadata"
+      ],
+      "depends_on": [
+        "acquisition_hal",
+        "signal_processing",
+        "device_profile"
+      ],
+      "boundaries": [
+        "at-least-once delivery",
+        "no exactly-once network claim"
+      ]
+    },
+    {
+      "id": "gateway_edge",
+      "owner": "Gateway / Edge",
+      "inputs": [
+        "authenticated telemetry envelope",
+        "device/profile identity",
+        "authorized commands"
+      ],
+      "outputs": [
+        "validated event stream",
+        "durable receipt",
+        "local operational status"
+      ],
+      "depends_on": [
+        "telemetry_delivery",
+        "identity_access"
+      ],
+      "boundaries": [
+        "offline local operation",
+        "no Dashboard or central-service runtime dependency"
+      ]
+    },
+    {
+      "id": "alerting_event",
+      "owner": "Alerting & Event",
+      "inputs": [
+        "candidate signal events",
+        "device faults",
+        "authorized policy"
+      ],
+      "outputs": [
+        "local alert state",
+        "versioned incident/alert events"
+      ],
+      "depends_on": [
+        "signal_processing",
+        "gateway_edge",
+        "identity_access"
+      ],
+      "boundaries": [
+        "local alerting is isolated from gateway and client outages",
+        "no raw-sample rewrite"
+      ]
+    },
+    {
+      "id": "central_operations",
+      "owner": "Central Operations",
+      "inputs": [
+        "validated Gateway events",
+        "authorized operator actions"
+      ],
+      "outputs": [
+        "tenant-scoped incident state",
+        "authorized operational read models"
+      ],
+      "depends_on": [
+        "event_engine",
+        "operational_persistence",
+        "identity_access"
+      ],
+      "boundaries": [
+        "does not own sensor drivers",
+        "does not control local alert policy"
+      ]
+    },
+    {
+      "id": "identity_access",
+      "owner": "Identity & Access",
+      "inputs": [
+        "user/device credentials",
+        "tenant and role policy"
+      ],
+      "outputs": [
+        "authenticated principal",
+        "scoped authorization decision"
+      ],
+      "depends_on": [],
+      "boundaries": [
+        "authorization capability only",
+        "does not own domain records"
+      ]
+    },
+    {
+      "id": "response",
+      "owner": "Response",
+      "inputs": [
+        "assigned incident projection",
+        "responder actions"
+      ],
+      "outputs": [
+        "acknowledgement and action receipts"
+      ],
+      "depends_on": [
+        "central_operations",
+        "identity_access"
+      ],
+      "boundaries": [
+        "no device sampling control",
+        "no local alert threshold control"
+      ]
+    },
+    {
+      "id": "operator_experience",
+      "owner": "Operator Experience",
+      "inputs": [
+        "authorized profile, fleet, diagnostics and incident projections"
+      ],
+      "outputs": [
+        "validated operator commands",
+        "presentation state"
+      ],
+      "depends_on": [
+        "central_operations",
+        "identity_access"
+      ],
+      "boundaries": [
+        "not the system of record",
+        "cannot promote evidence maturity"
+      ]
+    },
+    {
+      "id": "research_evidence",
+      "owner": "Research & Evidence",
+      "inputs": [
+        "classified datasets",
+        "authorized experiment inputs",
+        "source/configuration metadata"
+      ],
+      "outputs": [
+        "reproducible manifests",
+        "sanitized derived results"
+      ],
+      "depends_on": [
+        "operational_persistence",
+        "identity_access"
+      ],
+      "boundaries": [
+        "no raw human data in Git/CI/Releases",
+        "not on production alert path"
+      ]
+    },
+    {
+      "id": "operations_observability",
+      "owner": "Operations & Observability",
+      "inputs": [
+        "sanitized logs, metrics and traces"
+      ],
+      "outputs": [
+        "diagnostics and operational projections"
+      ],
+      "depends_on": [
+        "gateway_edge",
+        "central_operations"
+      ],
+      "boundaries": [
+        "non-critical",
+        "no runtime dependency from critical services"
+      ]
+    }
+  ],
   "nodes": [
-    {"id":"device_runtime","owner":"Device & Profile","critical":true},
-    {"id":"acquisition_hal","owner":"Acquisition & HAL","critical":true},
-    {"id":"signal_processing","owner":"Signal Processing","critical":true},
-    {"id":"local_alerting","owner":"Alerting & Event","critical":true},
-    {"id":"telemetry_delivery","owner":"Telemetry & Delivery","critical":true},
-    {"id":"gateway_edge","owner":"Gateway / Edge","critical":true},
-    {"id":"central_operations","owner":"Central Operations","critical":true},
-    {"id":"event_engine","owner":"Alerting & Event","critical":true},
-    {"id":"operational_persistence","owner":"Central Operations","critical":true},
-    {"id":"identity_access","owner":"Identity & Access","critical":true},
-    {"id":"operator_dashboard","owner":"Operator Experience","critical":false},
-    {"id":"responder_client","owner":"Response","critical":false},
-    {"id":"research_evidence","owner":"Research & Evidence","critical":false},
-    {"id":"operations_observability","owner":"Operations & Observability","critical":false},
-    {"id":"reporting","owner":"Operator Experience","critical":false}
+    {
+      "id": "device_runtime",
+      "owner": "Device & Profile",
+      "critical": true
+    },
+    {
+      "id": "acquisition_hal",
+      "owner": "Acquisition & HAL",
+      "critical": true
+    },
+    {
+      "id": "signal_processing",
+      "owner": "Signal Processing",
+      "critical": true
+    },
+    {
+      "id": "local_alerting",
+      "owner": "Alerting & Event",
+      "critical": true
+    },
+    {
+      "id": "telemetry_delivery",
+      "owner": "Telemetry & Delivery",
+      "critical": true
+    },
+    {
+      "id": "gateway_edge",
+      "owner": "Gateway / Edge",
+      "critical": true
+    },
+    {
+      "id": "central_operations",
+      "owner": "Central Operations",
+      "critical": true
+    },
+    {
+      "id": "event_engine",
+      "owner": "Alerting & Event",
+      "critical": true
+    },
+    {
+      "id": "operational_persistence",
+      "owner": "Central Operations",
+      "critical": true
+    },
+    {
+      "id": "identity_access",
+      "owner": "Identity & Access",
+      "critical": true
+    },
+    {
+      "id": "operator_dashboard",
+      "owner": "Operator Experience",
+      "critical": false
+    },
+    {
+      "id": "responder_client",
+      "owner": "Response",
+      "critical": false
+    },
+    {
+      "id": "research_evidence",
+      "owner": "Research & Evidence",
+      "critical": false
+    },
+    {
+      "id": "operations_observability",
+      "owner": "Operations & Observability",
+      "critical": false
+    },
+    {
+      "id": "reporting",
+      "owner": "Operator Experience",
+      "critical": false
+    }
   ],
   "edges": [
-    {"from":"device_runtime","to":"acquisition_hal"},
-    {"from":"device_runtime","to":"signal_processing"},
-    {"from":"signal_processing","to":"acquisition_hal"},
-    {"from":"local_alerting","to":"signal_processing"},
-    {"from":"telemetry_delivery","to":"device_runtime"},
-    {"from":"telemetry_delivery","to":"signal_processing"},
-    {"from":"gateway_edge","to":"telemetry_delivery"},
-    {"from":"gateway_edge","to":"identity_access"},
-    {"from":"central_operations","to":"gateway_edge"},
-    {"from":"central_operations","to":"identity_access"},
-    {"from":"event_engine","to":"central_operations"},
-    {"from":"event_engine","to":"signal_processing"},
-    {"from":"operational_persistence","to":"identity_access"},
-    {"from":"operator_dashboard","to":"central_operations"},
-    {"from":"operator_dashboard","to":"identity_access"},
-    {"from":"responder_client","to":"central_operations"},
-    {"from":"responder_client","to":"identity_access"},
-    {"from":"research_evidence","to":"operational_persistence"},
-    {"from":"operations_observability","to":"gateway_edge"},
-    {"from":"operations_observability","to":"central_operations"},
-    {"from":"reporting","to":"operational_persistence"}
+    {
+      "from": "device_runtime",
+      "to": "acquisition_hal"
+    },
+    {
+      "from": "device_runtime",
+      "to": "signal_processing"
+    },
+    {
+      "from": "signal_processing",
+      "to": "acquisition_hal"
+    },
+    {
+      "from": "local_alerting",
+      "to": "signal_processing"
+    },
+    {
+      "from": "telemetry_delivery",
+      "to": "device_runtime"
+    },
+    {
+      "from": "telemetry_delivery",
+      "to": "signal_processing"
+    },
+    {
+      "from": "gateway_edge",
+      "to": "telemetry_delivery"
+    },
+    {
+      "from": "gateway_edge",
+      "to": "identity_access"
+    },
+    {
+      "from": "event_engine",
+      "to": "gateway_edge"
+    },
+    {
+      "from": "event_engine",
+      "to": "identity_access"
+    },
+    {
+      "from": "central_operations",
+      "to": "event_engine"
+    },
+    {
+      "from": "central_operations",
+      "to": "operational_persistence"
+    },
+    {
+      "from": "central_operations",
+      "to": "identity_access"
+    },
+    {
+      "from": "operator_dashboard",
+      "to": "central_operations"
+    },
+    {
+      "from": "operator_dashboard",
+      "to": "identity_access"
+    },
+    {
+      "from": "responder_client",
+      "to": "central_operations"
+    },
+    {
+      "from": "responder_client",
+      "to": "identity_access"
+    },
+    {
+      "from": "research_evidence",
+      "to": "operational_persistence"
+    },
+    {
+      "from": "research_evidence",
+      "to": "identity_access"
+    },
+    {
+      "from": "operations_observability",
+      "to": "gateway_edge"
+    },
+    {
+      "from": "operations_observability",
+      "to": "central_operations"
+    },
+    {
+      "from": "reporting",
+      "to": "operational_persistence"
+    }
   ],
-  "local_alert_path": ["device_runtime","acquisition_hal","signal_processing","local_alerting"],
+  "local_alert_path": [
+    "device_runtime",
+    "acquisition_hal",
+    "signal_processing",
+    "local_alerting"
+  ],
   "canonical_decisions": [
     "docs/adr/0008-protocol-wire-contract.md",
     "docs/adr/0009-privacy-retention.md",
