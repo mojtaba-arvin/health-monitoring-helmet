@@ -893,7 +893,10 @@ class TaskGraphTests(unittest.TestCase):
         self.assertTrue(all(remaining[task_id]["mandatory_gate"] for task_id in expected_external))
         self.assertTrue(all(not remaining[task_id]["agent_executable"] for task_id in expected_external))
         self.assertTrue(all(remaining[task_id]["execution_readiness"] != "READY" for task_id in expected_external))
-        self.assertTrue(all(not remaining[task_id]["mandatory_gate"] for task_id in expected_agent))
+        self.assertEqual(
+            {task_id for task_id in expected_agent if remaining[task_id]["mandatory_gate"]},
+            {"M4-FND-STAGING-CD"},
+        )
         self.assertTrue(all(remaining[task_id]["agent_executable"] for task_id in expected_agent))
         self.assertTrue(all(not remaining[task_id]["mandatory_gate"] for task_id in expected_plan_waiting))
         self.assertTrue(all(not remaining[task_id]["agent_executable"] for task_id in expected_plan_waiting))
