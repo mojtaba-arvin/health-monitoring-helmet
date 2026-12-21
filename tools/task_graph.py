@@ -44,6 +44,49 @@ EXIT_GATES = {"M0": "M0-CLOSEOUT", "M1": "M1-GATE", "M2": "M2-GATE",
 SHARED_REGISTRY_PATHS = frozenset({"docs/plan/plan.yaml", "tests/test_seed_plan.py"})
 
 
+
+def load_plan(path: Path | str) -> dict:
+    """Load the canonical plan and safely expand its JSON-compatible task fragments."""
+    plan_path = Path(path)
+    try:
+        document = json.loads(plan_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise GraphError(f"cannot read plan {plan_path}: {exc}") from exc
+    if not isinstance(document, dict) or not isinstance(document.get("tasks"), list):
+        raise GraphError("plan must contain a task list")
+    fragments = document.get("task_fragments", [])
+    if not isinstance(fragments, list):
+        raise GraphError("task_fragments must be a list")
+    root = plan_path.resolve().parent
+    seen: set[Path] = set()
+    for raw_path in fragments:
+        if not isinstance(raw_path, str) or not raw_path or "\\" in raw_path:
+            raise GraphError("task fragment paths must be non-empty relative POSIX paths")
+        relative = PurePosixPath(raw_path)
+        if relative.is_absolute() or any(part in {"", ".", ".."} for part in relative.parts):
+            raise GraphError(f"unsafe task fragment path: {raw_path!r}")
+        fragment_path = (root / Path(*relative.parts)).resolve()
+        try:
+            fragment_path.relative_to(root)
+        except ValueError as exc:
+            raise GraphError(f"task fragment escapes plan directory: {raw_path!r}") from exc
+        if fragment_path in seen:
+            raise GraphError(f"duplicate task fragment: {raw_path!r}")
+        seen.add(fragment_path)
+        try:
+            fragment_document = json.loads(fragment_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            raise GraphError(f"cannot read task fragment {raw_path!r}: {exc}") from exc
+        if (
+            not isinstance(fragment_document, dict)
+            or set(fragment_document) != {"tasks"}
+            or not isinstance(fragment_document["tasks"], list)
+        ):
+            raise GraphError(f"task fragment {raw_path!r} must contain only a tasks list")
+        document["tasks"].extend(fragment_document["tasks"])
+    return document
+
+
 def validate_plan(document: object, *, require_issue_mapping: bool = False) -> list[str]:
     """Validate plan structure; optionally enforce canonical GitHub Issue mapping."""
     if not isinstance(document, dict) or document.get("schema_version") != 1:
@@ -323,7 +366,7 @@ def main() -> int:
     parser.add_argument("plan", type=Path, help="JSON-compatible YAML plan file")
     args = parser.parse_args()
     try:
-        document = json.loads(args.plan.read_text(encoding="utf-8"))
+        document = load_plan(args.plan)
         task_ids = validate_plan(document, require_issue_mapping=True)
     except (OSError, UnicodeError, json.JSONDecodeError, GraphError) as exc:
         print(f"task-graph: {exc}", file=sys.stderr)
