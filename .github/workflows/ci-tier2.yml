@@ -160,14 +160,14 @@ jobs:
             ~/.cargo/git
             target
             firmware/target
-          key: ${{ runner.os }}-cargo-tier2-rust-1.83.0-${{ hashFiles('Cargo.lock', 'firmware/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-tier2-rust-1.88.0-${{ hashFiles('Cargo.lock', 'firmware/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-tier2-rust-1.83.0-
+            ${{ runner.os }}-cargo-tier2-rust-1.88.0-
 
       - name: Install pinned Rust toolchain
         run: |
-          rustup toolchain install 1.83.0 --profile minimal --component rustfmt --component clippy
-          rustup default 1.83.0
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.88.0
           rustup target add thumbv7em-none-eabihf
 
       - name: Verify exact source and run full cross-component regression
