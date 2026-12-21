@@ -41,7 +41,7 @@ class SeedPlanTests(unittest.TestCase):
 
     def test_canonical_plan_and_each_fragment_stay_below_github_blob_limit(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        raw_plan = load_plan(plan_path)
+        raw_plan = json.loads(plan_path.read_text(encoding="utf-8"))
         serialized = serialize_plan(raw_plan)
         self.assertEqual(json.loads(serialized), raw_plan)
         self.assertLessEqual(plan_path.stat().st_size, 200 * 1024)
