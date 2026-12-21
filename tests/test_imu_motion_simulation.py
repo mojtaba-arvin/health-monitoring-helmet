@@ -164,3 +164,42 @@ class ImuMotionSimulationTests(unittest.TestCase):
             dataclasses.replace(result, evidence_scope="PHYSICAL_HIL_PASSED")
         for forbidden in ("physical_hil_passed", "safety_validated", "clinical_validated"):
             self.assertFalse(hasattr(result, forbidden))
+
+    def test_all_hal_quality_states_preserve_sample_availability_semantics(self):
+        statuses = (
+            InputStatus.FAULT,
+            InputStatus.MISSING,
+            InputStatus.STALE,
+            InputStatus.INVALID,
+            InputStatus.TRANSPORT_FAULT,
+            InputStatus.DEVICE_FAULT,
+            InputStatus.FIFO_OVERRUN,
+        )
+        faults = tuple(
+            ImuFaultInjection(sequence + 1, status)
+            for sequence, status in enumerate(statuses)
+        )
+        baseline = generate_imu_motion(make_config(frame_count=10))
+        result = generate_imu_motion(make_config(frame_count=10, faults=faults))
+        unavailable = {
+            InputStatus.FAULT,
+            InputStatus.MISSING,
+            InputStatus.TRANSPORT_FAULT,
+            InputStatus.DEVICE_FAULT,
+        }
+        for sequence, status in enumerate(statuses, start=1):
+            read = result.frames[sequence].estimator_input
+            if status in unavailable:
+                self.assertIsNone(read.sample)
+                self.assertEqual(read.unavailable_status, status)
+            else:
+                self.assertIsNotNone(read.sample)
+                self.assertEqual(read.sample.metadata.status, status)
+                self.assertIsNone(read.unavailable_status)
+            self.assertEqual(
+                result.frames[sequence].ground_truth.motion_state,
+                baseline.frames[sequence].ground_truth.motion_state,
+            )
+        self.assertEqual(result.frames[0], baseline.frames[0])
+        self.assertEqual(result.frames[9], baseline.frames[9])
+
