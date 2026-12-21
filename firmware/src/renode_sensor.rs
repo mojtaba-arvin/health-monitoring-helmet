@@ -141,6 +141,27 @@ impl I2cBus for EmbassyI2cBus<'_> {
 pub type RenodeIcm42686Driver<'d> =
     Icm42686Driver<Icm42686I2cTransport<EmbassyI2cBus<'d>>, EmbassyMonotonicClock>;
 
+/// Restart the modeled sensor after a recoverable FIFO or transient bus fault.
+/// Missing samples are handled by the acquisition scheduler and do not reset
+/// the device; permanent configuration/identity faults remain fail-visible.
+pub fn recover_after_fault<'d>(
+    driver: &mut RenodeIcm42686Driver<'d>,
+) -> Result<bool, DriverFault> {
+    match driver.last_fault() {
+        Some(
+            DriverFault::InvalidFifoPacket
+                | DriverFault::FifoOverrun
+                | DriverFault::BusTimeout
+                | DriverFault::BusCancelled
+                | DriverFault::BusTransport,
+        ) => {
+            driver.recover()?;
+            Ok(true)
+        }
+        _ => Ok(false),
+    }
+}
+
 pub fn make_driver<'d>(
     twim: Twim<'d>,
 ) -> Result<RenodeIcm42686Driver<'d>, DriverFault> {

@@ -152,6 +152,10 @@ async fn main(_spawner: Spawner) -> ! {
                     SampleRead::Unavailable(_) => {
                         let _ = acquisition.mark_missed(due);
                         HELMET_RENODE_STATUS.sensor_link.store(0, Ordering::Relaxed);
+                        // Recover latched FIFO/transport faults through the driver's
+                        // documented reset/configure/start path. Missing samples
+                        // remain explicit and do not trigger unnecessary resets.
+                        let _ = renode_sensor::recover_after_fault(&mut imu);
                     }
                 }
             }

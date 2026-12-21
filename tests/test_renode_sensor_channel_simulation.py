@@ -139,6 +139,15 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
         self.assertEqual(model.read_register(MODEL.REG_WHO_AM_I), [0x44])
         self.assertEqual(model.status()["fifo_packets"], 4)
 
+    def test_firmware_recovers_latched_fifo_and_transient_bus_faults(self):
+        main = (MODEL_PATH.parents[1] / "src" / "main.rs").read_text(encoding="utf-8")
+        adapter = (MODEL_PATH.parents[1] / "src" / "renode_sensor.rs").read_text(encoding="utf-8")
+        self.assertIn("recover_after_fault(&mut imu)", main)
+        self.assertIn("pub fn recover_after_fault", adapter)
+        self.assertIn("driver.recover()", adapter)
+        for fault in ("InvalidFifoPacket", "FifoOverrun", "BusTimeout", "BusCancelled", "BusTransport"):
+            self.assertIn(f"DriverFault::{fault}", adapter)
+
     def test_renode_scenario_exercises_firmware_sensor_interface(self):
         main = (MODEL_PATH.parents[1] / "src" / "main.rs").read_text(encoding="utf-8")
         adapter = (MODEL_PATH.parents[1] / "src" / "renode_sensor.rs").read_text(encoding="utf-8")
