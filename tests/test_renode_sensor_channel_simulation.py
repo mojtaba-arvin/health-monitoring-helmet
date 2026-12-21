@@ -156,6 +156,8 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
         adapter = (MODEL_PATH.parents[1] / "src" / "renode_sensor.rs").read_text(encoding="utf-8")
         model_source = (MODEL_PATH.parent / "icm42686.py").read_text(encoding="utf-8")
         self.assertIn("from System import Byte", model_source)
+        self.assertIn("except ImportError:", model_source)
+        self.assertIn("Byte = int", model_source)
         self.assertIn("EnqueueResponseByte(Byte(int(value) & 0xFF))", model_source)
         self.assertIn("make_driver", main)
         self.assertIn("AcquisitionEngine", main)
