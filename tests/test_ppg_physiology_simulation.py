@@ -203,6 +203,14 @@ class PpgPhysiologySimulationTests(unittest.TestCase):
             self.assertEqual(observed.red.sample.configuration_id, config.configuration_id)
             self.assertEqual(observed.infrared.sample.configuration_id, config.configuration_id)
 
+    def test_configuration_rejects_aliasing_and_unbounded_artifacts(self):
+        with self.assertRaises(ValueError):
+            make_config(sampling_rate_hz=25, pulse_rate_bpm=200.0)
+        with self.assertRaises(ValueError):
+            make_config(frame_count=0)
+        with self.assertRaises(ValueError):
+            make_config(red_baseline_counts=0, thermal_noise_stddev_counts=1.0)
+
     def test_simulation_cannot_upgrade_clinical_physical_or_hil_evidence(self):
         result = generate_ppg_waveform(make_config(frame_count=4))
         self.assertEqual(result.evidence_scope, "SOFTWARE_SIMULATION_ONLY")
