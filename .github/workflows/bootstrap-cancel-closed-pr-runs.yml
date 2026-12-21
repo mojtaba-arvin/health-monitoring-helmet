@@ -107,6 +107,13 @@ jobs:
               shouldCancelRun(fixtureRun(11, "queued", { pull_requests: [{ number: 1100 }] }), openCollisionTarget),
               false,
             );
+            assert.equal(
+              shouldCancelRun(fixtureRun(12, "queued", { pull_requests: [{ number: 1099 }] }), openCollisionTarget),
+              false,
+            );
+            const missingMetadata = fixtureRun(13, "pending");
+            delete missingMetadata.pull_requests;
+            assert.equal(shouldCancelRun(missingMetadata, testTarget), true);
 
             let openPRs = [];
             if (head.repository) {
