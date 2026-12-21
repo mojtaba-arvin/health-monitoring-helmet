@@ -37,36 +37,29 @@ jobs:
             const repo = context.repo.repo;
             const currentRunId = Number(context.runId);
 
-            let openPRs = [];
-            if (head.repository) {
-              const headOwner = head.repository.split("/")[0];
-              openPRs = await github.paginate(github.rest.pulls.list, {
-                owner,
-                repo,
-                state: "open",
-                head: headOwner + ":" + head.ref,
-                per_page: 100,
-              });
-            } else {
+            const openPRs = await github.paginate(github.rest.pulls.list, {
+              owner,
+              repo,
+              state: "open",
+              per_page: 100,
+            });
+            if (!head.repository) {
               core.warning("The PR head repository was deleted or unavailable; only PR-number metadata can identify its runs.");
             }
 
-            const openHeadPRNumbers = new Set(
-              openPRs
-                .filter((item) =>
-                  item.head.repo &&
-                  item.head.repo.full_name === head.repository &&
-                  item.head.ref === head.ref &&
-                  item.head.sha === head.sha
-                )
-                .map((item) => item.number),
+            const openPRNumbers = new Set(openPRs.map((item) => item.number));
+            const hasOpenHeadCollision = openPRs.some((item) =>
+              item.head.repo &&
+              item.head.repo.full_name === head.repository &&
+              item.head.ref === head.ref &&
+              item.head.sha === head.sha
             );
             const target = {
               pullNumber,
               head,
               currentRunId,
-              openHeadPRNumbers,
-              hasOpenHeadCollision: openHeadPRNumbers.size > 0,
+              openPRNumbers,
+              hasOpenHeadCollision,
             };
 
             const runsById = new Map();

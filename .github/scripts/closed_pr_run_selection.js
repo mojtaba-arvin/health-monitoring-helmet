@@ -9,7 +9,7 @@ function shouldCancelRun(run, target) {
   }
 
   const pullRequests = Array.isArray(run.pull_requests) ? run.pull_requests : [];
-  if (pullRequests.some((item) => target.openHeadPRNumbers.has(item.number))) {
+  if (pullRequests.some((item) => target.openPRNumbers.has(item.number))) {
     return false;
   }
 

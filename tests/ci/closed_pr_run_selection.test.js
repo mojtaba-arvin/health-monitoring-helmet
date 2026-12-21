@@ -15,7 +15,7 @@ const target = {
     sha: "a".repeat(40),
   },
   currentRunId: 999,
-  openHeadPRNumbers: new Set(),
+  openPRNumbers: new Set(),
   hasOpenHeadCollision: false,
 };
 
@@ -66,7 +66,7 @@ assert.equal(shouldCancelRun(fixtureRun(999, "queued"), target), false);
 const openCollisionTarget = {
   ...target,
   hasOpenHeadCollision: true,
-  openHeadPRNumbers: new Set([1100]),
+  openPRNumbers: new Set([1100]),
 };
 assert.equal(shouldCancelRun(fixtureRun(10, "queued"), openCollisionTarget), false);
 assert.equal(
@@ -80,6 +80,13 @@ assert.equal(
   shouldCancelRun(
     fixtureRun(12, "queued", { pull_requests: [{ number: 1099 }] }),
     openCollisionTarget,
+  ),
+  false,
+);
+assert.equal(
+  shouldCancelRun(
+    fixtureRun(14, "queued", { pull_requests: [{ number: 1099 }, { number: 1200 }] }),
+    { ...target, openPRNumbers: new Set([1200]) },
   ),
   false,
 );
