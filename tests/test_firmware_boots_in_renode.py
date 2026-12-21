@@ -302,7 +302,9 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
                 "IMU_MISSED_BEGIN", "IMU_MISSED_END", "IMU_LINK_BEGIN", "IMU_LINK_END",
                 "IMU_LINK_DURING_DISCONNECT_BEGIN", "IMU_LINK_DURING_DISCONNECT_END",
                 "LOCAL_ALERT_DURING_DISCONNECT_BEGIN", "LOCAL_ALERT_DURING_DISCONNECT_END",
-                "LOCAL_ALERT_BEGIN", "LOCAL_ALERT_END", "RENODE_BOOT_OK",
+                "LOCAL_ALERT_BEGIN", "LOCAL_ALERT_END", "ICM42686_MODEL_STATUS",
+                "fifo_packets", "read_packets", "write_transactions", "who_am_i",
+                "RENODE_BOOT_OK",
             ))
         ]
         print("\n".join(diagnostics))
