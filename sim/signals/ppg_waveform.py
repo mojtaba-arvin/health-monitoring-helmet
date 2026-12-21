@@ -55,7 +55,7 @@ class PpgChannelFault:
     status: InputStatus
 
     def __post_init__(self) -> None:
-        if self.channel not in {"red", "infrared"}:
+        if not isinstance(self.channel, str) or self.channel not in {"red", "infrared"}:
             raise ValueError("fault channel must be red or infrared")
         if type(self.sequence) is not int or self.sequence < 0:
             raise ValueError("fault sequence must be non-negative")
@@ -280,6 +280,29 @@ class PpgWaveformResult:
     frames: tuple[PpgWaveformFrame, ...]
     ratio_target: SyntheticRatioTarget
     evidence_scope: str = "SOFTWARE_SIMULATION_ONLY"
+
+    def __post_init__(self) -> None:
+        if self.generator_version != _GENERATOR_VERSION:
+            raise ValueError("generator version must match the pinned software fixture")
+        if type(self.seed) is not int or not 0 <= self.seed <= _U64_MAX:
+            raise ValueError("result seed must be an unsigned 64-bit integer")
+        if type(self.sampling_rate_hz) is not int or not 25 <= self.sampling_rate_hz <= 500:
+            raise ValueError("result sampling rate is outside the supported range")
+        if (
+            self.red_wavelength_nm != RED_WAVELENGTH_NM
+            or self.infrared_wavelength_nm != INFRARED_WAVELENGTH_NM
+        ):
+            raise ValueError("result optical wavelengths must remain the pinned red/infrared pair")
+        if not isinstance(self.frames, tuple) or any(
+            not isinstance(frame, PpgWaveformFrame) for frame in self.frames
+        ):
+            raise ValueError("result frames must be a tuple of PpgWaveformFrame values")
+        if not isinstance(self.ratio_target, SyntheticRatioTarget):
+            raise ValueError("result ratio target must be SyntheticRatioTarget")
+        if self.ratio_target.verification_status != "UNVERIFIED":
+            raise ValueError("simulation results cannot upgrade synthetic ratio verification")
+        if self.evidence_scope != "SOFTWARE_SIMULATION_ONLY":
+            raise ValueError("simulation results cannot be promoted to clinical, physical, or HIL evidence")
 
     @property
     def estimator_inputs(self) -> tuple[PpgEstimatorInput, ...]:
