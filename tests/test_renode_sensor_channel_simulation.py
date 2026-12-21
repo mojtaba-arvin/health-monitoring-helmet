@@ -154,6 +154,9 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
     def test_renode_scenario_exercises_firmware_sensor_interface(self):
         main = (MODEL_PATH.parents[1] / "src" / "main.rs").read_text(encoding="utf-8")
         adapter = (MODEL_PATH.parents[1] / "src" / "renode_sensor.rs").read_text(encoding="utf-8")
+        model_source = (MODEL_PATH.parent / "icm42686.py").read_text(encoding="utf-8")
+        self.assertIn("from System import Array, Int32", model_source)
+        self.assertIn("EnqueueResponseBytes(response_values)", model_source)
         self.assertIn("make_driver", main)
         self.assertIn("AcquisitionEngine", main)
         self.assertIn("ImuPort", main)
