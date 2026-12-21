@@ -5907,7 +5907,7 @@
    "area": "docs",
    "tier": "T1",
    "paths": [
-    "docs/adr/",
+    "docs/adr/governance/",
     "schemas/adr.schema.json",
     "tests/test_adr_governance.py"
    ],
