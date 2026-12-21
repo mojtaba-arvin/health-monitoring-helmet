@@ -90,6 +90,12 @@ jobs:
       always() &&
       github.event.pull_request.draft == false &&
       (
+        (github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+        github.event.label.name == 'ci-slot-1' ||
+        github.event.label.name == 'ci-slot-2' ||
+        github.event.label.name == 'ci-allow'
+      ) &&
+      (
         needs.classify.result != 'success' ||
         (
           needs.classify.outputs.docs_only == 'true' &&
