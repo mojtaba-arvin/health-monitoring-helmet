@@ -125,8 +125,10 @@ async fn main(_spawner: Spawner) -> ! {
             .expect("register Renode IMU acquisition schedule");
 
         let mut tick = 0u32;
+        let mut recovery_backoff_ticks = 0u32;
         loop {
             increment_boot_ticks();
+            recovery_backoff_ticks = recovery_backoff_ticks.saturating_sub(1);
             let due_slots = acquisition
                 .due(clock.now_ticks())
                 .expect("Renode acquisition scheduler");
@@ -155,7 +157,13 @@ async fn main(_spawner: Spawner) -> ! {
                         // Recover latched FIFO/transport faults through the driver's
                         // documented reset/configure/start path. Missing samples
                         // remain explicit and do not trigger unnecessary resets.
-                        let _ = renode_sensor::recover_after_fault(&mut imu);
+                        if recovery_backoff_ticks == 0 {
+                            match renode_sensor::recover_after_fault(&mut imu) {
+                                Ok(true) => recovery_backoff_ticks = 5,
+                                Err(_) => recovery_backoff_ticks = 25,
+                                Ok(false) => {}
+                            }
+                        }
                     }
                 }
             }

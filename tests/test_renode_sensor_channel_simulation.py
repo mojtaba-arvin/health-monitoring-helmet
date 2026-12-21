@@ -145,6 +145,9 @@ class RenodeIcm42686ModelTests(unittest.TestCase):
         self.assertIn("recover_after_fault(&mut imu)", main)
         self.assertIn("pub fn recover_after_fault", adapter)
         self.assertIn("driver.recover()", adapter)
+        self.assertIn("recovery_backoff_ticks", main)
+        self.assertIn("recovery_backoff_ticks = 5", main)
+        self.assertIn("recovery_backoff_ticks = 25", main)
         for fault in ("InvalidFifoPacket", "FifoOverrun", "BusTimeout", "BusCancelled", "BusTransport"):
             self.assertIn(f"DriverFault::{fault}", adapter)
 
