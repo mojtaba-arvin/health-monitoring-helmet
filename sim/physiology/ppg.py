@@ -62,9 +62,15 @@ class SyntheticRatioTarget:
     target_kind: str = "synthetic_ratio"
 
     def __post_init__(self) -> None:
-        if not math.isfinite(self.value):
-            raise ValueError("synthetic ratio target must be finite")
-        if not self.mapping_id or self.mapping_version < 1:
+        if (
+            isinstance(self.value, bool)
+            or not isinstance(self.value, (int, float))
+            or not math.isfinite(self.value)
+        ):
+            raise ValueError("synthetic ratio target must be finite numeric data")
+        if not isinstance(self.mapping_id, str) or not self.mapping_id.strip():
+            raise ValueError("synthetic ratio mapping identity is required")
+        if type(self.mapping_version) is not int or self.mapping_version < 1:
             raise ValueError("synthetic ratio mapping identity is required")
         if self.verification_status != "UNVERIFIED":
             raise ValueError("synthetic ratio targets cannot be marked verified")
