@@ -289,6 +289,9 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("github.event.label.name == 'ci-allow'", workflow)
         self.assertIn("github.event.action != 'labeled'", workflow)
         self.assertIn("github.event.action != 'unlabeled'", workflow)
+        t1 = workflow.split("\n  t1:", 1)[1]
+        self.assertIn("github.event.action != 'labeled'", t1)
+        self.assertIn("github.event.action != 'unlabeled'", t1)
 
     def test_ci_admission_emits_non_secret_queue_and_slot_diagnostics(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
