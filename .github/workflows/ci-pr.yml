@@ -2,7 +2,9 @@ name: ci-pr
 
 on:
   pull_request:
-    types: [opened, ready_for_review, synchronize, reopened]
+    # Re-evaluate admission when a CI slot/allow label is added or removed after PR open.
+    # The slot label is also present in synchronize events after a post-label revision.
+    types: [opened, ready_for_review, synchronize, reopened, labeled, unlabeled]
 
 # Keep one active validation per PR. A newer head supersedes and cancels stale work;
 # job-level T1 slot concurrency remains non-cancelling across different PRs.
@@ -16,7 +18,14 @@ permissions:
 
 jobs:
   classify:
-    if: github.event.pull_request.draft == false
+    if: >-
+      github.event.pull_request.draft == false &&
+      (
+        (github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+        github.event.label.name == 'ci-slot-1' ||
+        github.event.label.name == 'ci-slot-2' ||
+        github.event.label.name == 'ci-allow'
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     outputs:
@@ -35,12 +44,59 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 tools/ci_paths.py --base "$BASE_SHA" --head "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+      - name: Emit non-secret CI admission and queue diagnostics
+        env:
+          CI_MODE: ${{ vars.CI_MODE }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          DOCS_ONLY: ${{ steps.paths.outputs.docs_only }}
+          SUITE: ${{ steps.paths.outputs.suite }}
+          EVENT_ACTION: ${{ github.event.action }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          slot=none
+          if [[ ",$PR_LABELS," == *",ci-slot-1,"* ]]; then
+            slot=1
+          elif [[ ",$PR_LABELS," == *",ci-slot-2,"* ]]; then
+            slot=2
+          fi
+          admitted=false
+          if [[ "$DOCS_ONLY" == "true" ]]; then
+            case "$CI_MODE" in
+              normal|lean) admitted=true ;;
+              frozen) [[ ",$PR_LABELS," == *",ci-allow,"* ]] && admitted=true ;;
+            esac
+          else
+            case "$CI_MODE" in
+              normal) [[ "$slot" == "1" || "$slot" == "2" ]] && admitted=true ;;
+              lean) [[ "$slot" == "1" ]] && admitted=true ;;
+              frozen) [[ "$slot" == "1" && ",$PR_LABELS," == *",ci-allow,"* ]] && admitted=true ;;
+            esac
+          fi
+          {
+            printf 'event_action=%s\n' "$EVENT_ACTION"
+            printf 'run_id=%s\n' "$GITHUB_RUN_ID"
+            printf 'run_attempt=%s\n' "$GITHUB_RUN_ATTEMPT"
+            printf 'workflow_concurrency_group=ci-%s\n' "$PR_NUMBER"
+            printf 't1_slot_label=%s\n' "$slot"
+            printf 't1_concurrency_group=ci-t1-%s\n' "$slot"
+            printf 'ci_mode=%s\n' "${CI_MODE:-unset}"
+            printf 'ci_labels=%s\n' "${PR_LABELS:-none}"
+            printf 'docs_only=%s\n' "${DOCS_ONLY:-unknown}"
+            printf 'suite=%s\n' "${SUITE:-unknown}"
+            printf 't1_admission_expected=%s\n' "$admitted"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   t1:
     needs: classify
     if: >-
       always() &&
       github.event.pull_request.draft == false &&
+      (
+        (github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+        github.event.label.name == 'ci-slot-1' ||
+        github.event.label.name == 'ci-slot-2' ||
+        github.event.label.name == 'ci-allow'
+      ) &&
       (
         needs.classify.result != 'success' ||
         (
