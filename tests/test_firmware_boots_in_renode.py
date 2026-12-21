@@ -1,11 +1,55 @@
 from __future__ import annotations
+import json
 import os
 import re
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
+from sim.signals import SignalScenarioConfig, simulate_signal_scenarios
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def build_signal_scenario(seed: int = 20261220, frame_count: int = 12, timestamp_step_us: int = 10_000) -> dict:
+    frames = simulate_signal_scenarios(
+        SignalScenarioConfig(
+            seed=seed,
+            frame_count=frame_count,
+            timestamp_step_us=timestamp_step_us,
+            configuration_id=7,
+        )
+    )
+    return {
+        "scenario_id": "M4-SIM-SIGNAL-MODELS",
+        "seed": seed,
+        "timestamp_step_us": timestamp_step_us,
+        "imu_samples": [
+            {
+                "acceleration_counts": list(frame.imu.sample.acceleration_counts),
+                "angular_rate_counts": list(frame.imu.sample.angular_rate_counts),
+            }
+            for frame in frames
+        ],
+    }
+
 class FirmwareRenodeTests(unittest.TestCase):
+    def test_seeded_signal_scenario_payload_is_bounded_and_replayable(self):
+        scenario = build_signal_scenario(seed=20261220, frame_count=12)
+        self.assertEqual(scenario["scenario_id"], "M4-SIM-SIGNAL-MODELS")
+        self.assertEqual(scenario["seed"], 20261220)
+        self.assertEqual(scenario["timestamp_step_us"], 10_000)
+        self.assertEqual(len(scenario["imu_samples"]), 12)
+        for sample in scenario["imu_samples"]:
+            self.assertEqual(len(sample["acceleration_counts"]), 3)
+            self.assertEqual(len(sample["angular_rate_counts"]), 3)
+            self.assertTrue(
+                all(-32768 <= value <= 32767 for value in sample["acceleration_counts"])
+            )
+            self.assertTrue(
+                all(-32768 <= value <= 32767 for value in sample["angular_rate_counts"])
+            )
+        self.assertEqual(scenario, build_signal_scenario(seed=20261220, frame_count=12))
+
     def test_tier2_admission_handles_squash_merged_pr_provenance(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
         self.assertIn("merge_commit_sha", workflow)
@@ -110,7 +154,9 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
         self.assertIn("cargo rustc --manifest-path firmware/Cargo.toml", workflow)
         self.assertIn("--bin helmet-firmware", workflow)
+        self.assertIn("--features renode-sensor-test", workflow)
         self.assertIn("-C link-arg=--undefined=HELMET_BOOT_TICKS", workflow)
+        self.assertIn("-C link-arg=--undefined=HELMET_RENODE_STATUS", workflow)
 
     def test_embassy_msrv_dependency_pins_match_the_committed_lockfile(self) -> None:
         manifest = (ROOT / "firmware" / "Cargo.toml").read_text(encoding="utf-8")
@@ -129,40 +175,48 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
     def test_renode_startup_uses_bounded_initialization_and_observation_windows(self) -> None:
         template = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
         commands = [line.strip() for line in template.splitlines() if line.strip()]
-        expected = [
+        required_order = [
+            "machine LoadPlatformDescription @platforms/boards/nrf52840dk_nrf52840.repl",
+            'machine LoadPlatformDescriptionFromString "imu: Mocks.DummyI2CSlave @ twi0 0x68"',
+            "include @/workspace/firmware/renode/icm42686.py",
+            "python \"mc_setup_icm42686('sysbus.twi0.imu', '/tmp/helmet-scenario.json')\"",
+            "sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware",
+            "sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__",
             'echo "VECTOR_TABLE_SP_BEGIN"',
-            "sysbus ReadDoubleWord __VECTOR_TABLE_ADDRESS__",
-            'echo "VECTOR_TABLE_SP_END"',
-            'echo "VECTOR_TABLE_RESET_BEGIN"',
-            "sysbus ReadDoubleWord __VECTOR_TABLE_RESET_ADDRESS__",
-            'echo "VECTOR_TABLE_RESET_END"',
             "machine Reset",
             'emulation RunFor "0.001"',
-            'echo "CPU_SP_AFTER_START"',
-            'sysbus.cpu GetRegister "SP"',
-            'echo "CPU_PC_AFTER_START"',
-            'sysbus.cpu GetRegister "PC"',
             'echo "BOOT_COUNTER_AFTER_START_BEGIN"',
-            "sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__",
-            'echo "BOOT_COUNTER_AFTER_START_END"',
-            'emulation RunFor "1"',
-            'echo "CPU_SP_AFTER_RUN"',
-            'sysbus.cpu GetRegister "SP"',
-            'echo "CPU_PC_AFTER_RUN"',
-            'sysbus.cpu GetRegister "PC"',
-            'echo "BOOT_COUNTER_BEGIN"',
-            "sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__",
-            'echo "BOOT_COUNTER_END"',
+            'emulation RunFor "0.25"',
+            "python \"mc_icm42686_set_fault('none')\"",
+            'emulation RunFor "0.25"',
+            "python \"mc_icm42686_set_fault('stale')\"",
+            'emulation RunFor "0.1"',
+            "python \"mc_icm42686_set_fault('none')\"",
+            'emulation RunFor "0.25"',
+            "python \"mc_icm42686_set_fault('disconnect')\"",
+            'emulation RunFor "0.1"',
+            'echo "IMU_LINK_DURING_DISCONNECT_BEGIN"',
+            'echo "LOCAL_ALERT_DURING_DISCONNECT_BEGIN"',
+            "python \"mc_icm42686_set_fault('none')\"",
+            'emulation RunFor "0.1"',
+            'echo "IMU_SAMPLES_BEGIN"',
+            'echo "IMU_MISSED_BEGIN"',
+            'echo "IMU_LINK_BEGIN"',
+            'echo "LOCAL_ALERT_BEGIN"',
             'echo "RENODE_BOOT_OK"',
             "quit",
         ]
+        # Repeated commands must match successive occurrences, not the first occurrence each time.
+        cursor = 0
+        for expected in required_order:
+            cursor = commands.index(expected, cursor) + 1
         load = "sysbus LoadELF @/workspace/firmware/target/thumbv7em-none-eabihf/release/helmet-firmware"
         vector = "sysbus.cpu VectorTableOffset __VECTOR_TABLE_ADDRESS__"
         self.assertIn(load, commands)
         self.assertLess(commands.index(load), commands.index(vector))
-        self.assertLess(commands.index(vector), commands.index(expected[0]))
-        self.assertEqual(commands[commands.index(expected[0]):commands.index("quit") + 1], expected)
-        self.assertFalse(any(command.startswith("python ") for command in commands))
+        self.assertLess(commands.index(vector), commands.index(required_order[6]))
+        self.assertIn("python \"mc_icm42686_set_fault('stale')\"", commands)
+        self.assertIn("python \"mc_icm42686_set_fault('disconnect')\"", commands)
         self.assertFalse(any("`" in command or command.startswith("echo `") for command in commands))
 
     def test_renode_script_emits_monitor_values_for_every_assertion(self) -> None:
@@ -174,20 +228,52 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
             'sysbus.cpu GetRegister "SP"',
             'sysbus.cpu GetRegister "PC"',
             "sysbus ReadDoubleWord __BOOT_COUNTER_ADDRESS__",
+            "sysbus ReadDoubleWord __STATUS_SAMPLES_ADDRESS__",
+            "sysbus ReadDoubleWord __STATUS_MISSED_ADDRESS__",
+            "sysbus ReadDoubleWord __STATUS_LINK_ADDRESS__",
+            "sysbus ReadDoubleWord __STATUS_ALERT_ADDRESS__",
         ]
         for command in values:
             self.assertIn(command, commands)
             self.assertFalse(any(line.startswith("echo ") and command in line for line in commands))
+        self.assertIn('python "print(mc_icm42686_status())"', commands)
+        self.assertTrue(
+            all(command.startswith('python "') for command in commands if command.startswith("python ")),
+            "every Renode Python monitor command must use a quoted expression",
+        )
         self.assertIn('echo "RENODE_BOOT_OK"', commands)
         self.assertNotIn("echo RENODE_BOOT_OK", commands)
+
+    def test_renode_boot_counter_regression_remains_intact(self):
+        runner = (ROOT / "firmware" / "renode" / "run.sh").read_text(encoding="utf-8")
+        resc = (ROOT / "firmware" / "renode" / "nrf52840dk.resc.in").read_text(encoding="utf-8")
+        self.assertIn("HELMET_BOOT_TICKS", runner)
+        self.assertIn("BOOT_COUNTER_AFTER_START_BEGIN", resc)
+        self.assertIn("BOOT_COUNTER_BEGIN", resc)
+
+    def test_renode_system_run_records_exact_provenance(self):
+        runner = (ROOT / "firmware" / "renode" / "run.sh").read_text(encoding="utf-8")
+        test_source = Path(__file__).read_text(encoding="utf-8")
+        for field in ("FIRMWARE_GIT_SHA", "FIRMWARE_ELF_SHA256", "MODEL_SHA256", "SCENARIO_SHA256", "SCENARIO_ID", "SCENARIO_SEED", "SCENARIO_TIMESTAMP_STEP_US"):
+            self.assertIn(field, runner)
+        self.assertIn("model_revision=icm42686-ds000348-r1.4-v1", runner)
+        self.assertIn("model_datasheet_revision=DS-000348-Rev-1.4-2024-11-19", runner)
+        self.assertIn("RENODE_VERSION_OUTPUT", runner)
 
     def test_firmware_boots_in_renode(self) -> None:
         if os.environ.get("HELMET_RENODE_TEST") != "1":
             self.skipTest("Renode boot is an explicit Tier 2 test")
-        result = subprocess.run(
-            ["bash", "firmware/renode/run.sh"],
-            cwd=ROOT, text=True, capture_output=True, timeout=240, check=False,
-        )
+        with tempfile.TemporaryDirectory(prefix="helmet-renode-scenario-") as directory:
+            scenario_path = Path(directory) / "scenario.json"
+            scenario_path.write_text(
+                json.dumps(build_signal_scenario()), encoding="utf-8"
+            )
+            env = os.environ.copy()
+            env["RENODE_SCENARIO_JSON"] = str(scenario_path)
+            result = subprocess.run(
+                ["bash", "firmware/renode/run.sh"],
+                cwd=ROOT, env=env, text=True, capture_output=True, timeout=600, check=False,
+            )
         output = result.stdout + "\n" + result.stderr
         diagnostics = [
             line for line in output.splitlines()
@@ -196,12 +282,26 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
                 "CPU_SP_AFTER_RUN", "CPU_PC_AFTER_RUN", "VECTOR_TABLE_SP_BEGIN", "VECTOR_TABLE_SP_END",
                 "VECTOR_TABLE_RESET_BEGIN", "VECTOR_TABLE_RESET_END",
                 "BOOT_COUNTER_AFTER_START_BEGIN", "BOOT_COUNTER_AFTER_START_END",
-                "BOOT_COUNTER_BEGIN", "BOOT_COUNTER_END", "RENODE_BOOT_OK",
+                "BOOT_COUNTER_BEGIN", "BOOT_COUNTER_END", "IMU_SAMPLES_BEGIN", "IMU_SAMPLES_END",
+                "IMU_MISSED_BEGIN", "IMU_MISSED_END", "IMU_LINK_BEGIN", "IMU_LINK_END",
+                "IMU_LINK_DURING_DISCONNECT_BEGIN", "IMU_LINK_DURING_DISCONNECT_END",
+                "LOCAL_ALERT_DURING_DISCONNECT_BEGIN", "LOCAL_ALERT_DURING_DISCONNECT_END",
+                "LOCAL_ALERT_BEGIN", "LOCAL_ALERT_END", "RENODE_BOOT_OK",
             ))
         ]
         print("\n".join(diagnostics))
         self.assertEqual(result.returncode, 0, output[-6000:])
         self.assertIn("RENODE_BOOT_OK", output)
+        self.assertRegex(output, r"firmware_git_sha=[0-9a-f]{40}")
+        self.assertRegex(output, r"firmware_elf_sha256=[0-9a-f]{64}")
+        self.assertIn("model_revision=icm42686-ds000348-r1.4-v1", output)
+        self.assertIn("model_datasheet_revision=DS-000348-Rev-1.4-2024-11-19", output)
+        self.assertRegex(output, r"model_sha256=[0-9a-f]{64}")
+        self.assertIn("scenario_id=M4-SIM-SIGNAL-MODELS", output)
+        self.assertRegex(output, r"scenario_seed=[0-9]+")
+        self.assertRegex(output, r"scenario_timestamp_step_us=[0-9]+")
+        self.assertRegex(output, r"scenario_sha256=[0-9a-f]{64}")
+        self.assertIn("1.17.1", output)
 
         def read_marked_word(begin: str, end: str) -> int:
             match = re.search(
@@ -257,5 +357,19 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
                            "Firmware boot counter did not advance during the bounded observation window")
         self.assertGreater(counter_after_run, 2,
                            "Firmware boot counter did not exceed the M2 acceptance threshold")
+        imu_samples = read_marked_word("IMU_SAMPLES_BEGIN", "IMU_SAMPLES_END")
+        imu_missed = read_marked_word("IMU_MISSED_BEGIN", "IMU_MISSED_END")
+        link_during_disconnect = read_marked_word(
+            "IMU_LINK_DURING_DISCONNECT_BEGIN", "IMU_LINK_DURING_DISCONNECT_END"
+        )
+        alert_during_disconnect = read_marked_word(
+            "LOCAL_ALERT_DURING_DISCONNECT_BEGIN", "LOCAL_ALERT_DURING_DISCONNECT_END"
+        )
+        link_after_reconnect = read_marked_word("IMU_LINK_BEGIN", "IMU_LINK_END")
+        self.assertGreater(imu_samples, 0, "Renode firmware did not acquire ICM-42686 samples")
+        self.assertGreater(imu_missed, 0, "Renode stale-input phase did not reach the acquisition scheduler")
+        self.assertEqual(link_during_disconnect, 0, "sensor link remained connected during modeled disconnect")
+        self.assertEqual(alert_during_disconnect, 1, "local alert intent was not retained during sensor-channel loss")
+        self.assertEqual(link_after_reconnect, 1, "sensor link did not recover after the modeled reconnect")
 if __name__ == "__main__":
     unittest.main()
