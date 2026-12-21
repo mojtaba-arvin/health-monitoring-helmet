@@ -52,13 +52,13 @@ The workflow performs the following repository-owned checks on the admitted sour
 
 1. Verify the PR number, exact head/base SHAs, merged state, and merge-tree equivalence.
 2. Check out the exact admitted PR head SHA.
-3. Install Rust toolchain 1.83.0 and target `thumbv7em-none-eabihf`.
+3. Install Rust toolchain 1.88.0 and target `thumbv7em-none-eabihf`.
 4. Install the trace-test dependencies from `requirements-trace.txt`.
 5. Run the repository's full CI check (`bash tools/ci_check.sh full`).
 6. Run locked firmware library tests:
    `cargo test --manifest-path firmware/Cargo.toml --locked --lib`.
 7. Build the nRF52840 release firmware for `thumbv7em-none-eabihf`, retaining the `HELMET_BOOT_TICKS` symbol:
-   `cargo rustc --manifest-path firmware/Cargo.toml --locked --target thumbv7em-none-eabihf --features nrf52840 --release --bin helmet-firmware -- -C link-arg=--undefined=HELMET_BOOT_TICKS`.
+   `cargo rustc --manifest-path firmware/Cargo.toml --locked --target thumbv7em-none-eabihf --features renode-sensor-test --release --bin helmet-firmware -- -C link-arg=--undefined=HELMET_BOOT_TICKS -C link-arg=--undefined=HELMET_RENODE_STATUS`.
 8. Install `binutils-arm-none-eabi`, then run:
    `HELMET_RENODE_TEST=1 python3 -m unittest discover -s tests -p test_firmware_boots_in_renode.py`.
 
