@@ -23,7 +23,9 @@
         "tests/test_worker_api_auth.py",
         "tests/test_task_graph.py",
         "tests/test_seed_plan.py",
-        "tools/task_graph.py"
+        "tools/task_graph.py",
+        "docs/adr/governance/review-register.json",
+        "tests/test_adr_governance.py"
       ],
       "depends_on": [
         "M4-ENTRY",
