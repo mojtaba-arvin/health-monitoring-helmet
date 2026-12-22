@@ -51,7 +51,7 @@ class SeedPlanTests(unittest.TestCase):
             fragment = json.loads(fragment_path.read_text(encoding="utf-8"))
             self.assertLessEqual(fragment_path.stat().st_size, 200 * 1024)
             self.assertLessEqual(len(serialize_plan(fragment).encode("utf-8")), 200 * 1024)
-        self.assertEqual(len(load_plan(plan_path)["tasks"]), 200)
+        self.assertEqual(len(load_plan(plan_path)["tasks"]), 202)
 
     def test_gh_retries_transient_server_errors_with_bounded_backoff(self):
         failures = [
@@ -516,7 +516,7 @@ class SeedPlanTests(unittest.TestCase):
     def test_seed_plan_task_count_matches_canonical_plan(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 200)
+        self.assertEqual(len(plan["tasks"]), 202)
         self.assertIn("M1-PLAN-RECONCILIATION", {task["id"] for task in plan["tasks"]})
         self.assertTrue({"M4-SENSOR-TELEMETRY-INGEST", "M4-CENTRAL-SERVICE", "M4-LIVE-TELEMETRY-STREAMING", "M4-INCIDENT-ROUTING", "M4-RESPONDER-APPLICATION", "M4-PRODUCT-PLAN-REGISTRATION", "M4-PULL-AND-RUN"}.issubset({task["id"] for task in plan["tasks"]}))
         self.assertTrue({
