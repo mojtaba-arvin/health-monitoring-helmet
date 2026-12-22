@@ -65,7 +65,7 @@ def test_each_journey_includes_failure_recovery_privacy_and_permission_paths():
         assert journey["evidence_boundary"], journey["id"]
 
 
-def test_journeys_reconcile_to_the_five_source_personas_and_role_matrix():
+def test_journeys_reconcile_to_source_personas_and_role_matrix():
     personas = _role_personas()
     assert {journey["persona_id"] for journey in _journeys()} == {
         "worker", "responder", "safety_manager", "researcher"
@@ -76,6 +76,7 @@ def test_journeys_reconcile_to_the_five_source_personas_and_role_matrix():
         assert auth["existing_roles"] == persona["existing_roles"]
         assert auth["existing_purposes"] == persona["existing_purposes"]
         assert auth["planned_role"] == persona["planned_role"]
+        assert auth["planned_permissions"] == persona["planned_permissions"]
         assert set(auth["explicit_exclusions"]) <= set(persona["explicit_exclusions"])
     persona_text = PERSONA_DOC.read_text(encoding="utf-8")
     for heading in ("## Worker", "## Responder", "## Safety Manager", "## Researcher"):
