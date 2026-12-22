@@ -990,6 +990,8 @@ class IncidentManager:
             "provider_unavailable", "provider_rejected", "delivery_timeout", "unknown"
         }:
             raise IncidentError("worker support failure code is invalid")
+        if (status == "failed") != (failure_code is not None):
+            raise IncidentError("failed support requests require a bounded failure code")
         now = float(self._clock())
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
