@@ -251,6 +251,10 @@ class WorkerApiAuthTests(unittest.TestCase):
         )
         self.assertTrue(delivered["delivered"])
         self.assertFalse(delivered["acknowledged"])
+        with self.assertRaises(IncidentConflictError):
+            self.incidents.record_worker_support_request_status(
+                first["request_id"], "failed", failure_code="provider_unavailable"
+            )
         self.incidents.record_worker_support_request_status(first["request_id"], "acknowledged")
         acknowledged = self.incidents.get_worker_support_request(
             self.worker_token, first["request_id"]
