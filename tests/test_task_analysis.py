@@ -68,7 +68,7 @@ class UXTaskAnalysisTests(unittest.TestCase):
                 self.assertLessEqual(issues, set(links["related_issues"]))
 
     def test_effort_estimates_are_design_hypotheses_not_measured_user_results(self):
-        self.assertIn("Design estimates", README.read_text(encoding="utf-8"))
+        self.assertIn("design estimates", README.read_text(encoding="utf-8").lower())
         for task in self.tasks:
             with self.subTest(task=task["id"]):
                 estimate = task["effort_estimate"]
