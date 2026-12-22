@@ -126,6 +126,34 @@ class GatewayStoreTests(unittest.TestCase):
         with self.assertRaises(GatewayError):
             self.service.validate_event({**event(1), "device_timestamp_ms": maximum + 1})
 
+    def test_canonical_replay_cursor_is_snapshot_stable_under_new_events(self):
+        self.service.ingest(DEVICE_TOKEN, event(1))
+        self.service.ingest(DEVICE_TOKEN, event(2))
+        app = create_app(self.service)
+
+        status, first = request(
+            app, "GET", f"/api/v1/devices/{DEVICE}/replay?limit=1", token=OPERATOR_TOKEN,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([row["sequence"] for row in first["events"]], [1])
+        self.assertIsInstance(first["next_cursor"], str)
+
+        self.service.ingest(DEVICE_TOKEN, event(3))
+        status, second = request(
+            app, "GET",
+            f"/api/v1/devices/{DEVICE}/replay?cursor={first['next_cursor']}&limit=1",
+            token=OPERATOR_TOKEN,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([row["sequence"] for row in second["events"]], [2])
+        self.assertIsNone(second["next_cursor"])
+
+        status, fresh = request(
+            app, "GET", f"/api/v1/devices/{DEVICE}/replay?limit=10", token=OPERATOR_TOKEN,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([row["sequence"] for row in fresh["events"]], [1, 2, 3])
+
     def test_gateway_replay_determinism(self):
         first = self.service.validate_event(event(1))
         second = self.service.validate_event(event(2))
