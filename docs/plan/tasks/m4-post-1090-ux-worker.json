@@ -961,12 +961,13 @@
       ],
       "depends_on": [
         "M4-ENTRY",
+        "M4-S1-SHIFT-PROFILES",
         "M4-S10-BLE-PAIRING",
         "M4-S10-HEALTH-STATUS",
         "M4-S10-LOCAL-ALERTS",
-        "M4-S10-SOS",
         "M4-S10-PRIVACY",
-        "M4-S1-SHIFT-PROFILES"
+        "M4-S10-SOS",
+        "M4-S10-URGENT-NOTIFY-POLICY"
       ],
       "acceptance": [
         "test_worker_journey_pairs_simulated_helmet_and_displays_status",
