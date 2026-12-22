@@ -132,8 +132,18 @@ pub struct ErrorDescriptor {
 }
 
 impl ErrorDescriptor {
-    const fn new(class: ErrorClass, message: &'static str, recovery_hint: &'static str, retryable: bool) -> Self {
-        Self { class, message, recovery_hint, retryable }
+    const fn new(
+        class: ErrorClass,
+        message: &'static str,
+        recovery_hint: &'static str,
+        retryable: bool,
+    ) -> Self {
+        Self {
+            class,
+            message,
+            recovery_hint,
+            retryable,
+        }
     }
 }
 
@@ -176,7 +186,11 @@ impl<'a> ErrorEnvelope<'a> {
 
     /// Build an envelope from an untrusted wire code, mapping unknown values safely.
     pub fn from_wire_code(value: &str, component: &'a str, correlation_id: &'a str) -> Self {
-        Self::new(ErrorCode::from_stable_code(value), component, correlation_id)
+        Self::new(
+            ErrorCode::from_stable_code(value),
+            component,
+            correlation_id,
+        )
     }
 }
 
@@ -187,18 +201,31 @@ mod tests {
     #[test]
     fn test_error_codes_are_stable_and_versioned() {
         assert_eq!(ERROR_ENVELOPE_SCHEMA_VERSION, 1);
-        assert_eq!(ErrorCode::SensorUnavailable.stable_code(), "sensor.unavailable");
+        assert_eq!(
+            ErrorCode::SensorUnavailable.stable_code(),
+            "sensor.unavailable"
+        );
         assert_eq!(ErrorCode::NetworkTimeout.stable_code(), "network.timeout");
-        assert_eq!(ErrorCode::AuthorizationDenied.stable_code(), "authorization.denied");
-        assert_eq!(ErrorCode::from_stable_code("storage.unavailable"), ErrorCode::StorageUnavailable);
+        assert_eq!(
+            ErrorCode::AuthorizationDenied.stable_code(),
+            "authorization.denied"
+        );
+        assert_eq!(
+            ErrorCode::from_stable_code("storage.unavailable"),
+            ErrorCode::StorageUnavailable
+        );
     }
 
     #[test]
     fn test_each_error_class_has_safe_user_message_and_recovery_hint() {
         let codes = [
-            ErrorCode::SensorUnavailable, ErrorCode::NetworkUnavailable,
-            ErrorCode::SchemaInvalid, ErrorCode::AuthorizationDenied,
-            ErrorCode::StorageUnavailable, ErrorCode::InternalFailure, ErrorCode::Unknown,
+            ErrorCode::SensorUnavailable,
+            ErrorCode::NetworkUnavailable,
+            ErrorCode::SchemaInvalid,
+            ErrorCode::AuthorizationDenied,
+            ErrorCode::StorageUnavailable,
+            ErrorCode::InternalFailure,
+            ErrorCode::Unknown,
         ];
         for code in codes {
             let descriptor = code.descriptor();
@@ -209,7 +236,8 @@ mod tests {
 
     #[test]
     fn test_sensitive_details_are_redacted_from_client_messages() {
-        let envelope = ErrorEnvelope::from_wire_code("db-password=secret-value", "gateway.storage", "corr-7");
+        let envelope =
+            ErrorEnvelope::from_wire_code("db-password=secret-value", "gateway.storage", "corr-7");
         assert_eq!(envelope.code, ErrorCode::Unknown);
         assert!(!envelope.message.contains("secret-value"));
         assert!(!envelope.recovery_hint.contains("secret-value"));
@@ -228,10 +256,14 @@ mod tests {
 
     #[test]
     fn test_unknown_error_codes_fail_safe_and_remain_backward_compatible() {
-        let envelope = ErrorEnvelope::from_wire_code("future.component.new_error", "central.api", "req-456");
+        let envelope =
+            ErrorEnvelope::from_wire_code("future.component.new_error", "central.api", "req-456");
         assert_eq!(envelope.code, ErrorCode::Unknown);
         assert_eq!(envelope.class, ErrorClass::Unknown);
         assert_eq!(envelope.message, "The operation could not be completed.");
-        assert_eq!(ErrorCode::from_stable_code("future.component.new_error"), ErrorCode::Unknown);
+        assert_eq!(
+            ErrorCode::from_stable_code("future.component.new_error"),
+            ErrorCode::Unknown
+        );
     }
 }
