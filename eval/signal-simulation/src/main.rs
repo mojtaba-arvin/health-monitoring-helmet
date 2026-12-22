@@ -66,11 +66,11 @@ fn ppg_provenance() -> PpgProvenance {
 fn ppg_quality_config() -> PpgQualityConfig {
     PpgQualityConfig {
         quality_config_id: 5,
-        version: 1,
+        quality_config_version: 1,
         minimum_valid_samples: 20,
-        maximum_sequence_gap: 1,
-        maximum_timestamp_gap_us: 20_000,
-        maximum_invalid_permille: 0,
+        max_sequence_gap: 1,
+        max_timestamp_gap_us: 20_000,
+        max_invalid_permille: 0,
         saturation: SaturationRule {
             exact_codes: [u32::MAX, 0, 0, 0],
             exact_code_count: 1,
@@ -141,10 +141,10 @@ fn motion_config() -> MotionConfig {
 
 fn fall_candidate_config() -> FallCandidateConfig {
     FallCandidateConfig {
-        motion_acceleration_delta_threshold: 100,
-        motion_angular_rate_threshold: 100,
-        candidate_acceleration_delta_threshold: 500,
-        candidate_angular_rate_threshold: 500,
+        motion_acceleration_delta_micro_m_s2: 10_000,
+        motion_angular_rate_micro_rad_s: 10_000,
+        candidate_acceleration_delta_micro_m_s2: 50_000,
+        candidate_angular_rate_micro_rad_s: 50_000,
         confirmation_samples: 2,
         refractory_samples: 2,
     }
