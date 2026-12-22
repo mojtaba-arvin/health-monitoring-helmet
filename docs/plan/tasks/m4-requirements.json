@@ -1561,7 +1561,7 @@
       "research": false,
       "parallel_group": "E",
       "issue": 976,
-      "status": "planned",
+      "status": "implemented",
       "description": "Provide local self-hosted Vault/SOPS-compatible secret handling patterns, encrypted configuration examples, rotation procedures and safe development fixtures without storing plaintext credentials.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -1569,7 +1569,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Provide local self-hosted Vault/SOPS-compatible secret handling patterns, encrypted configuration examples, rotation procedures and safe development fixtures without storing plaintext credentials",
+      "next_action": "Run exact-head T1 validation for SOPS/age installation and secret-boundary regression tests in PR #1185.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
@@ -2117,9 +2117,10 @@
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Retain the verified GNSS simulation implementation; no further software action remains.",
+      "next_action": "Verified in merged PR #1161.",
       "external_prerequisites": [],
-      "parent_issue": 887
+      "parent_issue": 887,
+      "completed_by_pr": 1161
     },
     {
       "id": "M4-S1-ENV-GAS",
