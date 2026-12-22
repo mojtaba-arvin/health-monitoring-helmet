@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:worker_app/core/security/worker_permissions.dart';
+import 'package:workerapp/core/security/worker_permissions.dart';
 
 void main() {
   group('WorkerRolePolicy', () {
