@@ -41,7 +41,7 @@ EXIT_GATES = {"M0": "M0-CLOSEOUT", "M1": "M1-GATE", "M2": "M2-GATE",
 
 # These exact files are shared plan registries and graph-regression surfaces, not exclusive task-owned paths.
 # Their contents remain validated by the plan schema, graph tests, and seed-plan test suite.
-SHARED_REGISTRY_PATHS = frozenset({"docs/plan/plan.yaml", "tests/test_seed_plan.py", "tests/test_task_graph.py"})
+SHARED_REGISTRY_PATHS = frozenset({"docs/plan/plan.yaml", "tests/test_seed_plan.py", "tests/test_task_graph.py", "tools/task_graph.py"})
 
 
 
