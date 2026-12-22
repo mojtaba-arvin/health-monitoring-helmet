@@ -42,6 +42,11 @@ class WorkerAppContractTests(unittest.TestCase):
         self.assertIn("path.startsWith('/v1/')", source)
         self.assertIn("HttpHeaders.authorizationHeader", source)
         self.assertIn("Bearer $token", source)
+        api_repository = (APP / "lib" / "core" / "repository" / "worker_api_repository.dart").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("class WorkerApiRepository", api_repository)
+        self.assertIn("required this.routes", api_repository)
         for forbidden in (
             "print(",
             "debugPrint(",
