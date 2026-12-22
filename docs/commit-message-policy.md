@@ -30,3 +30,7 @@ python3 scripts/check_commit_message.py --message-file .git/COMMIT_EDITMSG
 The validator is a deterministic pre-creation gate. Run it before every commit-creation transport, including GitHub API/Connector and Gateway. Validate the exact bytes that will be submitted. Revalidate every new commit and the PR title/commit set before PR creation or update. CI is defense in depth; it does not replace pre-creation validation.
 
 This policy applies prospectively. Do not rewrite merged/public history or another contributor's commits. Legacy branch and commit history is audited and classified separately.
+
+## Narrow Gateway update-branch merge exception
+
+The only commit-message exception is a two-parent merge commit authored by `mojtaba-repository-automation[bot]`, with the current PR base SHA as one parent and the exact subject `Merge branch 'main' into <PR head ref>`. The PR CI gate enables this exception only after checking the exact bot author email, both parent SHAs, and the current base SHA. The separate commit-identity gate still requires the approved bot login and the PR's `allow-automation-commits` authorization label. Human merge commits, non-merge bot commits, and any other message continue to require the canonical Issue trailer and maintainer marker.
