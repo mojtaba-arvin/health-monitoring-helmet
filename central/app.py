@@ -166,10 +166,36 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                             extra_headers=cors_headers,
                         )
                     if method == "GET" and path == "/v1/worker/alerts":
-                        alerts = incident_manager.list_worker_alerts(token)
-                        for alert in alerts:
+                        if legacy_public_route:
+                            alerts = incident_manager.list_worker_alerts(token)
+                            for alert in alerts:
+                                alert["detail"] = f"Severity {alert['severity']}; current state {alert['state']}."
+                            return _response(start_response, "200 OK", {"alerts": alerts}, extra_headers=cors_headers)
+                        try:
+                            query = parse_qs(environ.get("QUERY_STRING", ""), strict_parsing=True)
+                            cursor_values = query.get("cursor", [])
+                            limit_values = query.get("limit", ["100"])
+                            if len(cursor_values) > 1 or len(limit_values) != 1:
+                                raise ValueError("invalid worker alert cursor")
+                            limit = int(limit_values[0])
+                            if not 1 <= limit <= 200:
+                                raise ValueError("invalid worker alert page size")
+                            page = incident_manager.list_worker_alerts_page(
+                                token,
+                                cursor=cursor_values[0] if cursor_values else None,
+                                limit=limit,
+                            )
+                        except CursorExpiredError:
+                            raise
+                        except (TypeError, ValueError):
+                            return _response(
+                                start_response, "400 Bad Request",
+                                {"error": "invalid_worker_alert_cursor"},
+                                extra_headers=cors_headers,
+                            )
+                        for alert in page["alerts"]:
                             alert["detail"] = f"Severity {alert['severity']}; current state {alert['state']}."
-                        return _response(start_response, "200 OK", {"alerts": alerts}, extra_headers=cors_headers)
+                        return _response(start_response, "200 OK", page, extra_headers=cors_headers)
                     worker_alert_prefix = "/v1/worker/alerts/"
                     acknowledgement_suffix = "/acknowledgements"
                     if method == "POST" and path.startswith(worker_alert_prefix) and path.endswith(acknowledgement_suffix):
