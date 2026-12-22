@@ -2342,7 +2342,8 @@
         "docs/plan/tasks/m4-requirements.json"
       ],
       "depends_on": [
-        "M4-S5-LOCATION-CONTRACT"
+        "M4-S5-LOCATION-CONTRACT",
+        "M4-S11-SECRETS"
       ],
       "acceptance": [
         "M4-S5-LOCATION-CONTRACT is verified and COMPLETE with completed_by_pr 937",
@@ -2356,18 +2357,17 @@
       "research": false,
       "parallel_group": "A",
       "issue": 1183,
-      "status": "verified",
+      "status": "planned",
       "description": "Reconcile completed M4 implementation records and remove the shared task registry file from their owned paths so independent tasks do not create a false ownership conflict.",
       "work_class": "AUTOMATED_ACCEPTANCE",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "COMPLETE",
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Task-graph and shared-path reconciliation merged in PR #1184; no further action remains.",
+      "next_action": "Complete reconciliation after M4-S11 exact-head T1 validation; preserve the verified location contract and sole registry-path ownership meanwhile.",
       "external_prerequisites": [],
-      "parent_issue": 893,
-      "completed_by_pr": 1184
+      "parent_issue": 893
     }
   ]
 }
