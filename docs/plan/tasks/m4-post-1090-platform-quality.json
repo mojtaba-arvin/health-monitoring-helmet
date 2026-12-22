@@ -1068,7 +1068,9 @@
         "tests/test_seed_plan.py",
         "tests/test_universal_hardware_plan.py"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "M4-DRIVER-CATALOG"
+      ],
       "acceptance": [
         "test_product_work_packages_are_registered_once",
         "test_seed_plan_task_count_matches_canonical_plan",
