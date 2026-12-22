@@ -8,7 +8,7 @@ Requires Flutter **3.44.0** (pinned in `pubspec.yaml`).
 
 ```sh
 cd apps/worker-app
-flutter create --platforms=android,ios --org com.mojtabaarvin --project-name worker_app .
+flutter create --platforms=android,ios --org com.mojtabaarvin --project-name workerapp .
 flutter pub get
 flutter test
 flutter run
