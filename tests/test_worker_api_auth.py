@@ -317,7 +317,7 @@ class WorkerApiAuthTests(unittest.TestCase):
             {
                 "event_id": "event-a-3", "device_id": "device-a", "sequence": 3,
                 "device_timestamp_ms": 3, "state": "fault",
-                "fault_code": "sensor_disconnected", "source_class": "synthetic", "human_data": False,
+                "fault_code": "connectivity_failure", "source_class": "synthetic", "human_data": False,
             },
         )
         first_page = self._request(
@@ -332,7 +332,7 @@ class WorkerApiAuthTests(unittest.TestCase):
             {
                 "event_id": "event-a-4", "device_id": "device-a", "sequence": 4,
                 "device_timestamp_ms": 4, "state": "fault",
-                "fault_code": "battery_low", "source_class": "synthetic", "human_data": False,
+                "fault_code": "temperature_high", "source_class": "synthetic", "human_data": False,
             },
         )
         second_page = self._request(
