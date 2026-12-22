@@ -48,7 +48,7 @@ class ADRGovernanceTests(unittest.TestCase):
                     continue
                 has_date = bool(
                     re.search(
-                        r"^-\s+(?:\*\*)?(?:Date|Prepared)(?:\*\*)?\s*:\s*\d{4}-\d{2}-\d{2}",
+                        r"^\s*-\s+(?:\*\*)?(?:Date|Decision date|Prepared):(?:\*\*)?\s*\d{4}-\d{2}-\d{2}",
                         header,
                         re.MULTILINE | re.IGNORECASE,
                     )
