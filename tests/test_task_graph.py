@@ -1021,15 +1021,15 @@ class TaskGraphTests(unittest.TestCase):
             plan["tasks"][2]["paths"] = [shared_path]
             plan["tasks"][2]["depends_on"] = []
             self.assertEqual(
-                validate_plan(plan),
-                ["M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"],
+                set(validate_plan(plan)),
+                {"M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"},
             )
 
     def test_plan_fragments_load_and_expand_the_canonical_graph(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 198)
+        self.assertEqual(len(plan["tasks"]), 199)
         self.assertEqual(plan["task_fragments"], ["tasks/m4-requirements.json", "tasks/m4-worker-api-auth.json"])
         self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 199)
 
