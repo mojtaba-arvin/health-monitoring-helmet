@@ -48,7 +48,7 @@ def decode_cursor(
     try:
         raw = base64.b64decode(value + padding, altchars=b"-_", validate=True)
         payload: Any = json.loads(raw.decode("utf-8"))
-    except (binascii.Error, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+    except (binascii.Error, UnicodeError, json.JSONDecodeError, ValueError) as exc:
         raise CursorError("cursor is malformed") from exc
     if (
         not isinstance(payload, dict)
