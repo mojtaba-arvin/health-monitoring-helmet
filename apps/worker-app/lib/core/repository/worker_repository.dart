@@ -17,3 +17,4 @@ abstract interface class WorkerRepository {
     WorkerPrivacyPreferences preferences,
   );
 }
+

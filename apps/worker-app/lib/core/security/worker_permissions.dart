@@ -28,3 +28,4 @@ class WorkerRolePolicy {
   bool get canManageOwnPrivacyPreferences =>
       allows(WorkerPermission.manageOwnPrivacyPreferences);
 }
+
