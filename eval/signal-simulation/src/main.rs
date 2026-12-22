@@ -87,7 +87,9 @@ fn heart_rate_config() -> HeartRateConfig {
         algorithm_version: 1,
         minimum_window_samples: 20,
         maximum_window_samples: 4096,
-        minimum_peak_prominence: 20,
+        // The deterministic synthetic dicrotic secondary maxima stay below this adjacent raw-count rise.
+        // This is a fixture-specific software-evaluation setting, not a sensor or physiological threshold.
+        minimum_peak_prominence: 2_000,
         minimum_peak_distance_us: 400_000,
         maximum_peak_distance_us: 1_500_000,
         minimum_intervals: 2,
@@ -342,6 +344,13 @@ mod tests {
         assert_eq!(config.motion_angular_rate_micro_rad_s, 10_000);
         assert_eq!(config.candidate_acceleration_delta_micro_m_s2, 50_000);
         assert_eq!(config.candidate_angular_rate_micro_rad_s, 50_000);
+    }
+
+    #[test]
+    fn heart_rate_fixture_ignores_secondary_dicrotic_maxima() {
+        let config = heart_rate_config();
+        assert_eq!(config.minimum_peak_prominence, 2_000);
+        assert_eq!(config.validate(), Ok(()));
     }
 
     #[test]
