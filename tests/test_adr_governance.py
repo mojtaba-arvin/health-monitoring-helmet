@@ -74,6 +74,16 @@ class ADRGovernanceTests(unittest.TestCase):
                         re.MULTILINE | re.IGNORECASE,
                     )
                 )
+                has_decision = any(
+                    "decision" in heading or "recommendation" in heading
+                    for heading in headings
+                ) or bool(
+                    re.search(
+                        r"^\s*-\s+(?:\*\*)?Decision(?:\*\*)?\s*:",
+                        header,
+                        re.MULTILINE | re.IGNORECASE,
+                    )
+                )
                 self.assertTrue(has_context, path)
                 self.assertTrue(has_decision, path)
 
