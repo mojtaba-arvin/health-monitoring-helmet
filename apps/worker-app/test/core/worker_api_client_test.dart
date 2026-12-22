@@ -59,7 +59,7 @@ void main() {
       expect(result, {'state': 'degraded'});
       expect(transport.method, 'GET');
       expect(transport.uri!.path, '/v1/devices/demo-device');
-      expect(transport.headers!['authorization'], '***');
+      expect(transport.headers!['authorization'], 'Bearer test-worker-token');
       expect(transport.headers!['accept'], 'application/json');
       expect(transport.calls, 1);
     });
@@ -82,7 +82,7 @@ void main() {
       expect(transport.method, 'POST');
       expect(transport.headers!['content-type'], 'application/json');
       expect(transport.headers!['Idempotency-Key'], 'worker-test-support-0001');
-      expect(transport.headers!['authorization'], '***');
+      expect(transport.headers!['authorization'], 'Bearer test-worker-token');
       expect(transport.body, '{"source":"worker-app"}');
     });
 
