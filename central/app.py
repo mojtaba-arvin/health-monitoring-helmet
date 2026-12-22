@@ -6,6 +6,7 @@ import sqlite3
 from typing import Any, Callable
 from urllib.parse import parse_qs
 
+from api.versioning import resolve_public_route, with_response_headers
 from .service import CentralService
 from .streaming_http import StreamCapacityError, stream_headers, stream_request
 from .incidents import (
@@ -75,6 +76,10 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
     def app(environ: dict[str, Any], start_response: Callable) -> list[bytes]:
         method = environ.get("REQUEST_METHOD", "GET").upper()
         path = environ.get("PATH_INFO", "/")
+        resolved_route = resolve_public_route("central", method, path)
+        if resolved_route is not None:
+            path = resolved_route.internal_path
+            start_response = with_response_headers(start_response, resolved_route.response_headers)
         if method == "GET" and path == "/healthz":
             return _response(start_response, "200 OK", service.store.health())
         worker_path = path == "/v1/worker" or path.startswith("/v1/worker/")
