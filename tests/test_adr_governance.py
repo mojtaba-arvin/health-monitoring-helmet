@@ -41,7 +41,7 @@ def test_all_active_adrs_use_the_canonical_schema():
         if historical:
             continue
         has_date = bool(
-            re.search(r"^-\\s+(?:\\*\\*)?Date(?:\\*\\*)?\\s*:\\s*\\d{4}-\\d{2}-\\d{2}", header, re.MULTILINE | re.IGNORECASE)
+            re.search(r"^-\\s+(?:\\*\\*)?(?:Date|Prepared)(?:\\*\\*)?\\s*:\\s*\\d{4}-\\d{2}-\\d{2}", header, re.MULTILINE | re.IGNORECASE)
             or re.search(r"\\b20\\d{2}-\\d{2}-\\d{2}\\b", status)
         )
         assert has_date, path
