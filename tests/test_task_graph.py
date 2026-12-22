@@ -957,7 +957,7 @@ class TaskGraphTests(unittest.TestCase):
         expected = {
             1039, 1040, 1041, 1042, 1044, 1045, 1046, 1047, 1048, 975, 1099,
             911, 912, 973, 981, 1025, 1034, 1001, 1018, 1006, 950, 1035, 1024,
-            974, 910, 946, 947, 948, 951, 1013, 972, 980, 1009, 1005, 1003,
+            974, 910, 946, 947, 948, 951, 1013, 972, 980, 1009, 1005, 1003, 1000, 1007,
             976, 977, 949, 956, 916, 921, 919, 978, 943, 1004, 1002, 920,
             945, 914, 915, 917, 918, 944, 937, 1167,
         }
@@ -965,7 +965,7 @@ class TaskGraphTests(unittest.TestCase):
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 200)
+        self.assertEqual(len(plan["tasks"]), 202)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -983,6 +983,23 @@ class TaskGraphTests(unittest.TestCase):
             with self.subTest(task=task["id"]):
                 self.assertTrue(set(task["depends_on"]).issubset(task_ids))
         validate_plan(plan, require_issue_mapping=True)
+
+    def test_stage14_diataxis_and_quickstart_tasks_are_registered(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = load_plan(plan_path)
+        tasks = {task["id"]: task for task in plan["tasks"]}
+        self.assertEqual(tasks["M4-S14-DIATAXIS"]["issue"], 1000)
+        self.assertEqual(tasks["M4-S14-README-QUICKSTART"]["issue"], 1007)
+        self.assertEqual(
+            tasks["M4-S14-README-QUICKSTART"]["depends_on"],
+            [
+                "M4-ENTRY",
+                "M4-S14-DIATAXIS",
+                "M4-S14-COMPOSE-PROFILES",
+                "M4-S9-SETUP-WIZARD",
+                "M4-S7-FULL-E2E",
+            ],
+        )
 
     def test_task_graph_is_acyclic(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1032,7 +1049,7 @@ class TaskGraphTests(unittest.TestCase):
         plan = load_plan(plan_path)
         self.assertEqual(len(plan["tasks"]), 200)
         self.assertEqual(plan["task_fragments"], ["tasks/m4-requirements.json", "tasks/m4-worker-api-auth.json"])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 200)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 202)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
