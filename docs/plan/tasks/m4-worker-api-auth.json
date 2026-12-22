@@ -54,7 +54,8 @@
         "test_worker_api_routes_are_versioned_and_documented",
         "test_worker_tokens_and_sensitive_payloads_are_not_logged",
         "test_worker_site_and_device_scopes_survive_schema_migration",
-        "test_worker_schema_migrates_all_supported_legacy_versions"
+        "test_worker_schema_migrates_all_supported_legacy_versions",
+        "test_worker_provisioning_is_admin_only_and_binds_explicit_site_device"
       ],
       "evidence_required": false,
       "human_gate": false,
