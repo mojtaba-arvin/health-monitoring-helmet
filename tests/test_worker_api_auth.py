@@ -86,7 +86,7 @@ class WorkerApiAuthTests(unittest.TestCase):
             user_id=user_id,
             tenant_id=tenant_id,
             role="worker",
-            password="local-test-worker-password-123!",
+            password="worker-password-123!",
             purposes=ROLE_PURPOSES["worker"],
             device_ids={device_id},
             site_ids={site_id},
