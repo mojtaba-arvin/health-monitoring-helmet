@@ -1,4 +1,4 @@
-name: worker_app
+name: workerapp
 description: Separate role-scoped Flutter app for the helmet worker.
 publish_to: none
 version: 0.1.0+1
