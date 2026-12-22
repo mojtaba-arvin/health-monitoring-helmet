@@ -1648,17 +1648,18 @@
       "research": false,
       "parallel_group": "E",
       "issue": 976,
-      "status": "implemented",
+      "status": "verified",
       "description": "Provide local self-hosted Vault/SOPS-compatible secret handling patterns, encrypted configuration examples, rotation procedures and safe development fixtures without storing plaintext credentials.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Pass exact-head T1 with the external-key SOPS/age regression suite; only then mark verified.",
+      "next_action": "Verified in merged PR #1177; exact-head T1 passed in PR #1193.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1177
     },
     {
       "id": "M4-S11-DR",
@@ -2426,7 +2427,9 @@
       "area": "docs",
       "tier": "T1",
       "paths": [
-        "docs/plan/tasks/m4-requirements.json"
+        "docs/plan/tasks/m4-requirements.json",
+        "tests/test_task_graph.py",
+        "tests/test_seed_plan.py"
       ],
       "depends_on": [
         "M4-S5-LOCATION-CONTRACT",
@@ -2437,7 +2440,8 @@
         "M4-S11-SECRETS is verified and COMPLETE with completed_by_pr 1177",
         "Neither implementation task owns docs/plan/tasks/m4-requirements.json",
         "This task is the sole owner of docs/plan/tasks/m4-requirements.json",
-        "tools/docs_check.py and focused task-graph tests pass"
+        "tools/docs_check.py and focused task-graph tests pass",
+        "New Stage 14 Diataxis and quickstart task records resolve their declared dependencies"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -2452,7 +2456,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Reconcile canonical M4 task statuses and regression expectations after the security and transport follow-up evidence is complete.",
+      "next_action": "Verify the security task provenance and task-graph regression fixtures after the exact-head T1 evidence",
       "external_prerequisites": [],
       "parent_issue": 893
     }
