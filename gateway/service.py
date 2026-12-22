@@ -8,6 +8,7 @@ import secrets
 from dataclasses import dataclass
 from typing import Any, Mapping
 
+from api.cursors import decode_cursor, encode_cursor
 from .audit import AuditWriter
 from .authorization import AuthorizationPolicy
 from .identity import IdentityManager, SessionCredentials
@@ -462,6 +463,92 @@ class GatewayService:
             outcome="success",
         )
         return record
+
+    def replay_page(
+        self,
+        token: str | None,
+        device_id: str,
+        *,
+        cursor: str | None = None,
+        limit: int = 100,
+    ) -> dict[str, Any]:
+        if not isinstance(device_id, str) or not DEVICE_ID.fullmatch(device_id):
+            raise GatewayError("invalid replay scope")
+        principal = self.authenticate(
+            token, role="operator", purpose="replay_operational_state", device_id=device_id
+        )
+        scope = f"gateway.events:{principal.tenant_id}:{device_id}"
+        current_snapshot = self.store.latest_event_sequence(principal.tenant_id, device_id)
+        after_sequence, snapshot_sequence = decode_cursor(
+            cursor, scope, current_snapshot=current_snapshot
+        )
+        events, has_more = self.store.replay_page(
+            principal.tenant_id,
+            device_id,
+            after_sequence=after_sequence,
+            snapshot_sequence=snapshot_sequence,
+            limit=limit,
+        )
+        self.audit_writer.record(
+            principal,
+            action="event_replay",
+            resource_type="device",
+            resource_id=device_id,
+            purpose="replay_operational_state",
+            outcome="success",
+        )
+        next_cursor = (
+            encode_cursor(scope, after=events[-1]["sequence"], snapshot=snapshot_sequence)
+            if has_more and events
+            else None
+        )
+        return {"events": events, "next_cursor": next_cursor}
+
+    def replay_sensor_windows_page(
+        self,
+        token: str | None,
+        device_id: str,
+        boot_id: str,
+        *,
+        cursor: str | None = None,
+        limit: int = 100,
+    ) -> dict[str, Any]:
+        if not isinstance(device_id, str) or not DEVICE_ID.fullmatch(device_id):
+            raise GatewayError("invalid pseudonymous device scope")
+        if not isinstance(boot_id, str) or not boot_id:
+            raise GatewayError("sensor replay requires a boot identity")
+        principal = self.authenticate(
+            token, role="operator", purpose="replay_operational_state", device_id=device_id
+        )
+        scope = f"gateway.sensor-windows:{principal.tenant_id}:{device_id}:{boot_id}"
+        current_snapshot = self.store.latest_sensor_sequence(
+            principal.tenant_id, device_id, boot_id
+        )
+        after_sequence, snapshot_sequence = decode_cursor(
+            cursor, scope, current_snapshot=current_snapshot
+        )
+        windows, has_more = self.store.replay_sensor_windows_page(
+            principal.tenant_id,
+            device_id,
+            boot_id,
+            after_sequence=after_sequence,
+            snapshot_sequence=snapshot_sequence,
+            limit=limit,
+        )
+        self.audit_writer.record(
+            principal,
+            action="sensor_window_replay",
+            resource_type="device",
+            resource_id=device_id,
+            purpose="replay_operational_state",
+            outcome="success",
+        )
+        next_cursor = (
+            encode_cursor(scope, after=windows[-1]["sequence"], snapshot=snapshot_sequence)
+            if has_more and windows
+            else None
+        )
+        return {"windows": windows, "next_cursor": next_cursor}
 
     def replay(
         self, token: str | None, device_id: str, *, after_sequence: int = 0
