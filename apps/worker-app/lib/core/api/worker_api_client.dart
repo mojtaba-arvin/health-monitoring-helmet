@@ -145,8 +145,8 @@ class WorkerApiClient {
     String? body,
     Map<String, String> additionalHeaders = const {},
   }) async {
-    final token = await tokenProvider.readAccessToken();
-    if (token == null || token.trim().isEmpty) {
+    final token = (await tokenProvider.readAccessToken())?.trim();
+    if (token == null || token.isEmpty) {
       throw const WorkerApiException('authentication_required');
     }
 
