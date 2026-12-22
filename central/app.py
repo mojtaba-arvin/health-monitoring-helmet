@@ -167,7 +167,14 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                         alert_id = path[len(worker_alert_prefix):-len(acknowledgement_suffix)]
                         if not alert_id or "/" in alert_id:
                             return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
-                        if int(environ.get("CONTENT_LENGTH") or "0") > 0:
+                        raw_content_length = environ.get("CONTENT_LENGTH") or "0"
+                        try:
+                            content_length = int(raw_content_length)
+                        except (TypeError, ValueError):
+                            return _response(start_response, "400 Bad Request", {"error": "invalid_worker_request"}, extra_headers=cors_headers)
+                        if content_length < 0:
+                            return _response(start_response, "400 Bad Request", {"error": "invalid_worker_request"}, extra_headers=cors_headers)
+                        if content_length > 0:
                             try:
                                 payload = _read_json_body(environ, max_body_bytes)
                             except OverflowError:
