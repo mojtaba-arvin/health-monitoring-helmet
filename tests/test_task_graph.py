@@ -850,7 +850,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-MOBILE-E2E",
             "M4-S10-PRIVACY",
             "M4-S10-SOS",
-            "M4-S10-URGENT-NOTIFICATION-POLICY",
+            "M4-S10-URGENT-NOTIFY-POLICY",
             "M4-S10-WORKER-APP",
             "M4-S11-CHAOS",
             "M4-S11-DR",
