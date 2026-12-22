@@ -1015,13 +1015,15 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_task_graph_regression_file_is_a_shared_registry_path(self):
         plan = valid_plan()
-        plan["tasks"][1]["paths"] = ["tests/test_task_graph.py"]
-        plan["tasks"][2]["paths"] = ["tests/test_task_graph.py"]
-        plan["tasks"][2]["depends_on"] = []
-        self.assertEqual(
-            validate_plan(plan),
-            ["M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"],
-        )
+        for shared_path in ("tests/test_task_graph.py", "tools/task_graph.py"):
+            plan = valid_plan()
+            plan["tasks"][1]["paths"] = [shared_path]
+            plan["tasks"][2]["paths"] = [shared_path]
+            plan["tasks"][2]["depends_on"] = []
+            self.assertEqual(
+                validate_plan(plan),
+                ["M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"],
+            )
 
     def test_plan_fragments_load_and_expand_the_canonical_graph(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
