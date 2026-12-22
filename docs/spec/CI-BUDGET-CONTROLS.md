@@ -12,7 +12,7 @@ The project will not build or operate a project-specific billing integration, Ac
 
 - `normal`: at most two T1 slots.
 - `lean`: at most one T1 slot.
-- `frozen`: no new T1/T2/T3 hosted slots; no per-PR exception label exists.
+- `frozen`: no new T2/T3 hosted slots; T1 is admitted only on `ci-slot-1` with the existing `ci-allow` exception label.
 - missing or invalid: no new T1/T2/T3/T4 admission (fail closed).
 
 The owner previously verified `CI_MODE=lean`. Re-check live value before scheduling expensive or parallel CI. Never infer minutes, costs, entitlements, or remaining allowance from this variable.
@@ -20,12 +20,12 @@ The owner previously verified `CI_MODE=lean`. Re-check live value before schedul
 ## T1 admission
 
 - Draft PRs do not run T1.
-- Normal admits `ci-slot-1` and `ci-slot-2`; lean admits `ci-slot-1` only; frozen admits no new hosted work.
+- Normal admits `ci-slot-1` and `ci-slot-2`; lean admits `ci-slot-1` only; frozen admits only `ci-slot-1` requests carrying `ci-allow` for T1, while T2/T3 remain closed.
 - `.orchestrator/ci_slots.json` declares the two persistent slot labels. The orchestrator reserves labels before marking a PR ready and reconciles stale reservations if CI_MODE tightens.
 - `ci-pr`, `ci-docs`, and `authorized-merge` use PR-scoped concurrency groups with `cancel-in-progress: true`: a newer revision/event cancels obsolete validation or a stale merge-gate wait for that same PR.
 - **Never use a shared cross-PR T1 concurrency group.** GitHub Actions retains at most one running and one pending run in a concurrency group; when another run becomes pending, it replaces the previous pending run even if `cancel-in-progress: false`. That is not FIFO and can silently displace the oldest valid request.
 - Cross-PR T1 ordering is implemented by `tools/ci_t1_queue.py`. Each non-docs T1 job uses its GitHub Actions run ID as a durable queue ticket and waits until every older valid `ci-pr` request for the same slot reaches a terminal T1 job state. Run IDs provide deterministic FIFO ordering; no shared concurrency group can replace an older pending request.
-- On every poll, the queue revalidates the live PR state, draft status, exact head SHA, exact base SHA, `main` target, slot label, and current `CI_MODE`. It ignores closed, draft, stale-head, stale-base, removed-label, no-longer-admitted, and docs-only requests. If an older run has no T1 job yet, it remains ahead while its workflow is active; a completed/skipped/failed T1 job releases the slot.
+- On every poll, the queue re-reads the repository Actions variable `CI_MODE` and revalidates the live PR state, draft status, exact head SHA, exact base SHA, `main` target, and slot label against that live value. It ignores closed, draft, stale-head, stale-base, removed-label, no-longer-admitted, and docs-only requests. If an older run has no T1 job yet, it remains ahead while its workflow is active; a completed/skipped/failed T1 job releases the slot.
 - The queue uses only the target workflow's read-only `GITHUB_TOKEN` with `actions:read` and `pull-requests:read`; it requires no PAT, write token, external service, self-hosted runner, manual label toggle, or direct push. The per-PR concurrency group remains responsible for cancelling stale revisions of the same PR.
 - **Runner admission is a separate condition.** A workflow can remain queued before any job starts because GitHub has not assigned a hosted runner; that is distinct from a concurrency-group pending-run replacement. The FIFO gate prevents the latter after the T1 job starts; it does not claim to control GitHub's hosted-runner scheduler.
 - Before expensive validation, T1 and docs check the GitHub Checks API for a successful result bound to the same PR number, exact head SHA, and exact base SHA. If found, the required job exits successfully without repeating the test suite. `evidence-required` PRs bypass T1 reuse so their claims/evidence gate is always re-evaluated. Missing PR/base metadata fails closed to a fresh validation. This is safe result reuse, not a billing meter.

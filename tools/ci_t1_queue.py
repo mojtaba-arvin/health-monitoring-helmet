@@ -86,7 +86,21 @@ def fetch_open_prs(repo: str) -> list[dict[str, Any]]:
 
 
 def fetch_runs(repo: str) -> list[dict[str, Any]]:
-    return gh_pages(f"repos/{repo}/actions/runs?event=pull_request&per_page=100", "workflow_runs")
+    # Query only this workflow and active run states. Completed history is not
+    # a queue ticket, and fetching every repository workflow run on each poll
+    # needlessly consumes the Actions API rate limit.
+    by_id: dict[int, dict[str, Any]] = {}
+    for status in ("queued", "in_progress"):
+        runs = gh_pages(
+            f"repos/{repo}/actions/workflows/ci-pr.yml/runs"
+            f"?event=pull_request&status={status}&per_page=100",
+            "workflow_runs",
+        )
+        for run in runs:
+            run_id = int(run.get("id", 0))
+            if run_id > 0:
+                by_id[run_id] = run
+    return [by_id[run_id] for run_id in sorted(by_id)]
 
 
 def fetch_jobs(repo: str, run_id: int) -> list[dict[str, Any]]:
@@ -98,6 +112,14 @@ def fetch_pr(repo: str, pr_number: int) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise QueueError(f"GitHub returned malformed PR #{pr_number} metadata")
     return value
+
+
+def fetch_ci_mode(repo: str) -> str:
+    value = gh_json([f"repos/{repo}/actions/variables/CI_MODE"])
+    mode = value.get("value") if isinstance(value, dict) else None
+    if not isinstance(mode, str) or not mode.strip():
+        raise QueueError("Repository Actions variable CI_MODE is missing or malformed")
+    return mode.strip().lower()
 
 
 def fetch_pr_paths(repo: str, pr_number: int) -> list[str]:
@@ -201,20 +223,36 @@ def validate_current_request(
 def wait_for_turn(args: argparse.Namespace) -> int:
     started = time.monotonic()
     deadline = started + args.timeout_seconds
+    docs_cache: dict[tuple[int, str], bool] = {}
+    completed_t1_runs: set[int] = set()
+
     while True:
-        current_pr = fetch_pr(args.repo, args.pr_number)
+        live_ci_mode = fetch_ci_mode(args.repo)
+        event_ci_mode = str(args.ci_mode).strip().lower()
+        if live_ci_mode != event_ci_mode:
+            print(
+                f"CI_MODE changed since workflow event ({event_ci_mode!r} -> "
+                f"{live_ci_mode!r}); re-evaluating against the live repository value."
+            )
+
+        open_prs = fetch_open_prs(args.repo)
+        current_pr = next(
+            (pr for pr in open_prs if int(pr.get("number", 0)) == args.pr_number),
+            None,
+        )
+        if current_pr is None:
+            raise QueueError(f"PR #{args.pr_number} is no longer open")
         validate_current_request(
             current_pr,
             pr_number=args.pr_number,
             head_sha=args.head_sha,
             base_sha=args.base_sha,
             slot_label=args.slot_label,
-            ci_mode=args.ci_mode,
+            ci_mode=live_ci_mode,
         )
+
         runs = fetch_runs(args.repo)
-        open_prs = fetch_open_prs(args.repo)
-        docs_cache: dict[int, bool] = {}
-        jobs_cache: dict[int, list[dict[str, Any]]] = {}
+        docs_only_by_pr: dict[int, bool] = {}
         for run in runs:
             run_id = int(run.get("id", 0))
             if (
@@ -226,37 +264,61 @@ def wait_for_turn(args: argparse.Namespace) -> int:
             ):
                 continue
             pr = find_pr_for_run(run, open_prs)
-            if pr is None or not admitted(pr, args.slot_label, args.ci_mode):
+            if pr is None or not admitted(pr, args.slot_label, live_ci_mode):
                 continue
             pr_number = int(pr["number"])
-            if pr_number not in docs_cache:
-                docs_cache[pr_number] = documentation_only(fetch_pr_paths(args.repo, pr_number))
-            if not docs_cache[pr_number]:
-                jobs_cache[run_id] = fetch_jobs(args.repo, run_id)
+            head_sha = str((pr.get("head") or {}).get("sha", ""))
+            cache_key = (pr_number, head_sha)
+            if cache_key not in docs_cache:
+                docs_cache[cache_key] = documentation_only(
+                    fetch_pr_paths(args.repo, pr_number)
+                )
+            docs_only_by_pr[pr_number] = docs_cache[cache_key]
+
+        # Determine the valid FIFO candidates without fetching every older
+        # run's jobs. Inspect only the oldest blocker; cache terminal T1 jobs
+        # so later polls do not repeatedly spend API calls on completed work.
         candidates = older_valid_requests(
             current_run_id=args.run_id,
             slot_label=args.slot_label,
-            ci_mode=args.ci_mode,
+            ci_mode=live_ci_mode,
             runs=runs,
             open_prs=open_prs,
-            docs_only_by_pr=docs_cache,
-            jobs_by_run=jobs_cache,
+            docs_only_by_pr=docs_only_by_pr,
+            jobs_by_run={},
         )
-        if not candidates:
+        blocker: tuple[int, int] | None = None
+        for run_id, pr_number in candidates:
+            if run_id in completed_t1_runs:
+                continue
+            jobs = fetch_jobs(args.repo, run_id)
+            t1_jobs = [job for job in jobs if job.get("name") == "t1"]
+            if t1_jobs and all(job.get("status") == "completed" for job in t1_jobs):
+                completed_t1_runs.add(run_id)
+                continue
+            blocker = (run_id, pr_number)
+            break
+
+        if blocker is None:
             waited = int(time.monotonic() - started)
             summary = (
                 f"T1 FIFO admission granted: run={args.run_id}, PR=#{args.pr_number}, "
-                f"slot={args.slot_label}, waited_seconds={waited}."
+                f"slot={args.slot_label}, waited_seconds={waited}, CI_MODE={live_ci_mode}."
             )
             print(summary)
             _append_summary(summary)
             return 0
+
         waited = int(time.monotonic() - started)
-        queue = ", ".join(f"run {run_id} (PR #{number})" for run_id, number in candidates)
-        print(f"T1 FIFO waiting: current run {args.run_id} is behind {queue}; waited_seconds={waited}.")
+        run_id, pr_number = blocker
+        queue = f"run {run_id} (PR #{pr_number})"
+        print(
+            f"T1 FIFO waiting: current run {args.run_id} is behind {queue}; "
+            f"waited_seconds={waited}, CI_MODE={live_ci_mode}."
+        )
         if time.monotonic() >= deadline:
             raise QueueError(
-                f"T1 FIFO wait timed out after {waited}s; older valid requests remain: {queue}"
+                f"T1 FIFO wait timed out after {waited}s; oldest valid request remains: {queue}"
             )
         time.sleep(args.poll_seconds)
 
@@ -279,7 +341,7 @@ def main() -> int:
     wait.add_argument("--base-sha", required=True)
     wait.add_argument("--slot-label", choices=sorted(SLOT_LABELS), required=True)
     wait.add_argument("--ci-mode", required=True)
-    wait.add_argument("--poll-seconds", type=int, default=15)
+    wait.add_argument("--poll-seconds", type=int, default=60)
     wait.add_argument("--timeout-seconds", type=int, default=20_000)
     args = parser.parse_args()
     if args.run_id <= 0 or args.pr_number <= 0:

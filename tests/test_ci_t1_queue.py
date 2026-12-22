@@ -1,12 +1,17 @@
 import unittest
+from argparse import Namespace
+from unittest.mock import patch
 
 from tools.ci_t1_queue import (
     QueueError,
     admitted,
     documentation_only,
+    fetch_ci_mode,
+    fetch_runs,
     find_pr_for_run,
     older_valid_requests,
     validate_current_request,
+    wait_for_turn,
 )
 
 
@@ -201,6 +206,55 @@ class CiT1QueueTests(unittest.TestCase):
                 head_sha=pr["head"]["sha"], base_sha=pr["base"]["sha"],
                 slot_label="ci-slot-1", ci_mode="lean",
             )
+
+
+    def test_fetch_ci_mode_reads_authoritative_repository_variable(self):
+        with patch(
+            "tools.ci_t1_queue.gh_json",
+            return_value={"name": "CI_MODE", "value": " Lean "},
+        ):
+            self.assertEqual(fetch_ci_mode("owner/repo"), "lean")
+        with patch(
+            "tools.ci_t1_queue.gh_json",
+            return_value={"name": "OTHER", "value": ""},
+        ):
+            with self.assertRaises(QueueError):
+                fetch_ci_mode("owner/repo")
+
+    def test_fetch_runs_queries_only_active_ci_pr_workflow_runs(self):
+        with patch(
+            "tools.ci_t1_queue.gh_pages",
+            side_effect=[
+                [{"id": 100, "name": "ci-pr", "status": "queued"}],
+                [{"id": 200, "name": "ci-pr", "status": "in_progress"}],
+            ],
+        ) as pages:
+            runs = fetch_runs("owner/repo")
+        self.assertEqual([run["id"] for run in runs], [100, 200])
+        self.assertIn("actions/workflows/ci-pr.yml/runs", pages.call_args_list[0].args[0])
+        self.assertIn("status=queued", pages.call_args_list[0].args[0])
+        self.assertIn("status=in_progress", pages.call_args_list[1].args[0])
+
+    def test_wait_revalidates_against_live_ci_mode_not_event_snapshot(self):
+        pr = make_pr(10, labels=["ci-slot-1"])
+        args = Namespace(
+            repo="owner/repo",
+            run_id=200,
+            pr_number=10,
+            head_sha=pr["head"]["sha"],
+            base_sha=pr["base"]["sha"],
+            slot_label="ci-slot-1",
+            ci_mode="normal",
+            poll_seconds=1,
+            timeout_seconds=1,
+        )
+        with (
+            patch("tools.ci_t1_queue.fetch_ci_mode", return_value="frozen"),
+            patch("tools.ci_t1_queue.fetch_open_prs", return_value=[pr]),
+        ):
+            with self.assertRaises(QueueError):
+                wait_for_turn(args)
+
 
 
 if __name__ == "__main__":
