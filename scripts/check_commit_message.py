@@ -7,6 +7,13 @@ import sys
 from pathlib import Path
 SUBJECT_RE = re.compile(r"^(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)\(([a-z0-9]+(?:-[a-z0-9]+)*)\): ([a-z][^\r\n]*)$")
 ISSUE_RE = re.compile(r"^Issue: #[1-9][0-9]*$")
+GATEWAY_BOT_EMAIL = "365439602+mojtaba-repository-automation[bot]@users.noreply.github.com"
+GATEWAY_BRANCH_RE = re.compile(r"^[a-z0-9][a-z0-9._/-]*$")
+
+
+def is_gateway_merge_commit(author_email: str, parent_count: int) -> bool:
+    """Return true only for the approved bot's two-parent Gateway merge commit."""
+    return author_email == GATEWAY_BOT_EMAIL and parent_count == 2
 def validate_subject(subject: str) -> list[str]:
     errors = []
     if not subject: errors.append("commit subject must not be empty")
@@ -15,40 +22,95 @@ def validate_subject(subject: str) -> list[str]:
     elif not SUBJECT_RE.fullmatch(subject): errors.append("subject must match <type>(<lowercase-scope>): <lowercase summary>")
     return errors
 
-def validate(message: str) -> list[str]:
+def validate(
+    message: str,
+    *,
+    allow_gateway_merge: bool = False,
+    expected_branch: str | None = None,
+) -> list[str]:
     normalized = message.replace("\r\n", "\n")
+    if allow_gateway_merge:
+        if expected_branch is None or not GATEWAY_BRANCH_RE.fullmatch(expected_branch):
+            return ["expected branch must be a validated lowercase PR head ref"]
+        expected = f"Merge branch 'main' into {expected_branch}"
+        if normalized != expected:
+            return ["Gateway merge message must exactly match the approved main-into-PR-head format"]
+        return []
+
     lines = normalized.split("\n")
     subject = lines[0].strip() if lines else ""
     errors = validate_subject(subject)
     if len(lines) < 3 or not lines[-1].strip():
         errors.append("message must end with an Issue: #N trailer after a blank line")
     else:
-        if not ISSUE_RE.fullmatch(lines[-1].strip()): errors.append("final line must be exactly Issue: #N")
-        if lines[-2].strip(): errors.append("Issue trailer must be separated from body by a blank line")
+        if not ISSUE_RE.fullmatch(lines[-1].strip()):
+            errors.append("final line must be exactly Issue: #N")
+        if lines[-2].strip():
+            errors.append("Issue trailer must be separated from body by a blank line")
     if any(line.startswith("Issue:") for line in lines[1:-1]):
         errors.append("Issue trailer may appear only once, as the final line")
-    if normalized.endswith("\n"): errors.append("message must not end with an extra newline")
+    if normalized.endswith("\n"):
+        errors.append("message must not end with an extra newline")
     return errors
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    source = parser.add_mutually_exclusive_group(required=True)
+    parser.add_argument("--is-gateway-merge", action="store_true")
+    parser.add_argument("--author-email")
+    parser.add_argument("--parent-count", type=int)
+    parser.add_argument("--allow-gateway-merge", action="store_true")
+    parser.add_argument("--expected-branch")
+    source = parser.add_mutually_exclusive_group()
     source.add_argument("--message")
     source.add_argument("--message-file", type=Path)
     source.add_argument("--subject", help="PR title or commit subject only")
     args = parser.parse_args()
+
+    if args.is_gateway_merge:
+        if (
+            args.author_email is None
+            or args.parent_count is None
+            or args.message is not None
+            or args.message_file is not None
+            or args.subject is not None
+            or args.allow_gateway_merge
+            or args.expected_branch is not None
+        ):
+            parser.error("--is-gateway-merge requires only --author-email and --parent-count")
+        if is_gateway_merge_commit(args.author_email, args.parent_count):
+            print("OK: approved Gateway merge metadata")
+            return 0
+        print("ERROR: commit is not an approved two-parent Gateway merge", file=sys.stderr)
+        return 1
+
+    if args.allow_gateway_merge and args.expected_branch is None:
+        parser.error("--allow-gateway-merge requires --expected-branch")
+    if args.expected_branch is not None and not args.allow_gateway_merge:
+        parser.error("--expected-branch requires --allow-gateway-merge")
+    if args.allow_gateway_merge and args.subject is not None:
+        parser.error("--allow-gateway-merge cannot validate a subject-only input")
+    if args.message is None and args.message_file is None and args.subject is None:
+        parser.error("one of --message, --message-file, or --subject is required")
+
     try:
         if args.subject is not None:
             errors = validate_subject(args.subject)
         else:
             message = args.message if args.message is not None else args.message_file.read_text(encoding="utf-8")
-            errors = validate(message)
+            errors = validate(
+                message,
+                allow_gateway_merge=args.allow_gateway_merge,
+                expected_branch=args.expected_branch,
+            )
     except (OSError, UnicodeError) as exc:
         print(f"ERROR: cannot read commit message: {exc}", file=sys.stderr)
         return 2
     if errors:
-        for error in errors: print(f"ERROR: {error}", file=sys.stderr)
+        for error in errors:
+            print(f"ERROR: {error}", file=sys.stderr)
         return 1
     print("OK: commit message")
     return 0
+
 if __name__ == "__main__":
     raise SystemExit(main())

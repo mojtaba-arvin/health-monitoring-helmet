@@ -41,6 +41,54 @@ class CommitMessageTests(unittest.TestCase):
         self.assertTrue(commit.validate("chore(governance): restore validators\n\nIssue: 741"))
     def test_rejects_overlong_subject(self):
         self.assertTrue(commit.validate("chore(governance): " + "a" * 90 + "\n\nIssue: #741"))
+    def test_gateway_merge_requires_explicit_mode_and_exact_branch(self):
+        branch_name = "docs/closeout-issue-917-task-graph"
+        message = f"Merge branch 'main' into {branch_name}"
+        self.assertTrue(commit.validate(message))
+        self.assertEqual(
+            [],
+            commit.validate(
+                message,
+                allow_gateway_merge=True,
+                expected_branch=branch_name,
+            ),
+        )
+        self.assertTrue(
+            commit.validate(
+                message,
+                allow_gateway_merge=True,
+                expected_branch="docs/different-branch",
+            )
+        )
+        self.assertTrue(
+            commit.validate(
+                message + "\nextra body",
+                allow_gateway_merge=True,
+                expected_branch=branch_name,
+            )
+        )
+
+    def test_gateway_merge_metadata_requires_exact_bot_and_two_parents(self):
+        self.assertTrue(
+            commit.is_gateway_merge_commit(commit.GATEWAY_BOT_EMAIL, 2)
+        )
+        self.assertFalse(
+            commit.is_gateway_merge_commit("human@example.com", 2)
+        )
+        self.assertFalse(
+            commit.is_gateway_merge_commit(commit.GATEWAY_BOT_EMAIL, 1)
+        )
+        self.assertFalse(
+            commit.is_gateway_merge_commit(commit.GATEWAY_BOT_EMAIL, 3)
+        )
+
+    def test_ci_pr_wires_gateway_merge_exception_behind_metadata_gate(self):
+        workflow = (ROOT / ".github" / "workflows" / "ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("--is-gateway-merge", workflow)
+        self.assertIn("--allow-gateway-merge", workflow)
+        self.assertIn("git rev-list --parents -n1", workflow)
+        self.assertIn("git show -s --format=%ae", workflow)
+
     def test_rejects_period(self):
         self.assertTrue(commit.validate("chore(governance): restore validators.\n\nIssue: #741"))
 if __name__ == "__main__": unittest.main()
