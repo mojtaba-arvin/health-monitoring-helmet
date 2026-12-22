@@ -16,7 +16,7 @@ void main() {
     expect(find.text('Your assigned helmet'), findsOneWidget);
     expect(find.text('Setup required'), findsOneWidget);
     expect(find.text('Alerts'), findsOneWidget);
-    expect(find.text('Help'), findsOneWidget);
+    expect(find.text('SOS'), findsOneWidget);
     expect(find.text('Pairing'), findsOneWidget);
     expect(find.text('Privacy'), findsOneWidget);
     expect(find.text('Missions'), findsNothing);
