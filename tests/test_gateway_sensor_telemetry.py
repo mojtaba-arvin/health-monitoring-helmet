@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from api.cursors import CursorExpiredError
 from gateway.http import create_app
 from gateway.service import GatewayService, Principal
 from gateway.store import DeviceDeletedError, SQLiteStore
@@ -178,6 +179,36 @@ class SensorTelemetryGatewayTests(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         self.assertEqual([item["sequence"] for item in fresh["windows"]], [1, 2, 3])
+
+    def test_sensor_replay_cursor_expires_when_retention_prunes_windows(self):
+        for sequence in (1, 2):
+            self.service.ingest_sensor_window(DEVICE_TOKEN, window(sequence))
+        short_retention_store = SQLiteStore(
+            self.path,
+            retention_seconds=10,
+            tombstone_retention_seconds=20,
+            clock=lambda: self.now[0],
+        )
+        snapshot = short_retention_store.latest_sensor_sequence(
+            TENANT, DEVICE, "boot-session-01",
+        )
+        page, has_more = short_retention_store.replay_sensor_windows_page(
+            TENANT, DEVICE, "boot-session-01",
+            after_sequence=0, snapshot_sequence=snapshot, limit=1,
+        )
+        self.assertEqual([item["sequence"] for item in page], [1])
+        self.assertTrue(has_more)
+
+        self.now[0] += 11
+        self.assertEqual(
+            short_retention_store.latest_sensor_sequence(TENANT, DEVICE, "boot-session-01"),
+            2,
+        )
+        with self.assertRaises(CursorExpiredError):
+            short_retention_store.replay_sensor_windows_page(
+                TENANT, DEVICE, "boot-session-01",
+                after_sequence=1, snapshot_sequence=2, limit=1,
+            )
 
     def test_identical_retry_is_idempotent_and_conflicting_reuse_fails(self):
         first = window()
