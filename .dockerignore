@@ -10,3 +10,13 @@ __pycache__
 *.sqlite3-wal
 *.sqlite3-shm
 .data
+
+# Never send local secret material or deployment-secret templates to the image builder.
+deploy/secrets/
+runtime-secrets/
+**/runtime-secrets/
+.env
+.env.*
+*.env
+*.key
+*.pem

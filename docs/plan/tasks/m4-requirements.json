@@ -1541,7 +1541,9 @@
       "paths": [
         "deploy/secrets/",
         "docs/security/secrets-management.md",
-        "tests/test_secrets_management.py"
+        "tests/test_secrets_management.py",
+        ".dockerignore",
+        "docs/plan/tasks/m4-requirements.json"
       ],
       "depends_on": [
         "M4-ENTRY",
