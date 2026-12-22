@@ -384,9 +384,34 @@ class CentralStore:
         except sqlite3.Error as exc:
             raise CentralStorageError("site status query failed") from exc
 
-    def replay(self, tenant_id: str, site_id: str, *, after_id: int = 0, limit: int = 100) -> list[dict[str, Any]]:
-        if type(after_id) is not int or after_id < 0 or type(limit) is not int or not 1 <= limit <= 1000:
-            raise CentralError("replay cursor and limit are outside the supported bounds")
+    def latest_event_id(self, tenant_id: str, site_id: str) -> int:
+        try:
+            with closing(self._connect()) as db:
+                row = db.execute(
+                    "SELECT COALESCE(MAX(id), 0) AS max_id FROM events WHERE tenant_id=? AND site_id=?",
+                    (tenant_id, site_id),
+                ).fetchone()
+                return int(row["max_id"])
+        except sqlite3.Error as exc:
+            raise CentralStorageError("event replay snapshot query failed") from exc
+
+    def replay(
+        self,
+        tenant_id: str,
+        site_id: str,
+        *,
+        after_id: int = 0,
+        snapshot_id: int | None = None,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        if (
+            type(after_id) is not int or after_id < 0
+            or (snapshot_id is not None and (type(snapshot_id) is not int or snapshot_id < after_id))
+            or type(limit) is not int or not 1 <= limit <= 1001
+        ):
+            raise CentralError("replay cursor, snapshot and limit are outside the supported bounds")
+        if snapshot_id is None:
+            snapshot_id = self.latest_event_id(tenant_id, site_id)
         try:
             with closing(self._connect()) as db:
                 watermark = db.execute(
@@ -407,8 +432,9 @@ class CentralStore:
                     )
                 rows = db.execute(
                     "SELECT id, event_id, device_id, sequence, device_timestamp_ms, state, fault_code, "
-                    "source_class, received_at FROM events WHERE tenant_id=? AND site_id=? AND id>? "
-                    "ORDER BY id LIMIT ?", (tenant_id, site_id, after_id, limit),
+                    "source_class, received_at FROM events WHERE tenant_id=? AND site_id=? "
+                    "AND id>? AND id<=? ORDER BY id LIMIT ?",
+                    (tenant_id, site_id, after_id, snapshot_id, limit),
                 ).fetchall()
                 return [dict(row) for row in rows]
         except sqlite3.Error as exc:
