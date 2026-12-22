@@ -47,5 +47,9 @@ class AuthorizationPolicy:
             raise PermissionError("access denied")
         if site_id is not None and site_id not in getattr(principal, "site_ids", frozenset()):
             raise PermissionError("access denied")
+        if principal.role == "worker" and (
+            site_id is None or device_id is None
+        ):
+            raise PermissionError("worker access requires server-derived site and device scope")
         if principal.role == "identity_admin" and (device_id is not None or profile_id is not None):
             raise PermissionError("access denied")
