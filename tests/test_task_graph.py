@@ -1242,6 +1242,19 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(task["completed_by_pr"], 1213)
         self.assertIn("test_selector_policy_priorities_are_configurable_and_versioned", task["acceptance"])
 
+    def test_recently_merged_m4_tasks_record_verified_completion_provenance(self):
+        plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
+        tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
+        expected_prs = {915: 1238, 921: 1219, 981: 1221, 1099: 1216}
+        for issue_number, pr_number in expected_prs.items():
+            with self.subTest(issue=issue_number):
+                task = tasks[issue_number]
+                self.assertEqual(task["status"], "verified")
+                self.assertEqual(task["execution_readiness"], "COMPLETE")
+                self.assertEqual(task["completed_by_pr"], pr_number)
+        self.assertIn("settlement", tasks[1099]["next_action"].lower())
+        self.assertTrue(any("terminal" in item.lower() for item in tasks[1099]["acceptance"]))
+
     def test_adr_governance_task_records_verified_completion_provenance(self):
         plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
         task = next(item for item in plan["tasks"] if item["issue"] == 1039)
