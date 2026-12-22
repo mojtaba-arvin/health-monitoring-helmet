@@ -74,6 +74,15 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn('if mkdir "$LOCK_DIR" 2>/dev/null; then', merge_script)
         self.assertIn('sleep 2', merge_script)
 
+    def test_authorized_gate_requests_native_auto_merge_instead_of_manual_merge(self):
+        merge_script = (ROOT / "tools" / "merge.sh").read_text()
+        self.assertIn('gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch', merge_script)
+        self.assertIn('autoMergeRequest', merge_script)
+        self.assertNotIn('gh pr merge "$PR" --repo "$REPO" --squash --delete-branch', merge_script)
+        adr = (ROOT / "docs" / "adr" / "0004-agent-merge-authority.md").read_text()
+        self.assertIn("Native GitHub Auto-merge is enabled at repository level", adr)
+        self.assertNotIn("Auto-merge remains disabled.", adr)
+
 
 if __name__ == "__main__":
     unittest.main()
