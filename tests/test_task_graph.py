@@ -826,6 +826,8 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S11-RUNBOOKS",
             "M4-S11-SECRETS",
             "M4-S14-COMPOSE-PROFILES",
+            "M4-S14-DIATAXIS",
+            "M4-S14-README-QUICKSTART",
             "M4-S14-EXPERIMENT-MANAGER",
             "M4-S14-IMPORT-WIZARD",
             "M4-S14-MOCK-TOOL",
@@ -1047,7 +1049,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 200)
+        self.assertEqual(len(plan["tasks"]), 202)
         self.assertEqual(plan["task_fragments"], ["tasks/m4-requirements.json", "tasks/m4-worker-api-auth.json"])
         self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 202)
 
