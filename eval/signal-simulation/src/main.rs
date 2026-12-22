@@ -320,3 +320,36 @@ fn main() {
         std::process::exit(2);
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn evaluator_configuration_uses_current_core_contracts() {
+        let ppg = ppg_quality_config();
+        assert_eq!(ppg.validate(), Ok(()));
+
+        let fall = fall_candidate_config();
+        assert_eq!(fall.validate(), Ok(()));
+    }
+
+    #[test]
+    fn fall_thresholds_preserve_raw_count_scale_conversion() {
+        let config = fall_candidate_config();
+        assert_eq!(config.motion_acceleration_delta_micro_m_s2, 10_000);
+        assert_eq!(config.motion_angular_rate_micro_rad_s, 10_000);
+        assert_eq!(config.candidate_acceleration_delta_micro_m_s2, 50_000);
+        assert_eq!(config.candidate_angular_rate_micro_rad_s, 50_000);
+    }
+
+    #[test]
+    fn ppg_configuration_keeps_version_and_continuity_units() {
+        let config = ppg_quality_config();
+        assert_eq!(config.quality_config_version, 1);
+        assert_eq!(config.max_sequence_gap, 1);
+        assert_eq!(config.max_timestamp_gap_us, 20_000);
+        assert_eq!(config.max_invalid_permille, 0);
+    }
+}
