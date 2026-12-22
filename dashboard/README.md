@@ -47,7 +47,10 @@ stores only normalized records, the source SHA-256 digest, the versioned schema
 mapping, and provenance. Preview sessions expire after 30 minutes; committed
 datasets expire after seven days. The default private storage directory is
 `~/.health-monitoring-helmet/research-imports`; override it with
-`HELMET_DATA_IMPORT_ROOT`.
+`HELMET_DATA_IMPORT_ROOT`. The container image sets
+`HELMET_DATA_IMPORT_ROOT=/data/research-imports` inside the persistent `/data`
+volume so the read-only root filesystem does not redirect private imports into
+an unwritable home directory.
 
 Routes (all same-origin, loopback-only, and operator-authenticated):
 
