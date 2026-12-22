@@ -11,6 +11,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 from wsgiref.simple_server import make_server
 
+from api.versioning import resolve_public_route, with_response_headers
 from .service import GatewayService
 from .store import ConflictError, DeviceDeletedError, GatewayError, QueueFullError
 
@@ -130,6 +131,10 @@ def create_app(
     def app(environ: dict[str, Any], start_response: Callable):
         method = str(environ.get("REQUEST_METHOD", "GET")).upper()
         path = str(environ.get("PATH_INFO", "/"))
+        resolved_route = resolve_public_route("gateway", method, path)
+        if resolved_route is not None:
+            path = resolved_route.internal_path
+            start_response = with_response_headers(start_response, resolved_route.response_headers)
         if method == "GET" and path == "/healthz":
             try:
                 mode = service.store.journal_mode()
