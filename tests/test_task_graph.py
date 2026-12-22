@@ -754,6 +754,8 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(acquisition["completed_by_pr"], 686)
         self.assertFalse(acquisition["mandatory_gate"])
         remaining = {task["id"]: task for task in plan["tasks"] if task.get("status") != "verified"}
+        self.assertNotIn("M4-HDOC-DDD-ARCH", remaining)
+        self.assertNotIn("M4-HDOC-REQ-TRACE", remaining)
         firmware_update = next(task for task in plan["tasks"] if task["id"] == "M4-FIRMWARE-UPDATE")
         self.assertEqual(firmware_update["status"], "verified")
         self.assertEqual(firmware_update["completed_by_pr"], 725)
@@ -839,8 +841,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-SYNTHETIC-MONITOR",
             "M4-FND-TESTCONTAINERS",
             "M4-HDOC-COVERAGE-MAP",
-            "M4-HDOC-DDD-ARCH",
-            "M4-HDOC-REQ-TRACE",
             "M4-S1-ENV-GAS",
             "M4-S1-SHIFT-PROFILES",
             "M4-S10-BLE-PAIRING",
