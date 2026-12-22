@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -225,10 +226,9 @@ def wait_for_turn(args: argparse.Namespace) -> int:
         )
         runs = fetch_runs(args.repo)
         open_prs = fetch_open_prs(args.repo)
-        candidates: list[tuple[int, int]] = []
         docs_cache: dict[int, bool] = {}
         jobs_cache: dict[int, list[dict[str, Any]]] = {}
-        for run in sorted(runs, key=lambda item: int(item.get("id", 0))):
+        for run in runs:
             run_id = int(run.get("id", 0))
             if (
                 run_id <= 0
@@ -244,13 +244,17 @@ def wait_for_turn(args: argparse.Namespace) -> int:
             pr_number = int(pr["number"])
             if pr_number not in docs_cache:
                 docs_cache[pr_number] = documentation_only(fetch_pr_paths(args.repo, pr_number))
-            if docs_cache[pr_number]:
-                continue
-            if run_id not in jobs_cache:
+            if not docs_cache[pr_number]:
                 jobs_cache[run_id] = fetch_jobs(args.repo, run_id)
-            t1_jobs = [job for job in jobs_cache[run_id] if job.get("name") == "t1"]
-            if not t1_jobs or any(job.get("status") != "completed" for job in t1_jobs):
-                candidates.append((run_id, pr_number))
+        candidates = older_valid_requests(
+            current_run_id=args.run_id,
+            slot_label=args.slot_label,
+            ci_mode=args.ci_mode,
+            runs=runs,
+            open_prs=open_prs,
+            docs_only_by_pr=docs_cache,
+            jobs_by_run=jobs_cache,
+        )
         if not candidates:
             waited = int(time.monotonic() - started)
             summary = (
@@ -271,7 +275,7 @@ def wait_for_turn(args: argparse.Namespace) -> int:
 
 
 def _append_summary(message: str) -> None:
-    path = __import__("os").environ.get("GITHUB_STEP_SUMMARY")
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
         with open(path, "a", encoding="utf-8") as stream:
             stream.write("### T1 FIFO admission\n\n" + message + "\n")
@@ -289,7 +293,7 @@ def main() -> int:
     wait.add_argument("--slot-label", choices=sorted(SLOT_LABELS), required=True)
     wait.add_argument("--ci-mode", required=True)
     wait.add_argument("--poll-seconds", type=int, default=15)
-    wait.add_argument("--timeout-seconds", type=int, default=21_000)
+    wait.add_argument("--timeout-seconds", type=int, default=20_000)
     args = parser.parse_args()
     if args.run_id <= 0 or args.pr_number <= 0:
         parser.error("run-id and pr-number must be positive")
