@@ -62,17 +62,18 @@
       "research": false,
       "parallel_group": "PRODUCT-CENTRAL",
       "issue": 1167,
-      "status": "planned",
+      "status": "verified",
       "description": "Provision an admin-created worker identity with one explicit site and device, authenticate short-lived revocable Gateway sessions at Central using the shared local identity store, and expose versioned worker-only routes for profile, assigned-device status, assigned alerts, local alert acknowledgements, idempotent support requests, and worker-owned privacy preferences. Keep responder dispatch and operator authority unavailable to workers. Support request states remain truthful and no delivery is claimed without a delivery adapter and recipient acknowledgement.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run focused worker and migration tests, validate the Central container and all required CI gates, then merge and close the Issue.",
+      "next_action": "Verified in merged PR #1170; exact-head T1, source-dependency, image, browser E2E, documentation, and image-smoke checks passed.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1170
     }
   ]
 }

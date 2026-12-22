@@ -28,13 +28,13 @@ class MergeScriptTests(unittest.TestCase):
 
     def test_mergeability_is_checked_before_squash_merge(self):
         preflight = self.script.index('MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq')
-        merge = self.script.index('gh pr merge "$PR" --repo "$REPO" --squash --delete-branch')
+        merge = self.script.index('gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch')
         self.assertLess(preflight, merge)
         self.assertIn('[[ "$MERGEABLE" == "true" ]] || fail', self.script)
 
     def test_exact_head_workflows_are_revalidated_before_merge(self):
         validation = self.script.index('require_workflow "ci-pr"')
-        merge = self.script.index('gh pr merge "$PR" --repo "$REPO" --squash --delete-branch')
+        merge = self.script.index('gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch')
         self.assertLess(validation, merge)
         self.assertIn('require_workflow "ci-pr"', self.script)
         self.assertIn('require_workflow "ci-docs"', self.script)
@@ -50,10 +50,18 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn("idempotent success", self.script)
 
     def test_script_is_squash_only_and_never_force_pushes(self):
-        self.assertIn('gh pr merge "$PR" --repo "$REPO" --squash --delete-branch', self.script)
+        self.assertIn('gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch', self.script)
         self.assertNotIn("--admin", self.script)
         self.assertNotIn("--force", self.script)
         self.assertNotIn("git push --force", self.script)
+
+    def test_native_auto_merge_is_requested_only_after_exact_head_gate_and_pending_is_valid(self):
+        request = self.script.index('gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch')
+        self.assertLess(self.script.index('[[ "$MERGEABLE" == "true" ]]'), request)
+        self.assertIn('autoMergeRequest', self.script)
+        self.assertIn('native squash Auto-merge enabled', self.script)
+        self.assertIn('GitHub left the PR open without an enabled Auto-merge request', self.script)
+        self.assertIn('gh api "repos/$REPO/compare/$MERGE_SHA...main"', self.script)
 
 
 if __name__ == "__main__":
