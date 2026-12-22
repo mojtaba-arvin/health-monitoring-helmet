@@ -1,21 +1,16 @@
-# Simulator package
+# Simulator
 
-## Implementation status
+The repository contains bounded, deterministic software fixtures. They are not a physical sensor simulator or a clinically validated physiology model.
 
-The deterministic software-only raw-count fixture generator is implemented for implementation verification. Hardware and physiological simulator models are not implemented.
+## Available fixture layers
 
-This package generates software-only, opaque raw-count fixtures for the optical and inertial channels and supports explicit channel/sequence fault injection.
+- `sim/model.py` provides generic raw-count fixture contracts and explicit sample status/provenance.
+- `sim/signals/ppg_waveform.py` creates seeded synthetic red/infrared PPG waveform inputs with a separate latent pulse-rate target.
+- `sim/signals/imu_motion.py` creates seeded six-axis IMU input sequences with separate motion/fall-phase labels.
+- `sim/physiology/ppg.py` and `sim/physiology/imu.py` provide synthetic waveform and event parameterization for software tests.
 
-## Contract
+The PPG and IMU truth labels are not part of the estimator-input records. The host-side harness in `eval/signal-simulation` passes only estimator inputs to the existing Rust `helmet-core` implementation, then compares outputs with the separately retained synthetic truth.
 
-- The caller must provide a seed, frame count, and positive timestamp step.
-- The timestamp step is a fixture-clock increment only; it is not a selected sensor sample rate.
-- A fixed xorshift64* algorithm makes replay independent of Python's random-module implementation.
-- Optical values are opaque unsigned 32-bit counts; inertial values are opaque signed 16-bit counts. These are type-domain fixtures, not claims about a sensor's usable range or physical behavior.
-- Missing observations have no raw counts. Stale, saturated, invalid, and transport/device-fault observations retain raw counts with a non-valid status.
-- Fault injection consumes the same PRNG sequence as an unfaulted replay, so faulting one channel does not perturb the other channel.
-- Configuration ID 0 is a synthetic fixture identifier, not a hardware configuration.
+The synthetic red/infrared ratio target remains `UNVERIFIED`. SpO2 must remain unavailable without an accepted calibration context. Synthetic pulse-rate and fall-phase labels do not establish physiological fidelity or real-world event performance.
 
-## Explicit exclusions
-
-No physiological waveform, HR, SpO2, fall, impact severity, motion classification, sensor noise model, sample rate, calibration, mounting, optical geometry, BLE/IR model, Renode, or hardware behavior is simulated. This package establishes software replay and fault-injection behavior only. It is not scientific or hardware evidence.
+No real person, physical device, clinical dataset, diagnosis, clinical threshold, or safety decision is represented. All reported metrics are software-simulation regression evidence only.

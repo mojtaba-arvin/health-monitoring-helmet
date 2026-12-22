@@ -1749,7 +1749,12 @@
       "tier": "T1",
       "paths": [
         "eval/signal-simulation/",
-        "tests/test_signal_pipeline_simulation.py"
+        "tests/test_signal_pipeline_simulation.py",
+        "eval/README.md",
+        "sim/README.md",
+        "sim/signals/README.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "docs/plan/tasks/m4-requirements.json"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -1757,7 +1762,10 @@
         "M4-SIM-BME280",
         "M4-HR-ESTIMATOR",
         "M4-PPG-QUALITY",
-        "M4-IMU-FALL-CANDIDATE"
+        "M4-IMU-FALL-CANDIDATE",
+        "M1-METRICS",
+        "M4-MAIN-GUARD-POST-MERGE",
+        "M4-PLAN-EXTENSION"
       ],
       "acceptance": [
         "test_hr_pipeline_runs_on_seeded_ppg_scenarios_with_provenance",
@@ -1772,14 +1780,14 @@
       "parallel_group": "E",
       "issue": 921,
       "status": "planned",
-      "description": "An end-to-end software verification suite runs algorithm versions over seeded signal scenarios, reports reproducible error/quality/precision-recall metrics, and keeps scenario truth independent of estimator output.",
+      "description": "Build a deterministic host-side evaluation harness that runs the existing Rust PPG/heart-rate, SpO2 availability, IMU motion, and fall-candidate pipelines against seeded simulator inputs and independent synthetic truth. Keep estimator inputs separate from truth, report reproducible software-only metrics and provenance, and update simulation/evaluation documentation plus the coverage matrix without making physiological or clinical claims.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Create a reproducible evaluation harness consuming the Stage 1 simulator outputs and independent ground-truth labels",
+      "next_action": "Implement a standalone host-side runner over helmet-core and a Python harness that feeds fixed-seed PPG/IMU scenarios, compares outputs with independent synthetic truth, and records non-clinical reproducible metrics.",
       "external_prerequisites": [],
       "parent_issue": 898
     },
