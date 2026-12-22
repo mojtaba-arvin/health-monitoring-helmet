@@ -2334,7 +2334,7 @@
     {
       "id": "M4-PLAN-RECONCILE-SHARED-OWNERSHIP",
       "title": "Reconcile completed M4 task status and shared task-registry ownership",
-      "issue_title": "chore(plan): reconcile completed M4 task status and shared path ownership",
+      "issue_title": "chore(plan): reconcile completed m4 task status and shared path ownership",
       "milestone": "M4",
       "area": "docs",
       "tier": "T1",
