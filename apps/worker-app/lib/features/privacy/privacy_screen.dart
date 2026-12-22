@@ -45,16 +45,20 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
           children: [
             Text('Privacy', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
-            const Text(
-              'Optional diagnostics sharing is off by default. In this demo '
-              'the preference exists in memory only; no telemetry is sent or '
-              'stored.',
+            Text(
+              preferences.persisted
+                  ? 'This preference is saved to your worker account. Saving it does not send telemetry by itself.'
+                  : 'Optional diagnostics sharing is off by default. In demo mode this preference exists in memory only; no telemetry is sent or stored.',
             ),
             const SizedBox(height: 12),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Share optional diagnostics'),
-              subtitle: const Text('Demo preference · not persisted'),
+              subtitle: Text(
+                preferences.persisted
+                    ? 'Saved to this worker account'
+                    : 'Demo preference · not persisted',
+              ),
               value: preferences.shareOptionalDiagnostics,
               onChanged: _setSharing,
             ),
