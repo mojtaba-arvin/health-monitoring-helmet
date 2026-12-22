@@ -1571,8 +1571,7 @@
       "mandatory_gate": false,
       "next_action": "Run exact-head T1 validation for SOPS/age installation and secret-boundary regression tests in PR #1185.",
       "external_prerequisites": [],
-      "parent_issue": 894,
-      "completed_by_pr": 1177
+      "parent_issue": 894
     },
     {
       "id": "M4-S11-DR",
