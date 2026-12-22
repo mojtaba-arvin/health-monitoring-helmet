@@ -104,16 +104,66 @@ impl ErrorCode {
     /// Safe class, message, recovery hint, and retry policy for this code.
     pub const fn descriptor(self) -> ErrorDescriptor {
         match self {
-            Self::SensorUnavailable => ErrorDescriptor::new(ErrorClass::Sensor, "A required sensor is unavailable.", "Check the sensor connection and device status before retrying.", true),
-            Self::SensorStale => ErrorDescriptor::new(ErrorClass::Sensor, "Recent sensor data is not available.", "Wait for a fresh sample; do not treat stale data as current.", true),
-            Self::SensorInvalid => ErrorDescriptor::new(ErrorClass::Sensor, "Sensor data could not be validated.", "Check sensor health and calibration, then collect a new sample.", false),
-            Self::NetworkUnavailable => ErrorDescriptor::new(ErrorClass::Network, "No eligible network connection is available.", "Keep data queued locally and retry when a permitted transport is available.", true),
-            Self::NetworkTimeout => ErrorDescriptor::new(ErrorClass::Network, "The network operation did not complete in time.", "Retry with the same idempotency key when the operation supports safe retries.", true),
-            Self::SchemaInvalid => ErrorDescriptor::new(ErrorClass::Validation, "The request or data format is not supported.", "Check the documented schema and submit a valid request.", false),
-            Self::AuthorizationDenied => ErrorDescriptor::new(ErrorClass::Authorization, "This operation is not permitted for the current account.", "Sign in with an account that has the required access.", false),
-            Self::StorageUnavailable => ErrorDescriptor::new(ErrorClass::Storage, "The operation could not be saved.", "Keep the source data available and retry after storage recovers.", true),
-            Self::InternalFailure => ErrorDescriptor::new(ErrorClass::Internal, "The operation could not be completed.", "Retry later; if the problem continues, contact support with the correlation ID.", true),
-            Self::Unknown => ErrorDescriptor::new(ErrorClass::Unknown, "The operation could not be completed.", "Retry later; if the problem continues, contact support with the correlation ID.", false),
+            Self::SensorUnavailable => ErrorDescriptor::new(
+                ErrorClass::Sensor,
+                "A required sensor is unavailable.",
+                "Check the sensor connection and device status before retrying.",
+                true,
+            ),
+            Self::SensorStale => ErrorDescriptor::new(
+                ErrorClass::Sensor,
+                "Recent sensor data is not available.",
+                "Wait for a fresh sample; do not treat stale data as current.",
+                true,
+            ),
+            Self::SensorInvalid => ErrorDescriptor::new(
+                ErrorClass::Sensor,
+                "Sensor data could not be validated.",
+                "Check sensor health and calibration, then collect a new sample.",
+                false,
+            ),
+            Self::NetworkUnavailable => ErrorDescriptor::new(
+                ErrorClass::Network,
+                "No eligible network connection is available.",
+                "Keep data queued locally and retry when a permitted transport is available.",
+                true,
+            ),
+            Self::NetworkTimeout => ErrorDescriptor::new(
+                ErrorClass::Network,
+                "The network operation did not complete in time.",
+                "Retry with the same idempotency key when the operation supports safe retries.",
+                true,
+            ),
+            Self::SchemaInvalid => ErrorDescriptor::new(
+                ErrorClass::Validation,
+                "The request or data format is not supported.",
+                "Check the documented schema and submit a valid request.",
+                false,
+            ),
+            Self::AuthorizationDenied => ErrorDescriptor::new(
+                ErrorClass::Authorization,
+                "This operation is not permitted for the current account.",
+                "Sign in with an account that has the required access.",
+                false,
+            ),
+            Self::StorageUnavailable => ErrorDescriptor::new(
+                ErrorClass::Storage,
+                "The operation could not be saved.",
+                "Keep the source data available and retry after storage recovers.",
+                true,
+            ),
+            Self::InternalFailure => ErrorDescriptor::new(
+                ErrorClass::Internal,
+                "The operation could not be completed.",
+                "Retry later; if the problem continues, contact support with the correlation ID.",
+                true,
+            ),
+            Self::Unknown => ErrorDescriptor::new(
+                ErrorClass::Unknown,
+                "The operation could not be completed.",
+                "Retry later; if the problem continues, contact support with the correlation ID.",
+                false,
+            ),
         }
     }
 }
