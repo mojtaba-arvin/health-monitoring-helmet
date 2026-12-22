@@ -12,7 +12,7 @@ command -v go >/dev/null 2>&1 || {
 
 GOBIN="${GOBIN:-$(go env GOPATH)/bin}"
 mkdir -p "$GOBIN"
-GOBIN="$GOBIN" go install "go.mozilla.org/sops/v3/cmd/sops@${SOPS_VERSION}"
+GOBIN="$GOBIN" go install "github.com/getsops/sops/v3/cmd/sops@${SOPS_VERSION}"
 GOBIN="$GOBIN" go install "filippo.io/age/cmd/age-keygen@${AGE_VERSION}"
 
 printf 'Installed sops %s and age-keygen %s into %s\n' "$SOPS_VERSION" "$AGE_VERSION" "$GOBIN"
