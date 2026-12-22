@@ -27,8 +27,36 @@ function shouldCancelRun(run, target) {
   return closedPRMatch || (exactHeadMatch && !target.hasOpenHeadCollision);
 }
 
+
+async function waitForCancellationSettlement({
+  runIds,
+  getRun,
+  timeoutMs = 60_000,
+  pollIntervalMs = 5_000,
+  now = () => Date.now(),
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+}) {
+  const deadline = now() + timeoutMs;
+  let readback = [];
+
+  while (true) {
+    readback = await Promise.all(runIds.map((runId) => getRun(runId)));
+    const remaining = readback.filter((run) => ACTIVE_RUN_STATUSES.has(run.status));
+    if (remaining.length === 0) {
+      return { readback, remaining, timedOut: false };
+    }
+
+    const remainingMs = deadline - now();
+    if (remainingMs <= 0) {
+      return { readback, remaining, timedOut: true };
+    }
+    await sleep(Math.min(pollIntervalMs, remainingMs));
+  }
+}
+
 module.exports = {
   ACTIVE_RUN_STATUSES,
   RUN_EVENTS,
   shouldCancelRun,
+  waitForCancellationSettlement,
 };

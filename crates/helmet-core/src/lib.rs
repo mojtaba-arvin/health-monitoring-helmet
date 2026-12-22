@@ -12,6 +12,9 @@ pub mod alert;
 /// Network-independent local candidate notice policy.
 pub mod alert_policy;
 
+/// Stable cross-component error codes and safe client-facing envelopes.
+pub mod error_taxonomy;
+
 /// Hardware-independent energy degradation, power-fail and recovery policy.
 pub mod power;
 
