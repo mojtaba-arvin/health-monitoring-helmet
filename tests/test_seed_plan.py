@@ -558,6 +558,21 @@ class SeedPlanTests(unittest.TestCase):
         gh.assert_not_called()
 
 
+    def test_recently_verified_m4_tasks_are_excluded_from_pending_agent_work(self):
+        plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
+        tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
+        pending = {
+            task["issue"]
+            for task in plan["tasks"]
+            if task.get("issue") is not None
+            and task.get("agent_executable") is True
+            and task.get("execution_readiness") == "READY"
+            and task.get("status") != "verified"
+        }
+        self.assertTrue({915, 921, 981}.isdisjoint(pending))
+        self.assertEqual(tasks[1099]["status"], "verified")
+        self.assertEqual(tasks[1099]["completed_by_pr"], 1216)
+
     def test_seed_workflow_declares_gateway_dispatch_correlation_inputs(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
         self.assertIn("run-name: Seed milestone plan", workflow)

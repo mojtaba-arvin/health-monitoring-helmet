@@ -476,7 +476,9 @@
         "Runs for open PRs or any other head repository/ref/SHA are untouched",
         "The cleanup workflow's own run is never cancelled",
         "Exact read-back shows no active run for the closed PR head",
-        "Existing CI slots and required checks remain unchanged"
+        "Existing CI slots and required checks remain unchanged",
+        "Accepted cancellation requests are polled until matching runs reach a terminal state or a bounded timeout expires.",
+        "Delayed queued or in-progress read-back after an accepted cancellation is treated as transient; persistent active runs fail with exact IDs and last observed states."
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -485,14 +487,15 @@
       "issue": 1099,
       "status": "verified",
       "description": "The closed-PR cleanup workflow does not reliably cancel all active validation runs for a closed pull request.\n\nThe workflow at .github/workflows/bootstrap-cancel-closed-pr-runs.yml currently:\n- lists only the pull_request event, omitting pull_request_target runs such as the commit-identity workflow;\n- identifies runs only through run.pull_requests[].number, but GitHub returns an empty pull_requests array for these closed-PR runs even while preserving the exact head_repository, head_branch, and head_sha.\n\nThe workflow can therefore report success while queued/pending jobs for a closed PR remain active and occupy the T1 CI queue. The narrow T1 invocation in tools/ci_check.sh is a shared-file touchpoint, not exclusive path ownership.",
-      "next_action": "Verified in merged PR #1111; closed-PR cancellation is keyed to exact repository, ref, and SHA.",
+      "next_action": "Verified in merged PR #1216; bounded cancellation settlement waits for accepted cancellation requests to reach terminal states and fails with exact IDs after timeout.",
       "parent_issue": 894,
-      "completed_by_pr": 1111,
+      "completed_by_pr": 1216,
       "shared_paths": [
         "tools/ci_check.sh"
       ],
       "phase_independent": true,
-      "runtime_gate": "M4-ENTRY"
+      "runtime_gate": "M4-ENTRY",
+      "execution_readiness": "COMPLETE"
     },
     {
       "id": "M4-HDOC-DDD-ARCH",
@@ -652,17 +655,18 @@
       "research": false,
       "parallel_group": "J",
       "issue": 981,
-      "status": "planned",
+      "status": "verified",
       "description": "Define stable structured error classes/codes for sensor, network, schema/validation, authorization, storage, and internal failures with safe user-facing messages and correlation metadata.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Define stable structured error classes/codes for sensor, network, schema/validation, authorization, storage, and internal failures with safe user-facing messages and correlation metadata",
+      "next_action": "Verified in merged PR #1221; exact-head T1 passed. Error envelopes preserve safe messages and correlation metadata.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1221
     },
     {
       "id": "M4-FND-CLOCK-WATERMARK",
@@ -1871,17 +1875,18 @@
       "research": false,
       "parallel_group": "E",
       "issue": 921,
-      "status": "planned",
+      "status": "verified",
       "description": "Build a deterministic host-side evaluation harness that runs the existing Rust PPG/heart-rate, SpO2 availability, IMU motion, and fall-candidate pipelines against seeded simulator inputs and independent synthetic truth. Keep estimator inputs separate from truth, report reproducible software-only metrics and provenance, and update simulation/evaluation documentation plus the coverage matrix without making physiological or clinical claims.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement a standalone host-side runner over helmet-core and a Python harness that feeds fixed-seed PPG/IMU scenarios, compares outputs with independent synthetic truth, and records non-clinical reproducible metrics.",
+      "next_action": "Verified in merged PR #1219; exact-head T1 and Docs checks passed. Metrics are software-simulation only, not clinical validation.",
       "external_prerequisites": [],
-      "parent_issue": 898
+      "parent_issue": 898,
+      "completed_by_pr": 1219
     },
     {
       "id": "M4-S2-FAILOVER",
@@ -2253,17 +2258,18 @@
       "research": false,
       "parallel_group": "F",
       "issue": 915,
-      "status": "planned",
+      "status": "verified",
       "description": "A deterministic environmental simulator produces gradual trends and bounded sudden events, including synthetic gas-leak scenarios, while clearly marking modeled values and uncertainty.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement separately typed CO/CO2 synthetic model channels and gas-event profiles without conflating them with BME280",
+      "next_action": "Verified in merged PR #1238; exact-head T1 passed. Synthetic CO/CO2 events remain simulation-only and do not claim gas detection or occupational safety.",
       "external_prerequisites": [],
-      "parent_issue": 887
+      "parent_issue": 887,
+      "completed_by_pr": 1238
     },
     {
       "id": "M4-S2-TRANSPORT-CORE",
