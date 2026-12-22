@@ -1,0 +1,331 @@
+{
+  "schema_version": 1,
+  "authority": {
+    "issue": 962,
+    "source": "M4 UX Stage 5.2",
+    "personas": "docs/ux/personas.md",
+    "role_needs": "docs/ux/role-needs-matrix.yaml",
+    "evidence_boundary": "Synthetic/local-mock software verification only; not evidence of participant research, physical acceptance, or production emergency-response performance."
+  },
+  "journeys": [
+    {
+      "id": "worker-setup-status-alert-sos",
+      "persona_id": "worker",
+      "actor": "Worker",
+      "primary_issue": 965,
+      "consumer_issues": [
+        950
+      ],
+      "trigger": "Worker receives an assigned helmet and starts first-time setup or opens the assigned-device status view.",
+      "preconditions": [
+        "Authenticated worker context is bound to the assigned device.",
+        "Device profile and compatibility metadata are available.",
+        "Only synthetic identity and local mock device data are used in automated acceptance."
+      ],
+      "coverage": [
+        "pairing",
+        "status",
+        "local_alert",
+        "sos"
+      ],
+      "happy_path": [
+        "Identify the assigned device and confirm the supported profile.",
+        "Validate profile and firmware compatibility before any provisioning action.",
+        "Pair through a supported transport and show explicit connection progress.",
+        "Display readiness and freshness for device, sensor, battery, and time signals.",
+        "Present local alerts with source and uncertainty; record worker acknowledgement separately from remote receipt.",
+        "Create SOS and show queued, sent, and acknowledged states distinctly."
+      ],
+      "failure_paths": [
+        {
+          "when": "Selected profile is unknown or incompatible.",
+          "detection": "Profile/firmware compatibility check returns unsupported or mismatched.",
+          "recovery": "Block the unsafe next step; show the expected profile and a safe retry/support path.",
+          "user_feedback": "Explain what is incompatible; do not imply provisioning succeeded."
+        },
+        {
+          "when": "Pairing or connection is interrupted.",
+          "detection": "Pairing handshake or heartbeat is absent or expires.",
+          "recovery": "Preserve setup progress and allow retry/reselection without creating a duplicate device assignment.",
+          "user_feedback": "Show connection state and one clear next action."
+        },
+        {
+          "when": "A required sensor or readiness signal is missing.",
+          "detection": "Readiness check reports unavailable, stale, or degraded input.",
+          "recovery": "Keep device state degraded/unavailable and provide a support path; do not mark healthy.",
+          "user_feedback": "Name the missing signal and its freshness."
+        },
+        {
+          "when": "Network is unavailable when SOS is created.",
+          "detection": "No confirmed remote delivery acknowledgement exists.",
+          "recovery": "Queue SOS locally, retry safely, and reconcile when connectivity returns.",
+          "user_feedback": "Show pending delivery until a remote acknowledgement is recorded."
+        }
+      ],
+      "privacy_controls": [
+        "Limit view to the assigned device and minimum operational status.",
+        "Do not expose another worker's records, research data, credentials, or unrestricted history.",
+        "Use synthetic identities and mock telemetry in automated tests."
+      ],
+      "authorization": {
+        "existing_roles": [
+          "device"
+        ],
+        "existing_purposes": [
+          "operational_telemetry"
+        ],
+        "planned_role": "worker",
+        "planned_permissions": [
+          "view_assigned_device_status",
+          "acknowledge_local_status",
+          "request_support"
+        ],
+        "explicit_exclusions": [
+          "other_workers",
+          "global_fleet",
+          "research_datasets",
+          "credentials",
+          "unrestricted_health_history"
+        ]
+      },
+      "evidence_boundary": "Synthetic/local-mock fixtures validate the software journey contract only; no real participant, physical fit, sensor calibration, or SOS delivery claim is made."
+    },
+    {
+      "id": "responder-assignment-ack-route-closeout",
+      "persona_id": "responder",
+      "actor": "Responder",
+      "primary_issue": 949,
+      "consumer_issues": [
+        950
+      ],
+      "trigger": "A responder receives an incident assignment or resumes an assigned incident.",
+      "preconditions": [
+        "Responder identity and assignment scope are authenticated.",
+        "Incident is assigned to this responder or authorized team.",
+        "Only synthetic incidents and local mock routing data are used in automated acceptance."
+      ],
+      "coverage": [
+        "assignment",
+        "acknowledgement",
+        "route",
+        "closeout"
+      ],
+      "happy_path": [
+        "Open the minimum incident summary for an authorized assignment.",
+        "Acknowledge or decline the assignment and record the transition actor/version.",
+        "Review permitted location/context and select an available route.",
+        "Record arrival and response progress with necessary operational notes.",
+        "Close the assigned incident with a structured outcome and confirm synchronization."
+      ],
+      "failure_paths": [
+        {
+          "when": "Assignment is stale, duplicated, or reassigned.",
+          "detection": "Assignment version/status differs from the current authorized record.",
+          "recovery": "Refresh and reconcile; prevent duplicate acknowledgement or response transitions.",
+          "user_feedback": "Show the current assignment owner and status."
+        },
+        {
+          "when": "Responder is offline during an action.",
+          "detection": "Server acknowledgement is unavailable.",
+          "recovery": "Queue an attributable local action and reconcile against the server version when online.",
+          "user_feedback": "Mark action as queued, not synchronized."
+        },
+        {
+          "when": "Location or routing information is unavailable.",
+          "detection": "No valid location or route result is available.",
+          "recovery": "Offer a safe manual fallback and preserve the unavailable-data state.",
+          "user_feedback": "Do not fabricate a route or location."
+        },
+        {
+          "when": "Closeout conflicts with a newer server state.",
+          "detection": "Optimistic concurrency/version check fails.",
+          "recovery": "Preserve local notes, show the conflict, and require explicit reconciliation.",
+          "user_feedback": "Do not silently overwrite the newer record."
+        }
+      ],
+      "privacy_controls": [
+        "Expose only the minimum details needed for an active assignment.",
+        "Restrict access to assigned incidents; hide unassigned incidents and research datasets.",
+        "Keep response notes operational and privacy-minimized."
+      ],
+      "authorization": {
+        "existing_roles": [
+          "operator"
+        ],
+        "existing_purposes": [],
+        "planned_role": "responder",
+        "planned_permissions": [
+          "view_assigned_incidents",
+          "acknowledge_assigned_incidents",
+          "append_response_notes",
+          "close_assigned_incidents"
+        ],
+        "explicit_exclusions": [
+          "unassigned_incidents",
+          "global_fleet",
+          "research_datasets",
+          "identity_credentials"
+        ]
+      },
+      "evidence_boundary": "Synthetic incident fixtures validate state transitions and recovery only; no real emergency-response time or outcome is claimed."
+    },
+    {
+      "id": "safety-manager-live-alert-review-reporting",
+      "persona_id": "safety_manager",
+      "actor": "Safety Manager",
+      "primary_issue": 957,
+      "consumer_issues": [
+        950
+      ],
+      "trigger": "A manager begins a shift, opens an authorized site/team view, or reviews an alert.",
+      "preconditions": [
+        "Manager role and site/team scope are authenticated.",
+        "Operational telemetry includes source and freshness metadata.",
+        "Only synthetic devices, alerts, and reports are used in automated acceptance."
+      ],
+      "coverage": [
+        "live_view",
+        "alert_review",
+        "reporting"
+      ],
+      "happy_path": [
+        "Select an authorized site/team scope.",
+        "View device state, alert state, and telemetry freshness as separate fields.",
+        "Open an alert and review source, timeline, acknowledgement, and uncertainty.",
+        "Coordinate assignment through the existing authorized workflow and inspect acknowledgement state.",
+        "Generate a scoped report with time range, provenance, and export authorization."
+      ],
+      "failure_paths": [
+        {
+          "when": "Telemetry is stale or missing.",
+          "detection": "Freshness threshold or source heartbeat indicates stale/unavailable data.",
+          "recovery": "Mark state stale/unavailable and exclude it from current-health summaries.",
+          "user_feedback": "Show last-seen time and affected data scope."
+        },
+        {
+          "when": "Alert is duplicate, false, or uncertain.",
+          "detection": "Duplicate correlation or source confidence indicates review is needed.",
+          "recovery": "Annotate and review without deleting the original event or audit history.",
+          "user_feedback": "Keep uncertainty and provenance visible."
+        },
+        {
+          "when": "Manager requests a site outside their scope.",
+          "detection": "Authorization scope check denies the requested site/team.",
+          "recovery": "Keep the current authorized scope and request the appropriate access path.",
+          "user_feedback": "Explain that the requested scope is not authorized."
+        },
+        {
+          "when": "Report export is not authorized or data is incomplete.",
+          "detection": "Export permission or completeness check fails.",
+          "recovery": "Fail closed; offer a permitted summary and explicitly list missing data.",
+          "user_feedback": "Never silently omit records or claim a complete report."
+        }
+      ],
+      "privacy_controls": [
+        "Use site/team-scoped operational summaries and minimum incident details.",
+        "Record export scope and authorization; avoid unrestricted personal or health histories.",
+        "Keep audit provenance for alert review and reporting."
+      ],
+      "authorization": {
+        "existing_roles": [
+          "operator"
+        ],
+        "existing_purposes": [
+          "view_operational_state",
+          "view_device_inventory",
+          "view_device_diagnostics"
+        ],
+        "planned_role": "safety_manager",
+        "planned_permissions": [
+          "review_site_alerts",
+          "assign_site_responders",
+          "view_aggregate_site_reports"
+        ],
+        "explicit_exclusions": [
+          "other_tenants",
+          "raw_research_datasets",
+          "secrets",
+          "unrestricted_personal_history"
+        ]
+      },
+      "evidence_boundary": "Synthetic dashboard and report fixtures validate role scope and stale-data handling only; no real operational deployment or safety outcome is claimed."
+    },
+    {
+      "id": "researcher-import-experiment-provenance",
+      "persona_id": "researcher",
+      "actor": "Researcher",
+      "primary_issue": 1002,
+      "consumer_issues": [
+        950
+      ],
+      "trigger": "A researcher creates a workspace, imports an approved dataset, or starts a reproducible experiment.",
+      "preconditions": [
+        "Research workspace and permitted purpose are established.",
+        "Dataset rights and provenance metadata are available before import.",
+        "Automated acceptance uses synthetic/de-identified fixtures only."
+      ],
+      "coverage": [
+        "import",
+        "experiment",
+        "provenance"
+      ],
+      "happy_path": [
+        "Create/select a research workspace and verify dataset rights and permitted purpose.",
+        "Import the dataset and validate schema, timestamps, units, and required metadata.",
+        "Quarantine invalid rows with row/field-level reasons while retaining input digest and provenance.",
+        "Create an experiment with versioned dataset, parameters, code/config revision, and evaluation protocol.",
+        "Run evaluation and record outputs linked to exact input/config revisions.",
+        "Export only an approved privacy-minimized result package with provenance."
+      ],
+      "failure_paths": [
+        {
+          "when": "Dataset rights or permitted purpose are missing.",
+          "detection": "Rights/provenance check is absent, expired, or incompatible.",
+          "recovery": "Block import/publication and request the required authorization evidence.",
+          "user_feedback": "Name the missing rights or purpose evidence."
+        },
+        {
+          "when": "Schema, units, timestamps, or required metadata are invalid.",
+          "detection": "Validation reports field-level or row-level errors.",
+          "recovery": "Quarantine invalid records and allow corrected, reproducible re-import.",
+          "user_feedback": "Show exact invalid fields; do not silently coerce data."
+        },
+        {
+          "when": "Import is interrupted or retried.",
+          "detection": "Import checkpoint or idempotency key indicates partial completion.",
+          "recovery": "Resume idempotently without duplicating accepted records or losing the original digest.",
+          "user_feedback": "Show imported, quarantined, and pending counts."
+        },
+        {
+          "when": "Experiment provenance does not match the selected dataset/config revision.",
+          "detection": "Input/config digest differs from the recorded experiment manifest.",
+          "recovery": "Block publication and require a new versioned run.",
+          "user_feedback": "Show the mismatched revision and provenance chain."
+        }
+      ],
+      "privacy_controls": [
+        "Use de-identified or synthetic data; exclude direct identifiers from journey fixtures.",
+        "Check rights and permitted purpose before import and export.",
+        "Do not expose responder assignments, device-control actions, or unrestricted identity data."
+      ],
+      "authorization": {
+        "existing_roles": [],
+        "existing_purposes": [],
+        "planned_role": "researcher",
+        "planned_permissions": [
+          "discover_released_datasets",
+          "import_purpose_scoped_dataset",
+          "run_experiment",
+          "read_derived_results"
+        ],
+        "explicit_exclusions": [
+          "direct_identifiers",
+          "unapproved_human_data",
+          "production_records_by_default",
+          "other_study_restricted_inputs"
+        ]
+      },
+      "evidence_boundary": "Synthetic data fixtures validate import, provenance, and reproducibility contracts only; no human-subject study, scientific finding, or dataset license is asserted."
+    }
+  ]
+}
