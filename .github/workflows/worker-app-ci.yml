@@ -58,7 +58,7 @@ jobs:
           while IFS= read -r file; do
             printf '\n__WORKER_SOURCE_BEGIN__%s\n' "$file"
             cat "$file"
-            printf '\n__WORKER_SOURCE_END__%s\n' "$file"
+            printf '__WORKER_SOURCE_END__%s\n' "$file"
           done < <(find lib test -type f -name '*.dart' | sort)
 
   android:
