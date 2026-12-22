@@ -7,7 +7,7 @@ This document defines the hosted execution contract. No local command, test, bui
 - `ci-pr` remains the required exact-head PR validation entry point.
 - `tools/ci_paths.py` selects the smallest complete supported suite; unknown, mixed, firmware, protocol, simulator, workflow, and build/configuration paths fail closed to `full`.
 - `ci-docs` remains the canonical documentation integrity and traceability check. For mixed code/documentation PRs, the path classifier emits `docs_changed=true`; T1 retains evidence checks but delegates `docs_check.py` and `trace.py` to `ci-docs`, avoiding duplicate execution. Code-only T1 runs retain both checks; docs-only PRs use the lightweight T1 placeholder plus `ci-docs`.
-- T1 keeps the two labelled global slots in `.orchestrator/ci_slots.json`, PR-scoped stale-run cancellation, non-cancelling slot concurrency, exact PR/head/base/check reuse, and evidence-required reuse bypass.
+- T1 keeps the two labelled global slots in `.orchestrator/ci_slots.json`, PR-scoped stale-run cancellation, run-ID FIFO queue admission per slot (ADR 0032), exact PR/head/base/check reuse, and evidence-required reuse bypass. It does not use a shared cross-PR Actions concurrency group because newer pending runs can replace older pending runs.
 - No Tier 1 success is evidence of HIL, scientific, medical, physiological, or safety acceptance.
 
 ## Tier 2 — budget-admitted cross-component regression
