@@ -965,7 +965,7 @@ class TaskGraphTests(unittest.TestCase):
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 199)
+        self.assertEqual(len(plan["tasks"]), 200)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1032,7 +1032,7 @@ class TaskGraphTests(unittest.TestCase):
         plan = load_plan(plan_path)
         self.assertEqual(len(plan["tasks"]), 199)
         self.assertEqual(plan["task_fragments"], ["tasks/m4-requirements.json", "tasks/m4-worker-api-auth.json"])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 199)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 200)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
