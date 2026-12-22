@@ -1,0 +1,385 @@
+{
+  "schema_version": 1,
+  "authority": {
+    "issue": 963,
+    "source": "M4 UX Stage 5.3",
+    "journey_matrix": "docs/ux/journeys/journey-matrix.json",
+    "evidence_boundary": "Design estimates and synthetic/local-mock software verification only; not measured user performance, participant research, or physical-device acceptance."
+  },
+  "skill_levels": [
+    {
+      "id": "guided",
+      "label": "Guided / first-time worker",
+      "purpose": "Complete safe setup with minimal decisions.",
+      "visible_fields": [
+        "assigned_device_identity",
+        "suggested_profile",
+        "profile_compatibility_result",
+        "pairing_progress",
+        "readiness_summary",
+        "next_action"
+      ],
+      "collapsed_fields": [
+        "firmware_hash",
+        "transport_diagnostics",
+        "raw_logs",
+        "sensor_debug_values"
+      ],
+      "guardrails": [
+        "No advanced field is required.",
+        "Critical errors and degraded states remain visible.",
+        "No destructive operation is exposed."
+      ]
+    },
+    {
+      "id": "standard",
+      "label": "Standard / returning worker",
+      "purpose": "Recover and verify a previously assigned device efficiently.",
+      "visible_fields": [
+        "assigned_device_identity",
+        "profile_details",
+        "connection_state",
+        "sensor_freshness",
+        "battery_state",
+        "time_state",
+        "retry_options"
+      ],
+      "collapsed_fields": [
+        "raw_transport_trace",
+        "firmware_hash",
+        "low_level_sensor_diagnostics"
+      ],
+      "guardrails": [
+        "Preserve prior setup progress.",
+        "Show retry and offline state explicitly.",
+        "Do not widen device assignment scope."
+      ]
+    },
+    {
+      "id": "advanced",
+      "label": "Advanced / maintainer or operator",
+      "purpose": "Inspect read-only diagnostics and trace evidence.",
+      "visible_fields": [
+        "firmware_hash",
+        "profile_id",
+        "transport_state",
+        "pairing_diagnostics",
+        "sensor_diagnostics",
+        "last_seen_timestamp",
+        "trace_reference"
+      ],
+      "collapsed_fields": [],
+      "guardrails": [
+        "Advanced visibility does not grant authorization.",
+        "Provisioning and destructive operations require separate explicit permission.",
+        "Synthetic flash fixtures are not physical flash evidence."
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "first-helmet-setup",
+      "actor": "worker",
+      "journey_id": "worker-setup-status-alert-sos",
+      "primary_issues": [
+        965,
+        950
+      ],
+      "goal": "Bring the assigned helmet to a clearly understood ready, degraded, or unavailable state.",
+      "trigger": "First assignment or first-time setup of a helmet.",
+      "preconditions": [
+        "Authenticated worker context is bound to the assigned device.",
+        "Supported profile and compatibility metadata are available.",
+        "Automated verification uses synthetic identity and local mock device fixtures."
+      ],
+      "effort_estimate": {
+        "band": "low-to-moderate",
+        "primary_stages": 7,
+        "explicit_decisions": 2,
+        "required_advanced_fields": 0,
+        "basis": "design_estimate",
+        "measurement_status": "not_measured",
+        "note": "No observed task duration, participant result, or target time is asserted."
+      },
+      "steps": [
+        {
+          "id": "identify",
+          "action": "Scan or enter the assigned device identity.",
+          "system_response": "Resolve only the device assigned to the authenticated worker; show a clear unknown/unauthorized state.",
+          "skill_level": "guided"
+        },
+        {
+          "id": "profile",
+          "action": "Confirm the suggested supported profile.",
+          "system_response": "Explain the profile match and validate compatibility before provisioning.",
+          "skill_level": "guided"
+        },
+        {
+          "id": "preflight",
+          "action": "Review the compatibility result.",
+          "system_response": "Check profile, firmware compatibility, and authorization; block unsafe continuation.",
+          "skill_level": "guided"
+        },
+        {
+          "id": "provision",
+          "action": "Start the approved provisioning path.",
+          "system_response": "Show progress and label the execution as simulated or physical; preserve prior known state on failure.",
+          "skill_level": "guided"
+        },
+        {
+          "id": "pair",
+          "action": "Pair through a supported transport.",
+          "system_response": "Show discovery, pairing, and heartbeat state separately; provide retry without losing progress.",
+          "skill_level": "guided"
+        },
+        {
+          "id": "verify",
+          "action": "Review device and sensor readiness.",
+          "system_response": "Show device, sensor, battery, and time state with freshness and healthy/degraded/unavailable labels.",
+          "skill_level": "guided"
+        },
+        {
+          "id": "finish",
+          "action": "Confirm the assigned device status.",
+          "system_response": "Show one next action and distinguish local, queued, sent, acknowledged, and synchronized states.",
+          "skill_level": "guided"
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "wrong_profile",
+          "when": "Selected profile is unknown, unsupported, or incompatible.",
+          "detection": "Profile/firmware compatibility preflight returns unsupported or mismatched.",
+          "prevention": "Suggest only profiles valid for the assigned device and explain the compatibility basis.",
+          "recovery": "Block provisioning; return to profile selection and preserve completed identity steps.",
+          "user_message": "This profile is not compatible with the assigned helmet. Choose the supported profile or contact the maintainer.",
+          "safe_state": "No provisioning or flash action is started."
+        },
+        {
+          "id": "flash_failure",
+          "when": "Provisioning/flash fixture or execution reports failure.",
+          "detection": "Provisioning result is failed, incomplete, or lacks a positive completion acknowledgement.",
+          "prevention": "Run compatibility and authorization preflight; show simulated versus physical execution mode.",
+          "recovery": "Preserve last known state, attach a diagnostic reference, and offer safe retry/support.",
+          "user_message": "Setup did not complete. The previous device state is preserved; review the failed step before retrying.",
+          "safe_state": "Never report flashed/ready without a positive result from the actual execution path."
+        },
+        {
+          "id": "connection_failure",
+          "when": "Discovery, pairing, or heartbeat fails or times out.",
+          "detection": "Transport handshake or expected heartbeat is absent/expired.",
+          "prevention": "Show supported connection requirements and maintain explicit progress state.",
+          "recovery": "Retry or reselect the supported transport without discarding completed steps; provide an offline support path.",
+          "user_message": "The helmet could not connect. Your setup progress is saved; check the connection and retry.",
+          "safe_state": "Connection remains disconnected/degraded, not healthy."
+        },
+        {
+          "id": "sensor_unavailable",
+          "when": "A required sensor or readiness signal is missing or stale.",
+          "detection": "Readiness check reports unavailable, stale, or degraded input.",
+          "prevention": "Check freshness and sensor availability before showing completion.",
+          "recovery": "Keep device degraded/unavailable and provide the specific support action.",
+          "user_message": "A required sensor is not reporting. The helmet is not marked ready.",
+          "safe_state": "No healthy state is inferred from missing data."
+        },
+        {
+          "id": "battery_or_time_degraded",
+          "when": "Battery or clock readiness is below its declared operational condition.",
+          "detection": "Battery/time status reports degraded, stale, or unavailable.",
+          "prevention": "Include battery and time state in the readiness checklist.",
+          "recovery": "Explain the condition and the approved next step; recheck after correction.",
+          "user_message": "The helmet needs attention before it can be considered ready.",
+          "safe_state": "Keep degraded status visible."
+        },
+        {
+          "id": "assignment_denied",
+          "when": "The worker requests an unassigned or unauthorized device.",
+          "detection": "Assignment-scoped authorization check denies the device.",
+          "prevention": "Resolve device identity only inside the authenticated worker assignment.",
+          "recovery": "Stop access and route to authorized support without disclosing another worker's details.",
+          "user_message": "This helmet is not assigned to your account. Contact your supervisor.",
+          "safe_state": "Fail closed; no cross-worker data is disclosed."
+        }
+      ],
+      "links": {
+        "persona_id": "worker",
+        "journey_id": "worker-setup-status-alert-sos",
+        "related_issues": [
+          965,
+          950
+        ]
+      }
+    },
+    {
+      "id": "worker-local-alert-and-sos",
+      "actor": "worker",
+      "journey_id": "worker-setup-status-alert-sos",
+      "primary_issues": [
+        965,
+        950
+      ],
+      "goal": "Understand a local alert and request help without confusing local acknowledgement with remote delivery.",
+      "trigger": "A local alert appears or the worker requests help.",
+      "effort_estimate": {
+        "band": "low",
+        "primary_stages": 3,
+        "explicit_decisions": 1,
+        "required_advanced_fields": 0,
+        "basis": "design_estimate",
+        "measurement_status": "not_measured"
+      },
+      "failure_modes": [
+        {
+          "id": "alert_source_uncertain",
+          "when": "Alert source or confidence is uncertain.",
+          "detection": "Alert metadata lacks a confirmed source or includes uncertainty.",
+          "prevention": "Display source and uncertainty with the alert.",
+          "recovery": "Allow local acknowledgement while retaining uncertainty and provenance.",
+          "user_message": "This alert needs review; acknowledgement does not confirm responder receipt.",
+          "safe_state": "Do not present an uncertain alert as a confirmed diagnosis."
+        },
+        {
+          "id": "sos_offline",
+          "when": "SOS is created while network delivery is unavailable.",
+          "detection": "No remote delivery acknowledgement exists.",
+          "prevention": "Show delivery state explicitly.",
+          "recovery": "Queue locally and retry idempotently; reconcile after connectivity returns.",
+          "user_message": "SOS is saved on this device but has not been confirmed as delivered.",
+          "safe_state": "Keep status pending until a remote acknowledgement exists."
+        }
+      ],
+      "effort_estimate_note": "Design estimate only; not a measured response-time claim.",
+      "links": {
+        "persona_id": "worker",
+        "journey_id": "worker-setup-status-alert-sos",
+        "related_issues": [
+          965,
+          950
+        ]
+      }
+    },
+    {
+      "id": "responder-assignment-closeout",
+      "actor": "responder",
+      "journey_id": "responder-assignment-ack-route-closeout",
+      "primary_issues": [
+        949,
+        950
+      ],
+      "goal": "Acknowledge an assigned incident, record response progress, and close it with a synchronized outcome.",
+      "trigger": "A responder receives an incident assignment.",
+      "effort_estimate": {
+        "band": "moderate",
+        "primary_stages": 5,
+        "explicit_decisions": 2,
+        "required_advanced_fields": 0,
+        "basis": "design_estimate",
+        "measurement_status": "not_measured"
+      },
+      "failure_modes": [
+        {
+          "id": "stale_assignment",
+          "when": "Assignment is stale, duplicated, or reassigned.",
+          "detection": "Assignment version/status differs from the current authorized record.",
+          "prevention": "Show assignment version and current owner.",
+          "recovery": "Refresh and reconcile before acknowledgement or closeout.",
+          "user_message": "This assignment changed. Refresh before continuing.",
+          "safe_state": "No duplicate assignment transition is recorded."
+        },
+        {
+          "id": "offline_closeout",
+          "when": "Responder records progress or closeout offline.",
+          "detection": "No server acknowledgement exists.",
+          "prevention": "Show synchronization state before leaving the task.",
+          "recovery": "Queue an attributable local action and reconcile against the server version.",
+          "user_message": "Your update is saved locally and is waiting to sync.",
+          "safe_state": "Do not claim synchronized closeout."
+        }
+      ],
+      "links": {
+        "persona_id": "responder",
+        "journey_id": "responder-assignment-ack-route-closeout",
+        "related_issues": [
+          949,
+          950
+        ]
+      }
+    },
+    {
+      "id": "manager-stale-telemetry-triage",
+      "actor": "safety_manager",
+      "journey_id": "safety-manager-live-alert-review-reporting",
+      "primary_issues": [
+        957,
+        950
+      ],
+      "goal": "Identify stale or missing telemetry and avoid treating unknown device state as healthy.",
+      "trigger": "Manager reviews the site live view or an alert.",
+      "effort_estimate": {
+        "band": "moderate",
+        "primary_stages": 4,
+        "explicit_decisions": 2,
+        "required_advanced_fields": 0,
+        "basis": "design_estimate",
+        "measurement_status": "not_measured"
+      },
+      "failure_modes": [
+        {
+          "id": "stale_telemetry",
+          "when": "Telemetry is stale or missing.",
+          "detection": "Freshness threshold or source heartbeat indicates stale/unavailable data.",
+          "prevention": "Display last-seen and freshness independently of health state.",
+          "recovery": "Mark state stale/unavailable and exclude it from current-health summaries.",
+          "user_message": "This device has not reported recently; its current health is unknown.",
+          "safe_state": "Unknown is never converted to healthy."
+        }
+      ],
+      "links": {
+        "persona_id": "safety_manager",
+        "journey_id": "safety-manager-live-alert-review-reporting",
+        "related_issues": [
+          957,
+          950
+        ]
+      }
+    },
+    {
+      "id": "researcher-import-provenance",
+      "actor": "researcher",
+      "journey_id": "researcher-import-experiment-provenance",
+      "primary_issues": [
+        1002,
+        950
+      ],
+      "goal": "Import an approved dataset and preserve schema validation and provenance for reproducible experiments.",
+      "trigger": "Researcher starts a dataset import.",
+      "effort_estimate": {
+        "band": "moderate-to-high",
+        "primary_stages": 5,
+        "explicit_decisions": 3,
+        "required_advanced_fields": 0,
+        "basis": "design_estimate",
+        "measurement_status": "not_measured"
+      },
+      "failure_modes": [
+        {
+          "id": "dataset_rights_missing",
+          "when": "Dataset rights or permitted purpose are missing.",
+          "detection": "Rights/provenance check is absent or incompatible.",
+          "prevention": "Check rights before import.",
+          "recovery": "Block import and request authorization evidence.",
+          "user_message": "Dataset rights must be verified before import.",
+          "safe_state": "No unauthorized dataset is admitted."
+        }
+      ],
+      "links": {
+        "persona_id": "researcher",
+        "journey_id": "researcher-import-experiment-provenance",
+        "related_issues": [
+          1002,
+          950
+        ]
+      }
+    }
+  ]
+}
