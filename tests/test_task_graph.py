@@ -928,7 +928,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S9-SIMPLE-LIVE",
             "M4-UX-PROGRESSIVE-DISCLOSURE",
             "M4-UX-USABILITY-PREP",
-            "M4-WORKER-API-AUTH",
         }
         expected_plan_waiting = {
             "M4-S13-REAL-COMPARISON",
