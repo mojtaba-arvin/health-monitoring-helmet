@@ -1,4 +1,4 @@
-enum WorkerDeviceState { setupRequired, degraded, unavailable }
+enum WorkerDeviceState { ready, setupRequired, degraded, unavailable }
 
 class WorkerDeviceSnapshot {
   const WorkerDeviceSnapshot({
@@ -65,14 +65,22 @@ class PairingResult {
 }
 
 class WorkerPrivacyPreferences {
-  const WorkerPrivacyPreferences({this.shareOptionalDiagnostics = false});
+  const WorkerPrivacyPreferences({
+    this.shareOptionalDiagnostics = false,
+    this.persisted = false,
+  });
 
   final bool shareOptionalDiagnostics;
+  final bool persisted;
 
-  WorkerPrivacyPreferences copyWith({bool? shareOptionalDiagnostics}) {
+  WorkerPrivacyPreferences copyWith({
+    bool? shareOptionalDiagnostics,
+    bool? persisted,
+  }) {
     return WorkerPrivacyPreferences(
       shareOptionalDiagnostics:
           shareOptionalDiagnostics ?? this.shareOptionalDiagnostics,
+      persisted: persisted ?? this.persisted,
     );
   }
 }
