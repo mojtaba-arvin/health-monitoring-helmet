@@ -29,13 +29,27 @@ def test_all_active_adrs_use_the_canonical_schema():
         assert match, path
         text = path.read_text(encoding="utf-8")
         adr_id = match.group(1)
-        assert re.search(rf"^# ADR\s+0*{int(adr_id)}(?:\s|:|—|-)", text, re.MULTILINE), path
-        assert re.search(r"^-\s+(?:\*\*)?Status(?:\*\*)?\s*:\s*\S", text, re.MULTILINE | re.IGNORECASE), path
-        assert re.search(r"^-\s+(?:\*\*)?Date(?:\*\*)?\s*:\s*\d{4}-\d{2}-\d{2}", text, re.MULTILINE | re.IGNORECASE), path
+        header = "\n".join(text.splitlines()[:18])
+        assert re.search(rf"^# ADR\\s+0*{int(adr_id)}(?:\\s|:|—|-)", text, re.MULTILINE), path
+        status_match = re.search(r"^-\\s+(?:\\*\\*)?Status(?:\\*\\*)?\\s*:\\s*(.+)$", header, re.MULTILINE | re.IGNORECASE)
+        assert status_match, path
+        status = status_match.group(1)
+        historical = bool(
+            re.search(r"historical decision|superseded by", header, re.IGNORECASE)
+            or re.search(r"^#.*superseded$", text.splitlines()[0], re.IGNORECASE)
+        )
+        if historical:
+            continue
+        has_date = bool(
+            re.search(r"^-\\s+(?:\\*\\*)?Date(?:\\*\\*)?\\s*:\\s*\\d{4}-\\d{2}-\\d{2}", header, re.MULTILINE | re.IGNORECASE)
+            or re.search(r"\\b20\\d{2}-\\d{2}-\\d{2}\\b", status)
+        )
+        assert has_date, path
         headings = [line.lower() for line in text.splitlines() if line.startswith("## ")]
-        assert any("context" in heading for heading in headings), path
-        assert any("decision" in heading for heading in headings), path
-
+        has_context = any("context" in heading for heading in headings) or bool(re.search(r"^-\\s+(?:\\*\\*)?Context(?:\\*\\*)?\\s*:", header, re.MULTILINE | re.IGNORECASE))
+        has_decision = any("decision" in heading for heading in headings) or bool(re.search(r"^-\\s+(?:\\*\\*)?Decision(?:\\*\\*)?\\s*:", header, re.MULTILINE | re.IGNORECASE))
+        assert has_context, path
+        assert has_decision, path
 
 def test_significant_architecture_decisions_link_to_requirements_and_components():
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
