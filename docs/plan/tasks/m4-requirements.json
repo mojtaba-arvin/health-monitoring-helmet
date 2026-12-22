@@ -1542,8 +1542,7 @@
         "deploy/secrets/",
         "docs/security/secrets-management.md",
         "tests/test_secrets_management.py",
-        ".dockerignore",
-        "docs/plan/tasks/m4-requirements.json"
+        ".dockerignore"
       ],
       "depends_on": [
         "M4-ENTRY",
