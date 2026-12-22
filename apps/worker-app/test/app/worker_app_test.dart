@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workerapp/app/worker_app.dart';
+import 'package:workerapp/core/repository/demo_worker_repository.dart';
+
+void main() {
+  testWidgets('shows separate worker navigation and synthetic status', (
+    tester,
+  ) async {
+    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Demo data · not connected to a physical helmet'),
+      findsOneWidget,
+    );
+    expect(find.text('Your assigned helmet'), findsOneWidget);
+    expect(find.text('Setup required'), findsOneWidget);
+    expect(find.text('Alerts'), findsOneWidget);
+    expect(find.text('SOS'), findsOneWidget);
+    expect(find.text('Pairing'), findsOneWidget);
+    expect(find.text('Privacy'), findsOneWidget);
+    expect(find.text('Missions'), findsNothing);
+    expect(find.text('Responder queue'), findsNothing);
+  });
+
+  testWidgets('SOS demo clearly states that no responder was notified', (
+    tester,
+  ) async {
+    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('SOS'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Request help (demo)'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Demo only: no request was sent and no responder was notified.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('pairing is explicitly simulated and does not connect BLE', (
+    tester,
+  ) async {
+    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Pairing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simulate pairing'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Simulation only. No Bluetooth connection was attempted.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('worker acknowledges an alert locally only', (tester) async {
+    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Alerts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Acknowledge locally'), findsOneWidget);
+    await tester.tap(find.text('Acknowledge locally'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Acknowledge locally'), findsNothing);
+    expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+  });
+
+  testWidgets('optional diagnostics sharing defaults off', (tester) async {
+    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Privacy'));
+    await tester.pumpAndSettle();
+
+    final toggle = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+    expect(toggle.value, isFalse);
+    expect(find.text('Demo preference · not persisted'), findsOneWidget);
+  });
+}
