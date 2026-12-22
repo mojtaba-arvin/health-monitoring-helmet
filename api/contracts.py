@@ -20,6 +20,7 @@ class RouteContract:
     rate_limit_scope: str = "tenant-user-device"
     deprecated: bool = False
     replacement_method: str | None = None
+    idempotency_key_min_length: int = 1
 
     @property
     def canonical_path(self) -> str:
