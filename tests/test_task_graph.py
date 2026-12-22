@@ -754,6 +754,10 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(acquisition["completed_by_pr"], 686)
         self.assertFalse(acquisition["mandatory_gate"])
         remaining = {task["id"]: task for task in plan["tasks"] if task.get("status") != "verified"}
+        self.assertNotIn("M4-HDOC-COVERAGE-MAP", remaining)
+        self.assertNotIn("M4-S2-SELECTOR", remaining)
+        self.assertNotIn("M4-FND-ADR-GOVERNANCE", remaining)
+        self.assertNotIn("M4-WORKER-API-AUTH", remaining)
         self.assertNotIn("M4-HDOC-DDD-ARCH", remaining)
         self.assertNotIn("M4-HDOC-REQ-TRACE", remaining)
         firmware_update = next(task for task in plan["tasks"] if task["id"] == "M4-FIRMWARE-UPDATE")
@@ -808,7 +812,6 @@ class TaskGraphTests(unittest.TestCase):
         }
         expected_agent = {
             "M4-FND-A11Y-APPS",
-            "M4-FND-ADR-GOVERNANCE",
             "M4-FND-API-EVOLUTION",
             "M4-FND-API-VERSIONS",
             "M4-FND-CAPACITY",
@@ -840,7 +843,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-STRUCTURED-LOGGING",
             "M4-FND-SYNTHETIC-MONITOR",
             "M4-FND-TESTCONTAINERS",
-            "M4-HDOC-COVERAGE-MAP",
             "M4-S1-ENV-GAS",
             "M4-S1-SHIFT-PROFILES",
             "M4-S10-BLE-PAIRING",
@@ -885,7 +887,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S14-RESEARCH-ENV",
             "M4-S14-RESEARCH-USER-ACCEPT",
             "M4-S2-FAILOVER",
-            "M4-S2-SELECTOR",
             "M4-S2-WIZARD",
             "M4-S3-DUAL-LAYER-FALL",
             "M4-S3-END-TO-END",
@@ -1182,7 +1183,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        for issue_number in (890, 911, 913, 917, 937, 943, 961, 962, 963, 974, 975, 976, 1055, 1099, 1183, 1195, 1197, 1198, 1199, 1200):
+        for issue_number in (890, 910, 911, 913, 917, 918, 937, 943, 961, 962, 963, 974, 975, 976, 1039, 1055, 1099, 1167, 1183, 1195, 1197, 1198, 1199, 1200):
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
 
@@ -1190,7 +1191,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected = {890: 1115, 911: 1132, 912: 1151, 917: 1193, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1099: 1111, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {890: 1115, 910: 1134, 911: 1132, 912: 1151, 917: 1193, 918: 1213, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1039: 1157, 1099: 1111, 1167: 1170, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
@@ -1225,6 +1226,38 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(task["execution_readiness"], "COMPLETE")
         self.assertEqual(task["completed_by_pr"], 1211)
         self.assertIn("test_resolved_profile_contains_exact_versioned_adapter_bindings", task["acceptance"])
+
+    def test_coverage_map_task_records_verified_completion_provenance(self):
+        plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
+        task = next(item for item in plan["tasks"] if item["issue"] == 910)
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertEqual(task["completed_by_pr"], 1134)
+        self.assertIn("test_helmet_doc_coverage_map_has_all_12_top_level_sections_and_their_actionable_content", task["acceptance"])
+
+    def test_transport_selector_task_records_verified_completion_provenance(self):
+        plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
+        task = next(item for item in plan["tasks"] if item["issue"] == 918)
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertEqual(task["completed_by_pr"], 1213)
+        self.assertIn("test_selector_policy_priorities_are_configurable_and_versioned", task["acceptance"])
+
+    def test_adr_governance_task_records_verified_completion_provenance(self):
+        plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
+        task = next(item for item in plan["tasks"] if item["issue"] == 1039)
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertEqual(task["completed_by_pr"], 1157)
+        self.assertIn("test_all_active_adrs_use_the_canonical_schema", task["acceptance"])
+
+    def test_worker_api_auth_task_records_verified_completion_provenance(self):
+        plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
+        task = next(item for item in plan["tasks"] if item["issue"] == 1167)
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertEqual(task["completed_by_pr"], 1170)
+        self.assertIn("test_worker_principal_has_only_declared_worker_purposes", task["acceptance"])
 
     def test_no_duplicate_issue_is_created_for_an_existing_child(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
