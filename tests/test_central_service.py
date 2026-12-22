@@ -501,6 +501,44 @@ class CentralServiceTests(unittest.TestCase):
         self.assertEqual(total, 100)
         self.assertLess(peak_bytes, 32 * 1024 * 1024)
 
+    def test_canonical_replay_cursor_is_opaque_and_snapshot_stable(self):
+        self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1), event(2)))
+        app = create_app(self.service)
+
+        def invoke(path):
+            route, _, query = path.partition("?")
+            captured = {}
+            def start_response(status, headers):
+                captured["status"] = status
+            environ = {
+                "REQUEST_METHOD": "GET",
+                "PATH_INFO": route,
+                "QUERY_STRING": query,
+                "central.client_cert_sha256": CERT_A,
+            }
+            body = b"".join(app(environ, start_response))
+            return captured["status"], json.loads(body.decode("utf-8"))
+
+        status, first = invoke("/api/v1/replay?limit=1")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual([row["event_id"] for row in first["events"]], ["event-1"])
+        self.assertIsInstance(first["next_cursor"], str)
+
+        self.service.ingest_envelope(CERT_A, envelope(TENANT, event(3)))
+        status, second = invoke(
+            f"/api/v1/replay?cursor={first['next_cursor']}&limit=1"
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertEqual([row["event_id"] for row in second["events"]], ["event-2"])
+        self.assertIsNone(second["next_cursor"])
+
+        status, fresh = invoke("/api/v1/replay?limit=10")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(
+            [row["event_id"] for row in fresh["events"]],
+            ["event-1", "event-2", "event-3"],
+        )
+
     def test_wsgi_site_route_returns_tenant_scoped_site_status(self):
         app = create_app(self.service)
         status = []
