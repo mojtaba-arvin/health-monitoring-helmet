@@ -89,7 +89,7 @@ class Event:
 class SQLiteStore:
     """Durable event store with explicit event and tombstone retention lifetimes."""
 
-    SCHEMA_VERSION = 9
+    SCHEMA_VERSION = 10
 
     def __init__(
         self,
@@ -154,10 +154,20 @@ class SQLiteStore:
                     )
                 for table in sorted(legacy):
                     db.execute(f"DROP TABLE {table}")
-            elif version not in {0, 2, 3, 4, 5, 6, 7, 8, self.SCHEMA_VERSION}:
+            elif version not in {0, 2, 3, 4, 5, 6, 7, 8, 9, self.SCHEMA_VERSION}:
                 raise GatewayError(f"unsupported gateway database schema version: {version}")
 
             db.executescript("""
+                CREATE TABLE IF NOT EXISTS rate_limit_windows (
+                    scope_key TEXT NOT NULL,
+                    subject_key TEXT NOT NULL,
+                    window_start INTEGER NOT NULL,
+                    request_count INTEGER NOT NULL CHECK(request_count > 0),
+                    updated_at REAL NOT NULL,
+                    PRIMARY KEY (scope_key, subject_key, window_start)
+                );
+                CREATE INDEX IF NOT EXISTS rate_limit_windows_window
+                    ON rate_limit_windows(window_start);
                 CREATE TABLE IF NOT EXISTS device_cursors (
                     tenant_id TEXT NOT NULL,
                     device_id TEXT NOT NULL,
@@ -482,6 +492,68 @@ class SQLiteStore:
                 finally:
                     db.execute("PRAGMA foreign_keys=ON")
             db.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
+
+    def consume_rate_limit(
+        self,
+        keys: list[tuple[str, str, int]],
+        limit: int,
+    ) -> bool:
+        """Atomically consume all request buckets in the shared SQLite database."""
+        if type(limit) is not int or limit <= 0:
+            raise GatewayError("rate-limit threshold must be a positive integer")
+        if not keys:
+            raise GatewayError("at least one rate-limit bucket is required")
+        normalized: list[tuple[str, str, int]] = []
+        for key in keys:
+            if (
+                not isinstance(key, tuple)
+                or len(key) != 3
+                or not isinstance(key[0], str)
+                or not key[0]
+                or not isinstance(key[1], str)
+                or not key[1]
+                or type(key[2]) is not int
+            ):
+                raise GatewayError("rate-limit bucket keys must be (scope, subject, minute) tuples")
+            normalized.append(key)
+        now = float(self._clock())
+        oldest_window = min(key[2] for key in normalized)
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                db.execute(
+                    "DELETE FROM rate_limit_windows WHERE window_start < ?",
+                    (oldest_window - 2,),
+                )
+                for scope_key, subject_key, window_start in normalized:
+                    db.execute(
+                        """
+                        INSERT INTO rate_limit_windows (
+                            scope_key, subject_key, window_start, request_count, updated_at
+                        ) VALUES (?, ?, ?, 1, ?)
+                        ON CONFLICT(scope_key, subject_key, window_start)
+                        DO UPDATE SET
+                            request_count = request_count + 1,
+                            updated_at = excluded.updated_at
+                        """,
+                        (scope_key, subject_key, window_start, now),
+                    )
+                allowed = True
+                for scope_key, subject_key, window_start in normalized:
+                    row = db.execute(
+                        """
+                        SELECT request_count FROM rate_limit_windows
+                        WHERE scope_key = ? AND subject_key = ? AND window_start = ?
+                        """,
+                        (scope_key, subject_key, window_start),
+                    ).fetchone()
+                    if row is None or int(row["request_count"]) > limit:
+                        allowed = False
+                db.commit()
+                return allowed
+            except Exception:
+                db.rollback()
+                raise
 
     def journal_mode(self) -> str:
         with closing(self._connect()) as db:
