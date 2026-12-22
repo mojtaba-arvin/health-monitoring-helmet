@@ -855,7 +855,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-WORKER-APP",
             "M4-S11-CHAOS",
             "M4-S11-DR",
-            "M4-S11-ERROR-TAXONOMY",
+            
             "M4-S11-OTEL",
             "M4-S11-RESILIENCE",
             "M4-S11-RUNBOOKS",
