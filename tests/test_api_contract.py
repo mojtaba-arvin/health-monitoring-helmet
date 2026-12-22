@@ -65,6 +65,14 @@ class ApiContractTests(unittest.TestCase):
                 key = next(item for item in operation["parameters"] if item["name"] == "Idempotency-Key")
                 self.assertTrue(key["required"])
 
+    def test_every_paginated_route_returns_a_next_cursor_field(self):
+        for route in ROUTES:
+            if not route.pagination:
+                continue
+            with self.subTest(operation=route.operation_id):
+                response_schema = SCHEMAS[route.response_schema]
+                self.assertIn("next_cursor", response_schema.get("properties", {}))
+
     def test_cursor_tokens_are_opaque_scope_bound_and_snapshot_stable(self):
         token = encode_cursor("device:tenant-a:device-a", after=7, snapshot=20)
         self.assertNotIn("device", token)
