@@ -1,6 +1,7 @@
 """SQLite WAL storage for minimized operational events with bounded replay metadata."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import sqlite3
@@ -89,7 +90,7 @@ class Event:
 class SQLiteStore:
     """Durable event store with explicit event and tombstone retention lifetimes."""
 
-    SCHEMA_VERSION = 10
+    SCHEMA_VERSION = 11
 
     def __init__(
         self,
@@ -154,7 +155,7 @@ class SQLiteStore:
                     )
                 for table in sorted(legacy):
                     db.execute(f"DROP TABLE {table}")
-            elif version not in {0, 2, 3, 4, 5, 6, 7, 8, 9, self.SCHEMA_VERSION}:
+            elif version not in {0, 2, 3, 4, 5, 6, 7, 8, 9, 10, self.SCHEMA_VERSION}:
                 raise GatewayError(f"unsupported gateway database schema version: {version}")
 
             db.executescript("""
@@ -168,6 +169,20 @@ class SQLiteStore:
                 );
                 CREATE INDEX IF NOT EXISTS rate_limit_windows_window
                     ON rate_limit_windows(window_start);
+                CREATE TABLE IF NOT EXISTS api_idempotency (
+                    tenant_id TEXT NOT NULL,
+                    subject_id TEXT NOT NULL,
+                    operation TEXT NOT NULL,
+                    key_hash TEXT NOT NULL,
+                    request_hash TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN ('pending', 'completed')),
+                    response_json TEXT,
+                    created_at REAL NOT NULL,
+                    expires_at REAL NOT NULL,
+                    PRIMARY KEY (tenant_id, subject_id, operation, key_hash)
+                );
+                CREATE INDEX IF NOT EXISTS api_idempotency_expiry
+                    ON api_idempotency(expires_at);
                 CREATE TABLE IF NOT EXISTS device_cursors (
                     tenant_id TEXT NOT NULL,
                     device_id TEXT NOT NULL,
@@ -554,6 +569,112 @@ class SQLiteStore:
             except Exception:
                 db.rollback()
                 raise
+
+    def begin_idempotency(
+        self,
+        *,
+        tenant_id: str,
+        subject_id: str,
+        operation: str,
+        key: str,
+        request_hash: str,
+    ) -> tuple[bool, dict | None]:
+        """Reserve an idempotency key or return its completed response."""
+        if not all(isinstance(value, str) and value for value in (tenant_id, subject_id, operation)):
+            raise GatewayError("idempotency scope values must be non-empty strings")
+        if not isinstance(key, str) or not key.strip() or len(key.strip()) > 128:
+            raise GatewayError("Idempotency-Key must contain 1 to 128 characters")
+        if not isinstance(request_hash, str) or len(request_hash) != 64:
+            raise GatewayError("idempotency request hash must be a SHA-256 digest")
+        key_hash = hashlib.sha256(key.strip().encode("utf-8")).hexdigest()
+        now = float(self._clock())
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                db.execute("DELETE FROM api_idempotency WHERE expires_at <= ?", (now,))
+                row = db.execute(
+                    """
+                    SELECT request_hash, status, response_json
+                    FROM api_idempotency
+                    WHERE tenant_id = ? AND subject_id = ? AND operation = ? AND key_hash = ?
+                    """,
+                    (tenant_id, subject_id, operation, key_hash),
+                ).fetchone()
+                if row is not None:
+                    if row["request_hash"] != request_hash:
+                        raise ConflictError("Idempotency-Key was reused with a different request")
+                    if row["status"] == "completed":
+                        response = json.loads(row["response_json"]) if row["response_json"] else None
+                        db.commit()
+                        return True, response
+                    raise ConflictError("Idempotency-Key is already in progress")
+                db.execute(
+                    """
+                    INSERT INTO api_idempotency (
+                        tenant_id, subject_id, operation, key_hash, request_hash,
+                        status, response_json, created_at, expires_at
+                    ) VALUES (?, ?, ?, ?, ?, 'pending', NULL, ?, ?)
+                    """,
+                    (tenant_id, subject_id, operation, key_hash, request_hash, now, now + 86_400),
+                )
+                db.commit()
+                return False, None
+            except Exception:
+                db.rollback()
+                raise
+
+    def complete_idempotency(
+        self,
+        *,
+        tenant_id: str,
+        subject_id: str,
+        operation: str,
+        key: str,
+        response: dict | None,
+    ) -> None:
+        key_hash = hashlib.sha256(key.strip().encode("utf-8")).hexdigest()
+        response_json = (
+            json.dumps(response, sort_keys=True, separators=(",", ":"))
+            if response is not None
+            else None
+        )
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                result = db.execute(
+                    """
+                    UPDATE api_idempotency
+                    SET status = 'completed', response_json = ?
+                    WHERE tenant_id = ? AND subject_id = ? AND operation = ?
+                      AND key_hash = ? AND status = 'pending'
+                    """,
+                    (response_json, tenant_id, subject_id, operation, key_hash),
+                )
+                if result.rowcount != 1:
+                    raise ConflictError("idempotency reservation is no longer pending")
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+
+    def abort_idempotency(
+        self,
+        *,
+        tenant_id: str,
+        subject_id: str,
+        operation: str,
+        key: str,
+    ) -> None:
+        key_hash = hashlib.sha256(key.strip().encode("utf-8")).hexdigest()
+        with closing(self._connect()) as db:
+            db.execute(
+                """
+                DELETE FROM api_idempotency
+                WHERE tenant_id = ? AND subject_id = ? AND operation = ?
+                  AND key_hash = ? AND status = 'pending'
+                """,
+                (tenant_id, subject_id, operation, key_hash),
+            )
 
     def journal_mode(self) -> str:
         with closing(self._connect()) as db:
