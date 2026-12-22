@@ -74,6 +74,8 @@ class GasEventProfile:
             raise ValueError("peak_delta_ppm must be finite and positive")
         if not isinstance(self.shape, GasEventShape):
             raise ValueError("shape must be GasEventShape")
+        if self.shape is GasEventShape.PULSE and self.end_sequence - self.start_sequence < 3:
+            raise ValueError("pulse events require at least three samples")
 
 
 @dataclass(frozen=True)
