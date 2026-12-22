@@ -205,11 +205,12 @@ jobs:
           python3 scripts/check_branch_name.py "$PR_HEAD_REF"
           python3 scripts/check_commit_message.py --subject "$PR_TITLE"
           while IFS= read -r commit_sha; do
-            git show -s --format=%B "$commit_sha" | python3 -c 'import sys; sys.stdout.write(sys.stdin.read().removesuffix("\\n"))' > "$RUNNER_TEMP/commit-message"
+            git show -s --format=%B "$commit_sha" | python3 -c 'import sys; data=sys.stdin.read(); sys.stdout.write(data[:-1] if data.endswith(chr(10)) else data)' > "$RUNNER_TEMP/commit-message"
             author_email="$(git show -s --format=%ae "$commit_sha")"
-            parent_count="$(git rev-list --parents -n1 "$commit_sha" | awk '{print NF-1}')"
+            parent_line="$(git rev-list --parents -n1 "$commit_sha")"
+            read -r _ parent1 parent2 <<< "$parent_line"
             # The separate commit-identity gate verifies the approved bot login and PR authorization label.
-            if python3 scripts/check_commit_message.py --is-gateway-merge --author-email "$author_email" --parent-count "$parent_count"; then
+            if python3 scripts/check_commit_message.py --is-gateway-merge --author-email "$author_email" --parent-shas "$parent1,$parent2" --base-sha "$BASE_SHA"; then
               python3 scripts/check_commit_message.py --message-file "$RUNNER_TEMP/commit-message" --allow-gateway-merge --expected-branch "$PR_HEAD_REF"
             else
               python3 scripts/check_commit_message.py --message-file "$RUNNER_TEMP/commit-message"

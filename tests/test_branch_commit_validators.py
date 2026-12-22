@@ -70,16 +70,37 @@ class CommitMessageTests(unittest.TestCase):
 
     def test_gateway_merge_metadata_requires_exact_bot_and_two_parents(self):
         self.assertTrue(
-            commit.is_gateway_merge_commit(commit.GATEWAY_BOT_EMAIL, 2)
+            commit.is_gateway_merge_commit(
+                commit.GATEWAY_BOT_EMAIL,
+                ["a" * 40, "b" * 40],
+                "b" * 40,
+            )
         )
         self.assertFalse(
-            commit.is_gateway_merge_commit("human@example.com", 2)
+            commit.is_gateway_merge_commit(
+                "human@example.com",
+                ["a" * 40, "b" * 40],
+                "b" * 40,
+            )
         )
         self.assertFalse(
-            commit.is_gateway_merge_commit(commit.GATEWAY_BOT_EMAIL, 1)
+            commit.is_gateway_merge_commit(commit.GATEWAY_BOT_EMAIL, ["a" * 40], "a" * 40)
         )
         self.assertFalse(
-            commit.is_gateway_merge_commit(commit.GATEWAY_BOT_EMAIL, 3)
+            commit.is_gateway_merge_commit(
+                commit.GATEWAY_BOT_EMAIL,
+                ["a" * 40, "b" * 40, "c" * 40],
+                "b" * 40,
+            )
+        )
+
+    def test_gateway_merge_requires_current_base_as_parent(self):
+        self.assertFalse(
+            commit.is_gateway_merge_commit(
+                commit.GATEWAY_BOT_EMAIL,
+                ["a" * 40, "b" * 40],
+                "c" * 40,
+            )
         )
 
     def test_ci_pr_wires_gateway_merge_exception_behind_metadata_gate(self):
@@ -88,6 +109,8 @@ class CommitMessageTests(unittest.TestCase):
         self.assertIn("--allow-gateway-merge", workflow)
         self.assertIn("git rev-list --parents -n1", workflow)
         self.assertIn("git show -s --format=%ae", workflow)
+        self.assertIn('--parent-shas "$parent1,$parent2"', workflow)
+        self.assertIn('--base-sha "$BASE_SHA"', workflow)
 
     def test_rejects_period(self):
         self.assertTrue(commit.validate("chore(governance): restore validators.\n\nIssue: #741"))

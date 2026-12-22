@@ -11,9 +11,16 @@ GATEWAY_BOT_EMAIL = "365439602+mojtaba-repository-automation[bot]@users.noreply.
 GATEWAY_BRANCH_RE = re.compile(r"^[a-z0-9][a-z0-9._/-]*$")
 
 
-def is_gateway_merge_commit(author_email: str, parent_count: int) -> bool:
-    """Return true only for the approved bot's two-parent Gateway merge commit."""
-    return author_email == GATEWAY_BOT_EMAIL and parent_count == 2
+def is_gateway_merge_commit(author_email: str, parent_shas: list[str], base_sha: str) -> bool:
+    """Return true only for the approved bot's two-parent merge containing the current PR base."""
+    return (
+        author_email == GATEWAY_BOT_EMAIL
+        and len(parent_shas) == 2
+        and all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in parent_shas)
+        and base_sha in parent_shas
+    )
+
+
 def validate_subject(subject: str) -> list[str]:
     errors = []
     if not subject: errors.append("commit subject must not be empty")
@@ -57,7 +64,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--is-gateway-merge", action="store_true")
     parser.add_argument("--author-email")
-    parser.add_argument("--parent-count", type=int)
+    parser.add_argument("--parent-shas")
+    parser.add_argument("--base-sha")
     parser.add_argument("--allow-gateway-merge", action="store_true")
     parser.add_argument("--expected-branch")
     source = parser.add_mutually_exclusive_group()
@@ -69,15 +77,17 @@ def main() -> int:
     if args.is_gateway_merge:
         if (
             args.author_email is None
-            or args.parent_count is None
+            or args.parent_shas is None
+            or args.base_sha is None
             or args.message is not None
             or args.message_file is not None
             or args.subject is not None
             or args.allow_gateway_merge
             or args.expected_branch is not None
         ):
-            parser.error("--is-gateway-merge requires only --author-email and --parent-count")
-        if is_gateway_merge_commit(args.author_email, args.parent_count):
+            parser.error("--is-gateway-merge requires only --author-email, --parent-shas, and --base-sha")
+        parent_shas = [sha for sha in args.parent_shas.split(",") if sha]
+        if is_gateway_merge_commit(args.author_email, parent_shas, args.base_sha):
             print("OK: approved Gateway merge metadata")
             return 0
         print("ERROR: commit is not an approved two-parent Gateway merge", file=sys.stderr)
