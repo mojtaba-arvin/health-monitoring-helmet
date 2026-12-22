@@ -964,15 +964,21 @@ class SQLiteStore:
     def latest_sensor_sequence(self, tenant_id: str, device_id: str, boot_id: str) -> int:
         now = self._clock()
         with closing(self._connect()) as db:
-            self._purge(db, now)
-            row = db.execute(
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._purge(db, now)
+                row = db.execute(
                 """
                 SELECT COALESCE(MAX(sequence), 0) AS max_sequence
                 FROM sensor_windows
                 WHERE tenant_id = ? AND device_id = ? AND boot_id = ?
                 """,
                 (tenant_id, device_id, boot_id),
-            ).fetchone()
+                ).fetchone()
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
         return int(row["max_sequence"])
 
     def replay_sensor_windows_page(
@@ -994,8 +1000,10 @@ class SQLiteStore:
             raise GatewayError("sensor replay page requires a valid scope, cursor and limit")
         now = self._clock()
         with closing(self._connect()) as db:
-            self._purge(db, now)
-            rows = db.execute(
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._purge(db, now)
+                rows = db.execute(
                 """
                 SELECT canonical_json, received_at, commit_marker_at
                 FROM sensor_windows
@@ -1004,7 +1012,11 @@ class SQLiteStore:
                 ORDER BY sequence ASC LIMIT ?
                 """,
                 (tenant_id, device_id, boot_id, after_sequence, snapshot_sequence, limit + 1),
-            ).fetchall()
+                ).fetchall()
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
         has_more = len(rows) > limit
         result = []
         for row in rows[:limit]:
@@ -1231,14 +1243,20 @@ class SQLiteStore:
     def latest_event_sequence(self, tenant_id: str, device_id: str) -> int:
         now = self._clock()
         with closing(self._connect()) as db:
-            self._purge(db, now)
-            row = db.execute(
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._purge(db, now)
+                row = db.execute(
                 """
                 SELECT COALESCE(MAX(sequence), 0) AS max_sequence
                 FROM events WHERE tenant_id = ? AND device_id = ?
                 """,
                 (tenant_id, device_id),
-            ).fetchone()
+                ).fetchone()
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
         return int(row["max_sequence"])
 
     def replay_page(
@@ -1259,8 +1277,10 @@ class SQLiteStore:
             raise GatewayError("event replay page requires a valid scope, cursor and limit")
         now = self._clock()
         with closing(self._connect()) as db:
-            self._purge(db, now)
-            rows = db.execute(
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._purge(db, now)
+                rows = db.execute(
                 """
                 SELECT canonical_json, received_at, commit_marker_at
                 FROM events
@@ -1269,7 +1289,11 @@ class SQLiteStore:
                 ORDER BY sequence ASC LIMIT ?
                 """,
                 (tenant_id, device_id, after_sequence, snapshot_sequence, limit + 1),
-            ).fetchall()
+                ).fetchall()
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
         has_more = len(rows) > limit
         result = []
         for row in rows[:limit]:
