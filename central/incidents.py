@@ -980,7 +980,7 @@ class IncidentManager:
         allowed = {
             "accepted": {"queued", "failed"},
             "queued": {"delivered", "failed"},
-            "delivered": {"acknowledged", "failed"},
+            "delivered": {"acknowledged"},
             "acknowledged": set(),
             "failed": set(),
         }
