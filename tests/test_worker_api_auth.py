@@ -129,15 +129,37 @@ class WorkerApiAuthTests(unittest.TestCase):
         return captured
 
     def test_worker_provisioning_is_admin_only_and_binds_explicit_site_device(self):
-        admin = self.identity.provision_user(
+        admin_password = "identity-admin-password!"
+        with self.assertRaisesRegex(GatewayError, "bootstrap-only"):
+            self.identity.provision_user(
+                user_id="identity-admin",
+                tenant_id="tenant-a",
+                role="identity_admin",
+                password=admin_password,
+                purposes={"manage_identities"},
+            )
+        admin_salt = b"\\x01" * 16
+        admin_hash = hashlib.pbkdf2_hmac(
+            "sha256",
+            admin_password.encode("utf-8"),
+            admin_salt,
+            self.identity.password_iterations,
+            dklen=32,
+        )
+        self.gateway_store.create_identity_user(
             user_id="identity-admin",
             tenant_id="tenant-a",
             role="identity_admin",
-            password="identity-admin-password!",
-            purposes={"manage_identities"},
+            password_salt=admin_salt,
+            password_hash=admin_hash,
+            purposes_json=json.dumps(["manage_identities"], separators=(",", ":")),
+            device_ids_json="[]",
+            profile_ids_json="[]",
+            site_ids_json="[]",
+            now=self.identity.clock(),
         )
         admin_token = self.identity.issue_session(
-            "identity-admin", "identity-admin-password!"
+            "identity-admin", admin_password
         ).access_token
         gateway_service = GatewayService(
             self.gateway_store,
