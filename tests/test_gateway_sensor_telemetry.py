@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from api.cursors import CursorExpiredError
 from gateway.http import create_app
 from gateway.service import GatewayService, Principal
 from gateway.store import DeviceDeletedError, SQLiteStore
@@ -138,6 +139,76 @@ class SensorTelemetryGatewayTests(unittest.TestCase):
         self.assertEqual(replay["ordering"], "boot-sequence-ascending")
         self.assertEqual([item["sequence"] for item in replay["windows"]], [1])
         self.assertEqual(replay["windows"][0]["channels"][0]["samples"][1]["value"], 102)
+
+    def test_canonical_sensor_replay_cursor_is_snapshot_stable(self):
+        for sequence in (1, 2):
+            status, _ = request(
+                self.app, "POST", "/v1/sensor-windows",
+                token=DEVICE_TOKEN, body=window(sequence),
+            )
+            self.assertEqual(status, 201)
+
+        status, first = request(
+            self.app, "GET",
+            "/api/v1/devices/bench-device-01/sensor-replay?boot_id=boot-session-01&limit=1",
+            token=OPERATOR_TOKEN,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([item["sequence"] for item in first["windows"]], [1])
+        self.assertIsInstance(first["next_cursor"], str)
+
+        status, _ = request(
+            self.app, "POST", "/v1/sensor-windows",
+            token=DEVICE_TOKEN, body=window(3),
+        )
+        self.assertEqual(status, 201)
+
+        status, second = request(
+            self.app, "GET",
+            f"/api/v1/devices/bench-device-01/sensor-replay?boot_id=boot-session-01&cursor={first['next_cursor']}&limit=1",
+            token=OPERATOR_TOKEN,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([item["sequence"] for item in second["windows"]], [2])
+        self.assertIsNone(second["next_cursor"])
+
+        status, fresh = request(
+            self.app, "GET",
+            "/api/v1/devices/bench-device-01/sensor-replay?boot_id=boot-session-01&limit=10",
+            token=OPERATOR_TOKEN,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([item["sequence"] for item in fresh["windows"]], [1, 2, 3])
+
+    def test_sensor_replay_cursor_expires_when_retention_prunes_windows(self):
+        for sequence in (1, 2):
+            self.service.ingest_sensor_window(DEVICE_TOKEN, window(sequence))
+        short_retention_store = SQLiteStore(
+            self.path,
+            retention_seconds=10,
+            tombstone_retention_seconds=20,
+            clock=lambda: self.now[0],
+        )
+        snapshot = short_retention_store.latest_sensor_sequence(
+            TENANT, DEVICE, "boot-session-01",
+        )
+        page, has_more = short_retention_store.replay_sensor_windows_page(
+            TENANT, DEVICE, "boot-session-01",
+            after_sequence=0, snapshot_sequence=snapshot, limit=1,
+        )
+        self.assertEqual([item["sequence"] for item in page], [1])
+        self.assertTrue(has_more)
+
+        self.now[0] += 11
+        self.assertEqual(
+            short_retention_store.latest_sensor_sequence(TENANT, DEVICE, "boot-session-01"),
+            2,
+        )
+        with self.assertRaises(CursorExpiredError):
+            short_retention_store.replay_sensor_windows_page(
+                TENANT, DEVICE, "boot-session-01",
+                after_sequence=1, snapshot_sequence=2, limit=1,
+            )
 
     def test_identical_retry_is_idempotent_and_conflicting_reuse_fails(self):
         first = window()

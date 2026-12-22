@@ -1,10 +1,12 @@
 """SQLite WAL storage for minimized operational events with bounded replay metadata."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import sqlite3
 import time
+from api.cursors import CursorExpiredError
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
@@ -89,7 +91,7 @@ class Event:
 class SQLiteStore:
     """Durable event store with explicit event and tombstone retention lifetimes."""
 
-    SCHEMA_VERSION = 9
+    SCHEMA_VERSION = 12
 
     def __init__(
         self,
@@ -154,10 +156,49 @@ class SQLiteStore:
                     )
                 for table in sorted(legacy):
                     db.execute(f"DROP TABLE {table}")
-            elif version not in {0, 2, 3, 4, 5, 6, 7, 8, self.SCHEMA_VERSION}:
+            elif version not in {0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, self.SCHEMA_VERSION}:
                 raise GatewayError(f"unsupported gateway database schema version: {version}")
 
             db.executescript("""
+                CREATE TABLE IF NOT EXISTS rate_limit_windows (
+                    scope_key TEXT NOT NULL,
+                    subject_key TEXT NOT NULL,
+                    window_start INTEGER NOT NULL,
+                    request_count INTEGER NOT NULL CHECK(request_count > 0),
+                    updated_at REAL NOT NULL,
+                    PRIMARY KEY (scope_key, subject_key, window_start)
+                );
+                CREATE INDEX IF NOT EXISTS rate_limit_windows_window
+                    ON rate_limit_windows(window_start);
+                CREATE TABLE IF NOT EXISTS api_idempotency (
+                    tenant_id TEXT NOT NULL,
+                    subject_id TEXT NOT NULL,
+                    operation TEXT NOT NULL,
+                    key_hash TEXT NOT NULL,
+                    request_hash TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN ('pending', 'completed')),
+                    response_json TEXT,
+                    created_at REAL NOT NULL,
+                    expires_at REAL NOT NULL,
+                    PRIMARY KEY (tenant_id, subject_id, operation, key_hash)
+                );
+                CREATE INDEX IF NOT EXISTS api_idempotency_expiry
+                    ON api_idempotency(expires_at);
+                CREATE TABLE IF NOT EXISTS event_replay_watermarks (
+                    tenant_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    max_deleted_sequence INTEGER NOT NULL,
+                    updated_at REAL NOT NULL,
+                    PRIMARY KEY (tenant_id, device_id)
+                );
+                CREATE TABLE IF NOT EXISTS sensor_replay_watermarks (
+                    tenant_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    boot_id TEXT NOT NULL,
+                    max_deleted_sequence INTEGER NOT NULL,
+                    updated_at REAL NOT NULL,
+                    PRIMARY KEY (tenant_id, device_id, boot_id)
+                );
                 CREATE TABLE IF NOT EXISTS device_cursors (
                     tenant_id TEXT NOT NULL,
                     device_id TEXT NOT NULL,
@@ -483,6 +524,174 @@ class SQLiteStore:
                     db.execute("PRAGMA foreign_keys=ON")
             db.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
 
+    def consume_rate_limit(
+        self,
+        keys: list[tuple[str, str, int]],
+        limit: int,
+    ) -> bool:
+        """Atomically consume all request buckets in the shared SQLite database."""
+        if type(limit) is not int or limit <= 0:
+            raise GatewayError("rate-limit threshold must be a positive integer")
+        if not keys:
+            raise GatewayError("at least one rate-limit bucket is required")
+        normalized: list[tuple[str, str, int]] = []
+        for key in keys:
+            if (
+                not isinstance(key, tuple)
+                or len(key) != 3
+                or not isinstance(key[0], str)
+                or not key[0]
+                or not isinstance(key[1], str)
+                or not key[1]
+                or type(key[2]) is not int
+            ):
+                raise GatewayError("rate-limit bucket keys must be (scope, subject, minute) tuples")
+            normalized.append(key)
+        now = float(self._clock())
+        oldest_window = min(key[2] for key in normalized)
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                db.execute(
+                    "DELETE FROM rate_limit_windows WHERE window_start < ?",
+                    (oldest_window - 2,),
+                )
+                for scope_key, subject_key, window_start in normalized:
+                    db.execute(
+                        """
+                        INSERT INTO rate_limit_windows (
+                            scope_key, subject_key, window_start, request_count, updated_at
+                        ) VALUES (?, ?, ?, 1, ?)
+                        ON CONFLICT(scope_key, subject_key, window_start)
+                        DO UPDATE SET
+                            request_count = request_count + 1,
+                            updated_at = excluded.updated_at
+                        """,
+                        (scope_key, subject_key, window_start, now),
+                    )
+                allowed = True
+                for scope_key, subject_key, window_start in normalized:
+                    row = db.execute(
+                        """
+                        SELECT request_count FROM rate_limit_windows
+                        WHERE scope_key = ? AND subject_key = ? AND window_start = ?
+                        """,
+                        (scope_key, subject_key, window_start),
+                    ).fetchone()
+                    if row is None or int(row["request_count"]) > limit:
+                        allowed = False
+                db.commit()
+                return allowed
+            except Exception:
+                db.rollback()
+                raise
+
+    def begin_idempotency(
+        self,
+        *,
+        tenant_id: str,
+        subject_id: str,
+        operation: str,
+        key: str,
+        request_hash: str,
+    ) -> tuple[bool, dict | None]:
+        """Reserve an idempotency key or return its completed response."""
+        if not all(isinstance(value, str) and value for value in (tenant_id, subject_id, operation)):
+            raise GatewayError("idempotency scope values must be non-empty strings")
+        if not isinstance(key, str) or not key.strip() or len(key.strip()) > 128:
+            raise GatewayError("Idempotency-Key must contain 1 to 128 characters")
+        if not isinstance(request_hash, str) or len(request_hash) != 64:
+            raise GatewayError("idempotency request hash must be a SHA-256 digest")
+        key_hash = hashlib.sha256(key.strip().encode("utf-8")).hexdigest()
+        now = float(self._clock())
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                db.execute("DELETE FROM api_idempotency WHERE expires_at <= ?", (now,))
+                row = db.execute(
+                    """
+                    SELECT request_hash, status, response_json
+                    FROM api_idempotency
+                    WHERE tenant_id = ? AND subject_id = ? AND operation = ? AND key_hash = ?
+                    """,
+                    (tenant_id, subject_id, operation, key_hash),
+                ).fetchone()
+                if row is not None:
+                    if row["request_hash"] != request_hash:
+                        raise ConflictError("Idempotency-Key was reused with a different request")
+                    if row["status"] == "completed":
+                        response = json.loads(row["response_json"]) if row["response_json"] else None
+                        db.commit()
+                        return True, response
+                    raise ConflictError("Idempotency-Key is already in progress")
+                db.execute(
+                    """
+                    INSERT INTO api_idempotency (
+                        tenant_id, subject_id, operation, key_hash, request_hash,
+                        status, response_json, created_at, expires_at
+                    ) VALUES (?, ?, ?, ?, ?, 'pending', NULL, ?, ?)
+                    """,
+                    (tenant_id, subject_id, operation, key_hash, request_hash, now, now + 86_400),
+                )
+                db.commit()
+                return False, None
+            except Exception:
+                db.rollback()
+                raise
+
+    def complete_idempotency(
+        self,
+        *,
+        tenant_id: str,
+        subject_id: str,
+        operation: str,
+        key: str,
+        response: dict | None,
+    ) -> None:
+        key_hash = hashlib.sha256(key.strip().encode("utf-8")).hexdigest()
+        response_json = (
+            json.dumps(response, sort_keys=True, separators=(",", ":"))
+            if response is not None
+            else None
+        )
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                result = db.execute(
+                    """
+                    UPDATE api_idempotency
+                    SET status = 'completed', response_json = ?
+                    WHERE tenant_id = ? AND subject_id = ? AND operation = ?
+                      AND key_hash = ? AND status = 'pending'
+                    """,
+                    (response_json, tenant_id, subject_id, operation, key_hash),
+                )
+                if result.rowcount != 1:
+                    raise ConflictError("idempotency reservation is no longer pending")
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+
+    def abort_idempotency(
+        self,
+        *,
+        tenant_id: str,
+        subject_id: str,
+        operation: str,
+        key: str,
+    ) -> None:
+        key_hash = hashlib.sha256(key.strip().encode("utf-8")).hexdigest()
+        with closing(self._connect()) as db:
+            db.execute(
+                """
+                DELETE FROM api_idempotency
+                WHERE tenant_id = ? AND subject_id = ? AND operation = ?
+                  AND key_hash = ? AND status = 'pending'
+                """,
+                (tenant_id, subject_id, operation, key_hash),
+            )
+
     def journal_mode(self) -> str:
         with closing(self._connect()) as db:
             return str(db.execute("PRAGMA journal_mode").fetchone()[0]).lower()
@@ -513,6 +722,24 @@ class SQLiteStore:
                 "DELETE FROM device_cursors WHERE tenant_id=? AND device_id=?",
                 (row["tenant_id"], row["device_id"]),
             )
+        expired_sensor_sequences = db.execute(
+            "SELECT tenant_id, device_id, boot_id, MAX(sequence) AS max_deleted_sequence "
+            "FROM sensor_windows WHERE received_at <= ? "
+            "GROUP BY tenant_id, device_id, boot_id",
+            (cutoff,),
+        ).fetchall()
+        for row in expired_sensor_sequences:
+            db.execute(
+                "INSERT INTO sensor_replay_watermarks "
+                "(tenant_id, device_id, boot_id, max_deleted_sequence, updated_at) "
+                "VALUES (?, ?, ?, ?, ?) ON CONFLICT(tenant_id, device_id, boot_id) DO UPDATE SET "
+                "max_deleted_sequence=MAX(max_deleted_sequence, excluded.max_deleted_sequence), "
+                "updated_at=excluded.updated_at",
+                (
+                    row["tenant_id"], row["device_id"], row["boot_id"],
+                    int(row["max_deleted_sequence"]), now,
+                ),
+            )
         old_sensor_windows = db.execute(
             "DELETE FROM sensor_windows WHERE received_at <= ?", (cutoff,)
         ).rowcount
@@ -540,6 +767,25 @@ class SQLiteStore:
                     ON CONFLICT(tenant_id, device_id) DO UPDATE SET
                         deleted_at=excluded.deleted_at, expires_at=excluded.expires_at
                 """, (row["tenant_id"], row["device_id"], now, now + self.tombstone_retention_seconds))
+        expired_event_sequences = db.execute(
+            "SELECT e.tenant_id, e.device_id, MAX(e.sequence) AS max_deleted_sequence "
+            "FROM events e WHERE e.received_at <= ? AND NOT EXISTS ("
+            "SELECT 1 FROM delivery_outbox o WHERE o.tenant_id=e.tenant_id AND o.event_id=e.event_id"
+            ") GROUP BY e.tenant_id, e.device_id",
+            (cutoff,),
+        ).fetchall()
+        for row in expired_event_sequences:
+            db.execute(
+                "INSERT INTO event_replay_watermarks "
+                "(tenant_id, device_id, max_deleted_sequence, updated_at) "
+                "VALUES (?, ?, ?, ?) ON CONFLICT(tenant_id, device_id) DO UPDATE SET "
+                "max_deleted_sequence=MAX(max_deleted_sequence, excluded.max_deleted_sequence), "
+                "updated_at=excluded.updated_at",
+                (
+                    row["tenant_id"], row["device_id"],
+                    int(row["max_deleted_sequence"]), now,
+                ),
+            )
         old_events = db.execute("""
             DELETE FROM events WHERE received_at <= ?
               AND NOT EXISTS (
@@ -768,6 +1014,83 @@ class SQLiteStore:
                 db.rollback()
                 raise
 
+    def latest_sensor_sequence(self, tenant_id: str, device_id: str, boot_id: str) -> int:
+        now = self._clock()
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._purge(db, now)
+                row = db.execute(
+                    """
+                    SELECT COALESCE(MAX(sequence), 0) AS max_sequence
+                    FROM sensor_windows
+                    WHERE tenant_id = ? AND device_id = ? AND boot_id = ?
+                    """,
+                    (tenant_id, device_id, boot_id),
+                ).fetchone()
+                watermark = db.execute(
+                    "SELECT max_deleted_sequence FROM sensor_replay_watermarks "
+                    "WHERE tenant_id=? AND device_id=? AND boot_id=?",
+                    (tenant_id, device_id, boot_id),
+                ).fetchone()
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+        return max(int(row["max_sequence"]), int(watermark["max_deleted_sequence"]) if watermark else 0)
+
+    def replay_sensor_windows_page(
+        self,
+        tenant_id: str,
+        device_id: str,
+        boot_id: str,
+        *,
+        after_sequence: int,
+        snapshot_sequence: int,
+        limit: int,
+    ) -> tuple[list[dict[str, Any]], bool]:
+        if (
+            not tenant_id or not device_id or not boot_id
+            or type(after_sequence) is not int or after_sequence < 0
+            or type(snapshot_sequence) is not int or snapshot_sequence < after_sequence
+            or type(limit) is not int or not 1 <= limit <= 1000
+        ):
+            raise GatewayError("sensor replay page requires a valid scope, cursor and limit")
+        now = self._clock()
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._purge(db, now)
+                watermark = db.execute(
+                    "SELECT max_deleted_sequence FROM sensor_replay_watermarks "
+                    "WHERE tenant_id=? AND device_id=? AND boot_id=?",
+                    (tenant_id, device_id, boot_id),
+                ).fetchone()
+                if watermark is not None and after_sequence < int(watermark["max_deleted_sequence"]):
+                    raise CursorExpiredError("sensor replay cursor expired because earlier windows were pruned")
+                rows = db.execute(
+                    """
+                    SELECT canonical_json, received_at, commit_marker_at
+                    FROM sensor_windows
+                    WHERE tenant_id = ? AND device_id = ? AND boot_id = ?
+                      AND sequence > ? AND sequence <= ?
+                    ORDER BY sequence ASC LIMIT ?
+                    """,
+                    (tenant_id, device_id, boot_id, after_sequence, snapshot_sequence, limit + 1),
+                ).fetchall()
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+        has_more = len(rows) > limit
+        result = []
+        for row in rows[:limit]:
+            window = json.loads(row["canonical_json"])
+            window["received_at"] = row["received_at"]
+            window["commit_marker_at"] = row["commit_marker_at"]
+            result.append(window)
+        return result, has_more
+
     def replay_sensor_windows(
         self, tenant_id: str, device_id: str, boot_id: str, *,
         after_sequence: int = 0, limit: int = 100
@@ -981,6 +1304,81 @@ class SQLiteStore:
             "fault_code": row["last_fault_code"],
             "freshness": freshness,
         }
+
+    def latest_event_sequence(self, tenant_id: str, device_id: str) -> int:
+        now = self._clock()
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._purge(db, now)
+                row = db.execute(
+                    """
+                    SELECT COALESCE(MAX(sequence), 0) AS max_sequence
+                    FROM events WHERE tenant_id = ? AND device_id = ?
+                    """,
+                    (tenant_id, device_id),
+                ).fetchone()
+                watermark = db.execute(
+                    "SELECT max_deleted_sequence FROM event_replay_watermarks "
+                    "WHERE tenant_id=? AND device_id=?",
+                    (tenant_id, device_id),
+                ).fetchone()
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+        return max(int(row["max_sequence"]), int(watermark["max_deleted_sequence"]) if watermark else 0)
+
+    def replay_page(
+        self,
+        tenant_id: str,
+        device_id: str,
+        *,
+        after_sequence: int,
+        snapshot_sequence: int,
+        limit: int,
+    ) -> tuple[list[dict[str, Any]], bool]:
+        if (
+            not tenant_id or not device_id
+            or type(after_sequence) is not int or after_sequence < 0
+            or type(snapshot_sequence) is not int or snapshot_sequence < after_sequence
+            or type(limit) is not int or not 1 <= limit <= 1000
+        ):
+            raise GatewayError("event replay page requires a valid scope, cursor and limit")
+        now = self._clock()
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._purge(db, now)
+                watermark = db.execute(
+                    "SELECT max_deleted_sequence FROM event_replay_watermarks "
+                    "WHERE tenant_id=? AND device_id=?",
+                    (tenant_id, device_id),
+                ).fetchone()
+                if watermark is not None and after_sequence < int(watermark["max_deleted_sequence"]):
+                    raise CursorExpiredError("event replay cursor expired because earlier events were pruned")
+                rows = db.execute(
+                    """
+                    SELECT canonical_json, received_at, commit_marker_at
+                    FROM events
+                    WHERE tenant_id = ? AND device_id = ?
+                      AND sequence > ? AND sequence <= ?
+                    ORDER BY sequence ASC LIMIT ?
+                    """,
+                    (tenant_id, device_id, after_sequence, snapshot_sequence, limit + 1),
+                ).fetchall()
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+        has_more = len(rows) > limit
+        result = []
+        for row in rows[:limit]:
+            event = json.loads(row["canonical_json"])
+            event["received_at"] = row["received_at"]
+            event["commit_marker_at"] = row["commit_marker_at"]
+            result.append(event)
+        return result, has_more
 
     def replay(
         self, tenant_id: str, device_id: str, *, after_sequence: int = 0

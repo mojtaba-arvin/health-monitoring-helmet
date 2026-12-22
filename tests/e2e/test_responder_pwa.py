@@ -158,6 +158,14 @@ class ResponderBrowserE2ETests(unittest.TestCase):
             page.on("console", lambda message: print("BROWSER CONSOLE:", message.type, message.text))
             page.on("pageerror", lambda error: print("BROWSER PAGE ERROR:", error))
             page.on("requestfailed", lambda request: print("BROWSER REQUEST FAILED:", request.url, request.failure))
+            transition_idempotency_keys = []
+
+            def capture_transition_request(request):
+                if request.method == "POST" and "/transitions" in request.url:
+                    headers = {key.lower(): value for key, value in request.headers.items()}
+                    transition_idempotency_keys.append(headers.get("idempotency-key"))
+
+            page.on("request", capture_transition_request)
             response = page.goto(DASHBOARD_ORIGIN + "/responder/", wait_until="networkidle")
             self.assertIsNotNone(response)
             self.assertIn("connect-src 'self' " + CENTRAL_ORIGIN,
@@ -279,6 +287,10 @@ class ResponderBrowserE2ETests(unittest.TestCase):
                 "() => document.querySelector('#incident-detail').textContent.includes('HANDOFF')"
             )
             self.assertIn(RESPONDER_ID, page.locator("#incident-detail").inner_text())
+            self.assertTrue(transition_idempotency_keys)
+            self.assertTrue(all(transition_idempotency_keys))
+            self.assertLess(len(set(transition_idempotency_keys)), len(transition_idempotency_keys),
+                            "offline retries must reuse the persisted Idempotency-Key")
             browser.close()
 
 

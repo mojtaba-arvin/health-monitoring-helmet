@@ -7,6 +7,7 @@ import time
 from typing import Any, Mapping
 
 from .auth import validate_fingerprint
+from api.cursors import decode_cursor, encode_cursor
 from .store import (CentralAuthorizationError, CentralError, CentralStore,
                     SiteGateway)
 
@@ -141,6 +142,50 @@ class CentralService:
         return {"tenant_id": site.tenant_id, "site_id": site.site_id,
                 "gateway_id": site.gateway_id, "site": site_view, "devices": devices}
 
+    def fleet_page(
+        self,
+        certificate_sha256: str,
+        *,
+        cursor: str | None = None,
+        limit: int = 100,
+    ) -> dict[str, Any]:
+        if type(limit) is not int or not 1 <= limit <= 200:
+            raise CentralError("fleet page size is outside the supported bound")
+        site = self._site(certificate_sha256)
+        current_snapshot = self.store.latest_event_id(site.tenant_id, site.site_id)
+        scope = f"central.fleet:{site.tenant_id}:{site.site_id}"
+        after_device_id, snapshot_id = decode_cursor(
+            cursor,
+            scope,
+            current_snapshot=current_snapshot,
+            default_after="",
+        )
+        if not isinstance(after_device_id, str):
+            raise CentralError("fleet cursor position is invalid")
+        devices, has_more = self.store.fleet_page(
+            site.tenant_id,
+            site.site_id,
+            after_device_id=after_device_id,
+            snapshot_id=snapshot_id,
+            limit=limit,
+        )
+        for device in devices:
+            device.update(self._freshness(device["last_received_at"]))
+        next_cursor = (
+            encode_cursor(scope, after=devices[-1]["device_id"], snapshot=snapshot_id)
+            if has_more and devices
+            else None
+        )
+        site_view = self.site(certificate_sha256)
+        return {
+            "tenant_id": site.tenant_id,
+            "site_id": site.site_id,
+            "gateway_id": site.gateway_id,
+            "site": site_view,
+            "devices": devices,
+            "next_cursor": next_cursor,
+        }
+
     def device(self, certificate_sha256: str, device_id: str) -> dict[str, Any] | None:
         site = self._site(certificate_sha256)
         if not isinstance(device_id, str) or not _DEVICE_ID.fullmatch(device_id):
@@ -177,11 +222,36 @@ class CentralService:
             **self._freshness(device["last_received_at"]),
         }
 
-    def replay(self, certificate_sha256: str, *, after_id: int = 0, limit: int = 100) -> dict[str, Any]:
+    def replay_snapshot(self, certificate_sha256: str) -> tuple[str, str, int]:
         site = self._site(certificate_sha256)
-        events = self.store.replay(site.tenant_id, site.site_id, after_id=after_id, limit=limit)
-        return {"tenant_id": site.tenant_id, "site_id": site.site_id,
-                "events": events, "next_cursor": events[-1]["id"] if events else after_id}
+        snapshot_id = self.store.latest_event_id(site.tenant_id, site.site_id)
+        return site.tenant_id, site.site_id, snapshot_id
+
+    def replay(
+        self,
+        certificate_sha256: str,
+        *,
+        after_id: int = 0,
+        snapshot_id: int | None = None,
+        limit: int = 100,
+    ) -> dict[str, Any]:
+        site = self._site(certificate_sha256)
+        if snapshot_id is None:
+            snapshot_id = self.store.latest_event_id(site.tenant_id, site.site_id)
+        rows = self.store.replay(
+            site.tenant_id, site.site_id,
+            after_id=after_id, snapshot_id=snapshot_id, limit=limit + 1,
+        )
+        has_more = len(rows) > limit
+        events = rows[:limit]
+        return {
+            "tenant_id": site.tenant_id,
+            "site_id": site.site_id,
+            "events": events,
+            "next_cursor": events[-1]["id"] if events else after_id,
+            "snapshot_id": snapshot_id,
+            "has_more": has_more,
+        }
 
     def replay_for_scope(self, tenant_id: str, site_id: str, *,
                          after_id: int = 0, limit: int = 100) -> dict[str, Any]:

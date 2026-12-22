@@ -1,0 +1,179 @@
+"""Single source of truth for public REST operations and OpenAPI metadata."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class RouteContract:
+    service: str
+    method: str
+    path: str
+    operation_id: str
+    summary: str
+    tags: tuple[str, ...]
+    auth: str = "bearer"
+    request_schema: str | None = None
+    response_schema: str = "ActionResult"
+    pagination: bool = False
+    idempotency_required: bool = False
+    rate_limit_scope: str = "tenant-user-device"
+    deprecated: bool = False
+    replacement_method: str | None = None
+    idempotency_key_min_length: int = 1
+
+    @property
+    def canonical_path(self) -> str:
+        return self.path.replace("/v1", "/api/v1", 1)
+
+
+# Health/readiness endpoints and metrics are operational probes, not public REST API.
+ROUTES: tuple[RouteContract, ...] = (
+    # Gateway identity and ingestion API.
+    RouteContract("gateway", "POST", "/v1/sessions", "createSession", "Create a user session", ("Identity",), "none", "SessionCreate", "SessionCredentials", rate_limit_scope="ip"),
+    RouteContract("gateway", "POST", "/v1/sessions/rotate", "rotateSession", "Rotate the current session", ("Identity",), "bearer", "SessionRotation", "SessionCredentials", idempotency_required=True, rate_limit_scope="tenant-user"),
+    RouteContract("gateway", "DELETE", "/v1/sessions/current", "revokeSession", "Revoke the current session", ("Identity",), "bearer", response_schema="ActionResult", rate_limit_scope="tenant-user"),
+    RouteContract("gateway", "POST", "/v1/users", "provisionUser", "Provision a scoped user identity", ("Identity",), "bearer", "UserProvision", "User", idempotency_required=True, rate_limit_scope="tenant-user"),
+    RouteContract("gateway", "DELETE", "/v1/users/{user_id}", "disableUser", "Disable a scoped user identity", ("Identity",), "bearer", response_schema="ActionResult", rate_limit_scope="tenant-user"),
+    RouteContract("gateway", "POST", "/v1/events", "ingestGatewayEvent", "Ingest a device event", ("Telemetry",), "bearer", "EventIngest", "IngestReceipt", rate_limit_scope="tenant-user-device"),
+    RouteContract("gateway", "POST", "/v1/sensor-windows", "ingestSensorWindow", "Ingest a sensor window", ("Telemetry",), "bearer", "SensorWindowIngest", "SensorWindowReceipt", rate_limit_scope="tenant-user-device"),
+    RouteContract("gateway", "GET", "/v1/devices/{device_id}/state", "readDeviceState", "Read device operational state", ("Devices",), "bearer", response_schema="DeviceState", rate_limit_scope="tenant-user-device"),
+    RouteContract("gateway", "GET", "/v1/devices/{device_id}/replay", "replayDeviceEvents", "Replay device events", ("Devices",), "bearer", response_schema="ReplayPage", pagination=True, rate_limit_scope="tenant-user-device"),
+    RouteContract("gateway", "GET", "/v1/devices/{device_id}/sensor-replay", "replaySensorWindows", "Replay sensor windows", ("Devices",), "bearer", response_schema="SensorReplayPage", pagination=True, rate_limit_scope="tenant-user-device"),
+    RouteContract("gateway", "DELETE", "/v1/devices/{device_id}", "deleteDeviceMetadata", "Delete device operational metadata", ("Devices",), "bearer", response_schema="ActionResult", rate_limit_scope="tenant-user-device"),
+
+    # Central incident, fleet, stream, and worker API.
+    RouteContract("central", "GET", "/v1/stream", "readEventStream", "Read the authorized event stream", ("Events",), "mtls", response_schema="EventStream", rate_limit_scope="tenant-device"),
+    RouteContract("central", "GET", "/v1/incidents", "listIncidents", "List incidents in the authorized site scope", ("Incidents",), "bearer", response_schema="IncidentPage", pagination=True),
+    RouteContract("central", "POST", "/v1/incidents", "createIncident", "Create or retrieve an incident from a source event", ("Incidents",), "mtls", "IncidentCreate", "Incident", rate_limit_scope="tenant-device"),
+    RouteContract("central", "GET", "/v1/incidents/{incident_id}/responders", "listIncidentResponders", "List responders assigned to an incident", ("Incidents",), "bearer", response_schema="ResponderPage"),
+    RouteContract("central", "GET", "/v1/incidents/{incident_id}/notifications", "listIncidentNotifications", "List incident notification outcomes", ("Incidents",), "bearer", response_schema="NotificationPage"),
+    RouteContract("central", "POST", "/v1/incidents/{incident_id}/transitions", "transitionIncident", "Apply an incident state transition", ("Incidents",), "bearer", "IncidentTransition", "Incident", idempotency_required=True),
+    RouteContract("central", "POST", "/v1/events", "ingestCentralEvent", "Ingest a validated device event", ("Events",), "mtls", "EventIngest", "IngestReceipt", rate_limit_scope="tenant-device"),
+    RouteContract("central", "GET", "/v1/site", "readSiteSummary", "Read the authorized site summary", ("Fleet",), "mtls", response_schema="SiteSummary", rate_limit_scope="tenant-device"),
+    RouteContract("central", "GET", "/v1/fleet", "listFleetDevices", "List devices in the authorized fleet", ("Fleet",), "mtls", response_schema="DevicePage", pagination=True, rate_limit_scope="tenant-device"),
+    RouteContract("central", "GET", "/v1/devices/{device_id}", "readCentralDevice", "Read one authorized device", ("Fleet",), "mtls", response_schema="DeviceState", rate_limit_scope="tenant-device"),
+    RouteContract("central", "GET", "/v1/replay", "replayCentralEvents", "Replay authorized events", ("Events",), "mtls", response_schema="ReplayPage", pagination=True, rate_limit_scope="tenant-device"),
+    RouteContract("central", "GET", "/v1/worker/me", "readWorkerProfile", "Read the authenticated worker profile", ("Worker",), "bearer", response_schema="WorkerProfile"),
+    RouteContract("central", "GET", "/v1/worker/device", "readWorkerDevice", "Read the worker's assigned device", ("Worker",), "bearer", response_schema="DeviceState"),
+    RouteContract("central", "GET", "/v1/worker/alerts", "listWorkerAlerts", "List alerts for the authenticated worker", ("Worker",), "bearer", response_schema="WorkerAlertPage", pagination=True),
+    RouteContract("central", "POST", "/v1/worker/alerts/{alert_id}/acknowledgements", "acknowledgeWorkerAlert", "Acknowledge a worker alert", ("Worker",), "bearer", "AlertAcknowledgement", "ActionResult"),
+    RouteContract("central", "POST", "/v1/worker/support-requests", "createWorkerSupportRequest", "Create an idempotent worker support request", ("Worker",), "bearer", "SupportRequestCreate", "SupportRequest", idempotency_required=True, idempotency_key_min_length=8),
+    RouteContract("central", "GET", "/v1/worker/support-requests/{request_id}", "readWorkerSupportRequest", "Read a worker support request", ("Worker",), "bearer", response_schema="SupportRequest"),
+    RouteContract("central", "GET", "/v1/worker/privacy-preferences", "readWorkerPrivacyPreferences", "Read worker privacy preferences", ("Worker",), "bearer", response_schema="PrivacyPreferences"),
+    RouteContract("central", "PUT", "/v1/worker/privacy-preferences", "updateWorkerPrivacyPreferences", "Replace worker privacy preferences", ("Worker",), "bearer", "PrivacyPreferencesUpdate", "PrivacyPreferences"),
+    RouteContract("central", "POST", "/v1/worker/privacy-preferences", "legacyUpdateWorkerPrivacyPreferences", "Legacy worker privacy preference update", ("Worker",), "bearer", "PrivacyPreferencesUpdate", "PrivacyPreferences", deprecated=True, replacement_method="PUT"),
+)
+
+
+def routes_for_service(service: str) -> tuple[RouteContract, ...]:
+    return tuple(route for route in ROUTES if route.service == service)
+
+
+# Schemas are deliberately conservative: request shapes are strict where the
+# runtime validates them; response objects allow additive fields for evolution.
+SCHEMAS: dict[str, dict[str, object]] = {
+    "Error": {
+        "type": "object",
+        "properties": {"error": {"type": "string"}, "message": {"type": "string"}},
+        "required": ["error"],
+        "additionalProperties": True,
+    },
+    "ActionResult": {"type": "object", "additionalProperties": True},
+    "SessionCreate": {
+        "type": "object",
+        "properties": {"user_id": {"type": "string"}, "password": {"type": "string", "format": "password"}},
+        "required": ["user_id", "password"],
+        "additionalProperties": False,
+    },
+    "SessionRotation": {"type": "object", "maxProperties": 0, "additionalProperties": False},
+    "SessionCredentials": {
+        "type": "object",
+        "properties": {
+            "session_id": {"type": "string"},
+            "access_token": {"type": "string", "writeOnly": True},
+            "csrf_token": {"type": "string", "writeOnly": True},
+            "expires_at": {"type": "number"},
+        },
+        "required": ["session_id", "access_token", "csrf_token", "expires_at"],
+        "additionalProperties": True,
+    },
+    "UserProvision": {
+        "type": "object",
+        "properties": {
+            "user_id": {"type": "string"}, "tenant_id": {"type": "string"},
+            "role": {"type": "string"}, "password": {"type": "string", "format": "password"},
+            "purposes": {"type": "array", "items": {"type": "string"}},
+            "device_ids": {"type": "array", "items": {"type": "string"}},
+            "profile_ids": {"type": "array", "items": {"type": "string"}},
+            "site_ids": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["user_id", "tenant_id", "role", "password", "purposes"],
+        "additionalProperties": False,
+    },
+    "User": {"type": "object", "properties": {"user_id": {"type": "string"}, "tenant_id": {"type": "string"}, "role": {"type": "string"}}, "additionalProperties": True},
+    "EventIngest": {
+        "type": "object",
+        "properties": {
+            "event_id": {"type": "string"}, "device_id": {"type": "string"},
+            "boot_id": {"type": "string"}, "sequence": {"type": "integer", "minimum": 0},
+            "source_class": {"type": "string"}, "human_data": {"type": "boolean"},
+        },
+        "required": ["event_id", "device_id"],
+        "additionalProperties": True,
+    },
+    "SensorWindowIngest": {
+        "type": "object",
+        "properties": {
+            "event_id": {"type": "string"}, "device_id": {"type": "string"},
+            "boot_id": {"type": "string"}, "sequence": {"type": "integer", "minimum": 0},
+            "modality": {"type": "string"}, "channels": {"type": "array", "items": {"type": "object"}},
+        },
+        "required": ["event_id", "device_id", "boot_id", "sequence", "modality", "channels"],
+        "additionalProperties": False,
+    },
+    "IngestReceipt": {"type": "object", "properties": {"accepted": {"type": "boolean"}, "duplicate": {"type": "boolean"}}, "additionalProperties": True},
+    "SensorWindowReceipt": {"type": "object", "properties": {"accepted": {"type": "boolean"}, "duplicate": {"type": "boolean"}}, "additionalProperties": True},
+    "DeviceState": {"type": "object", "additionalProperties": True},
+    "ReplayPage": {"type": "object", "properties": {"events": {"type": "array", "items": {"type": "object"}}, "next_cursor": {"type": ["string", "null"]}}, "additionalProperties": True},
+    "SensorReplayPage": {"type": "object", "properties": {"windows": {"type": "array", "items": {"type": "object"}}, "next_cursor": {"type": ["string", "null"]}}, "additionalProperties": True},
+    "EventStream": {"type": "string", "description": "Server-sent event stream; media type text/event-stream."},
+    "IncidentCreate": {
+        "type": "object",
+        "properties": {
+            "device_id": {"type": "string"}, "source_event_id": {"type": "string"},
+            "category": {"type": "string"}, "severity": {"type": "string"},
+            "reason": {"type": "string"}, "source_class": {"type": "string"},
+            "human_data": {"type": "boolean"},
+        },
+        "required": ["device_id", "source_event_id", "category", "severity", "reason"],
+        "additionalProperties": True,
+    },
+    "IncidentTransition": {
+        "type": "object",
+        "properties": {
+            "action": {"type": "string"}, "expected_version": {"type": "integer", "minimum": 1},
+            "reason": {"type": "string"}, "assignee_id": {"type": ["string", "null"]},
+        },
+        "required": ["action", "expected_version", "reason"],
+        "additionalProperties": False,
+    },
+    "Incident": {"type": "object", "properties": {"id": {"type": "string"}, "status": {"type": "string"}, "version": {"type": "integer"}}, "additionalProperties": True},
+    "IncidentPage": {"type": "object", "properties": {"incidents": {"type": "array", "items": {"$ref": "#/components/schemas/Incident"}}, "next_cursor": {"type": ["string", "null"]}, "snapshot": {"type": ["string", "null"]}}, "required": ["incidents"], "additionalProperties": True},
+    "ResponderPage": {"type": "object", "properties": {"responders": {"type": "array", "items": {"type": "object"}}}, "required": ["responders"], "additionalProperties": True},
+    "NotificationPage": {"type": "object", "properties": {"notifications": {"type": "array", "items": {"type": "object"}}}, "required": ["notifications"], "additionalProperties": True},
+    "SiteSummary": {"type": "object", "additionalProperties": True},
+    "DevicePage": {"type": "object", "properties": {"devices": {"type": "array", "items": {"$ref": "#/components/schemas/DeviceState"}}, "next_cursor": {"type": ["string", "null"]}}, "required": ["devices"], "additionalProperties": True},
+    "WorkerProfile": {"type": "object", "additionalProperties": True},
+    "WorkerAlertPage": {"type": "object", "properties": {"alerts": {"type": "array", "items": {"type": "object"}}, "next_cursor": {"type": ["string", "null"]}}, "required": ["alerts"], "additionalProperties": True},
+    "AlertAcknowledgement": {"type": "object", "additionalProperties": True},
+    "SupportRequestCreate": {"type": "object", "additionalProperties": True},
+    "SupportRequest": {"type": "object", "additionalProperties": True},
+    "PrivacyPreferencesUpdate": {
+        "type": "object",
+        "properties": {"share_optional_diagnostics": {"type": "boolean"}},
+        "required": ["share_optional_diagnostics"],
+        "additionalProperties": False,
+    },
+    "PrivacyPreferences": {"type": "object", "properties": {"share_optional_diagnostics": {"type": "boolean"}}, "required": ["share_optional_diagnostics"], "additionalProperties": True},
+}

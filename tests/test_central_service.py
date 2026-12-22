@@ -82,6 +82,34 @@ class CentralServiceTests(unittest.TestCase):
         self.assertEqual(self.service.replay(CERT_A)["events"][0]["event_id"], "event-1")
         self.assertEqual(self.service.replay(CERT_B)["events"][0]["event_id"], "other-site-event")
 
+    def test_fleet_cursor_excludes_devices_added_after_the_snapshot(self):
+        first_device = event(1, event_id="fleet-event-01")
+        second_device = event(1, event_id="fleet-event-02")
+        second_device["device_id"] = "bench-device-02"
+        self.service.ingest_envelope(CERT_A, envelope(TENANT, first_device, second_device))
+
+        first = self.service.fleet_page(CERT_A, limit=1)
+        self.assertEqual([item["device_id"] for item in first["devices"]], ["bench-device-01"])
+        self.assertIsInstance(first["next_cursor"], str)
+
+        added_before = event(1, event_id="fleet-event-00")
+        added_before["device_id"] = "bench-device-00"
+        added_after = event(1, event_id="fleet-event-03")
+        added_after["device_id"] = "bench-device-03"
+        self.service.ingest_envelope(CERT_A, envelope(TENANT, added_before, added_after))
+
+        second = self.service.fleet_page(
+            CERT_A, cursor=first["next_cursor"], limit=1,
+        )
+        self.assertEqual([item["device_id"] for item in second["devices"]], ["bench-device-02"])
+        self.assertIsNone(second["next_cursor"])
+
+        fresh = self.service.fleet_page(CERT_A, limit=10)
+        self.assertEqual(
+            [item["device_id"] for item in fresh["devices"]],
+            ["bench-device-00", "bench-device-01", "bench-device-02", "bench-device-03"],
+        )
+
     def test_tenant_mismatch_is_rejected_before_persistence(self):
         with self.assertRaises(CentralAuthorizationError):
             self.service.ingest_envelope(CERT_A, envelope("another-tenant", event(1)))
@@ -472,6 +500,44 @@ class CentralServiceTests(unittest.TestCase):
                "peak_traced_bytes": peak_bytes})
         self.assertEqual(total, 100)
         self.assertLess(peak_bytes, 32 * 1024 * 1024)
+
+    def test_canonical_replay_cursor_is_opaque_and_snapshot_stable(self):
+        self.service.ingest_envelope(CERT_A, envelope(TENANT, event(1), event(2)))
+        app = create_app(self.service)
+
+        def invoke(path):
+            route, _, query = path.partition("?")
+            captured = {}
+            def start_response(status, headers):
+                captured["status"] = status
+            environ = {
+                "REQUEST_METHOD": "GET",
+                "PATH_INFO": route,
+                "QUERY_STRING": query,
+                "central.client_cert_sha256": CERT_A,
+            }
+            body = b"".join(app(environ, start_response))
+            return captured["status"], json.loads(body.decode("utf-8"))
+
+        status, first = invoke("/api/v1/replay?limit=1")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual([row["event_id"] for row in first["events"]], ["event-1"])
+        self.assertIsInstance(first["next_cursor"], str)
+
+        self.service.ingest_envelope(CERT_A, envelope(TENANT, event(3)))
+        status, second = invoke(
+            f"/api/v1/replay?cursor={first['next_cursor']}&limit=1"
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertEqual([row["event_id"] for row in second["events"]], ["event-2"])
+        self.assertIsNone(second["next_cursor"])
+
+        status, fresh = invoke("/api/v1/replay?limit=10")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(
+            [row["event_id"] for row in fresh["events"]],
+            ["event-1", "event-2", "event-3"],
+        )
 
     def test_wsgi_site_route_returns_tenant_scoped_site_status(self):
         app = create_app(self.service)
