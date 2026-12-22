@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:worker_app/app/worker_app.dart';
-import 'package:worker_app/core/repository/demo_worker_repository.dart';
+import 'package:workerapp/app/worker_app.dart';
+import 'package:workerapp/core/repository/demo_worker_repository.dart';
 
 void main() {
   testWidgets('shows separate worker navigation and synthetic status', (
