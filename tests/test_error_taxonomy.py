@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -32,7 +31,7 @@ class ErrorTaxonomyTests(unittest.TestCase):
         self.assertIn("pub enum ErrorCode", source)
         self.assertIn("Self::Unknown", source)
         self.assertIn("from_wire_code", source)
-        self.assertRegex(source, re.compile(r"The operation could not be completed\\."))
+        self.assertIn("The operation could not be completed.", source)
 
     def test_rust_contract_tests_cover_all_required_acceptance_cases(self) -> None:
         result = subprocess.run(
