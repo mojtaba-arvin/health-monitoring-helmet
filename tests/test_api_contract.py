@@ -65,6 +65,19 @@ class ApiContractTests(unittest.TestCase):
                 key = next(item for item in operation["parameters"] if item["name"] == "Idempotency-Key")
                 self.assertTrue(key["required"])
 
+    def test_idempotency_header_bounds_match_route_metadata(self):
+        for route in ROUTES:
+            if not route.idempotency_required:
+                continue
+            operation = build_spec(route.service)["paths"][route.canonical_path][route.method.lower()]
+            header = next(
+                item for item in operation["parameters"]
+                if item["in"] == "header" and item["name"] == "Idempotency-Key"
+            )
+            self.assertTrue(header["required"])
+            self.assertEqual(header["schema"]["minLength"], route.idempotency_key_min_length)
+            self.assertEqual(header["schema"]["maxLength"], 128)
+
     def test_every_paginated_route_returns_a_next_cursor_field(self):
         for route in ROUTES:
             if not route.pagination:
