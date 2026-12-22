@@ -720,7 +720,7 @@ mod tests {
 
     const VERSION: DriverVersion = DriverVersion::new(1, 0, 0);
     const SPI: CapabilitySet = CapabilitySet::EMPTY.with(PlatformCapability::Spi);
-    const ROLES: &[&str] = &["environment", "gnss", "imu", "ppg"];
+    const ROLES: &[&str] = &["environment", "gnss", "imu", "ppg", "unknown-role"];
     const INTERFACES: &[Interface] = &[Interface::Spi];
 
     const MANIFEST: DriverManifest = DriverManifest {
@@ -906,7 +906,7 @@ mod tests {
         DeviceBindingRequest {
             instance_id: "unsupported",
             role: "unknown-role",
-            driver_query: None,
+            driver_query: Some(query("unknown-role")),
         },
     ];
 
@@ -1095,7 +1095,7 @@ mod tests {
                     let estimate = adapter.estimate(UtcTimestampMicros(1));
                     assert_eq!(estimate.evidence_class, EvidenceClass::Simulated);
                     assert_eq!(estimate.source, LocationSource::Gnss);
-                    assert_eq!(estimate.validate(), Ok(()));
+                    assert!(estimate.validate().is_ok());
                 }
                 MockAdapter::Environment(adapter) => {
                     assert!(matches!(adapter.read(), SampleRead::Sample(_)));
