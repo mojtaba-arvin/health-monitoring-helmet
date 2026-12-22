@@ -153,7 +153,7 @@ class WorkerApiClient {
     final uri = _resolveVersionedPath(path);
     final headers = <String, String>{
       HttpHeaders.acceptHeader: 'application/json',
-      HttpHeaders.authorizationHeader: '***',
+      HttpHeaders.authorizationHeader: 'Bearer $token',
       ...additionalHeaders,
     };
     if (body != null) {
