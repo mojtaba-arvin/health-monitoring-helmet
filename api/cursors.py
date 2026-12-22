@@ -19,11 +19,11 @@ def encode_cursor(scope: str, *, after: int | str, snapshot: int) -> str:
     if not isinstance(scope, str) or not scope or len(scope) > 512:
         raise CursorError("cursor scope must be a non-empty bounded string")
     if (
-        (type(after) is int and (after < 0 or after > snapshot))
+        type(snapshot) is not int
+        or snapshot < 0
+        or (type(after) is int and (after < 0 or after > snapshot))
         or (isinstance(after, str) and len(after) > 512)
         or (type(after) is not int and not isinstance(after, str))
-        or type(snapshot) is not int
-        or snapshot < 0
     ):
         raise CursorError("cursor positions must be bounded and non-negative")
     payload = {"v": 1, "scope": scope, "after": after, "snapshot": snapshot}
