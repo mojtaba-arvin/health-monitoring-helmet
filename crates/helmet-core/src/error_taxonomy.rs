@@ -139,7 +139,7 @@ impl ErrorDescriptor {
 
 /// Versioned, correlation-aware error envelope for public and local contracts.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct ErrorEnvelope {
+pub struct ErrorEnvelope<'a> {
     /// Schema revision, independent of the individual error code revision.
     pub schema_version: u16,
     /// Stable machine-readable error code.
@@ -147,9 +147,9 @@ pub struct ErrorEnvelope {
     /// Stable class used by clients for broad handling.
     pub class: ErrorClass,
     /// Opaque repository component identifier.
-    pub component: &'static str,
+    pub component: &'a str,
     /// Opaque request or event correlation identifier.
-    pub correlation_id: &'static str,
+    pub correlation_id: &'a str,
     /// Whether a retry is potentially safe after recovery guidance.
     pub retryable: bool,
     /// Safe user-facing message; no raw diagnostic detail is accepted.
@@ -158,9 +158,9 @@ pub struct ErrorEnvelope {
     pub recovery_hint: &'static str,
 }
 
-impl ErrorEnvelope {
+impl<'a> ErrorEnvelope<'a> {
     /// Build an envelope from a known or explicitly selected code.
-    pub const fn new(code: ErrorCode, component: &'static str, correlation_id: &'static str) -> Self {
+    pub const fn new(code: ErrorCode, component: &'a str, correlation_id: &'a str) -> Self {
         let descriptor = code.descriptor();
         Self {
             schema_version: ERROR_ENVELOPE_SCHEMA_VERSION,
@@ -175,7 +175,7 @@ impl ErrorEnvelope {
     }
 
     /// Build an envelope from an untrusted wire code, mapping unknown values safely.
-    pub fn from_wire_code(value: &str, component: &'static str, correlation_id: &'static str) -> Self {
+    pub fn from_wire_code(value: &str, component: &'a str, correlation_id: &'a str) -> Self {
         Self::new(ErrorCode::from_stable_code(value), component, correlation_id)
     }
 }
@@ -218,7 +218,9 @@ mod tests {
 
     #[test]
     fn test_error_envelope_preserves_component_and_correlation_provenance() {
-        let envelope = ErrorEnvelope::new(ErrorCode::NetworkTimeout, "gateway.transport", "req-123");
+        let component = String::from("gateway.transport");
+        let correlation_id = String::from("req-123");
+        let envelope = ErrorEnvelope::new(ErrorCode::NetworkTimeout, &component, &correlation_id);
         assert_eq!(envelope.component, "gateway.transport");
         assert_eq!(envelope.correlation_id, "req-123");
         assert_eq!(envelope.class, ErrorClass::Network);
