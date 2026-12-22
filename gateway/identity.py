@@ -30,6 +30,7 @@ class AuthenticatedIdentity:
     profile_ids: frozenset[str]
     user_id: str
     session_id: str
+    site_ids: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,7 @@ class IdentityManager:
         purposes: set[str] | frozenset[str],
         device_ids: set[str] | frozenset[str] = frozenset(),
         profile_ids: set[str] | frozenset[str] = frozenset(),
+        site_ids: set[str] | frozenset[str] = frozenset(),
     ) -> dict[str, Any]:
         if not isinstance(user_id, str) or not IDENTITY_ID.fullmatch(user_id) or "@" in user_id:
             raise GatewayError("user_id must be an opaque non-email identifier")
@@ -95,6 +97,7 @@ class IdentityManager:
         purpose_set = frozenset(purposes)
         device_set = frozenset(device_ids)
         profile_set = frozenset(profile_ids)
+        site_set = frozenset(site_ids)
         if allowed_purposes is None or not purpose_set or not purpose_set <= allowed_purposes:
             raise GatewayError("identity role and purpose scopes are not an allowed least-privilege combination")
         if "manage_profile" in purpose_set and "view_profile" not in purpose_set:
@@ -105,9 +108,18 @@ class IdentityManager:
             "replay_operational_state",
             "delete_operational_metadata",
             "export_operational_metadata",
+            "view_assigned_device_status",
+            "acknowledge_local_status",
+            "request_support",
         }
         if purpose_set & device_bound_purposes and not device_set:
             raise GatewayError("device operations require explicit device scopes")
+        if any(not isinstance(item, str) or not IDENTITY_ID.fullmatch(item) for item in site_set):
+            raise GatewayError("site scopes must be explicit opaque identifiers")
+        if role == "worker" and (len(site_set) != 1 or len(device_set) != 1):
+            raise GatewayError("worker identities require exactly one explicit site and device assignment")
+        if role != "worker" and site_set:
+            raise GatewayError("site scopes are reserved for worker identities")
         if any(not isinstance(item, str) or not IDENTITY_ID.fullmatch(item) for item in device_set):
             raise GatewayError("device scopes must be explicit opaque identifiers")
         if any(not isinstance(item, str) or not PROFILE_ID.fullmatch(item) for item in profile_set):
@@ -131,6 +143,7 @@ class IdentityManager:
                 purposes_json=json.dumps(sorted(purpose_set), separators=(",", ":")),
                 device_ids_json=json.dumps(sorted(device_set), separators=(",", ":")),
                 profile_ids_json=json.dumps(sorted(profile_set), separators=(",", ":")),
+                site_ids_json=json.dumps(sorted(site_set), separators=(",", ":")),
                 now=now,
             )
         except sqlite3.IntegrityError as exc:
@@ -142,6 +155,7 @@ class IdentityManager:
             "purposes": sorted(purpose_set),
             "device_ids": sorted(device_set),
             "profile_ids": sorted(profile_set),
+            "site_ids": sorted(site_set),
             "enabled": True,
         }
 
@@ -212,6 +226,7 @@ class IdentityManager:
             profile_ids=frozenset(json.loads(row["profile_ids_json"])),
             user_id=row["user_id"],
             session_id=row["session_id"],
+            site_ids=frozenset(json.loads(row["site_ids_json"])),
         )
 
     def is_session_token(self, token: str | None) -> bool:
