@@ -10,6 +10,7 @@ class StatusScreen extends StatelessWidget {
 
   String _stateLabel(WorkerDeviceState state) {
     return switch (state) {
+      WorkerDeviceState.ready => 'Ready',
       WorkerDeviceState.setupRequired => 'Setup required',
       WorkerDeviceState.degraded => 'Needs attention',
       WorkerDeviceState.unavailable => 'Unavailable',
