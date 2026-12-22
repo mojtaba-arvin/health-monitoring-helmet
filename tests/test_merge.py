@@ -34,7 +34,7 @@ class MergeScriptTests(unittest.TestCase):
 
     def test_exact_head_workflows_are_revalidated_before_merge(self):
         validation = self.script.index('require_workflow "ci-pr"')
-        merge = self.script.index('gh pr merge "$PR" --repo "$REPO" --squash --delete-branch')
+        merge = self.script.index('gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch')
         self.assertLess(validation, merge)
         self.assertIn('require_workflow "ci-pr"', self.script)
         self.assertIn('require_workflow "ci-docs"', self.script)
@@ -50,7 +50,7 @@ class MergeScriptTests(unittest.TestCase):
         self.assertIn("idempotent success", self.script)
 
     def test_script_is_squash_only_and_never_force_pushes(self):
-        self.assertIn('gh pr merge "$PR" --repo "$REPO" --squash --delete-branch', self.script)
+        self.assertIn('gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch', self.script)
         self.assertNotIn("--admin", self.script)
         self.assertNotIn("--force", self.script)
         self.assertNotIn("git push --force", self.script)
