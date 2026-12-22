@@ -328,7 +328,7 @@ CI tiers describe intended policy; they are not all implemented merely because t
 | T4 | Dedicated evidence workflow | Reproducible experiment/evidence pipeline, repeated runs and manifest validation | Confirmatory/physiological work requires applicable external prerequisites; bounded software implementation verification follows the explicit §15 exception |
 
 Rules:
-- Draft PRs do not run T1; a PR may be marked ready only after T0 passes and a global slot is reserved.
+- Draft PRs do not run T1; a PR may be marked ready only after T0 passes and a valid slot label is assigned. The label selects a FIFO queue lane; it is not a shared Actions concurrency lock.
 - Docs-only changes use a lightweight docs workflow, do not reserve a T1 slot, and still run documentation integrity checks.
 - T1 admission is normal: ci-slot-1 and ci-slot-2; lean: ci-slot-1 only; frozen: no new hosted work; unverified: no new T1. Slot labels identify admission; cross-PR T1 ordering is FIFO by GitHub Actions run ID through `tools/ci_t1_queue.py` (ADR 0032), not a shared concurrency group. Per-PR concurrency still cancels stale revisions.
 - The `ci-pr` workflow triggers on opened, ready_for_review, synchronize, reopened, labeled, and unlabeled events, and explicitly excludes draft PRs. Its concurrency group is keyed by PR number with `cancel-in-progress=true` to cancel stale work for the same PR; no shared cross-PR T1 concurrency group is used. Its paths filter excludes docs/**, Markdown files, and evidence/protocols/** while explicitly including proto/, contracts/, crates/, and firmware/.
