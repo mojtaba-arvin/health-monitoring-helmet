@@ -1,0 +1,31 @@
+{
+  "adr_id": "ADR-0028",
+  "adr_path": "docs/adr/0028-universal-hardware-platform-and-fleet-operations.md",
+  "reviewed_revision": "a71ff6161e150f5049c753e5e1fc795658602322",
+  "repository_default_branch_sha_at_review": "8ce5ca0780d2ee512f149de7b8dea7ad6edbf3a5",
+  "reviewed_at": "2026-12-22",
+  "reviewer": "Repository maintainer / delegated engineering agent",
+  "outcome": "reaffirmed_with_followups",
+  "decision_status_after_review": "accepted",
+  "scope_reviewed": [
+    "vendor-neutral hardware profiles and support maturity",
+    "driver trust and profile compatibility boundaries",
+    "Dashboard and fleet software architecture",
+    "separation of software evidence from physical acceptance"
+  ],
+  "evidence_examined": [
+    "ADR 0028 current decision and verified implementation evidence section",
+    "docs/architecture/domain-model.md bounded-context and evidence invariants",
+    "Issues #742 and #740 retained as explicit profile/trace-intake follow-ups",
+    "physical M4 acceptance remains separately governed by Issue #81"
+  ],
+  "findings": [
+    "The architecture remains coherent for software-first profile, driver, and fleet development.",
+    "A profile declaration or software compatibility result is not proof of a physically supported assembly.",
+    "Open implementation follow-ups remain visible and do not invalidate the accepted architectural boundary.",
+    "No new MCU, sensor BOM, calibration value, physiological threshold, or physical acceptance claim is introduced by this review."
+  ],
+  "follow_up_issues": [742, 740],
+  "next_review_due": "2027-06-22",
+  "changes_to_original_adr": "none; historical decision text is preserved"
+}
