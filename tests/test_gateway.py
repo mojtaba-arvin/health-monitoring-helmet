@@ -314,6 +314,17 @@ class GatewayApiTests(unittest.TestCase):
         self.assertEqual(status, 503)
         self.assertEqual(body["error"], "storage_unavailable")
 
+    def test_rate_limit_windows_are_shared_between_store_instances(self):
+        keys = [("global-device", f"{TENANT}:{DEVICE}", 0)]
+        self.assertTrue(self.store.consume_rate_limit(keys, 1))
+        second_store = SQLiteStore(
+            Path(self.store.path),
+            retention_seconds=60,
+            tombstone_retention_seconds=120,
+            clock=lambda: self.now[0],
+        )
+        self.assertFalse(second_store.consume_rate_limit(keys, 1))
+
     def test_rate_limit_is_bounded(self):
         limited = create_app(self.service, rate_limit_per_minute=1, clock=lambda: self.now[0])
         self.assertEqual(request(limited, "GET", f"/v1/devices/{DEVICE}/state", token=OPERATOR_TOKEN)[0], 200)
