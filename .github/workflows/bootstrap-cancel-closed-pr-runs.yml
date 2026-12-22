@@ -144,7 +144,8 @@ jobs:
 
             if (remaining.length > 0) {
               core.setFailed(
-                "Closed-PR cleanup left active workflow runs: " +
-                remaining.map((run) => run.id).join(", "),
+                "Closed-PR cleanup " + (timedOut ? "timed out" : "could not settle") +
+                " after " + settlementTimeoutMs + "ms; active workflow runs: " +
+                remaining.map((run) => run.id + " (" + run.status + ")").join(", "),
               );
             }
