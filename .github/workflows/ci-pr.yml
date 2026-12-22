@@ -8,14 +8,17 @@ on:
     types: [opened, ready_for_review, synchronize, reopened, labeled, unlabeled]
 
 # Keep one active validation per PR. A newer head supersedes and cancels stale work;
-# job-level T1 slot concurrency remains non-cancelling across different PRs.
+# T1 slot admission is FIFO by durable GitHub Actions run ID. Do not use a shared
+# concurrency group: GitHub retains one pending run and newer pending runs replace older ones.
 concurrency:
   group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
+  actions: read
   contents: read
   checks: read
+  pull-requests: read
 
 jobs:
   classify:
@@ -79,7 +82,7 @@ jobs:
             printf 'run_attempt=%s\n' "$GITHUB_RUN_ATTEMPT"
             printf 'workflow_concurrency_group=ci-%s\n' "$PR_NUMBER"
             printf 't1_slot_label=%s\n' "$slot"
-            printf 't1_concurrency_group=ci-t1-%s\n' "$slot"
+            printf 't1_queue_order=github-actions-run-id-fifo\n'
             printf 'ci_mode=%s\n' "${CI_MODE:-unset}"
             printf 'ci_labels=%s\n' "${PR_LABELS:-none}"
             printf 'docs_only=%s\n' "${DOCS_ONLY:-unknown}"
@@ -112,11 +115,10 @@ jobs:
             (vars.CI_MODE == 'frozen' && contains(github.event.pull_request.labels.*.name, 'ci-allow') && contains(github.event.pull_request.labels.*.name, 'ci-slot-1')))
         )
       )
-    concurrency:
-      group: ci-t1-${{ needs.classify.outputs.docs_only == 'true' && format('docs-{0}', github.event.pull_request.number) || (contains(github.event.pull_request.labels.*.name, 'ci-slot-1') && '1' || '2') }}
-      cancel-in-progress: false
+    # Cross-PR serialization is enforced by ci_t1_queue.py, not Actions concurrency.
+    # This preserves every valid run instead of allowing pending-run replacement.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 360
     steps:
       - name: Fail closed if path classification failed
         if: needs.classify.result != 'success'
@@ -167,6 +169,27 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+
+      - name: Wait for FIFO T1 slot admission
+        if: steps.reuse.outputs.reuse != 'true' && needs.classify.outputs.docs_only != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+          CURRENT_PR_NUMBER: ${{ github.event.pull_request.number }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          T1_SLOT_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci-slot-1') && 'ci-slot-1' || 'ci-slot-2' }}
+          CI_MODE: ${{ vars.CI_MODE }}
+        run: |
+          python3 tools/ci_t1_queue.py wait \\
+            --repo "$GH_REPO" \\
+            --run-id "$CURRENT_RUN_ID" \\
+            --pr-number "$CURRENT_PR_NUMBER" \\
+            --head-sha "$EXPECTED_HEAD_SHA" \\
+            --base-sha "$EXPECTED_BASE_SHA" \\
+            --slot-label "$T1_SLOT_LABEL" \\
+            --ci-mode "$CI_MODE"
 
       - name: Cache Cargo dependencies and build target
         if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
