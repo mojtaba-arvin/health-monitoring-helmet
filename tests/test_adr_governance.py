@@ -30,8 +30,8 @@ def test_all_active_adrs_use_the_canonical_schema():
         text = path.read_text(encoding="utf-8")
         adr_id = match.group(1)
         header = "\n".join(text.splitlines()[:18])
-        assert re.search(rf"^# ADR\\s+0*{int(adr_id)}(?:\\s|:|—|-)", text, re.MULTILINE), path
-        status_match = re.search(r"^-\\s+(?:\\*\\*)?Status(?:\\*\\*)?\\s*:\\s*(.+)$", header, re.MULTILINE | re.IGNORECASE)
+        assert re.search(rf"^# ADR\s+0*{int(adr_id)}(?:\s|:|—|-)", text, re.MULTILINE), path
+        status_match = re.search(r"^-\s+(?:\*\*)?Status(?:\*\*)?\s*:\s*(.+)$", header, re.MULTILINE | re.IGNORECASE)
         assert status_match, path
         status = status_match.group(1)
         historical = bool(
@@ -41,13 +41,13 @@ def test_all_active_adrs_use_the_canonical_schema():
         if historical:
             continue
         has_date = bool(
-            re.search(r"^-\\s+(?:\\*\\*)?(?:Date|Prepared)(?:\\*\\*)?\\s*:\\s*\\d{4}-\\d{2}-\\d{2}", header, re.MULTILINE | re.IGNORECASE)
-            or re.search(r"\\b20\\d{2}-\\d{2}-\\d{2}\\b", status)
+            re.search(r"^-\s+(?:\*\*)?(?:Date|Prepared)(?:\*\*)?\s*:\s*\d{4}-\d{2}-\d{2}", header, re.MULTILINE | re.IGNORECASE)
+            or re.search(r"\b20\d{2}-\d{2}-\d{2}\b", status)
         )
         assert has_date, path
         headings = [line.lower() for line in text.splitlines() if line.startswith("## ")]
-        has_context = any("context" in heading for heading in headings) or bool(re.search(r"^-\\s+(?:\\*\\*)?Context(?:\\*\\*)?\\s*:", header, re.MULTILINE | re.IGNORECASE))
-        has_decision = any("decision" in heading or "recommendation" in heading for heading in headings) or bool(re.search(r"^-\\s+(?:\\*\\*)?Decision(?:\\*\\*)?\\s*:", header, re.MULTILINE | re.IGNORECASE))
+        has_context = any("context" in heading for heading in headings) or bool(re.search(r"^-\s+(?:\*\*)?Context(?:\*\*)?\s*:", header, re.MULTILINE | re.IGNORECASE))
+        has_decision = any("decision" in heading or "recommendation" in heading for heading in headings) or bool(re.search(r"^-\s+(?:\*\*)?Decision(?:\*\*)?\s*:", header, re.MULTILINE | re.IGNORECASE))
         assert has_context, path
         assert has_decision, path
 
