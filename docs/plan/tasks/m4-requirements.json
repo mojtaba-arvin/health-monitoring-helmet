@@ -1561,18 +1561,17 @@
       "research": false,
       "parallel_group": "E",
       "issue": 976,
-      "status": "verified",
+      "status": "implemented",
       "description": "Provide local self-hosted Vault/SOPS-compatible secret handling patterns, encrypted configuration examples, rotation procedures and safe development fixtures without storing plaintext credentials.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "COMPLETE",
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verified in merged PR #1177.",
+      "next_action": "Run exact-head T1 validation for SOPS/age installation and secret-boundary regression tests in this follow-up PR.",
       "external_prerequisites": [],
-      "parent_issue": 894,
-      "completed_by_pr": 1177
+      "parent_issue": 894
     },
     {
       "id": "M4-S11-DR",
@@ -2118,9 +2117,10 @@
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Retain the verified GNSS simulation implementation; no further software action remains.",
+      "next_action": "Verified in merged PR #1161.",
       "external_prerequisites": [],
-      "parent_issue": 887
+      "parent_issue": 887,
+      "completed_by_pr": 1161
     },
     {
       "id": "M4-S1-ENV-GAS",
@@ -2192,18 +2192,17 @@
       "research": false,
       "parallel_group": "A",
       "issue": 917,
-      "status": "verified",
+      "status": "in_progress",
       "description": "A typed transport contract exposes kind, availability, signal-quality estimate, latency/bandwidth estimate, capabilities, and send receipts/errors; each supported transport has a configurable SimulatedTransport that runs in CI.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "COMPLETE",
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Retain the verified unified transport contract; no further software action remains.",
+      "next_action": "Resolve standalone crate formatting and offline Cargo validation failures; rerun current-main exact-head T1 before closeout.",
       "external_prerequisites": [],
-      "parent_issue": 897,
-      "completed_by_pr": 1171
+      "parent_issue": 897
     },
     {
       "id": "M4-S2-SELECTOR",
@@ -2343,8 +2342,7 @@
         "docs/plan/tasks/m4-requirements.json"
       ],
       "depends_on": [
-        "M4-S5-LOCATION-CONTRACT",
-        "M4-S11-SECRETS"
+        "M4-S5-LOCATION-CONTRACT"
       ],
       "acceptance": [
         "M4-S5-LOCATION-CONTRACT is verified and COMPLETE with completed_by_pr 937",
@@ -2358,17 +2356,18 @@
       "research": false,
       "parallel_group": "A",
       "issue": 1183,
-      "status": "planned",
+      "status": "verified",
       "description": "Reconcile completed M4 implementation records and remove the shared task registry file from their owned paths so independent tasks do not create a false ownership conflict.",
       "work_class": "AUTOMATED_ACCEPTANCE",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run docs validation and task-graph tests against the updated task registry.",
+      "next_action": "Task-graph and shared-path reconciliation merged in PR #1184; no further action remains.",
       "external_prerequisites": [],
-      "parent_issue": 893
+      "parent_issue": 893,
+      "completed_by_pr": 1184
     }
   ]
 }

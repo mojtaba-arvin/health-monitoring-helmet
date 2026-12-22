@@ -840,12 +840,10 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S14-IMPORT-WIZARD",
             "M4-S2-WIZARD",
             "M4-S6-WIZARD-SIM-ACTIVATION",
-            "M4-S1-GNSS-SIM",
             "M4-S1-ENV-GAS",
             "M4-S2-TRANSPORT-CORE",
             "M4-S2-SELECTOR",
             "M4-S6-PROFILE-CATALOG",
-            "M4-S5-LOCATION-CONTRACT",
             "M4-WORKER-API-AUTH",
         }
         expected_plan_waiting = set()
@@ -860,6 +858,8 @@ class TaskGraphTests(unittest.TestCase):
             "M4-IMU-FALL-CANDIDATE": 714,
             "M4-SIM-PPG-PHYSIOLOGY": 1123,
             "M4-SIM-IMU-MOTION-FALL": 1124,
+            "M4-S1-GNSS-SIM": 1161,
+            "M4-S5-LOCATION-CONTRACT": 937,
             "M4-S8-LATENCY-OBS": 1122,
             "M4-SENSOR-FUSION": 717,
             "M4-PROFILE-BUDGETS": 718,
