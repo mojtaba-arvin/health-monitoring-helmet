@@ -10,6 +10,7 @@ rust-version = "1.83"
 publish = false
 
 [dependencies]
+helmet-core = { path = "../helmet-core" }
 helmet-hal = { path = "../helmet-hal" }
 helmet-location = { path = "../helmet-location" }
 helmet-transport = { path = "../helmet-transport" }

@@ -21,6 +21,7 @@ version = "0.1.0"
 name = "helmet-mock-adapters"
 version = "0.1.0"
 dependencies = [
+ "helmet-core",
  "helmet-hal",
  "helmet-location",
  "helmet-transport",
