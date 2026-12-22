@@ -16,14 +16,13 @@ import sys
 import time
 from typing import Any
 
+try:
+    from .ci_paths import is_documentation_only as documentation_only
+except ImportError:  # Executed as `python3 tools/ci_t1_queue.py` by GitHub Actions.
+    from ci_paths import is_documentation_only as documentation_only
+
 ACTIVE_RUN_STATES = {"queued", "in_progress", "waiting", "requested", "pending"}
 SLOT_LABELS = {"ci-slot-1", "ci-slot-2"}
-IMPLEMENTATION_PREFIXES = (
-    "firmware/", "hil/", "sim/", "contracts/", "proto/", "crates/",
-    "tests/", "tools/", ".github/",
-)
-
-
 class QueueError(RuntimeError):
     """Raised when queue state is unavailable or the current request is invalid."""
 
@@ -52,18 +51,6 @@ def admitted(pr: dict[str, Any], slot_label: str, ci_mode: str) -> bool:
     if mode == "frozen":
         return slot_label == "ci-slot-1" and "ci-allow" in labels(pr)
     return False
-
-
-def documentation_only(paths: list[str]) -> bool:
-    if not paths:
-        return False
-    for raw_path in paths:
-        if raw_path.startswith(IMPLEMENTATION_PREFIXES):
-            return False
-        if raw_path.startswith(("docs/", "evidence/protocols/")) or raw_path.lower().endswith(".md"):
-            continue
-        return False
-    return True
 
 
 def _flatten_pages(pages: Any, key: str | None = None) -> list[dict[str, Any]]:
