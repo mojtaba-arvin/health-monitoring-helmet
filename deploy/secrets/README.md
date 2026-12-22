@@ -12,14 +12,17 @@ runtime secret file. The root Docker build context excludes this directory.
 2. Generate an operator identity outside the repository:
    `age-keygen -o "$HOME/.config/sops/age/keys.txt"`.
 3. Put only the printed public recipient in a local copy of
-   `.sops.yaml.example`; save it as `.sops.yaml`. The public recipient is not
-   secret. Never commit the private identity.
-4. Copy `app.secrets.yaml.example` to an ignored local plaintext file, replace
-   placeholders from your secret manager, and encrypt it:
-   `sops --encrypt --age "$SOPS_AGE_RECIPIENTS" --input-type yaml app.secrets.yaml > app.secrets.enc.yaml`.
+   `deploy/secrets/.sops.yaml.example`; save it as
+   `deploy/secrets/.sops.yaml`. The nested `.gitignore` keeps this local config
+   out of Git. When relying on this local config, run SOPS from `deploy/secrets/`.
+   The public recipient is not secret. Never commit the private identity.
+4. Copy `deploy/secrets/app.secrets.yaml.example` to the ignored
+   `deploy/secrets/app.secrets.yaml`, replace placeholders from your secret
+   manager, and encrypt it:
+   `sops --encrypt --age "$SOPS_AGE_RECIPIENTS" --input-type yaml deploy/secrets/app.secrets.yaml > deploy/secrets/app.secrets.enc.yaml`.
 5. Commit only the encrypted `*.enc.yaml` file when a deployment requires it.
    Decrypt to an absolute directory outside this repository:
-   `SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" bash deploy/secrets/decrypt-secrets.sh app.secrets.enc.yaml "$HOME/.local/share/helmet/runtime-secrets"`.
+   `SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" bash deploy/secrets/decrypt-secrets.sh deploy/secrets/app.secrets.enc.yaml "$HOME/.local/share/helmet/runtime-secrets"`.
 
 The decrypt helper refuses to run without an external `SOPS_AGE_KEY_FILE`,
 refuses private keys inside the repository, refuses output inside the repository,

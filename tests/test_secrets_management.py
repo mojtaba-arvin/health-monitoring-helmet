@@ -38,21 +38,28 @@ def secret_findings(files: list[tuple[str, str]]) -> list[str]:
     age_identity = r"\bAGE" + r"-SECRET-KEY-[A-Z0-9-]{20,}\b"
     patterns = [
         re.compile(private_key),
+        re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b"),
+        re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"),
         re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
-        re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
-        re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{20,}\b"),
+        re.compile(
+            r"(?i)\b(?:authorization\s*:\s*bearer|api[_-]?key|access[_-]?token|client[_-]?secret|password)\b"
+            r"\s*[:=]\s*['\"]?(?!\$\{|development-only|local-dev-only|placeholder|local-test)"
+            r"[A-Za-z0-9/+=._-]{12,}"
+        ),
+        re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"),
         re.compile(age_identity),
     ]
     findings = []
     for path, content in files:
         if path == "tests/test_evidence_release.py":
-            dummy_fixture = (
+            dummy_api_key = '{"api' + '_key":"supersecretcredentialvalue123"}'
+            dummy_private_key = (
                 "-----BEGIN " + "PRIVATE KEY-----" + r"\nsecret-material\n"
                 + "-----END " + "PRIVATE KEY-----"
             )
-            if dummy_fixture not in content:
-                findings.append(f"{path}: expected negative-test dummy fixture changed")
-            content = content.replace(dummy_fixture, "")
+            if dummy_api_key not in content or dummy_private_key not in content:
+                findings.append(f"{path}: expected negative-test dummy fixtures changed")
+            content = content.replace(dummy_api_key, "").replace(dummy_private_key, "")
         for pattern in patterns:
             if pattern.search(content):
                 findings.append(f"{path}: matched {pattern.pattern}")

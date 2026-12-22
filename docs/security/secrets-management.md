@@ -21,8 +21,9 @@ Use SOPS with age for encrypted YAML configuration. Install the pinned tool
 versions listed in `deploy/secrets/tool-versions.env`. Generate an identity
 outside the repository and keep it in a user-owned secret location, for example
 `$HOME/.config/sops/age/keys.txt`. The public recipient may be placed in a
-local `.sops.yaml`; never place the private identity in Git, an image, a
-Compose environment value, or a build argument.
+local `deploy/secrets/.sops.yaml`; run SOPS from `deploy/secrets/` when relying
+on that config. Never place the private identity in Git, an image, a Compose
+environment value, or a build argument.
 
 SOPS resolves the decryption identity through external key sources such as
 `SOPS_AGE_KEY_FILE`; the key file must be readable only by the operator or
@@ -35,11 +36,11 @@ Example workflow:
 1. Copy `deploy/secrets/app.secrets.yaml.example` to an ignored local plaintext
    file and substitute values retrieved from a secret manager.
 2. Encrypt with the operator's public recipient:
-   `sops --encrypt --age "$SOPS_AGE_RECIPIENTS" --input-type yaml app.secrets.yaml > app.secrets.enc.yaml`.
+   `sops --encrypt --age "$SOPS_AGE_RECIPIENTS" --input-type yaml deploy/secrets/app.secrets.yaml > deploy/secrets/app.secrets.enc.yaml`.
 3. Review the encrypted output for SOPS metadata and `ENC[AES256_GCM,...]`
    values; do not stage the plaintext source.
 4. Decrypt outside the checkout with
-   `SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" bash deploy/secrets/decrypt-secrets.sh app.secrets.enc.yaml "$HOME/.local/share/helmet/runtime-secrets"`.
+   `SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" bash deploy/secrets/decrypt-secrets.sh deploy/secrets/app.secrets.enc.yaml "$HOME/.local/share/helmet/runtime-secrets"`.
 5. Mount the output using the Compose override and restrict access to the
    deployment identity.
 
@@ -66,9 +67,9 @@ Local smoke-test commands (dummy values only):
 vault server -dev -dev-root-token-id=local-dev-only
 export VAULT_ADDR=http://127.0.0.1:8200
 export VAULT_TOKEN=local-dev-only
-vault secrets enable -path=secret kv-v2
-vault kv put secret/helmet/dev api_token=development-only-placeholder
-vault kv get secret/helmet/dev
+vault secrets enable -path=helmet kv-v2
+vault kv put helmet/dev api_token=development-only-placeholder
+vault kv get helmet/dev
 ```
 
 The dev token and value above are deliberately nonproduction placeholders.
