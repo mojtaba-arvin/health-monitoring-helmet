@@ -61,6 +61,11 @@ def secret_findings(files: list[tuple[str, str]]) -> list[str]:
             if dummy_api_key not in content or dummy_private_key not in content:
                 findings.append(f"{path}: expected negative-test dummy fixtures changed")
             content = content.replace(dummy_api_key, "").replace(dummy_private_key, "")
+        if path == "tests/test_worker_api_auth.py":
+            dummy_worker_password = 'password="' + "worker-" + "password-123!" + '"'
+            if dummy_worker_password not in content:
+                findings.append(f"{path}: expected local worker password fixture changed")
+            content = content.replace(dummy_worker_password, 'password="local-test"')
         for pattern in patterns:
             if pattern.search(content):
                 findings.append(f"{path}: matched {pattern.pattern}")
