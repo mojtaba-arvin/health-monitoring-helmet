@@ -828,6 +828,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S14-MOCK-TOOL",
             "M4-S14-RESEARCH-ENV",
             "M4-S11-SECRETS",
+            "M4-PLAN-RECONCILE",
             "M4-S11-DR",
             "M4-S7-RESPONDER-OFFLINE-E2E",
             "M4-S9-SETUP-WIZARD",
