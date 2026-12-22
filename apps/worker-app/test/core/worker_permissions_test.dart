@@ -9,7 +9,9 @@ void main() {
       expect(policy.allows(WorkerPermission.viewAssignedDeviceStatus), isTrue);
       expect(policy.allows(WorkerPermission.acknowledgeLocalStatus), isTrue);
       expect(policy.allows(WorkerPermission.requestSupport), isTrue);
-      expect(WorkerPermission.values, hasLength(3));
+      expect(policy.allows(WorkerPermission.manageOwnPrivacyPreferences), isTrue);
+      expect(policy.canManageOwnPrivacyPreferences, isTrue);
+      expect(WorkerPermission.values, hasLength(4));
     });
 
     test('does not inherit responder or operator capabilities', () {
