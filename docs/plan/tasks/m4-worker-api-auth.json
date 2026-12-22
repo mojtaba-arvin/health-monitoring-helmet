@@ -16,7 +16,7 @@
         "central/incidents.py",
         "central/server.py",
         "central/service.py",
-        "docs/api/worker-v1.md",
+        "docs/worker-api-v1.md",
         "docs/adr/0031-worker-identity-and-api.md",
         "docs/plan/plan.yaml",
         "docs/plan/tasks/m4-worker-api-auth.json",
