@@ -799,53 +799,52 @@ class TaskGraphTests(unittest.TestCase):
         }
         expected_agent = {
             "M4-FND-ADR-GOVERNANCE",
-            "M4-FND-STRUCTURED-LOGGING",
-            "M4-FND-ONCALL-GOVERNANCE",
-            "M4-FND-STAGING-CD",
-            "M4-FND-SECURE-BOOT",
+            "M4-FND-API-EVOLUTION",
+            "M4-FND-API-VERSIONS",
+            "M4-FND-CLOCK-WATERMARK",
+            "M4-FND-DATA-CATALOG",
             "M4-FND-IMMUTABLE-AUDIT",
+            "M4-FND-METRICS-OPS",
+            "M4-FND-ONCALL-GOVERNANCE",
             "M4-FND-SAST-DAST",
+            "M4-FND-SECURE-BOOT",
+            "M4-FND-SIGNED-RELEASES",
+            "M4-FND-SLO-BUDGET",
+            "M4-FND-STAGING-CD",
+            "M4-FND-STRUCTURED-LOGGING",
+            "M4-HDOC-COVERAGE-MAP",
             "M4-HDOC-DDD-ARCH",
             "M4-HDOC-REQ-TRACE",
-            "M4-S11-OTEL",
+            "M4-PLAN-RECONCILE",
+            "M4-S1-ENV-GAS",
+            "M4-S1-SHIFT-PROFILES",
+            "M4-S11-CHAOS",
+            "M4-S11-DR",
             "M4-S11-ERROR-TAXONOMY",
-            "M4-FND-CLOCK-WATERMARK",
-            "M4-FND-SLO-BUDGET",
-            "M4-S14-OPS-DOCS",
-            "M4-FND-API-VERSIONS",
-            "M4-S14-COMPOSE-PROFILES",
-            "M4-S7-FULL-E2E",
-            "M4-FND-SIGNED-RELEASES",
-            "M4-FND-DATA-CATALOG",
-            "M4-HDOC-COVERAGE-MAP",
-            "M4-S7-SIM-GATEWAY-CLIENT",
-            "M4-S7-EVENT-ENGINE",
-            "M4-S7-CENTRAL-OUTBOX",
-            "M4-FND-METRICS-OPS",
+            "M4-S11-OTEL",
             "M4-S11-RESILIENCE",
             "M4-S11-RUNBOOKS",
-            "M4-FND-API-EVOLUTION",
-            "M4-S14-MOCK-TOOL",
-            "M4-S14-RESEARCH-ENV",
             "M4-S11-SECRETS",
-            "M4-S11-DR",
-            "M4-S7-RESPONDER-OFFLINE-E2E",
-            "M4-S9-SETUP-WIZARD",
-            "M4-S1-SHIFT-PROFILES",
-            "M4-S3-END-TO-END",
-            "M4-S2-FAILOVER",
-            "M4-S11-CHAOS",
-            "M4-S6-MOCK-BINDINGS",
+            "M4-S14-COMPOSE-PROFILES",
             "M4-S14-EXPERIMENT-MANAGER",
             "M4-S14-IMPORT-WIZARD",
-            "M4-S2-WIZARD",
-            "M4-S6-WIZARD-SIM-ACTIVATION",
-            "M4-S1-GNSS-SIM",
-            "M4-S1-ENV-GAS",
-            "M4-S2-TRANSPORT-CORE",
+            "M4-S14-MOCK-TOOL",
+            "M4-S14-OPS-DOCS",
+            "M4-S14-RESEARCH-ENV",
+            "M4-S2-FAILOVER",
             "M4-S2-SELECTOR",
+            "M4-S2-TRANSPORT-CORE",
+            "M4-S2-WIZARD",
+            "M4-S3-END-TO-END",
+            "M4-S6-MOCK-BINDINGS",
             "M4-S6-PROFILE-CATALOG",
-            "M4-S5-LOCATION-CONTRACT",
+            "M4-S6-WIZARD-SIM-ACTIVATION",
+            "M4-S7-CENTRAL-OUTBOX",
+            "M4-S7-EVENT-ENGINE",
+            "M4-S7-FULL-E2E",
+            "M4-S7-RESPONDER-OFFLINE-E2E",
+            "M4-S7-SIM-GATEWAY-CLIENT",
+            "M4-S9-SETUP-WIZARD",
             "M4-WORKER-API-AUTH",
         }
         expected_plan_waiting = set()
@@ -860,6 +859,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-IMU-FALL-CANDIDATE": 714,
             "M4-SIM-PPG-PHYSIOLOGY": 1123,
             "M4-SIM-IMU-MOTION-FALL": 1124,
+            "M4-S1-GNSS-SIM": 1161,
             "M4-S8-LATENCY-OBS": 1122,
             "M4-SENSOR-FUSION": 717,
             "M4-PROFILE-BUDGETS": 718,
@@ -965,7 +965,7 @@ class TaskGraphTests(unittest.TestCase):
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 199)
+        self.assertEqual(len(plan["tasks"]), 200)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1030,9 +1030,9 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 199)
+        self.assertEqual(len(plan["tasks"]), 200)
         self.assertEqual(plan["task_fragments"], ["tasks/m4-requirements.json", "tasks/m4-worker-api-auth.json"])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 199)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 200)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
