@@ -15,6 +15,7 @@ class WorkerAppContractTests(unittest.TestCase):
         self.assertIn("flutter: 3.44.0", pubspec)
         self.assertIn("flutter create --platforms=android,ios", workflow)
         self.assertIn("flutter build apk --debug", workflow)
+        self.assertIn("actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f", workflow)
         self.assertIn("flutter build ios --simulator --no-codesign", workflow)
         self.assertIn("runs-on: macos-latest", workflow)
         self.assertIn(
