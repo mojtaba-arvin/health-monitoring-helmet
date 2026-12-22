@@ -102,8 +102,8 @@ void main() {
 
     await repository.acknowledgeLocalAlert('alert 1');
     expect(
-      transport.requestedUris[2].path,
-      '/v1/worker/alerts/alert%201/acknowledgements',
+      transport.requestedUris[2].pathSegments,
+      ['v1', 'worker', 'alerts', 'alert 1', 'acknowledgements'],
     );
 
     final support = await repository.requestSupport();
