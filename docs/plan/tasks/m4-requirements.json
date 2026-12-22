@@ -748,6 +748,50 @@
       "parent_issue": 894
     },
     {
+      "id": "M4-S14-DIATAXIS",
+      "title": "Complete Stage 14.1 with the full Diátaxis structure: a 10-minute simulated helmet tutorial, hardware-profile and custom-scenario how-tos, API/schema/profile references, and architecture/domain/security explanations.",
+      "issue_title": "docs(product): complete diataxis tutorials how-to reference and explanations",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T1",
+      "paths": [
+        "docs/tutorials/",
+        "docs/how-to/",
+        "docs/reference/",
+        "docs/explanations/",
+        "tests/test_diataxis_docs.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-HDOC-COVERAGE-MAP",
+        "M4-S1-SHIFT-PROFILES",
+        "M4-S6-WIZARD-SIM-ACTIVATION"
+      ],
+      "acceptance": [
+        "test_tutorial_builds_and_runs_from_clean_checkout_without_hardware",
+        "test_profile_how_to_commands_match_current_resolver",
+        "test_custom_scenario_how_to_uses_seeded_cli_contract",
+        "test_reference_pages_link_to_versioned_api_schema_and_catalog",
+        "test_explanation_pages_link_to_authoritative_adrs_and_threat_models"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "A",
+      "issue": 1000,
+      "status": "planned",
+      "description": "Complete Stage 14.1 with the full Diátaxis structure: a 10-minute simulated helmet tutorial, hardware-profile and custom-scenario how-tos, API/schema/profile references, and architecture/domain/security explanations.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Complete Stage 14.1 with the full Diátaxis structure: a 10-minute simulated helmet tutorial, hardware-profile and custom-scenario how-tos, API/schema/profile references, and architecture/domain/security explanations",
+      "external_prerequisites": [],
+      "parent_issue": 909
+    },
+    {
       "id": "M4-S14-OPS-DOCS",
       "title": "Complete Stage 14.1 operational documentation: incident runbooks, blameless postmortem template, and release-note generation from Conventional Commit metadata",
       "issue_title": "docs(ops): complete incident runbooks postmortem and release notes",
@@ -872,6 +916,49 @@
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
       "next_action": "Complete Stage 14.3 Docker packaging with a simulator-enabled image and isolated Compose profiles for demo, research, and production, plus safe local defaults and a hardware-connection path",
+      "external_prerequisites": [],
+      "parent_issue": 909
+    },
+    {
+      "id": "M4-S14-README-QUICKSTART",
+      "title": "Provide the source acceptance path from README to a running simulated helmet scenario, Dashboard live view and optional Responder/Worker journey using local Compose and versioned fixtures.",
+      "issue_title": "docs(product): deliver under fifteen minute simulated helmet quickstart",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T1",
+      "paths": [
+        "README.md",
+        "docs/getting-started/",
+        "tests/test_quickstart.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S14-DIATAXIS",
+        "M4-S14-COMPOSE-PROFILES",
+        "M4-S9-SETUP-WIZARD",
+        "M4-S7-FULL-E2E"
+      ],
+      "acceptance": [
+        "test_quickstart_commands_work_from_clean_checkout",
+        "test_quickstart_requires_no_hardware_or_cloud_account",
+        "test_quickstart_shows_simulated_provenance_in_dashboard",
+        "test_quickstart_failure_recovery_links_to_howto_and_runbook",
+        "test_readme_has_current_hardware_profile_and_physical_evidence_boundary"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "H",
+      "issue": 1007,
+      "status": "planned",
+      "description": "Provide the source acceptance path from README to a running simulated helmet scenario, Dashboard live view and optional Responder/Worker journey using local Compose and versioned fixtures.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Provide the source acceptance path from README to a running simulated helmet scenario, Dashboard live view and optional Responder/Worker journey using local Compose and versioned fixtures",
       "external_prerequisites": [],
       "parent_issue": 909
     },
