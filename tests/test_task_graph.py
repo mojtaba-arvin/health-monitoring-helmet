@@ -1190,11 +1190,21 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected = {890: 1115, 911: 1132, 917: 1193, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1099: 1111, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {890: 1115, 911: 1132, 912: 1151, 917: 1193, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1099: 1111, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
                 self.assertEqual(tasks[issue_number]["completed_by_pr"], pr_number)
+
+    def test_requirement_traceability_task_records_verified_completion_provenance(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = load_plan(plan_path)
+        tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
+        task = tasks[912]
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertEqual(task["completed_by_pr"], 1151)
+        self.assertIn("test_every_requirement_maps_to_component_issue_and_verification", task["acceptance"])
 
     def test_domain_architecture_task_records_verified_completion_provenance(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"

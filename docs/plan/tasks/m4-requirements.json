@@ -561,17 +561,18 @@
       "research": false,
       "parallel_group": "C",
       "issue": 912,
-      "status": "planned",
+      "status": "verified",
       "description": "Every stakeholder requirement maps to a component, user story, GitHub Issue, test/evidence, and applicable NFR; stories use Given/When/Then.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Translate source user outcomes into stable requirement records and link existing/new implementation issues",
+      "next_action": "No further software action remains; stable stakeholder requirements, Given/When/Then stories, component/issue/verification mappings, and proposed-versus-validated NFR boundaries are merged and tested.",
       "external_prerequisites": [],
-      "parent_issue": 896
+      "parent_issue": 896,
+      "completed_by_pr": 1151
     },
     {
       "id": "M4-S11-OTEL",
