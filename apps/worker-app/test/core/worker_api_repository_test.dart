@@ -50,6 +50,25 @@ class _FakePairingController implements WorkerPairingController {
   }
 }
 
+WorkerApiRepository _repository(_FakeTransport transport) {
+  return WorkerApiRepository(
+    client: WorkerApiClient(
+      baseUri: Uri.parse('https://api.example.test'),
+      tokenProvider: _TokenProvider(),
+      transport: transport,
+    ),
+    routes: const WorkerApiRoutes(
+      deviceSnapshot: '/v1/worker/device',
+      alerts: '/v1/worker/alerts',
+      acknowledgeAlertTemplate:
+          '/v1/worker/alerts/{alert_id}/acknowledgements',
+      supportRequests: '/v1/worker/support-requests',
+      privacyPreferences: '/v1/worker/privacy-preferences',
+    ),
+    pairingController: _FakePairingController(),
+  );
+}
+
 void main() {
   test('maps worker-scoped API responses without responder operations', () async {
     final transport = _FakeTransport([
@@ -63,9 +82,9 @@ void main() {
         body:
             '{"alerts":[{"id":"a1","title":"Check connection","detail":"Heartbeat stale","source_label":"Synthetic","acknowledged":false}]}',
       ),
-      const WorkerApiResponse(statusCode: 200, body: '{"accepted":true}'),
+      const WorkerApiResponse(statusCode: 200, body: '{"acknowledged":true}'),
       const WorkerApiResponse(
-        statusCode: 202,
+        statusCode: 201,
         body:
             '{"delivered":false,"status":"accepted","message":"Request accepted locally; no responder notification is configured."}',
       ),
@@ -78,22 +97,7 @@ void main() {
         body: '{"share_optional_diagnostics":true}',
       ),
     ]);
-    final repository = WorkerApiRepository(
-      client: WorkerApiClient(
-        baseUri: Uri.parse('https://api.example.test'),
-        tokenProvider: _TokenProvider(),
-        transport: transport,
-      ),
-      routes: const WorkerApiRoutes(
-        deviceSnapshot: '/v1/worker/device',
-        alerts: '/v1/worker/alerts',
-        acknowledgeAlertTemplate:
-            '/v1/worker/alerts/{alert_id}/acknowledgements',
-        supportRequests: '/v1/worker/support-requests',
-        privacyPreferences: '/v1/worker/privacy-preferences',
-      ),
-      pairingController: _FakePairingController(),
-    );
+    final repository = _repository(transport);
 
     final device = await repository.loadDeviceSnapshot();
     expect(device.deviceLabel, 'Assigned helmet');
@@ -118,7 +122,8 @@ void main() {
     expect(support.message, contains('no responder notification'));
     expect(
       transport.requestHeaders[3]['Idempotency-Key'],
-      matches(RegExp(r'^[a-f0-9]{32}
+      matches(RegExp(r'^[a-f0-9]{32}$')),
+    );
 
     final privacy = await repository.loadPrivacyPreferences();
     expect(privacy.shareOptionalDiagnostics, isFalse);
@@ -132,70 +137,25 @@ void main() {
     expect(transport.methods, ['GET', 'GET', 'POST', 'POST', 'GET', 'PUT']);
   });
 
+  test('maps a fresh assigned device to the ready state', () async {
+    final transport = _FakeTransport([
+      const WorkerApiResponse(
+        statusCode: 200,
+        body:
+            '{"device_label":"Assigned helmet","state":"ready","detail":"Latest operational status received.","source_label":"Synthetic operational status"}',
+      ),
+    ]);
+    final device = await _repository(transport).loadDeviceSnapshot();
+
+    expect(device.state, WorkerDeviceState.ready);
+  });
+
   test('delegates pairing to a local controller, not the server', () async {
     final transport = _FakeTransport([]);
-    final repository = WorkerApiRepository(
-      client: WorkerApiClient(
-        baseUri: Uri.parse('https://api.example.test'),
-        tokenProvider: _TokenProvider(),
-        transport: transport,
-      ),
-      routes: const WorkerApiRoutes(
-        deviceSnapshot: '/v1/worker/device',
-        alerts: '/v1/worker/alerts',
-        acknowledgeAlertTemplate:
-            '/v1/worker/alerts/{alert_id}/acknowledgements',
-        supportRequests: '/v1/worker/support-requests',
-        privacyPreferences: '/v1/worker/privacy-preferences',
-      ),
-      pairingController: _FakePairingController(),
-    );
-
-    final pairing = await repository.simulatePairing();
+    final pairing = await _repository(transport).simulatePairing();
 
     expect(pairing.simulated, isTrue);
     expect(pairing.connected, isFalse);
     expect(transport.requestedUris, isEmpty);
   });
 }
-
-)),
-    );
-
-    final privacy = await repository.loadPrivacyPreferences();
-    expect(privacy.shareOptionalDiagnostics, isFalse);
-
-    final updated = await repository.savePrivacyPreferences(
-      const WorkerPrivacyPreferences(shareOptionalDiagnostics: true),
-    );
-    expect(updated.shareOptionalDiagnostics, isTrue);
-    expect(transport.methods, ['GET', 'GET', 'POST', 'POST', 'GET', 'POST']);
-  });
-
-  test('delegates pairing to a local controller, not the server', () async {
-    final transport = _FakeTransport([]);
-    final repository = WorkerApiRepository(
-      client: WorkerApiClient(
-        baseUri: Uri.parse('https://api.example.test'),
-        tokenProvider: _TokenProvider(),
-        transport: transport,
-      ),
-      routes: const WorkerApiRoutes(
-        deviceSnapshot: '/v1/worker/device',
-        alerts: '/v1/worker/alerts',
-        acknowledgeAlertTemplate:
-            '/v1/worker/alerts/{alert_id}/acknowledgements',
-        supportRequests: '/v1/worker/support-requests',
-        privacyPreferences: '/v1/worker/privacy-preferences',
-      ),
-      pairingController: _FakePairingController(),
-    );
-
-    final pairing = await repository.simulatePairing();
-
-    expect(pairing.simulated, isTrue);
-    expect(pairing.connected, isFalse);
-    expect(transport.requestedUris, isEmpty);
-  });
-}
-
