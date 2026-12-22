@@ -177,11 +177,36 @@ class CentralService:
             **self._freshness(device["last_received_at"]),
         }
 
-    def replay(self, certificate_sha256: str, *, after_id: int = 0, limit: int = 100) -> dict[str, Any]:
+    def replay_snapshot(self, certificate_sha256: str) -> tuple[str, str, int]:
         site = self._site(certificate_sha256)
-        events = self.store.replay(site.tenant_id, site.site_id, after_id=after_id, limit=limit)
-        return {"tenant_id": site.tenant_id, "site_id": site.site_id,
-                "events": events, "next_cursor": events[-1]["id"] if events else after_id}
+        snapshot_id = self.store.latest_event_id(site.tenant_id, site.site_id)
+        return site.tenant_id, site.site_id, snapshot_id
+
+    def replay(
+        self,
+        certificate_sha256: str,
+        *,
+        after_id: int = 0,
+        snapshot_id: int | None = None,
+        limit: int = 100,
+    ) -> dict[str, Any]:
+        site = self._site(certificate_sha256)
+        if snapshot_id is None:
+            snapshot_id = self.store.latest_event_id(site.tenant_id, site.site_id)
+        rows = self.store.replay(
+            site.tenant_id, site.site_id,
+            after_id=after_id, snapshot_id=snapshot_id, limit=limit + 1,
+        )
+        has_more = len(rows) > limit
+        events = rows[:limit]
+        return {
+            "tenant_id": site.tenant_id,
+            "site_id": site.site_id,
+            "events": events,
+            "next_cursor": events[-1]["id"] if events else after_id,
+            "snapshot_id": snapshot_id,
+            "has_more": has_more,
+        }
 
     def replay_for_scope(self, tenant_id: str, site_id: str, *,
                          after_id: int = 0, limit: int = 100) -> dict[str, Any]:
