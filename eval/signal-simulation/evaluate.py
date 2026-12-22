@@ -329,8 +329,8 @@ def evaluate(seed: int = 20261222) -> dict[str, Any]:
         if row["candidate_event"]
     ]
     fall_truth_sequences = {
-        frame.estimator_input.sequence
-        for frame in imu_by_id["imu-fall"].frames
+        frame_index
+        for frame_index, frame in enumerate(imu_by_id["imu-fall"].frames)
         if frame.ground_truth.fall_phase == FallPhase.IMPACT
     }
     true_positives = sum(
@@ -420,8 +420,8 @@ def evaluate(seed: int = 20261222) -> dict[str, Any]:
                     1 for row in rows if "Unavailable" in row["motion_status"]
                 ),
                 "ground_truth_impact_sequences": [
-                    frame.estimator_input.sequence
-                    for frame in result.frames
+                    frame_index
+                    for frame_index, frame in enumerate(result.frames)
                     if frame.ground_truth.fall_phase == FallPhase.IMPACT
                 ],
             }
