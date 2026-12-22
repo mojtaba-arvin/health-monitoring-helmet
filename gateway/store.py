@@ -6,6 +6,7 @@ import json
 import math
 import sqlite3
 import time
+from api.cursors import CursorExpiredError
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
@@ -90,7 +91,7 @@ class Event:
 class SQLiteStore:
     """Durable event store with explicit event and tombstone retention lifetimes."""
 
-    SCHEMA_VERSION = 11
+    SCHEMA_VERSION = 12
 
     def __init__(
         self,
@@ -155,7 +156,7 @@ class SQLiteStore:
                     )
                 for table in sorted(legacy):
                     db.execute(f"DROP TABLE {table}")
-            elif version not in {0, 2, 3, 4, 5, 6, 7, 8, 9, 10, self.SCHEMA_VERSION}:
+            elif version not in {0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, self.SCHEMA_VERSION}:
                 raise GatewayError(f"unsupported gateway database schema version: {version}")
 
             db.executescript("""
@@ -183,6 +184,21 @@ class SQLiteStore:
                 );
                 CREATE INDEX IF NOT EXISTS api_idempotency_expiry
                     ON api_idempotency(expires_at);
+                CREATE TABLE IF NOT EXISTS event_replay_watermarks (
+                    tenant_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    max_deleted_sequence INTEGER NOT NULL,
+                    updated_at REAL NOT NULL,
+                    PRIMARY KEY (tenant_id, device_id)
+                );
+                CREATE TABLE IF NOT EXISTS sensor_replay_watermarks (
+                    tenant_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    boot_id TEXT NOT NULL,
+                    max_deleted_sequence INTEGER NOT NULL,
+                    updated_at REAL NOT NULL,
+                    PRIMARY KEY (tenant_id, device_id, boot_id)
+                );
                 CREATE TABLE IF NOT EXISTS device_cursors (
                     tenant_id TEXT NOT NULL,
                     device_id TEXT NOT NULL,
@@ -706,6 +722,24 @@ class SQLiteStore:
                 "DELETE FROM device_cursors WHERE tenant_id=? AND device_id=?",
                 (row["tenant_id"], row["device_id"]),
             )
+        expired_sensor_sequences = db.execute(
+            "SELECT tenant_id, device_id, boot_id, MAX(sequence) AS max_deleted_sequence "
+            "FROM sensor_windows WHERE received_at <= ? "
+            "GROUP BY tenant_id, device_id, boot_id",
+            (cutoff,),
+        ).fetchall()
+        for row in expired_sensor_sequences:
+            db.execute(
+                "INSERT INTO sensor_replay_watermarks "
+                "(tenant_id, device_id, boot_id, max_deleted_sequence, updated_at) "
+                "VALUES (?, ?, ?, ?, ?) ON CONFLICT(tenant_id, device_id, boot_id) DO UPDATE SET "
+                "max_deleted_sequence=MAX(max_deleted_sequence, excluded.max_deleted_sequence), "
+                "updated_at=excluded.updated_at",
+                (
+                    row["tenant_id"], row["device_id"], row["boot_id"],
+                    int(row["max_deleted_sequence"]), now,
+                ),
+            )
         old_sensor_windows = db.execute(
             "DELETE FROM sensor_windows WHERE received_at <= ?", (cutoff,)
         ).rowcount
@@ -733,6 +767,25 @@ class SQLiteStore:
                     ON CONFLICT(tenant_id, device_id) DO UPDATE SET
                         deleted_at=excluded.deleted_at, expires_at=excluded.expires_at
                 """, (row["tenant_id"], row["device_id"], now, now + self.tombstone_retention_seconds))
+        expired_event_sequences = db.execute(
+            "SELECT e.tenant_id, e.device_id, MAX(e.sequence) AS max_deleted_sequence "
+            "FROM events e WHERE e.received_at <= ? AND NOT EXISTS ("
+            "SELECT 1 FROM delivery_outbox o WHERE o.tenant_id=e.tenant_id AND o.event_id=e.event_id"
+            ") GROUP BY e.tenant_id, e.device_id",
+            (cutoff,),
+        ).fetchall()
+        for row in expired_event_sequences:
+            db.execute(
+                "INSERT INTO event_replay_watermarks "
+                "(tenant_id, device_id, max_deleted_sequence, updated_at) "
+                "VALUES (?, ?, ?, ?) ON CONFLICT(tenant_id, device_id) DO UPDATE SET "
+                "max_deleted_sequence=MAX(max_deleted_sequence, excluded.max_deleted_sequence), "
+                "updated_at=excluded.updated_at",
+                (
+                    row["tenant_id"], row["device_id"],
+                    int(row["max_deleted_sequence"]), now,
+                ),
+            )
         old_events = db.execute("""
             DELETE FROM events WHERE received_at <= ?
               AND NOT EXISTS (
@@ -975,11 +1028,16 @@ class SQLiteStore:
                     """,
                     (tenant_id, device_id, boot_id),
                 ).fetchone()
+                watermark = db.execute(
+                    "SELECT max_deleted_sequence FROM sensor_replay_watermarks "
+                    "WHERE tenant_id=? AND device_id=? AND boot_id=?",
+                    (tenant_id, device_id, boot_id),
+                ).fetchone()
                 db.commit()
             except Exception:
                 db.rollback()
                 raise
-        return int(row["max_sequence"])
+        return max(int(row["max_sequence"]), int(watermark["max_deleted_sequence"]) if watermark else 0)
 
     def replay_sensor_windows_page(
         self,
@@ -1003,6 +1061,13 @@ class SQLiteStore:
             db.execute("BEGIN IMMEDIATE")
             try:
                 self._purge(db, now)
+                watermark = db.execute(
+                    "SELECT max_deleted_sequence FROM sensor_replay_watermarks "
+                    "WHERE tenant_id=? AND device_id=? AND boot_id=?",
+                    (tenant_id, device_id, boot_id),
+                ).fetchone()
+                if watermark is not None and after_sequence < int(watermark["max_deleted_sequence"]):
+                    raise CursorExpiredError("sensor replay cursor expired because earlier windows were pruned")
                 rows = db.execute(
                     """
                     SELECT canonical_json, received_at, commit_marker_at
@@ -1253,11 +1318,16 @@ class SQLiteStore:
                     """,
                     (tenant_id, device_id),
                 ).fetchone()
+                watermark = db.execute(
+                    "SELECT max_deleted_sequence FROM event_replay_watermarks "
+                    "WHERE tenant_id=? AND device_id=?",
+                    (tenant_id, device_id),
+                ).fetchone()
                 db.commit()
             except Exception:
                 db.rollback()
                 raise
-        return int(row["max_sequence"])
+        return max(int(row["max_sequence"]), int(watermark["max_deleted_sequence"]) if watermark else 0)
 
     def replay_page(
         self,
@@ -1280,6 +1350,13 @@ class SQLiteStore:
             db.execute("BEGIN IMMEDIATE")
             try:
                 self._purge(db, now)
+                watermark = db.execute(
+                    "SELECT max_deleted_sequence FROM event_replay_watermarks "
+                    "WHERE tenant_id=? AND device_id=?",
+                    (tenant_id, device_id),
+                ).fetchone()
+                if watermark is not None and after_sequence < int(watermark["max_deleted_sequence"]):
+                    raise CursorExpiredError("event replay cursor expired because earlier events were pruned")
                 rows = db.execute(
                     """
                     SELECT canonical_json, received_at, commit_marker_at
