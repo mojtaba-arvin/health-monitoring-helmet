@@ -8,6 +8,8 @@
 //! No physical radio, production network, or emergency-dispatch behavior is
 //! implemented here.
 
+pub mod selector;
+
 use core::fmt;
 
 /// The transport family represented by a provider.
