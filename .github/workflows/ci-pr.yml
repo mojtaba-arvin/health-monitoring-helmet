@@ -186,6 +186,20 @@ jobs:
           rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
           rustup default 1.88.0
 
+      - name: Read pinned Go toolchain version for SOPS and age tests
+        id: secrets-go-version
+        if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'python' || needs.classify.outputs.suite == 'full')
+        run: |
+          source deploy/secrets/tool-versions.env
+          echo "version=$GO_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Install Go for pinned SOPS and age test tools
+        if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'python' || needs.classify.outputs.suite == 'full')
+        uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c # v6.1.0
+        with:
+          go-version: ${{ steps.secrets-go-version.outputs.version }}
+          cache: false
+
       - name: Build Rust HAL replay adapter for Trace Package tests
         if: steps.reuse.outputs.reuse != 'true' && needs.classify.outputs.suite == 'full'
         run: cargo build -p helmet-py --locked

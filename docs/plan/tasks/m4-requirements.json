@@ -748,6 +748,50 @@
       "parent_issue": 894
     },
     {
+      "id": "M4-S14-DIATAXIS",
+      "title": "Complete Stage 14.1 with the full Diátaxis structure: a 10-minute simulated helmet tutorial, hardware-profile and custom-scenario how-tos, API/schema/profile references, and architecture/domain/security explanations.",
+      "issue_title": "docs(product): complete diataxis tutorials how-to reference and explanations",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T1",
+      "paths": [
+        "docs/tutorials/",
+        "docs/how-to/",
+        "docs/reference/",
+        "docs/explanations/",
+        "tests/test_diataxis_docs.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-HDOC-COVERAGE-MAP",
+        "M4-S1-SHIFT-PROFILES",
+        "M4-S6-WIZARD-SIM-ACTIVATION"
+      ],
+      "acceptance": [
+        "test_tutorial_builds_and_runs_from_clean_checkout_without_hardware",
+        "test_profile_how_to_commands_match_current_resolver",
+        "test_custom_scenario_how_to_uses_seeded_cli_contract",
+        "test_reference_pages_link_to_versioned_api_schema_and_catalog",
+        "test_explanation_pages_link_to_authoritative_adrs_and_threat_models"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "A",
+      "issue": 1000,
+      "status": "planned",
+      "description": "Complete Stage 14.1 with the full Diátaxis structure: a 10-minute simulated helmet tutorial, hardware-profile and custom-scenario how-tos, API/schema/profile references, and architecture/domain/security explanations.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Complete Stage 14.1 with the full Diátaxis structure: a 10-minute simulated helmet tutorial, hardware-profile and custom-scenario how-tos, API/schema/profile references, and architecture/domain/security explanations",
+      "external_prerequisites": [],
+      "parent_issue": 909
+    },
+    {
       "id": "M4-S14-OPS-DOCS",
       "title": "Complete Stage 14.1 operational documentation: incident runbooks, blameless postmortem template, and release-note generation from Conventional Commit metadata",
       "issue_title": "docs(ops): complete incident runbooks postmortem and release notes",
@@ -872,6 +916,49 @@
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
       "next_action": "Complete Stage 14.3 Docker packaging with a simulator-enabled image and isolated Compose profiles for demo, research, and production, plus safe local defaults and a hardware-connection path",
+      "external_prerequisites": [],
+      "parent_issue": 909
+    },
+    {
+      "id": "M4-S14-README-QUICKSTART",
+      "title": "Provide the source acceptance path from README to a running simulated helmet scenario, Dashboard live view and optional Responder/Worker journey using local Compose and versioned fixtures.",
+      "issue_title": "docs(product): deliver under fifteen minute simulated helmet quickstart",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T1",
+      "paths": [
+        "README.md",
+        "docs/getting-started/",
+        "tests/test_quickstart.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S14-DIATAXIS",
+        "M4-S14-COMPOSE-PROFILES",
+        "M4-S9-SETUP-WIZARD",
+        "M4-S7-FULL-E2E"
+      ],
+      "acceptance": [
+        "test_quickstart_commands_work_from_clean_checkout",
+        "test_quickstart_requires_no_hardware_or_cloud_account",
+        "test_quickstart_shows_simulated_provenance_in_dashboard",
+        "test_quickstart_failure_recovery_links_to_howto_and_runbook",
+        "test_readme_has_current_hardware_profile_and_physical_evidence_boundary"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "H",
+      "issue": 1007,
+      "status": "planned",
+      "description": "Provide the source acceptance path from README to a running simulated helmet scenario, Dashboard live view and optional Responder/Worker journey using local Compose and versioned fixtures.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Provide the source acceptance path from README to a running simulated helmet scenario, Dashboard live view and optional Responder/Worker journey using local Compose and versioned fixtures",
       "external_prerequisites": [],
       "parent_issue": 909
     },
@@ -1569,7 +1656,7 @@
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verified in merged PR #1177.",
+      "next_action": "Verified in merged PR #1177; exact-head T1 passed in PR #1193.",
       "external_prerequisites": [],
       "parent_issue": 894,
       "completed_by_pr": 1177
@@ -1893,24 +1980,26 @@
         "test_simulation_scenario_is_selected_from_profile_revision",
         "test_resolver_suggests_only_compatible_alternative_profiles",
         "test_mock_bindings_never_load_or_execute_arbitrary_code",
-        "test_simulated_bindings_cannot_promote_physical_evidence"
+        "test_simulated_bindings_cannot_promote_physical_evidence",
+        "test_mock_adapter_task_records_verified_completion_provenance"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "parallel_group": "A",
       "issue": 943,
-      "status": "planned",
+      "status": "verified",
       "description": "Extend the profile resolution result so it contains exact adapter bindings and a simulation scenario, not only validated metadata, with typed PPG, IMU, GNSS, environment, BLE, and IP mock adapters.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the separate mock adapter crate and integrate a typed binding reference into the resolver output",
+      "next_action": "No further software action remains; typed mock adapter binding, exact profile revision checks, deterministic scenario resolution, and simulation-only evidence boundaries are merged. Continue with the remaining independent M4 tasks.",
       "external_prerequisites": [],
-      "parent_issue": 901
+      "parent_issue": 901,
+      "completed_by_pr": 1211
     },
     {
       "id": "M4-S14-EXPERIMENT-MANAGER",
@@ -2118,9 +2207,10 @@
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Retain the verified GNSS simulation implementation; no further software action remains.",
+      "next_action": "Verified in merged PR #1161.",
       "external_prerequisites": [],
-      "parent_issue": 887
+      "parent_issue": 887,
+      "completed_by_pr": 1161
     },
     {
       "id": "M4-S1-ENV-GAS",
@@ -2192,17 +2282,18 @@
       "research": false,
       "parallel_group": "A",
       "issue": 917,
-      "status": "planned",
+      "status": "verified",
       "description": "A typed transport contract exposes kind, availability, signal-quality estimate, latency/bandwidth estimate, capabilities, and send receipts/errors; each supported transport has a configurable SimulatedTransport that runs in CI.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Create the provider contract and one deterministic simulated implementation per transport",
+      "next_action": "Retain the verified unified transport contract; no further software action remains. Physical-radio performance and field validation remain separate evidence gates.",
       "external_prerequisites": [],
-      "parent_issue": 897
+      "parent_issue": 897,
+      "completed_by_pr": 1193
     },
     {
       "id": "M4-S2-SELECTOR",
@@ -2339,7 +2430,9 @@
       "area": "docs",
       "tier": "T1",
       "paths": [
-        "docs/plan/tasks/m4-requirements.json"
+        "docs/plan/tasks/m4-requirements.json",
+        "tests/test_task_graph.py",
+        "tests/test_seed_plan.py"
       ],
       "depends_on": [
         "M4-S5-LOCATION-CONTRACT",
@@ -2350,24 +2443,26 @@
         "M4-S11-SECRETS is verified and COMPLETE with completed_by_pr 1177",
         "Neither implementation task owns docs/plan/tasks/m4-requirements.json",
         "This task is the sole owner of docs/plan/tasks/m4-requirements.json",
-        "tools/docs_check.py and focused task-graph tests pass"
+        "tools/docs_check.py and focused task-graph tests pass",
+        "New Stage 14 Diataxis and quickstart task records resolve their declared dependencies"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "parallel_group": "A",
       "issue": 1183,
-      "status": "planned",
+      "status": "verified",
       "description": "Reconcile completed M4 implementation records and remove the shared task registry file from their owned paths so independent tasks do not create a false ownership conflict.",
       "work_class": "AUTOMATED_ACCEPTANCE",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run docs validation and task-graph tests against the updated task registry.",
+      "next_action": "Verified in merged PR #1194; exact-head T1, Docs, and Commit Identity checks passed",
       "external_prerequisites": [],
-      "parent_issue": 893
+      "parent_issue": 893,
+      "completed_by_pr": 1194
     }
   ]
 }

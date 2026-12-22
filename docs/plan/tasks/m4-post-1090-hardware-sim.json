@@ -1,0 +1,753 @@
+{
+  "tasks": [
+    {
+      "id": "M4-S13-REAL-COMPARISON",
+      "title": "Define how a future owner-provided sample circuit and measurement setup could compare the behavioral model with actual measured traces, with instrument calibration, test conditions, raw-data handling and evidence-level boundaries.",
+      "issue_title": "docs(hardware): define optional simulator to sample circuit comparison protocol",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "docs/hardware/physical-model-comparison-protocol.md"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S13-BEHAVIORAL-MODELS",
+        "M4-S13-FIDELITY"
+      ],
+      "acceptance": [
+        "test_comparison_protocol_defines_exact_build_and_model_sha",
+        "test_instrument_calibration_and_setup_metadata_are_required",
+        "test_raw_measurements_remain_outside_git_and_ci_unless_explicitly_approved",
+        "test_results_cannot_upgrade_to_hardware_verified_without_reviewed_physical_evidence"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "parallel_group": "J",
+      "issue": 999,
+      "status": "planned",
+      "description": "Define how a future owner-provided sample circuit and measurement setup could compare the behavioral model with actual measured traces, with instrument calibration, test conditions, raw-data handling and evidence-level boundaries.",
+      "work_class": "POST_COMPLETION_REAL_WORLD_ACCEPTANCE",
+      "responsible_actor": "Owner/operator for optional physical comparison",
+      "agent_executable": false,
+      "execution_readiness": "WAITING_DEPENDENCY",
+      "lifecycle_boundary": "POST_COMPLETION_REAL_WORLD_ACCEPTANCE",
+      "mandatory_gate": false,
+      "next_action": "Keep this protocol as a non-blocking optional checklist until a specific physical circuit and calibrated instruments are available",
+      "external_prerequisites": [
+        "An owner-provided exact assembled reference circuit and calibrated measurement instruments are required only for the optional comparison execution, not for software model completion"
+      ],
+      "parent_issue": 908
+    },
+    {
+      "id": "M4-S13-COMMUNITY",
+      "title": "Deliver Stage 13.4 community contribution instructions and a hardware design contribution template with explicit source/author/origin, exact part/order-code, ERC/DRC, BOM, license and evidence metadata.",
+      "issue_title": "docs(hardware): add open hardware contribution template and licensing",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "CONTRIBUTING.md",
+        "docs/hardware/reference-designs/TEMPLATE/",
+        "LICENSES/OPEN-HARDWARE.md",
+        "tests/test_hardware_contribution_template.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S13-NRF-MAX86141",
+        "M4-S13-STM32-ICM",
+        "M4-S13-ESP32-BME680"
+      ],
+      "acceptance": [
+        "test_hardware_contribution_template_requires_source_and_bom_provenance",
+        "test_contribution_guide_requires_erc_drc_and_evidence_labels",
+        "test_open_hardware_license_decision_records_exact_version_and_scope",
+        "test_license_notice_does_not_relicense_unrelated_source_or_vendor_material",
+        "test_template_is_linked_from_contributing_guide"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "I",
+      "issue": 998,
+      "status": "planned",
+      "description": "Deliver Stage 13.4 community contribution instructions and a hardware design contribution template with explicit source/author/origin, exact part/order-code, ERC/DRC, BOM, license and evidence metadata.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Deliver Stage 13.4 community contribution instructions and a hardware design contribution template with explicit source/author/origin, exact part/order-code, ERC/DRC, BOM, license and evidence metadata",
+      "external_prerequisites": [],
+      "parent_issue": 908
+    },
+    {
+      "id": "M4-S13-FIDELITY",
+      "title": "Document exactly which electrical/analog effects are modeled, their equations/assumptions/parameter provenance, omissions, sensitivity, and the difference between behavioral simulation, circuit analysis and physical measurement.",
+      "issue_title": "docs(sim): publish circuit and sensor model fidelity contract",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "docs/hardware/SIMULATOR_FIDELITY.md",
+        "tests/test_simulator_fidelity.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S13-BEHAVIORAL-MODELS",
+        "M4-S13-POWER-BUDGET"
+      ],
+      "acceptance": [
+        "test_every_circuit_model_has_fidelity_entry_and_known_limitations",
+        "test_fidelity_table_distinguishes_analytic_simulated_and_measured_evidence",
+        "test_unknown_parameters_are_explicit_not_filled_by_guess",
+        "test_fidelity_document_links_to_model_tests_and_reference_designs"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "H",
+      "issue": 997,
+      "status": "planned",
+      "description": "Document exactly which electrical/analog effects are modeled, their equations/assumptions/parameter provenance, omissions, sensitivity, and the difference between behavioral simulation, circuit analysis and physical measurement.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Document exactly which electrical/analog effects are modeled, their equations/assumptions/parameter provenance, omissions, sensitivity, and the difference between behavioral simulation, circuit analysis and physical measurement",
+      "external_prerequisites": [],
+      "parent_issue": 908
+    },
+    {
+      "id": "M4-S13-BEHAVIORAL-MODELS",
+      "title": "Implement the Stage 13.2 deterministic behavioral circuit models: ADC quantization/thermal noise, configurable sensor bias, power consumption by active/sleep/transmit state, battery voltage drop, and its modeled effect on ADC readings.",
+      "issue_title": "feat(sim): model adc noise sensor bias power draw and voltage drop",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "sim/circuit/",
+        "tests/test_circuit_behavior.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-SIM-SIGNAL-MODELS",
+        "M4-S1-SHIFT-PROFILES",
+        "M4-S13-POWER-BUDGET"
+      ],
+      "acceptance": [
+        "test_adc_quantization_and_thermal_noise_are_seeded_and_parameterized",
+        "test_sensor_bias_is_independent_and_replayable_per_device",
+        "test_power_model_uses_profiled_active_sleep_transmit_states",
+        "test_voltage_drop_model_is_bounded_and_affects_adc_only_via_declared_model",
+        "test_circuit_model_preserves_source_revision_and_simulated_evidence",
+        "test_no_model_claims_real_battery_or_analog_performance"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "G",
+      "issue": 996,
+      "status": "planned",
+      "description": "Implement the Stage 13.2 deterministic behavioral circuit models: ADC quantization/thermal noise, configurable sensor bias, power consumption by active/sleep/transmit state, battery voltage drop, and its modeled effect on ADC readings.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement the Stage 13.2 deterministic behavioral circuit models: ADC quantization/thermal noise, configurable sensor bias, power consumption by active/sleep/transmit state, battery voltage drop, and its modeled effect on ADC readings",
+      "external_prerequisites": [],
+      "parent_issue": 908
+    },
+    {
+      "id": "M4-S13-EMC",
+      "title": "Produce the source Stage 13.1 EMC design guide and pre-compliance checklist for conducted/radiated coupling, ESD, power transients, antenna coexistence and sensor noise pathways.",
+      "issue_title": "docs(hardware): document industrial helmet emc considerations",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "docs/hardware/emc-considerations.md",
+        "tests/test_emc_considerations.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S13-NRF-MAX86141",
+        "M4-S13-STM32-ICM",
+        "M4-S13-ESP32-BME680"
+      ],
+      "acceptance": [
+        "test_emc_guide_lists_relevant_threats_and_design_controls",
+        "test_applicable_standard_revisions_and_limits_are_source_pinned",
+        "test_unmeasured_immunity_and_emissions_are_marked_unverified",
+        "test_emc_review_links_to_hazard_register_and_reference_designs"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "F",
+      "issue": 995,
+      "status": "planned",
+      "description": "Produce the source Stage 13.1 EMC design guide and pre-compliance checklist for conducted/radiated coupling, ESD, power transients, antenna coexistence and sensor noise pathways.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Produce the source Stage 13.1 EMC design guide and pre-compliance checklist for conducted/radiated coupling, ESD, power transients, antenna coexistence and sensor noise pathways",
+      "external_prerequisites": [],
+      "parent_issue": 908
+    },
+    {
+      "id": "M4-S13-SIGNAL-INTEGRITY",
+      "title": "Document the source Stage 13.1 I2C/SPI signal-integrity considerations for each reference profile, including rise/fall, pull-ups, trace length/impedance, bus capacitance, chip-select timing and grounding only where supported by authoritative component/board references.",
+      "issue_title": "docs(hardware): document i2c spi signal integrity design rules",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "docs/hardware/signal-integrity.md",
+        "tests/test_signal_integrity_docs.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-BUS-ABSTRACTIONS",
+        "M4-S13-NRF-MAX86141",
+        "M4-S13-STM32-ICM"
+      ],
+      "acceptance": [
+        "test_signal_integrity_guide_identifies_each_bus_and_profile",
+        "test_electrical_limits_are_cited_to_exact_datasheet_or_standard_revision",
+        "test_unknown_trace_stackup_and_load_values_remain_unset",
+        "test_design_review_checklist_links_to_schematic_and_bom",
+        "test_document_does_not_claim_emc_or_board_validation"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "E",
+      "issue": 994,
+      "status": "planned",
+      "description": "Document the source Stage 13.1 I2C/SPI signal-integrity considerations for each reference profile, including rise/fall, pull-ups, trace length/impedance, bus capacitance, chip-select timing and grounding only where supported by authoritative component/board references.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Document the source Stage 13.1 I2C/SPI signal-integrity considerations for each reference profile, including rise/fall, pull-ups, trace length/impedance, bus capacitance, chip-select timing and grounding only where supported by authoritative component/board references",
+      "external_prerequisites": [],
+      "parent_issue": 908
+    },
+    {
+      "id": "M4-S13-POWER-BUDGET",
+      "title": "Implement the Stage 13 power-budget calculator and documentation for a profile's supply rails and operating states, with exact component-source references and uncertainty/sensitivity ranges.",
+      "issue_title": "feat(hardware): add profile-specific electrical power budget calculator",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "docs/hardware/power-budget.md",
+        "tools/power_budget.py",
+        "tests/test_power_budget.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-POWER-LIFECYCLE",
+        "M4-POWER-MANAGER",
+        "M4-S13-NRF-MAX86141"
+      ],
+      "acceptance": [
+        "test_power_budget_uses_exact_profile_component_rails_and_state_currents",
+        "test_unknown_or_unverified_load_values_are_not_replaced_by_defaults",
+        "test_duty_cycle_and_conversion_assumptions_are_explicit",
+        "test_budget_result_includes_uncertainty_and_source_provenance",
+        "test_budget_is_not_presented_as_measured_battery_runtime"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "D",
+      "issue": 993,
+      "status": "planned",
+      "description": "Implement the Stage 13 power-budget calculator and documentation for a profile's supply rails and operating states, with exact component-source references and uncertainty/sensitivity ranges.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement the Stage 13 power-budget calculator and documentation for a profile's supply rails and operating states, with exact component-source references and uncertainty/sensitivity ranges",
+      "external_prerequisites": [],
+      "parent_issue": 908
+    },
+    {
+      "id": "M4-S13-ESP32-BME680",
+      "title": "Create the KiCad 9 reference package for ESP32-S3/BME680 with schematic, PCB, BOM, power/bus/radio coexistence notes, exact references and reproducible ERC/DRC.",
+      "issue_title": "docs(hardware): add esp32s3 bme680 kicad reference design",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "docs/hardware/reference-designs/helmet-esp32s3-bme680/"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S12-BME680",
+        "M4-S4-BSP-ESP32S3"
+      ],
+      "acceptance": [
+        "test_kicad_project_opens_and_erc_is_reproducible",
+        "test_bme680_supply_and_interface_requirements_match_pinned_datasheet",
+        "test_esp32s3_power_and_radio_facts_are_source_cited",
+        "test_bom_schematic_and_pcb_are_consistent",
+        "test_design_is_not_marked_physically_accepted"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "C",
+      "issue": 992,
+      "status": "planned",
+      "description": "Create the KiCad 9 reference package for ESP32-S3/BME680 with schematic, PCB, BOM, power/bus/radio coexistence notes, exact references and reproducible ERC/DRC.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Create the KiCad 9 reference package for ESP32-S3/BME680 with schematic, PCB, BOM, power/bus/radio coexistence notes, exact references and reproducible ERC/DRC",
+      "external_prerequisites": [],
+      "parent_issue": 908
+    },
+    {
+      "id": "M4-S13-STM32-ICM",
+      "title": "Create the KiCad 9 reference design package for STM32H7/ICM-42686 with schematic, PCB source, BOM, power/bus/interface documentation, exact source register, and reproducible ERC/DRC.",
+      "issue_title": "docs(hardware): add stm32h7 icm42686 kicad reference design",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "docs/hardware/reference-designs/helmet-stm32h7-icm42686/"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-IMU-ICM42686",
+        "M4-S4-BSP-STM32H753"
+      ],
+      "acceptance": [
+        "test_kicad_project_opens_and_erc_is_reproducible",
+        "test_bom_and_exact_order_codes_have_official_sources",
+        "test_spi_bus_and_power_constraints_are_explicit",
+        "test_schematic_pcb_and_bom_are_consistent",
+        "test_design_remains_unverified_until_physical_review_and_manufacture"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "B",
+      "issue": 991,
+      "status": "planned",
+      "description": "Create the KiCad 9 reference design package for STM32H7/ICM-42686 with schematic, PCB source, BOM, power/bus/interface documentation, exact source register, and reproducible ERC/DRC.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Create the KiCad 9 reference design package for STM32H7/ICM-42686 with schematic, PCB source, BOM, power/bus/interface documentation, exact source register, and reproducible ERC/DRC",
+      "external_prerequisites": [],
+      "parent_issue": 908
+    },
+    {
+      "id": "M4-S13-NRF-MAX86141",
+      "title": "Create the first KiCad 9 reference design package for the nRF52840/MAX86141 source-document combination, including schematic, PCB source, BOM, connector/power/interface notes, exact manufacturer references, and reproducible ERC/DRC results.",
+      "issue_title": "docs(hardware): add nrf52840 max86141 kicad reference design",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "docs/hardware/reference-designs/helmet-nrf52840-max86141/"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ENV-BME280",
+        "M4-PPG-MAX86141",
+        "M4-SECOND-MCU-BSP"
+      ],
+      "acceptance": [
+        "test_kicad_project_opens_and_erc_is_reproducible",
+        "test_bom_parts_and_order_codes_resolve_to_official_source_revisions",
+        "test_power_rails_and_interface_pin_facts_are_source_cited",
+        "test_pcb_constraints_and_connectors_match_schematic",
+        "test_reference_design_is_labelled_candidate_not_manufactured_or_physically_verified"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "A",
+      "issue": 990,
+      "status": "planned",
+      "description": "Create the first KiCad 9 reference design package for the nRF52840/MAX86141 source-document combination, including schematic, PCB source, BOM, connector/power/interface notes, exact manufacturer references, and reproducible ERC/DRC results.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Create the first KiCad 9 reference design package for the nRF52840/MAX86141 source-document combination, including schematic, PCB source, BOM, connector/power/interface notes, exact manufacturer references, and reproducible ERC/DRC results",
+      "external_prerequisites": [],
+      "parent_issue": 908
+    },
+    {
+      "id": "M4-S12-COMPAT-CI",
+      "title": "Generate and verify a source-pinned sensor × compatible board × driver × BSP × toolchain matrix, with build/host/simulator/physical evidence states kept independent.",
+      "issue_title": "ci(hardware): build sensor by board compatibility matrix",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "tools/sensor_board_matrix.py",
+        ".github/workflows/sensor-board-matrix.yml",
+        "tests/test_sensor_board_matrix.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-COMPATIBILITY-MATRIX",
+        "M4-S4-CI-MATRIX",
+        "M4-S12-NO-CORE-GUARANTEE"
+      ],
+      "acceptance": [
+        "test_every_declared_sensor_board_tuple_has_explicit_compatibility_state",
+        "test_only_source_backed_compatible_tuples_are_built",
+        "test_target_build_state_is_not_inferred_from_host_conformance",
+        "test_simulator_state_is_not_inferred_from_target_build",
+        "test_incompatible_tuples_fail_with_explanation_and_alternatives",
+        "test_matrix_output_binds_exact_catalog_driver_bsp_and_toolchain_revisions"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "parallel_group": "H",
+      "issue": 989,
+      "status": "planned",
+      "description": "Generate and verify a source-pinned sensor × compatible board × driver × BSP × toolchain matrix, with build/host/simulator/physical evidence states kept independent.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Pin exact part/driver facts and implement the bounded host-testable vertical slice",
+      "external_prerequisites": [],
+      "parent_issue": 907
+    },
+    {
+      "id": "M4-S12-NO-CORE-GUARANTEE",
+      "title": "Automate the source Stage 12.2 no-redevelopment guarantee: a new sensor is added through its adapter, role, profile/catalog metadata and tests without changing helmet-core domain logic.",
+      "issue_title": "test(platform): enforce new sensor integration without core changes",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "tests/test_sensor_no_core_change.py",
+        "tools/sensor_integration_check.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-DRIVER-CATALOG",
+        "M4-S6-MOCK-BINDINGS",
+        "M4-S6-PROFILE-CATALOG",
+        "M4-S12-BME680",
+        "M4-S12-MPU6050",
+        "M4-S12-GNSS-M10",
+        "M4-S12-DW3000",
+        "M4-S12-SX1262",
+        "M4-S12-BG95"
+      ],
+      "acceptance": [
+        "test_new_sensor_example_adds_adapter_and_catalog_without_core_diff",
+        "test_profile_resolver_accepts_supported_adapter_without_domain_core_change",
+        "test_unknown_sensor_role_fails_closed_with_alternative_guidance",
+        "test_catalog_driver_profile_and_bsp_versions_are_exactly_bound",
+        "test_no_redevelopment_claim_is_scoped_to_qualified_catalog_tuples"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "parallel_group": "G",
+      "issue": 988,
+      "status": "planned",
+      "description": "Automate the source Stage 12.2 no-redevelopment guarantee: a new sensor is added through its adapter, role, profile/catalog metadata and tests without changing helmet-core domain logic.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Pin exact part/driver facts and implement the bounded host-testable vertical slice",
+      "external_prerequisites": [],
+      "parent_issue": 907
+    },
+    {
+      "id": "M4-S12-BG95",
+      "title": "Implement a bounded BG95 UART AT-command modem abstraction with an offline deterministic modem simulator, state machine, credential references, and MQTT/network lifecycle.",
+      "issue_title": "feat(drivers): add bg95 lte modem adapter and mock",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-drivers-modem-bg95/",
+        "tests/test_bg95_modem.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S2-TRANSPORT-CORE",
+        "M4-S4-EXAMPLE-LTE",
+        "M4-DRIVER-CATALOG"
+      ],
+      "acceptance": [
+        "test_bg95_at_parser_handles_fragmented_and_malformed_responses",
+        "test_modem_state_machine_covers_registration_connect_disconnect_and_recovery",
+        "test_simulated_modem_runs_without_sim_or_carrier_account",
+        "test_credentials_are_referenced_not_embedded_in_profiles_or_logs",
+        "test_timeout_network_denial_and_reset_are_fail_visible",
+        "test_driver_never_claims_carrier_or_radio_performance"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "parallel_group": "F",
+      "issue": 987,
+      "status": "planned",
+      "description": "Implement a bounded BG95 UART AT-command modem abstraction with an offline deterministic modem simulator, state machine, credential references, and MQTT/network lifecycle.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Pin exact part/driver facts and implement the bounded host-testable vertical slice",
+      "external_prerequisites": [],
+      "parent_issue": 907
+    },
+    {
+      "id": "M4-S12-SX1262",
+      "title": "Implement a version-pinned SX1262 SPI/GPIO transceiver adapter with bounded command/status handling and a deterministic host radio mock.",
+      "issue_title": "feat(drivers): add sx1262 lora transceiver adapter and mock",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-drivers-lora-sx1262/",
+        "tests/test_sx1262_driver.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S2-TRANSPORT-CORE",
+        "M4-S4-EXAMPLE-LORA",
+        "M4-BUS-ABSTRACTIONS",
+        "M4-DRIVER-CATALOG"
+      ],
+      "acceptance": [
+        "test_sx1262_commands_and_status_match_pinned_datasheet",
+        "test_spi_busy_timeout_irq_and_recovery_are_bounded",
+        "test_payload_region_duty_cycle_and_profile_constraints_are_enforced",
+        "test_mock_radio_loss_and_reconnect_are_deterministic",
+        "test_driver_conformance_runs_without_rf_hardware",
+        "test_driver_does_not_claim_range_or_regional_compliance"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "parallel_group": "E",
+      "issue": 986,
+      "status": "planned",
+      "description": "Implement a version-pinned SX1262 SPI/GPIO transceiver adapter with bounded command/status handling and a deterministic host radio mock.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Pin exact part/driver facts and implement the bounded host-testable vertical slice",
+      "external_prerequisites": [],
+      "parent_issue": 907
+    },
+    {
+      "id": "M4-S12-DW3000",
+      "title": "Implement a bounded, version-pinned DW3000 UWB device adapter for ranging exchanges and diagnostics, exposing raw range/timestamp/status rather than fused location claims.",
+      "issue_title": "feat(drivers): add dw3000 uwb ranging adapter and mock",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-drivers-uwb-dw3000/",
+        "tests/test_dw3000_driver.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S5-LOCATION-CONTRACT",
+        "M4-S5-UWB-SIM",
+        "M4-BUS-ABSTRACTIONS",
+        "M4-DRIVER-CATALOG"
+      ],
+      "acceptance": [
+        "test_dw3000_register_and_ranging_contract_is_pinned_to_exact_revision",
+        "test_ranging_timestamp_and_quality_metadata_are_preserved",
+        "test_timeout_range_outlier_and_anchor_loss_are_explicit",
+        "test_spi_bus_transactions_are_bounded_and_fail_closed",
+        "test_fake_register_conformance_runs_without_hardware",
+        "test_driver_exposes_raw_ranges_not_inferred_coordinates"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "parallel_group": "D",
+      "issue": 985,
+      "status": "planned",
+      "description": "Implement a bounded, version-pinned DW3000 UWB device adapter for ranging exchanges and diagnostics, exposing raw range/timestamp/status rather than fused location claims.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Pin exact part/driver facts and implement the bounded host-testable vertical slice",
+      "external_prerequisites": [],
+      "parent_issue": 907
+    },
+    {
+      "id": "M4-S12-GNSS-M10",
+      "title": "Implement a version-pinned u-blox M10 GNSS UART/NMEA provider adapter with typed fix quality, satellite, HDOP, time and error semantics.",
+      "issue_title": "feat(drivers): add ublox m10 gnss adapter and mock",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-drivers-gnss-ublox-m10/",
+        "tests/test_ublox_m10_driver.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S1-GNSS-SIM",
+        "M4-S5-LOCATION-CONTRACT",
+        "M4-DRIVER-CATALOG"
+      ],
+      "acceptance": [
+        "test_ublox_m10_protocol_and_message_fields_are_version_pinned",
+        "test_nmea_and_binary_fix_decode_preserve_fix_quality_and_time",
+        "test_no_fix_stale_fix_and_checksum_failure_are_explicit",
+        "test_uart_timeout_and_recovery_are_bounded",
+        "test_fake_uart_conformance_runs_without_receiver",
+        "test_catalog_entry_preserves_physical_acceptance_as_unverified"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "parallel_group": "C",
+      "issue": 984,
+      "status": "planned",
+      "description": "Implement a version-pinned u-blox M10 GNSS UART/NMEA provider adapter with typed fix quality, satellite, HDOP, time and error semantics.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Pin exact part/driver facts and implement the bounded host-testable vertical slice",
+      "external_prerequisites": [],
+      "parent_issue": 907
+    },
+    {
+      "id": "M4-S12-MPU6050",
+      "title": "Implement the separate MPU6050 accelerometer/gyroscope adapter behind the project raw IMU role contract using exact part revision, register/FIFO behavior, calibration and source licensing.",
+      "issue_title": "feat(drivers): implement mpu6050 imu adapter and mock",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-drivers-imu-mpu6050/",
+        "tests/test_mpu6050_driver.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-DRIVER-CATALOG",
+        "M4-DRIVER-CONFORMANCE",
+        "M4-IMU-ICM42686"
+      ],
+      "acceptance": [
+        "test_mpu6050_identity_ranges_and_register_layout_match_datasheet",
+        "test_mpu6050_accel_gyro_scaling_and_timebase_are_profile_bound",
+        "test_mpu6050_fifo_interrupt_and_overflow_contract_is_bounded",
+        "test_mpu6050_fault_recovery_and_stale_status_are_explicit",
+        "test_driver_conformance_runs_without_hardware",
+        "test_driver_does_not_share_unlike_part_ranges_with_other_imus"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "parallel_group": "B",
+      "issue": 983,
+      "status": "planned",
+      "description": "Implement the separate MPU6050 accelerometer/gyroscope adapter behind the project raw IMU role contract using exact part revision, register/FIFO behavior, calibration and source licensing.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Pin exact part/driver facts and implement the bounded host-testable vertical slice",
+      "external_prerequisites": [],
+      "parent_issue": 907
+    },
+    {
+      "id": "M4-S12-BME680",
+      "title": "Implement a separate Bosch BME680 raw environmental/gas-resistance driver vertical slice using exact datasheet/errata/source/license references and project-owned HAL roles.",
+      "issue_title": "feat(drivers): implement bme680 environmental driver and mock",
+      "milestone": "M4",
+      "area": "hardware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-drivers-env-bme680/",
+        "tests/test_bme680_driver.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-ENV-BME280",
+        "M4-DRIVER-CATALOG",
+        "M4-DRIVER-CONFORMANCE"
+      ],
+      "acceptance": [
+        "test_bme680_identity_and_register_layout_match_pinned_datasheet",
+        "test_bme680_calibration_compensation_provenance_is_preserved",
+        "test_bme680_temperature_pressure_humidity_and_raw_gas_channels_are_typed",
+        "test_bme680_fault_timeout_and_recovery_cases_are_fail_visible",
+        "test_bme680_host_conformance_does_not_claim_hardware_or_gas_accuracy",
+        "test_bme680_catalog_metadata_pins_revision_driver_source_and_license"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "parallel_group": "A",
+      "issue": 982,
+      "status": "planned",
+      "description": "Implement a separate Bosch BME680 raw environmental/gas-resistance driver vertical slice using exact datasheet/errata/source/license references and project-owned HAL roles.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Pin exact part/driver facts and implement the bounded host-testable vertical slice",
+      "external_prerequisites": [],
+      "parent_issue": 907
+    }
+  ]
+}

@@ -1,0 +1,618 @@
+{
+  "tasks": [
+    {
+      "id": "M4-S4-BOARD-DOCS",
+      "title": "Publish source-document Stage 4.6 how-to and reference docs for adding a BSP or sensor, with exact catalog/CI examples.",
+      "issue_title": "docs(firmware): document board and sensor integration workflows",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "docs/firmware/ADDING_A_BOARD.md",
+        "docs/firmware/ADDING_A_SENSOR.md",
+        "docs/firmware/board-catalog.md",
+        "tests/test_firmware_integration_docs.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S4-CI-MATRIX",
+        "M4-S6-PROFILE-CATALOG"
+      ],
+      "acceptance": [
+        "test_board_guide_commands_match_matrix",
+        "test_sensor_guide_uses_project_owned_roles_and_profile_contracts",
+        "test_board_catalog_links_to_bsp_example_and_evidence_level",
+        "test_docs_distinguish_compile_only_simulator_target_and_hardware_states"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "O",
+      "issue": 936,
+      "status": "planned",
+      "description": "Publish source-document Stage 4.6 how-to and reference docs for adding a BSP or sensor, with exact catalog/CI examples.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement the example and its reproducible mock/emulator verification path",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-CI-MATRIX",
+      "title": "Extend the exact-target profile build pipeline to every board listed in maintainer-supplied product proposal, including existing nRF52840 DK and STM32U585 targets.",
+      "issue_title": "ci(firmware): build and verify all declared bsp targets",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "tools/bsp_matrix.py",
+        ".github/workflows/bsp-matrix.yml",
+        "tests/test_bsp_matrix.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S4-BSP-FOUNDATION",
+        "M4-S4-BSP-NRF-DONGLE",
+        "M4-S4-BSP-STM32H753",
+        "M4-S4-BSP-ESP32S3",
+        "M4-S4-BSP-RP2040",
+        "M4-S4-BSP-STM32WL55",
+        "M4-FIRMWARE-MATRIX"
+      ],
+      "acceptance": [
+        "test_bsp_matrix_includes_every_source_document_board",
+        "test_matrix_pins_target_toolchain_and_feature_set",
+        "test_cross_builds_are_deterministic_and_use_locked_dependencies",
+        "test_unsupported_runtime_emulator_is_reported_not_skipped_silently",
+        "test_ci_artifacts_record_source_profile_and_toolchain_sha"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "N",
+      "issue": 935,
+      "status": "planned",
+      "description": "Extend the exact-target profile build pipeline to every board listed in maintainer-supplied product proposal, including existing nRF52840 DK and STM32U585 targets.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement the example and its reproducible mock/emulator verification path",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-EXAMPLE-FULL-SIM",
+      "title": "Provide the complete no-hardware example combining simulated PPG, IMU, environmental, GNSS/location, transport selection, firmware-core logic, and local/Gateway telemetry contracts.",
+      "issue_title": "feat(examples): add full simulated helmet firmware example",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "examples/full-helmet-simulated/",
+        "tests/test_full_helmet_example.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S1-SHIFT-PROFILES",
+        "M4-S2-FAILOVER",
+        "M4-S5-FUSION",
+        "M4-S6-MOCK-BINDINGS"
+      ],
+      "acceptance": [
+        "test_full_helmet_example_runs_on_host_without_hardware",
+        "test_profile_activates_all_declared_mock_adapters",
+        "test_simulated_stream_uses_production_telemetry_schema",
+        "test_transport_failover_and_local_alert_are_exercised",
+        "test_all_outputs_remain_simulated_with_provenance"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "M",
+      "issue": 934,
+      "status": "planned",
+      "description": "Provide the complete no-hardware example combining simulated PPG, IMU, environmental, GNSS/location, transport selection, firmware-core logic, and local/Gateway telemetry contracts.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement the example and its reproducible mock/emulator verification path",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-EXAMPLE-LTE",
+      "title": "Provide a buildable BG95 AT-command/modem interface example using a deterministic modem and MQTT broker mock.",
+      "issue_title": "feat(examples): add bg95 lte mqtt firmware example",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "examples/lte-bg95-mqtt/",
+        "tests/test_example_lte_bg95.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S2-TRANSPORT-CORE",
+        "M4-S4-BSP-FOUNDATION"
+      ],
+      "acceptance": [
+        "test_bg95_at_state_machine_handles_success_and_errors",
+        "test_lte_example_runs_without_sim_or_modem",
+        "test_mqtt_publish_uses_protocol_authentication_and_idempotency",
+        "test_modem_reset_timeout_and_network_loss_are_fail_visible",
+        "test_no_carrier_or_network_performance_claim_is_made"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "L",
+      "issue": 933,
+      "status": "planned",
+      "description": "Provide a buildable BG95 AT-command/modem interface example using a deterministic modem and MQTT broker mock.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement the example and its reproducible mock/emulator verification path",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-EXAMPLE-LORA",
+      "title": "Provide a buildable LoRa/SX1262 send/receive ping example with a deterministic virtual radio channel.",
+      "issue_title": "feat(examples): add sx1262 lora ping firmware example",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "examples/lora-sx1262-ping/",
+        "tests/test_example_lora_ping.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S2-TRANSPORT-CORE",
+        "M4-S4-BSP-STM32WL55",
+        "M4-S4-BSP-FOUNDATION"
+      ],
+      "acceptance": [
+        "test_lora_ping_builds_without_radio_hardware",
+        "test_lora_payload_and_profile_limits_are_enforced",
+        "test_virtual_radio_models_loss_delay_and_reconnect_deterministically",
+        "test_duty_cycle_and_region_constraints_are_profile_inputs_not_guessed",
+        "test_example_marks_rf_range_unverified"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "K",
+      "issue": 932,
+      "status": "planned",
+      "description": "Provide a buildable LoRa/SX1262 send/receive ping example with a deterministic virtual radio channel.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement the example and its reproducible mock/emulator verification path",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-EXAMPLE-BLE",
+      "title": "Provide a buildable BLE peripheral/GATT telemetry example with a host-simulated service and explicit authentication/profile constraints.",
+      "issue_title": "feat(examples): add ble peripheral telemetry service example",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "examples/ble-peripheral/",
+        "tests/test_example_ble_peripheral.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-BLE-TRANSPORT",
+        "M4-S2-TRANSPORT-CORE",
+        "M4-S4-BSP-FOUNDATION"
+      ],
+      "acceptance": [
+        "test_ble_example_exposes_versioned_telemetry_service",
+        "test_ble_gatt_access_is_scoped_and_authenticated",
+        "test_ble_example_runs_against_simulated_central_without_radio",
+        "test_disconnect_reconnect_and_fragmentation_are_tested",
+        "test_example_documents_physical_rf_limitations"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "J",
+      "issue": 931,
+      "status": "planned",
+      "description": "Provide a buildable BLE peripheral/GATT telemetry example with a host-simulated service and explicit authentication/profile constraints.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement the example and its reproducible mock/emulator verification path",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-EXAMPLE-GNSS",
+      "title": "Provide a no-hardware GNSS UART example parsing NMEA-compatible fixture streams and preserving source/fix/accuracy provenance.",
+      "issue_title": "feat(examples): add gnss nmea uart firmware example",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "examples/gnss-nmea/",
+        "tests/test_example_gnss_nmea.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S1-GNSS-SIM",
+        "M4-S4-BSP-FOUNDATION"
+      ],
+      "acceptance": [
+        "test_gnss_example_parses_valid_and_malformed_nmea",
+        "test_no_fix_and_stale_fix_are_explicit",
+        "test_uart_stream_is_replayable_from_gnss_simulator",
+        "test_location_output_includes_source_accuracy_and_timestamp",
+        "test_example_never_claims_real_gnss_fix"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "I",
+      "issue": 930,
+      "status": "planned",
+      "description": "Provide a no-hardware GNSS UART example parsing NMEA-compatible fixture streams and preserving source/fix/accuracy provenance.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement the example and its reproducible mock/emulator verification path",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-EXAMPLE-IMU",
+      "title": "Provide a ready-to-build IMU example using the existing ICM-42686-P raw sample driver.",
+      "issue_title": "feat(examples): add icm42686 imu firmware example",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "examples/sensor-imu-icm42686/",
+        "tests/test_example_imu_icm42686.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-IMU-ICM42686",
+        "M4-S4-BSP-FOUNDATION"
+      ],
+      "acceptance": [
+        "test_imu_example_builds_without_physical_sensor",
+        "test_accel_gyro_samples_use_shared_raw_contract",
+        "test_motion_scenario_uses_stage1_simulator_and_independent_truth",
+        "test_spi_configuration_is_profile_bound_and_validated",
+        "test_example_readme_and_build_commands_are_current"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "H",
+      "issue": 929,
+      "status": "planned",
+      "description": "Provide a ready-to-build IMU example using the existing ICM-42686-P raw sample driver.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement the example and its reproducible mock/emulator verification path",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-EXAMPLE-PPG",
+      "title": "Provide a ready-to-build PPG example using the existing MAX86141 raw FIFO driver and project-owned HAL contract.",
+      "issue_title": "feat(examples): add mockable max86141 ppg firmware example",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "examples/sensor-ppg-max86141/",
+        "tests/test_example_ppg_max86141.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PPG-MAX86141",
+        "M4-S4-BSP-FOUNDATION"
+      ],
+      "acceptance": [
+        "test_ppg_example_builds_for_supported_targets_without_sensor",
+        "test_example_uses_raw_fifo_and_quality_status_contract",
+        "test_example_has_mock_register_and_fault_fixtures",
+        "test_example_readme_has_configuration_and_interface_diagram",
+        "test_example_never_claims_physiological_accuracy"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "G",
+      "issue": 928,
+      "status": "planned",
+      "description": "Provide a ready-to-build PPG example using the existing MAX86141 raw FIFO driver and project-owned HAL contract.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement the example and its reproducible mock/emulator verification path",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-BSP-FOUNDATION",
+      "title": "Define shared board capability, initialization, build metadata, and compile-only validation contracts used by every Stage 4 BSP.",
+      "issue_title": "feat(firmware): standardize isolated embassy bsp contracts",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-bsp-contract/",
+        "tests/test_bsp_contract.py"
+      ],
+      "depends_on": [
+        "M2-FIRMWARE",
+        "M4-ENTRY"
+      ],
+      "acceptance": [
+        "test_bsp_capability_contract_is_vendor_neutral",
+        "test_unknown_board_or_peripheral_capability_fails_closed",
+        "test_bsp_metadata_pins_target_toolchain_and_source_revision",
+        "test_compile_only_evidence_is_distinct_from_runtime_and_physical_evidence"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "F",
+      "issue": 927,
+      "status": "planned",
+      "description": "Define shared board capability, initialization, build metadata, and compile-only validation contracts used by every Stage 4 BSP.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Define the shared BSP metadata/capability contract and migration-safe tests",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-BSP-STM32WL55",
+      "title": "Add a reproducible STM32WL55JC Embassy BSP for the source-plan LoRa-capable MCU target.",
+      "issue_title": "feat(firmware): add stm32wl55jc embassy bsp",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-bsp-stm32wl55jc/",
+        "tests/test_bsp_stm32wl55jc.py"
+      ],
+      "depends_on": [
+        "M2-FIRMWARE",
+        "M2-MCU",
+        "M4-ENTRY",
+        "M4-S4-BSP-FOUNDATION"
+      ],
+      "acceptance": [
+        "test_stm32wl55jc_part_and_radio_facts_are_source_pinned",
+        "test_bsp_builds_without_physical_board",
+        "test_lora_capabilities_are_explicit_and_profile_bound",
+        "test_radio_behavior_is_mocked_not_claimed_as_physical",
+        "test_vendor_types_do_not_leak_into_core"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "E",
+      "issue": 926,
+      "status": "planned",
+      "description": "Add a reproducible STM32WL55JC Embassy BSP for the source-plan LoRa-capable MCU target.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Research official STM32WL55JC and Embassy support, then add the compile-only BSP",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-BSP-RP2040",
+      "title": "Add an isolated software BSP for RP2040 Pico using a verified Embassy-compatible Rust stack.",
+      "issue_title": "feat(firmware): add rp2040 pico embassy bsp",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-bsp-rp2040-pico/",
+        "tests/test_bsp_rp2040_pico.py"
+      ],
+      "depends_on": [
+        "M2-FIRMWARE",
+        "M2-MCU",
+        "M4-ENTRY",
+        "M4-S4-BSP-FOUNDATION"
+      ],
+      "acceptance": [
+        "test_rp2040_target_and_bootrom_contract_are_pinned",
+        "test_memory_linker_and_boot2_are_reproducible",
+        "test_compile_only_bsp_builds_without_hardware",
+        "test_bsp_capabilities_fail_closed_when_unknown",
+        "test_domain_core_remains_vendor_independent"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "D",
+      "issue": 925,
+      "status": "planned",
+      "description": "Add an isolated software BSP for RP2040 Pico using a verified Embassy-compatible Rust stack.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Validate maintained Rust target/BSP sources and implement the isolated Pico BSP",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-BSP-ESP32S3",
+      "title": "Add a pinned ESP32-S3 software BSP using the compatible Rust/esp-hal stack while preserving the Embassy/shared-core architecture.",
+      "issue_title": "feat(firmware): add esp32s3 embassy and esp-hal bsp",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-bsp-esp32s3/",
+        "tests/test_bsp_esp32s3.py"
+      ],
+      "depends_on": [
+        "M2-FIRMWARE",
+        "M2-MCU",
+        "M4-ENTRY",
+        "M4-S4-BSP-FOUNDATION"
+      ],
+      "acceptance": [
+        "test_esp32s3_board_and_esp_hal_versions_are_pinned",
+        "test_supported_peripherals_are_declared_from_official_docs",
+        "test_compile_only_bsp_builds_without_hardware",
+        "test_vendor_types_remain_outside_domain_core",
+        "test_network_and_radio_capabilities_are_not_claimed_as_physical"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "C",
+      "issue": 924,
+      "status": "planned",
+      "description": "Add a pinned ESP32-S3 software BSP using the compatible Rust/esp-hal stack while preserving the Embassy/shared-core architecture.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Research current esp-hal support and create the isolated ESP32-S3 BSP",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-BSP-STM32H753",
+      "title": "Add a reproducible Embassy BSP and compile-only firmware target for STM32H753ZI.",
+      "issue_title": "feat(firmware): add stm32h753zi embassy bsp",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-bsp-stm32h753zi/",
+        "tests/test_bsp_stm32h753zi.py"
+      ],
+      "depends_on": [
+        "M2-FIRMWARE",
+        "M2-MCU",
+        "M4-ENTRY",
+        "M4-S4-BSP-FOUNDATION"
+      ],
+      "acceptance": [
+        "test_stm32h753zi_target_and_dependencies_are_pinned",
+        "test_memory_and_linker_configuration_is_board_specific",
+        "test_bsp_builds_without_physical_board",
+        "test_vendor_types_do_not_leak_into_core",
+        "test_no_physical_support_is_inferred_from_compile_only"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "B",
+      "issue": 923,
+      "status": "planned",
+      "description": "Add a reproducible Embassy BSP and compile-only firmware target for STM32H753ZI.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Verify Embassy/embedded-hal support from exact sources and implement the isolated BSP",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    },
+    {
+      "id": "M4-S4-BSP-NRF-DONGLE",
+      "title": "Add a reproducible Embassy board-support package for the nRF52840 Dongle target.",
+      "issue_title": "feat(firmware): add nrf52840 dongle embassy bsp",
+      "milestone": "M4",
+      "area": "firmware",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-bsp-nrf52840-dongle/",
+        "tests/test_bsp_nrf52840_dongle.py"
+      ],
+      "depends_on": [
+        "M2-FIRMWARE",
+        "M2-MCU",
+        "M4-ENTRY",
+        "M4-S4-BSP-FOUNDATION"
+      ],
+      "acceptance": [
+        "test_nrf52840_dongle_target_and_dependencies_are_pinned",
+        "test_bsp_declares_only_verified_board_capabilities",
+        "test_minimal_example_builds_without_hardware",
+        "test_vendor_types_remain_inside_bsp_crate",
+        "test_bsp_addition_does_not_change_helmet_core"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "A",
+      "issue": 922,
+      "status": "planned",
+      "description": "Add a reproducible Embassy board-support package for the nRF52840 Dongle target.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Research exact public board/MCU docs, then add the isolated Embassy BSP and compile-only example",
+      "external_prerequisites": [],
+      "parent_issue": 899
+    }
+  ]
+}
