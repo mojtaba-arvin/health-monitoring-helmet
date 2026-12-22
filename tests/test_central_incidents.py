@@ -472,6 +472,51 @@ class IncidentManagerTests(unittest.TestCase):
             status = db.execute("SELECT status FROM notification_outbox WHERE id=?", (row[0],)).fetchone()[0]
         self.assertEqual(status, "acknowledged")
 
+    def test_canonical_incident_list_cursor_is_stable_under_inserts(self):
+        first_incident = self.manager.create_incident(OPERATOR, payload("page-event-1"))
+        second_incident = self.manager.create_incident(OPERATOR, payload("page-event-2"))
+        app = create_app(
+            CentralService(CentralStore(Path(self.temp.name) / "central-api.sqlite3")),
+            incident_manager=self.manager,
+        )
+
+        def invoke(path):
+            route, _, query = path.partition("?")
+            captured = {}
+            def start_response(status, headers):
+                captured["status"] = status
+            environ = {
+                "REQUEST_METHOD": "GET",
+                "PATH_INFO": route,
+                "QUERY_STRING": query,
+                "CONTENT_LENGTH": "0",
+                "HTTP_AUTHORIZATION": "Bearer " + OPERATOR,
+                "wsgi.input": io.BytesIO(b""),
+            }
+            body = b"".join(app(environ, start_response))
+            return captured["status"], json.loads(body.decode("utf-8"))
+
+        status, first = invoke("/api/v1/incidents?limit=1")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual([item["id"] for item in first["incidents"]], [second_incident["id"]])
+        self.assertIsInstance(first["next_cursor"], str)
+
+        third_incident = self.manager.create_incident(OPERATOR, payload("page-event-3"))
+        status, second = invoke(
+            f"/api/v1/incidents?cursor={first['next_cursor']}&limit=1"
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertEqual([item["id"] for item in second["incidents"]], [first_incident["id"]])
+        self.assertIsNone(second["next_cursor"])
+        self.assertEqual(second["snapshot"], first["snapshot"])
+
+        status, fresh = invoke("/api/v1/incidents?limit=10")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(
+            [item["id"] for item in fresh["incidents"]],
+            [third_incident["id"], second_incident["id"], first_incident["id"]],
+        )
+
     def test_wsgi_incident_api_requires_bearer_and_applies_role_scope(self):
         gateway_store = CentralStore(
             Path(self.temp.name) / "gateway.sqlite3", retention_seconds=60,
