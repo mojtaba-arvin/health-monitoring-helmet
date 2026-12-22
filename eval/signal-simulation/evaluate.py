@@ -168,8 +168,9 @@ def _build_payload(
                     (
                         "P",
                         scenario_id,
-                        str(estimator_input.sequence),
-                        str(estimator_input.timestamp_us),
+                        # ChannelRead carries sample/status only; preserve the frame timeline even when the sample is missing.
+                        str(frame_index),
+                        str(frame_index * result.timestamp_step_us),
                         str(red_raw),
                         red_status,
                         str(infrared_raw),
@@ -179,7 +180,7 @@ def _build_payload(
             )
 
     for scenario_id, result in imu_scenarios:
-        for frame in result.frames:
+        for frame_index, frame in enumerate(result.frames):
             estimator_input = frame.estimator_input
             sample = estimator_input.sample
             if sample is None:
