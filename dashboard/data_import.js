@@ -16,6 +16,7 @@
     token: "",
     csrf: "",
     connected: false,
+    canWrite: false,
     sourcePayload: null,
     detection: null,
     preview: null,
@@ -34,7 +35,7 @@
   };
 
   async function api(path, method = "GET", body) {
-    if (!state.token) throw new Error("Connect with a local operator token first.");
+    if (!state.token) throw new Error("Connect with an operator token first. Import writes require a session-bound token with manage_profile access.");
     const headers = { Accept: "application/json", Authorization: "Bearer " + state.token };
     if (body !== undefined) {
       headers["Content-Type"] = "application/json";
@@ -202,7 +203,7 @@
 
   function updatePreviewButton() {
     const mapping = currentMapping();
-    byId("preview").disabled = !state.connected || FIELDS.some(([field]) => !mapping[field]);
+    byId("preview").disabled = !state.connected || !state.canWrite || FIELDS.some(([field]) => !mapping[field]);
   }
 
   function renderPreview(result) {
@@ -266,6 +267,7 @@
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "danger-button";
+      remove.disabled = !state.canWrite;
       remove.textContent = "Delete";
       remove.addEventListener("click", async () => {
         if (!window.confirm("Delete this locally stored research dataset?")) return;
@@ -284,6 +286,7 @@
 
   async function refreshDatasets() {
     const result = await api("/v1/research-datasets");
+    state.canWrite = result.can_write === true;
     renderDatasets(result);
   }
 
@@ -298,14 +301,20 @@
       await refreshDatasets();
       state.connected = true;
       byId("refresh-datasets").disabled = false;
-      byId("detect").disabled = !selectedFile();
-      setStatus("access-status", "Connected to the local dashboard.", "success");
-      message("Operator access established. Credentials remain in page memory only.", "success");
+      byId("detect").disabled = !state.canWrite || !selectedFile();
+      setStatus("access-status", state.canWrite ? "Connected · import access" : "Connected · read-only", "success");
+      message(
+        state.canWrite
+          ? "Session-bound operator access established. Credentials remain in page memory only."
+          : "Read-only operator access. Use a session-bound token with manage_profile access and its matching CSRF token to import or delete datasets.",
+        state.canWrite ? "success" : "",
+      );
       updatePreviewButton();
     } catch (error) {
       state.token = "";
       state.csrf = "";
       state.connected = false;
+      state.canWrite = false;
       setStatus("access-status", error.message, "error");
       message("Connection failed. Check the local operator token and session CSRF token.", "error");
     }
@@ -323,7 +332,7 @@
     state.preview = null;
     byId("mapping-card").hidden = true;
     byId("preview-card").hidden = true;
-    byId("detect").disabled = !state.connected || !selectedFile();
+    byId("detect").disabled = !state.connected || !state.canWrite || !selectedFile();
     setStatus("detect-status", "");
   });
 
@@ -359,7 +368,7 @@
   });
 
   byId("commit-confirm").addEventListener("change", () => {
-    byId("commit").disabled = !state.connected || !state.preview || !byId("commit-confirm").checked;
+    byId("commit").disabled = !state.connected || !state.canWrite || !state.preview || !byId("commit-confirm").checked;
   });
 
   byId("commit").addEventListener("click", async () => {
@@ -395,6 +404,7 @@
   window.addEventListener("pagehide", () => {
     state.token = "";
     state.csrf = "";
+    state.canWrite = false;
     state.sourcePayload = null;
     state.preview = null;
   });

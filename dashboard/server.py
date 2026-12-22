@@ -1520,6 +1520,11 @@ def _data_import_api(
         )
     static_operator = bool(operator_token and hmac.compare_digest(supplied, operator_token))
     write_method = method in {"POST", "PUT", "PATCH", "DELETE"}
+    if write_method and not service.is_session_token(supplied):
+        return _json_response(
+            start_response, "403 Forbidden",
+            {"error": "session-bound operator token required for research import writes"},
+        )
     if write_method:
         try:
             origin_present = _check_origin(environ)
@@ -1528,11 +1533,12 @@ def _data_import_api(
             return _json_response(start_response, "403 Forbidden", {"error": "origin or CSRF validation failed"})
 
     purpose = "manage_profile" if write_method else "view_profile"
+    auth_purpose = "view_operational_state" if static_operator else purpose
     try:
         principal = service.authenticate(
             supplied,
             role="operator",
-            purpose="view_operational_state" if static_operator else purpose,
+            purpose=auth_purpose,
         )
     except PermissionError:
         return _json_response(start_response, "403 Forbidden", {"error": "research import authorization denied"})
@@ -1556,7 +1562,7 @@ def _data_import_api(
             result = manager.detect(_read_data_import_json(environ))
             service.audit_writer.record(
                 principal, action="research_import_detect", resource_type="research_import_source",
-                resource_id=result["source_hash"], purpose=purpose, outcome="accepted",
+                resource_id=result["source_hash"], purpose=auth_purpose, outcome="accepted",
             )
             return _json_response(start_response, "200 OK", result)
 
@@ -1564,7 +1570,7 @@ def _data_import_api(
             result = manager.preview(_read_data_import_json(environ))
             service.audit_writer.record(
                 principal, action="research_import_preview", resource_type="research_import_session",
-                resource_id=result["session_id"], purpose=purpose, outcome="accepted",
+                resource_id=result["session_id"], purpose=auth_purpose, outcome="accepted",
             )
             return _json_response(start_response, "201 Created", result)
 
@@ -1575,23 +1581,25 @@ def _data_import_api(
             result = manager.commit(parts[2], confirm=True)
             service.audit_writer.record(
                 principal, action="research_import_commit", resource_type="research_dataset",
-                resource_id=result["dataset_id"], purpose=purpose, outcome="accepted",
+                resource_id=result["dataset_id"], purpose=auth_purpose, outcome="accepted",
             )
             return _json_response(start_response, "201 Created", result)
 
         if parts == ["v1", "research-datasets"] and method == "GET":
             result = manager.list_datasets()
+            result["can_write"] = "manage_profile" in principal.purposes
             service.audit_writer.record(
                 principal, action="research_dataset_list", resource_type="research_dataset",
-                resource_id="collection", purpose=purpose, outcome="accepted",
+                resource_id="collection", purpose=auth_purpose, outcome="accepted",
             )
             return _json_response(start_response, "200 OK", result)
 
         if len(parts) == 3 and parts[:2] == ["v1", "research-datasets"] and method == "GET":
             result = manager.inspect(parts[2])
+            result["can_write"] = "manage_profile" in principal.purposes
             service.audit_writer.record(
                 principal, action="research_dataset_inspect", resource_type="research_dataset",
-                resource_id=parts[2], purpose=purpose, outcome="accepted",
+                resource_id=parts[2], purpose=auth_purpose, outcome="accepted",
             )
             return _json_response(start_response, "200 OK", result)
 
@@ -1599,7 +1607,7 @@ def _data_import_api(
             result = manager.delete(parts[2])
             service.audit_writer.record(
                 principal, action="research_dataset_delete", resource_type="research_dataset",
-                resource_id=parts[2], purpose=purpose, outcome="accepted",
+                resource_id=parts[2], purpose=auth_purpose, outcome="accepted",
             )
             return _json_response(start_response, "200 OK", result)
     except ProfileApiError as exc:

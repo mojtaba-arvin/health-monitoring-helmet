@@ -26,11 +26,12 @@
 
     <section class="data-import-card" aria-labelledby="access-title">
       <h2 id="access-title">Local operator access</h2>
+      <p class="policy-note">Static operator tokens are read-only. Detect, preview, import, and delete require a session-bound operator token with the <code>manage_profile</code> purpose and its matching CSRF token.</p>
       <div class="access-grid">
         <label for="operator-token">Operator bearer token
           <input id="operator-token" type="password" autocomplete="off" spellcheck="false">
         </label>
-        <label for="csrf-token">Session CSRF token (session operators)
+        <label for="csrf-token">Session CSRF token (required for import writes)
           <input id="csrf-token" type="password" autocomplete="off" spellcheck="false">
         </label>
       </div>

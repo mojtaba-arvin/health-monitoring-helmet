@@ -2,14 +2,18 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import json
 import tempfile
+import threading
 import unittest
+from types import SimpleNamespace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from stat import S_IMODE
 
 from dashboard.data_import import DataImportError, DataImportManager, SCHEMA_ID
+from dashboard.server import _data_import_api
 
 
 CSV_SOURCE = (
@@ -206,6 +210,159 @@ class DataImportWizardTests(unittest.TestCase):
         self.assertEqual(expired["expired_sessions_removed"], 1)
         with self.assertRaisesRegex(DataImportError, "not found or has expired"):
             manager.commit(preview["session_id"], confirm=True)
+
+
+
+class FakeImportAuditWriter:
+    def __init__(self):
+        self.events = []
+
+    def record(self, principal, **event):
+        self.events.append(event)
+
+
+class FakeImportService:
+    STATIC_TOKEN = "static-operator-token-" + "r" * 32
+    SESSION_TOKEN = "session-operator-token-" + "s" * 32
+    CSRF_TOKEN = "session-csrf-token-" + "c" * 32
+
+    def __init__(self, *, session=False, purposes=()):
+        self.session = session
+        self.principal = SimpleNamespace(purposes=frozenset(purposes))
+        self.auth_purposes = []
+        self.audit_writer = FakeImportAuditWriter()
+
+    def is_session_token(self, token):
+        return self.session and token == self.SESSION_TOKEN
+
+    def validate_csrf(self, token, csrf_token):
+        return self.is_session_token(token) and csrf_token == self.CSRF_TOKEN
+
+    def authenticate(self, token, *, role, purpose):
+        self.auth_purposes.append(purpose)
+        if role != "operator" or purpose not in self.principal.purposes:
+            raise PermissionError("access denied")
+        return self.principal
+
+    def rate_limit_subject(self, token):
+        return "user:session-user" if self.is_session_token(token) else "token:static"
+
+
+class FakeImportApiManager:
+    def __init__(self):
+        self.detect_called = False
+
+    def detect(self, payload):
+        self.detect_called = True
+        return {"source_hash": "a" * 64}
+
+    def list_datasets(self):
+        return {"datasets": []}
+
+
+class DataImportApiAuthorizationTests(unittest.TestCase):
+    def _request(self, service, manager, *, method, path, token, body=None, csrf=None):
+        response = {}
+
+        def start_response(status, headers):
+            response["status"] = status
+
+        environ = {
+            "REQUEST_METHOD": method,
+            "PATH_INFO": path,
+            "REMOTE_ADDR": "127.0.0.1",
+            "HTTP_AUTHORIZATION": "Bearer " + token,
+            "HTTP_HOST": "127.0.0.1:8765",
+            "wsgi.url_scheme": "http",
+        }
+        if method in {"POST", "PUT", "PATCH", "DELETE"}:
+            raw = json.dumps(body or {}).encode("utf-8")
+            environ["CONTENT_LENGTH"] = str(len(raw))
+            environ["wsgi.input"] = io.BytesIO(raw)
+            environ["HTTP_ORIGIN"] = "http://127.0.0.1:8765"
+            if csrf is not None:
+                environ["HTTP_X_CSRF_TOKEN"] = csrf
+
+        result = _data_import_api(
+            environ,
+            start_response,
+            manager=manager,
+            service=service,
+            operator_token=FakeImportService.STATIC_TOKEN,
+            rate_limit_per_minute=60,
+            request_times={},
+            request_lock=threading.Lock(),
+        )
+        return response["status"], json.loads(b"".join(result).decode("utf-8"))
+
+    def test_static_operator_can_list_datasets_but_is_read_only(self):
+        service = FakeImportService(purposes={"view_operational_state"})
+        status, payload = self._request(
+            service, FakeImportApiManager(),
+            method="GET", path="/v1/research-datasets",
+            token=FakeImportService.STATIC_TOKEN,
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertFalse(payload["can_write"])
+        self.assertEqual(service.auth_purposes, ["view_operational_state"])
+        self.assertEqual(service.audit_writer.events[-1]["purpose"], "view_operational_state")
+
+    def test_static_operator_token_cannot_mutate_research_imports(self):
+        service = FakeImportService(purposes={"view_operational_state"})
+        manager = FakeImportApiManager()
+        status, payload = self._request(
+            service, manager,
+            method="POST", path="/v1/data-import/detect",
+            token=FakeImportService.STATIC_TOKEN, body={},
+        )
+        self.assertEqual(status, "403 Forbidden")
+        self.assertIn("session-bound", payload["error"])
+        self.assertFalse(manager.detect_called)
+        self.assertEqual(service.auth_purposes, [])
+
+    def test_session_operator_with_manage_profile_can_mutate(self):
+        service = FakeImportService(
+            session=True, purposes={"view_profile", "manage_profile"},
+        )
+        manager = FakeImportApiManager()
+        status, payload = self._request(
+            service, manager,
+            method="POST", path="/v1/data-import/detect",
+            token=FakeImportService.SESSION_TOKEN,
+            body={}, csrf=FakeImportService.CSRF_TOKEN,
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertTrue(manager.detect_called)
+        self.assertEqual(service.auth_purposes, ["manage_profile"])
+        self.assertEqual(service.audit_writer.events[-1]["purpose"], "manage_profile")
+
+    def test_session_operator_mutation_requires_valid_csrf(self):
+        service = FakeImportService(
+            session=True, purposes={"view_profile", "manage_profile"},
+        )
+        manager = FakeImportApiManager()
+        status, payload = self._request(
+            service, manager,
+            method="POST", path="/v1/data-import/detect",
+            token=FakeImportService.SESSION_TOKEN,
+            body={}, csrf="invalid-csrf-token",
+        )
+        self.assertEqual(status, "403 Forbidden")
+        self.assertFalse(manager.detect_called)
+        self.assertEqual(service.auth_purposes, [])
+
+    def test_session_dataset_list_reports_manage_profile_capability(self):
+        service = FakeImportService(
+            session=True, purposes={"view_profile", "manage_profile"},
+        )
+        status, payload = self._request(
+            service, FakeImportApiManager(),
+            method="GET", path="/v1/research-datasets",
+            token=FakeImportService.SESSION_TOKEN,
+        )
+        self.assertEqual(status, "200 OK")
+        self.assertTrue(payload["can_write"])
+        self.assertEqual(service.auth_purposes, ["view_profile"])
 
 
 if __name__ == "__main__":
