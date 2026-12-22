@@ -1,3 +1,5 @@
+//! Deterministic software-only transport matrix replay example.
+
 use std::error::Error;
 use std::str::FromStr;
 
