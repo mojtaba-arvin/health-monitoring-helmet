@@ -793,50 +793,124 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(compatibility["execution_readiness"], "COMPLETE")
 
         expected_external = {
-            "M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL", "M4-GATE",
-            "M5-ENTRY", "M5-ETHICS", "M5-PREREG", "M5-EXPERIMENT",
-            "M5-PAPER", "M5-GATE",
+            "M4-GATE",
+            "M4-HIL",
+            "M4-IRDA-SIR-HIL",
+            "M4-POWER-HIL",
+            "M5-ENTRY",
+            "M5-ETHICS",
+            "M5-EXPERIMENT",
+            "M5-GATE",
+            "M5-PAPER",
+            "M5-PREREG",
         }
         expected_agent = {
+            "M4-FND-A11Y-APPS",
             "M4-FND-ADR-GOVERNANCE",
             "M4-FND-API-EVOLUTION",
             "M4-FND-API-VERSIONS",
+            "M4-FND-CAPACITY",
             "M4-FND-CLOCK-WATERMARK",
+            "M4-FND-CONTRACT-TESTS",
+            "M4-FND-COVERAGE",
             "M4-FND-DATA-CATALOG",
+            "M4-FND-DESIGN-SYSTEM",
+            "M4-FND-DEVICE-LIFECYCLE",
+            "M4-FND-DLQ",
+            "M4-FND-ENCRYPTION",
+            "M4-FND-FEATURE-FLAGS",
+            "M4-FND-FHIR",
+            "M4-FND-FMEA",
+            "M4-FND-IEEE11073",
             "M4-FND-IMMUTABLE-AUDIT",
+            "M4-FND-LORAWAN",
+            "M4-FND-MAINTAINABILITY",
             "M4-FND-METRICS-OPS",
+            "M4-FND-MUTATION",
             "M4-FND-ONCALL-GOVERNANCE",
+            "M4-FND-PRIVACY-CONSENT",
             "M4-FND-SAST-DAST",
             "M4-FND-SECURE-BOOT",
             "M4-FND-SIGNED-RELEASES",
             "M4-FND-SLO-BUDGET",
+            "M4-FND-SPARKPLUG",
             "M4-FND-STAGING-CD",
             "M4-FND-STRUCTURED-LOGGING",
+            "M4-FND-SYNTHETIC-MONITOR",
+            "M4-FND-TESTCONTAINERS",
             "M4-HDOC-COVERAGE-MAP",
             "M4-HDOC-DDD-ARCH",
             "M4-HDOC-REQ-TRACE",
-            "M4-PLAN-RECONCILE",
+            "M4-PLAN-POST-1090-RECONCILIATION",
             "M4-S1-ENV-GAS",
             "M4-S1-SHIFT-PROFILES",
+            "M4-S10-BLE-PAIRING",
+            "M4-S10-HEALTH-STATUS",
+            "M4-S10-LOCAL-ALERTS",
+            "M4-S10-MOBILE-E2E",
+            "M4-S10-PRIVACY",
+            "M4-S10-SOS",
+            "M4-S10-URGENT-NOTIFICATION-POLICY",
+            "M4-S10-WORKER-APP",
             "M4-S11-CHAOS",
             "M4-S11-DR",
             "M4-S11-ERROR-TAXONOMY",
             "M4-S11-OTEL",
             "M4-S11-RESILIENCE",
             "M4-S11-RUNBOOKS",
+            "M4-S11-SOAK-LOAD",
+            "M4-S12-BG95",
+            "M4-S12-BME680",
+            "M4-S12-COMPAT-CI",
+            "M4-S12-DW3000",
+            "M4-S12-GNSS-M10",
+            "M4-S12-MPU6050",
+            "M4-S12-NO-CORE-GUARANTEE",
+            "M4-S12-SX1262",
+            "M4-S13-BEHAVIORAL-MODELS",
+            "M4-S13-COMMUNITY",
+            "M4-S13-EMC",
+            "M4-S13-ESP32-BME680",
+            "M4-S13-FIDELITY",
+            "M4-S13-NRF-MAX86141",
+            "M4-S13-POWER-BUDGET",
+            "M4-S13-SIGNAL-INTEGRITY",
+            "M4-S13-STM32-ICM",
             "M4-S14-COMPOSE-PROFILES",
             "M4-S14-DIATAXIS",
-            "M4-S14-README-QUICKSTART",
             "M4-S14-EXPERIMENT-MANAGER",
             "M4-S14-IMPORT-WIZARD",
             "M4-S14-MOCK-TOOL",
             "M4-S14-OPS-DOCS",
+            "M4-S14-README-QUICKSTART",
             "M4-S14-RESEARCH-ENV",
+            "M4-S14-RESEARCH-USER-ACCEPT",
             "M4-S2-FAILOVER",
             "M4-S2-SELECTOR",
             "M4-S2-TRANSPORT-CORE",
             "M4-S2-WIZARD",
+            "M4-S3-DUAL-LAYER-FALL",
             "M4-S3-END-TO-END",
+            "M4-S4-BOARD-DOCS",
+            "M4-S4-BSP-ESP32S3",
+            "M4-S4-BSP-FOUNDATION",
+            "M4-S4-BSP-NRF-DONGLE",
+            "M4-S4-BSP-RP2040",
+            "M4-S4-BSP-STM32H753",
+            "M4-S4-BSP-STM32WL55",
+            "M4-S4-CI-MATRIX",
+            "M4-S4-EXAMPLE-BLE",
+            "M4-S4-EXAMPLE-FULL-SIM",
+            "M4-S4-EXAMPLE-GNSS",
+            "M4-S4-EXAMPLE-IMU",
+            "M4-S4-EXAMPLE-LORA",
+            "M4-S4-EXAMPLE-LTE",
+            "M4-S4-EXAMPLE-PPG",
+            "M4-S5-BLE-WIFI-SIM",
+            "M4-S5-DASHBOARD-MAP",
+            "M4-S5-FUSION",
+            "M4-S5-SELECTOR",
+            "M4-S5-UWB-SIM",
             "M4-S6-MOCK-BINDINGS",
             "M4-S6-PROFILE-CATALOG",
             "M4-S6-WIZARD-SIM-ACTIVATION",
@@ -845,10 +919,23 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S7-FULL-E2E",
             "M4-S7-RESPONDER-OFFLINE-E2E",
             "M4-S7-SIM-GATEWAY-CLIENT",
+            "M4-S8-ADAPTIVE-RATE",
+            "M4-S8-BENCH",
+            "M4-S8-CLIENT-OPT",
+            "M4-S8-SERVER-OPT",
+            "M4-S9-DEBUG-PANEL",
+            "M4-S9-EMPTY-ONBOARDING",
+            "M4-S9-ERROR-RECOVERY",
             "M4-S9-SETUP-WIZARD",
+            "M4-S9-SIMPLE-LIVE",
+            "M4-UX-PROGRESSIVE-DISCLOSURE",
+            "M4-UX-USABILITY-PREP",
             "M4-WORKER-API-AUTH",
         }
-        expected_plan_waiting = set()
+        expected_plan_waiting = {
+            "M4-S13-REAL-COMPARISON",
+            "M4-UX-USABILITY-RUN",
+        }
         completed_hardware = {
             "M4-HW-THREAT-MODEL": 709,
             "M4-BLE-TRANSPORT": 698,
@@ -952,21 +1039,46 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(tasks["M4-GATE"]["depends_on"], ["M4-HIL", "M4-POWER-HIL", "M4-IRDA-SIR-HIL"])
 
 
-    def test_all_existing_requirement_children_are_registered_exactly_once(self):
+    def test_all_m4_task_marker_issues_are_registered_exactly_once(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         expected = {
-            1039, 1040, 1041, 1042, 1044, 1045, 1046, 1047, 1048, 975, 1099,
-            911, 912, 973, 981, 1025, 1034, 1001, 1018, 1006, 950, 1035, 1024,
-            974, 910, 946, 947, 948, 951, 1013, 972, 980, 1009, 1005, 1003, 1000, 1007,
-            976, 977, 949, 956, 916, 921, 919, 978, 943, 1004, 1002, 920,
-            945, 914, 915, 917, 918, 944, 937, 1167,
+            43, 44, 45, 46, 47, 48, 49, 50, 51, 52,
+            53, 54, 55, 56, 57, 58, 59, 60, 61, 62,
+            63, 64, 65, 66, 67, 68, 69, 70, 71, 72,
+            73, 74, 75, 76, 77, 78, 79, 80, 81, 82,
+            83, 84, 85, 86, 87, 88, 129, 140, 174, 187,
+            188, 189, 195, 196, 255, 256, 257, 258, 259, 269,
+            271, 314, 435, 491, 494, 528, 529, 538, 541, 544,
+            547, 550, 552, 557, 564, 569, 570, 571, 572, 573,
+            574, 575, 581, 582, 583, 584, 585, 586, 587, 588,
+            589, 590, 591, 592, 593, 594, 595, 596, 597, 598,
+            599, 600, 601, 602, 603, 604, 605, 606, 607, 609,
+            612, 613, 614, 615, 616, 617, 618, 619, 620, 621,
+            622, 623, 624, 626, 627, 628, 629, 631, 634, 669,
+            711, 733, 769, 794, 796, 802, 803, 804, 805, 806,
+            807, 888, 889, 890, 910, 911, 912, 913, 914, 915,
+            916, 917, 918, 919, 920, 921, 922, 923, 924, 925,
+            926, 927, 928, 929, 930, 931, 932, 933, 934, 935,
+            936, 937, 938, 939, 940, 941, 942, 943, 944, 945,
+            946, 947, 948, 949, 950, 951, 952, 953, 954, 955,
+            956, 957, 958, 959, 960, 961, 962, 963, 964, 965,
+            966, 967, 968, 969, 970, 971, 972, 973, 974, 975,
+            976, 977, 978, 979, 980, 981, 982, 983, 984, 985,
+            986, 987, 988, 989, 990, 991, 992, 993, 994, 995,
+            996, 997, 998, 999, 1000, 1001, 1002, 1003, 1004, 1005,
+            1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015,
+            1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025,
+            1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035,
+            1036, 1037, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046,
+            1047, 1048, 1055, 1099, 1167, 1183, 1195, 1197, 1198, 1199,
+            1200,
         }
         mapped = [task.get("issue") for task in plan["tasks"]]
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 202)
+        self.assertEqual(len(plan["tasks"]), 291)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1002,6 +1114,81 @@ class TaskGraphTests(unittest.TestCase):
             ],
         )
 
+
+    def test_post_1090_firmware_fragment_is_registered(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        tasks = {task["issue"]: task for task in load_plan(plan_path)["tasks"] if task.get("issue") is not None}
+        self.assertEqual({issue for issue in tasks if 922 <= issue <= 936}, set(range(922, 937)))
+
+    def test_post_1090_ux_worker_fragment_is_registered(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        tasks = {task["issue"]: task for task in load_plan(plan_path)["tasks"] if task.get("issue") is not None}
+        expected = {938, 939, 940, 941, 942, 952, 953, 954, 955, 957, 958, 959, 960, 961, 962, 963, 964, 965, 966, 967, 968, 969, 970, 971}
+        self.assertEqual({issue for issue in tasks if issue in expected}, expected)
+
+    def test_post_1090_hardware_sim_fragment_is_registered(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        tasks = {task["issue"]: task for task in load_plan(plan_path)["tasks"] if task.get("issue") is not None}
+        self.assertEqual({issue for issue in tasks if 982 <= issue <= 999}, set(range(982, 1000)))
+
+    def test_post_1090_platform_quality_fragment_is_registered(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        tasks = {task["issue"]: task for task in load_plan(plan_path)["tasks"] if task.get("issue") is not None}
+        expected = {979, 1008, 1010, 1011, 1012, 1014, 1015, 1016, 1017, 1019, 1020, 1021, 1022, 1023, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1036, 1037, 1043, 1055, 913}
+        self.assertEqual({issue for issue in tasks if issue in expected}, expected)
+
+    def test_post_1090_closed_task_status_and_pr_provenance(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        tasks = {task["issue"]: task for task in load_plan(plan_path)["tasks"] if task.get("issue") is not None}
+        for issue_number in (913, 961, 962, 963, 1055):
+            with self.subTest(issue=issue_number):
+                self.assertEqual(tasks[issue_number]["status"], "verified")
+                self.assertEqual(tasks[issue_number]["execution_readiness"], "COMPLETE")
+                self.assertNotIn("completed_by_pr", tasks[issue_number])
+        expected = {937: 937, 976: 1177, 1183: 1194, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        for issue_number, pr_number in expected.items():
+            with self.subTest(issue=issue_number):
+                self.assertEqual(tasks[issue_number]["status"], "verified")
+                self.assertEqual(tasks[issue_number]["completed_by_pr"], pr_number)
+
+    def test_post_1090_human_and_physical_acceptance_boundaries(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        tasks = {task["issue"]: task for task in load_plan(plan_path)["tasks"] if task.get("issue") is not None}
+        usability = tasks[1037]
+        self.assertTrue(usability["human_gate"])
+        self.assertTrue(usability["evidence_required"])
+        self.assertFalse(usability["agent_executable"])
+        self.assertEqual(usability["execution_readiness"], "WAITING_DEPENDENCY")
+        self.assertFalse(usability["mandatory_gate"])
+        sample = tasks[999]
+        self.assertFalse(sample["human_gate"])
+        self.assertFalse(sample["agent_executable"])
+        self.assertEqual(sample["execution_readiness"], "WAITING_DEPENDENCY")
+        self.assertFalse(sample["mandatory_gate"])
+        protocol = tasks[1008]
+        self.assertTrue(protocol["research"])
+        self.assertFalse(protocol["human_gate"])
+
+    def test_post_1090_parent_reconciliation_task_is_active_and_dependency_closed(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = load_plan(plan_path)
+        tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
+        parent = tasks[1195]
+        self.assertEqual(parent["status"], "in_progress")
+        self.assertTrue(parent["agent_executable"])
+        self.assertEqual(parent["execution_readiness"], "READY")
+        self.assertEqual(
+            set(parent["depends_on"]),
+            {
+                "M4-PLAN-RECONCILE",
+                "M4-PLAN-M4-FIRMWARE-REGISTRATION",
+                "M4-PLAN-M4-UX-WORKER-REGISTRATION",
+                "M4-PLAN-M4-HARDWARE-SIM-REGISTRATION",
+                "M4-PLAN-M4-PLATFORM-REGISTRATION",
+            },
+        )
+        self.assertTrue(set(parent["depends_on"]).issubset({task["id"] for task in plan["tasks"]}))
+
     def test_task_graph_is_acyclic(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
@@ -1011,7 +1198,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        for issue_number in (890, 974, 975, 1099):
+        for issue_number in (890, 913, 937, 961, 962, 963, 974, 975, 976, 1055, 1099, 1183, 1197, 1198, 1199, 1200):
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
 
@@ -1019,7 +1206,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected = {890: 1115, 974: 1066, 975: 1102, 1099: 1111}
+        expected = {890: 1115, 937: 937, 974: 1066, 975: 1102, 976: 1177, 1099: 1111, 1183: 1194, 1197: 1201, 1198: 1291, 1199: 1203, 1200: 1204}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
@@ -1048,9 +1235,9 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 202)
-        self.assertEqual(plan["task_fragments"], ["tasks/m4-requirements.json", "tasks/m4-worker-api-auth.json"])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 202)
+        self.assertEqual(len(plan["tasks"]), 291)
+        self.assertEqual(plan["task_fragments"], ["tasks/m4-requirements.json", "tasks/m4-worker-api-auth.json", "tasks/m4-post-1090-index.json", "tasks/m4-post-1090-firmware.json", "tasks/m4-post-1090-ux-worker.json", "tasks/m4-post-1090-hardware-sim.json", "tasks/m4-post-1090-platform-quality.json"])
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 291)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
