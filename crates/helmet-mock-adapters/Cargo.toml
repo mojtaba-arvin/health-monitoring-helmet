@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "helmet-mock-adapters"
+version = "0.1.0"
+edition = "2021"
+license = "MPL-2.0"
+rust-version = "1.83"
+publish = false
+
+[dependencies]
+helmet-hal = { path = "../helmet-hal" }
+helmet-location = { path = "../helmet-location" }
+helmet-transport = { path = "../helmet-transport" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
