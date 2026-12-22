@@ -41,7 +41,8 @@
         "M4-DEVICE-PROVISIONING",
         "M4-SENSOR-TELEMETRY-INGEST",
         "M4-UPSTREAM-DELIVERY-SOFTWARE",
-        "M4-LIVE-TELEMETRY-STREAMING"
+        "M4-LIVE-TELEMETRY-STREAMING",
+        "M4-FND-ADR-GOVERNANCE"
       ],
       "acceptance": [
         "test_worker_principal_has_only_declared_worker_purposes",
