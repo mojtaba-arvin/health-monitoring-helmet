@@ -7,12 +7,13 @@ void main() {
   testWidgets('shows separate worker navigation and synthetic status', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      WorkerApp(repository: DemoWorkerRepository()),
-    );
+    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Demo data · not connected to a physical helmet'), findsOneWidget);
+    expect(
+      find.text('Demo data · not connected to a physical helmet'),
+      findsOneWidget,
+    );
     expect(find.text('Your assigned helmet'), findsOneWidget);
     expect(find.text('Setup required'), findsOneWidget);
     expect(find.text('Alerts'), findsOneWidget);
@@ -26,9 +27,7 @@ void main() {
   testWidgets('SOS demo clearly states that no responder was notified', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      WorkerApp(repository: DemoWorkerRepository()),
-    );
+    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Help'));
@@ -47,9 +46,7 @@ void main() {
   testWidgets('pairing is explicitly simulated and does not connect BLE', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      WorkerApp(repository: DemoWorkerRepository()),
-    );
+    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Pairing'));
@@ -64,9 +61,7 @@ void main() {
   });
 
   testWidgets('worker acknowledges an alert locally only', (tester) async {
-    await tester.pumpWidget(
-      WorkerApp(repository: DemoWorkerRepository()),
-    );
+    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Alerts'));
@@ -80,17 +75,13 @@ void main() {
   });
 
   testWidgets('optional diagnostics sharing defaults off', (tester) async {
-    await tester.pumpWidget(
-      WorkerApp(repository: DemoWorkerRepository()),
-    );
+    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Privacy'));
     await tester.pumpAndSettle();
 
-    final toggle = tester.widget<SwitchListTile>(
-      find.byType(SwitchListTile),
-    );
+    final toggle = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
     expect(toggle.value, isFalse);
     expect(find.text('Demo preference · not persisted'), findsOneWidget);
   });

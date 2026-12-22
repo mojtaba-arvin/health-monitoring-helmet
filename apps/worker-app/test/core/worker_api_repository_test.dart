@@ -85,7 +85,8 @@ void main() {
       routes: const WorkerApiRoutes(
         deviceSnapshot: '/v1/worker/device',
         alerts: '/v1/worker/alerts',
-        acknowledgeAlertTemplate: '/v1/worker/alerts/{alert_id}/acknowledgements',
+        acknowledgeAlertTemplate:
+            '/v1/worker/alerts/{alert_id}/acknowledgements',
         supportRequests: '/v1/worker/support-requests',
         privacyPreferences: '/v1/worker/privacy-preferences',
       ),
@@ -101,10 +102,13 @@ void main() {
     expect(alerts.single.acknowledged, isFalse);
 
     await repository.acknowledgeLocalAlert('alert 1');
-    expect(
-      transport.requestedUris[2].pathSegments,
-      ['v1', 'worker', 'alerts', 'alert 1', 'acknowledgements'],
-    );
+    expect(transport.requestedUris[2].pathSegments, [
+      'v1',
+      'worker',
+      'alerts',
+      'alert 1',
+      'acknowledgements',
+    ]);
 
     final support = await repository.requestSupport();
     expect(support.delivered, isFalse);
@@ -132,7 +136,8 @@ void main() {
       routes: const WorkerApiRoutes(
         deviceSnapshot: '/v1/worker/device',
         alerts: '/v1/worker/alerts',
-        acknowledgeAlertTemplate: '/v1/worker/alerts/{alert_id}/acknowledgements',
+        acknowledgeAlertTemplate:
+            '/v1/worker/alerts/{alert_id}/acknowledgements',
         supportRequests: '/v1/worker/support-requests',
         privacyPreferences: '/v1/worker/privacy-preferences',
       ),

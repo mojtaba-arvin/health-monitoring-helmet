@@ -59,8 +59,10 @@ class IoWorkerApiTransport implements WorkerApiTransport {
       request.write(body);
     }
     final response = await request.close().timeout(timeout);
-    final responseBody =
-        await utf8.decoder.bind(response).join().timeout(timeout);
+    final responseBody = await utf8.decoder
+        .bind(response)
+        .join()
+        .timeout(timeout);
     return WorkerApiResponse(
       statusCode: response.statusCode,
       body: responseBody,
@@ -79,7 +81,8 @@ class WorkerApiClient {
     required this.tokenProvider,
     required this.transport,
   }) {
-    final isLoopbackHttp = baseUri.scheme == 'http' &&
+    final isLoopbackHttp =
+        baseUri.scheme == 'http' &&
         const {'localhost', '127.0.0.1', '::1'}.contains(baseUri.host);
     if (baseUri.scheme != 'https' && !isLoopbackHttp) {
       throw ArgumentError.value(
@@ -112,11 +115,7 @@ class WorkerApiClient {
     String path,
     Map<String, Object?> payload,
   ) {
-    return _sendJson(
-      method: 'POST',
-      path: path,
-      body: jsonEncode(payload),
-    );
+    return _sendJson(method: 'POST', path: path, body: jsonEncode(payload));
   }
 
   Future<Map<String, dynamic>> _sendJson({

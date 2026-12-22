@@ -39,8 +39,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
-        final preferences =
-            snapshot.data ?? const WorkerPrivacyPreferences();
+        final preferences = snapshot.data ?? const WorkerPrivacyPreferences();
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [

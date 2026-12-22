@@ -6,9 +6,7 @@ void main() {
   testWidgets('application starts in clearly labelled demo mode', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      WorkerApp(repository: DemoWorkerRepository()),
-    );
+    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
     await tester.pumpAndSettle();
 
     expect(

@@ -57,19 +57,21 @@ class WorkerApiRepository implements WorkerRepository {
     if (rawAlerts is! List) {
       throw const WorkerApiException('invalid_alerts_response');
     }
-    return rawAlerts.map((raw) {
-      if (raw is! Map) {
-        throw const WorkerApiException('invalid_alert_record');
-      }
-      final alert = Map<String, dynamic>.from(raw);
-      return WorkerAlert(
-        id: _requiredString(alert, 'id'),
-        title: _requiredString(alert, 'title'),
-        detail: _requiredString(alert, 'detail'),
-        sourceLabel: _requiredString(alert, 'source_label'),
-        acknowledged: alert['acknowledged'] == true,
-      );
-    }).toList(growable: false);
+    return rawAlerts
+        .map((raw) {
+          if (raw is! Map) {
+            throw const WorkerApiException('invalid_alert_record');
+          }
+          final alert = Map<String, dynamic>.from(raw);
+          return WorkerAlert(
+            id: _requiredString(alert, 'id'),
+            title: _requiredString(alert, 'title'),
+            detail: _requiredString(alert, 'detail'),
+            sourceLabel: _requiredString(alert, 'source_label'),
+            acknowledged: alert['acknowledged'] == true,
+          );
+        })
+        .toList(growable: false);
   }
 
   @override
@@ -87,10 +89,9 @@ class WorkerApiRepository implements WorkerRepository {
 
   @override
   Future<SupportRequestResult> requestSupport() async {
-    final payload = await client.postJson(
-      routes.supportRequests,
-      const {'source': 'worker-app'},
-    );
+    final payload = await client.postJson(routes.supportRequests, const {
+      'source': 'worker-app',
+    });
     return SupportRequestResult(
       delivered: payload['delivered'] == true,
       status: _requiredString(payload, 'status'),
@@ -107,8 +108,7 @@ class WorkerApiRepository implements WorkerRepository {
   Future<WorkerPrivacyPreferences> loadPrivacyPreferences() async {
     final payload = await client.getJson(routes.privacyPreferences);
     return WorkerPrivacyPreferences(
-      shareOptionalDiagnostics:
-          payload['share_optional_diagnostics'] == true,
+      shareOptionalDiagnostics: payload['share_optional_diagnostics'] == true,
     );
   }
 
@@ -116,15 +116,11 @@ class WorkerApiRepository implements WorkerRepository {
   Future<WorkerPrivacyPreferences> savePrivacyPreferences(
     WorkerPrivacyPreferences preferences,
   ) async {
-    final payload = await client.postJson(
-      routes.privacyPreferences,
-      {
-        'share_optional_diagnostics': preferences.shareOptionalDiagnostics,
-      },
-    );
+    final payload = await client.postJson(routes.privacyPreferences, {
+      'share_optional_diagnostics': preferences.shareOptionalDiagnostics,
+    });
     return WorkerPrivacyPreferences(
-      shareOptionalDiagnostics:
-          payload['share_optional_diagnostics'] == true,
+      shareOptionalDiagnostics: payload['share_optional_diagnostics'] == true,
     );
   }
 

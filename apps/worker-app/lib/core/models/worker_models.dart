@@ -1,8 +1,4 @@
-enum WorkerDeviceState {
-  setupRequired,
-  degraded,
-  unavailable,
-}
+enum WorkerDeviceState { setupRequired, degraded, unavailable }
 
 class WorkerDeviceSnapshot {
   const WorkerDeviceSnapshot({

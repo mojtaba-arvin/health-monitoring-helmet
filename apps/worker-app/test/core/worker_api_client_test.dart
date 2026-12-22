@@ -46,10 +46,7 @@ void main() {
   group('WorkerApiClient', () {
     test('sends authenticated requests only to versioned routes', () async {
       final transport = _FakeTransport(
-        const WorkerApiResponse(
-          statusCode: 200,
-          body: '{"state":"degraded"}',
-        ),
+        const WorkerApiResponse(statusCode: 200, body: '{"state":"degraded"}'),
       );
       final client = WorkerApiClient(
         baseUri: Uri.parse('https://api.example.test'),
@@ -62,10 +59,7 @@ void main() {
       expect(result, {'state': 'degraded'});
       expect(transport.method, 'GET');
       expect(transport.uri!.path, '/v1/devices/demo-device');
-      expect(
-        transport.headers!['authorization'],
-        'Bearer test-worker-token',
-      );
+      expect(transport.headers!['authorization'], 'Bearer test-worker-token');
       expect(transport.headers!['accept'], 'application/json');
       expect(transport.calls, 1);
     });
@@ -80,10 +74,9 @@ void main() {
         transport: transport,
       );
 
-      final result = await client.postJson(
-        '/v1/worker/support-requests',
-        {'source': 'worker-app'},
-      );
+      final result = await client.postJson('/v1/worker/support-requests', {
+        'source': 'worker-app',
+      });
 
       expect(result['accepted'], isTrue);
       expect(transport.method, 'POST');

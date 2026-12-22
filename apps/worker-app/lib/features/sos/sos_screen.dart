@@ -4,11 +4,7 @@ import '../../core/repository/worker_repository.dart';
 import '../../core/security/worker_permissions.dart';
 
 class SosScreen extends StatefulWidget {
-  const SosScreen({
-    required this.repository,
-    required this.policy,
-    super.key,
-  });
+  const SosScreen({required this.repository, required this.policy, super.key});
 
   final WorkerRepository repository;
   final WorkerRolePolicy policy;

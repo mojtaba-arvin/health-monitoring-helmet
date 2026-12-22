@@ -69,9 +69,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 child: ListTile(
                   leading: const Icon(Icons.notification_important_outlined),
                   title: Text(alert.title),
-                  subtitle: Text(
-                    '${alert.detail}\n${alert.sourceLabel}',
-                  ),
+                  subtitle: Text('${alert.detail}\n${alert.sourceLabel}'),
                   isThreeLine: true,
                   trailing: alert.acknowledged
                       ? const Icon(Icons.check_circle_outline)

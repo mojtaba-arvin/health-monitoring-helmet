@@ -84,14 +84,8 @@ class _WorkerHomeShellState extends State<WorkerHomeShell> {
   Widget build(BuildContext context) {
     final pages = <Widget>[
       StatusScreen(repository: widget.repository),
-      AlertsScreen(
-        repository: widget.repository,
-        policy: widget.policy,
-      ),
-      SosScreen(
-        repository: widget.repository,
-        policy: widget.policy,
-      ),
+      AlertsScreen(repository: widget.repository, policy: widget.policy),
+      SosScreen(repository: widget.repository, policy: widget.policy),
       PairingScreen(repository: widget.repository),
       PrivacyScreen(repository: widget.repository),
     ];

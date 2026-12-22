@@ -3,19 +3,18 @@ import 'worker_repository.dart';
 
 class DemoWorkerRepository implements WorkerRepository {
   DemoWorkerRepository()
-      : _alerts = [
-          const WorkerAlert(
-            id: 'demo-connectivity-001',
-            title: 'Connection needs attention',
-            detail:
-                'This synthetic alert demonstrates the local acknowledgement flow.',
-            sourceLabel: 'Synthetic demo event',
-          ),
-        ];
+    : _alerts = [
+        const WorkerAlert(
+          id: 'demo-connectivity-001',
+          title: 'Connection needs attention',
+          detail:
+              'This synthetic alert demonstrates the local acknowledgement flow.',
+          sourceLabel: 'Synthetic demo event',
+        ),
+      ];
 
   final List<WorkerAlert> _alerts;
-  WorkerPrivacyPreferences _preferences =
-      const WorkerPrivacyPreferences();
+  WorkerPrivacyPreferences _preferences = const WorkerPrivacyPreferences();
 
   @override
   Future<WorkerDeviceSnapshot> loadDeviceSnapshot() async {
@@ -46,8 +45,7 @@ class DemoWorkerRepository implements WorkerRepository {
     return const SupportRequestResult(
       delivered: false,
       status: 'demo_not_sent',
-      message:
-          'Demo only: no request was sent and no responder was notified.',
+      message: 'Demo only: no request was sent and no responder was notified.',
     );
   }
 
