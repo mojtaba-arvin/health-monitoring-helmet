@@ -13,7 +13,7 @@ EXPECTED_NAME = "Mojtaba Arvin"
 EXPECTED_EMAIL = "m.arvin@live.com"
 AUTOMATION_LABEL = "allow-automation-commits"
 MAINTAINER_MARKER = "<!-- maintainer-directed-ai-work -->"
-APPROVED_AUTOMATION_LOGINS = {"github-actions[bot]", "dependabot[bot]", "mojtaba-repository-automation[bot]"}
+AUTO_LOGINS = {"github-actions[bot]", "dependabot[bot]", "mojtaba-repository-automation[bot]"}
 BOT_MARKERS = (
     "[bot]", "ai agent", "ai-agent", "agent bot", "agent assistant",
     "copilot", "claude", "cursor", "windsurf", "codex", "chatgpt", "gemini", "openai", "gpt", "ai assistant", "assistant bot",
@@ -53,7 +53,7 @@ def validate_payload(pr: dict, commits: list[dict]) -> list[str]:
         if bot_author:
             approved = (
                 allow_automation
-                and login in APPROVED_AUTOMATION_LOGINS
+                and login in AUTO_LOGINS
                 and account_type == "Bot"
             )
             if not approved:
