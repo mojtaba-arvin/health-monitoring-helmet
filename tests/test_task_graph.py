@@ -846,6 +846,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S2-SELECTOR",
             "M4-S6-PROFILE-CATALOG",
             "M4-S5-LOCATION-CONTRACT",
+            "M4-WORKER-API-AUTH",
         }
         expected_plan_waiting = set()
         completed_hardware = {
