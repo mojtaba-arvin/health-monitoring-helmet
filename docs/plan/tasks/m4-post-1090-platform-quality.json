@@ -1015,7 +1015,7 @@
       "parent_issue": 895
     },
     {
-      "id": "M4-S10-URGENT-NOTIFICATION-POLICY",
+      "id": "M4-S10-URGENT-NOTIFY-POLICY",
       "title": "Complete the Worker App urgent-alert presentation contract for P0 events while respecting operating-system notification permissions and platform restrictions.",
       "issue_title": "feat(worker-app): define permission-aware urgent alert presentation policy",
       "milestone": "M4",

@@ -16,8 +16,8 @@
       "depends_on": [
         "M4-PLAN-RECONCILE",
         "M4-PLAN-M4-FIRMWARE-REGISTRATION",
-        "M4-PLAN-M4-UX-WORKER-REGISTRATION",
-        "M4-PLAN-M4-HARDWARE-SIM-REGISTRATION",
+        "M4-PLAN-UX-WORKER-REG",
+        "M4-PLAN-HW-SIM-REG",
         "M4-PLAN-M4-PLATFORM-REGISTRATION"
       ],
       "acceptance": [
@@ -86,7 +86,7 @@
       "completed_by_pr": 1201
     },
     {
-      "id": "M4-PLAN-M4-UX-WORKER-REGISTRATION",
+      "id": "M4-PLAN-UX-WORKER-REG",
       "title": "Register the M4 location, dashboard, UX, usability, Worker application, and mobile E2E task records.",
       "issue_title": "docs(plan): register m4 location ux and worker tasks",
       "milestone": "M4",
@@ -120,7 +120,7 @@
       "completed_by_pr": 1202
     },
     {
-      "id": "M4-PLAN-M4-HARDWARE-SIM-REGISTRATION",
+      "id": "M4-PLAN-HW-SIM-REG",
       "title": "Register the M4 hardware, sensor-driver, board-compatibility, reference-design, and simulation task records.",
       "issue_title": "docs(plan): register m4 hardware simulation and sensor tasks",
       "milestone": "M4",
