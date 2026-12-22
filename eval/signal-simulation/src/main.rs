@@ -66,11 +66,11 @@ fn ppg_provenance() -> PpgProvenance {
 fn ppg_quality_config() -> PpgQualityConfig {
     PpgQualityConfig {
         quality_config_id: 5,
-        version: 1,
+        quality_config_version: 1,
         minimum_valid_samples: 20,
-        maximum_sequence_gap: 1,
-        maximum_timestamp_gap_us: 20_000,
-        maximum_invalid_permille: 0,
+        max_sequence_gap: 1,
+        max_timestamp_gap_us: 20_000,
+        max_invalid_permille: 0,
         saturation: SaturationRule {
             exact_codes: [u32::MAX, 0, 0, 0],
             exact_code_count: 1,
@@ -87,7 +87,9 @@ fn heart_rate_config() -> HeartRateConfig {
         algorithm_version: 1,
         minimum_window_samples: 20,
         maximum_window_samples: 4096,
-        minimum_peak_prominence: 20,
+        // The deterministic synthetic dicrotic secondary maxima stay below this adjacent raw-count rise.
+        // This is a fixture-specific software-evaluation setting, not a sensor or physiological threshold.
+        minimum_peak_prominence: 2_000,
         minimum_peak_distance_us: 400_000,
         maximum_peak_distance_us: 1_500_000,
         minimum_intervals: 2,
@@ -141,10 +143,10 @@ fn motion_config() -> MotionConfig {
 
 fn fall_candidate_config() -> FallCandidateConfig {
     FallCandidateConfig {
-        motion_acceleration_delta_threshold: 100,
-        motion_angular_rate_threshold: 100,
-        candidate_acceleration_delta_threshold: 500,
-        candidate_angular_rate_threshold: 500,
+        motion_acceleration_delta_micro_m_s2: 10_000,
+        motion_angular_rate_micro_rad_s: 10_000,
+        candidate_acceleration_delta_micro_m_s2: 50_000,
+        candidate_angular_rate_micro_rad_s: 50_000,
         confirmation_samples: 2,
         refractory_samples: 2,
     }
@@ -318,5 +320,45 @@ fn main() {
     if let Err(error) = run() {
         eprintln!("{error}");
         std::process::exit(2);
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn evaluator_configuration_uses_current_core_contracts() {
+        let ppg = ppg_quality_config();
+        assert_eq!(ppg.validate(), Ok(()));
+
+        let fall = fall_candidate_config();
+        assert_eq!(fall.validate(), Ok(()));
+    }
+
+    #[test]
+    fn fall_thresholds_preserve_raw_count_scale_conversion() {
+        let config = fall_candidate_config();
+        assert_eq!(config.motion_acceleration_delta_micro_m_s2, 10_000);
+        assert_eq!(config.motion_angular_rate_micro_rad_s, 10_000);
+        assert_eq!(config.candidate_acceleration_delta_micro_m_s2, 50_000);
+        assert_eq!(config.candidate_angular_rate_micro_rad_s, 50_000);
+    }
+
+    #[test]
+    fn heart_rate_fixture_ignores_secondary_dicrotic_maxima() {
+        let config = heart_rate_config();
+        assert_eq!(config.minimum_peak_prominence, 2_000);
+        assert_eq!(config.validate(), Ok(()));
+    }
+
+    #[test]
+    fn ppg_configuration_keeps_version_and_continuity_units() {
+        let config = ppg_quality_config();
+        assert_eq!(config.quality_config_version, 1);
+        assert_eq!(config.max_sequence_gap, 1);
+        assert_eq!(config.max_timestamp_gap_us, 20_000);
+        assert_eq!(config.max_invalid_permille, 0);
     }
 }

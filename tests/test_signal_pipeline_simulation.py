@@ -10,6 +10,20 @@ evaluate = runpy.run_path(str(EVALUATOR))["evaluate"]
 
 
 class SignalPipelineSimulationTests(unittest.TestCase):
+    def test_imu_report_preserves_frame_indices_when_samples_are_missing(self) -> None:
+        report = evaluate(seed=20261222)
+        scenarios = {item["scenario_id"]: item for item in report["scenarios"]["imu"]}
+
+        missing = scenarios["imu-missing"]
+        self.assertEqual(missing["sample_count"], 80)
+        self.assertEqual(missing["unavailable_sample_count"], 1)
+
+        fall = scenarios["imu-fall"]
+        impact_sequences = fall["ground_truth_impact_sequences"]
+        self.assertTrue(impact_sequences)
+        self.assertEqual(impact_sequences, sorted(set(impact_sequences)))
+        self.assertTrue(all(0 <= sequence < fall["sample_count"] for sequence in impact_sequences))
+
     def test_seeded_pipeline_report_is_reproducible_and_fail_closed(self) -> None:
         first = evaluate(seed=20261222)
         second = evaluate(seed=20261222)
