@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import secrets
 from dataclasses import dataclass
@@ -121,7 +122,13 @@ class GatewayService:
             raise
         return principal
 
-    def provision_user(self, token: str | None, user_spec: Mapping[str, Any]) -> dict[str, Any]:
+    def provision_user(
+        self,
+        token: str | None,
+        user_spec: Mapping[str, Any],
+        *,
+        idempotency_key: str,
+    ) -> dict[str, Any]:
         if self.identity_manager is None:
             raise GatewayError("multi-user identity management is not configured")
         admin = self.authenticate(token, role="identity_admin", purpose="manage_identities")
@@ -145,8 +152,30 @@ class GatewayService:
                 outcome="denied",
             )
             raise PermissionError("identity administrators cannot delegate identity administration")
-        user = self.identity_manager.provision_user(**dict(user_spec))
+        normalized = dict(user_spec)
+        password = normalized.pop("password", None)
+        normalized["password_sha256"] = hashlib.sha256(str(password).encode("utf-8")).hexdigest()
+        for field in ("purposes", "device_ids", "profile_ids"):
+            if field in normalized:
+                normalized[field] = sorted(normalized[field])
+        request_hash = hashlib.sha256(
+            json.dumps(normalized, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        subject_id = admin.user_id or f"token:{hashlib.sha256((token or '').encode('utf-8')).hexdigest()}"
+        replayed, prior_response = self.store.begin_idempotency(
+            tenant_id=admin.tenant_id,
+            subject_id=subject_id,
+            operation="user.provision",
+            key=idempotency_key,
+            request_hash=request_hash,
+        )
+        if replayed:
+            if prior_response is None:
+                raise ConflictError("user provisioning already completed; reconcile the existing user")
+            return prior_response
+        user = None
         try:
+            user = self.identity_manager.provision_user(**dict(user_spec))
             self.audit_writer.record(
                 admin,
                 action="user_provision",
@@ -155,12 +184,26 @@ class GatewayService:
                 purpose="manage_identities",
                 outcome="success",
             )
+            self.store.complete_idempotency(
+                tenant_id=admin.tenant_id,
+                subject_id=subject_id,
+                operation="user.provision",
+                key=idempotency_key,
+                response=user,
+            )
+            return user
         except Exception:
-            self.store.disable_identity_user(
-                user["user_id"], admin.tenant_id, float(self.store._clock())
+            if user is not None:
+                self.store.disable_identity_user(
+                    user["user_id"], admin.tenant_id, float(self.store._clock())
+                )
+            self.store.abort_idempotency(
+                tenant_id=admin.tenant_id,
+                subject_id=subject_id,
+                operation="user.provision",
+                key=idempotency_key,
             )
             raise
-        return user
 
     def disable_user(self, token: str | None, user_id: str) -> dict[str, Any]:
         if self.identity_manager is None:
@@ -189,10 +232,40 @@ class GatewayService:
             raise GatewayError("multi-user identity management is not configured")
         return self.identity_manager.issue_session(user_id, password)
 
-    def rotate_session(self, token: str, csrf_token: str) -> SessionCredentials:
+    def rotate_session(
+        self,
+        token: str,
+        csrf_token: str,
+        *,
+        idempotency_key: str,
+    ) -> SessionCredentials:
         if self.identity_manager is None:
             raise GatewayError("multi-user identity management is not configured")
-        return self.identity_manager.rotate_session(token, csrf_token)
+        token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        session = self.store.get_identity_session(token_hash)
+        if session is None:
+            return self.identity_manager.rotate_session(token, csrf_token)
+        csrf_hash = hashlib.sha256(csrf_token.encode("utf-8")).hexdigest()
+        request_hash = hashlib.sha256(f"{token_hash}:{csrf_hash}".encode("utf-8")).hexdigest()
+        scope = {
+            "tenant_id": session["tenant_id"],
+            "subject_id": session["user_id"],
+            "operation": "session.rotate",
+        }
+        replayed, _ = self.store.begin_idempotency(
+            **scope,
+            key=idempotency_key,
+            request_hash=request_hash,
+        )
+        if replayed:
+            raise ConflictError("session rotation already completed; authenticate again")
+        try:
+            credentials = self.identity_manager.rotate_session(token, csrf_token)
+            self.store.complete_idempotency(**scope, key=idempotency_key, response=None)
+            return credentials
+        except Exception:
+            self.store.abort_idempotency(**scope, key=idempotency_key)
+            raise
 
     def revoke_session(self, token: str, csrf_token: str) -> None:
         if self.identity_manager is None:
