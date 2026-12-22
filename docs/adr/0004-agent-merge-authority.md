@@ -37,7 +37,7 @@ The repository-level compensating controls are:
 These controls reduce accidental bypasses but are not GitHub-enforced branch protection and cannot technically prevent a repository administrator or token with write access from pushing directly to main. The residual direct-push risk is explicitly accepted under the current private/no-paid-plan constraint.
 ## Current operating clarification (2026-12-22)
 
-The original M0 acceptance record documented `auto-merge off` as a historical repository setting. The live repository setting is now `allow_auto_merge=true`. The historical observation is retained for auditability; it is not a current prohibition. Native PR Auto-merge is the expected completion mechanism after `tools/merge.sh` has passed its fail-closed admission checks. This clarification does not make Auto-merge itself an admission authority and does not permit enabling it before the authorized gate succeeds.
+The original M0 acceptance record documented `auto-merge off` as a historical repository setting. The live repository setting is now `allow_auto_merge=true`. The historical observation is retained for auditability; it is not a current prohibition. Native PR Auto-merge is the expected completion mechanism after `tools/merge.sh` has passed its fail-closed admission checks. This clarification does not make Auto-merge itself an admission authority and does not permit enabling it before the authorized gate succeeds. Task PR branches must follow `scripts/check_branch_name.py`, and every commit must carry an `Issue: #N` trailer so exact-head CI can validate branch and commit provenance.
 
 ## Consequences
 
