@@ -168,9 +168,8 @@ def _build_payload(
                     (
                         "P",
                         scenario_id,
-                        # ChannelRead carries sample/status only; preserve the frame timeline even when the sample is missing.
-                        str(frame_index),
-                        str(frame_index * result.timestamp_step_us),
+                        str(estimator_input.sequence),
+                        str(estimator_input.timestamp_us),
                         str(red_raw),
                         red_status,
                         str(infrared_raw),
@@ -196,8 +195,9 @@ def _build_payload(
                     (
                         "I",
                         scenario_id,
-                        str(estimator_input.sequence),
-                        str(estimator_input.timestamp_us),
+                        # ChannelRead carries sample/status only; preserve the frame timeline even when the sample is missing.
+                        str(frame_index),
+                        str(frame_index * result.timestamp_step_us),
                         *(str(value) for value in acceleration),
                         *(str(value) for value in angular_rate),
                         status,
