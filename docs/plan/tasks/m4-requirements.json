@@ -2055,6 +2055,12 @@
       "tier": "T1",
       "paths": [
         "dashboard/data_import/",
+        "dashboard/server.py",
+        "dashboard/index.html",
+        "dashboard/templates/data_import.html",
+        "dashboard/data_import.js",
+        "dashboard/data_import.css",
+        "dashboard/README.md",
         "tests/test_data_import_wizard.py"
       ],
       "depends_on": [
