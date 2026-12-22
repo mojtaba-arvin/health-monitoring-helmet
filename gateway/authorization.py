@@ -12,6 +12,10 @@ ROLE_PURPOSES = {
     }),
     "privacy_operator": frozenset({"delete_operational_metadata", "export_operational_metadata"}),
     "identity_admin": frozenset({"manage_identities"}),
+    "worker": frozenset({
+        "view_assigned_device_status", "acknowledge_local_status",
+        "request_support", "manage_own_privacy_preferences",
+    }),
 }
 
 
@@ -26,6 +30,7 @@ class AuthorizationPolicy:
         purpose: str,
         device_id: str | None = None,
         profile_id: str | None = None,
+        site_id: str | None = None,
     ) -> None:
         allowed = ROLE_PURPOSES.get(principal.role)
         if (
@@ -39,6 +44,8 @@ class AuthorizationPolicy:
         if device_id is not None and device_id not in principal.device_ids:
             raise PermissionError("access denied")
         if profile_id is not None and profile_id not in principal.profile_ids:
+            raise PermissionError("access denied")
+        if site_id is not None and site_id not in getattr(principal, "site_ids", frozenset()):
             raise PermissionError("access denied")
         if principal.role == "identity_admin" and (device_id is not None or profile_id is not None):
             raise PermissionError("access denied")
