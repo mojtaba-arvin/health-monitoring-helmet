@@ -167,6 +167,7 @@ class WorkerApiClient {
         parsed.hasQuery ||
         parsed.hasFragment ||
         parsed.pathSegments.contains('..') ||
+        path.contains('..') ||
         parsed.hasScheme ||
         parsed.hasAuthority) {
       throw ArgumentError.value(
