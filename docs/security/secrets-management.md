@@ -20,10 +20,21 @@ file from an absolute host directory outside the repository.
 Use SOPS with age for encrypted YAML configuration. Install the pinned tool
 versions listed in `deploy/secrets/tool-versions.env`. Generate an identity
 outside the repository and keep it in a user-owned secret location, for example
-`$HOME/.config/sops/age/keys.txt`. The public recipient may be placed in a
-local `deploy/secrets/.sops.yaml`; run SOPS from `deploy/secrets/` when relying
-on that config. Never place the private identity in Git, an image, a Compose
-environment value, or a build argument.
+`$HOME/.config/sops/age/keys.txt`. Create the directory and identity with
+restrictive permissions:
+
+```sh
+install -d -m 0700 "$HOME/.config/sops/age"
+umask 077
+age-keygen -o "$HOME/.config/sops/age/keys.txt"
+chmod 0600 "$HOME/.config/sops/age/keys.txt"
+```
+
+`age-keygen` creates private identity material; never paste its private output
+into Issues, logs, or repository files. Record only the public recipient. The
+public recipient may be placed in a local `deploy/secrets/.sops.yaml`; run SOPS
+from `deploy/secrets/` when relying on that config. Never place the private
+identity in Git, an image, a Compose environment value, or a build argument.
 
 SOPS resolves the decryption identity through external key sources such as
 `SOPS_AGE_KEY_FILE`; the key file must be readable only by the operator or

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mojtaba-arvin.github.io/health-monitoring-helmet/schemas/error-envelope.schema.json",
+  "title": "Helmet Error Envelope",
+  "description": "Versioned cross-component error metadata. Codes are stable identifiers; clients must handle unknown codes and classes using the generic safe message. Raw exception, credential, and device diagnostic details are never part of this envelope.",
+  "type": "object",
+  "required": ["schema_version", "code", "class", "component", "correlation_id", "retryable", "message", "recovery_hint"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "code": {"type": "string", "minLength": 1, "maxLength": 96, "description": "Stable code such as sensor.unavailable or network.timeout. Unknown future values must map to the safe unknown behavior."},
+    "class": {"type": "string", "enum": ["sensor", "network", "validation", "authorization", "storage", "internal", "unknown"]},
+    "component": {"type": "string", "minLength": 1, "maxLength": 96, "pattern": "^[a-z][a-z0-9._-]*$"},
+    "correlation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "Opaque request or event correlation identifier; must not contain credentials or personal data."},
+    "retryable": {"type": "boolean"},
+    "message": {"type": "string", "minLength": 1, "maxLength": 240},
+    "recovery_hint": {"type": "string", "minLength": 1, "maxLength": 320}
+  },
+  "additionalProperties": true
+}

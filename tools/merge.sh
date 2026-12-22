@@ -189,14 +189,23 @@ RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_p
     {id, name, status, conclusion, head_sha, event, pull_requests, created_at}]')"
 require_workflow "ci-pr" "t1"
 if [[ "$REQUIRES_DOCS" -eq 1 ]]; then require_workflow "ci-docs" "docs"; fi
-gh pr merge "$PR" --repo "$REPO" --squash --delete-branch
-MERGED_VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,headRefOid,mergedAt,mergeCommit)"
+# Request native Auto-merge only after every repository-owned admission check above
+# has passed. GitHub completes the merge when its required checks/queue conditions
+# are satisfied; this gate never bypasses them.
+gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch
+MERGED_VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,headRefOid,mergedAt,mergeCommit,autoMergeRequest)"
 MERGED="$(jq -r '.state' <<<"$MERGED_VIEW")"
 MERGED_HEAD="$(jq -r '.headRefOid' <<<"$MERGED_VIEW")"
+if [[ "$MERGED" == "OPEN" ]]; then
+  AUTO_MERGE="$(jq -r '.autoMergeRequest != null' <<<"$MERGED_VIEW")"
+  [[ "$AUTO_MERGE" == "true" ]] || fail "GitHub left the PR open without an enabled Auto-merge request"
+  printf 'merge-gate: native squash Auto-merge enabled for PR #%s at validated head (%s); GitHub will complete it when required conditions are satisfied\n' "$PR" "$EXPECTED_HEAD"
+  exit 0
+fi
+[[ "$MERGED" == "MERGED" ]] || fail "GitHub did not confirm merge or an active Auto-merge request"
+[[ "$MERGED_HEAD" == "$EXPECTED_HEAD" ]] || fail "merged PR head differs from the validated event head"
 MERGED_AT="$(jq -r '.mergedAt // empty' <<<"$MERGED_VIEW")"
 MERGE_SHA="$(jq -r '.mergeCommit.oid // empty' <<<"$MERGED_VIEW")"
-[[ "$MERGED" == "MERGED" ]] || fail "GitHub did not confirm merge"
-[[ "$MERGED_HEAD" == "$EXPECTED_HEAD" ]] || fail "merged PR head differs from the validated event head"
 [[ -n "$MERGED_AT" && -n "$MERGE_SHA" ]] || fail "GitHub did not return merge metadata"
 BEHIND="$(gh api "repos/$REPO/compare/$MERGE_SHA...main" --jq '.behind_by')"
 [[ "$BEHIND" == "0" ]] || fail "merged commit is not an ancestor of main"
