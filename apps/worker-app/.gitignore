@@ -1,0 +1,12 @@
+.dart_tool/
+.packages
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+android/.gradle/
+android/local.properties
+ios/Flutter/.last_build_id
+ios/Pods/
+ios/.symlinks/
