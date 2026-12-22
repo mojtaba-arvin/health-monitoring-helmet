@@ -1182,7 +1182,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        for issue_number in (890, 911, 913, 917, 937, 943, 961, 962, 963, 974, 975, 976, 1055, 1099, 1183, 1195, 1197, 1198, 1199, 1200):
+        for issue_number in (890, 911, 913, 917, 918, 937, 943, 961, 962, 963, 974, 975, 976, 1055, 1099, 1183, 1195, 1197, 1198, 1199, 1200):
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
 
@@ -1190,7 +1190,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected = {890: 1115, 911: 1132, 912: 1151, 917: 1193, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1099: 1111, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {890: 1115, 911: 1132, 918: 1213, 912: 1151, 917: 1193, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1099: 1111, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
@@ -1225,6 +1225,16 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(task["execution_readiness"], "COMPLETE")
         self.assertEqual(task["completed_by_pr"], 1211)
         self.assertIn("test_resolved_profile_contains_exact_versioned_adapter_bindings", task["acceptance"])
+
+    def test_transport_selector_task_records_verified_completion_provenance(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = load_plan(plan_path)
+        tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
+        task = tasks[918]
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertEqual(task["completed_by_pr"], 1213)
+        self.assertIn("test_selector_policy_priorities_are_configurable_and_versioned", task["acceptance"])
 
     def test_no_duplicate_issue_is_created_for_an_existing_child(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"

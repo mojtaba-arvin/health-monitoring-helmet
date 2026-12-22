@@ -2325,17 +2325,18 @@
       "research": false,
       "parallel_group": "B",
       "issue": 918,
-      "status": "planned",
+      "status": "verified",
       "description": "A deterministic selector returns the selected provider plus a structured explanation of the policy inputs, rejected alternatives, and remaining uncertainty.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement policy evaluation and typed explanation output; do not encode proposal sample values as physical facts",
+      "next_action": "Verified in merged PR #1213; exact-head T1 passed. This establishes software selection behavior only, not physical-radio performance.",
       "external_prerequisites": [],
-      "parent_issue": 897
+      "parent_issue": 897,
+      "completed_by_pr": 1213
     },
     {
       "id": "M4-S6-PROFILE-CATALOG",
