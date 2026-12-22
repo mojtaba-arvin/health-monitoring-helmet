@@ -155,7 +155,7 @@ class GatewayService:
         normalized = dict(user_spec)
         password = normalized.pop("password", None)
         normalized["password_sha256"] = hashlib.sha256(str(password).encode("utf-8")).hexdigest()
-        for field in ("purposes", "device_ids", "profile_ids"):
+        for field in ("purposes", "device_ids", "profile_ids", "site_ids"):
             if field in normalized:
                 normalized[field] = sorted(normalized[field])
         request_hash = hashlib.sha256(
