@@ -1,6 +1,6 @@
 from pathlib import Path
 
-import yaml
+import json
 
 
 REGISTER = (
@@ -12,7 +12,7 @@ REGISTER = (
 
 
 def _register():
-    return yaml.safe_load(REGISTER.read_text(encoding="utf-8"))
+    return json.loads(REGISTER.read_text(encoding="utf-8"))
 
 
 def test_requirement_ids_are_unique_and_stable():
