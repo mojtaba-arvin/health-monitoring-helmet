@@ -2,6 +2,7 @@ enum WorkerPermission {
   viewAssignedDeviceStatus,
   acknowledgeLocalStatus,
   requestSupport,
+  manageOwnPrivacyPreferences,
 }
 
 class WorkerRolePolicy {
@@ -11,6 +12,7 @@ class WorkerRolePolicy {
     WorkerPermission.viewAssignedDeviceStatus,
     WorkerPermission.acknowledgeLocalStatus,
     WorkerPermission.requestSupport,
+    WorkerPermission.manageOwnPrivacyPreferences,
   };
 
   bool allows(WorkerPermission permission) => _allowed.contains(permission);
@@ -22,4 +24,7 @@ class WorkerRolePolicy {
   bool get canCloseResponderIncidents => false;
 
   bool get canAdministerGateway => false;
+
+  bool get canManageOwnPrivacyPreferences =>
+      allows(WorkerPermission.manageOwnPrivacyPreferences);
 }
