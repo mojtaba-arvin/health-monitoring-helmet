@@ -53,7 +53,8 @@
         "test_support_request_states_do_not_claim_delivery_without_acknowledgement",
         "test_worker_api_routes_are_versioned_and_documented",
         "test_worker_tokens_and_sensitive_payloads_are_not_logged",
-        "test_worker_site_and_device_scopes_survive_schema_migration"
+        "test_worker_site_and_device_scopes_survive_schema_migration",
+        "test_worker_schema_migrates_all_supported_legacy_versions"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -68,7 +69,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the worker principal, backward-compatible identity migration, Central authorization boundary, versioned routes, ADR, and negative cross-scope tests.",
+      "next_action": "Run focused worker and migration tests, validate the Central container and all required CI gates, then merge and close the Issue.",
       "external_prerequisites": [],
       "parent_issue": 894
     }
