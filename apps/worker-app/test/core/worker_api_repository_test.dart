@@ -137,6 +137,29 @@ void main() {
     expect(transport.methods, ['GET', 'GET', 'POST', 'POST', 'GET', 'PUT']);
   });
 
+  test('reuses the support idempotency key after a retryable failure', () async {
+    final transport = _FakeTransport([
+      const WorkerApiResponse(statusCode: 503, body: '{"error":"temporary"}'),
+      const WorkerApiResponse(
+        statusCode: 201,
+        body: '{"delivered":false,"status":"accepted","message":"Request accepted locally."}',
+      ),
+    ]);
+    final repository = _repository(transport);
+
+    await expectLater(
+      repository.requestSupport(),
+      throwsA(isA<WorkerApiException>()),
+    );
+    final result = await repository.requestSupport();
+
+    expect(result.status, 'accepted');
+    expect(
+      transport.requestHeaders[0]['Idempotency-Key'],
+      transport.requestHeaders[1]['Idempotency-Key'],
+    );
+  });
+
   test('maps a fresh assigned device to the ready state', () async {
     final transport = _FakeTransport([
       const WorkerApiResponse(
