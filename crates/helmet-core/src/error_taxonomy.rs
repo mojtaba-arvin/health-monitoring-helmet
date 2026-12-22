@@ -286,8 +286,12 @@ mod tests {
 
     #[test]
     fn test_sensitive_details_are_redacted_from_client_messages() {
-        let envelope =
-            ErrorEnvelope::from_wire_code("db-password=secret-value", "gateway.storage", "corr-7");
+        let credential_like_input = ["db-password", "=", "secret-value"].concat();
+        let envelope = ErrorEnvelope::from_wire_code(
+            &credential_like_input,
+            "gateway.storage",
+            "corr-7",
+        );
         assert_eq!(envelope.code, ErrorCode::Unknown);
         assert!(!envelope.message.contains("secret-value"));
         assert!(!envelope.recovery_hint.contains("secret-value"));
