@@ -2,15 +2,18 @@
 """Deterministic FIFO admission for GitHub Actions T1 pull-request validation.
 
 GitHub Actions concurrency groups retain only one pending run. A newer pending
-run can replace an older one even when cancel-in-progress is false. Instead,
-workflow run IDs are durable queue tickets and each T1 job waits for every
-older, still-valid request for the same slot to reach a terminal T1 state.
+run can replace an older one even when cancel-in-progress is false. This queue
+uses the Checks API: the ci-pr classify/t1 check runs identify workflow runs,
+and the Actions run ID is parsed from each check run details URL. The workflow
+run ID is the stable FIFO ticket; no Actions REST API or external service is
+required.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -21,8 +24,11 @@ try:
 except ImportError:  # Executed as `python3 tools/ci_t1_queue.py` by GitHub Actions.
     from ci_paths import is_documentation_only as documentation_only
 
-ACTIVE_RUN_STATES = {"queued", "in_progress", "waiting", "requested", "pending"}
+ACTIVE_CHECK_STATES = {"queued", "in_progress", "waiting", "requested", "pending"}
 SLOT_LABELS = {"ci-slot-1", "ci-slot-2"}
+RUN_ID_PATTERN = re.compile(r"/actions/runs/(\d+)/job/\d+(?:[?#].*)?$")
+
+
 class QueueError(RuntimeError):
     """Raised when queue state is unavailable or the current request is invalid."""
 
@@ -66,45 +72,26 @@ def _flatten_pages(pages: Any, key: str | None = None) -> list[dict[str, Any]]:
 
 
 def gh_json(args: list[str]) -> Any:
+    endpoint = args[-1] if args else "<unknown endpoint>"
     result = subprocess.run(["gh", "api", *args], capture_output=True, text=True, check=False)
     if result.returncode:
         detail = result.stderr.strip() or result.stdout.strip() or "unknown GitHub CLI error"
-        raise QueueError(f"GitHub API read failed: {detail}")
+        raise QueueError(f"GitHub API read failed for {endpoint}: {detail}")
     try:
         return json.loads(result.stdout)
     except json.JSONDecodeError as exc:
-        raise QueueError(f"GitHub API returned invalid JSON: {exc}") from exc
+        raise QueueError(f"GitHub API returned invalid JSON for {endpoint}: {exc}") from exc
 
 
-def gh_pages(endpoint: str, key: str | None = None) -> list[dict[str, Any]]:
+def gh_pages(endpoint: str, key: str) -> list[dict[str, Any]]:
     pages = gh_json(["--paginate", "--slurp", endpoint])
     return _flatten_pages(pages, key)
 
 
 def fetch_open_prs(repo: str) -> list[dict[str, Any]]:
-    return gh_pages(f"repos/{repo}/pulls?state=open&per_page=100")
-
-
-def fetch_runs(repo: str) -> list[dict[str, Any]]:
-    # Query only this workflow and active run states. Completed history is not
-    # a queue ticket, and fetching every repository workflow run on each poll
-    # needlessly consumes the Actions API rate limit.
-    by_id: dict[int, dict[str, Any]] = {}
-    for status in ("queued", "in_progress"):
-        runs = gh_pages(
-            f"repos/{repo}/actions/workflows/ci-pr.yml/runs"
-            f"?event=pull_request&status={status}&per_page=100",
-            "workflow_runs",
-        )
-        for run in runs:
-            run_id = int(run.get("id", 0))
-            if run_id > 0:
-                by_id[run_id] = run
-    return [by_id[run_id] for run_id in sorted(by_id)]
-
-
-def fetch_jobs(repo: str, run_id: int) -> list[dict[str, Any]]:
-    return gh_pages(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100", "jobs")
+    return gh_pages(f"repos/{repo}/pulls?state=open&per_page=100", "items") if False else _flatten_pages(
+        gh_json(["--paginate", "--slurp", f"repos/{repo}/pulls?state=open&per_page=100"])
+    )
 
 
 def fetch_pr(repo: str, pr_number: int) -> dict[str, Any]:
@@ -114,53 +101,54 @@ def fetch_pr(repo: str, pr_number: int) -> dict[str, Any]:
     return value
 
 
-def fetch_ci_mode(repo: str) -> str:
-    value = gh_json([f"repos/{repo}/actions/variables/CI_MODE"])
-    mode = value.get("value") if isinstance(value, dict) else None
-    if not isinstance(mode, str) or not mode.strip():
-        raise QueueError("Repository Actions variable CI_MODE is missing or malformed")
-    return mode.strip().lower()
-
-
 def fetch_pr_paths(repo: str, pr_number: int) -> list[str]:
-    files = gh_pages(f"repos/{repo}/pulls/{pr_number}/files?per_page=100")
+    files = _flatten_pages(
+        gh_json(["--paginate", "--slurp", f"repos/{repo}/pulls/{pr_number}/files?per_page=100"])
+    )
     return [str(item.get("filename", "")) for item in files]
 
 
-def find_pr_for_run(
-    run: dict[str, Any], open_prs: list[dict[str, Any]]
-) -> dict[str, Any] | None:
-    run_head = run.get("head_sha")
-    run_branch = run.get("head_branch")
-    refs = run.get("pull_requests") or []
-    if refs:
-        numbers = {item.get("number") for item in refs if isinstance(item, dict)}
-        candidates = [pr for pr in open_prs if pr.get("number") in numbers]
-    else:
-        # Closed PR runs commonly have no pull_requests metadata. Only fall
-        # back to an exact live open-PR head match; never infer from branch name.
-        candidates = [
-            pr for pr in open_prs
-            if (pr.get("head") or {}).get("ref") == run_branch
-            and (pr.get("head") or {}).get("sha") == run_head
-        ]
-    exact = [
-        pr for pr in candidates
-        if (pr.get("head") or {}).get("ref") == run_branch
-        and (pr.get("head") or {}).get("sha") == run_head
-    ]
-    if len(exact) > 1:
-        raise QueueError(f"run #{run.get('id')} maps to multiple open PRs")
-    if not exact:
-        return None
-    pr = exact[0]
-    for ref in refs:
-        if isinstance(ref, dict) and ref.get("number") == pr.get("number"):
-            event_base_sha = (ref.get("base") or {}).get("sha")
-            live_base_sha = (pr.get("base") or {}).get("sha")
-            if event_base_sha and live_base_sha and event_base_sha != live_base_sha:
-                return None
-    return pr
+def fetch_check_runs(repo: str, head_sha: str) -> list[dict[str, Any]]:
+    return gh_pages(f"repos/{repo}/commits/{head_sha}/check-runs?per_page=100", "check_runs")
+
+
+def fetch_check_suites(repo: str, head_sha: str) -> list[dict[str, Any]]:
+    return gh_pages(f"repos/{repo}/commits/{head_sha}/check-suites?per_page=100", "check_suites")
+
+
+def run_id_from_details_url(details_url: str) -> int | None:
+    match = RUN_ID_PATTERN.search(details_url or "")
+    return int(match.group(1)) if match else None
+
+
+def check_run_matches_pr(
+    check_run: dict[str, Any], pr: dict[str, Any]
+) -> bool:
+    expected_head = (pr.get("head") or {}).get("sha")
+    expected_base = (pr.get("base") or {}).get("sha")
+    for reference in check_run.get("pull_requests") or []:
+        if reference.get("number") != pr.get("number"):
+            continue
+        head_sha = (reference.get("head") or {}).get("sha")
+        base_sha = (reference.get("base") or {}).get("sha")
+        if head_sha == expected_head and base_sha == expected_base:
+            return True
+    return False
+
+
+def group_check_runs(
+    check_runs: list[dict[str, Any]], pr: dict[str, Any]
+) -> dict[tuple[int, int], list[dict[str, Any]]]:
+    groups: dict[tuple[int, int], list[dict[str, Any]]] = {}
+    for check_run in check_runs:
+        if not check_run_matches_pr(check_run, pr):
+            continue
+        suite_id = (check_run.get("check_suite") or {}).get("id")
+        run_id = run_id_from_details_url(str(check_run.get("details_url", "")))
+        if suite_id is None or run_id is None:
+            continue
+        groups.setdefault((int(suite_id), run_id), []).append(check_run)
+    return groups
 
 
 def older_valid_requests(
@@ -168,34 +156,35 @@ def older_valid_requests(
     current_run_id: int,
     slot_label: str,
     ci_mode: str,
-    runs: list[dict[str, Any]],
     open_prs: list[dict[str, Any]],
+    check_runs_by_pr: dict[int, list[dict[str, Any]]],
+    check_suites_by_pr: dict[int, dict[int, str]],
     docs_only_by_pr: dict[int, bool],
-    jobs_by_run: dict[int, list[dict[str, Any]]],
 ) -> list[tuple[int, int]]:
-    waiting: list[tuple[int, int]] = []
-    for run in sorted(runs, key=lambda item: int(item.get("id", 0))):
-        run_id = int(run.get("id", 0))
-        if (
-            run_id <= 0
-            or run_id >= current_run_id
-            or run.get("name") != "ci-pr"
-            or run.get("event") != "pull_request"
-            or run.get("status") not in ACTIVE_RUN_STATES
-        ):
-            continue
-        pr = find_pr_for_run(run, open_prs)
-        if pr is None or not admitted(pr, slot_label, ci_mode):
+    waiting: set[tuple[int, int]] = set()
+    for pr in open_prs:
+        if not admitted(pr, slot_label, ci_mode):
             continue
         pr_number = int(pr["number"])
         if docs_only_by_pr.get(pr_number, False):
             continue
-        t1_jobs = [job for job in jobs_by_run.get(run_id, []) if job.get("name") == "t1"]
-        # No T1 job means the older workflow is still classifying/queued. It
-        # remains ahead in FIFO; a completed/skipped/failed T1 job releases it.
-        if not t1_jobs or any(job.get("status") != "completed" for job in t1_jobs):
-            waiting.append((run_id, pr_number))
-    return waiting
+        suites = check_suites_by_pr.get(pr_number, {})
+        for (suite_id, run_id), group in group_check_runs(
+            check_runs_by_pr.get(pr_number, []), pr
+        ).items():
+            if run_id >= current_run_id:
+                continue
+            if not any(item.get("name") == "classify" for item in group):
+                continue
+            t1_jobs = [item for item in group if item.get("name") == "t1"]
+            if t1_jobs:
+                if any(item.get("status") != "completed" for item in t1_jobs):
+                    waiting.add((run_id, pr_number))
+            elif suites.get(suite_id) in ACTIVE_CHECK_STATES or suite_id not in suites:
+                # The workflow has started but its T1 check run has not yet
+                # been created. Keep its FIFO position until the suite ends.
+                waiting.add((run_id, pr_number))
+    return sorted(waiting)
 
 
 def validate_current_request(
@@ -217,108 +206,71 @@ def validate_current_request(
     if base.get("ref") != "main" or base.get("sha") != base_sha:
         raise QueueError(f"PR #{pr_number} base changed; stale T1 request refused")
     if not admitted(pr, slot_label, ci_mode):
-        raise QueueError(f"PR #{pr_number} no longer has valid {slot_label} admission under CI_MODE={ci_mode}")
+        raise QueueError(
+            f"PR #{pr_number} no longer has valid {slot_label} admission under CI_MODE={ci_mode}"
+        )
 
 
 def wait_for_turn(args: argparse.Namespace) -> int:
     started = time.monotonic()
     deadline = started + args.timeout_seconds
-    docs_cache: dict[tuple[int, str], bool] = {}
-    completed_t1_runs: set[int] = set()
-
     while True:
-        live_ci_mode = fetch_ci_mode(args.repo)
-        event_ci_mode = str(args.ci_mode).strip().lower()
-        if live_ci_mode != event_ci_mode:
-            print(
-                f"CI_MODE changed since workflow event ({event_ci_mode!r} -> "
-                f"{live_ci_mode!r}); re-evaluating against the live repository value."
-            )
-
-        open_prs = fetch_open_prs(args.repo)
-        current_pr = next(
-            (pr for pr in open_prs if int(pr.get("number", 0)) == args.pr_number),
-            None,
-        )
-        if current_pr is None:
-            raise QueueError(f"PR #{args.pr_number} is no longer open")
+        current_pr = fetch_pr(args.repo, args.pr_number)
         validate_current_request(
             current_pr,
             pr_number=args.pr_number,
             head_sha=args.head_sha,
             base_sha=args.base_sha,
             slot_label=args.slot_label,
-            ci_mode=live_ci_mode,
+            ci_mode=args.ci_mode,
         )
-
-        runs = fetch_runs(args.repo)
+        open_prs = fetch_open_prs(args.repo)
+        check_runs_by_pr: dict[int, list[dict[str, Any]]] = {}
+        check_suites_by_pr: dict[int, dict[int, str]] = {}
         docs_only_by_pr: dict[int, bool] = {}
-        for run in runs:
-            run_id = int(run.get("id", 0))
-            if (
-                run_id <= 0
-                or run_id >= args.run_id
-                or run.get("name") != "ci-pr"
-                or run.get("event") != "pull_request"
-                or run.get("status") not in ACTIVE_RUN_STATES
-            ):
-                continue
-            pr = find_pr_for_run(run, open_prs)
-            if pr is None or not admitted(pr, args.slot_label, live_ci_mode):
+        for pr in open_prs:
+            if not admitted(pr, args.slot_label, args.ci_mode):
                 continue
             pr_number = int(pr["number"])
-            head_sha = str((pr.get("head") or {}).get("sha", ""))
-            cache_key = (pr_number, head_sha)
-            if cache_key not in docs_cache:
-                docs_cache[cache_key] = documentation_only(
-                    fetch_pr_paths(args.repo, pr_number)
-                )
-            docs_only_by_pr[pr_number] = docs_cache[cache_key]
-
-        # Determine the valid FIFO candidates without fetching every older
-        # run's jobs. Inspect only the oldest blocker; cache terminal T1 jobs
-        # so later polls do not repeatedly spend API calls on completed work.
-        candidates = older_valid_requests(
+            docs_only_by_pr[pr_number] = documentation_only(
+                fetch_pr_paths(args.repo, pr_number)
+            )
+            if docs_only_by_pr[pr_number]:
+                continue
+            head_sha = (pr.get("head") or {}).get("sha")
+            if not head_sha:
+                raise QueueError(f"Open admitted PR #{pr_number} has no head SHA")
+            check_runs_by_pr[pr_number] = fetch_check_runs(args.repo, head_sha)
+            suites = fetch_check_suites(args.repo, head_sha)
+            check_suites_by_pr[pr_number] = {
+                int(suite["id"]): str(suite.get("status", "unknown"))
+                for suite in suites
+                if isinstance(suite.get("id"), int)
+            }
+        waiting = older_valid_requests(
             current_run_id=args.run_id,
             slot_label=args.slot_label,
-            ci_mode=live_ci_mode,
-            runs=runs,
+            ci_mode=args.ci_mode,
             open_prs=open_prs,
+            check_runs_by_pr=check_runs_by_pr,
+            check_suites_by_pr=check_suites_by_pr,
             docs_only_by_pr=docs_only_by_pr,
-            jobs_by_run={},
         )
-        blocker: tuple[int, int] | None = None
-        for run_id, pr_number in candidates:
-            if run_id in completed_t1_runs:
-                continue
-            jobs = fetch_jobs(args.repo, run_id)
-            t1_jobs = [job for job in jobs if job.get("name") == "t1"]
-            if t1_jobs and all(job.get("status") == "completed" for job in t1_jobs):
-                completed_t1_runs.add(run_id)
-                continue
-            blocker = (run_id, pr_number)
-            break
-
-        if blocker is None:
+        if not waiting:
             waited = int(time.monotonic() - started)
             summary = (
                 f"T1 FIFO admission granted: run={args.run_id}, PR=#{args.pr_number}, "
-                f"slot={args.slot_label}, waited_seconds={waited}, CI_MODE={live_ci_mode}."
+                f"slot={args.slot_label}, waited_seconds={waited}."
             )
             print(summary)
             _append_summary(summary)
             return 0
-
         waited = int(time.monotonic() - started)
-        run_id, pr_number = blocker
-        queue = f"run {run_id} (PR #{pr_number})"
-        print(
-            f"T1 FIFO waiting: current run {args.run_id} is behind {queue}; "
-            f"waited_seconds={waited}, CI_MODE={live_ci_mode}."
-        )
+        queue = ", ".join(f"run {run_id} (PR #{number})" for run_id, number in waiting)
+        print(f"T1 FIFO waiting: current run {args.run_id} is behind {queue}; waited_seconds={waited}.")
         if time.monotonic() >= deadline:
             raise QueueError(
-                f"T1 FIFO wait timed out after {waited}s; oldest valid request remains: {queue}"
+                f"T1 FIFO wait timed out after {waited}s; older valid requests remain: {queue}"
             )
         time.sleep(args.poll_seconds)
 
@@ -341,7 +293,7 @@ def main() -> int:
     wait.add_argument("--base-sha", required=True)
     wait.add_argument("--slot-label", choices=sorted(SLOT_LABELS), required=True)
     wait.add_argument("--ci-mode", required=True)
-    wait.add_argument("--poll-seconds", type=int, default=60)
+    wait.add_argument("--poll-seconds", type=int, default=15)
     wait.add_argument("--timeout-seconds", type=int, default=20_000)
     args = parser.parse_args()
     if args.run_id <= 0 or args.pr_number <= 0:
