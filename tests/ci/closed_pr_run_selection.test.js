@@ -5,6 +5,7 @@ const {
   ACTIVE_RUN_STATUSES,
   RUN_EVENTS,
   shouldCancelRun,
+  waitForCancellationSettlement,
 } = require("../../.github/scripts/closed_pr_run_selection.js");
 
 const target = {
@@ -105,4 +106,49 @@ assert.equal(
 );
 assert.equal(shouldCancelRun(fixtureRun(16, "queued", { head_repository: null }), target), false);
 
-console.log("closed-PR run selection fixtures: PASS");
+
+async function testCancellationSettlement() {
+  let currentTime = 0;
+  let reads = 0;
+  const states = ["queued", "in_progress", "completed"];
+  const settled = await waitForCancellationSettlement({
+    runIds: [42],
+    getRun: async (id) => ({
+      id,
+      status: states[Math.min(reads++, states.length - 1)],
+      conclusion: id === 42 ? "cancelled" : null,
+    }),
+    timeoutMs: 10,
+    pollIntervalMs: 5,
+    now: () => currentTime,
+    sleep: async (ms) => {
+      currentTime += ms;
+    },
+  });
+  assert.equal(settled.timedOut, false);
+  assert.deepEqual(settled.remaining, []);
+  assert.equal(settled.readback[0].status, "completed");
+  assert.equal(reads, 3);
+
+  let stuckTime = 0;
+  const stuck = await waitForCancellationSettlement({
+    runIds: [43],
+    getRun: async (id) => ({ id, status: "queued", conclusion: null }),
+    timeoutMs: 10,
+    pollIntervalMs: 5,
+    now: () => stuckTime,
+    sleep: async (ms) => {
+      stuckTime += ms;
+    },
+  });
+  assert.equal(stuck.timedOut, true);
+  assert.deepEqual(stuck.remaining.map((run) => run.id), [43]);
+}
+
+testCancellationSettlement()
+  .then(() => console.log("closed-PR run selection and cancellation settlement fixtures: PASS"))
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+
