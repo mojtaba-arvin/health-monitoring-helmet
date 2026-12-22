@@ -486,6 +486,61 @@ class IncidentManager:
                 raise IncidentAuthorizationError("incident role scope denied")
             return [self._decode(row) for row in rows]
 
+    def list_incidents_page(
+        self,
+        token: str,
+        *,
+        cursor: str | None = None,
+        limit: int = 100,
+    ) -> dict[str, Any]:
+        if type(limit) is not int or not 1 <= limit <= 200:
+            raise IncidentError("incident page size is outside the supported bound")
+        principal = self._principal(token)
+        site_ids = sorted(principal.site_ids)
+        if not site_ids:
+            return {"incidents": [], "next_cursor": None, "snapshot": "0"}
+        placeholders = ",".join("?" for _ in site_ids)
+        parameters: tuple[Any, ...] = (principal.tenant_id, *site_ids)
+        where = f"tenant_id=? AND site_id IN ({placeholders})"
+        if "operator" not in principal.roles:
+            if "responder" not in principal.roles or not principal.subject_id:
+                raise IncidentAuthorizationError("incident role scope denied")
+            where += " AND assigned_to=?"
+            parameters += (principal.subject_id,)
+        scope = (
+            f"central.incidents:{principal.tenant_id}:{','.join(site_ids)}:"
+            f"{','.join(sorted(principal.roles))}:{principal.subject_id or ''}"
+        )
+        with closing(self._connect()) as db:
+            snapshot_row = db.execute(
+                f"SELECT COALESCE(MAX(rowid), 0) AS snapshot FROM incidents WHERE {where}",
+                parameters,
+            ).fetchone()
+            current_snapshot = int(snapshot_row["snapshot"])
+            after_rowid, snapshot = decode_cursor(
+                cursor, scope, current_snapshot=current_snapshot
+            )
+            if type(after_rowid) is not int:
+                raise IncidentError("incident cursor position is invalid")
+            rows = db.execute(
+                f"SELECT rowid AS cursor_rowid, * FROM incidents WHERE {where} "
+                "AND rowid <= ? AND (? = 0 OR rowid < ?) "
+                "ORDER BY rowid DESC LIMIT ?",
+                (*parameters, snapshot, after_rowid, after_rowid, limit + 1),
+            ).fetchall()
+        has_more = len(rows) > limit
+        page_rows = rows[:limit]
+        next_cursor = (
+            encode_cursor(scope, after=int(page_rows[-1]["cursor_rowid"]), snapshot=snapshot)
+            if has_more and page_rows
+            else None
+        )
+        return {
+            "incidents": [self._decode(row) for row in page_rows],
+            "next_cursor": next_cursor,
+            "snapshot": str(snapshot),
+        }
+
     def list_responders(self, token: str, incident_id: str) -> list[dict[str, str]]:
         principal = self._principal(token, role="responder")
         with closing(self._connect()) as db:
