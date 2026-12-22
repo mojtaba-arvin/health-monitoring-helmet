@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/repository/worker_repository.dart';
 import '../core/security/worker_permissions.dart';
 import '../features/alerts/alerts_screen.dart';
-import '../features/help/help_screen.dart';
+import '../features/sos/sos_screen.dart';
 import '../features/pairing/pairing_screen.dart';
 import '../features/privacy/privacy_screen.dart';
 import '../features/status/status_screen.dart';
@@ -66,7 +66,7 @@ class _WorkerHomeShellState extends State<WorkerHomeShell> {
     NavigationDestination(
       icon: Icon(Icons.support_agent_outlined),
       selectedIcon: Icon(Icons.support_agent),
-      label: 'Help',
+      label: 'SOS',
     ),
     NavigationDestination(
       icon: Icon(Icons.bluetooth_searching),
@@ -88,7 +88,7 @@ class _WorkerHomeShellState extends State<WorkerHomeShell> {
         repository: widget.repository,
         policy: widget.policy,
       ),
-      HelpScreen(
+      SosScreen(
         repository: widget.repository,
         policy: widget.policy,
       ),
