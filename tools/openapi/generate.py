@@ -53,7 +53,7 @@ def _operation(route: RouteContract) -> dict[str, Any]:
             "name": "Idempotency-Key",
             "in": "header",
             "required": True,
-            "schema": {"type": "string", "minLength": 1, "maxLength": 128},
+            "schema": {"type": "string", "minLength": route.idempotency_key_min_length, "maxLength": 128},
             "description": "Stable client-generated key for safe retries of this non-repeatable operation.",
         })
 
