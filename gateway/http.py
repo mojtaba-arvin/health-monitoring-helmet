@@ -126,7 +126,6 @@ def create_app(
 ) -> Callable:
     if type(rate_limit_per_minute) is not int or rate_limit_per_minute <= 0:
         raise GatewayError("rate_limit_per_minute must be positive")
-    windows: dict[tuple[str, str, int], int] = {}
 
     def app(environ: dict[str, Any], start_response: Callable):
         method = str(environ.get("REQUEST_METHOD", "GET")).upper()
@@ -151,12 +150,7 @@ def create_app(
             keys.append(("global-user", subject, minute))
         elif subject.startswith("device:"):
             keys.append(("global-device", subject, minute))
-        for key in keys:
-            windows[key] = windows.get(key, 0) + 1
-        for old in list(windows):
-            if old[2] < minute - 1:
-                del windows[old]
-        if any(windows[key] > rate_limit_per_minute for key in keys):
+        if not service.store.consume_rate_limit(keys, rate_limit_per_minute):
             return _respond(start_response, HTTPStatus.TOO_MANY_REQUESTS, {"error": "rate_limit_exceeded"})
         try:
             if method in {"POST", "PUT", "PATCH", "DELETE"}:
