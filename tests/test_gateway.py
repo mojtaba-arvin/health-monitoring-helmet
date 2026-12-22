@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 from gateway.http import create_app
+from api.cursors import CursorExpiredError
 from gateway.service import GatewayService, Principal
 from gateway.store import ConflictError, DeviceDeletedError, GatewayError, SQLiteStore
 
@@ -153,6 +154,29 @@ class GatewayStoreTests(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         self.assertEqual([row["sequence"] for row in fresh["events"]], [1, 2, 3])
+
+    def test_replay_cursor_expires_when_retention_prunes_required_events(self):
+        self.service.ingest(DEVICE_TOKEN, event(1))
+        self.service.ingest(DEVICE_TOKEN, event(2))
+        short_retention_store = SQLiteStore(
+            self.path,
+            retention_seconds=10,
+            tombstone_retention_seconds=20,
+            clock=lambda: self.now[0],
+        )
+        snapshot = short_retention_store.latest_event_sequence(TENANT, DEVICE)
+        page, has_more = short_retention_store.replay_page(
+            TENANT, DEVICE, after_sequence=0, snapshot_sequence=snapshot, limit=1,
+        )
+        self.assertEqual([item["sequence"] for item in page], [1])
+        self.assertTrue(has_more)
+
+        self.now[0] += 11
+        self.assertEqual(short_retention_store.latest_event_sequence(TENANT, DEVICE), 2)
+        with self.assertRaises(CursorExpiredError):
+            short_retention_store.replay_page(
+                TENANT, DEVICE, after_sequence=1, snapshot_sequence=2, limit=1,
+            )
 
     def test_gateway_replay_determinism(self):
         first = self.service.validate_event(event(1))
