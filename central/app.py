@@ -6,6 +6,7 @@ import sqlite3
 from typing import Any, Callable
 from urllib.parse import parse_qs
 
+from api.cursors import CursorError, CursorExpiredError, decode_cursor, encode_cursor
 from api.versioning import resolve_public_route, with_response_headers
 from .service import CentralService
 from .streaming_http import StreamCapacityError, stream_headers, stream_request
@@ -77,6 +78,9 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
         method = environ.get("REQUEST_METHOD", "GET").upper()
         path = environ.get("PATH_INFO", "/")
         resolved_route = resolve_public_route("central", method, path)
+        legacy_public_route = resolved_route is None or any(
+            name.lower() == "deprecation" for name, _ in resolved_route.response_headers
+        )
         if resolved_route is not None:
             path = resolved_route.internal_path
             start_response = with_response_headers(start_response, resolved_route.response_headers)
@@ -375,15 +379,51 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                     query = parse_qs(environ.get("QUERY_STRING", ""), strict_parsing=True)
                 except ValueError:
                     return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
-                after_values = query.get("after_id", ["0"])
                 limit_values = query.get("limit", ["100"])
-                if len(after_values) != 1 or len(limit_values) != 1:
+                if len(limit_values) != 1:
                     return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
                 try:
-                    after_id, limit = int(after_values[0]), int(limit_values[0])
+                    limit = int(limit_values[0])
                 except ValueError:
                     return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
-                return _response(start_response, "200 OK", service.replay(certificate, after_id=after_id, limit=limit))
+                if not 1 <= limit <= 200:
+                    return _response(start_response, "400 Bad Request", {"error": "invalid_replay_limit"})
+                if legacy_public_route:
+                    after_values = query.get("after_id", ["0"])
+                    if len(after_values) != 1:
+                        return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
+                    try:
+                        after_id = int(after_values[0])
+                    except ValueError:
+                        return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
+                    return _response(
+                        start_response, "200 OK",
+                        service.replay(certificate, after_id=after_id, limit=limit),
+                    )
+                cursor_values = query.get("cursor", [])
+                if len(cursor_values) > 1 or "after_id" in query:
+                    return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
+                tenant_id, site_id, current_snapshot = service.replay_snapshot(certificate)
+                scope = f"central.events:{tenant_id}:{site_id}"
+                after_id, snapshot_id = decode_cursor(
+                    cursor_values[0] if cursor_values else None,
+                    scope,
+                    current_snapshot=current_snapshot,
+                )
+                page = service.replay(
+                    certificate, after_id=after_id, snapshot_id=snapshot_id, limit=limit,
+                )
+                next_cursor = (
+                    encode_cursor(scope, after=page["events"][-1]["id"], snapshot=snapshot_id)
+                    if page["has_more"] and page["events"]
+                    else None
+                )
+                return _response(start_response, "200 OK", {
+                    "tenant_id": tenant_id,
+                    "site_id": site_id,
+                    "events": page["events"],
+                    "next_cursor": next_cursor,
+                })
             return _response(start_response, "404 Not Found", {"error": "not_found"})
         except CentralCursorExpiredError as exc:
             return _response(
@@ -397,6 +437,10 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                             "snapshot": exc.snapshot,
                         },
             )
+        except CursorExpiredError:
+            return _response(start_response, "410 Gone", {"error": "cursor_expired"})
+        except CursorError:
+            return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
         except CentralAuthorizationError:
             return _response(start_response, "403 Forbidden", {"error": "scope_denied"})
         except CentralDeletedDeviceError:
