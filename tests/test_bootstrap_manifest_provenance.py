@@ -61,9 +61,15 @@ class BootstrapManifestProvenanceTests(unittest.TestCase):
 
         capabilities = managed[".github/agent-capabilities.md"]
         self.assertEqual(capabilities["owner"], "externally-managed")
+        base_source_path = ROOT / capabilities["reconciliation"]["base_source_path"]
+        actual_base_sha256 = hashlib.sha256(base_source_path.read_bytes()).hexdigest()
+        self.assertEqual(
+            actual_base_sha256,
+            capabilities["reconciliation"]["base_sha256"],
+        )
         self.assertEqual(
             child["files"][".github/agent-capabilities.md"],
-            capabilities["reconciliation"]["base_sha256"],
+            capabilities["sha256"],
         )
         actual_capabilities_sha256 = hashlib.sha256(
             (ROOT / ".github/agent-capabilities.md").read_bytes()
