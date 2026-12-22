@@ -16,6 +16,8 @@ class CiTierPolicyTests(unittest.TestCase):
         self.assertNotEqual(tiers["t2"]["concurrency_group"], tiers["t3"]["concurrency_group"])
         self.assertEqual(tiers["t1"]["queue"], "github-actions-run-id-fifo")
         self.assertEqual(tiers["t1"]["queue_source"], "ci-pr check suites and check runs")
+        self.assertIn("workflow-start repository-variable snapshot", tiers["t1"]["queue_policy"])
+        self.assertNotIn("Actions Variables API", tiers["t1"]["queue_policy"])
         workflow = (ROOT / ".github/workflows/ci-pr.yml").read_text(encoding="utf-8")
         self.assertIn("python3 tools/ci_t1_queue.py wait", workflow)
         self.assertNotIn("group: ci-t1-", workflow)
