@@ -2294,12 +2294,16 @@
       "area": "core",
       "tier": "T1",
       "paths": [
+        "Cargo.toml",
+        "Cargo.lock",
         "crates/helmet-location/",
-        "tests/test_location_contract.py"
+        "tests/test_location_contract.py",
+        "docs/plan/tasks/m4-requirements.json"
       ],
       "depends_on": [
         "M4-ENTRY",
-        "M1-HAL"
+        "M1-HAL",
+        "M4-ENV-BME280"
       ],
       "acceptance": [
         "test_location_estimate_preserves_source_accuracy_confidence_and_time",
@@ -2314,14 +2318,14 @@
       "parallel_group": "A",
       "issue": 937,
       "status": "planned",
-      "description": "Define the project-owned LocationProvider and LocationEstimate contracts for GNSS, UWB, BLE, Wi-Fi, fused, and unknown location sources.",
+      "description": "Define the project-owned LocationProvider and LocationEstimate contracts for GNSS, UWB, BLE, Wi-Fi, fused, and unknown location sources. This task owns only the typed contract and workspace registration; concrete provider simulations, selection, fusion, and Dashboard presentation remain separately owned by Issues #938–#942.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the declared typed provider, simulator, selector, fusion, or Dashboard slice with reproducible tests",
+      "next_action": "Implement the typed LocationProvider and LocationEstimate contract as a no_std workspace crate, with explicit geographic/indoor/unknown states and deterministic Rust/Python tests.",
       "external_prerequisites": [],
       "parent_issue": 900
     }
