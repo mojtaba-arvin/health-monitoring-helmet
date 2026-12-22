@@ -30,6 +30,12 @@ class CommitMessageTests(unittest.TestCase):
     def test_accepts_pr_title_subject(self):
         self.assertEqual([], commit.validate_subject("chore(governance): restore branch and commit validators"))
 
+    def test_accepts_conventional_style_commit_type(self):
+        message = "style(core): format shared error taxonomy\n\nIssue: #915"
+        self.assertEqual([], commit.validate(message))
+        self.assertEqual([], commit.validate_subject("style(core): format shared error taxonomy"))
+
+
     def test_rejects_invalid_pr_title_subject(self):
         self.assertTrue(commit.validate_subject("chore: restore validators"))
 

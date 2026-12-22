@@ -6,7 +6,7 @@ The subject MUST match:
 
     <type>(<scope>): <summary>
 
-- type is one of feat, fix, test, docs, refactor, perf, ci, build, chore, audit, or quality.
+- type is one of feat, fix, test, docs, refactor, perf, ci, build, chore, audit, quality, or style.
 - scope is a lowercase ASCII component identifier; hyphens may separate words.
 - summary begins with a lowercase ASCII letter, is non-empty, is at most 100 characters for the complete subject, and does not end in a period.
 - A complete commit message MUST end with exactly one Issue: #N trailer, separated from the body by a blank line. N is a positive decimal issue number.
