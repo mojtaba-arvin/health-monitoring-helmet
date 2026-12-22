@@ -6,6 +6,11 @@
 - **Issue:** #1103
 - **Supersedes:** ADR 0014 §4 only for the cross-PR T1 serialization mechanism; CI_MODE, slot count, labels, and all validation/merge gates remain unchanged
 - **Scope:** GitHub Actions T1 pull-request admission and queue ordering
+- **Requirements:** none (repository CI orchestration policy; no product requirement is changed)
+- **Components:** `ci-pr` workflow; `tools/ci_t1_queue.py`; `.orchestrator/ci_slots.json`; GitHub Actions and Pull Requests APIs
+- **Implementation Issues:** #1103
+- **Verification:** `tests/test_ci_t1_queue.py`; `tests/test_ci_workflow.py`; `tests/test_ci_tier_policy.py`; exact-head hosted T1 pending
+- **Review:** pending; review-register entry remains `not_reviewed` until a periodic review is completed
 
 ## Context
 
@@ -41,6 +46,26 @@ Issue #1103 records a direct reproduction on 2026-12-23: PR #1241 was the older 
 - GitHub-hosted runner scheduling remains outside repository control. The queue fixes concurrency-group pending replacement after jobs start; it does not claim to fix runner capacity or GitHub-wide Actions availability.
 - If an older run is cancelled, closed, withdrawn, stale, or no longer admitted, it ceases to block later valid requests. If GitHub API evidence is incomplete, the current request fails closed.
 - The queue script and deterministic unit tests are part of the target repository. Any future change to slot labels, CI_MODE, path classification, or T1 workflow identity must update the queue and its tests together.
+
+## Requirements and component traceability
+
+| Requirement ID | Component / bounded context | Implementation Issue | Verification evidence |
+|---|---|---:|---|
+| none — no product requirement is changed; this decision governs repository CI orchestration | `ci-pr` T1 admission and the two labelled CI slots | #1103 | `tests/test_ci_t1_queue.py`, `tests/test_ci_workflow.py`, `tests/test_ci_tier_policy.py`; exact-head hosted T1 pending |
+
+## Risks and revisit triggers
+
+- Waiting jobs use hosted runner capacity while an older valid request completes. Revisit if observed queue wait consumes disproportionate runner capacity or the repository's slot policy changes.
+- The coordinator reads GitHub Actions and Pull Requests APIs. Revisit if GitHub changes run-history visibility, workflow-run metadata, API pagination, or concurrency-group semantics.
+- A queue timeout fails explicitly rather than silently dropping a request. Revisit the timeout if measured T1 duration or legitimate queue depth changes materially.
+- The queue is not a runner-capacity controller and does not guarantee GitHub-hosted runner availability. Runner-allocation failures remain infrastructure failures.
+- Any change to slot labels, CI_MODE, docs-only classification, workflow name, or T1 job identity requires coordinated updates to the queue implementation, workflow tests, and this ADR.
+
+## Review history
+
+| Date | Reviewer / owner | Outcome | Evidence / follow-up |
+|---|---|---|---|
+| 2026-12-23 | Delegated engineering agent under ADR 0017 | Initial decision recorded; periodic review pending | Issue #1103; exact-head hosted T1 pending |
 
 ## Verification
 
