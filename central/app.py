@@ -365,7 +365,25 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
             if method == "GET" and path == "/v1/site":
                 return _response(start_response, "200 OK", service.site(certificate))
             if method == "GET" and path == "/v1/fleet":
-                return _response(start_response, "200 OK", service.fleet(certificate))
+                if legacy_public_route:
+                    return _response(start_response, "200 OK", service.fleet(certificate))
+                try:
+                    query = parse_qs(environ.get("QUERY_STRING", ""), strict_parsing=True)
+                    cursor_values = query.get("cursor", [])
+                    limit_values = query.get("limit", ["100"])
+                    if len(cursor_values) > 1 or len(limit_values) != 1:
+                        raise ValueError("invalid fleet cursor")
+                    limit = int(limit_values[0])
+                    if not 1 <= limit <= 200:
+                        raise ValueError("invalid fleet page size")
+                    page = service.fleet_page(
+                        certificate,
+                        cursor=cursor_values[0] if cursor_values else None,
+                        limit=limit,
+                    )
+                except (TypeError, ValueError):
+                    return _response(start_response, "400 Bad Request", {"error": "invalid_fleet_cursor"})
+                return _response(start_response, "200 OK", page)
             if method == "GET" and path.startswith("/v1/devices/"):
                 device_id = path[len("/v1/devices/"):]
                 if not device_id or "/" in device_id:
