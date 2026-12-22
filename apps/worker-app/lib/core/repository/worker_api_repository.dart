@@ -25,7 +25,7 @@ abstract interface class WorkerPairingController {
 }
 
 class WorkerApiRepository implements WorkerRepository {
-  const WorkerApiRepository({
+  WorkerApiRepository({
     required this.client,
     required this.routes,
     required this.pairingController,
@@ -34,6 +34,7 @@ class WorkerApiRepository implements WorkerRepository {
   final WorkerApiClient client;
   final WorkerApiRoutes routes;
   final WorkerPairingController pairingController;
+  String? _pendingSupportIdempotencyKey;
 
   @override
   Future<WorkerDeviceSnapshot> loadDeviceSnapshot() async {
@@ -92,16 +93,19 @@ class WorkerApiRepository implements WorkerRepository {
 
   @override
   Future<SupportRequestResult> requestSupport() async {
+    final key = _pendingSupportIdempotencyKey ??= _newIdempotencyKey();
     final payload = await client.postJson(
       routes.supportRequests,
       const {'source': 'worker-app'},
-      idempotencyKey: _newIdempotencyKey(),
+      idempotencyKey: key,
     );
-    return SupportRequestResult(
+    final result = SupportRequestResult(
       delivered: payload['delivered'] == true,
       status: _requiredString(payload, 'status'),
       message: _requiredString(payload, 'message'),
     );
+    _pendingSupportIdempotencyKey = null;
+    return result;
   }
 
   @override
@@ -146,4 +150,3 @@ class WorkerApiRepository implements WorkerRepository {
     return value;
   }
 }
-
