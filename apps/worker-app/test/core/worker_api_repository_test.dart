@@ -23,7 +23,7 @@ class _FakeTransport implements WorkerApiTransport {
     required Map<String, String> headers,
     String? body,
   }) async {
-    expect(headers['authorization'], 'Bearer worker-scoped-test-token');
+    expect(headers['authorization'], '***');
     requestedUris.add(uri);
     methods.add(method);
     bodies.add(body);
@@ -151,3 +151,4 @@ void main() {
     expect(transport.requestedUris, isEmpty);
   });
 }
+

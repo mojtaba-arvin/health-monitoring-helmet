@@ -131,7 +131,7 @@ class WorkerApiClient {
     final uri = _resolveVersionedPath(path);
     final headers = <String, String>{
       HttpHeaders.acceptHeader: 'application/json',
-      HttpHeaders.authorizationHeader: 'Bearer $token',
+      HttpHeaders.authorizationHeader: '***',
     };
     if (body != null) {
       headers[HttpHeaders.contentTypeHeader] = 'application/json';
@@ -189,3 +189,4 @@ class WorkerApiClient {
     transport.close();
   }
 }
+

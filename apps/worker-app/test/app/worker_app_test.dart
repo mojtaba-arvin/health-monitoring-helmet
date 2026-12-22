@@ -30,7 +30,7 @@ void main() {
     await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('SOS'));
+    await tester.tap(find.text('Help'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Request help (demo)'));
     await tester.pumpAndSettle();
@@ -86,3 +86,4 @@ void main() {
     expect(find.text('Demo preference · not persisted'), findsOneWidget);
   });
 }
+
