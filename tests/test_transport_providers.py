@@ -22,6 +22,7 @@ class TransportProviderTests(unittest.TestCase):
         )
 
     def test_rust_contract_and_simulators_pass_offline_locked_suite(self) -> None:
+        self.run_cargo("fmt", "--check", "--manifest-path", str(MANIFEST))
         self.run_cargo(
             "test",
             "--all-targets",
