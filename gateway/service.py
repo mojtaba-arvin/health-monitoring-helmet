@@ -206,10 +206,19 @@ class GatewayService:
         return bool(self.identity_manager and self.identity_manager.validate_csrf(token, csrf_token))
 
     def rate_limit_subject(self, token: str | None) -> str:
-        if self.identity_manager is not None:
-            subject = self.identity_manager.rate_limit_subject(token)
-            if subject is not None:
-                return f"user:{subject}"
+        principal = None
+        if self.identity_manager is not None and token:
+            identity = self.identity_manager.authenticate(token)
+            if identity is not None:
+                principal = identity
+        if principal is None and token:
+            principal = self._tokens.get(token)
+        if principal is not None:
+            if principal.role == "device":
+                scope = f"{principal.tenant_id}:{','.join(sorted(principal.device_ids))}"
+                return f"device:{hashlib.sha256(scope.encode('utf-8')).hexdigest()}"
+            if principal.user_id:
+                return f"user:{principal.tenant_id}:{principal.user_id}"
         if token:
             return f"token:{hashlib.sha256(token.encode('utf-8')).hexdigest()}"
         return "anonymous"
