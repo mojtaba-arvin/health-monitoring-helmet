@@ -78,6 +78,13 @@ class ApiContractTests(unittest.TestCase):
             decode_cursor(token, "device:tenant-a:device-a", current_snapshot=6)
         with self.assertRaises(CursorError):
             decode_cursor("not-a-cursor", "device:tenant-a:device-a", current_snapshot=24)
+        fleet_token = encode_cursor("fleet:tenant-a:site-a", after="device-9", snapshot=31)
+        self.assertEqual(
+            decode_cursor(
+                fleet_token, "fleet:tenant-a:site-a", current_snapshot=35, default_after=""
+            ),
+            ("device-9", 31),
+        )
 
     def test_checked_in_openapi_artifacts_match_runtime_contracts(self):
         root = Path(__file__).resolve().parents[1]
