@@ -311,6 +311,9 @@ impl<'catalog> ProfileMockResolver<'catalog> {
         requests: &[DeviceBindingRequest<'a>],
     ) -> Result<ResolvedProfile, ResolveError> {
         revision.validate()?;
+        if profile.hardware.profile_id != revision.profile_id {
+            return Err(ResolveError::InvalidProfileRevision);
+        }
         if requests.is_empty() {
             return Err(ResolveError::NoAdapterRequests);
         }
@@ -1015,6 +1018,14 @@ mod tests {
 
     #[test]
     fn resolver_suggests_only_compatible_alternative_profiles() {
+        const COMPATIBLE_ALT_HARDWARE: HardwareProfile<'static> = HardwareProfile {
+            profile_id: "compatible-alt",
+            ..HARDWARE
+        };
+        const COMPATIBLE_ALT_PROFILE: CompatibilityProfile<'static> = CompatibilityProfile {
+            hardware: &COMPATIBLE_ALT_HARDWARE,
+            ..PROFILE
+        };
         const INCOMPATIBLE_HARDWARE: HardwareProfile<'static> = HardwareProfile {
             capabilities: CapabilitySet::EMPTY,
             profile_id: "incompatible-alt",
@@ -1037,7 +1048,7 @@ mod tests {
                     revision: 2,
                     sha256: SHA_B,
                 },
-                compatibility_profile: &PROFILE,
+                compatibility_profile: &COMPATIBLE_ALT_PROFILE,
                 requirements: &APP_REQUIREMENTS,
                 requests: &REQUESTS,
             },
