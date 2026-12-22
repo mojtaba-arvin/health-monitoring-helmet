@@ -167,7 +167,7 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                         alert_id = path[len(worker_alert_prefix):-len(acknowledgement_suffix)]
                         if not alert_id or "/" in alert_id:
                             return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
-                        if environ.get("CONTENT_LENGTH"):
+                        if int(environ.get("CONTENT_LENGTH") or "0") > 0:
                             try:
                                 payload = _read_json_body(environ, max_body_bytes)
                             except OverflowError:
@@ -296,7 +296,8 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                 error = "worker_scope_denied" if worker_path else "incident_scope_denied"
                 return _response(start_response, "403 Forbidden", {"error": error}, extra_headers=cors_headers)
             except IncidentConflictError:
-                return _response(start_response, "409 Conflict", {"error": "incident_conflict"}, extra_headers=cors_headers)
+                error = "worker_request_conflict" if worker_path else "incident_conflict"
+                return _response(start_response, "409 Conflict", {"error": error}, extra_headers=cors_headers)
             except IncidentError:
                 error = "invalid_worker_request" if worker_path else "invalid_incident_request"
                 return _response(start_response, "400 Bad Request", {"error": error}, extra_headers=cors_headers)
