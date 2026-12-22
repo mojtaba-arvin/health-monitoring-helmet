@@ -961,6 +961,59 @@ class SQLiteStore:
                 db.rollback()
                 raise
 
+    def latest_sensor_sequence(self, tenant_id: str, device_id: str, boot_id: str) -> int:
+        now = self._clock()
+        with closing(self._connect()) as db:
+            self._purge(db, now)
+            row = db.execute(
+                """
+                SELECT COALESCE(MAX(sequence), 0) AS max_sequence
+                FROM sensor_windows
+                WHERE tenant_id = ? AND device_id = ? AND boot_id = ?
+                """,
+                (tenant_id, device_id, boot_id),
+            ).fetchone()
+        return int(row["max_sequence"])
+
+    def replay_sensor_windows_page(
+        self,
+        tenant_id: str,
+        device_id: str,
+        boot_id: str,
+        *,
+        after_sequence: int,
+        snapshot_sequence: int,
+        limit: int,
+    ) -> tuple[list[dict[str, Any]], bool]:
+        if (
+            not tenant_id or not device_id or not boot_id
+            or type(after_sequence) is not int or after_sequence < 0
+            or type(snapshot_sequence) is not int or snapshot_sequence < after_sequence
+            or type(limit) is not int or not 1 <= limit <= 1000
+        ):
+            raise GatewayError("sensor replay page requires a valid scope, cursor and limit")
+        now = self._clock()
+        with closing(self._connect()) as db:
+            self._purge(db, now)
+            rows = db.execute(
+                """
+                SELECT canonical_json, received_at, commit_marker_at
+                FROM sensor_windows
+                WHERE tenant_id = ? AND device_id = ? AND boot_id = ?
+                  AND sequence > ? AND sequence <= ?
+                ORDER BY sequence ASC LIMIT ?
+                """,
+                (tenant_id, device_id, boot_id, after_sequence, snapshot_sequence, limit + 1),
+            ).fetchall()
+        has_more = len(rows) > limit
+        result = []
+        for row in rows[:limit]:
+            window = json.loads(row["canonical_json"])
+            window["received_at"] = row["received_at"]
+            window["commit_marker_at"] = row["commit_marker_at"]
+            result.append(window)
+        return result, has_more
+
     def replay_sensor_windows(
         self, tenant_id: str, device_id: str, boot_id: str, *,
         after_sequence: int = 0, limit: int = 100
@@ -1174,6 +1227,57 @@ class SQLiteStore:
             "fault_code": row["last_fault_code"],
             "freshness": freshness,
         }
+
+    def latest_event_sequence(self, tenant_id: str, device_id: str) -> int:
+        now = self._clock()
+        with closing(self._connect()) as db:
+            self._purge(db, now)
+            row = db.execute(
+                """
+                SELECT COALESCE(MAX(sequence), 0) AS max_sequence
+                FROM events WHERE tenant_id = ? AND device_id = ?
+                """,
+                (tenant_id, device_id),
+            ).fetchone()
+        return int(row["max_sequence"])
+
+    def replay_page(
+        self,
+        tenant_id: str,
+        device_id: str,
+        *,
+        after_sequence: int,
+        snapshot_sequence: int,
+        limit: int,
+    ) -> tuple[list[dict[str, Any]], bool]:
+        if (
+            not tenant_id or not device_id
+            or type(after_sequence) is not int or after_sequence < 0
+            or type(snapshot_sequence) is not int or snapshot_sequence < after_sequence
+            or type(limit) is not int or not 1 <= limit <= 1000
+        ):
+            raise GatewayError("event replay page requires a valid scope, cursor and limit")
+        now = self._clock()
+        with closing(self._connect()) as db:
+            self._purge(db, now)
+            rows = db.execute(
+                """
+                SELECT canonical_json, received_at, commit_marker_at
+                FROM events
+                WHERE tenant_id = ? AND device_id = ?
+                  AND sequence > ? AND sequence <= ?
+                ORDER BY sequence ASC LIMIT ?
+                """,
+                (tenant_id, device_id, after_sequence, snapshot_sequence, limit + 1),
+            ).fetchall()
+        has_more = len(rows) > limit
+        result = []
+        for row in rows[:limit]:
+            event = json.loads(row["canonical_json"])
+            event["received_at"] = row["received_at"]
+            event["commit_marker_at"] = row["commit_marker_at"]
+            result.append(event)
+        return result, has_more
 
     def replay(
         self, tenant_id: str, device_id: str, *, after_sequence: int = 0
