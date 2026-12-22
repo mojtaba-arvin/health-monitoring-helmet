@@ -15,6 +15,8 @@ from .app import create_app
 from .incidents import IncidentManager, IncidentPrincipal
 from .service import CentralService
 from .store import CentralStore
+from gateway.identity import IdentityManager
+from gateway.store import SQLiteStore as GatewaySQLiteStore
 
 
 class ThreadingWSGIServer(ThreadingMixIn, WSGIServer):
@@ -68,14 +70,35 @@ def _store() -> CentralStore:
     )
 
 
+def _worker_identity_manager() -> IdentityManager | None:
+    path = os.environ.get("GATEWAY_DB_PATH", "")
+    if not path:
+        return None
+    metadata_ttl = os.environ.get("GATEWAY_RETENTION_SECONDS") or os.environ.get("GATEWAY_METADATA_TTL_SECONDS")
+    audit_ttl = os.environ.get("GATEWAY_AUDIT_RETENTION_SECONDS") or os.environ.get("GATEWAY_AUDIT_TTL_SECONDS")
+    if not metadata_ttl or not audit_ttl:
+        raise RuntimeError("Gateway metadata and audit retention settings are required for worker identity")
+    gateway_store = GatewaySQLiteStore(
+        path,
+        retention_seconds=int(metadata_ttl),
+        tombstone_retention_seconds=int(_required("GATEWAY_TOMBSTONE_TTL_SECONDS")),
+        audit_retention_seconds=int(audit_ttl),
+    )
+    return IdentityManager(
+        gateway_store,
+        session_ttl_seconds=int(os.environ.get("GATEWAY_SESSION_TTL_SECONDS", "900")),
+    )
+
+
 def _incident_manager(store: CentralStore) -> IncidentManager | None:
     raw = os.environ.get("CENTRAL_INCIDENT_TOKENS", "")
-    if not raw:
+    worker_identity_manager = _worker_identity_manager()
+    if not raw and worker_identity_manager is None:
         return None
     try:
-        config = json.loads(raw)
-        if not isinstance(config, dict) or not config:
-            raise ValueError("token configuration must be a non-empty object")
+        config = json.loads(raw) if raw else {}
+        if not isinstance(config, dict):
+            raise ValueError("token configuration must be an object")
         principals = {}
         for token, item in config.items():
             required = {"tenant_id", "site_ids", "roles", "purposes"}
@@ -95,6 +118,8 @@ def _incident_manager(store: CentralStore) -> IncidentManager | None:
             store.path, principals,
             acknowledgement_deadline_seconds=int(os.environ.get("CENTRAL_INCIDENT_ACK_DEADLINE_SECONDS", "60")),
             max_delivery_attempts=int(os.environ.get("CENTRAL_NOTIFICATION_MAX_ATTEMPTS", "3")),
+            worker_identity_manager=worker_identity_manager,
+            retention_seconds=int(_required("CENTRAL_RETENTION_SECONDS")),
         )
     except (TypeError, ValueError, json.JSONDecodeError) as exc:
         raise RuntimeError("CENTRAL_INCIDENT_TOKENS contains invalid scoped token configuration") from exc

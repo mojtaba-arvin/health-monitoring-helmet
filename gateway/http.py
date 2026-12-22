@@ -172,11 +172,11 @@ def create_app(
                 return _respond(start_response, HTTPStatus.OK, {"revoked": True})
             if method == "POST" and path == "/v1/users":
                 body = _json_body(environ)
-                allowed = {"user_id", "tenant_id", "role", "password", "purposes", "device_ids", "profile_ids"}
+                allowed = {"user_id", "tenant_id", "role", "password", "purposes", "device_ids", "profile_ids", "site_ids"}
                 required = {"user_id", "tenant_id", "role", "password", "purposes"}
                 if set(body) - allowed or not required <= set(body):
                     raise GatewayError("user provisioning request has missing or unknown fields")
-                for name in ("purposes", "device_ids", "profile_ids"):
+                for name in ("purposes", "device_ids", "profile_ids", "site_ids"):
                     if name in body and (
                         not isinstance(body[name], list)
                         or any(not isinstance(value, str) for value in body[name])
@@ -187,6 +187,7 @@ def create_app(
                     "purposes": frozenset(body["purposes"]),
                     "device_ids": frozenset(body.get("device_ids", [])),
                     "profile_ids": frozenset(body.get("profile_ids", [])),
+                    "site_ids": frozenset(body.get("site_ids", [])),
                 }
                 user = service.provision_user(token, user_spec)
                 return _respond(start_response, HTTPStatus.CREATED, user)

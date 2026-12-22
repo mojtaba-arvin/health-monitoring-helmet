@@ -3,6 +3,7 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY central/ ./central/
+COPY gateway/ ./gateway/
 RUN useradd --uid 10001 --create-home central && mkdir -p /data && chown -R central:central /app /data
 USER 10001:10001
 ENV CENTRAL_DB_PATH=/data/central.sqlite3

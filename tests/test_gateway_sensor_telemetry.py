@@ -271,7 +271,7 @@ class SensorTelemetryGatewayTests(unittest.TestCase):
                     "SELECT name FROM sqlite_master WHERE type='table'"
                 )
             }
-        self.assertEqual(version, 8)
+        self.assertEqual(version, 9)
         self.assertIn("sensor_windows", tables)
         self.assertIn("sensor_device_cursors", tables)
         self.assertEqual(journal_mode, "wal")
