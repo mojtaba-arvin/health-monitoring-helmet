@@ -824,7 +824,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S11-OTEL",
             "M4-S11-RESILIENCE",
             "M4-S11-RUNBOOKS",
-            "M4-S11-SECRETS",
             "M4-S14-COMPOSE-PROFILES",
             "M4-S14-DIATAXIS",
             "M4-S14-README-QUICKSTART",
