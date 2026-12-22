@@ -903,6 +903,65 @@ class IncidentManager:
                 "source_label": "Assigned device",
             } for row in rows]
 
+    def list_worker_alerts_page(
+        self,
+        token: str,
+        *,
+        cursor: str | None = None,
+        limit: int = 100,
+    ) -> dict[str, Any]:
+        if type(limit) is not int or not 1 <= limit <= 200:
+            raise IncidentError("worker alert page size is outside the supported bound")
+        principal = self._worker_principal(token, purpose="view_assigned_device_status")
+        site_id = next(iter(principal.site_ids))
+        device_id = next(iter(principal.device_ids))
+        scope = (
+            f"central.worker-alerts:{principal.tenant_id}:{site_id}:"
+            f"{device_id}:{principal.user_id}"
+        )
+        with closing(self._connect()) as db:
+            snapshot_row = db.execute(
+                "SELECT COALESCE(MAX(rowid), 0) AS snapshot FROM incidents "
+                "WHERE tenant_id=? AND site_id=? AND device_id=? "
+                "AND state NOT IN ('resolved','false_alarm')",
+                (principal.tenant_id, site_id, device_id),
+            ).fetchone()
+            current_snapshot = int(snapshot_row["snapshot"])
+            after_rowid, snapshot = decode_cursor(
+                cursor, scope, current_snapshot=current_snapshot
+            )
+            if type(after_rowid) is not int:
+                raise IncidentError("worker alert cursor position is invalid")
+            rows = db.execute(
+                "SELECT i.rowid AS cursor_rowid, i.id, i.category, i.severity, i.state, i.created_at, "
+                "EXISTS (SELECT 1 FROM worker_alert_acknowledgements a "
+                "WHERE a.worker_id=? AND a.incident_id=i.id) AS locally_acknowledged "
+                "FROM incidents i WHERE i.tenant_id=? AND i.site_id=? AND i.device_id=? "
+                "AND i.state NOT IN ('resolved','false_alarm') AND i.rowid<=? "
+                "AND (?=0 OR i.rowid<?) ORDER BY i.rowid DESC LIMIT ?",
+                (
+                    principal.user_id, principal.tenant_id, site_id, device_id,
+                    snapshot, after_rowid, after_rowid, limit + 1,
+                ),
+            ).fetchall()
+        has_more = len(rows) > limit
+        page_rows = rows[:limit]
+        alerts = [{
+            "id": row["id"],
+            "title": row["category"],
+            "severity": row["severity"],
+            "state": row["state"],
+            "created_at": row["created_at"],
+            "acknowledged": bool(row["locally_acknowledged"]),
+            "source_label": "Assigned device",
+        } for row in page_rows]
+        next_cursor = (
+            encode_cursor(scope, after=int(page_rows[-1]["cursor_rowid"]), snapshot=snapshot)
+            if has_more and page_rows
+            else None
+        )
+        return {"alerts": alerts, "next_cursor": next_cursor}
+
     def acknowledge_worker_alert(self, token: str, alert_id: str) -> dict[str, Any]:
         if not isinstance(alert_id, str) or not alert_id or len(alert_id) > 128:
             raise IncidentError("worker alert ID is invalid")
