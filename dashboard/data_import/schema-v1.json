@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://health-monitoring-helmet.local/schemas/research-timeseries-v1.schema.json",
+  "title": "Helmet non-human research time-series dataset",
+  "description": "Normalized software research fixture schema. It does not authorize human-subject or participant data.",
+  "type": "object",
+  "schema_id": "helmet.research.timeseries.v1",
+  "schema_version": 1,
+  "required": [
+    "timestamp_us",
+    "sequence",
+    "channel",
+    "value",
+    "unit",
+    "status",
+    "configuration_id"
+  ],
+  "properties": {
+    "timestamp_us": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807,
+      "description": "Explicit timestamp in microseconds."
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "channel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "value": {
+      "type": ["number", "null"]
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "status": {
+      "type": "string",
+      "enum": ["valid", "missing", "saturated", "invalid", "stale", "unavailable"]
+    },
+    "configuration_id": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    }
+  },
+  "additionalProperties": false,
+  "x-column-aliases": {
+    "timestamp_us": ["timestamp_us", "time_us", "timestamp", "time", "time_usec", "timestamp_microseconds"],
+    "sequence": ["sequence", "seq", "sequence_id", "sample_index"],
+    "channel": ["channel", "sensor", "sensor_id", "modality", "signal", "measurement"],
+    "value": ["value", "reading", "sample", "raw_value", "measurement_value"],
+    "unit": ["unit", "units", "value_unit"],
+    "status": ["status", "quality", "input_status", "sample_status"],
+    "configuration_id": ["configuration_id", "config_id", "configuration"]
+  },
+  "x-import-policy": {
+    "human_data": false,
+    "accepted_sources": ["synthetic_fixture", "released_non_human"],
+    "raw_upload_retained": false,
+    "normalized_retention_days": 7,
+    "preview_ttl_minutes": 30
+  }
+}

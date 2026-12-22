@@ -143,6 +143,7 @@ def environment() -> dict[str, str]:
         "GATEWAY_PROFILE_DB_PATH": str(DATA / "profiles.sqlite3"),
         "GATEWAY_DEVICE_DB_PATH": str(DATA / "devices.sqlite3"),
         "HELMET_TRACE_IMPORT_ROOT": str(DATA / "trace-import"),
+        "HELMET_DATA_IMPORT_ROOT": str(DATA / "research-imports"),
         "HELMET_NATIVE_RESOLVER_BIN": "/usr/local/bin/helmet-py",
         "GATEWAY_HOST": "0.0.0.0", "GATEWAY_PORT": "8765",
         "CENTRAL_DB_PATH": str(DATA / "central.sqlite3"),
