@@ -88,7 +88,7 @@
           "unrestricted_health_history"
         ]
       },
-      "evidence_boundary": "Automated acceptance proves the software journey contract only; no real participant, physical fit, sensor calibration, or SOS delivery claim is made."
+      "evidence_boundary": "Synthetic/local-mock fixtures validate the software journey contract only; no real participant, physical fit, sensor calibration, or SOS delivery claim is made."
     },
     {
       "id": "responder-assignment-ack-route-closeout",
@@ -237,16 +237,15 @@
         ],
         "planned_role": "safety_manager",
         "planned_permissions": [
-          "view_site_readiness",
-          "review_alert_provenance",
-          "coordinate_response",
-          "export_scoped_operational_report"
+          "review_site_alerts",
+          "assign_site_responders",
+          "view_aggregate_site_reports"
         ],
         "explicit_exclusions": [
+          "other_tenants",
+          "raw_research_datasets",
           "secrets",
-          "credentials",
-          "unscoped_personal_data",
-          "research_datasets_without_rights"
+          "unrestricted_personal_history"
         ]
       },
       "evidence_boundary": "Synthetic dashboard and report fixtures validate role scope and stale-data handling only; no real operational deployment or safety outcome is claimed."
@@ -314,16 +313,16 @@
         "existing_purposes": [],
         "planned_role": "researcher",
         "planned_permissions": [
-          "import_approved_datasets",
-          "create_experiments",
-          "view_provenance",
-          "export_approved_results"
+          "discover_released_datasets",
+          "import_purpose_scoped_dataset",
+          "run_experiment",
+          "read_derived_results"
         ],
         "explicit_exclusions": [
           "direct_identifiers",
-          "unapproved_human_subject_data",
-          "device_control",
-          "responder_assignments"
+          "unapproved_human_data",
+          "production_records_by_default",
+          "other_study_restricted_inputs"
         ]
       },
       "evidence_boundary": "Synthetic data fixtures validate import, provenance, and reproducibility contracts only; no human-subject study, scientific finding, or dataset license is asserted."
