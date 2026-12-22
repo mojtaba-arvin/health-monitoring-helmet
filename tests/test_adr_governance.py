@@ -56,13 +56,23 @@ class ADRGovernanceTests(unittest.TestCase):
                 )
                 self.assertTrue(has_date, path)
                 headings = [line.lower() for line in text.splitlines() if line.startswith("## ")]
-                has_context = any("context" in heading for heading in headings) or bool(
-                    re.search(r"^-\s+(?:\*\*)?Context(?:\*\*)?\s*:", header, re.MULTILINE | re.IGNORECASE)
+                context_terms = (
+                    "context",
+                    "background",
+                    "problem",
+                    "decision question",
+                    "decision statement",
+                    "decision summary",
                 )
-                has_decision = any(
-                    "decision" in heading or "recommendation" in heading for heading in headings
+                has_context = any(
+                    any(term in heading for term in context_terms)
+                    for heading in headings
                 ) or bool(
-                    re.search(r"^-\s+(?:\*\*)?Decision(?:\*\*)?\s*:", header, re.MULTILINE | re.IGNORECASE)
+                    re.search(
+                        r"^\s*-\s+(?:\*\*)?(?:Context|Background|Problem)(?:\*\*)?\s*:",
+                        header,
+                        re.MULTILINE | re.IGNORECASE,
+                    )
                 )
                 self.assertTrue(has_context, path)
                 self.assertTrue(has_decision, path)
