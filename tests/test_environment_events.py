@@ -133,6 +133,10 @@ class EnvironmentalGasEventTests(unittest.TestCase):
         self.assertIsNone(invalid.value_ppm)
         self.assertEqual(invalid.status, InputStatus.INVALID)
 
+    def test_pulse_event_requires_a_sampled_peak(self):
+        with self.assertRaisesRegex(ValueError, "at least three samples"):
+            GasEventProfile("short-pulse", 1, 3, 1.0, GasEventShape.PULSE)
+
     def test_environmental_models_do_not_claim_real_gas_detection_or_occupational_safety(self):
         result = generate_environment_events(make_config())
         for frame in result.frames:
