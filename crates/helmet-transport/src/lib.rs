@@ -253,7 +253,7 @@ impl fmt::Display for TransportError {
         match self {
             Self::InvalidConfiguration => {
                 formatter.write_str("invalid simulated transport configuration")
-            },
+            }
             Self::NotConnected => formatter.write_str("simulated transport is not connected"),
             Self::OutOfRange {
                 distance_m,
@@ -276,7 +276,7 @@ impl fmt::Display for TransportError {
             }
             Self::PacketLost { sequence } => {
                 write!(formatter, "simulated packet loss at sequence {sequence}")
-            },
+            }
             Self::ReconnectExhausted { attempts } => {
                 write!(
                     formatter,
