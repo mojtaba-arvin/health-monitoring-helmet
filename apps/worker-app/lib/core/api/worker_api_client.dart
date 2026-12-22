@@ -52,7 +52,7 @@ class IoWorkerApiTransport implements WorkerApiTransport {
     String? body,
   }) async {
     final request = await _client.openUrl(method, uri).timeout(timeout);
-    headers.forEach(request.headers.set);
+    headers.forEach((name, value) {\n      request.headers.set(name, value);\n    });
     if (body != null) {
       request.write(body);
     }
