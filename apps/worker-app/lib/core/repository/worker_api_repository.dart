@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../api/worker_api_client.dart';
 import '../models/worker_models.dart';
 import 'worker_repository.dart';
@@ -37,6 +39,7 @@ class WorkerApiRepository implements WorkerRepository {
   Future<WorkerDeviceSnapshot> loadDeviceSnapshot() async {
     final payload = await client.getJson(routes.deviceSnapshot);
     final state = switch (payload['state']) {
+      'ready' => WorkerDeviceState.ready,
       'setup_required' => WorkerDeviceState.setupRequired,
       'degraded' => WorkerDeviceState.degraded,
       'unavailable' => WorkerDeviceState.unavailable,
@@ -89,9 +92,11 @@ class WorkerApiRepository implements WorkerRepository {
 
   @override
   Future<SupportRequestResult> requestSupport() async {
-    final payload = await client.postJson(routes.supportRequests, const {
-      'source': 'worker-app',
-    });
+    final payload = await client.postJson(
+      routes.supportRequests,
+      const {'source': 'worker-app'},
+      idempotencyKey: _newIdempotencyKey(),
+    );
     return SupportRequestResult(
       delivered: payload['delivered'] == true,
       status: _requiredString(payload, 'status'),
@@ -109,6 +114,7 @@ class WorkerApiRepository implements WorkerRepository {
     final payload = await client.getJson(routes.privacyPreferences);
     return WorkerPrivacyPreferences(
       shareOptionalDiagnostics: payload['share_optional_diagnostics'] == true,
+      persisted: true,
     );
   }
 
@@ -116,12 +122,20 @@ class WorkerApiRepository implements WorkerRepository {
   Future<WorkerPrivacyPreferences> savePrivacyPreferences(
     WorkerPrivacyPreferences preferences,
   ) async {
-    final payload = await client.postJson(routes.privacyPreferences, {
+    final payload = await client.putJson(routes.privacyPreferences, {
       'share_optional_diagnostics': preferences.shareOptionalDiagnostics,
     });
     return WorkerPrivacyPreferences(
       shareOptionalDiagnostics: payload['share_optional_diagnostics'] == true,
+      persisted: true,
     );
+  }
+
+  String _newIdempotencyKey() {
+    final random = Random.secure();
+    return List<int>.generate(16, (_) => random.nextInt(256))
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
   }
 
   String _requiredString(Map<String, dynamic> payload, String key) {
