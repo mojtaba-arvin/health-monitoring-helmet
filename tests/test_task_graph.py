@@ -958,7 +958,7 @@ class TaskGraphTests(unittest.TestCase):
             911, 912, 973, 981, 1025, 1034, 1001, 1018, 1006, 950, 1035, 1024,
             974, 910, 946, 947, 948, 951, 1013, 972, 980, 1009, 1005, 1003,
             976, 977, 949, 956, 916, 921, 919, 978, 943, 1004, 1002, 920,
-            945, 914, 915, 917, 918, 944, 937,
+            945, 914, 915, 917, 918, 944, 937, 1167,
         }
         mapped = [task.get("issue") for task in plan["tasks"]]
         for issue_number in expected:
@@ -1012,6 +1012,16 @@ class TaskGraphTests(unittest.TestCase):
         issue_numbers = [task["issue"] for task in plan["tasks"] if task.get("issue") is not None]
         self.assertEqual(len(issue_numbers), len(set(issue_numbers)))
 
+
+    def test_task_graph_regression_file_is_a_shared_registry_path(self):
+        plan = valid_plan()
+        plan["tasks"][1]["paths"] = ["tests/test_task_graph.py"]
+        plan["tasks"][2]["paths"] = ["tests/test_task_graph.py"]
+        plan["tasks"][2]["depends_on"] = []
+        self.assertEqual(
+            validate_plan(plan),
+            ["M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"],
+        )
 
     def test_plan_fragments_load_and_expand_the_canonical_graph(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
