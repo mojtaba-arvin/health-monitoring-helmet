@@ -249,7 +249,7 @@
           "research_datasets_without_rights"
         ]
       },
-      "evidence_boundary": "Synthetic dashboard and report fixtures validate role scope and stale-data handling only; no operational safety outcome is claimed."
+      "evidence_boundary": "Synthetic dashboard and report fixtures validate role scope and stale-data handling only; no real operational deployment or safety outcome is claimed."
     },
     {
       "id": "researcher-import-experiment-provenance",
