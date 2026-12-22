@@ -3,7 +3,7 @@
     {
       "id": "M4-WORKER-API-AUTH",
       "title": "Add a least-privilege worker principal and assigned-device API contract",
-      "issue_title": "feat(auth): add worker-scoped API principal and assigned-device contracts",
+      "issue_title": "feat(auth): add worker-scoped api principal and assigned-device contracts",
       "milestone": "M4",
       "area": "server",
       "tier": "T1",
@@ -25,7 +25,8 @@
         "tests/test_seed_plan.py",
         "tools/task_graph.py",
         "docs/adr/governance/review-register.json",
-        "tests/test_adr_governance.py"
+        "tests/test_adr_governance.py",
+        "central/Dockerfile"
       ],
       "depends_on": [
         "M4-ENTRY",
