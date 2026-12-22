@@ -296,9 +296,9 @@ mod tests {
 
     #[test]
     fn test_error_envelope_preserves_component_and_correlation_provenance() {
-        let component = String::from("gateway.transport");
-        let correlation_id = String::from("req-123");
-        let envelope = ErrorEnvelope::new(ErrorCode::NetworkTimeout, &component, &correlation_id);
+        let component = "gateway.transport";
+        let correlation_id = "req-123";
+        let envelope = ErrorEnvelope::new(ErrorCode::NetworkTimeout, component, correlation_id);
         assert_eq!(envelope.component, "gateway.transport");
         assert_eq!(envelope.correlation_id, "req-123");
         assert_eq!(envelope.class, ErrorClass::Network);
