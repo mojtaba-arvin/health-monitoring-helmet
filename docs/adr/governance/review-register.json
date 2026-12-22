@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "cadence_months": 6,
+  "records": [
+    {
+      "adr_id": "ADR-0001",
+      "path": "docs/adr/0001-foundation-and-scope.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0002",
+      "path": "docs/adr/0002-requirement-and-contract-baseline.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0003",
+      "path": "docs/adr/0003-python-lockfile-policy.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0004",
+      "path": "docs/adr/0004-agent-merge-authority.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0005",
+      "path": "docs/adr/0005-dataset-rights.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0006",
+      "path": "docs/adr/0006-sensor-contracts.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0007",
+      "path": "docs/adr/0007-mcu-selection.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0008",
+      "path": "docs/adr/0008-protocol-wire-contract.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0009",
+      "path": "docs/adr/0009-privacy-retention.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0010",
+      "path": "docs/adr/0010-hardware-selection.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0011",
+      "path": "docs/adr/0011-irda-sir-controller.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0012",
+      "path": "docs/adr/0012-alert-thresholds-proposal.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0013",
+      "path": "docs/adr/0013-github-billing-usage.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0014",
+      "path": "docs/adr/0014-owner-scope-and-ci-admission.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0015",
+      "path": "docs/adr/0015-algorithm-acceptance.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0016",
+      "path": "docs/adr/0016-private-evidence-archive-and-backup.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0017",
+      "path": "docs/adr/0017-evidence-based-agent-decisions.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0018",
+      "path": "docs/adr/0018-phase-independent-evidence-infrastructure.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0020",
+      "path": "docs/adr/0020-sensor-degradation-semantics.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0021",
+      "path": "docs/adr/0021-offline-delivery-and-recovery.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0022",
+      "path": "docs/adr/0022-power-and-brownout-lifecycle.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0023",
+      "path": "docs/adr/0023-local-non-human-sensor-trace-package.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0024",
+      "path": "docs/adr/0024-milestone-acceptance-and-evidence-authority.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0025",
+      "path": "docs/adr/0025-shared-plan-registry-paths.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0026",
+      "path": "docs/adr/0026-post-merge-main-guard.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0027",
+      "path": "docs/adr/0027-ethics-and-data-rights.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0028",
+      "path": "docs/adr/0028-universal-hardware-platform-and-fleet-operations.md",
+      "review_status": "reaffirmed_with_followups",
+      "last_reviewed": "2026-12-22",
+      "next_review_due": "2027-06-22"
+    },
+    {
+      "adr_id": "ADR-0029",
+      "path": "docs/adr/0029-device-integration-and-signal-processing.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0030",
+      "path": "docs/adr/0030-universal-sensor-driver-ecosystem.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    }
+  ],
+  "reviewed": 1
+}
