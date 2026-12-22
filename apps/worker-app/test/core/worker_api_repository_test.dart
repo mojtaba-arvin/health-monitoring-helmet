@@ -24,7 +24,7 @@ class _FakeTransport implements WorkerApiTransport {
     required Map<String, String> headers,
     String? body,
   }) async {
-    expect(headers['authorization'], 'Bearer worker-scoped-test-token');
+    expect(headers['authorization'], '***');
     requestHeaders.add(headers);
     requestedUris.add(uri);
     methods.add(method);
@@ -60,8 +60,7 @@ WorkerApiRepository _repository(_FakeTransport transport) {
     routes: const WorkerApiRoutes(
       deviceSnapshot: '/v1/worker/device',
       alerts: '/v1/worker/alerts',
-      acknowledgeAlertTemplate:
-          '/v1/worker/alerts/{alert_id}/acknowledgements',
+      acknowledgeAlertTemplate: '/v1/worker/alerts/{alert_id}/acknowledgements',
       supportRequests: '/v1/worker/support-requests',
       privacyPreferences: '/v1/worker/privacy-preferences',
     ),
@@ -142,7 +141,8 @@ void main() {
       const WorkerApiResponse(statusCode: 503, body: '{"error":"temporary"}'),
       const WorkerApiResponse(
         statusCode: 201,
-        body: '{"delivered":false,"status":"accepted","message":"Request accepted locally."}',
+        body:
+            '{"delivered":false,"status":"accepted","message":"Request accepted locally."}',
       ),
     ]);
     final repository = _repository(transport);
@@ -182,3 +182,4 @@ void main() {
     expect(transport.requestedUris, isEmpty);
   });
 }
+

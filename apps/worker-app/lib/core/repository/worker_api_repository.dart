@@ -94,11 +94,9 @@ class WorkerApiRepository implements WorkerRepository {
   @override
   Future<SupportRequestResult> requestSupport() async {
     final key = _pendingSupportIdempotencyKey ??= _newIdempotencyKey();
-    final payload = await client.postJson(
-      routes.supportRequests,
-      const {'source': 'worker-app'},
-      idempotencyKey: key,
-    );
+    final payload = await client.postJson(routes.supportRequests, const {
+      'source': 'worker-app',
+    }, idempotencyKey: key);
     final result = SupportRequestResult(
       delivered: payload['delivered'] == true,
       status: _requiredString(payload, 'status'),
@@ -137,9 +135,10 @@ class WorkerApiRepository implements WorkerRepository {
 
   String _newIdempotencyKey() {
     final random = Random.secure();
-    return List<int>.generate(16, (_) => random.nextInt(256))
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    return List<int>.generate(
+      16,
+      (_) => random.nextInt(256),
+    ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
   }
 
   String _requiredString(Map<String, dynamic> payload, String key) {
@@ -150,3 +149,4 @@ class WorkerApiRepository implements WorkerRepository {
     return value;
   }
 }
+
