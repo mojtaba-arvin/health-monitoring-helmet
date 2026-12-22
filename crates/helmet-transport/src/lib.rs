@@ -251,18 +251,37 @@ pub enum TransportError {
 impl fmt::Display for TransportError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidConfiguration => formatter.write_str("invalid simulated transport configuration"),
+            Self::InvalidConfiguration => {
+                formatter.write_str("invalid simulated transport configuration")
+            },
             Self::NotConnected => formatter.write_str("simulated transport is not connected"),
-            Self::OutOfRange { distance_m, range_limit_m } => {
-                write!(formatter, "scenario distance {distance_m}m exceeds configured range {range_limit_m}m")
+            Self::OutOfRange {
+                distance_m,
+                range_limit_m,
+            } => {
+                write!(
+                    formatter,
+                    "scenario distance {distance_m}m exceeds configured range {range_limit_m}m"
+                )
             }
             Self::EmptyPayload => formatter.write_str("payload must not be empty"),
-            Self::PayloadTooLarge { actual_bytes, max_bytes } => {
-                write!(formatter, "payload length {actual_bytes} exceeds configured limit {max_bytes}")
+            Self::PayloadTooLarge {
+                actual_bytes,
+                max_bytes,
+            } => {
+                write!(
+                    formatter,
+                    "payload length {actual_bytes} exceeds configured limit {max_bytes}"
+                )
             }
-            Self::PacketLost { sequence } => write!(formatter, "simulated packet loss at sequence {sequence}"),
+            Self::PacketLost { sequence } => {
+                write!(formatter, "simulated packet loss at sequence {sequence}")
+            },
             Self::ReconnectExhausted { attempts } => {
-                write!(formatter, "simulated reconnect exhausted after {attempts} attempts")
+                write!(
+                    formatter,
+                    "simulated reconnect exhausted after {attempts} attempts"
+                )
             }
             Self::SequenceExhausted => formatter.write_str("simulated send sequence exhausted"),
         }
@@ -386,8 +405,7 @@ impl TransportProvider for SimulatedTransport {
     fn status(&self) -> TransportStatus {
         let availability = if !self.connected || !self.in_range() {
             Availability::Unavailable
-        } else if self.config.signal_quality_percent < 50
-            || self.config.packet_loss_permille >= 250
+        } else if self.config.signal_quality_percent < 50 || self.config.packet_loss_permille >= 250
         {
             Availability::Degraded
         } else {
@@ -490,7 +508,11 @@ struct DeterministicRandom {
 impl DeterministicRandom {
     fn new(seed: u64) -> Self {
         Self {
-            state: if seed == 0 { 0x9E37_79B9_7F4A_7C15 } else { seed },
+            state: if seed == 0 {
+                0x9E37_79B9_7F4A_7C15
+            } else {
+                seed
+            },
         }
     }
 
@@ -546,8 +568,10 @@ mod tests {
     #[test]
     fn ble_wifi_lte_and_lora_replay_for_a_fixed_seed() {
         for kind in TransportKind::ALL {
-            let mut first = SimulatedTransport::new(kind, fixture(20261222)).expect("valid fixture");
-            let mut second = SimulatedTransport::new(kind, fixture(20261222)).expect("valid fixture");
+            let mut first =
+                SimulatedTransport::new(kind, fixture(20261222)).expect("valid fixture");
+            let mut second =
+                SimulatedTransport::new(kind, fixture(20261222)).expect("valid fixture");
 
             let first_results: Vec<_> = (0..8).map(|_| first.send(b"synthetic-frame")).collect();
             let second_results: Vec<_> = (0..8).map(|_| second.send(b"synthetic-frame")).collect();
@@ -572,7 +596,10 @@ mod tests {
         range_config.range_limit_m = 100;
         let mut out_of_range =
             SimulatedTransport::new(TransportKind::Wifi, range_config).expect("valid fixture");
-        assert_eq!(out_of_range.status().availability, Availability::Unavailable);
+        assert_eq!(
+            out_of_range.status().availability,
+            Availability::Unavailable
+        );
         assert!(matches!(
             out_of_range.send(b"frame"),
             Err(TransportError::OutOfRange {
@@ -641,10 +668,15 @@ mod tests {
         let mut provider =
             SimulatedTransport::new(TransportKind::Lora, fixture(7)).expect("valid fixture");
         let status = provider.status();
-        let receipt = provider.send(b"synthetic-frame").expect("fixture send succeeds");
+        let receipt = provider
+            .send(b"synthetic-frame")
+            .expect("fixture send succeeds");
 
         assert_eq!(status.evidence_scope.as_str(), "SOFTWARE_SIMULATION_ONLY");
-        assert_eq!(receipt.evidence_scope, EvidenceScope::SoftwareSimulationOnly);
+        assert_eq!(
+            receipt.evidence_scope,
+            EvidenceScope::SoftwareSimulationOnly
+        );
         assert_eq!(receipt.attempts, 1);
     }
 

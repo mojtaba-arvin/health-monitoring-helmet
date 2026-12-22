@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -81,15 +82,22 @@ class SecretsManagementTests(unittest.TestCase):
             raise RuntimeError("Go is required in CI to install the pinned SOPS/age test tools")
         env = os.environ.copy()
         env["GOBIN"] = str(cls.tool_dir)
-        subprocess.run(
+        install_result = subprocess.run(
             ["bash", str(INSTALL_TOOLS)],
             cwd=ROOT,
             env=env,
-            check=True,
+            check=False,
             capture_output=True,
             text=True,
             timeout=600,
         )
+        if install_result.returncode:
+            raise RuntimeError(
+                "Pinned SOPS/age tool installation failed "
+                f"(exit {install_result.returncode}).\n"
+                f"stdout:\n{install_result.stdout}\n"
+                f"stderr:\n{install_result.stderr}"
+            )
         cls.sops = str(cls.tool_dir / "sops")
         cls.age_keygen = str(cls.tool_dir / "age-keygen")
 
@@ -208,6 +216,25 @@ class SecretsManagementTests(unittest.TestCase):
             self.assertNotEqual(refused.returncode, 0)
             self.assertFalse(inside_repo.exists())
 
+            with tempfile.TemporaryDirectory(prefix="in-repo-key-", dir=SECRETS) as key_directory:
+                in_repo_key = Path(key_directory) / "operator-identity.txt"
+                in_repo_key.write_text("not-a-real-key", encoding="utf-8")
+                in_repo_key.chmod(0o600)
+                in_repo_key_env = key_env.copy()
+                in_repo_key_env["SOPS_AGE_KEY_FILE"] = str(in_repo_key)
+                refused_key_output = work / "key-refusal-output"
+                refused_key = subprocess.run(
+                    ["bash", str(DECRYPT_HELPER), str(encrypted), str(refused_key_output)],
+                    cwd=ROOT,
+                    env=in_repo_key_env,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+                self.assertNotEqual(refused_key.returncode, 0)
+                self.assertIn("Refusing to read private key material", refused_key.stderr)
+                self.assertFalse(refused_key_output.exists())
+
     def test_local_development_uses_nonproduction_dummy_secrets(self) -> None:
         values = {}
         for line in (SECRETS / "dev.env.example").read_text(encoding="utf-8").splitlines():
@@ -255,6 +282,10 @@ class SecretsManagementTests(unittest.TestCase):
         local_gitignore = (SECRETS / ".gitignore").read_text(encoding="utf-8")
         for pattern in ("runtime-secrets/", "*.yaml", "!*.yaml.example", "!*.enc.yaml", "*.key", "*.pem"):
             self.assertIn(pattern, local_gitignore)
+
+        plan = json.loads((ROOT / "docs" / "plan" / "tasks" / "m4-requirements.json").read_text(encoding="utf-8"))
+        secrets_task = next(task for task in plan["tasks"] if task["issue"] == 976)
+        self.assertNotIn("docs/plan/tasks/m4-requirements.json", secrets_task["paths"])
         findings = secret_findings(files)
         self.assertEqual(findings, [])
 

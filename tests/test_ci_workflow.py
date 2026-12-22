@@ -31,6 +31,13 @@ class CiWorkflowTests(unittest.TestCase):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         self.assertIn("needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full'", workflow)
 
+    def test_t1_installs_pinned_go_for_python_or_full_suites(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        tool_versions = (ROOT / "deploy" / "secrets" / "tool-versions.env").read_text(encoding="utf-8")
+        self.assertIn("actions/setup-go@", workflow)
+        self.assertIn("needs.classify.outputs.suite == 'python' || needs.classify.outputs.suite == 'full'", workflow)
+        self.assertIn("GO_VERSION=1.25.8", tool_versions)
+
     def test_cache_is_lockfile_and_toolchain_keyed(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         self.assertIn("actions/cache@", workflow)
