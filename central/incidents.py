@@ -922,8 +922,7 @@ class IncidentManager:
         with closing(self._connect()) as db:
             snapshot_row = db.execute(
                 "SELECT COALESCE(MAX(rowid), 0) AS snapshot FROM incidents "
-                "WHERE tenant_id=? AND site_id=? AND device_id=? "
-                "AND state NOT IN ('resolved','false_alarm')",
+                "WHERE tenant_id=? AND site_id=? AND device_id=?",
                 (principal.tenant_id, site_id, device_id),
             ).fetchone()
             current_snapshot = int(snapshot_row["snapshot"])
