@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:worker_app/core/api/worker_api_client.dart';
+import 'package:workerapp/core/api/worker_api_client.dart';
 
 class _TokenProvider implements WorkerAccessTokenProvider {
   _TokenProvider(this.token);
@@ -63,7 +63,7 @@ void main() {
       expect(transport.method, 'GET');
       expect(transport.uri!.path, '/v1/devices/demo-device');
       expect(
-        transport.headers![ 'authorization'],
+        transport.headers!['authorization'],
         'Bearer test-worker-token',
       );
       expect(transport.headers!['accept'], 'application/json');
@@ -101,16 +101,16 @@ void main() {
         transport: transport,
       );
 
-      expect(
-        () => client.getJson('/devices/demo-device'),
+      await expectLater(
+        client.getJson('/devices/demo-device'),
         throwsArgumentError,
       );
-      expect(
-        () => client.getJson('/v1/devices/demo-device?include=all'),
+      await expectLater(
+        client.getJson('/v1/devices/demo-device?include=all'),
         throwsArgumentError,
       );
-      expect(
-        () => client.getJson('/v1/devices/../operator'),
+      await expectLater(
+        client.getJson('/v1/devices/../operator'),
         throwsArgumentError,
       );
       expect(transport.calls, 0);
