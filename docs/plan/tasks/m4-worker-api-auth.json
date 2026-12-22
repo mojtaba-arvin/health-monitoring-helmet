@@ -22,7 +22,8 @@
         "docs/plan/tasks/m4-worker-api-auth.json",
         "tests/test_worker_api_auth.py",
         "tests/test_task_graph.py",
-        "tests/test_seed_plan.py"
+        "tests/test_seed_plan.py",
+        "tools/task_graph.py"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -32,7 +33,13 @@
         "M4-RESPONDER-APPLICATION",
         "M4-PLAN-EXTENSION",
         "M4-PLAN-GRAPH-CI",
-        "M4-PLAN-SEED-RETRY"
+        "M4-PLAN-SEED-RETRY",
+        "M4-DATA-LIFECYCLE",
+        "M4-DEVICE-INVENTORY",
+        "M4-DEVICE-PROVISIONING",
+        "M4-SENSOR-TELEMETRY-INGEST",
+        "M4-UPSTREAM-DELIVERY-SOFTWARE",
+        "M4-LIVE-TELEMETRY-STREAMING"
       ],
       "acceptance": [
         "test_worker_principal_has_only_declared_worker_purposes",
