@@ -89,9 +89,8 @@ def gh_pages(endpoint: str, key: str) -> list[dict[str, Any]]:
 
 
 def fetch_open_prs(repo: str) -> list[dict[str, Any]]:
-    return gh_pages(f"repos/{repo}/pulls?state=open&per_page=100", "items") if False else _flatten_pages(
-        gh_json(["--paginate", "--slurp", f"repos/{repo}/pulls?state=open&per_page=100"])
-    )
+    pages = gh_json(["--paginate", "--slurp", f"repos/{repo}/pulls?state=open&per_page=100"])
+    return _flatten_pages(pages)
 
 
 def fetch_pr(repo: str, pr_number: int) -> dict[str, Any]:
