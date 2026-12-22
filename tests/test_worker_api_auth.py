@@ -375,7 +375,7 @@ class WorkerApiAuthTests(unittest.TestCase):
 
     def test_worker_api_routes_are_versioned_and_documented(self):
         self.assertTrue(
-            (Path(__file__).resolve().parents[1] / "docs/api/worker-v1.md").is_file()
+            (Path(__file__).resolve().parents[1] / "docs/worker-api-v1.md").is_file()
         )
         me = self._request("GET", "/v1/worker/me", token=self.worker_token, origin="https://worker.example")
         self.assertEqual("200 OK", me["status"])
