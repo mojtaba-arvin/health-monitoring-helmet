@@ -71,4 +71,3 @@ class DemoWorkerRepository implements WorkerRepository {
     return _preferences;
   }
 }
-

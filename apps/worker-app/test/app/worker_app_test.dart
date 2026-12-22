@@ -86,4 +86,3 @@ void main() {
     expect(find.text('Demo preference · not persisted'), findsOneWidget);
   });
 }
-

@@ -105,4 +105,3 @@ class _DemoNotice extends StatelessWidget {
     );
   }
 }
-

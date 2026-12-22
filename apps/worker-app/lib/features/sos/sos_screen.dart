@@ -66,4 +66,3 @@ class _SosScreenState extends State<SosScreen> {
     );
   }
 }
-

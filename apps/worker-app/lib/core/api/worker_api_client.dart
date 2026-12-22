@@ -212,4 +212,3 @@ class WorkerApiClient {
     transport.close();
   }
 }
-

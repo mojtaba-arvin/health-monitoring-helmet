@@ -182,4 +182,3 @@ void main() {
     expect(transport.requestedUris, isEmpty);
   });
 }
-
