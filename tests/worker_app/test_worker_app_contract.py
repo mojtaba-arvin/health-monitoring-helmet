@@ -99,7 +99,7 @@ class WorkerAppContractTests(unittest.TestCase):
 
     def test_live_backend_gap_fails_closed_instead_of_reusing_other_roles(self):
         readme = (APP / "README.md").read_text(encoding="utf-8")
-        self.assertIn("do not yet", readme)
+        self.assertIn("worker-specific API routes", readme)
         self.assertIn("worker principal", readme)
         self.assertIn("does not reuse operator or responder credentials", readme)
         self.assertIn("Live API integration stays disabled", readme)
