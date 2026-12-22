@@ -1100,8 +1100,8 @@ class SQLiteStore:
         purposes_json: str,
         device_ids_json: str,
         profile_ids_json: str,
-        site_ids_json: str,
         now: float,
+        site_ids_json: str = "[]",
     ) -> None:
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
