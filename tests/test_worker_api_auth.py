@@ -19,7 +19,9 @@ from central.incidents import (
 from central.service import CentralService
 from central.store import CentralStore
 from gateway.authorization import ROLE_PURPOSES
+from gateway.http import create_app as create_gateway_app
 from gateway.identity import IdentityManager
+from gateway.service import GatewayService
 from gateway.store import GatewayError, SQLiteStore as GatewaySQLiteStore
 
 
@@ -125,6 +127,74 @@ class WorkerApiAuthTests(unittest.TestCase):
         response = b"".join((app or self.app)(environ, start_response))
         captured["payload"] = json.loads(response) if response else None
         return captured
+
+    def test_worker_provisioning_is_admin_only_and_binds_explicit_site_device(self):
+        admin = self.identity.provision_user(
+            user_id="identity-admin",
+            tenant_id="tenant-a",
+            role="identity_admin",
+            password="identity-admin-password!",
+            purposes={"manage_identities"},
+        )
+        admin_token = self.identity.issue_session(
+            "identity-admin", "identity-admin-password!"
+        ).access_token
+        gateway_service = GatewayService(
+            self.gateway_store,
+            identity_manager=self.identity,
+        )
+        gateway_app = create_gateway_app(gateway_service)
+
+        def gateway_request(token: str, payload: dict):
+            raw = json.dumps(payload).encode("utf-8")
+            environ = {
+                "REQUEST_METHOD": "POST",
+                "PATH_INFO": "/v1/users",
+                "CONTENT_TYPE": "application/json",
+                "CONTENT_LENGTH": str(len(raw)),
+                "HTTP_HOST": "127.0.0.1:8765",
+                "REMOTE_ADDR": "127.0.0.1",
+                "wsgi.input": io.BytesIO(raw),
+                "HTTP_AUTHORIZATION": f"Bearer {token}",
+            }
+            captured = {}
+
+            def start_response(status, headers):
+                captured["status"] = status
+
+            response = b"".join(gateway_app(environ, start_response))
+            captured["payload"] = json.loads(response)
+            return captured
+
+        created = gateway_request(
+            admin_token,
+            {
+                "user_id": "worker-provisioned",
+                "tenant_id": "tenant-a",
+                "role": "worker",
+                "password": "worker-password-123!",
+                "purposes": sorted(ROLE_PURPOSES["worker"]),
+                "site_ids": ["site-a"],
+                "device_ids": ["device-provisioned"],
+            },
+        )
+        self.assertEqual("201 Created", created["status"])
+        self.assertEqual(["site-a"], created["payload"]["site_ids"])
+        self.assertEqual(["device-provisioned"], created["payload"]["device_ids"])
+
+        self_provision = gateway_request(
+            self.worker_token,
+            {
+                "user_id": "worker-self-created",
+                "tenant_id": "tenant-a",
+                "role": "worker",
+                "password": "worker-password-123!",
+                "purposes": sorted(ROLE_PURPOSES["worker"]),
+                "site_ids": ["site-a"],
+                "device_ids": ["device-a"],
+            },
+        )
+        self.assertEqual("403 Forbidden", self_provision["status"])
 
     def test_worker_principal_has_only_declared_worker_purposes(self):
         self.assertEqual(
