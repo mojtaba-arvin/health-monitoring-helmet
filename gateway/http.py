@@ -11,6 +11,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 from wsgiref.simple_server import make_server
 
+from api.cursors import CursorError, CursorExpiredError
 from api.versioning import resolve_public_route, with_response_headers
 from .service import GatewayService
 from .store import ConflictError, DeviceDeletedError, GatewayError, QueueFullError
@@ -137,6 +138,9 @@ def create_app(
         method = str(environ.get("REQUEST_METHOD", "GET")).upper()
         path = str(environ.get("PATH_INFO", "/"))
         resolved_route = resolve_public_route("gateway", method, path)
+        legacy_public_route = resolved_route is None or any(
+            name.lower() == "deprecation" for name, _ in resolved_route.response_headers
+        )
         if resolved_route is not None:
             path = resolved_route.internal_path
             start_response = with_response_headers(start_response, resolved_route.response_headers)
@@ -225,38 +229,84 @@ def create_app(
                 return _respond(start_response, HTTPStatus.OK, service.state(token, parts[2]))
             if len(parts) == 4 and parts[:2] == ["v1", "devices"] and parts[3] == "replay" and method == "GET":
                 query = parse_qs(str(environ.get("QUERY_STRING", "")))
-                values = query.get("after_sequence", ["0"])
-                if len(values) != 1 or not values[0].isdigit():
-                    raise GatewayError("after_sequence must be a non-negative integer")
-                events = service.replay(token, parts[2], after_sequence=int(values[0]))
+                if legacy_public_route:
+                    values = query.get("after_sequence", ["0"])
+                    if len(values) != 1 or not values[0].isdigit():
+                        raise GatewayError("after_sequence must be a non-negative integer")
+                    events = service.replay(token, parts[2], after_sequence=int(values[0]))
+                    return _respond(start_response, HTTPStatus.OK, {
+                        "device_id": parts[2],
+                        "events": events,
+                        "ordering": "device-sequence-ascending",
+                        "replay_is_read_only": True,
+                    })
+                cursor_values = query.get("cursor", [])
+                limit_values = query.get("limit", ["100"])
+                if (
+                    len(cursor_values) > 1 or len(limit_values) != 1
+                    or not limit_values[0].isdigit() or not 1 <= int(limit_values[0]) <= 200
+                    or "after_sequence" in query
+                ):
+                    raise GatewayError("canonical replay requires one opaque cursor and a limit from 1 to 200")
+                page = service.replay_page(
+                    token, parts[2],
+                    cursor=cursor_values[0] if cursor_values else None,
+                    limit=int(limit_values[0]),
+                )
                 return _respond(start_response, HTTPStatus.OK, {
                     "device_id": parts[2],
-                    "events": events,
+                    "events": page["events"],
+                    "next_cursor": page["next_cursor"],
                     "ordering": "device-sequence-ascending",
                     "replay_is_read_only": True,
                 })
             if len(parts) == 4 and parts[:2] == ["v1", "devices"] and parts[3] == "sensor-replay" and method == "GET":
                 query = parse_qs(str(environ.get("QUERY_STRING", "")))
                 boot_values = query.get("boot_id", [])
-                sequence_values = query.get("after_sequence", ["0"])
                 limit_values = query.get("limit", ["100"])
-                if (len(boot_values) != 1 or len(sequence_values) != 1 or len(limit_values) != 1
-                        or not sequence_values[0].isdigit() or not limit_values[0].isdigit()):
-                    raise GatewayError("sensor replay requires one boot_id, after_sequence and limit")
-                sensor_windows = service.replay_sensor_windows(
+                if len(boot_values) != 1 or len(limit_values) != 1 or not limit_values[0].isdigit():
+                    raise GatewayError("sensor replay requires one boot_id and a valid limit")
+                limit = int(limit_values[0])
+                if not 1 <= limit <= 200:
+                    raise GatewayError("sensor replay limit must be from 1 to 200")
+                if legacy_public_route:
+                    sequence_values = query.get("after_sequence", ["0"])
+                    if len(sequence_values) != 1 or not sequence_values[0].isdigit():
+                        raise GatewayError("after_sequence must be a non-negative integer")
+                    sensor_windows = service.replay_sensor_windows(
+                        token, parts[2], boot_values[0],
+                        after_sequence=int(sequence_values[0]), limit=limit,
+                    )
+                    return _respond(start_response, HTTPStatus.OK, {
+                        "device_id": parts[2],
+                        "boot_id": boot_values[0],
+                        "windows": sensor_windows,
+                        "ordering": "boot-sequence-ascending",
+                        "replay_is_read_only": True,
+                    })
+                cursor_values = query.get("cursor", [])
+                if len(cursor_values) > 1 or "after_sequence" in query:
+                    raise GatewayError("canonical sensor replay accepts only one opaque cursor")
+                page = service.replay_sensor_windows_page(
                     token, parts[2], boot_values[0],
-                    after_sequence=int(sequence_values[0]), limit=int(limit_values[0]),
+                    cursor=cursor_values[0] if cursor_values else None,
+                    limit=limit,
                 )
                 return _respond(start_response, HTTPStatus.OK, {
                     "device_id": parts[2],
                     "boot_id": boot_values[0],
-                    "windows": sensor_windows,
+                    "windows": page["windows"],
+                    "next_cursor": page["next_cursor"],
                     "ordering": "boot-sequence-ascending",
                     "replay_is_read_only": True,
                 })
             if len(parts) == 3 and parts[:2] == ["v1", "devices"] and method == "DELETE":
                 return _respond(start_response, HTTPStatus.OK, service.delete(token, parts[2]))
             return _respond(start_response, HTTPStatus.NOT_FOUND, {"error": "not_found"})
+        except CursorExpiredError as exc:
+            return _respond(start_response, HTTPStatus.GONE, {"error": str(exc)})
+        except CursorError as exc:
+            return _respond(start_response, HTTPStatus.BAD_REQUEST, {"error": str(exc)})
         except PermissionError:
             return _respond(start_response, HTTPStatus.FORBIDDEN, {"error": "access_denied"})
         except QueueFullError:
