@@ -14,7 +14,7 @@ flutter test
 flutter run
 ```
 
-The first `flutter create` command generates the native Android and iOS runner projects. Android builds can run from Linux, Windows, or macOS. An iOS simulator/device build requires macOS and Xcode; CI verifies the iOS simulator target on a macOS runner.
+The first `flutter create` command generates the native Android and iOS runner projects. Android builds can run from Linux, Windows, or macOS. An iOS simulator/device build requires macOS and Xcode; CI verifies the iOS simulator target on a macOS runner. The Android CI job publishes a seven-day debug APK artifact for review.
 
 ## Current execution mode and security boundary
 
