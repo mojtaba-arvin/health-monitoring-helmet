@@ -1,0 +1,131 @@
+# Additive traceability register for the full-scope product proposal.
+# Numeric performance targets remain proposed until accepted through an ADR.
+schema_version: 1
+authority:
+  canonical_requirements: docs/requirements/requirements.yaml
+  coverage_map: docs/plan/maintainer-supplied-product-proposal-coverage-map.md
+  issue: 912
+  evidence_boundary: >
+    Automated and synthetic verification establishes software behavior only;
+    it is not physical, clinical, scientific, regulatory, or field validation.
+
+requirements:
+  - id: STK-WORKER-001
+    kind: stakeholder
+    stakeholder: Worker
+    component: Worker App
+    issue: 965
+    user_story:
+      given: A worker has a provisioned helmet and a supported phone.
+      when: The worker opens the app and pairs the helmet.
+      then: The app shows pairing and device health clearly, without exposing another worker's data.
+    verification: Synthetic pairing and role-permission tests in the Worker App.
+    nfr_ids: [NFR-SEC-01, NFR-UX-01]
+    status: planned
+  - id: STK-RESPONDER-001
+    kind: stakeholder
+    stakeholder: Responder
+    component: Responder workflow
+    issue: 949
+    user_story:
+      given: An incident is assigned to the responder.
+      when: The responder acknowledges, navigates, and records closeout.
+      then: The incident lifecycle and audit trail remain consistent, including offline recovery.
+    verification: Responder offline and lifecycle integration tests.
+    nfr_ids: [NFR-AVAIL-01, NFR-AUDIT-01]
+    status: planned
+  - id: STK-MANAGER-001
+    kind: stakeholder
+    stakeholder: Safety Manager
+    component: Dashboard
+    issue: 957
+    user_story:
+      given: A manager is authorized for a site.
+      when: The manager reviews live status and an alert.
+      then: Only authorized site data is visible and the alert's source and state are clear.
+    verification: Dashboard role-scoped synthetic E2E tests.
+    nfr_ids: [NFR-SEC-01, NFR-UX-01]
+    status: planned
+  - id: STK-RESEARCHER-001
+    kind: stakeholder
+    stakeholder: Researcher
+    component: Research tools
+    issue: 1002
+    user_story:
+      given: A researcher has an approved dataset and declared purpose.
+      when: The researcher imports data and starts an experiment.
+      then: Dataset provenance, consent scope, and run configuration are recorded and reproducible.
+    verification: Import, provenance, and synthetic experiment tests; no human data required.
+    nfr_ids: [NFR-PRIV-01, NFR-AUDIT-01]
+    status: planned
+  - id: STK-OPERATOR-001
+    kind: stakeholder
+    stakeholder: Operator/DevOps
+    component: Operations tooling
+    issue: 980
+    user_story:
+      given: An operator is on call for the deployment.
+      when: A service becomes unhealthy.
+      then: Correlated diagnostics and a runbook identify safe recovery steps without exposing secrets.
+    verification: Runbook link checks and synthetic incident/observability tests.
+    nfr_ids: [NFR-OBS-01, NFR-SEC-01]
+    status: planned
+
+nfrs:
+  - id: NFR-LAT-01
+    domain: latency
+    statement: Local alert latency target is not yet approved.
+    status: proposed
+    verification: Deterministic simulated-clock measurement, followed by hardware measurement if approved.
+    source: docs/requirements/requirements.yaml#NFR-01
+  - id: NFR-CAP-01
+    domain: capacity
+    statement: Capacity and throughput limits must be measured and versioned per deployment profile.
+    status: planned
+    verification: Reproducible load/soak tests with declared workload and resource envelope.
+    source: Issue #1026
+  - id: NFR-AVAIL-01
+    domain: availability
+    statement: Local alerting and durable local recording must remain fail-visible during upstream disconnection.
+    status: planned
+    verification: Channel-cut, process-restart, and durable-replay tests.
+    source: Issues #946, #949, #972
+  - id: NFR-SEC-01
+    domain: security
+    statement: Access is least-privilege, secrets are not logged, and software supply-chain inputs are pinned and verifiable.
+    status: planned
+    verification: Role/authorization tests, secret-redaction tests, and pinned SAST/DAST workflows.
+    source: Issues #976, #1048
+  - id: NFR-PRIV-01
+    domain: privacy
+    statement: Personal and research data access is purpose-scoped, consent-aware, and minimized.
+    status: planned
+    verification: Consent-scope, retention, and role-boundary tests using synthetic records.
+    source: Issues #83, #1011
+  - id: NFR-OBS-01
+    domain: observability
+    statement: Operational events carry stable correlation identifiers and actionable error categories without sensitive payloads.
+    status: planned
+    verification: Structured-log schema and cross-service correlation tests.
+    source: Issues #973, #1040
+  - id: NFR-MNT-01
+    domain: maintainability
+    statement: Public contracts are versioned, compatibility changes are reviewed, and critical paths have automated tests.
+    status: planned
+    verification: Contract compatibility, API evolution, and maintainability CI checks.
+    source: Issues #1015, #1018, #1023
+  - id: NFR-AUDIT-01
+    domain: auditability
+    statement: State-changing actions and experiment provenance are attributable and tamper-evident.
+    status: planned
+    verification: Append-only audit and reproducibility tests.
+    source: Issues #1004, #1047
+  - id: NFR-UX-01
+    domain: usability
+    statement: Critical workflows provide understandable status, accessible controls, and recoverable errors.
+    status: planned
+    verification: Accessibility checks and synthetic journey/task acceptance.
+    source: Issues #959, #960, #1020, #1032
+
+# Existing functional requirements remain canonical in requirements.yaml.
+# This register adds stable stakeholder stories and cross-cutting NFR links.
