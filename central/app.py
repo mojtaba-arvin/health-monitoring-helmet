@@ -381,6 +381,8 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                         cursor=cursor_values[0] if cursor_values else None,
                         limit=limit,
                     )
+                except CursorExpiredError:
+                    raise
                 except (TypeError, ValueError):
                     return _response(start_response, "400 Bad Request", {"error": "invalid_fleet_cursor"})
                 return _response(start_response, "200 OK", page)
