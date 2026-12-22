@@ -74,11 +74,15 @@ def _worker_identity_manager() -> IdentityManager | None:
     path = os.environ.get("GATEWAY_DB_PATH", "")
     if not path:
         return None
+    metadata_ttl = os.environ.get("GATEWAY_RETENTION_SECONDS") or os.environ.get("GATEWAY_METADATA_TTL_SECONDS")
+    audit_ttl = os.environ.get("GATEWAY_AUDIT_RETENTION_SECONDS") or os.environ.get("GATEWAY_AUDIT_TTL_SECONDS")
+    if not metadata_ttl or not audit_ttl:
+        raise RuntimeError("Gateway metadata and audit retention settings are required for worker identity")
     gateway_store = GatewaySQLiteStore(
         path,
-        retention_seconds=int(_required("GATEWAY_RETENTION_SECONDS")),
+        retention_seconds=int(metadata_ttl),
         tombstone_retention_seconds=int(_required("GATEWAY_TOMBSTONE_TTL_SECONDS")),
-        audit_retention_seconds=int(_required("GATEWAY_AUDIT_RETENTION_SECONDS")),
+        audit_retention_seconds=int(audit_ttl),
     )
     return IdentityManager(
         gateway_store,
