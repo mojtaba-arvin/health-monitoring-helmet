@@ -1,0 +1,81 @@
+name: Worker App CI
+
+on:
+  pull_request:
+    paths:
+      - "apps/worker-app/**"
+      - "tests/worker_app/**"
+      - ".github/workflows/worker-app-ci.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/worker-app/**"
+      - "tests/worker_app/**"
+      - ".github/workflows/worker-app-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worker-app-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android analysis, tests, and debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42c4a4b8a6c1a8c3d7a2d4d7b6e4f2a0c9d1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: apps/worker-app/pubspec.yaml
+          channel: stable
+          cache: true
+      - name: Generate native runner projects
+        working-directory: apps/worker-app
+        run: flutter create --platforms=android,ios --org com.mojtabaarvin --project-name workerapp .
+      - name: Resolve dependencies
+        working-directory: apps/worker-app
+        run: flutter pub get
+      - name: Format and analyze
+        working-directory: apps/worker-app
+        run: |
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --fatal-infos
+      - name: Flutter tests
+        working-directory: apps/worker-app
+        run: flutter test --coverage
+      - name: Build Android debug APK
+        working-directory: apps/worker-app
+        run: flutter build apk --debug
+
+  ios:
+    name: iOS simulator analysis, tests, and build
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42c4a4b8a6c1a8c3d7a2d4d7b6e4f2a0c9d1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: apps/worker-app/pubspec.yaml
+          channel: stable
+          cache: true
+      - name: Generate native runner projects
+        working-directory: apps/worker-app
+        run: flutter create --platforms=android,ios --org com.mojtabaarvin --project-name workerapp .
+      - name: Resolve dependencies
+        working-directory: apps/worker-app
+        run: flutter pub get
+      - name: Format and analyze
+        working-directory: apps/worker-app
+        run: |
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --fatal-infos
+      - name: Flutter tests
+        working-directory: apps/worker-app
+        run: flutter test
+      - name: Build iOS simulator target
+        working-directory: apps/worker-app
+        run: flutter build ios --simulator --no-codesign
