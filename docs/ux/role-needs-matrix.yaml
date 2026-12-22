@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "authority": {
+    "issue": 961,
+    "authorization_source": "gateway/authorization.py",
+    "evidence_boundary": "Persona definitions are synthesized design artifacts, not participant research or validated usability outcomes."
+  },
+  "personas": [
+    {
+      "id": "worker",
+      "label": "Worker",
+      "needs": ["assigned-device readiness", "clear pairing and status", "actionable fault recovery"],
+      "fears": ["silent device failure", "confusing setup", "cross-worker disclosure", "uncertain alerts presented as certain"],
+      "critical_tasks": ["pair assigned device", "verify readiness", "understand status and alerts", "recover supported connection interruption", "request help"],
+      "existing_roles": ["device"],
+      "existing_purposes": ["operational_telemetry"],
+      "planned_role": "worker",
+      "planned_permissions": ["view_assigned_device_status", "acknowledge_local_status", "request_support"],
+      "data_visibility": ["assigned_device_operational_state"],
+      "explicit_exclusions": ["other_workers", "global_fleet", "research_datasets", "credentials", "unrestricted_health_history"],
+      "success_outcomes": ["readiness_is_understandable", "faults_are_visible", "recovery_is_actionable", "cross_worker_access_is_denied"]
+    },
+    {
+      "id": "responder",
+      "label": "Responder",
+      "needs": ["authorized_assignments", "clear_incident_state", "traceable_closeout"],
+      "fears": ["missing_or_duplicated_assignments", "stale_state", "lost_offline_actions", "unassigned_incident_access"],
+      "critical_tasks": ["review_assigned_incidents", "acknowledge_assignment", "record_response", "close_assigned_incident", "reconcile_offline_actions"],
+      "existing_roles": ["operator"],
+      "existing_purposes": [],
+      "planned_role": "responder",
+      "planned_permissions": ["view_assigned_incidents", "acknowledge_assigned_incidents", "append_response_notes", "close_assigned_incidents"],
+      "data_visibility": ["minimum_details_for_active_assignments"],
+      "explicit_exclusions": ["unassigned_incidents", "global_fleet", "research_datasets", "identity_credentials"],
+      "success_outcomes": ["assignment_scope_enforced", "transitions_attributable", "offline_reconciliation_visible"]
+    },
+    {
+      "id": "safety_manager",
+      "label": "Safety Manager",
+      "needs": ["site_scoped_readiness", "alert_provenance", "response_coordination", "operational_reporting"],
+      "fears": ["false_healthy_state", "cross_site_disclosure", "untraceable_overrides", "unsupported_safety_claims"],
+      "critical_tasks": ["review_site_status", "inspect_alerts", "coordinate_response", "review_trends", "export_approved_reports"],
+      "existing_roles": ["operator"],
+      "existing_purposes": ["view_operational_state", "view_device_inventory", "view_device_diagnostics"],
+      "planned_role": "safety_manager",
+      "planned_permissions": ["review_site_alerts", "assign_site_responders", "view_aggregate_site_reports"],
+      "data_visibility": ["site_aggregate_operational_state", "minimum_authorized_device_detail"],
+      "explicit_exclusions": ["other_tenants", "raw_research_datasets", "secrets", "unrestricted_personal_history"],
+      "success_outcomes": ["scope_boundaries_tested", "stale_data_explicit", "consequential_actions_audited"]
+    },
+    {
+      "id": "researcher",
+      "label": "Researcher",
+      "needs": ["authorized_dataset_discovery", "provenance", "reproducible_experiments"],
+      "fears": ["unclear_data_rights", "production_data_leakage", "missing_provenance", "evidence_class_confusion"],
+      "critical_tasks": ["check_dataset_eligibility", "import_authorized_data", "record_transformations", "run_reproducible_experiment", "export_derived_artifacts"],
+      "existing_roles": [],
+      "existing_purposes": [],
+      "planned_role": "researcher",
+      "planned_permissions": ["discover_released_datasets", "import_purpose_scoped_dataset", "run_experiment", "read_derived_results"],
+      "data_visibility": ["purpose_released_dataset_fields", "derived_experiment_results"],
+      "explicit_exclusions": ["direct_identifiers", "unapproved_human_data", "production_records_by_default", "other_study_restricted_inputs"],
+      "success_outcomes": ["eligibility_machine_verifiable", "provenance_complete", "experiments_reproducible", "evidence_class_explicit"]
+    },
+    {
+      "id": "operator_devops",
+      "label": "Operator / DevOps",
+      "needs": ["service_health", "correlated_diagnostics", "safe_runbooks", "verifiable_recovery"],
+      "fears": ["secret_leakage", "incomplete_diagnostics", "unsafe_changes", "observability_as_critical_dependency"],
+      "critical_tasks": ["inspect_service_health", "correlate_events", "follow_runbooks", "verify_recovery", "record_outcome"],
+      "existing_roles": ["operator"],
+      "existing_purposes": ["view_operational_state", "view_device_inventory", "view_device_diagnostics"],
+      "planned_role": "operator_devops",
+      "planned_permissions": ["view_sanitized_service_health", "read_correlated_diagnostics", "inspect_deployment_state"],
+      "data_visibility": ["sanitized_service_metadata", "health_summaries", "correlation_ids", "approved_deployment_state"],
+      "explicit_exclusions": ["secret_values", "access_tokens", "raw_health_payloads", "research_inputs", "out_of_scope_resources"],
+      "success_outcomes": ["runbooks_current", "diagnostics_redacted_and_correlated", "recovery_verifiable"]
+    }
+  ]
+}
