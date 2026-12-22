@@ -56,7 +56,7 @@ class WorkerAppContractTests(unittest.TestCase):
             APP / "lib" / "core" / "repository" / "demo_worker_repository.dart"
         ).read_text(encoding="utf-8")
         help_screen = (
-            APP / "lib" / "features" / "help" / "help_screen.dart"
+            APP / "lib" / "features" / "sos" / "sos_screen.dart"
         ).read_text(encoding="utf-8")
         pairing_screen = (
             APP / "lib" / "features" / "pairing" / "pairing_screen.dart"
@@ -74,7 +74,7 @@ class WorkerAppContractTests(unittest.TestCase):
         for screen in (
             "StatusScreen",
             "AlertsScreen",
-            "HelpScreen",
+            "SosScreen",
             "PairingScreen",
             "PrivacyScreen",
         ):
