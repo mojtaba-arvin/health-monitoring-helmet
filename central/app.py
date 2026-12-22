@@ -8,7 +8,10 @@ from urllib.parse import parse_qs
 
 from .service import CentralService
 from .streaming_http import StreamCapacityError, stream_headers, stream_request
-from .incidents import IncidentAuthorizationError, IncidentConflictError, IncidentError, IncidentManager
+from .incidents import (
+    IncidentAuthenticationError, IncidentAuthorizationError, IncidentConflictError,
+    IncidentError, IncidentManager, IncidentServiceUnavailableError,
+)
 from .store import (CentralAuthorizationError, CentralConflictError, CentralCursorExpiredError,
                     CentralDeletedDeviceError, CentralError, CentralStorageError)
 
@@ -37,6 +40,31 @@ def _response(start_response: Callable, status: str, payload: dict[str, Any], *,
     return [body]
 
 
+def _read_json_body(environ: dict[str, Any], max_body_bytes: int) -> dict[str, Any]:
+    try:
+        length = int(environ.get("CONTENT_LENGTH") or "0")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("invalid_content_length") from exc
+    if length <= 0:
+        raise ValueError("body_required")
+    if length > max_body_bytes:
+        raise OverflowError("body_too_large")
+    raw = environ["wsgi.input"].read(length)
+    if len(raw) != length:
+        raise ValueError("incomplete_body")
+    try:
+        payload = json.loads(
+            raw.decode("utf-8"),
+            object_pairs_hook=_unique_object,
+            parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)),
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        raise ValueError("invalid_json") from exc
+    if not isinstance(payload, dict):
+        raise ValueError("json_object_required")
+    return payload
+
+
 def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES, incident_manager: IncidentManager | None = None, allowed_browser_origins: frozenset[str] = frozenset()):
     if type(max_body_bytes) is not int or not 1024 <= max_body_bytes <= 4 * 1024 * 1024:
         raise ValueError("max_body_bytes must be between 1024 and 4 MiB")
@@ -46,16 +74,19 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
         path = environ.get("PATH_INFO", "/")
         if method == "GET" and path == "/healthz":
             return _response(start_response, "200 OK", service.store.health())
-        if path.startswith("/v1/incidents") or path == "/v1/stream":
+        worker_path = path == "/v1/worker" or path.startswith("/v1/worker/")
+        if path.startswith("/v1/incidents") or path == "/v1/stream" or worker_path:
             origin = environ.get("HTTP_ORIGIN", "")
             cors_headers = []
             if origin and origin in allowed_browser_origins:
                 cors_headers = [
                     ("Access-Control-Allow-Origin", origin),
-                    ("Access-Control-Allow-Methods", "GET, POST, OPTIONS"),
-                    ("Access-Control-Allow-Headers", "Authorization, Content-Type, Last-Event-ID"),
+                    ("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS"),
+                    ("Access-Control-Allow-Headers", "Authorization, Content-Type, Last-Event-ID, Idempotency-Key"),
                     ("Vary", "Origin"),
                 ]
+            if worker_path and origin and not cors_headers:
+                return _response(start_response, "403 Forbidden", {"error": "browser_origin_denied"})
             if method == "OPTIONS":
                 if not cors_headers:
                     return _response(start_response, "403 Forbidden", {"error": "browser_origin_denied"})
@@ -90,12 +121,108 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                 start_response("200 OK", [*stream_headers(), *cors_headers])
                 return stream
             if incident_manager is None:
-                return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
+                status = "503 Service Unavailable" if worker_path else "404 Not Found"
+                error = "worker_identity_unavailable" if worker_path else "not_found"
+                return _response(start_response, status, {"error": error}, extra_headers=cors_headers)
             authorization = environ.get("HTTP_AUTHORIZATION", "")
-            token = authorization[7:] if isinstance(authorization, str) and authorization.startswith("Bearer ") else ""
+            scheme, separator, credential = authorization.partition(" ") if isinstance(authorization, str) else ("", "", "")
+            token = credential.strip() if separator and scheme.lower() == "bearer" else ""
             if not token:
-                return _response(start_response, "401 Unauthorized", {"error": "incident_bearer_required"}, extra_headers=cors_headers)
+                error = "worker_authentication_required" if worker_path else "incident_bearer_required"
+                return _response(start_response, "401 Unauthorized", {"error": error}, extra_headers=cors_headers)
             try:
+                if worker_path:
+                    if method == "GET" and path == "/v1/worker/me":
+                        return _response(start_response, "200 OK", incident_manager.worker_profile(token), extra_headers=cors_headers)
+                    if method == "GET" and path == "/v1/worker/device":
+                        scope = incident_manager.worker_device_scope(token)
+                        snapshot = service.worker_device_snapshot(**scope)
+                        if snapshot["freshness"] == "unknown":
+                            state, detail = "unavailable", "No recent operational status is available."
+                        elif snapshot["freshness"] == "stale" or snapshot["state"] != "current":
+                            state, detail = "degraded", "The assigned device needs an operational status review."
+                        else:
+                            state, detail = "ready", "Latest operational status received."
+                        return _response(
+                            start_response, "200 OK",
+                            {
+                                "device_label": "Assigned helmet",
+                                "state": state,
+                                "detail": detail,
+                                "source_label": "Synthetic operational status",
+                            },
+                            extra_headers=cors_headers,
+                        )
+                    if method == "GET" and path == "/v1/worker/alerts":
+                        alerts = incident_manager.list_worker_alerts(token)
+                        for alert in alerts:
+                            alert["detail"] = f"Severity {alert['severity']}; current state {alert['state']}."
+                        return _response(start_response, "200 OK", {"alerts": alerts}, extra_headers=cors_headers)
+                    worker_alert_prefix = "/v1/worker/alerts/"
+                    acknowledgement_suffix = "/acknowledgements"
+                    if method == "POST" and path.startswith(worker_alert_prefix) and path.endswith(acknowledgement_suffix):
+                        alert_id = path[len(worker_alert_prefix):-len(acknowledgement_suffix)]
+                        if not alert_id or "/" in alert_id:
+                            return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
+                        if environ.get("CONTENT_LENGTH"):
+                            try:
+                                payload = _read_json_body(environ, max_body_bytes)
+                            except OverflowError:
+                                return _response(start_response, "413 Payload Too Large", {"error": "worker_body_too_large"}, extra_headers=cors_headers)
+                            except ValueError:
+                                return _response(start_response, "400 Bad Request", {"error": "invalid_worker_request"}, extra_headers=cors_headers)
+                            if payload not in ({}, {"source": "worker-app"}):
+                                return _response(start_response, "400 Bad Request", {"error": "invalid_worker_request"}, extra_headers=cors_headers)
+                        result = incident_manager.acknowledge_worker_alert(token, alert_id)
+                        return _response(start_response, "200 OK", result, extra_headers=cors_headers)
+                    if method == "POST" and path == "/v1/worker/support-requests":
+                        try:
+                            payload = _read_json_body(environ, max_body_bytes)
+                        except OverflowError:
+                            return _response(start_response, "413 Payload Too Large", {"error": "worker_body_too_large"}, extra_headers=cors_headers)
+                        except ValueError:
+                            return _response(start_response, "400 Bad Request", {"error": "invalid_worker_request"}, extra_headers=cors_headers)
+                        result = incident_manager.create_worker_support_request(
+                            token, payload, environ.get("HTTP_IDEMPOTENCY_KEY")
+                        )
+                        result["message"] = (
+                            "Request accepted locally; no responder notification is configured."
+                            if result["status"] in {"accepted", "queued"}
+                            else "Support request status updated."
+                        )
+                        return _response(start_response, "201 Created" if not result["idempotent_replay"] else "200 OK", result, extra_headers=cors_headers)
+                    support_prefix = "/v1/worker/support-requests/"
+                    if method == "GET" and path.startswith(support_prefix):
+                        request_id = path[len(support_prefix):]
+                        if not request_id or "/" in request_id:
+                            return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
+                        result = incident_manager.get_worker_support_request(token, request_id)
+                        result["message"] = (
+                            "Recipient acknowledgement confirmed."
+                            if result["acknowledged"] else
+                            "Delivery confirmed; recipient acknowledgement is pending."
+                            if result["delivered"] else
+                            "Request accepted; delivery is not confirmed."
+                            if result["status"] in {"accepted", "queued"} else
+                            "Support request delivery failed."
+                        )
+                        return _response(start_response, "200 OK", result, extra_headers=cors_headers)
+                    if method == "GET" and path == "/v1/worker/privacy-preferences":
+                        return _response(start_response, "200 OK", incident_manager.get_worker_privacy_preferences(token), extra_headers=cors_headers)
+                    if method in {"PUT", "POST"} and path == "/v1/worker/privacy-preferences":
+                        try:
+                            payload = _read_json_body(environ, max_body_bytes)
+                        except OverflowError:
+                            return _response(start_response, "413 Payload Too Large", {"error": "worker_body_too_large"}, extra_headers=cors_headers)
+                        except ValueError:
+                            return _response(start_response, "400 Bad Request", {"error": "invalid_worker_request"}, extra_headers=cors_headers)
+                        if set(payload) != {"share_optional_diagnostics"}:
+                            return _response(start_response, "400 Bad Request", {"error": "invalid_worker_request"}, extra_headers=cors_headers)
+                        result = incident_manager.update_worker_privacy_preferences(
+                            token, payload["share_optional_diagnostics"]
+                        )
+                        return _response(start_response, "200 OK", result, extra_headers=cors_headers)
+                    return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
                 if method == "GET" and path == "/v1/incidents":
                     return _response(start_response, "200 OK", {"incidents": incident_manager.list_incidents(token)}, extra_headers=cors_headers)
                 if method == "POST" and path in {"/v1/incidents",}:
@@ -158,12 +285,18 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                     )
                     return _response(start_response, "200 OK", result, extra_headers=cors_headers)
                 return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
+            except IncidentAuthenticationError:
+                return _response(start_response, "401 Unauthorized", {"error": "worker_authentication_required"}, extra_headers=cors_headers)
+            except IncidentServiceUnavailableError:
+                return _response(start_response, "503 Service Unavailable", {"error": "worker_identity_unavailable"}, extra_headers=cors_headers)
             except IncidentAuthorizationError:
-                return _response(start_response, "403 Forbidden", {"error": "incident_scope_denied"}, extra_headers=cors_headers)
+                error = "worker_scope_denied" if worker_path else "incident_scope_denied"
+                return _response(start_response, "403 Forbidden", {"error": error}, extra_headers=cors_headers)
             except IncidentConflictError:
                 return _response(start_response, "409 Conflict", {"error": "incident_conflict"}, extra_headers=cors_headers)
             except IncidentError:
-                return _response(start_response, "400 Bad Request", {"error": "invalid_incident_request"}, extra_headers=cors_headers)
+                error = "invalid_worker_request" if worker_path else "invalid_incident_request"
+                return _response(start_response, "400 Bad Request", {"error": error}, extra_headers=cors_headers)
         certificate = environ.get("central.client_cert_sha256")
         if not isinstance(certificate, str):
             return _response(start_response, "401 Unauthorized", {"error": "mutual_tls_identity_required"})
