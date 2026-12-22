@@ -9,13 +9,6 @@ use std::string::String;
 use std::vec::Vec;
 
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
-use helmet_hal::{
-    EnvironmentalPort, EnvironmentalSample, ImuPort, ImuSample, PpgPort, PpgSample,
-    SampleMetadata, SampleRead,
-};
-use helmet_hal::platform::{
-    CapabilitySet, ComponentIdentity, DeviceDescriptor, HardwareProfile, PlatformCapability,
-};
 use helmet_hal::platform::compatibility::{
     resolve_compatibility, startup_gate, ApplicationRequirements, BusDescriptor,
     CompatibilityProfile, Interface,
@@ -25,6 +18,13 @@ use helmet_hal::platform::driver_catalog::{
     DriverVersion, ProfileSchemaRange, VersionRange,
 };
 use helmet_hal::platform::profile_validation::CompatibilityStatus;
+use helmet_hal::platform::{
+    CapabilitySet, ComponentIdentity, DeviceDescriptor, HardwareProfile, PlatformCapability,
+};
+use helmet_hal::{
+    EnvironmentalPort, EnvironmentalSample, ImuPort, ImuSample, PpgPort, PpgSample, SampleMetadata,
+    SampleRead,
+};
 use helmet_location::{
     EvidenceClass, LocationEstimate, LocationProvider, LocationSource, UnknownReason,
     UtcTimestampMicros,
@@ -341,7 +341,9 @@ impl<'catalog> ProfileMockResolver<'catalog> {
 
             let kind = MockAdapterKind::for_role(request.role)?;
             let driver = if kind.requires_driver() {
-                let query = request.driver_query.ok_or(ResolveError::MissingDriverQuery)?;
+                let query = request
+                    .driver_query
+                    .ok_or(ResolveError::MissingDriverQuery)?;
                 let resolved = self
                     .catalog
                     .resolve(&query, profile)
@@ -701,9 +703,9 @@ fn build_mock_adapter(
         MockAdapterKind::Ppg => Ok(MockAdapter::Ppg(MockPpgAdapter::new(scenario))),
         MockAdapterKind::Imu => Ok(MockAdapter::Imu(MockImuAdapter::new(scenario))),
         MockAdapterKind::Gnss => Ok(MockAdapter::Gnss(MockGnssAdapter::new(scenario))),
-        MockAdapterKind::Environment => {
-            Ok(MockAdapter::Environment(MockEnvironmentAdapter::new(scenario)))
-        }
+        MockAdapterKind::Environment => Ok(MockAdapter::Environment(MockEnvironmentAdapter::new(
+            scenario,
+        ))),
         MockAdapterKind::Ble => Ok(MockAdapter::Ble(MockBleAdapter::new(scenario)?)),
         MockAdapterKind::Ip => Ok(MockAdapter::Ip(MockIpAdapter::new(scenario)?)),
     }
@@ -913,12 +915,9 @@ mod tests {
         },
     ];
 
-    const SHA_A: &str =
-        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-    const SHA_B: &str =
-        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-    const SHA_C: &str =
-        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+    const SHA_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const SHA_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    const SHA_C: &str = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 
     fn revision_a() -> ProfileRevisionRef<'static> {
         ProfileRevisionRef {
@@ -947,7 +946,10 @@ mod tests {
         assert_eq!(resolved.revision, 7);
         assert_eq!(resolved.sha256, SHA_A);
         assert_eq!(resolved.bindings.len(), 6);
-        assert_eq!(resolved.scenario, SimulationScenario::for_revision(revision_a()).unwrap());
+        assert_eq!(
+            resolved.scenario,
+            SimulationScenario::for_revision(revision_a()).unwrap()
+        );
 
         let expected = [
             ("ppg", MockAdapterKind::Ppg, "org.openhelmet.mock.ppg"),
@@ -996,12 +998,7 @@ mod tests {
             assert!(MockAdapterKind::for_role(role).is_ok());
         }
         let resolver = ProfileMockResolver::new(CATALOG);
-        let result = resolver.resolve(
-            revision_a(),
-            &PROFILE,
-            &APP_REQUIREMENTS,
-            &UNKNOWN_REQUESTS,
-        );
+        let result = resolver.resolve(revision_a(), &PROFILE, &APP_REQUIREMENTS, &UNKNOWN_REQUESTS);
         assert!(matches!(result, Err(ResolveError::UnsupportedAdapterRole)));
     }
 
@@ -1063,11 +1060,8 @@ mod tests {
                 requests: &REQUESTS,
             },
         ];
-        let suggestions =
-            ProfileMockResolver::new(CATALOG).suggest_compatible_alternatives(
-                "fixture-profile",
-                &candidates,
-            );
+        let suggestions = ProfileMockResolver::new(CATALOG)
+            .suggest_compatible_alternatives("fixture-profile", &candidates);
         assert_eq!(suggestions.len(), 1);
         assert_eq!(suggestions[0].profile_id, "compatible-alt");
         assert_eq!(suggestions[0].revision, 2);
