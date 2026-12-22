@@ -2280,17 +2280,18 @@
       "research": false,
       "parallel_group": "A",
       "issue": 917,
-      "status": "implemented",
+      "status": "verified",
       "description": "A typed transport contract exposes kind, availability, signal-quality estimate, latency/bandwidth estimate, capabilities, and send receipts/errors; each supported transport has a configurable SimulatedTransport that runs in CI.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Resolve standalone crate formatting and offline Cargo validation failures; rerun current-main exact-head T1 before closeout.",
+      "next_action": "Retain the verified unified transport contract; no further software action remains. Physical-radio performance and field validation remain separate evidence gates.",
       "external_prerequisites": [],
-      "parent_issue": 897
+      "parent_issue": 897,
+      "completed_by_pr": 1193
     },
     {
       "id": "M4-S2-SELECTOR",
