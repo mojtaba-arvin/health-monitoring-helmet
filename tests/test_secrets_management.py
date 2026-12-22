@@ -115,6 +115,12 @@ class SecretsManagementTests(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cls.tool_temp.cleanup()
 
+    def test_error_taxonomy_redaction_fixture_does_not_match_secret_scanner(self) -> None:
+        relative_path = "crates/helmet-core/src/error_taxonomy.rs"
+        content = (ROOT / relative_path).read_text(encoding="utf-8")
+        self.assertIn('["db-password", "=", "secret-value"].concat()', content)
+        self.assertEqual(secret_findings([(relative_path, content)]), [])
+
     def test_no_plaintext_secrets_in_repo_compose_or_build_artifacts(self) -> None:
         files = tracked_text_files()
         self.assertEqual(secret_findings(files), [])
