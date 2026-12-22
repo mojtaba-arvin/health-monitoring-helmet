@@ -182,13 +182,13 @@ jobs:
           T1_SLOT_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci-slot-1') && 'ci-slot-1' || 'ci-slot-2' }}
           CI_MODE: ${{ vars.CI_MODE }}
         run: |
-          python3 tools/ci_t1_queue.py wait \\
-            --repo "$GH_REPO" \\
-            --run-id "$CURRENT_RUN_ID" \\
-            --pr-number "$CURRENT_PR_NUMBER" \\
-            --head-sha "$EXPECTED_HEAD_SHA" \\
-            --base-sha "$EXPECTED_BASE_SHA" \\
-            --slot-label "$T1_SLOT_LABEL" \\
+          python3 tools/ci_t1_queue.py wait \
+            --repo "$GH_REPO" \
+            --run-id "$CURRENT_RUN_ID" \
+            --pr-number "$CURRENT_PR_NUMBER" \
+            --head-sha "$EXPECTED_HEAD_SHA" \
+            --base-sha "$EXPECTED_BASE_SHA" \
+            --slot-label "$T1_SLOT_LABEL" \
             --ci-mode "$CI_MODE"
 
       - name: Cache Cargo dependencies and build target
