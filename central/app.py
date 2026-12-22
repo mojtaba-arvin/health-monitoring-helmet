@@ -290,13 +290,20 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                                               parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
                     except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
                         return _response(start_response, "400 Bad Request", {"error": "invalid_json"}, extra_headers=cors_headers)
-                    if not isinstance(payload, dict) or set(payload) - {"action", "expected_version", "reason", "assignee_id", "idempotency_key"}:
+                    if not isinstance(payload, dict) or set(payload) - {"action", "expected_version", "reason", "assignee_id"}:
                         return _response(start_response, "400 Bad Request", {"error": "invalid_transition"}, extra_headers=cors_headers)
+                    idempotency_key = environ.get("HTTP_IDEMPOTENCY_KEY")
+                    if (
+                        not isinstance(idempotency_key, str)
+                        or not idempotency_key.strip()
+                        or len(idempotency_key.strip()) > 128
+                    ):
+                        return _response(start_response, "400 Bad Request", {"error": "idempotency_key_required"}, extra_headers=cors_headers)
                     result = incident_manager.transition(
                         token, incident_id, action=payload.get("action"),
                         expected_version=payload.get("expected_version"),
                         reason=payload.get("reason", ""), assignee_id=payload.get("assignee_id"),
-                        idempotency_key=payload.get("idempotency_key"),
+                        idempotency_key=idempotency_key.strip(),
                     )
                     return _response(start_response, "200 OK", result, extra_headers=cors_headers)
                 return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
