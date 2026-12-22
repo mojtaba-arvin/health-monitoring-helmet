@@ -49,7 +49,7 @@ class BootstrapManifestProvenanceTests(unittest.TestCase):
             "gh022-bootstrap-v027-healthmonitoringhelmet-20261221-01",
         )
         self.assertEqual(
-            template["permissions"],
+            template["installation"]["permissions"],
             {
                 "contents": "write",
                 "issues": "write",
