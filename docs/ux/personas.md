@@ -2,7 +2,7 @@
 
 **Status:** Product-design baseline for software implementation; not evidence of participant research.
 **Authority:** Source stakeholder groups in the maintainer-supplied product proposal; role and purpose names are reconciled with `gateway/authorization.py`.
-**Research boundary:** These are synthesized role-based design personas. No real participant interviews, observations, SUS scores, or usability outcomes are claimed.
+**Research boundary:** These are synthesized role-based design personas. No real participant interviews, observations, SUS scores, or usability outcomes are claimed. These artifacts are not evidence of participant research.
 
 ## Worker
 
