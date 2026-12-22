@@ -24,7 +24,7 @@ class _FakeTransport implements WorkerApiTransport {
     required Map<String, String> headers,
     String? body,
   }) async {
-    expect(headers['authorization'], '***');
+    expect(headers['authorization'], 'Bearer worker-scoped-test-token');
     requestHeaders.add(headers);
     requestedUris.add(uri);
     methods.add(method);
