@@ -358,6 +358,67 @@ class CentralStore:
         except sqlite3.Error as exc:
             raise CentralStorageError("fleet state query failed") from exc
 
+    def fleet_page(
+        self,
+        tenant_id: str,
+        site_id: str,
+        *,
+        after_device_id: str,
+        snapshot_id: int,
+        limit: int,
+    ) -> tuple[list[dict[str, Any]], bool]:
+        if (
+            not tenant_id or not site_id
+            or not isinstance(after_device_id, str) or len(after_device_id) > 128
+            or type(snapshot_id) is not int or snapshot_id < 0
+            or type(limit) is not int or not 1 <= limit <= 200
+        ):
+            raise CentralError("fleet page scope, cursor or limit is invalid")
+        try:
+            with closing(self._connect()) as db:
+                rows = db.execute(
+                    "SELECT device_id, MAX(received_at) AS last_received_at, COUNT(*) AS event_count "
+                    "FROM events WHERE tenant_id=? AND site_id=? AND id<=? AND device_id>? "
+                    "GROUP BY device_id ORDER BY device_id LIMIT ?",
+                    (tenant_id, site_id, snapshot_id, after_device_id, limit + 1),
+                ).fetchall()
+                has_more = len(rows) > limit
+                result = []
+                for row in rows[:limit]:
+                    latest = db.execute(
+                        "SELECT sequence, state, fault_code, source_class FROM events "
+                        "WHERE tenant_id=? AND site_id=? AND device_id=? AND id<=? "
+                        "ORDER BY sequence DESC LIMIT 1",
+                        (tenant_id, site_id, row["device_id"], snapshot_id),
+                    ).fetchone()
+                    sequences = [
+                        int(item["sequence"])
+                        for item in db.execute(
+                            "SELECT sequence FROM events WHERE tenant_id=? AND site_id=? "
+                            "AND device_id=? AND id<=? ORDER BY sequence",
+                            (tenant_id, site_id, row["device_id"], snapshot_id),
+                        ).fetchall()
+                    ]
+                    gaps = sum(
+                        max(0, right - left - 1)
+                        for left, right in zip(sequences, sequences[1:])
+                    )
+                    if latest is None:
+                        continue
+                    result.append({
+                        "device_id": row["device_id"],
+                        "last_sequence": latest["sequence"],
+                        "state": latest["state"],
+                        "fault_code": latest["fault_code"],
+                        "source_class": latest["source_class"],
+                        "last_received_at": row["last_received_at"],
+                        "event_count": row["event_count"],
+                        "sequence_gap_count": gaps,
+                    })
+                return result, has_more
+        except sqlite3.Error as exc:
+            raise CentralStorageError("fleet page query failed") from exc
+
     def device(self, tenant_id: str, site_id: str, device_id: str) -> dict[str, Any] | None:
         return next((item for item in self.fleet(tenant_id, site_id) if item["device_id"] == device_id), None)
 
