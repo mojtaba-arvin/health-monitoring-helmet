@@ -30,11 +30,15 @@ Agents MUST NOT change repository visibility, recommend a paid upgrade as routin
 
 The repository-level compensating controls are:
 - tools/merge.sh and the authorized merge workflow validate open PR state, main target, mergeability, exact-head CI/T0, dependency closure, and required ADRs before the authorized squash merge.
-- Auto-merge remains disabled. Direct pushes and alternate merge paths remain prohibited by repository operating procedure, not technically blocked by GitHub.
+- Native GitHub Auto-merge is enabled at repository level and is permitted for PRs only after the canonical authorized merge gate validates the exact head/base, required CI/T0 evidence, dependency closure, required ADRs, and mergeability. `tools/merge.sh` remains the sole authorized admission path; it requests squash Auto-merge rather than performing a separate manual merge. GitHub then completes the merge when its required conditions are satisfied. Direct pushes, `--admin`, force pushes, and alternate merge paths remain prohibited by repository operating procedure, not technically blocked by GitHub.
 - The main-guard workflow checks pushed commits for rewritten history, non-linear commits, non-Conventional subjects, commits without an associated merged PR, and missing Issue references. It runs after a push and is detective, not preventive.
 - A main-guard failure is an incident: stop further merges, inspect exact pushed commits, preserve evidence, and repair with a follow-up PR. Do not automatically reset or revert main.
 
 These controls reduce accidental bypasses but are not GitHub-enforced branch protection and cannot technically prevent a repository administrator or token with write access from pushing directly to main. The residual direct-push risk is explicitly accepted under the current private/no-paid-plan constraint.
+## Current operating clarification (2026-12-22)
+
+The original M0 acceptance record documented `auto-merge off` as a historical repository setting. The live repository setting is now `allow_auto_merge=true`. The historical observation is retained for auditability; it is not a current prohibition. Native PR Auto-merge is the expected completion mechanism after `tools/merge.sh` has passed its fail-closed admission checks. This clarification does not make Auto-merge itself an admission authority and does not permit enabling it before the authorized gate succeeds.
+
 ## Consequences
 
 - `tools/merge.sh` remains the sole authorized merge path.
