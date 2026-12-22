@@ -25,7 +25,7 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
         with:
           script: |
-            const { ACTIVE_RUN_STATUSES, RUN_EVENTS, shouldCancelRun } = require("./.github/scripts/closed_pr_run_selection.js");
+            const { RUN_EVENTS, shouldCancelRun, waitForCancellationSettlement } = require("./.github/scripts/closed_pr_run_selection.js");
             const pull = context.payload.pull_request;
             const pullNumber = pull.number;
             const head = {
@@ -103,29 +103,32 @@ jobs:
               }
             }
 
-            const readback = [];
-            for (const run of obsolete) {
-              try {
-                const response = await github.rest.actions.getWorkflowRun({
-                  owner,
-                  repo,
-                  run_id: run.id,
-                });
-                readback.push({
-                  id: run.id,
-                  status: response.data.status,
-                  conclusion: response.data.conclusion,
-                });
-              } catch (error) {
-                if (error.status === 404) {
-                  readback.push({ id: run.id, status: "not_found", conclusion: null });
-                } else {
+            const settlementTimeoutMs = 60_000;
+            const { readback, remaining, timedOut } = await waitForCancellationSettlement({
+              runIds: obsolete.map((run) => run.id),
+              timeoutMs: settlementTimeoutMs,
+              pollIntervalMs: 5_000,
+              getRun: async (runId) => {
+                try {
+                  const response = await github.rest.actions.getWorkflowRun({
+                    owner,
+                    repo,
+                    run_id: runId,
+                  });
+                  return {
+                    id: runId,
+                    status: response.data.status,
+                    conclusion: response.data.conclusion,
+                  };
+                } catch (error) {
+                  if (error.status === 404) {
+                    return { id: runId, status: "not_found", conclusion: null };
+                  }
                   throw error;
                 }
-              }
-            }
+              },
+            });
 
-            const remaining = readback.filter((run) => ACTIVE_RUN_STATUSES.has(run.status));
             core.info("Cancellation requested for run IDs: " + cancellationRequested.join(", "));
             for (const run of readback) {
               core.info(
