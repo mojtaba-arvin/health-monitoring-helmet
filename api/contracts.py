@@ -67,3 +67,112 @@ ROUTES: tuple[RouteContract, ...] = (
 
 def routes_for_service(service: str) -> tuple[RouteContract, ...]:
     return tuple(route for route in ROUTES if route.service == service)
+
+
+# Schemas are deliberately conservative: request shapes are strict where the
+# runtime validates them; response objects allow additive fields for evolution.
+SCHEMAS: dict[str, dict[str, object]] = {
+    "Error": {
+        "type": "object",
+        "properties": {"error": {"type": "string"}, "message": {"type": "string"}},
+        "required": ["error"],
+        "additionalProperties": True,
+    },
+    "ActionResult": {"type": "object", "additionalProperties": True},
+    "SessionCreate": {
+        "type": "object",
+        "properties": {"user_id": {"type": "string"}, "password": {"type": "string", "format": "password"}},
+        "required": ["user_id", "password"],
+        "additionalProperties": False,
+    },
+    "SessionRotation": {"type": "object", "maxProperties": 0, "additionalProperties": False},
+    "SessionCredentials": {
+        "type": "object",
+        "properties": {
+            "session_id": {"type": "string"},
+            "access_token": {"type": "string", "writeOnly": True},
+            "csrf_token": {"type": "string", "writeOnly": True},
+            "expires_at": {"type": "number"},
+        },
+        "required": ["session_id", "access_token", "csrf_token", "expires_at"],
+        "additionalProperties": True,
+    },
+    "UserProvision": {
+        "type": "object",
+        "properties": {
+            "user_id": {"type": "string"}, "tenant_id": {"type": "string"},
+            "role": {"type": "string"}, "password": {"type": "string", "format": "password"},
+            "purposes": {"type": "array", "items": {"type": "string"}},
+            "device_ids": {"type": "array", "items": {"type": "string"}},
+            "profile_ids": {"type": "array", "items": {"type": "string"}},
+            "site_ids": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["user_id", "tenant_id", "role", "password", "purposes"],
+        "additionalProperties": False,
+    },
+    "User": {"type": "object", "properties": {"user_id": {"type": "string"}, "tenant_id": {"type": "string"}, "role": {"type": "string"}}, "additionalProperties": True},
+    "EventIngest": {
+        "type": "object",
+        "properties": {
+            "event_id": {"type": "string"}, "device_id": {"type": "string"},
+            "boot_id": {"type": "string"}, "sequence": {"type": "integer", "minimum": 0},
+            "source_class": {"type": "string"}, "human_data": {"type": "boolean"},
+        },
+        "required": ["event_id", "device_id"],
+        "additionalProperties": True,
+    },
+    "SensorWindowIngest": {
+        "type": "object",
+        "properties": {
+            "event_id": {"type": "string"}, "device_id": {"type": "string"},
+            "boot_id": {"type": "string"}, "sequence": {"type": "integer", "minimum": 0},
+            "modality": {"type": "string"}, "channels": {"type": "array", "items": {"type": "object"}},
+        },
+        "required": ["event_id", "device_id", "boot_id", "sequence", "modality", "channels"],
+        "additionalProperties": False,
+    },
+    "IngestReceipt": {"type": "object", "properties": {"accepted": {"type": "boolean"}, "duplicate": {"type": "boolean"}}, "additionalProperties": True},
+    "SensorWindowReceipt": {"type": "object", "properties": {"accepted": {"type": "boolean"}, "duplicate": {"type": "boolean"}}, "additionalProperties": True},
+    "DeviceState": {"type": "object", "additionalProperties": True},
+    "ReplayPage": {"type": "object", "properties": {"events": {"type": "array", "items": {"type": "object"}}, "next_cursor": {"type": ["string", "null"]}}, "additionalProperties": True},
+    "SensorReplayPage": {"type": "object", "properties": {"windows": {"type": "array", "items": {"type": "object"}}, "next_cursor": {"type": ["string", "null"]}}, "additionalProperties": True},
+    "EventStream": {"type": "string", "description": "Server-sent event stream; media type text/event-stream."},
+    "IncidentCreate": {
+        "type": "object",
+        "properties": {
+            "device_id": {"type": "string"}, "source_event_id": {"type": "string"},
+            "category": {"type": "string"}, "severity": {"type": "string"},
+            "reason": {"type": "string"}, "source_class": {"type": "string"},
+            "human_data": {"type": "boolean"},
+        },
+        "required": ["device_id", "source_event_id", "category", "severity", "reason"],
+        "additionalProperties": True,
+    },
+    "IncidentTransition": {
+        "type": "object",
+        "properties": {
+            "action": {"type": "string"}, "expected_version": {"type": "integer", "minimum": 1},
+            "reason": {"type": "string"}, "assignee_id": {"type": ["string", "null"]},
+        },
+        "required": ["action", "expected_version", "reason"],
+        "additionalProperties": False,
+    },
+    "Incident": {"type": "object", "properties": {"id": {"type": "string"}, "status": {"type": "string"}, "version": {"type": "integer"}}, "additionalProperties": True},
+    "IncidentPage": {"type": "object", "properties": {"incidents": {"type": "array", "items": {"$ref": "#/components/schemas/Incident"}}, "next_cursor": {"type": ["string", "null"]}, "snapshot": {"type": ["string", "null"]}}, "required": ["incidents"], "additionalProperties": True},
+    "ResponderPage": {"type": "object", "properties": {"responders": {"type": "array", "items": {"type": "object"}}}, "required": ["responders"], "additionalProperties": True},
+    "NotificationPage": {"type": "object", "properties": {"notifications": {"type": "array", "items": {"type": "object"}}}, "required": ["notifications"], "additionalProperties": True},
+    "SiteSummary": {"type": "object", "additionalProperties": True},
+    "DevicePage": {"type": "object", "properties": {"devices": {"type": "array", "items": {"$ref": "#/components/schemas/DeviceState"}}, "next_cursor": {"type": ["string", "null"]}}, "required": ["devices"], "additionalProperties": True},
+    "WorkerProfile": {"type": "object", "additionalProperties": True},
+    "WorkerAlertPage": {"type": "object", "properties": {"alerts": {"type": "array", "items": {"type": "object"}}, "next_cursor": {"type": ["string", "null"]}}, "required": ["alerts"], "additionalProperties": True},
+    "AlertAcknowledgement": {"type": "object", "additionalProperties": True},
+    "SupportRequestCreate": {"type": "object", "additionalProperties": True},
+    "SupportRequest": {"type": "object", "additionalProperties": True},
+    "PrivacyPreferencesUpdate": {
+        "type": "object",
+        "properties": {"share_optional_diagnostics": {"type": "boolean"}},
+        "required": ["share_optional_diagnostics"],
+        "additionalProperties": False,
+    },
+    "PrivacyPreferences": {"type": "object", "properties": {"share_optional_diagnostics": {"type": "boolean"}}, "required": ["share_optional_diagnostics"], "additionalProperties": True},
+}
