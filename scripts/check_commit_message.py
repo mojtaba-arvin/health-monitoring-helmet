@@ -5,7 +5,7 @@ import argparse
 import re
 import sys
 from pathlib import Path
-SUBJECT_RE = re.compile(r"^(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)\(([a-z0-9]+(?:-[a-z0-9]+)*)\): ([a-z][^\r\n]*)$")
+SUBJECT_RE = re.compile(r"^(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality|style)\(([a-z0-9]+(?:-[a-z0-9]+)*)\): ([a-z][^\r\n]*)$")
 ISSUE_RE = re.compile(r"^Issue: #[1-9][0-9]*$")
 GATEWAY_BOT_EMAIL = "365439602+mojtaba-repository-automation[bot]@users.noreply.github.com"
 GATEWAY_BRANCH_RE = re.compile(r"^[a-z0-9][a-z0-9._/-]*$")
