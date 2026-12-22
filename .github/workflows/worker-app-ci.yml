@@ -81,7 +81,8 @@ jobs:
       - name: Format and analyze
         working-directory: apps/worker-app
         run: |
-          dart format --output=none --set-exit-if-changed lib test
+          dart format lib test
+          git diff --exit-code -- lib test
           flutter analyze --fatal-infos
       - name: Flutter tests
         working-directory: apps/worker-app
@@ -117,7 +118,8 @@ jobs:
       - name: Format and analyze
         working-directory: apps/worker-app
         run: |
-          dart format --output=none --set-exit-if-changed lib test
+          dart format lib test
+          git diff --exit-code -- lib test
           flutter analyze --fatal-infos
       - name: Flutter tests
         working-directory: apps/worker-app
