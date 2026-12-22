@@ -841,7 +841,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-HDOC-COVERAGE-MAP",
             "M4-HDOC-DDD-ARCH",
             "M4-HDOC-REQ-TRACE",
-            "M4-PLAN-POST-1090-RECONCILIATION",
             "M4-S1-ENV-GAS",
             "M4-S1-SHIFT-PROFILES",
             "M4-S10-BLE-PAIRING",
@@ -1129,7 +1128,7 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
                 self.assertEqual(tasks[issue_number]["execution_readiness"], "COMPLETE")
                 self.assertNotIn("completed_by_pr", tasks[issue_number])
-        expected = {937: 937, 976: 1177, 1183: 1194, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {937: 937, 976: 1177, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
@@ -1153,14 +1152,16 @@ class TaskGraphTests(unittest.TestCase):
         self.assertTrue(protocol["research"])
         self.assertFalse(protocol["human_gate"])
 
-    def test_post_1090_parent_reconciliation_task_is_active_and_dependency_closed(self):
+    def test_post_1090_parent_reconciliation_task_is_verified_and_dependency_closed(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
         parent = tasks[1195]
-        self.assertEqual(parent["status"], "in_progress")
+        self.assertEqual(parent["status"], "verified")
         self.assertTrue(parent["agent_executable"])
-        self.assertEqual(parent["execution_readiness"], "READY")
+        self.assertEqual(parent["execution_readiness"], "COMPLETE")
+        self.assertEqual(parent["completed_by_pr"], 1208)
+        self.assertIn("No further software action remains", parent["next_action"])
         self.assertEqual(
             set(parent["depends_on"]),
             {
@@ -1182,7 +1183,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        for issue_number in (890, 913, 917, 937, 961, 962, 963, 974, 975, 976, 1055, 1099, 1183, 1197, 1198, 1199, 1200):
+        for issue_number in (890, 913, 917, 937, 961, 962, 963, 974, 975, 976, 1055, 1099, 1183, 1195, 1197, 1198, 1199, 1200):
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
 
@@ -1190,7 +1191,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected = {890: 1115, 917: 1193, 937: 937, 974: 1066, 975: 1102, 976: 1177, 1099: 1111, 1183: 1194, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {890: 1115, 917: 1193, 937: 937, 974: 1066, 975: 1102, 976: 1177, 1099: 1111, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
