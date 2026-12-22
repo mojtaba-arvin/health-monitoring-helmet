@@ -89,7 +89,7 @@ class Event:
 class SQLiteStore:
     """Durable event store with explicit event and tombstone retention lifetimes."""
 
-    SCHEMA_VERSION = 8
+    SCHEMA_VERSION = 9
 
     def __init__(
         self,
@@ -154,7 +154,7 @@ class SQLiteStore:
                     )
                 for table in sorted(legacy):
                     db.execute(f"DROP TABLE {table}")
-            elif version not in {0, 2, 3, 4, 5, 6, 7, self.SCHEMA_VERSION}:
+            elif version not in {0, 2, 3, 4, 5, 6, 7, 8, self.SCHEMA_VERSION}:
                 raise GatewayError(f"unsupported gateway database schema version: {version}")
 
             db.executescript("""
@@ -242,12 +242,13 @@ class SQLiteStore:
                 CREATE TABLE IF NOT EXISTS identity_users (
                     user_id TEXT PRIMARY KEY,
                     tenant_id TEXT NOT NULL,
-                    role TEXT NOT NULL CHECK (role IN ('device', 'operator', 'privacy_operator', 'identity_admin')),
+                    role TEXT NOT NULL CHECK (role IN ('device', 'operator', 'privacy_operator', 'identity_admin', 'worker')),
                     password_salt BLOB NOT NULL,
                     password_hash BLOB NOT NULL,
                     purposes_json TEXT NOT NULL,
                     device_ids_json TEXT NOT NULL,
                     profile_ids_json TEXT NOT NULL,
+                    site_ids_json TEXT NOT NULL DEFAULT '[]',
                     enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
                     created_at REAL NOT NULL,
                     updated_at REAL NOT NULL,
@@ -389,6 +390,97 @@ class SQLiteStore:
                 }
                 if "profile_device_id" not in columns:
                     db.execute(f"ALTER TABLE {table} ADD COLUMN profile_device_id TEXT")
+            identity_user_sql = db.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='identity_users'"
+            ).fetchone()
+            identity_user_columns = {
+                row[1] for row in db.execute("PRAGMA table_info(identity_users)").fetchall()
+            }
+            if (
+                identity_user_sql is None
+                or "'worker'" not in str(identity_user_sql["sql"])
+                or "site_ids_json" not in identity_user_columns
+            ):
+                # Rebuild both identity tables together so the session foreign key
+                # points at the expanded role table without losing live sessions.
+                db.execute("PRAGMA foreign_keys=OFF")
+                try:
+                    db.execute("BEGIN IMMEDIATE")
+                    db.execute("ALTER TABLE identity_sessions RENAME TO identity_sessions_pre_worker")
+                    db.execute("ALTER TABLE identity_users RENAME TO identity_users_pre_worker")
+                    db.execute("""
+                        CREATE TABLE identity_users (
+                            user_id TEXT PRIMARY KEY,
+                            tenant_id TEXT NOT NULL,
+                            role TEXT NOT NULL CHECK (role IN (
+                                'device', 'operator', 'privacy_operator', 'identity_admin', 'worker'
+                            )),
+                            password_salt BLOB NOT NULL,
+                            password_hash BLOB NOT NULL,
+                            purposes_json TEXT NOT NULL,
+                            device_ids_json TEXT NOT NULL,
+                            profile_ids_json TEXT NOT NULL,
+                            site_ids_json TEXT NOT NULL DEFAULT '[]',
+                            enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+                            created_at REAL NOT NULL,
+                            updated_at REAL NOT NULL,
+                            UNIQUE (tenant_id, user_id)
+                        )
+                    """)
+                    db.execute("""
+                        CREATE TABLE identity_sessions (
+                            session_id TEXT PRIMARY KEY,
+                            token_hash TEXT NOT NULL UNIQUE,
+                            csrf_hash TEXT NOT NULL,
+                            user_id TEXT NOT NULL,
+                            tenant_id TEXT NOT NULL,
+                            issued_at REAL NOT NULL,
+                            expires_at REAL NOT NULL,
+                            revoked_at REAL,
+                            replaced_by_session_id TEXT,
+                            FOREIGN KEY (tenant_id, user_id)
+                                REFERENCES identity_users(tenant_id, user_id) ON DELETE CASCADE
+                        )
+                    """)
+                    db.execute("""
+                        INSERT INTO identity_users (
+                            user_id, tenant_id, role, password_salt, password_hash,
+                            purposes_json, device_ids_json, profile_ids_json, site_ids_json,
+                            enabled, created_at, updated_at
+                        )
+                        SELECT user_id, tenant_id, role, password_salt, password_hash,
+                            purposes_json, device_ids_json, profile_ids_json, '[]',
+                            enabled, created_at, updated_at
+                        FROM identity_users_pre_worker
+                    """)
+                    db.execute("""
+                        INSERT INTO identity_sessions (
+                            session_id, token_hash, csrf_hash, user_id, tenant_id,
+                            issued_at, expires_at, revoked_at, replaced_by_session_id
+                        )
+                        SELECT session_id, token_hash, csrf_hash, user_id, tenant_id,
+                            issued_at, expires_at, revoked_at, replaced_by_session_id
+                        FROM identity_sessions_pre_worker
+                    """)
+                    db.execute("DROP TABLE identity_sessions_pre_worker")
+                    db.execute("DROP TABLE identity_users_pre_worker")
+                    db.execute("""
+                        CREATE INDEX IF NOT EXISTS identity_users_tenant
+                        ON identity_users(tenant_id, enabled)
+                    """)
+                    db.execute("""
+                        CREATE INDEX IF NOT EXISTS identity_sessions_user_expiry
+                        ON identity_sessions(tenant_id, user_id, expires_at)
+                    """)
+                    violations = db.execute("PRAGMA foreign_key_check").fetchall()
+                    if violations:
+                        raise GatewayError("identity migration produced a foreign-key violation")
+                    db.commit()
+                except Exception:
+                    db.rollback()
+                    raise
+                finally:
+                    db.execute("PRAGMA foreign_keys=ON")
             db.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
 
     def journal_mode(self) -> str:
@@ -1008,6 +1100,7 @@ class SQLiteStore:
         purposes_json: str,
         device_ids_json: str,
         profile_ids_json: str,
+        site_ids_json: str,
         now: float,
     ) -> None:
         with closing(self._connect()) as db:
@@ -1016,12 +1109,12 @@ class SQLiteStore:
                 db.execute("""
                     INSERT INTO identity_users(
                         user_id, tenant_id, role, password_salt, password_hash,
-                        purposes_json, device_ids_json, profile_ids_json, enabled,
+                        purposes_json, device_ids_json, profile_ids_json, site_ids_json, enabled,
                         created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
                 """, (
                     user_id, tenant_id, role, password_salt, password_hash,
-                    purposes_json, device_ids_json, profile_ids_json, now, now,
+                    purposes_json, device_ids_json, profile_ids_json, site_ids_json, now, now,
                 ))
                 db.commit()
             except Exception:
@@ -1074,7 +1167,7 @@ class SQLiteStore:
             row = db.execute("""
                 SELECT s.session_id, s.token_hash, s.csrf_hash, s.user_id, s.tenant_id,
                     s.issued_at, s.expires_at, s.revoked_at, s.replaced_by_session_id,
-                    u.role, u.purposes_json, u.device_ids_json, u.profile_ids_json, u.enabled
+                    u.role, u.purposes_json, u.device_ids_json, u.profile_ids_json, u.site_ids_json, u.enabled
                 FROM identity_sessions s
                 JOIN identity_users u
                   ON u.tenant_id=s.tenant_id AND u.user_id=s.user_id
