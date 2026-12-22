@@ -76,15 +76,18 @@ class WorkerApiAuthTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def _provision_worker(self, user_id: str, device_id: str):
+    def _provision_worker(
+        self, user_id: str, device_id: str, *, site_id: str = "site-a",
+        tenant_id: str = "tenant-a",
+    ):
         return self.identity.provision_user(
             user_id=user_id,
-            tenant_id="tenant-a",
+            tenant_id=tenant_id,
             role="worker",
             password="worker-password-123!",
             purposes=ROLE_PURPOSES["worker"],
             device_ids={device_id},
-            site_ids={"site-a"},
+            site_ids={site_id},
         )
 
     def _request(
@@ -164,7 +167,7 @@ class WorkerApiAuthTests(unittest.TestCase):
             )
 
     def test_worker_cannot_read_unassigned_device_or_another_workers_alerts(self):
-        self._provision_worker("worker-b", "device-b")
+        self._provision_worker("worker-b", "device-b", site_id="site-b")
         token_b = self.identity.issue_session(
             "worker-b", "worker-password-123!"
         ).access_token
@@ -175,17 +178,36 @@ class WorkerApiAuthTests(unittest.TestCase):
         with self.assertRaises(IncidentAuthorizationError):
             self.incidents.acknowledge_worker_alert(token_b, self.alert["id"])
 
-    def test_worker_cannot_access_responder_or_operator_lifecycle(self):
+    def test_worker_cannot_access_responder_assignment_or_closeout_routes(self):
         with self.assertRaises(IncidentAuthorizationError):
             self.incidents.list_incidents(self.worker_token)
+        with self.assertRaises(IncidentAuthorizationError):
+            self.incidents.list_responders(self.worker_token, self.alert["id"])
         with self.assertRaises(IncidentAuthorizationError):
             self.incidents.transition(
                 self.worker_token,
                 self.alert["id"],
-                action="acknowledge",
+                action="resolve",
                 expected_version=1,
                 reason="worker must not mutate responder incident state",
             )
+        responders = self._request(
+            "GET",
+            f"/v1/incidents/{self.alert['id']}/responders",
+            token=self.worker_token,
+        )
+        self.assertEqual("403 Forbidden", responders["status"])
+        closeout = self._request(
+            "POST",
+            f"/v1/incidents/{self.alert['id']}/transitions",
+            token=self.worker_token,
+            payload={
+                "action": "resolve",
+                "expected_version": 1,
+                "reason": "worker must not close incidents",
+            },
+        )
+        self.assertEqual("403 Forbidden", closeout["status"])
 
     def test_worker_alert_acknowledgement_is_idempotent_and_local_only(self):
         first = self.incidents.acknowledge_worker_alert(self.worker_token, self.alert["id"])
@@ -206,7 +228,7 @@ class WorkerApiAuthTests(unittest.TestCase):
         self.assertEqual("open", state)
         self.assertEqual(1, count)
 
-    def test_support_requests_are_idempotent_and_delivery_state_is_truthful(self):
+    def test_support_request_states_do_not_claim_delivery_without_acknowledgement(self):
         key = "worker-a-support-0001"
         first = self.incidents.create_worker_support_request(
             self.worker_token, {"source": "worker-app"}, key
@@ -277,7 +299,10 @@ class WorkerApiAuthTests(unittest.TestCase):
             ]
         )
 
-    def test_worker_api_routes_are_versioned_and_return_only_safe_projections(self):
+    def test_worker_api_routes_are_versioned_and_documented(self):
+        self.assertTrue(
+            (Path(__file__).resolve().parents[1] / "docs/api/worker-v1.md").is_file()
+        )
         me = self._request("GET", "/v1/worker/me", token=self.worker_token, origin="https://worker.example")
         self.assertEqual("200 OK", me["status"])
         self.assertEqual("worker", me["payload"]["role"])
@@ -356,6 +381,30 @@ class WorkerApiAuthTests(unittest.TestCase):
         serialized = repr(audit_rows)
         self.assertNotIn(token, serialized)
         self.assertNotIn(key, serialized)
+
+    def test_worker_schema_migrates_all_supported_legacy_versions(self):
+        for version in (0, 2, 3, 4, 5, 6, 7):
+            legacy_path = self.root / f"legacy-empty-v{version}.sqlite3"
+            with closing(sqlite3.connect(legacy_path)) as db:
+                db.execute(f"PRAGMA user_version={version}")
+                db.commit()
+            migrated = GatewaySQLiteStore(
+                legacy_path,
+                retention_seconds=3600,
+                tombstone_retention_seconds=7200,
+                audit_retention_seconds=3600,
+            )
+            with closing(migrated._connect()) as db:
+                schema = db.execute(
+                    "SELECT sql FROM sqlite_master WHERE type='table' AND name='identity_users'"
+                ).fetchone()[0]
+                columns = {
+                    row[1] for row in db.execute("PRAGMA table_info(identity_users)").fetchall()
+                }
+                current_version = db.execute("PRAGMA user_version").fetchone()[0]
+            self.assertIn("'worker'", schema)
+            self.assertIn("site_ids_json", columns)
+            self.assertEqual(9, current_version)
 
     def test_worker_site_and_device_scopes_survive_schema_migration(self):
         legacy_path = self.root / "legacy-v8.sqlite3"
