@@ -70,6 +70,19 @@ class CiT1QueueTests(unittest.TestCase):
             [],
         )
 
+    def test_other_slot_requests_do_not_block_this_slot(self):
+        slot2 = make_pr(20, labels=["ci-slot-2"])
+        slot1 = make_pr(21, labels=["ci-slot-1"])
+        run = make_run(100, slot2)
+        self.assertEqual(
+            older_valid_requests(
+                current_run_id=200, slot_label="ci-slot-1", ci_mode="normal",
+                runs=[run], open_prs=[slot2, slot1],
+                docs_only_by_pr={20: False, 21: False}, jobs_by_run={},
+            ),
+            [],
+        )
+
     def test_pending_run_without_t1_job_keeps_its_fifo_position(self):
         pr = make_pr(10)
         run = make_run(100, pr, status="queued")
