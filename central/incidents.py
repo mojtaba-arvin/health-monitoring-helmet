@@ -891,7 +891,7 @@ class IncidentManager:
                 "FROM incidents i WHERE i.tenant_id=? AND i.site_id=? AND i.device_id=? "
                 "AND i.state NOT IN ('resolved','false_alarm') "
                 "ORDER BY i.created_at DESC LIMIT ?",
-                (principal.user_id, principal.tenant_id, site_id, device_id, limit),
+                (principal.subject_id, principal.tenant_id, site_id, device_id, limit),
             ).fetchall()
             return [{
                 "id": row["id"],
@@ -917,7 +917,7 @@ class IncidentManager:
         device_id = next(iter(principal.device_ids))
         scope = (
             f"central.worker-alerts:{principal.tenant_id}:{site_id}:"
-            f"{device_id}:{principal.user_id}"
+            f"{device_id}:{principal.subject_id}"
         )
         with closing(self._connect()) as db:
             snapshot_row = db.execute(
