@@ -1980,24 +1980,26 @@
         "test_simulation_scenario_is_selected_from_profile_revision",
         "test_resolver_suggests_only_compatible_alternative_profiles",
         "test_mock_bindings_never_load_or_execute_arbitrary_code",
-        "test_simulated_bindings_cannot_promote_physical_evidence"
+        "test_simulated_bindings_cannot_promote_physical_evidence",
+        "test_mock_adapter_task_records_verified_completion_provenance"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "parallel_group": "A",
       "issue": 943,
-      "status": "planned",
+      "status": "verified",
       "description": "Extend the profile resolution result so it contains exact adapter bindings and a simulation scenario, not only validated metadata, with typed PPG, IMU, GNSS, environment, BLE, and IP mock adapters.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the separate mock adapter crate and integrate a typed binding reference into the resolver output",
+      "next_action": "No further software action remains; typed mock adapter binding, exact profile revision checks, deterministic scenario resolution, and simulation-only evidence boundaries are merged. Continue with the remaining independent M4 tasks.",
       "external_prerequisites": [],
-      "parent_issue": 901
+      "parent_issue": 901,
+      "completed_by_pr": 1211
     },
     {
       "id": "M4-S14-EXPERIMENT-MANAGER",
