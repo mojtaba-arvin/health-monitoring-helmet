@@ -45,6 +45,15 @@ jobs:
             apps/worker-app/test/
           if-no-files-found: error
           retention-days: 1
+      - name: Emit formatted Dart sources for patch capture
+        working-directory: apps/worker-app
+        shell: bash
+        run: |
+          while IFS= read -r file; do
+            printf '\n__WORKER_SOURCE_BEGIN__%s\n' "$file"
+            cat "$file"
+            printf '\n__WORKER_SOURCE_END__%s\n' "$file"
+          done < <(find lib test -type f -name '*.dart' | sort)
 
   android:
     name: Android analysis, tests, and debug APK
