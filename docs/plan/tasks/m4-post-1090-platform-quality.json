@@ -1073,6 +1073,7 @@
         "M4-DRIVER-CONFORMANCE",
         "M4-ENV-BME280",
         "M4-IMU-ICM42686",
+        "M4-LIVE-TELEMETRY-STREAMING",
         "M4-PLAN-EXTENSION",
         "M4-PLAN-GRAPH-CI",
         "M4-PPG-MAX30102",
