@@ -968,12 +968,12 @@ class SQLiteStore:
             try:
                 self._purge(db, now)
                 row = db.execute(
-                """
-                SELECT COALESCE(MAX(sequence), 0) AS max_sequence
-                FROM sensor_windows
-                WHERE tenant_id = ? AND device_id = ? AND boot_id = ?
-                """,
-                (tenant_id, device_id, boot_id),
+                    """
+                    SELECT COALESCE(MAX(sequence), 0) AS max_sequence
+                    FROM sensor_windows
+                    WHERE tenant_id = ? AND device_id = ? AND boot_id = ?
+                    """,
+                    (tenant_id, device_id, boot_id),
                 ).fetchone()
                 db.commit()
             except Exception:
@@ -1004,14 +1004,14 @@ class SQLiteStore:
             try:
                 self._purge(db, now)
                 rows = db.execute(
-                """
-                SELECT canonical_json, received_at, commit_marker_at
-                FROM sensor_windows
-                WHERE tenant_id = ? AND device_id = ? AND boot_id = ?
-                  AND sequence > ? AND sequence <= ?
-                ORDER BY sequence ASC LIMIT ?
-                """,
-                (tenant_id, device_id, boot_id, after_sequence, snapshot_sequence, limit + 1),
+                    """
+                    SELECT canonical_json, received_at, commit_marker_at
+                    FROM sensor_windows
+                    WHERE tenant_id = ? AND device_id = ? AND boot_id = ?
+                      AND sequence > ? AND sequence <= ?
+                    ORDER BY sequence ASC LIMIT ?
+                    """,
+                    (tenant_id, device_id, boot_id, after_sequence, snapshot_sequence, limit + 1),
                 ).fetchall()
                 db.commit()
             except Exception:
@@ -1247,11 +1247,11 @@ class SQLiteStore:
             try:
                 self._purge(db, now)
                 row = db.execute(
-                """
-                SELECT COALESCE(MAX(sequence), 0) AS max_sequence
-                FROM events WHERE tenant_id = ? AND device_id = ?
-                """,
-                (tenant_id, device_id),
+                    """
+                    SELECT COALESCE(MAX(sequence), 0) AS max_sequence
+                    FROM events WHERE tenant_id = ? AND device_id = ?
+                    """,
+                    (tenant_id, device_id),
                 ).fetchone()
                 db.commit()
             except Exception:
@@ -1281,14 +1281,14 @@ class SQLiteStore:
             try:
                 self._purge(db, now)
                 rows = db.execute(
-                """
-                SELECT canonical_json, received_at, commit_marker_at
-                FROM events
-                WHERE tenant_id = ? AND device_id = ?
-                  AND sequence > ? AND sequence <= ?
-                ORDER BY sequence ASC LIMIT ?
-                """,
-                (tenant_id, device_id, after_sequence, snapshot_sequence, limit + 1),
+                    """
+                    SELECT canonical_json, received_at, commit_marker_at
+                    FROM events
+                    WHERE tenant_id = ? AND device_id = ?
+                      AND sequence > ? AND sequence <= ?
+                    ORDER BY sequence ASC LIMIT ?
+                    """,
+                    (tenant_id, device_id, after_sequence, snapshot_sequence, limit + 1),
                 ).fetchall()
                 db.commit()
             except Exception:
