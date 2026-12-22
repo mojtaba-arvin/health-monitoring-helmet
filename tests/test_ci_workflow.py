@@ -66,7 +66,8 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("Wait for FIFO T1 slot admission", workflow)
         self.assertIn("python3 tools/ci_t1_queue.py wait", workflow)
         self.assertIn("timeout-minutes: 360", workflow)
-        self.assertIn("actions: read", workflow)
+        self.assertNotIn("actions: read", workflow)
+        self.assertIn("checks: read", workflow)
         self.assertIn("pull-requests: read", workflow)
 
     def test_t1_reuses_only_successful_exact_head_and_base_results(self):
