@@ -40,7 +40,7 @@
       "source_commit": "3a4c433942f0f35d253efb3114a7ec351d3f075b",
       "skill_version": "0.2.0",
       "files": {
-        ".github/agent-capabilities.md": "fb2a3c7a1d4df5c9f1e94af6e1fc252a99ab4f0087cdae529ed2ac1ae291821e",
+        ".github/agent-capabilities.md": "a6de704c10d3ee449608845371e9bcf4904e45ae765e5d8fa0aed81b38377e5e",
         ".github/agent-gateway-skill.json": "5090871cfd01a4a02911f8fc1d5a59648dbb02a8417e77ebed47215aebc50766",
         ".github/agent-gateway.json": "d55ef3b52742f632ba9c8590d1c0ff48d6e6a29a403b39508ad3ea994b43196e"
       },
@@ -286,9 +286,9 @@
     "components": {
       "github-repository-bootstrap": {
         "repository": "mojtaba-arvin/github-repository-bootstrap",
-        "version": "0.2.7",
+        "version": "0.2.11",
         "channel": "stable",
-        "commit": "73e176bd89e9c6360dbf396d7230e7016e0aac31",
+        "commit": "9aa3abcc471951965655fdf8c7ce7956b0830350",
         "contracts": {
           "manifest_schemas": [
             2
@@ -303,7 +303,7 @@
         "contracts": {
           "request_protocol": "gateway-request:v1",
           "task_contract": "task-v1",
-          "task_workflow_normalized_sha1": "d785de3bae92c46763cdb5890e0360d54d39caf1"
+          "task_workflow_normalized_sha1": "271ce7fff9d960ab2ba49be6fc7f8a18e11e99c0"
         }
       }
     },
@@ -1036,52 +1036,9 @@
   "applied_state": {
     "status": "APPLIED",
     "source_repository": "mojtaba-arvin/github-repository-bootstrap",
-    "source_commit": "7004bd60698fdb575a26720dfd09a1871d97d3a5",
-    "destination_base_sha": "f0bac920617e9af8be59c9c1bc03326e7842aac6",
-    "operations": [
-      {
-        "path": ".agents/skills/README.md",
-        "action": "replace",
-        "status": "applied",
-        "expected_sha256": "7b3c7616a4cc14d80dc3f8283dcb6298caa92db4589d1b0415fb1e95f5d4c361"
-      },
-      {
-        "path": ".agents/skills/issue-creation-decision/references/decision-model.md",
-        "action": "replace",
-        "status": "applied",
-        "expected_sha256": "5bf4311b0e03fa5e718e5743cd35cb8fb1fe9ec2fc6a7bf80a082620b9de5f95"
-      },
-      {
-        "path": "bootstrap-manifest.schema.json",
-        "action": "create",
-        "status": "applied",
-        "expected_sha256": "3d46b205e350d23931a3574f40aaa521e0617c70a28bdb718598557400b0dda4"
-      },
-      {
-        "path": "docs/architecture/adoption-execution-contract.md",
-        "action": "replace",
-        "status": "applied",
-        "expected_sha256": "c45faad54fbff9a29dce8bcb57ce1b5ef4a24996d44fdd646a7f7d5c4a411bf9"
-      },
-      {
-        "path": "docs/architecture/bootstrap-adoption-architecture.md",
-        "action": "replace",
-        "status": "applied",
-        "expected_sha256": "eca1049b081305434c8c3418a5cec183b0bbc97619f8bbb5b36ca942f57465d9"
-      },
-      {
-        "path": "scripts/github-repository-bootstrap/pending_actions.py",
-        "action": "replace",
-        "status": "applied",
-        "expected_sha256": "997ad00faa2a8406fdd74196bbaf27c91371681171d69514c03aa5f02c6ed226"
-      },
-      {
-        "path": "scripts/github-repository-bootstrap/task_owner_authorization.py",
-        "action": "create",
-        "status": "applied",
-        "expected_sha256": "0ab1f296d4556d77609117f499efcddb9cbe8f6869a75c343fb76722420bc6b0"
-      }
-    ]
+    "source_commit": "d6a3224b288fbc5ee1afef74d691b22894589c59",
+    "destination_base_sha": "1ff4a1d2b53e230230e0e026266703f8ea083474",
+    "operations": []
   },
   "migration_state": {
     "history": []
