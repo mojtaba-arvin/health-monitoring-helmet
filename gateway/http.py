@@ -149,6 +149,8 @@ def create_app(
         keys = [(str(environ.get("gateway.client_ip", environ.get("REMOTE_ADDR", "unknown"))), subject, minute)]
         if subject.startswith("user:"):
             keys.append(("global-user", subject, minute))
+        elif subject.startswith("device:"):
+            keys.append(("global-device", subject, minute))
         for key in keys:
             windows[key] = windows.get(key, 0) + 1
         for old in list(windows):
