@@ -55,7 +55,7 @@ def secret_findings(files: list[tuple[str, str]]) -> list[str]:
         if path == "tests/test_evidence_release.py":
             dummy_api_key = '{"api' + '_key":"supersecretcredentialvalue123"}'
             dummy_private_key = (
-                "-----BEGIN " + "PRIVATE KEY-----" + r"\nsecret-material\n"
+                "-----BEGIN " + "PRIVATE KEY-----" + r"\\nsecret-material\\n"
                 + "-----END " + "PRIVATE KEY-----"
             )
             if dummy_api_key not in content or dummy_private_key not in content:
