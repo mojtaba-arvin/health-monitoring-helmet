@@ -15,6 +15,7 @@ class _FakeTransport implements WorkerApiTransport {
   final List<Uri> requestedUris = [];
   final List<String> methods = [];
   final List<String?> bodies = [];
+  final List<Map<String, String>> requestHeaders = [];
 
   @override
   Future<WorkerApiResponse> send({
@@ -23,7 +24,8 @@ class _FakeTransport implements WorkerApiTransport {
     required Map<String, String> headers,
     String? body,
   }) async {
-    expect(headers['authorization'], '***');
+    expect(headers['authorization'], 'Bearer worker-scoped-test-token');
+    requestHeaders.add(headers);
     requestedUris.add(uri);
     methods.add(method);
     bodies.add(body);
@@ -65,7 +67,7 @@ void main() {
       const WorkerApiResponse(
         statusCode: 202,
         body:
-            '{"delivered":false,"status":"pending","message":"Request accepted but not delivered."}',
+            '{"delivered":false,"status":"accepted","message":"Request accepted locally; no responder notification is configured."}',
       ),
       const WorkerApiResponse(
         statusCode: 200,
@@ -112,8 +114,53 @@ void main() {
 
     final support = await repository.requestSupport();
     expect(support.delivered, isFalse);
-    expect(support.status, 'pending');
-    expect(support.message, contains('not delivered'));
+    expect(support.status, 'accepted');
+    expect(support.message, contains('no responder notification'));
+    expect(
+      transport.requestHeaders[3]['Idempotency-Key'],
+      matches(RegExp(r'^[a-f0-9]{32}
+
+    final privacy = await repository.loadPrivacyPreferences();
+    expect(privacy.shareOptionalDiagnostics, isFalse);
+    expect(privacy.persisted, isTrue);
+
+    final updated = await repository.savePrivacyPreferences(
+      const WorkerPrivacyPreferences(shareOptionalDiagnostics: true),
+    );
+    expect(updated.shareOptionalDiagnostics, isTrue);
+    expect(updated.persisted, isTrue);
+    expect(transport.methods, ['GET', 'GET', 'POST', 'POST', 'GET', 'PUT']);
+  });
+
+  test('delegates pairing to a local controller, not the server', () async {
+    final transport = _FakeTransport([]);
+    final repository = WorkerApiRepository(
+      client: WorkerApiClient(
+        baseUri: Uri.parse('https://api.example.test'),
+        tokenProvider: _TokenProvider(),
+        transport: transport,
+      ),
+      routes: const WorkerApiRoutes(
+        deviceSnapshot: '/v1/worker/device',
+        alerts: '/v1/worker/alerts',
+        acknowledgeAlertTemplate:
+            '/v1/worker/alerts/{alert_id}/acknowledgements',
+        supportRequests: '/v1/worker/support-requests',
+        privacyPreferences: '/v1/worker/privacy-preferences',
+      ),
+      pairingController: _FakePairingController(),
+    );
+
+    final pairing = await repository.simulatePairing();
+
+    expect(pairing.simulated, isTrue);
+    expect(pairing.connected, isFalse);
+    expect(transport.requestedUris, isEmpty);
+  });
+}
+
+)),
+    );
 
     final privacy = await repository.loadPrivacyPreferences();
     expect(privacy.shareOptionalDiagnostics, isFalse);
