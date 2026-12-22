@@ -83,6 +83,18 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn("Native GitHub Auto-merge is enabled at repository level", adr)
         self.assertNotIn("Auto-merge remains disabled.", adr)
 
+    def test_native_auto_merge_is_requested_only_after_exact_head_and_required_ci_admission(self):
+        merge_script = (ROOT / "tools" / "merge.sh").read_text()
+        exact_head = merge_script.index('[[ "$HEAD" == "$EXPECTED_HEAD" ]] || fail')
+        ci_gate = merge_script.index('require_workflow "ci-pr" "t1"')
+        mergeability = merge_script.index('[[ "$MERGEABLE" == "true" ]] || fail')
+        auto_merge = merge_script.index('gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch')
+        self.assertLess(exact_head, ci_gate)
+        self.assertLess(ci_gate, mergeability)
+        self.assertLess(mergeability, auto_merge)
+        self.assertIn('if [[ "$MERGED" == "OPEN" ]]; then', merge_script)
+        self.assertIn('[[ "$AUTO_MERGE" == "true" ]] || fail', merge_script)
+
 
 if __name__ == "__main__":
     unittest.main()
