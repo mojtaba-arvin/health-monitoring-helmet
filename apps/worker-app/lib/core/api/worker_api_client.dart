@@ -126,9 +126,9 @@ class WorkerApiClient {
       method: 'POST',
       path: path,
       body: jsonEncode(payload),
-      additionalHeaders: {
-        if (idempotencyKey != null) 'Idempotency-Key': idempotencyKey,
-      },
+      additionalHeaders: idempotencyKey == null
+          ? const <String, String>{}
+          : <String, String>{'Idempotency-Key': idempotencyKey},
     );
   }
 
