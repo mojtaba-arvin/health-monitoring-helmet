@@ -25,6 +25,12 @@ def _bearer(value: str | None) -> str | None:
     scheme, separator, token = value.partition(" ")
     return token if separator == " " and scheme.lower() == "bearer" and token else None
 
+def _required_idempotency_key(environ: dict[str, Any]) -> str:
+    value = environ.get("HTTP_IDEMPOTENCY_KEY")
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > 128:
+        raise GatewayError("Idempotency-Key header is required and must contain 1 to 128 characters")
+    return value.strip()
+
 
 def _json_body(environ: dict[str, Any], *, max_bytes: int = MAX_BODY_BYTES) -> dict[str, Any]:
     if environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower() != "application/json":
@@ -166,7 +172,10 @@ def create_app(
                 if _json_body(environ) != {}:
                     raise GatewayError("session rotation body must be an empty JSON object")
                 csrf = environ.get("HTTP_X_CSRF_TOKEN")
-                credentials = service.rotate_session(token, csrf)
+                idempotency_key = _required_idempotency_key(environ)
+                credentials = service.rotate_session(
+                    token, csrf, idempotency_key=idempotency_key
+                )
                 return _respond(start_response, HTTPStatus.OK, credentials.as_dict())
             if method == "DELETE" and path == "/v1/sessions/current":
                 service.revoke_session(token, environ.get("HTTP_X_CSRF_TOKEN"))
@@ -190,7 +199,10 @@ def create_app(
                     "profile_ids": frozenset(body.get("profile_ids", [])),
                     "site_ids": frozenset(body.get("site_ids", [])),
                 }
-                user = service.provision_user(token, user_spec)
+                idempotency_key = _required_idempotency_key(environ)
+                user = service.provision_user(
+                    token, user_spec, idempotency_key=idempotency_key
+                )
                 return _respond(start_response, HTTPStatus.CREATED, user)
             if method == "DELETE" and path.startswith("/v1/users/"):
                 user_id = path.removeprefix("/v1/users/")
