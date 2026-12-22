@@ -1,5 +1,7 @@
 """Regression tests for the repository commit-identity policy."""
+import ast
 import importlib.util
+import re
 from pathlib import Path
 import unittest
 
@@ -20,6 +22,12 @@ def commit(name, email, login=None, account_type=None, message="chore: policy te
 
 
 class CommitIdentityPolicyTests(unittest.TestCase):
+    def test_gateway_static_automation_allowlist_matches_runtime(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        match = re.search(r"(?m)^AUTO_LOGINS\s*=\s*(\{[^\n]*\})\s*$", source)
+        self.assertIsNotNone(match, "Gateway requires a literal single-line AUTO_LOGINS set")
+        self.assertEqual(ast.literal_eval(match.group(1)), POLICY.AUTO_LOGINS)
+
     def test_validator_workflow_checks_out_current_base_branch(self):
         workflow = (ROOT / ".github" / "workflows" / "commit-identity.yml").read_text()
         self.assertIn("ref: ${{ github.event.pull_request.base.ref }}", workflow)

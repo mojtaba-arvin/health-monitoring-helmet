@@ -1,0 +1,167 @@
+# Worker API v1
+
+The Worker API is a narrow, bearer-token API for the assigned worker in the current single-device Worker app. It is not an operator console, responder console, clinical interface, dispatch channel, or notification provider.
+
+## Authentication and provisioning
+
+1. An administrator provisions the worker through the existing Gateway identity administration API. The identity has role `worker`, exactly one `site_id`, exactly one `device_id`, and only the four purposes below. Public/self-service registration is not supported.
+2. The worker authenticates through Gateway `POST /v1/sessions` and receives a short-lived bearer access token. The same Gateway identity/session store is used by Central through the shared `GATEWAY_DB_PATH`; Central does not create a second credential store.
+3. Send the token as `Authorization: Bearer <access_token>`. Central validates expiry, revocation, role, purpose, tenant, site, and device on every request.
+4. The client must not submit a tenant, site, or device identifier to select a resource. Central derives the assignment from the authenticated identity. A disabled, expired, or revoked session is denied.
+
+Worker purposes:
+
+| Purpose | Permitted operation |
+|---|---|
+| `view_assigned_device_status` | Read the assigned device's operational-only status and alerts |
+| `acknowledge_local_status` | Record a worker-local acknowledgement for an assigned alert |
+| `request_support` | Create and read the authenticated worker's support requests |
+| `manage_own_privacy_preferences` | Read or change only the authenticated worker's privacy preferences |
+
+Worker tokens cannot access operator fleet routes, responder rosters, responder assignment, incident transitions, dispatch, or incident closeout.
+
+## Routes
+
+All routes are versioned under `/v1/worker`.
+
+### GET /v1/worker/me
+
+Returns the authenticated worker's minimal profile.
+
+```json
+{
+  "worker_id": "worker-01",
+  "role": "worker",
+  "assigned_device_count": 1
+}
+```
+
+The response intentionally omits site and device identifiers.
+
+### GET /v1/worker/device
+
+Returns a safe operational projection for the server-derived assigned device.
+
+```json
+{
+  "device_label": "Assigned helmet",
+  "state": "unavailable",
+  "detail": "No recent operational status is available.",
+  "source_label": "Synthetic operational status"
+}
+```
+
+`state` is one of `ready`, `degraded`, or `unavailable`. The projection does not include raw telemetry, physiological values, location, tenant IDs, or site IDs. A device with no recent event is `unavailable`; stale or non-current operational state is `degraded`.
+
+### GET /v1/worker/alerts
+
+Returns at most 100 non-resolved, non-false-alarm incidents for the assigned device.
+
+```json
+{
+  "alerts": [
+    {
+      "id": "opaque-alert-id",
+      "title": "connectivity_failure",
+      "detail": "Severity P1; current state open.",
+      "severity": "P1",
+      "state": "open",
+      "created_at": 1797900000.0,
+      "source_label": "Assigned device",
+      "acknowledged": false
+    }
+  ]
+}
+```
+
+The response omits free-form incident reasons, location, raw sensor data, and responder identity.
+
+### POST /v1/worker/alerts/{alert_id}/acknowledgements
+
+Records an idempotent local acknowledgement for the authenticated worker. The request body may be empty or `{}`.
+
+```json
+{
+  "acknowledged": true,
+  "already_acknowledged": false,
+  "responder_incident_state_changed": false
+}
+```
+
+This action does not acknowledge on behalf of a responder, assign a responder, resolve an incident, or change mission state.
+
+### POST /v1/worker/support-requests
+
+Requires an `Idempotency-Key` header containing 8–128 safe characters. The only accepted body is:
+
+```json
+{"source":"worker-app"}
+```
+
+A newly accepted request returns:
+
+```json
+{
+  "request_id": "opaque-request-id",
+  "status": "accepted",
+  "delivered": false,
+  "idempotent_replay": false,
+  "message": "Request accepted locally; no responder notification is configured."
+}
+```
+
+The idempotency key is hashed before persistence and scoped to the tenant and worker. Repeating the same key returns the original request. A key is never treated as proof of delivery.
+
+### GET /v1/worker/support-requests/{request_id}
+
+Returns only a support request owned by the authenticated worker.
+
+Possible states are:
+
+- `accepted`: Central durably recorded the request; delivery is not confirmed.
+- `queued`: a configured adapter accepted it for delivery; delivery is not yet confirmed.
+- `delivered`: a configured adapter recorded delivery.
+- `acknowledged`: the recipient explicitly acknowledged receipt.
+- `failed`: delivery failed with a bounded failure code.
+
+The current deployment has no external notification provider, so new requests remain `accepted` and `delivered` remains false. No responder notification is claimed.
+
+### GET /v1/worker/privacy-preferences
+
+Returns the authenticated worker's preferences. The default is private:
+
+```json
+{"share_optional_diagnostics":false}
+```
+
+### PUT /v1/worker/privacy-preferences
+
+Accepts exactly one boolean field:
+
+```json
+{"share_optional_diagnostics":true}
+```
+
+The preference is stored against the authenticated worker ID. Another worker cannot read or change it. `POST` is temporarily accepted as a compatibility alias for existing Worker app clients; new clients should use `PUT`.
+
+## Errors
+
+| HTTP status | Meaning |
+|---|---|
+| `400` | Invalid JSON, unsupported fields, invalid identifier, or missing idempotency key |
+| `401` | Missing, invalid, expired, or revoked bearer session |
+| `403` | Worker role, purpose, tenant, site, or device scope denied |
+| `404` | Unknown route or resource outside the worker's scope |
+| `409` | Idempotency conflict or invalid support-request state transition |
+| `413` | Request body exceeds the configured Central body limit |
+| `503` | Gateway identity store or worker identity service is unavailable |
+
+## Privacy, audit, and transport
+
+- Use HTTPS with normal certificate validation. Do not disable TLS verification in the mobile client.
+- Browser origins, if any, must be explicitly allow-listed by Central. The API uses bearer authorization and does not use cookie sessions.
+- Gateway records authentication/session lifecycle in its security audit. Central records worker actions in its bounded-retention `worker_audit` table in the same transaction as the action.
+- Audit records contain principal, purpose, resource ID, action, outcome, and timestamp only. Do not log bearer tokens, passwords, raw support payloads, health measurements, or sensor readings.
+- Support requests contain no free-form message or personal data. Their status is truthful: no delivery or acknowledgement is implied by local acceptance.
+- Worker device responses expose operational state only. Adding health measurements, location, or raw telemetry requires a separate privacy and purpose review.
+- Worker alert acknowledgement is separate from the responder incident state machine.
