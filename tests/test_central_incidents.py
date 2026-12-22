@@ -480,7 +480,7 @@ class IncidentManagerTests(unittest.TestCase):
         gateway_service = CentralService(gateway_store)
         app = create_app(gateway_service, incident_manager=self.manager)
 
-        def invoke(method, path, token, body=None):
+        def invoke(method, path, token, body=None, idempotency_key=None):
             raw = json.dumps(body).encode() if body is not None else b""
             captured = {}
 
@@ -492,6 +492,8 @@ class IncidentManagerTests(unittest.TestCase):
                 "CONTENT_LENGTH": str(len(raw)), "CONTENT_TYPE": "application/json",
                 "HTTP_AUTHORIZATION": "Bearer " + token, "wsgi.input": io.BytesIO(raw),
             }
+            if idempotency_key is not None:
+                environ["HTTP_IDEMPOTENCY_KEY"] = idempotency_key
             result = b"".join(app(environ, start_response))
             return captured["status"], json.loads(result)
 
@@ -522,16 +524,22 @@ class IncidentManagerTests(unittest.TestCase):
         self.assertEqual(denied["error"], "incident_scope_denied")
         transition_payload = {
             "action": "accept", "expected_version": 2,
-            "reason": "Responder accepted", "idempotency_key": "api-accept-1",
+            "reason": "Responder accepted",
         }
-        status, accepted = invoke(
+        status, missing_key = invoke(
             "POST", "/v1/incidents/" + created["id"] + "/transitions",
             RESPONDER, transition_payload,
+        )
+        self.assertEqual(status, "400 Bad Request")
+        self.assertEqual(missing_key["error"], "idempotency_key_required")
+        status, accepted = invoke(
+            "POST", "/v1/incidents/" + created["id"] + "/transitions",
+            RESPONDER, transition_payload, idempotency_key="api-accept-1",
         )
         self.assertEqual(status, "200 OK")
         status, replayed = invoke(
             "POST", "/v1/incidents/" + created["id"] + "/transitions",
-            RESPONDER, transition_payload,
+            RESPONDER, transition_payload, idempotency_key="api-accept-1",
         )
         self.assertEqual(status, "200 OK")
         self.assertEqual(replayed, accepted)
@@ -543,17 +551,17 @@ class IncidentManagerTests(unittest.TestCase):
         handoff_payload = {
             "action": "handoff", "expected_version": 3,
             "reason": "API handoff to second responder",
-            "assignee_id": "responder-2", "idempotency_key": "api-handoff-1",
+            "assignee_id": "responder-2",
         }
         status, handoff = invoke(
             "POST", "/v1/incidents/" + created["id"] + "/transitions",
-            RESPONDER, handoff_payload,
+            RESPONDER, handoff_payload, idempotency_key="api-handoff-1",
         )
         self.assertEqual(status, "200 OK")
         self.assertEqual(handoff["assigned_to"], "responder-2")
         status, replayed_handoff = invoke(
             "POST", "/v1/incidents/" + created["id"] + "/transitions",
-            RESPONDER, handoff_payload,
+            RESPONDER, handoff_payload, idempotency_key="api-handoff-1",
         )
         self.assertEqual(status, "200 OK")
         self.assertEqual(replayed_handoff, handoff)
