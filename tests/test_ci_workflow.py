@@ -55,15 +55,19 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("Manifest-generated result tables", workflow)
         self.assertNotIn("Documentation integrity", workflow)
 
-    def test_newer_pr_revision_cancels_stale_work_for_same_pr(self):
+    def test_newer_pr_revision_cancels_stale_work_and_t1_uses_fifo_queue(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         self.assertNotIn("  push:", workflow)
         self.assertIn("cancel-in-progress: true", workflow)
         self.assertIn("group: ci-${{ github.event.pull_request.number }}", workflow)
         self.assertIn("github.event.pull_request.head.sha", workflow)
-        # Global T1 slots serialize different PRs without cancelling their checks.
-        self.assertIn("group: ci-t1-", workflow)
-        self.assertIn("      cancel-in-progress: false", workflow)
+        self.assertNotIn("group: ci-t1-", workflow)
+        self.assertNotIn("cancel-in-progress: false", workflow)
+        self.assertIn("Wait for FIFO T1 slot admission", workflow)
+        self.assertIn("python3 tools/ci_t1_queue.py wait", workflow)
+        self.assertIn("timeout-minutes: 360", workflow)
+        self.assertIn("actions: read", workflow)
+        self.assertIn("pull-requests: read", workflow)
 
     def test_t1_reuses_only_successful_exact_head_and_base_results(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
@@ -305,7 +309,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("Emit non-secret CI admission and queue diagnostics", workflow)
         for field in (
             "workflow_concurrency_group=ci-%s",
-            "t1_concurrency_group=ci-t1-%s",
+            "t1_queue_order=github-actions-run-id-fifo",
             "ci_mode=%s",
             "t1_slot_label=%s",
             "t1_admission_expected=%s",
