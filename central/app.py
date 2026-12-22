@@ -243,7 +243,35 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                         return _response(start_response, "200 OK", result, extra_headers=cors_headers)
                     return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
                 if method == "GET" and path == "/v1/incidents":
-                    return _response(start_response, "200 OK", {"incidents": incident_manager.list_incidents(token)}, extra_headers=cors_headers)
+                    if legacy_public_route:
+                        return _response(
+                            start_response, "200 OK",
+                            {"incidents": incident_manager.list_incidents(token)},
+                            extra_headers=cors_headers,
+                        )
+                    try:
+                        query = parse_qs(environ.get("QUERY_STRING", ""), strict_parsing=True)
+                        cursor_values = query.get("cursor", [])
+                        limit_values = query.get("limit", ["100"])
+                        if len(cursor_values) > 1 or len(limit_values) != 1:
+                            raise ValueError("invalid incident cursor")
+                        limit = int(limit_values[0])
+                        if not 1 <= limit <= 200:
+                            raise ValueError("invalid incident page size")
+                        page = incident_manager.list_incidents_page(
+                            token,
+                            cursor=cursor_values[0] if cursor_values else None,
+                            limit=limit,
+                        )
+                    except CursorExpiredError:
+                        raise
+                    except (TypeError, ValueError):
+                        return _response(
+                            start_response, "400 Bad Request",
+                            {"error": "invalid_incident_cursor"},
+                            extra_headers=cors_headers,
+                        )
+                    return _response(start_response, "200 OK", page, extra_headers=cors_headers)
                 if method == "POST" and path in {"/v1/incidents",}:
                     try:
                         length = int(environ.get("CONTENT_LENGTH") or "0")
