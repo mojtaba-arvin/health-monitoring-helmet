@@ -36,6 +36,7 @@ def make_check_run(
 ):
     return {
         "name": name,
+        "app": {"slug": "github-actions"},
         "status": status,
         "conclusion": "success" if status == "completed" else None,
         "details_url": (
@@ -134,6 +135,12 @@ class CiT1QueueTests(unittest.TestCase):
             ),
             [],
         )
+
+    def test_non_github_actions_check_runs_do_not_enter_the_queue(self):
+        pr = make_pr(10)
+        check_run = make_check_run(pr, 100, 1000, "classify")
+        check_run["app"] = {"slug": "third-party"}
+        self.assertEqual(group_check_runs([check_run], pr), {})
 
     def test_empty_check_run_pr_metadata_does_not_match_an_open_pr(self):
         pr = make_pr(10)
