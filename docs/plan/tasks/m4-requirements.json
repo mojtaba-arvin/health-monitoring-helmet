@@ -1755,8 +1755,7 @@
         "eval/README.md",
         "sim/README.md",
         "sim/signals/README.md",
-        "docs/spec/COVERAGE-MATRIX.md",
-        "docs/plan/tasks/m4-requirements.json"
+        "docs/spec/COVERAGE-MATRIX.md"
       ],
       "depends_on": [
         "M4-ENTRY",
