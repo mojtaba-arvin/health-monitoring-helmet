@@ -11,7 +11,7 @@
       "admission": "ci-slot-1 or ci-slot-2 label under CI_MODE",
       "queue": "github-actions-run-id-fifo",
       "queue_source": "ci-pr check suites and check runs",
-      "queue_policy": "oldest valid non-docs request per slot; stale, closed, draft, or unadmitted requests are ignored; live CI_MODE is read from the repository Actions Variables API on every poll"
+      "queue_policy": "oldest valid non-docs request per slot; stale, closed, draft, or unadmitted requests are ignored; CI_MODE is the workflow-start repository-variable snapshot rechecked against live PR state and labels; changing CI_MODE requires a new PR event or rerun"
     },
     "t2": {
       "max_concurrent_runs": 1,
