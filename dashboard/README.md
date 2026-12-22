@@ -28,6 +28,42 @@ state as current. Replay is read-only and sequence-ordered.
 Open `/device-inventory` to inspect the tenant-scoped device inventory. The static `GATEWAY_OPERATOR_TOKEN` can read inventory but cannot enroll, update, bind profiles, or decommission devices. Those mutations require a local session operator provisioned with the matching `manage_device_inventory`, `manage_device_profile_binding`, or `decommission_device` purpose, explicit device IDs, and explicit profile IDs for profile binding. Browser mutations require the same-origin Origin and matching session CSRF token.
 
 
+## Research data import
+
+Open `/data-import` to validate and import a versioned research dataset into
+the local private workspace. The wizard accepts CSV and JSON records mapped to
+`helmet.research.timeseries.v1`; automatic column detection is deterministic,
+and every required field must be mapped to a distinct source column. Extra
+columns must be explicitly ignored.
+
+Only `synthetic_fixture` and `released_non_human` sources are accepted.
+Synthetic fixtures require a generator and seed; released non-human datasets
+require an owner and rights reference. The request must explicitly set
+`human_data: false`. Human, wearer, worker, patient, and participant data are
+not supported while the research gate is closed.
+
+The original upload is parsed in memory and is never retained. The importer
+stores only normalized records, the source SHA-256 digest, the versioned schema
+mapping, and provenance. Preview sessions expire after 30 minutes; committed
+datasets expire after seven days. The default private storage directory is
+`~/.health-monitoring-helmet/research-imports`; override it with
+`HELMET_DATA_IMPORT_ROOT`.
+
+Routes (all same-origin, loopback-only, and operator-authenticated):
+
+- `POST /v1/data-import/detect` — inspect headers and return deterministic mapping suggestions.
+- `POST /v1/data-import/preview` — validate typed records and create a bounded preview session.
+- `POST /v1/data-import/{session_id}/commit` — persist normalized records after explicit `{"confirm": true}`.
+- `GET /v1/research-datasets` and `GET /v1/research-datasets/{dataset_id}` — list or inspect normalized datasets.
+- `DELETE /v1/research-datasets/{dataset_id}` — delete one local dataset.
+
+Mutations require the same-origin Origin check and session CSRF validation;
+static local operator tokens retain the existing dashboard behavior. Audit
+events contain operation identifiers and dataset/session IDs only, never the
+uploaded payload or raw record values. This tool does not authorize human
+research, clinical decisions, or hardware activation.
+
+
 ## Hardware profile builder
 
 Open `/profile-builder` from the local Dashboard to create and review versioned hardware-profile drafts. The builder uses the existing `gateway.profile_registry.ProfileRegistry` and a separate SQLite database configured with `GATEWAY_PROFILE_DB_PATH`; the default is `~/.health-monitoring-helmet/profile-registry.sqlite3`, outside the repository. Set `GATEWAY_PROFILE_DB_PATH` to choose another location and back it up according to the local deployment policy.
