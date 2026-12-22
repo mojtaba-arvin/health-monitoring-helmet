@@ -139,6 +139,46 @@ class SensorTelemetryGatewayTests(unittest.TestCase):
         self.assertEqual([item["sequence"] for item in replay["windows"]], [1])
         self.assertEqual(replay["windows"][0]["channels"][0]["samples"][1]["value"], 102)
 
+    def test_canonical_sensor_replay_cursor_is_snapshot_stable(self):
+        for sequence in (1, 2):
+            status, _ = request(
+                self.app, "POST", "/v1/sensor-windows",
+                token=DEVICE_TOKEN, body=window(sequence),
+            )
+            self.assertEqual(status, 201)
+
+        status, first = request(
+            self.app, "GET",
+            "/api/v1/devices/bench-device-01/sensor-replay?boot_id=boot-session-01&limit=1",
+            token=OPERATOR_TOKEN,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([item["sequence"] for item in first["windows"]], [1])
+        self.assertIsInstance(first["next_cursor"], str)
+
+        status, _ = request(
+            self.app, "POST", "/v1/sensor-windows",
+            token=DEVICE_TOKEN, body=window(3),
+        )
+        self.assertEqual(status, 201)
+
+        status, second = request(
+            self.app, "GET",
+            f"/api/v1/devices/bench-device-01/sensor-replay?boot_id=boot-session-01&cursor={first['next_cursor']}&limit=1",
+            token=OPERATOR_TOKEN,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([item["sequence"] for item in second["windows"]], [2])
+        self.assertIsNone(second["next_cursor"])
+
+        status, fresh = request(
+            self.app, "GET",
+            "/api/v1/devices/bench-device-01/sensor-replay?boot_id=boot-session-01&limit=10",
+            token=OPERATOR_TOKEN,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([item["sequence"] for item in fresh["windows"]], [1, 2, 3])
+
     def test_identical_retry_is_idempotent_and_conflicting_reuse_fails(self):
         first = window()
         status, accepted = request(self.app, "POST", "/v1/sensor-windows", token=DEVICE_TOKEN, body=first)
