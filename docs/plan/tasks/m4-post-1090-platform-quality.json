@@ -1015,7 +1015,7 @@
       "parent_issue": 895
     },
     {
-      "id": "M4-S10-URGENT-NOTIFICATION-POLICY",
+      "id": "M4-S10-URGENT-NOTIFY-POLICY",
       "title": "Complete the Worker App urgent-alert presentation contract for P0 events while respecting operating-system notification permissions and platform restrictions.",
       "issue_title": "feat(worker-app): define permission-aware urgent alert presentation policy",
       "milestone": "M4",
@@ -1068,7 +1068,20 @@
         "tests/test_seed_plan.py",
         "tests/test_universal_hardware_plan.py"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "M4-DRIVER-CATALOG",
+        "M4-DRIVER-CONFORMANCE",
+        "M4-ENV-BME280",
+        "M4-IMU-ICM42686",
+        "M4-LIVE-TELEMETRY-STREAMING",
+        "M4-PLAN-EXTENSION",
+        "M4-PLAN-GRAPH-CI",
+        "M4-PPG-MAX30102",
+        "M4-PRODUCT-PLAN-REGISTRATION",
+        "M4-PROFILE-RESOLVER",
+        "M4-SECOND-MCU-BSP",
+        "M4-SENSOR-ECOSYSTEM-ROADMAP"
+      ],
       "acceptance": [
         "test_product_work_packages_are_registered_once",
         "test_seed_plan_task_count_matches_canonical_plan",
