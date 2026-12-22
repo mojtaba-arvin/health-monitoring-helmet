@@ -22,7 +22,7 @@ The app starts in **Demo mode** with deterministic synthetic data. Pairing is si
 
 The current Gateway authorization and Central incident contracts define device, operator, privacy-operator, identity-admin, and responder scopes; they do **not** yet define a worker principal or worker-specific API routes. The app therefore does not reuse operator or responder credentials and does not call operator-only endpoints. Live API integration stays disabled until a worker-scoped server contract is available (tracked by #1167).
 
-`WorkerApiClient` is the versioned authenticated transport boundary for that future integration. It accepts only same-origin `/v1/` paths, requires an injected worker access-token provider, sends a Bearer token, and never logs or persists the token or request/response payload. The default Demo repository does not instantiate a token provider or make network requests.
+`WorkerApiClient` is the versioned authenticated transport boundary for that future integration. `WorkerApiRepository` maps worker status, alerts, support requests, and privacy preferences through injected route definitions; no worker route is assumed to exist before #1167 defines the server contract. It accepts only same-origin `/v1/` paths, requires an injected worker access-token provider, sends a Bearer token, and never logs or persists the token or request/response payload. The default Demo repository does not instantiate a token provider or make network requests.
 
 ## Features
 
