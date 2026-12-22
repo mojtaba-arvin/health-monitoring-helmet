@@ -1571,7 +1571,8 @@
       "mandatory_gate": false,
       "next_action": "Run exact-head T1 validation for SOPS/age installation and secret-boundary regression tests in PR #1185.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1177
     },
     {
       "id": "M4-S11-DR",
@@ -2192,7 +2193,7 @@
       "research": false,
       "parallel_group": "A",
       "issue": 917,
-      "status": "planned",
+      "status": "implemented",
       "description": "A typed transport contract exposes kind, availability, signal-quality estimate, latency/bandwidth estimate, capabilities, and send receipts/errors; each supported transport has a configurable SimulatedTransport that runs in CI.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -2200,7 +2201,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Create the provider contract and one deterministic simulated implementation per transport",
+      "next_action": "Run exact-head T1 validation for formatting and the locked/offline simulator suite; PR #1171 merged but its T1 job was skipped.",
       "external_prerequisites": [],
       "parent_issue": 897
     },
@@ -2299,8 +2300,7 @@
         "Cargo.toml",
         "Cargo.lock",
         "crates/helmet-location/",
-        "tests/test_location_contract.py",
-        "docs/plan/tasks/m4-requirements.json"
+        "tests/test_location_contract.py"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -2319,17 +2319,56 @@
       "research": false,
       "parallel_group": "A",
       "issue": 937,
-      "status": "planned",
+      "status": "verified",
       "description": "Define the project-owned LocationProvider and LocationEstimate contracts for GNSS, UWB, BLE, Wi-Fi, fused, and unknown location sources. This task owns only the typed contract and workspace registration; concrete provider simulations, selection, fusion, and Dashboard presentation remain separately owned by Issues #938–#942.",
       "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "COMPLETE",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Verified in merged PR #937.",
+      "external_prerequisites": [],
+      "parent_issue": 900,
+      "completed_by_pr": 937
+    },
+    {
+      "id": "M4-PLAN-RECONCILE",
+      "title": "Reconcile completed M4 task status and shared task-registry ownership",
+      "issue_title": "chore(plan): reconcile completed m4 task status and shared path ownership",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/tasks/m4-requirements.json"
+      ],
+      "depends_on": [
+        "M4-S5-LOCATION-CONTRACT",
+        "M4-S11-SECRETS"
+      ],
+      "acceptance": [
+        "M4-S5-LOCATION-CONTRACT is verified and COMPLETE with completed_by_pr 937",
+        "M4-S11-SECRETS is verified and COMPLETE with completed_by_pr 1177",
+        "Neither implementation task owns docs/plan/tasks/m4-requirements.json",
+        "This task is the sole owner of docs/plan/tasks/m4-requirements.json",
+        "tools/docs_check.py and focused task-graph tests pass"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "A",
+      "issue": 1183,
+      "status": "planned",
+      "description": "Reconcile completed M4 implementation records and remove the shared task registry file from their owned paths so independent tasks do not create a false ownership conflict.",
+      "work_class": "AUTOMATED_ACCEPTANCE",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the typed LocationProvider and LocationEstimate contract as a no_std workspace crate, with explicit geographic/indoor/unknown states and deterministic Rust/Python tests.",
+      "next_action": "Run docs validation and task-graph tests against the updated task registry.",
       "external_prerequisites": [],
-      "parent_issue": 900
+      "parent_issue": 893
     }
   ]
 }
