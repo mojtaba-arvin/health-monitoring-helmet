@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from datetime import date, datetime, timezone
 
+from api.cursors import CursorError, CursorExpiredError, decode_cursor, encode_cursor
 from api.contracts import ROUTES, SCHEMAS
 from api.versioning import (
     API_PREFIX,
@@ -63,6 +64,20 @@ class ApiContractTests(unittest.TestCase):
                 self.assertIn("Idempotency-Key", parameter_names)
                 key = next(item for item in operation["parameters"] if item["name"] == "Idempotency-Key")
                 self.assertTrue(key["required"])
+
+    def test_cursor_tokens_are_opaque_scope_bound_and_snapshot_stable(self):
+        token = encode_cursor("device:tenant-a:device-a", after=7, snapshot=20)
+        self.assertNotIn("device", token)
+        self.assertEqual(
+            decode_cursor(token, "device:tenant-a:device-a", current_snapshot=24),
+            (7, 20),
+        )
+        with self.assertRaises(CursorError):
+            decode_cursor(token, "device:tenant-b:device-a", current_snapshot=24)
+        with self.assertRaises(CursorExpiredError):
+            decode_cursor(token, "device:tenant-a:device-a", current_snapshot=6)
+        with self.assertRaises(CursorError):
+            decode_cursor("not-a-cursor", "device:tenant-a:device-a", current_snapshot=24)
 
     def test_checked_in_openapi_artifacts_match_runtime_contracts(self):
         root = Path(__file__).resolve().parents[1]
