@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 from datetime import date, datetime, timezone
 
 from api.contracts import ROUTES, SCHEMAS
@@ -62,6 +63,13 @@ class ApiContractTests(unittest.TestCase):
                 self.assertIn("Idempotency-Key", parameter_names)
                 key = next(item for item in operation["parameters"] if item["name"] == "Idempotency-Key")
                 self.assertTrue(key["required"])
+
+    def test_checked_in_openapi_artifacts_match_runtime_contracts(self):
+        root = Path(__file__).resolve().parents[1]
+        for service in ("gateway", "central"):
+            artifact = root / "schemas" / "api" / f"{service}-openapi-3.1.json"
+            self.assertTrue(artifact.is_file())
+            self.assertEqual(artifact.read_text(encoding="utf-8"), render_spec(service))
 
     def test_legacy_route_emits_sunset_and_migration_metadata(self):
         legacy = resolve_public_route("central", "POST", "/v1/worker/privacy-preferences")
