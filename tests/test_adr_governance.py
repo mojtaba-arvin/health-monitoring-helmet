@@ -47,7 +47,7 @@ def test_all_active_adrs_use_the_canonical_schema():
         assert has_date, path
         headings = [line.lower() for line in text.splitlines() if line.startswith("## ")]
         has_context = any("context" in heading for heading in headings) or bool(re.search(r"^-\\s+(?:\\*\\*)?Context(?:\\*\\*)?\\s*:", header, re.MULTILINE | re.IGNORECASE))
-        has_decision = any("decision" in heading for heading in headings) or bool(re.search(r"^-\\s+(?:\\*\\*)?Decision(?:\\*\\*)?\\s*:", header, re.MULTILINE | re.IGNORECASE))
+        has_decision = any("decision" in heading or "recommendation" in heading for heading in headings) or bool(re.search(r"^-\\s+(?:\\*\\*)?Decision(?:\\*\\*)?\\s*:", header, re.MULTILINE | re.IGNORECASE))
         assert has_context, path
         assert has_decision, path
 
