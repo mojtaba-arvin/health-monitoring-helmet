@@ -82,15 +82,20 @@ class SecretsManagementTests(unittest.TestCase):
             raise RuntimeError("Go is required in CI to install the pinned SOPS/age test tools")
         env = os.environ.copy()
         env["GOBIN"] = str(cls.tool_dir)
-        subprocess.run(
+        result = subprocess.run(
             ["bash", str(INSTALL_TOOLS)],
             cwd=ROOT,
             env=env,
-            check=True,
+            check=False,
             capture_output=True,
             text=True,
             timeout=600,
         )
+        if result.returncode != 0:
+            raise RuntimeError(
+                "Pinned SOPS/age tool installation failed "
+                f"({result.returncode}):\\nstdout:\\n{result.stdout}\\nstderr:\\n{result.stderr}"
+            )
         cls.sops = str(cls.tool_dir / "sops")
         cls.age_keygen = str(cls.tool_dir / "age-keygen")
 
