@@ -1069,7 +1069,17 @@
         "tests/test_universal_hardware_plan.py"
       ],
       "depends_on": [
-        "M4-DRIVER-CATALOG"
+        "M4-DRIVER-CATALOG",
+        "M4-DRIVER-CONFORMANCE",
+        "M4-ENV-BME280",
+        "M4-IMU-ICM42686",
+        "M4-PLAN-EXTENSION",
+        "M4-PLAN-GRAPH-CI",
+        "M4-PPG-MAX30102",
+        "M4-PRODUCT-PLAN-REGISTRATION",
+        "M4-PROFILE-RESOLVER",
+        "M4-SECOND-MCU-BSP",
+        "M4-SENSOR-ECOSYSTEM-ROADMAP"
       ],
       "acceptance": [
         "test_product_work_packages_are_registered_once",
