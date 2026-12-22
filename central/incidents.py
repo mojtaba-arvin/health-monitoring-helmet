@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
+from gateway.authorization import AuthorizationPolicy
+
 
 class IncidentError(ValueError):
     pass
@@ -23,6 +25,14 @@ class IncidentAuthorizationError(IncidentError):
 
 
 class IncidentConflictError(IncidentError):
+    pass
+
+
+class IncidentAuthenticationError(IncidentAuthorizationError):
+    pass
+
+
+class IncidentServiceUnavailableError(IncidentError):
     pass
 
 
@@ -65,15 +75,21 @@ _TRANSITIONS = {
 class IncidentManager:
     def __init__(self, path: str | Path, principals: Mapping[str, IncidentPrincipal], *,
                  acknowledgement_deadline_seconds: int = 60, max_delivery_attempts: int = 3,
-                 clock=time.time) -> None:
+                 clock=time.time, worker_identity_manager: Any | None = None,
+                 retention_seconds: int = 2_592_000) -> None:
         if type(acknowledgement_deadline_seconds) is not int or acknowledgement_deadline_seconds <= 0:
             raise IncidentError("acknowledgement deadline must be positive")
         if type(max_delivery_attempts) is not int or not 1 <= max_delivery_attempts <= 10:
             raise IncidentError("delivery attempts must be between 1 and 10")
         self.path = str(path)
         self.acknowledgement_deadline_seconds = acknowledgement_deadline_seconds
+        if type(retention_seconds) is not int or retention_seconds <= 0:
+            raise IncidentError("worker retention must be positive")
         self.max_delivery_attempts = max_delivery_attempts
         self._clock = clock
+        self._worker_identity_manager = worker_identity_manager
+        self._worker_authorization = AuthorizationPolicy()
+        self.retention_seconds = retention_seconds
         self._principals = {
             hashlib.sha256(token.encode("utf-8")).hexdigest(): principal
             for token, principal in principals.items()
@@ -153,6 +169,67 @@ class IncidentManager:
                     response_json TEXT NOT NULL,
                     created_at REAL NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS worker_alert_acknowledgements (
+                    worker_id TEXT NOT NULL,
+                    incident_id TEXT NOT NULL REFERENCES incidents(id),
+                    tenant_id TEXT NOT NULL,
+                    site_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    acknowledged_at REAL NOT NULL,
+                    expires_at REAL NOT NULL,
+                    PRIMARY KEY (worker_id, incident_id)
+                );
+                CREATE INDEX IF NOT EXISTS worker_alert_ack_scope
+                    ON worker_alert_acknowledgements(tenant_id, site_id, device_id, acknowledged_at);
+                CREATE TABLE IF NOT EXISTS worker_support_requests (
+                    id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    site_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    worker_id TEXT NOT NULL,
+                    idempotency_key_hash TEXT NOT NULL,
+                    request_hash TEXT NOT NULL,
+                    source TEXT NOT NULL CHECK (source='worker-app'),
+                    status TEXT NOT NULL CHECK (status IN (
+                        'accepted', 'queued', 'delivered', 'acknowledged', 'failed'
+                    )),
+                    created_at REAL NOT NULL,
+                    updated_at REAL NOT NULL,
+                    delivered_at REAL,
+                    acknowledged_at REAL,
+                    failure_code TEXT,
+                    expires_at REAL NOT NULL,
+                    UNIQUE (tenant_id, worker_id, idempotency_key_hash)
+                );
+                CREATE INDEX IF NOT EXISTS worker_support_scope
+                    ON worker_support_requests(tenant_id, worker_id, created_at);
+                CREATE TABLE IF NOT EXISTS worker_privacy_preferences (
+                    worker_id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    share_optional_diagnostics INTEGER NOT NULL DEFAULT 0
+                        CHECK (share_optional_diagnostics IN (0, 1)),
+                    updated_at REAL NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS worker_audit (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    tenant_id TEXT NOT NULL,
+                    actor_type TEXT NOT NULL CHECK (actor_type IN ('worker', 'system')),
+                    actor_id TEXT NOT NULL,
+                    worker_id TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    resource_type TEXT NOT NULL,
+                    resource_id TEXT,
+                    purpose TEXT NOT NULL,
+                    outcome TEXT NOT NULL,
+                    occurred_at REAL NOT NULL,
+                    expires_at REAL NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS worker_audit_scope
+                    ON worker_audit(tenant_id, worker_id, occurred_at);
+                CREATE TRIGGER IF NOT EXISTS worker_audit_no_update
+                BEFORE UPDATE ON worker_audit BEGIN
+                    SELECT RAISE(ABORT, 'worker audit records are immutable');
+                END;
                 CREATE TRIGGER IF NOT EXISTS incident_idempotency_no_update
                 BEFORE UPDATE ON incident_idempotency BEGIN
                     SELECT RAISE(ABORT, 'incident idempotency records are immutable');
@@ -187,6 +264,11 @@ class IncidentManager:
                 "AND EXISTS (SELECT 1 FROM incidents WHERE incidents.id=notification_outbox.incident_id "
                 "AND assigned_to IS NOT NULL)"
             )
+            now = float(self._clock())
+            for table in (
+                "worker_alert_acknowledgements", "worker_support_requests", "worker_audit"
+            ):
+                db.execute(f"DELETE FROM {table} WHERE expires_at<=?", (now,))
 
     @staticmethod
     def _append_audit(db: sqlite3.Connection, incident_id: str, *, version: int,
@@ -674,3 +756,309 @@ class IncidentManager:
                 (status, attempts, next_at, now, (error or "")[:300] or None, notification_id),
             )
             db.commit()
+
+
+    def _worker_principal(self, token: str, *, purpose: str) -> Any:
+        if self._worker_identity_manager is None:
+            raise IncidentServiceUnavailableError("worker identity service is unavailable")
+        if not isinstance(token, str) or not token:
+            raise IncidentAuthenticationError("worker bearer session is required")
+        try:
+            principal = self._worker_identity_manager.authenticate(token)
+        except Exception as exc:
+            raise IncidentServiceUnavailableError("worker identity store is unavailable") from exc
+        if principal is None:
+            raise IncidentAuthenticationError("worker bearer session is invalid or expired")
+        if principal.role != "worker" or len(principal.site_ids) != 1 or len(principal.device_ids) != 1:
+            raise IncidentAuthorizationError("worker assignment scope is invalid")
+        site_id = next(iter(principal.site_ids))
+        device_id = next(iter(principal.device_ids))
+        try:
+            self._worker_authorization.authorize(
+                principal, role="worker", purpose=purpose, site_id=site_id, device_id=device_id
+            )
+        except PermissionError as exc:
+            raise IncidentAuthorizationError("worker purpose or assignment scope denied") from exc
+        return principal
+
+    @staticmethod
+    def _append_worker_audit(
+        db: sqlite3.Connection,
+        principal: Any,
+        *,
+        action: str,
+        resource_type: str,
+        resource_id: str | None,
+        purpose: str,
+        outcome: str,
+        occurred_at: float,
+        expires_at: float,
+    ) -> None:
+        db.execute(
+            "INSERT INTO worker_audit "
+            "(tenant_id, actor_type, actor_id, worker_id, action, resource_type, resource_id, "
+            "purpose, outcome, occurred_at, expires_at) "
+            "VALUES (?, 'worker', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                principal.tenant_id, principal.user_id, principal.user_id, action,
+                resource_type, resource_id, purpose, outcome, occurred_at, expires_at,
+            ),
+        )
+
+    def worker_profile(self, token: str) -> dict[str, Any]:
+        principal = self._worker_principal(token, purpose="view_assigned_device_status")
+        return {
+            "worker_id": principal.user_id,
+            "role": "worker",
+            "assigned_device_count": len(principal.device_ids),
+        }
+
+    def worker_device_scope(self, token: str) -> dict[str, str]:
+        principal = self._worker_principal(token, purpose="view_assigned_device_status")
+        return {
+            "tenant_id": principal.tenant_id,
+            "site_id": next(iter(principal.site_ids)),
+            "device_id": next(iter(principal.device_ids)),
+        }
+
+    def list_worker_alerts(self, token: str, *, limit: int = 100) -> list[dict[str, Any]]:
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise IncidentError("worker alert page size is outside the supported bound")
+        principal = self._worker_principal(token, purpose="view_assigned_device_status")
+        site_id = next(iter(principal.site_ids))
+        device_id = next(iter(principal.device_ids))
+        with closing(self._connect()) as db:
+            rows = db.execute(
+                "SELECT i.id, i.category, i.severity, i.state, i.created_at, "
+                "EXISTS (SELECT 1 FROM worker_alert_acknowledgements a "
+                "WHERE a.worker_id=? AND a.incident_id=i.id) AS locally_acknowledged "
+                "FROM incidents i WHERE i.tenant_id=? AND i.site_id=? AND i.device_id=? "
+                "AND i.state NOT IN ('resolved','false_alarm') "
+                "ORDER BY i.created_at DESC LIMIT ?",
+                (principal.user_id, principal.tenant_id, site_id, device_id, limit),
+            ).fetchall()
+            return [{
+                "id": row["id"],
+                "title": row["category"],
+                "severity": row["severity"],
+                "state": row["state"],
+                "created_at": row["created_at"],
+                "acknowledged": bool(row["locally_acknowledged"]),
+                "source_label": "Assigned device",
+            } for row in rows]
+
+    def acknowledge_worker_alert(self, token: str, alert_id: str) -> dict[str, Any]:
+        if not isinstance(alert_id, str) or not alert_id or len(alert_id) > 128:
+            raise IncidentError("worker alert ID is invalid")
+        principal = self._worker_principal(token, purpose="acknowledge_local_status")
+        site_id = next(iter(principal.site_ids))
+        device_id = next(iter(principal.device_ids))
+        now = float(self._clock())
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            incident = db.execute(
+                "SELECT tenant_id, site_id, device_id FROM incidents WHERE id=?", (alert_id,)
+            ).fetchone()
+            if (
+                incident is None
+                or incident["tenant_id"] != principal.tenant_id
+                or incident["site_id"] != site_id
+                or incident["device_id"] != device_id
+            ):
+                db.rollback()
+                raise IncidentAuthorizationError("worker alert scope denied")
+            cursor = db.execute(
+                "INSERT OR IGNORE INTO worker_alert_acknowledgements "
+                "(worker_id, incident_id, tenant_id, site_id, device_id, acknowledged_at, expires_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    principal.user_id, alert_id, principal.tenant_id, site_id, device_id,
+                    now, now + self.retention_seconds,
+                ),
+            )
+            created = cursor.rowcount == 1
+            self._append_worker_audit(
+                db, principal, action="worker_alert_acknowledged", resource_type="alert",
+                resource_id=alert_id, purpose="acknowledge_local_status", outcome="success",
+                occurred_at=now, expires_at=now + self.retention_seconds,
+            )
+            db.commit()
+            return {
+                "alert_id": alert_id,
+                "acknowledged": True,
+                "already_acknowledged": not created,
+                "responder_incident_state_changed": False,
+            }
+
+    def create_worker_support_request(
+        self, token: str, payload: Mapping[str, Any], idempotency_key: str | None
+    ) -> dict[str, Any]:
+        principal = self._worker_principal(token, purpose="request_support")
+        if not isinstance(payload, Mapping) or dict(payload) != {"source": "worker-app"}:
+            raise IncidentError("worker support request must contain only source=worker-app")
+        if (
+            not isinstance(idempotency_key, str)
+            or not 8 <= len(idempotency_key) <= 128
+            or not all(char.isalnum() or char in "._:-" for char in idempotency_key)
+        ):
+            raise IncidentError("Idempotency-Key header is required and must be 8-128 safe characters")
+        site_id = next(iter(principal.site_ids))
+        device_id = next(iter(principal.device_ids))
+        key_hash = hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()
+        request_hash = hashlib.sha256(
+            json.dumps({"source": "worker-app"}, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        now = float(self._clock())
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            prior = db.execute(
+                "SELECT id, request_hash, status FROM worker_support_requests "
+                "WHERE tenant_id=? AND worker_id=? AND idempotency_key_hash=?",
+                (principal.tenant_id, principal.user_id, key_hash),
+            ).fetchone()
+            if prior is not None:
+                if not hmac.compare_digest(prior["request_hash"], request_hash):
+                    db.rollback()
+                    raise IncidentConflictError("Idempotency-Key was already used for a different request")
+                db.commit()
+                return {
+                    "request_id": prior["id"],
+                    "status": prior["status"],
+                    "delivered": prior["status"] in {"delivered", "acknowledged"},
+                    "idempotent_replay": True,
+                }
+            request_id = uuid.uuid4().hex
+            db.execute(
+                "INSERT INTO worker_support_requests "
+                "(id, tenant_id, site_id, device_id, worker_id, idempotency_key_hash, request_hash, "
+                "source, status, created_at, updated_at, expires_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 'worker-app', 'accepted', ?, ?, ?)",
+                (
+                    request_id, principal.tenant_id, site_id, device_id, principal.user_id,
+                    key_hash, request_hash, now, now, now + self.retention_seconds,
+                ),
+            )
+            self._append_worker_audit(
+                db, principal, action="worker_support_request_created",
+                resource_type="support_request", resource_id=request_id,
+                purpose="request_support", outcome="accepted", occurred_at=now,
+                expires_at=now + self.retention_seconds,
+            )
+            db.commit()
+            return {
+                "request_id": request_id,
+                "status": "accepted",
+                "delivered": False,
+                "idempotent_replay": False,
+            }
+
+    def get_worker_support_request(self, token: str, request_id: str) -> dict[str, Any]:
+        principal = self._worker_principal(token, purpose="request_support")
+        if not isinstance(request_id, str) or not request_id or len(request_id) > 128:
+            raise IncidentError("worker support request ID is invalid")
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT id, status FROM worker_support_requests "
+                "WHERE id=? AND tenant_id=? AND worker_id=? AND site_id=? AND device_id=?",
+                (
+                    request_id, principal.tenant_id, principal.user_id,
+                    next(iter(principal.site_ids)), next(iter(principal.device_ids)),
+                ),
+            ).fetchone()
+            if row is None:
+                raise IncidentAuthorizationError("worker support request scope denied")
+            return {
+                "request_id": row["id"],
+                "status": row["status"],
+                "delivered": row["status"] in {"delivered", "acknowledged"},
+                "acknowledged": row["status"] == "acknowledged",
+            }
+
+    def record_worker_support_request_status(
+        self, request_id: str, status: str, *, failure_code: str | None = None
+    ) -> None:
+        allowed = {
+            "accepted": {"queued", "failed"},
+            "queued": {"delivered", "failed"},
+            "delivered": {"acknowledged"},
+            "acknowledged": set(),
+            "failed": set(),
+        }
+        if status not in {"accepted", "queued", "delivered", "acknowledged", "failed"}:
+            raise IncidentError("worker support request status is invalid")
+        if failure_code is not None and failure_code not in {
+            "provider_unavailable", "provider_rejected", "delivery_timeout", "unknown"
+        }:
+            raise IncidentError("worker support failure code is invalid")
+        if (status == "failed") != (failure_code is not None):
+            raise IncidentError("failed support requests require a bounded failure code")
+        now = float(self._clock())
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT tenant_id, worker_id, status FROM worker_support_requests WHERE id=?",
+                (request_id,),
+            ).fetchone()
+            if row is None:
+                db.rollback()
+                raise IncidentError("worker support request does not exist")
+            if status not in allowed[row["status"]]:
+                db.rollback()
+                raise IncidentConflictError("worker support request transition is not allowed")
+            delivered_at = now if status in {"delivered", "acknowledged"} else None
+            acknowledged_at = now if status == "acknowledged" else None
+            db.execute(
+                "UPDATE worker_support_requests SET status=?, updated_at=?, "
+                "delivered_at=COALESCE(?, delivered_at), "
+                "acknowledged_at=COALESCE(?, acknowledged_at), failure_code=? WHERE id=?",
+                (status, now, delivered_at, acknowledged_at, failure_code, request_id),
+            )
+            db.execute(
+                "INSERT INTO worker_audit "
+                "(tenant_id, actor_type, actor_id, worker_id, action, resource_type, resource_id, "
+                "purpose, outcome, occurred_at, expires_at) "
+                "VALUES (?, 'system', 'support-delivery-adapter', ?, ?, 'support_request', ?, "
+                "'deliver_support_request', ?, ?, ?)",
+                (
+                    row["tenant_id"], row["worker_id"], "worker_support_request_" + status,
+                    request_id, status, now, now + self.retention_seconds,
+                ),
+            )
+            db.commit()
+
+    def get_worker_privacy_preferences(self, token: str) -> dict[str, Any]:
+        principal = self._worker_principal(token, purpose="manage_own_privacy_preferences")
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT share_optional_diagnostics FROM worker_privacy_preferences "
+                "WHERE worker_id=? AND tenant_id=?",
+                (principal.user_id, principal.tenant_id),
+            ).fetchone()
+            return {
+                "share_optional_diagnostics": bool(row["share_optional_diagnostics"]) if row else False
+            }
+
+    def update_worker_privacy_preferences(
+        self, token: str, share_optional_diagnostics: bool
+    ) -> dict[str, Any]:
+        if type(share_optional_diagnostics) is not bool:
+            raise IncidentError("share_optional_diagnostics must be a boolean")
+        principal = self._worker_principal(token, purpose="manage_own_privacy_preferences")
+        now = float(self._clock())
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute(
+                "INSERT INTO worker_privacy_preferences "
+                "(worker_id, tenant_id, share_optional_diagnostics, updated_at) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(worker_id) DO UPDATE SET "
+                "share_optional_diagnostics=excluded.share_optional_diagnostics, updated_at=excluded.updated_at",
+                (principal.user_id, principal.tenant_id, int(share_optional_diagnostics), now),
+            )
+            self._append_worker_audit(
+                db, principal, action="worker_privacy_preferences_updated",
+                resource_type="privacy_preferences", resource_id=principal.user_id,
+                purpose="manage_own_privacy_preferences", outcome="success",
+                occurred_at=now, expires_at=now + self.retention_seconds,
+            )
+            db.commit()
+        return {"share_optional_diagnostics": share_optional_diagnostics}

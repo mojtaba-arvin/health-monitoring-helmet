@@ -152,6 +152,31 @@ class CentralService:
             device["site_id"] = site.site_id
         return device
 
+    def worker_device_snapshot(self, tenant_id: str, site_id: str, device_id: str) -> dict[str, Any]:
+        """Return an operational-only projection for a server-authorized worker assignment."""
+        if (
+            not isinstance(tenant_id, str) or not _IDENTIFIER.fullmatch(tenant_id)
+            or not isinstance(site_id, str) or not _IDENTIFIER.fullmatch(site_id)
+            or not isinstance(device_id, str) or not _DEVICE_ID.fullmatch(device_id)
+        ):
+            raise CentralAuthorizationError("worker device scope is invalid")
+        device = self.store.device(tenant_id, site_id, device_id)
+        if device is None:
+            return {
+                "device_id": device_id,
+                "state": "unavailable",
+                "fault_code": None,
+                "source_class": "synthetic",
+                **self._freshness(None),
+            }
+        return {
+            "device_id": device_id,
+            "state": device["state"],
+            "fault_code": device["fault_code"],
+            "source_class": device["source_class"],
+            **self._freshness(device["last_received_at"]),
+        }
+
     def replay(self, certificate_sha256: str, *, after_id: int = 0, limit: int = 100) -> dict[str, Any]:
         site = self._site(certificate_sha256)
         events = self.store.replay(site.tenant_id, site.site_id, after_id=after_id, limit=limit)
