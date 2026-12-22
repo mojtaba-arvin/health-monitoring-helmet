@@ -41,6 +41,9 @@ def _response(start_response: Callable, status: str, payload: dict[str, Any], *,
 
 
 def _read_json_body(environ: dict[str, Any], max_body_bytes: int) -> dict[str, Any]:
+    content_type = environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower()
+    if content_type != "application/json":
+        raise ValueError("json_content_type_required")
     try:
         length = int(environ.get("CONTENT_LENGTH") or "0")
     except (TypeError, ValueError) as exc:
