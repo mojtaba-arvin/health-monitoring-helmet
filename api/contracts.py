@@ -58,7 +58,7 @@ ROUTES: tuple[RouteContract, ...] = (
     RouteContract("central", "GET", "/v1/worker/device", "readWorkerDevice", "Read the worker's assigned device", ("Worker",), "bearer", response_schema="DeviceState"),
     RouteContract("central", "GET", "/v1/worker/alerts", "listWorkerAlerts", "List alerts for the authenticated worker", ("Worker",), "bearer", response_schema="WorkerAlertPage", pagination=True),
     RouteContract("central", "POST", "/v1/worker/alerts/{alert_id}/acknowledgements", "acknowledgeWorkerAlert", "Acknowledge a worker alert", ("Worker",), "bearer", "AlertAcknowledgement", "ActionResult"),
-    RouteContract("central", "POST", "/v1/worker/support-requests", "createWorkerSupportRequest", "Create an idempotent worker support request", ("Worker",), "bearer", "SupportRequestCreate", "SupportRequest", idempotency_required=True),
+    RouteContract("central", "POST", "/v1/worker/support-requests", "createWorkerSupportRequest", "Create an idempotent worker support request", ("Worker",), "bearer", "SupportRequestCreate", "SupportRequest", idempotency_required=True, idempotency_key_min_length=8),
     RouteContract("central", "GET", "/v1/worker/support-requests/{request_id}", "readWorkerSupportRequest", "Read a worker support request", ("Worker",), "bearer", response_schema="SupportRequest"),
     RouteContract("central", "GET", "/v1/worker/privacy-preferences", "readWorkerPrivacyPreferences", "Read worker privacy preferences", ("Worker",), "bearer", response_schema="PrivacyPreferences"),
     RouteContract("central", "PUT", "/v1/worker/privacy-preferences", "updateWorkerPrivacyPreferences", "Replace worker privacy preferences", ("Worker",), "bearer", "PrivacyPreferencesUpdate", "PrivacyPreferences"),
