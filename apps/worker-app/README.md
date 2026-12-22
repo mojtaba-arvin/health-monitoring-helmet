@@ -20,7 +20,7 @@ The first `flutter create` command generates the native Android and iOS runner p
 
 The app starts in **Demo mode** with deterministic synthetic data. Pairing is simulated, alerts are acknowledged locally, the SOS action is explicitly **not sent**, and privacy preferences are held in memory only. No Bluetooth, location, push/SMS provider, health-data source, or external account is contacted.
 
-The current Gateway authorization and Central incident contracts define device, operator, privacy-operator, identity-admin, and responder scopes; they do **not** yet define a worker principal or worker-specific API routes. The app therefore does not reuse operator or responder credentials and does not call operator-only endpoints. Live API integration stays disabled until a worker-scoped server contract is available.
+The current Gateway authorization and Central incident contracts define device, operator, privacy-operator, identity-admin, and responder scopes; they do **not** yet define a worker principal or worker-specific API routes. The app therefore does not reuse operator or responder credentials and does not call operator-only endpoints. Live API integration stays disabled until a worker-scoped server contract is available (tracked by #1167).
 
 `WorkerApiClient` is the versioned authenticated transport boundary for that future integration. It accepts only same-origin `/v1/` paths, requires an injected worker access-token provider, sends a Bearer token, and never logs or persists the token or request/response payload. The default Demo repository does not instantiate a token provider or make network requests.
 
@@ -28,7 +28,7 @@ The current Gateway authorization and Central incident contracts define device, 
 
 - **Status:** assigned-device status and freshness wording without physiological or clinical interpretation.
 - **Alerts:** synthetic alerts with local acknowledgement only.
-- **Help:** a demo SOS action that states clearly that no responder was notified.
+- **SOS:** a demo support request action that states clearly that no responder was notified.
 - **Pairing:** a simulated pairing path; no BLE permission or hardware operation is requested.
 - **Privacy:** optional diagnostics sharing defaults off; the demo preference is in-memory only.
 
