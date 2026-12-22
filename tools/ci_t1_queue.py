@@ -140,6 +140,9 @@ def group_check_runs(
 ) -> dict[tuple[int, int], list[dict[str, Any]]]:
     groups: dict[tuple[int, int], list[dict[str, Any]]] = {}
     for check_run in check_runs:
+        app_slug = (check_run.get("app") or {}).get("slug")
+        if app_slug and app_slug != "github-actions":
+            continue
         if not check_run_matches_pr(check_run, pr):
             continue
         suite_id = (check_run.get("check_suite") or {}).get("id")
