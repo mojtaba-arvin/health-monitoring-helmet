@@ -57,7 +57,8 @@ def make_service(path: Path, now: list[float], *, stale_after_seconds: int | Non
 
 
 def request(app, method: str, path: str, *, token: str | None = None, body: dict | None = None,
-            raw_body: bytes | None = None, content_type: str = "application/json"):
+            raw_body: bytes | None = None, content_type: str = "application/json",
+            client_ip: str = "127.0.0.1"):
     raw = raw_body if raw_body is not None else (b"" if body is None else json.dumps(body).encode("utf-8"))
     environ = {
         "REQUEST_METHOD": method,
@@ -66,7 +67,7 @@ def request(app, method: str, path: str, *, token: str | None = None, body: dict
         "CONTENT_TYPE": content_type,
         "CONTENT_LENGTH": str(len(raw)),
         "wsgi.input": io.BytesIO(raw),
-        "REMOTE_ADDR": "127.0.0.1",
+        "REMOTE_ADDR": client_ip,
     }
     if token:
         environ["HTTP_AUTHORIZATION"] = f"Bearer {token}"
@@ -206,6 +207,24 @@ class GatewayApiTests(unittest.TestCase):
         status, body = request(self.app, "GET", "/healthz")
         self.assertEqual(status, 200)
         self.assertEqual(body, {"status": "ok", "storage": "sqlite-wal"})
+
+    def test_device_rate_limit_is_global_across_source_ips_and_tokens(self):
+        second_device_token = "second-device-secret-" + "s" * 40
+        self.service._tokens[second_device_token] = self.service._tokens[DEVICE_TOKEN]
+        app = create_app(self.service, rate_limit_per_minute=1, clock=lambda: self.now[0])
+
+        status, _ = request(
+            app, "POST", "/v1/events", token=DEVICE_TOKEN, body=event(1),
+            client_ip="192.0.2.10",
+        )
+        self.assertEqual(status, 201)
+
+        status, body = request(
+            app, "POST", "/v1/events", token=second_device_token, body=event(2),
+            client_ip="198.51.100.20",
+        )
+        self.assertEqual(status, 429)
+        self.assertEqual(body["error"], "rate_limit_exceeded")
 
     def test_commit_ack_and_idempotent_http_retry(self):
         status, accepted = request(self.app, "POST", "/v1/events", token=DEVICE_TOKEN, body=event(1))
