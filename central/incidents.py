@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import math
+import re
 import sqlite3
 import time
 import uuid
