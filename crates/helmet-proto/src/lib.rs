@@ -626,16 +626,20 @@ pub enum FallConfirmationReason {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FallMotionStatus {
     Valid,
+    Fault,
+    Missing,
     Stale,
-    Unavailable,
+    Saturated,
     Invalid,
+    TransportFault,
+    DeviceFault,
+    FifoOverrun,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FallMotionQuality {
     Valid,
-    Degraded,
-    Invalid,
+    Warmup,
     Unavailable,
 }
 
@@ -668,9 +672,9 @@ pub struct FallCandidateIdentity {
 pub struct FallMotionEvidence {
     pub status: FallMotionStatus,
     pub quality: FallMotionQuality,
-    pub acceleration_lsb_mg: u16,
-    pub angular_rate_lsb_mdps: u16,
-    pub algorithm_version: u32,
+    pub acceleration_lsb_micro_m_s2: u32,
+    pub angular_rate_lsb_micro_rad_s: u32,
+    pub algorithm_version: u16,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -781,30 +785,34 @@ fn parse_fall_motion_evidence(data: &[u8], at: &mut usize) -> Result<FallMotionE
     read_fall_key(data, at, 0)?;
     let status = match read_fall_u8(data, at)? {
         0 => FallMotionStatus::Valid,
-        1 => FallMotionStatus::Stale,
-        2 => FallMotionStatus::Unavailable,
-        3 => FallMotionStatus::Invalid,
+        1 => FallMotionStatus::Fault,
+        2 => FallMotionStatus::Missing,
+        3 => FallMotionStatus::Stale,
+        4 => FallMotionStatus::Saturated,
+        5 => FallMotionStatus::Invalid,
+        6 => FallMotionStatus::TransportFault,
+        7 => FallMotionStatus::DeviceFault,
+        8 => FallMotionStatus::FifoOverrun,
         _ => return Err(fall_extension_error()),
     };
     read_fall_key(data, at, 1)?;
     let quality = match read_fall_u8(data, at)? {
         0 => FallMotionQuality::Valid,
-        1 => FallMotionQuality::Degraded,
-        2 => FallMotionQuality::Invalid,
-        3 => FallMotionQuality::Unavailable,
+        1 => FallMotionQuality::Warmup,
+        2 => FallMotionQuality::Unavailable,
         _ => return Err(fall_extension_error()),
     };
     read_fall_key(data, at, 2)?;
-    let acceleration_lsb_mg = read_fall_u16_nonzero(data, at)?;
+    let acceleration_lsb_micro_m_s2 = read_fall_u32_nonzero(data, at)?;
     read_fall_key(data, at, 3)?;
-    let angular_rate_lsb_mdps = read_fall_u16_nonzero(data, at)?;
+    let angular_rate_lsb_micro_rad_s = read_fall_u32_nonzero(data, at)?;
     read_fall_key(data, at, 4)?;
-    let algorithm_version = read_fall_u32_nonzero(data, at)?;
+    let algorithm_version = read_fall_u16_nonzero(data, at)?;
     Ok(FallMotionEvidence {
         status,
         quality,
-        acceleration_lsb_mg,
-        angular_rate_lsb_mdps,
+        acceleration_lsb_micro_m_s2,
+        angular_rate_lsb_micro_rad_s,
         algorithm_version,
     })
 }
