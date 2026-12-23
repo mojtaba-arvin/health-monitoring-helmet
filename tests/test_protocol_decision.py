@@ -4,6 +4,8 @@ import json
 import unittest
 from pathlib import Path
 
+from tools.task_graph import load_plan
+
 ROOT = Path(__file__).resolve().parents[1]
 ADR = ROOT / "docs" / "adr" / "0008-protocol-wire-contract.md"
 CDDL = ROOT / "proto" / "protocol.cddl"
@@ -118,7 +120,7 @@ class ProtocolDecisionRecordTests(unittest.TestCase):
         self.assertIn("RFC 8949 section 4.2.1", cddl)
 
     def test_plan_owns_the_adr_cddl_and_regression_tests(self) -> None:
-        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        plan = load_plan(PLAN)
         task = next(item for item in plan["tasks"] if item["id"] == "M2-PROTO-DECISION")
         self.assertEqual(
             set(task["paths"]),

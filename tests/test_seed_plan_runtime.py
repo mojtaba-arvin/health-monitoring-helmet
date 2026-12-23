@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -73,6 +74,87 @@ class SeedPlanRuntimeTests(unittest.TestCase):
         serialized = SEED_PLAN.serialize_plan(plan)
         self.assertEqual(json.loads(serialized), plan)
         self.assertLessEqual(len(serialized.encode("utf-8")), 204800)
+
+    def test_core_task_fragments_preserve_order_and_stay_under_blob_limit(self):
+        plan_path = ROOT / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        fragment_names = [
+            "tasks/core-tasks-01.json",
+            "tasks/core-tasks-02.json",
+            "tasks/core-tasks-03.json",
+        ]
+        self.assertEqual(fragment_names, plan["task_fragments"][:3])
+        self.assertEqual([], plan["tasks"])
+        for fragment_name in plan["task_fragments"]:
+            fragment_path = plan_path.parent / fragment_name
+            self.assertLess(fragment_path.stat().st_size, 204800)
+
+        core_tasks = []
+        for fragment_name in fragment_names:
+            fragment_path = plan_path.parent / fragment_name
+            self.assertLess(fragment_path.stat().st_size, 204800)
+            fragment = json.loads(fragment_path.read_text(encoding="utf-8"))
+            core_tasks.extend(fragment["tasks"])
+
+        self.assertEqual(144, len(core_tasks))
+        self.assertEqual(144, len({task["id"] for task in core_tasks}))
+        expanded = SEED_PLAN.load_plan(plan_path)
+        self.assertEqual(
+            [task["id"] for task in core_tasks],
+            [task["id"] for task in expanded["tasks"][:144]],
+        )
+        maintenance = next(
+            task
+            for task in expanded["tasks"]
+            if task["id"] == "M4-PLAN-FRAGMENT-REGISTRY"
+        )
+        self.assertEqual(1296, maintenance["issue"])
+        self.assertEqual("M4-PLAN-COMPACT-SERIALIZER", maintenance["depends_on"][0])
+
+    def test_persist_plan_updates_source_fragments_without_flattening(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            plan_dir = Path(temporary) / "docs" / "plan"
+            tasks_dir = plan_dir / "tasks"
+            tasks_dir.mkdir(parents=True)
+            plan_path = plan_dir / "plan.yaml"
+            fragment_names = ["tasks/part-1.json", "tasks/part-2.json"]
+            plan_path.write_text(
+                json.dumps(
+                    {
+                        "epics": [{"id": "EPIC-A", "issue": None}],
+                        "tasks": [],
+                        "task_fragments": fragment_names,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (tasks_dir / "part-1.json").write_text(
+                json.dumps({"tasks": [{"id": "TASK-A", "issue": None}]}),
+                encoding="utf-8",
+            )
+            (tasks_dir / "part-2.json").write_text(
+                json.dumps({"tasks": [{"id": "TASK-B", "issue": None}]}),
+                encoding="utf-8",
+            )
+
+            expanded = {
+                "epics": [{"id": "EPIC-A", "issue": 501}],
+                "tasks": [
+                    {"id": "TASK-A", "issue": 101},
+                    {"id": "TASK-B", "issue": 102},
+                ],
+                "task_fragments": fragment_names,
+            }
+            SEED_PLAN.persist_plan(expanded, plan_path)
+
+            saved_plan = json.loads(plan_path.read_text(encoding="utf-8"))
+            self.assertEqual([], saved_plan["tasks"])
+            self.assertEqual(501, saved_plan["epics"][0]["issue"])
+            self.assertEqual(fragment_names, saved_plan["task_fragments"])
+            saved_a = json.loads((tasks_dir / "part-1.json").read_text(encoding="utf-8"))
+            saved_b = json.loads((tasks_dir / "part-2.json").read_text(encoding="utf-8"))
+            self.assertEqual([{"id": "TASK-A", "issue": 101}], saved_a["tasks"])
+            self.assertEqual([{"id": "TASK-B", "issue": 102}], saved_b["tasks"])
 
     def test_seed_workflow_has_a_finite_job_deadline(self):
         workflow = (ROOT / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")

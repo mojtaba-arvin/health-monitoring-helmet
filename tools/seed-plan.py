@@ -36,6 +36,87 @@ def serialize_plan(plan: dict[str, Any]) -> str:
     return json.dumps(plan, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
+def persist_plan(plan: dict[str, Any], plan_path: Path) -> None:
+    """Persist updated issue metadata without flattening ordered task fragments."""
+    try:
+        raw_plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise SeedError(f"cannot reload canonical plan before persistence: {exc}") from exc
+
+    updated_tasks = plan.get("tasks")
+    if not isinstance(updated_tasks, list):
+        raise SeedError("expanded plan tasks must be a list")
+    updated_by_id = {task.get("id"): task for task in updated_tasks}
+    if None in updated_by_id or len(updated_by_id) != len(updated_tasks):
+        raise SeedError("expanded plan contains a missing or duplicate task ID")
+
+    updated_epics = plan.get("epics", raw_plan.get("epics", []))
+    if not isinstance(updated_epics, list):
+        raise SeedError("expanded plan epics must be a list")
+    raw_plan["epics"] = updated_epics
+
+    def write_atomic(destination: Path, serialized: str) -> None:
+        temporary = destination.with_name(destination.name + ".tmp")
+        temporary.write_text(serialized, encoding="utf-8")
+        temporary.replace(destination)
+
+    fragments = raw_plan.get("task_fragments", [])
+    if not fragments:
+        raw_plan["tasks"] = updated_tasks
+        write_atomic(plan_path, serialize_plan(raw_plan))
+        return
+
+    seen: set[str] = set()
+
+    def update_records(records: list[dict[str, Any]], context: str) -> list[dict[str, Any]]:
+        updated_records = []
+        for record in records:
+            task_id = record.get("id")
+            if task_id not in updated_by_id:
+                raise SeedError(f"{context}: task {task_id!r} is missing from the expanded plan")
+            if task_id in seen:
+                raise SeedError(f"{context}: duplicate task {task_id!r} across canonical sources")
+            seen.add(task_id)
+            updated_records.append(updated_by_id[task_id])
+        return updated_records
+
+    raw_tasks = raw_plan.get("tasks", [])
+    if not isinstance(raw_tasks, list):
+        raise SeedError("canonical plan tasks must be a list")
+    raw_plan["tasks"] = update_records(raw_tasks, str(plan_path))
+
+    root = plan_path.resolve().parent
+    pending_writes: list[tuple[Path, str]] = []
+    for raw_fragment in fragments:
+        if not isinstance(raw_fragment, str) or not raw_fragment:
+            raise SeedError("canonical task fragment paths must be non-empty strings")
+        fragment_path = (root / raw_fragment).resolve()
+        try:
+            fragment_path.relative_to(root)
+        except ValueError as exc:
+            raise SeedError(f"task fragment escapes plan directory: {raw_fragment!r}") from exc
+        try:
+            fragment = json.loads(fragment_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            raise SeedError(f"cannot read task fragment {raw_fragment!r}: {exc}") from exc
+        if (
+            not isinstance(fragment, dict)
+            or set(fragment) != {"tasks"}
+            or not isinstance(fragment["tasks"], list)
+        ):
+            raise SeedError(f"task fragment {raw_fragment!r} must contain only a tasks list")
+        fragment["tasks"] = update_records(fragment["tasks"], raw_fragment)
+        pending_writes.append((fragment_path, serialize_plan(fragment)))
+
+    if seen != set(updated_by_id):
+        missing = sorted(set(updated_by_id) - seen)
+        raise SeedError(f"expanded tasks are not represented in canonical sources: {missing}")
+
+    for destination, serialized in pending_writes:
+        write_atomic(destination, serialized)
+    write_atomic(plan_path, serialize_plan(raw_plan))
+
+
 def gh_command_is_retry_safe(args: list[str]) -> bool:
     """Classify only read-only GitHub CLI commands as safe for automatic retry."""
     if not args:
@@ -554,7 +635,7 @@ def main() -> int:
                     gh(["issue", "edit", number, "--repo", args.repo,
                         "--add-blocked-by", str(dependency_number)])
             closed_tasks = close_completed_tasks(args.repo, plan["tasks"], task_ids, verified_prs, args.dry_run)
-            args.plan.write_text(serialize_plan(plan), encoding="utf-8")
+            persist_plan(plan, args.plan)
         else:
             closed_tasks = []
         print(f"plan seed {'previewed' if args.dry_run else 'completed'}: {len(plan['epics'])} epics, {len(plan['tasks'])} tasks; auto-closed {len(closed_tasks)} verified tasks")
