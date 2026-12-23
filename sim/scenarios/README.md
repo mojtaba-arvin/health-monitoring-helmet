@@ -38,8 +38,7 @@ six-axis estimator input.
 Each profile represents 600 seconds. The IMU, environmental, GNSS, gas, and
 PPG fixture clocks are independently declared in the manifest. PPG is emitted
 as ten-second 25 Hz bursts once per minute to stay within the source generator's
-bounded frame capacity. These are replay-fixture settings, not selected
-physical sensor sample rates.
+bounded frame capacity. These are replay-fixture settings, not selected physical sensor sample rates.
 
 All samples are labelled `SIMULATED` / `synthetic`; the run declares
 `SOFTWARE_SIMULATION_ONLY` and `activation_allowed: false`. BME280 values
