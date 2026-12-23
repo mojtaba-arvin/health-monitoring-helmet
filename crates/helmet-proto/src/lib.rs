@@ -1,4 +1,7 @@
 #![no_std]
+#[cfg(test)]
+extern crate std;
+
 //! Bounded, transport-independent telemetry protocol v1.0 codec.
 
 use chacha20poly1305::{
