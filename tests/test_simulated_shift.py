@@ -46,10 +46,8 @@ class SimulatedShiftTests(unittest.TestCase):
             validate_profile_catalog(duplicate_roles)
 
         duplicate_gas_channel = json.loads(json.dumps(catalog))
-        duplicate_gas_channel["profiles"][0]["gas"]["channels"].append(
-            json.loads(json.dumps(duplicate_gas_channel["profiles"][0]["gas"]["channels"][0]))
-        )
-        with self.assertRaisesRegex(ValueError, "exactly two channel objects"):
+        duplicate_gas_channel["profiles"][0]["gas"]["channels"][1]["kind"] = "co"
+        with self.assertRaisesRegex(ValueError, "exactly one CO and one CO2"):
             validate_profile_catalog(duplicate_gas_channel)
 
         boolean_version = json.loads(json.dumps(catalog))
