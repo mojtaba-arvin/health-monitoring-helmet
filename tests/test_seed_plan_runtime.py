@@ -116,7 +116,7 @@ class SeedPlanRuntimeTests(unittest.TestCase):
             plan_path = plan_dir / "plan.yaml"
             fragment_names = ["tasks/part-1.json", "tasks/part-2.json"]
             plan_path.write_text(
-                json.dumps({"tasks": [], "task_fragments": fragment_names}),
+                json.dumps({"epics": [{"id": "EPIC-A", "issue": None}], "tasks": [], "task_fragments": fragment_names}),
                 encoding="utf-8",
             )
             (tasks_dir / "part-1.json").write_text(
@@ -129,6 +129,7 @@ class SeedPlanRuntimeTests(unittest.TestCase):
             )
 
             expanded = {
+                "epics": [{"id": "EPIC-A", "issue": 501}],
                 "tasks": [
                     {"id": "TASK-A", "issue": 101},
                     {"id": "TASK-B", "issue": 102},
@@ -139,6 +140,7 @@ class SeedPlanRuntimeTests(unittest.TestCase):
 
             saved_plan = json.loads(plan_path.read_text(encoding="utf-8"))
             self.assertEqual([], saved_plan["tasks"])
+            self.assertEqual(501, saved_plan["epics"][0]["issue"])
             self.assertEqual(fragment_names, saved_plan["task_fragments"])
             saved_a = json.loads((tasks_dir / "part-1.json").read_text(encoding="utf-8"))
             saved_b = json.loads((tasks_dir / "part-2.json").read_text(encoding="utf-8"))
