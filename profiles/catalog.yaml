@@ -1,0 +1,2008 @@
+{
+  "schema_version": 1,
+  "catalog_version": "2026.12.0",
+  "catalog_date": "2026-12-23",
+  "catalog_state": "METADATA_ONLY",
+  "policy": {
+    "unknowns_fail_closed": true,
+    "hardware_activation": "BLOCKED",
+    "device_mock_activation": "BLOCKED",
+    "no_dynamic_driver_loading": true,
+    "datasheet_redistribution": "LINK_ONLY",
+    "physical_support_requires": [
+      "Exact manufacturer order code and silicon revision",
+      "Exact board and assembly revision with pin, rail, clock and bus constraints",
+      "Exact resolver driver ID, version, source revision and license",
+      "Profile-specific host conformance and target-build evidence",
+      "Accepted profile-specific physical HIL evidence manifest",
+      "Calibration evidence bound to the exact component and assembly"
+    ],
+    "evidence_note": "Candidate, host-test, compile-only, generic simulation and schema validity are independent evidence dimensions; none implies physical support."
+  },
+  "sources": [
+    {
+      "id": "stage-6-2",
+      "kind": "issue",
+      "reference": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/944",
+      "purpose": "The Stage 6.2 candidate list recorded in Issue #944."
+    },
+    {
+      "id": "sensor-roadmap",
+      "kind": "repository_document",
+      "path": "docs/hardware/sensor-ecosystem-roadmap.md",
+      "git_blob_sha": "2bfa9b6ddcec765b587de411bde9823f7259f08b",
+      "purpose": "Additional concrete sensor candidates and reviewed manufacturer datasheet revisions."
+    },
+    {
+      "id": "sensor-adr",
+      "kind": "repository_document",
+      "path": "docs/adr/0030-universal-sensor-driver-ecosystem.md",
+      "git_blob_sha": "7533535b56fa94b49ef15c72f61ac1033170354b",
+      "purpose": "Universal sensor-driver architecture and supported interface taxonomy."
+    },
+    {
+      "id": "hardware-sim-plan",
+      "kind": "repository_document",
+      "path": "docs/plan/tasks/m4-post-1090-hardware-sim.json",
+      "git_blob_sha": "e6108a3775ff2d8e96fb4f24d369e90778c55e2d",
+      "purpose": "Planned GNSS, UWB, LoRa, LTE, MPU6050 and BME680 implementation boundaries."
+    },
+    {
+      "id": "requirements-plan",
+      "kind": "repository_document",
+      "path": "docs/plan/tasks/m4-requirements.json",
+      "git_blob_sha": "bf66c9d1c76584149fce4410b481a9b54a694c45",
+      "purpose": "M4 task ownership, dependencies and catalog scope."
+    },
+    {
+      "id": "supported-matrix",
+      "kind": "repository_document",
+      "path": "docs/hardware/supported-matrix.yaml",
+      "git_blob_sha": "23a09c8a5e2f78ba9c82bde0ade25f792c378b00",
+      "purpose": "Current built-in driver metadata and reference-profile evidence boundaries."
+    },
+    {
+      "id": "driver-catalog-readme",
+      "kind": "repository_document",
+      "path": "drivers/catalog/README.md",
+      "git_blob_sha": "345c92ae415180c620423388131ab7eb954a8d16",
+      "purpose": "Exact built-in resolver driver IDs, versions, buses and limitations."
+    },
+    {
+      "id": "native-driver-catalog",
+      "kind": "repository_source",
+      "path": "crates/helmet-hal/src/driver_catalog.rs",
+      "git_blob_sha": "1b22dd673816fb9efe64bad5593b1d3279226226",
+      "purpose": "Executable built-in resolver catalog and exact driver pins."
+    },
+    {
+      "id": "container-support",
+      "kind": "repository_document",
+      "path": "docs/hardware/container-support-matrix.md",
+      "git_blob_sha": "f1a2ace03ab4e040a2adfc4b83c64d0b45c2057d",
+      "purpose": "Container support narrative; currently inconsistent on built-in driver count."
+    },
+    {
+      "id": "profile-user-guide",
+      "kind": "repository_document",
+      "path": "docs/hardware/PROFILE-USER-GUIDE.md",
+      "git_blob_sha": "2e886bdb85bcdeb0d15c331708e7204caf1aed4d",
+      "purpose": "Profile lifecycle and draft-only hardware activation boundary."
+    },
+    {
+      "id": "hardware-profile-schema",
+      "kind": "repository_document",
+      "path": "schemas/hardware-profile.schema.json",
+      "git_blob_sha": "cfd93dd2351810920116eb04d08a3fe08a526727",
+      "purpose": "Canonical host-bus declarations accepted by hardware profiles."
+    },
+    {
+      "id": "mock-adapters",
+      "kind": "repository_source",
+      "path": "crates/helmet-mock-adapters/src/lib.rs",
+      "git_blob_sha": "09b833cd1a750ad2d8a5753472f97cb3af492efb",
+      "purpose": "Role-level mock adapters and fail-closed exact-driver requirements."
+    },
+    {
+      "id": "sim-profile-driven",
+      "kind": "simulation_module",
+      "path": "sim/profiles/model.py",
+      "git_blob_sha": "90b641f00d17796630a5658a413330c6e04188ef",
+      "purpose": "Deterministic profile-driven virtual hardware simulation."
+    },
+    {
+      "id": "sim-gnss",
+      "kind": "simulation_module",
+      "path": "sim/position/gnss.py",
+      "git_blob_sha": "a4a3ab73d1deebcb512066ed90041e424fc8555f",
+      "purpose": "Synthetic GNSS route and fix-quality simulation only."
+    },
+    {
+      "id": "sim-imu",
+      "kind": "simulation_module",
+      "path": "sim/signals/imu_motion.py",
+      "git_blob_sha": "99d7c85731371e48450e09f5ec2e28ac2860fb47",
+      "purpose": "Deterministic six-axis IMU signal fixtures."
+    },
+    {
+      "id": "sim-ppg",
+      "kind": "simulation_module",
+      "path": "sim/signals/ppg_waveform.py",
+      "git_blob_sha": "879fa05f43fbe14f78455a5c9f4ea1d8d3ba5edf",
+      "purpose": "Seeded synthetic red/infrared PPG waveform fixtures."
+    },
+    {
+      "id": "sim-bme280",
+      "kind": "simulation_module",
+      "path": "sim/environment/model.py",
+      "git_blob_sha": "a3295f829406eb0a167dd625a730ed2e8e3a539e",
+      "purpose": "BME280 raw-register fixture; no compensation or physical environment model."
+    },
+    {
+      "id": "sim-gas",
+      "kind": "simulation_module",
+      "path": "sim/environment/gas/model.py",
+      "git_blob_sha": "adb8acc62d2e92e779dd8dc45801912dc0cd6df5",
+      "purpose": "Synthetic CO/CO2 events, explicitly separate from BME280 measurements."
+    },
+    {
+      "id": "sim-transport",
+      "kind": "repository_source",
+      "path": "crates/helmet-transport/src/lib.rs",
+      "git_blob_sha": "0f4b9c37e64e9ac295e9072acaa062ab5153a51e",
+      "purpose": "Generic BLE, Wi-Fi, LTE and LoRa transport simulation."
+    }
+  ],
+  "stage_6_2_candidates": [
+    "max86141",
+    "max30102",
+    "icm42686",
+    "mpu6050",
+    "bme280",
+    "bme680",
+    "ublox-m10",
+    "dw3000",
+    "sx1262",
+    "bg95"
+  ],
+  "roadmap_candidates": [
+    "bme280",
+    "bmi270",
+    "lsm6dsox",
+    "max30101"
+  ],
+  "components": [
+    {
+      "id": "max86141",
+      "vendor": "Analog Devices (Maxim Integrated)",
+      "part_number": "MAX86141",
+      "identity_scope": "EXACT_PART",
+      "part_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
+      },
+      "datasheet_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "An exact manufacturer datasheet revision is not pinned in the current repository source documents."
+      },
+      "role": "ppg",
+      "function": "Optical PPG analog front end.",
+      "host_interfaces": [
+        {
+          "kind": "SPI",
+          "state": "PROJECT_DRIVER_DOCUMENTED",
+          "project_driver_support": "RESOLVER_SUPPORTED",
+          "source_ids": [
+            "driver-catalog-readme",
+            "native-driver-catalog"
+          ],
+          "reason": null
+        }
+      ],
+      "wireless_link": null,
+      "driver": {
+        "state": "RESOLVER_METADATA_HOST_TESTED",
+        "driver_id": "adi.max86141.ppg",
+        "version": "0.1.0",
+        "source_revision": "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
+        "crate_path": "crates/helmet-drivers-ppg-max86141",
+        "license_spdx": "MPL-2.0",
+        "runtime_loading": "DISABLED",
+        "source_ids": [
+          "driver-catalog-readme",
+          "supported-matrix",
+          "native-driver-catalog"
+        ],
+        "limitations": [
+          "Raw PPG samples only; no optical stack, LED current, sample-rate, calibration or board pairing is established."
+        ],
+        "resolver_metadata_included": true,
+        "image_state": "METADATA_ONLY",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      "mock": {
+        "state": "ROLE_ADAPTER_AVAILABLE",
+        "adapter_kind": "ppg",
+        "device_specific": false,
+        "device_activation": "BLOCKED",
+        "source_ids": [
+          "mock-adapters"
+        ],
+        "reason": null
+      },
+      "profile_binding": {
+        "state": "UNBOUND",
+        "profile_id": null,
+        "board_id": null,
+        "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
+      },
+      "evidence": {
+        "driver_unit_tests": "HOST_TESTED",
+        "target_build": "UNVERIFIED",
+        "simulation": "ROLE_LEVEL_SIMULATION",
+        "physical_hil": "UNVERIFIED",
+        "calibration": "UNVERIFIED"
+      },
+      "activation": {
+        "hardware": "BLOCKED",
+        "device_mock": "BLOCKED",
+        "simulation_preset_id": "sim-ppg-waveform",
+        "simulation_scope": "ROLE_LEVEL_ONLY",
+        "reason": "Catalog entries do not authorize hardware activation. Generic role/transport simulators are not device emulators."
+      },
+      "selection": {
+        "display_name": "MAX86141 — optical PPG front end",
+        "plain_language": "A raw red/infrared optical pulse front end. The current mock is a generic PPG role adapter, not MAX86141 hardware emulation.",
+        "recommended_for": "Software PPG signal-flow experiments using a generic simulated waveform.",
+        "not_for": "Physical optical stack selection, LED drive tuning, calibration, medical measurements or a supported board.",
+        "requires_manual_driver_id": false,
+        "selection_status": "CANDIDATE_ONLY"
+      },
+      "source_ids": [
+        "stage-6-2",
+        "driver-catalog-readme",
+        "supported-matrix",
+        "mock-adapters",
+        "sim-ppg"
+      ],
+      "electrical_notes": "Exact electrical limits, rails, pin mapping and sequencing are not pinned; keep UNKNOWN until the selected manufacturer's order code and board are reviewed.",
+      "official_review_state": "NOT_REVIEWED",
+      "official_references": [],
+      "errata_review_state": "NOT_REVIEWED",
+      "license_review_state": "DRIVER_LICENSE_PINNED"
+    },
+    {
+      "id": "max30102",
+      "vendor": "Analog Devices (Maxim Integrated)",
+      "part_number": "MAX30102",
+      "identity_scope": "EXACT_PART",
+      "part_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
+      },
+      "datasheet_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "An exact manufacturer datasheet revision is not pinned in the current repository source documents."
+      },
+      "role": "ppg",
+      "function": "Integrated optical pulse-oximetry sensor candidate.",
+      "host_interfaces": [
+        {
+          "kind": "UNKNOWN",
+          "state": "UNKNOWN",
+          "project_driver_support": "UNKNOWN",
+          "source_ids": [
+            "stage-6-2"
+          ],
+          "reason": "The Stage 6.2 source names the part but does not pin its bus, package order code or datasheet revision."
+        }
+      ],
+      "wireless_link": null,
+      "driver": {
+        "state": "HOST_CRATE_ONLY",
+        "driver_id": null,
+        "version": "0.1.0",
+        "source_revision": null,
+        "crate_path": "crates/helmet-drivers-ppg-max30102",
+        "license_spdx": "MPL-2.0",
+        "runtime_loading": "DISABLED",
+        "source_ids": [
+          "sensor-adr"
+        ],
+        "limitations": [
+          "Host-side crate only; absent from the built-in resolver catalog and target firmware."
+        ],
+        "resolver_metadata_included": false,
+        "image_state": "NOT_INCLUDED",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      "mock": {
+        "state": "ROLE_ADAPTER_AVAILABLE",
+        "adapter_kind": "ppg",
+        "device_specific": false,
+        "device_activation": "BLOCKED",
+        "source_ids": [
+          "mock-adapters"
+        ],
+        "reason": null
+      },
+      "profile_binding": {
+        "state": "UNBOUND",
+        "profile_id": null,
+        "board_id": null,
+        "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
+      },
+      "evidence": {
+        "driver_unit_tests": "HOST_CRATE_ONLY",
+        "target_build": "UNVERIFIED",
+        "simulation": "ROLE_LEVEL_SIMULATION",
+        "physical_hil": "UNVERIFIED",
+        "calibration": "UNVERIFIED"
+      },
+      "activation": {
+        "hardware": "BLOCKED",
+        "device_mock": "BLOCKED",
+        "simulation_preset_id": "sim-ppg-waveform",
+        "simulation_scope": "ROLE_LEVEL_ONLY",
+        "reason": "Catalog entries do not authorize hardware activation. Generic role/transport simulators are not device emulators."
+      },
+      "selection": {
+        "display_name": "MAX30102 — optical PPG sensor",
+        "plain_language": "An integrated optical sensor candidate. The existing project crate is host-only and is not in the built-in resolver.",
+        "recommended_for": "Generic simulated PPG signal flow while driver and board integration remain unverified.",
+        "not_for": "Physical sensor activation, clinical outputs, or an assumed board/pinout.",
+        "requires_manual_driver_id": false,
+        "selection_status": "CANDIDATE_ONLY"
+      },
+      "source_ids": [
+        "stage-6-2",
+        "sensor-adr",
+        "mock-adapters",
+        "sim-ppg"
+      ],
+      "electrical_notes": "Exact electrical limits, rails, pin mapping and sequencing are not pinned; keep UNKNOWN until the selected manufacturer's order code and board are reviewed.",
+      "official_review_state": "NOT_REVIEWED",
+      "official_references": [],
+      "errata_review_state": "NOT_REVIEWED",
+      "license_review_state": "DRIVER_LICENSE_PINNED"
+    },
+    {
+      "id": "icm42686",
+      "vendor": "TDK InvenSense",
+      "part_number": "ICM-42686-P",
+      "identity_scope": "EXACT_PART",
+      "part_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
+      },
+      "datasheet_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "An exact manufacturer datasheet revision is not pinned in the current repository source documents."
+      },
+      "role": "imu",
+      "function": "Six-axis inertial measurement unit.",
+      "host_interfaces": [
+        {
+          "kind": "I2C",
+          "state": "PROJECT_DRIVER_DOCUMENTED",
+          "project_driver_support": "RESOLVER_SUPPORTED",
+          "source_ids": [
+            "driver-catalog-readme",
+            "native-driver-catalog"
+          ],
+          "reason": null
+        },
+        {
+          "kind": "SPI",
+          "state": "PROJECT_DRIVER_DOCUMENTED",
+          "project_driver_support": "RESOLVER_SUPPORTED",
+          "source_ids": [
+            "driver-catalog-readme",
+            "native-driver-catalog"
+          ],
+          "reason": null
+        }
+      ],
+      "wireless_link": null,
+      "driver": {
+        "state": "RESOLVER_METADATA_HOST_TESTED",
+        "driver_id": "tdk.icm42686.imu",
+        "version": "0.1.0",
+        "source_revision": "31d18acc59ffd8c06dc5d198f17e54b7e9e9d566",
+        "crate_path": "crates/helmet-drivers-imu-icm42686",
+        "license_spdx": "MPL-2.0",
+        "runtime_loading": "DISABLED",
+        "source_ids": [
+          "driver-catalog-readme",
+          "supported-matrix",
+          "native-driver-catalog"
+        ],
+        "limitations": [
+          "Raw IMU samples only; no selected board, mount transform, sample rate, calibration, orientation or fall classification."
+        ],
+        "resolver_metadata_included": true,
+        "image_state": "METADATA_ONLY",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      "mock": {
+        "state": "ROLE_ADAPTER_AVAILABLE",
+        "adapter_kind": "imu",
+        "device_specific": false,
+        "device_activation": "BLOCKED",
+        "source_ids": [
+          "mock-adapters"
+        ],
+        "reason": null
+      },
+      "profile_binding": {
+        "state": "UNBOUND",
+        "profile_id": null,
+        "board_id": null,
+        "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
+      },
+      "evidence": {
+        "driver_unit_tests": "HOST_TESTED",
+        "target_build": "UNVERIFIED",
+        "simulation": "ROLE_LEVEL_SIMULATION",
+        "physical_hil": "UNVERIFIED",
+        "calibration": "UNVERIFIED"
+      },
+      "activation": {
+        "hardware": "BLOCKED",
+        "device_mock": "BLOCKED",
+        "simulation_preset_id": "sim-imu-motion",
+        "simulation_scope": "ROLE_LEVEL_ONLY",
+        "reason": "Catalog entries do not authorize hardware activation. Generic role/transport simulators are not device emulators."
+      },
+      "selection": {
+        "display_name": "ICM-42686-P — six-axis motion sensor",
+        "plain_language": "A six-axis motion sensor with a host-tested driver in the built-in resolver. No physical assembly is accepted.",
+        "recommended_for": "Generic six-axis motion simulation and host-side driver conformance.",
+        "not_for": "A production board pairing, calibrated orientation, fall confirmation or physical support.",
+        "requires_manual_driver_id": false,
+        "selection_status": "CANDIDATE_ONLY"
+      },
+      "source_ids": [
+        "stage-6-2",
+        "sensor-adr",
+        "driver-catalog-readme",
+        "supported-matrix",
+        "mock-adapters",
+        "sim-imu"
+      ],
+      "electrical_notes": "Exact electrical limits, rails, pin mapping and sequencing are not pinned; keep UNKNOWN until the selected manufacturer's order code and board are reviewed.",
+      "official_review_state": "NOT_REVIEWED",
+      "official_references": [],
+      "errata_review_state": "NOT_REVIEWED",
+      "license_review_state": "DRIVER_LICENSE_PINNED"
+    },
+    {
+      "id": "mpu6050",
+      "vendor": "TDK InvenSense",
+      "part_number": "MPU-6050",
+      "identity_scope": "EXACT_PART",
+      "part_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
+      },
+      "datasheet_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "An exact manufacturer datasheet revision is not pinned in the current repository source documents."
+      },
+      "role": "imu",
+      "function": "Six-axis inertial measurement unit candidate.",
+      "host_interfaces": [
+        {
+          "kind": "UNKNOWN",
+          "state": "UNKNOWN",
+          "project_driver_support": "UNKNOWN",
+          "source_ids": [
+            "stage-6-2"
+          ],
+          "reason": "The source list does not pin a module, package or datasheet revision; interface must be confirmed against the exact selected part and board."
+        }
+      ],
+      "wireless_link": null,
+      "driver": {
+        "state": "NOT_IMPLEMENTED",
+        "driver_id": null,
+        "version": null,
+        "source_revision": null,
+        "crate_path": null,
+        "license_spdx": null,
+        "runtime_loading": "DISABLED",
+        "source_ids": [
+          "stage-6-2"
+        ],
+        "limitations": [
+          "No physical board/profile binding or HIL evidence is established."
+        ],
+        "resolver_metadata_included": false,
+        "image_state": "NOT_INCLUDED",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      "mock": {
+        "state": "ROLE_ADAPTER_AVAILABLE",
+        "adapter_kind": "imu",
+        "device_specific": false,
+        "device_activation": "BLOCKED",
+        "source_ids": [
+          "mock-adapters"
+        ],
+        "reason": null
+      },
+      "profile_binding": {
+        "state": "UNBOUND",
+        "profile_id": null,
+        "board_id": null,
+        "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
+      },
+      "evidence": {
+        "driver_unit_tests": "NOT_IMPLEMENTED",
+        "target_build": "UNVERIFIED",
+        "simulation": "ROLE_LEVEL_SIMULATION",
+        "physical_hil": "UNVERIFIED",
+        "calibration": "UNVERIFIED"
+      },
+      "activation": {
+        "hardware": "BLOCKED",
+        "device_mock": "BLOCKED",
+        "simulation_preset_id": "sim-imu-motion",
+        "simulation_scope": "ROLE_LEVEL_ONLY",
+        "reason": "Catalog entries do not authorize hardware activation. Generic role/transport simulators are not device emulators."
+      },
+      "selection": {
+        "display_name": "MPU-6050 — six-axis motion candidate",
+        "plain_language": "A legacy six-axis IMU candidate. The generic IMU simulator is not an MPU-6050 register or FIFO model.",
+        "recommended_for": "Early motion-pipeline scenario selection with synthetic IMU samples.",
+        "not_for": "Hardware activation, register-level compatibility or a calibrated motion/fall claim.",
+        "requires_manual_driver_id": false,
+        "selection_status": "CANDIDATE_ONLY"
+      },
+      "source_ids": [
+        "stage-6-2",
+        "hardware-sim-plan",
+        "mock-adapters",
+        "sim-imu"
+      ],
+      "electrical_notes": "Exact electrical limits, rails, pin mapping and sequencing are not pinned; keep UNKNOWN until the selected manufacturer's order code and board are reviewed.",
+      "official_review_state": "NOT_REVIEWED",
+      "official_references": [],
+      "errata_review_state": "NOT_REVIEWED",
+      "license_review_state": "NOT_REVIEWED"
+    },
+    {
+      "id": "bme280",
+      "vendor": "Bosch Sensortec",
+      "part_number": "BME280",
+      "identity_scope": "EXACT_PART",
+      "part_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
+      },
+      "datasheet_revision": {
+        "state": "KNOWN",
+        "value": "BST-BME280-DS001-24 Rev 1.24 (2024-02)",
+        "reason": null
+      },
+      "role": "environmental",
+      "function": "Temperature, pressure and humidity sensor.",
+      "host_interfaces": [
+        {
+          "kind": "I2C",
+          "state": "PROJECT_DRIVER_DOCUMENTED",
+          "project_driver_support": "RESOLVER_SUPPORTED",
+          "source_ids": [
+            "sensor-roadmap",
+            "driver-catalog-readme",
+            "native-driver-catalog"
+          ],
+          "reason": null
+        },
+        {
+          "kind": "SPI",
+          "state": "PROJECT_DRIVER_DOCUMENTED",
+          "project_driver_support": "RESOLVER_SUPPORTED",
+          "source_ids": [
+            "sensor-roadmap",
+            "driver-catalog-readme",
+            "native-driver-catalog"
+          ],
+          "reason": null
+        }
+      ],
+      "wireless_link": null,
+      "driver": {
+        "state": "RESOLVER_METADATA_HOST_TESTED",
+        "driver_id": "bosch.bme280.environment",
+        "version": "0.1.0",
+        "source_revision": "7aee2f756f83abc26680f6b7980fbf9e4689b3df",
+        "crate_path": "crates/helmet-drivers-env-bme280",
+        "license_spdx": "MPL-2.0",
+        "runtime_loading": "DISABLED",
+        "source_ids": [
+          "driver-catalog-readme",
+          "supported-matrix",
+          "native-driver-catalog"
+        ],
+        "limitations": [
+          "Forced-mode raw environmental samples only; no derived altitude, weather, clinical or safety interpretation."
+        ],
+        "resolver_metadata_included": true,
+        "image_state": "METADATA_ONLY",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      "mock": {
+        "state": "ROLE_ADAPTER_AVAILABLE",
+        "adapter_kind": "environment",
+        "device_specific": false,
+        "device_activation": "BLOCKED",
+        "source_ids": [
+          "mock-adapters"
+        ],
+        "reason": null
+      },
+      "profile_binding": {
+        "state": "UNBOUND",
+        "profile_id": null,
+        "board_id": null,
+        "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
+      },
+      "evidence": {
+        "driver_unit_tests": "HOST_TESTED",
+        "target_build": "UNVERIFIED",
+        "simulation": "DEVICE_SPECIFIC_FIXTURE",
+        "physical_hil": "UNVERIFIED",
+        "calibration": "UNVERIFIED"
+      },
+      "activation": {
+        "hardware": "BLOCKED",
+        "device_mock": "BLOCKED",
+        "simulation_preset_id": "sim-bme280-registers",
+        "simulation_scope": "DEVICE_FIXTURE_ONLY",
+        "reason": "Catalog entries do not authorize hardware activation. Generic role/transport simulators are not device emulators."
+      },
+      "selection": {
+        "display_name": "BME280 — environmental sensor",
+        "plain_language": "The only catalogued environmental driver with a deterministic raw-register fixture; values are not physically compensated.",
+        "recommended_for": "Testing raw-register parsing and host-side environmental data flow.",
+        "not_for": "Weather, altitude, exposure, clinical interpretation or a physical board claim.",
+        "requires_manual_driver_id": false,
+        "selection_status": "CANDIDATE_ONLY"
+      },
+      "source_ids": [
+        "stage-6-2",
+        "sensor-roadmap",
+        "supported-matrix",
+        "driver-catalog-readme",
+        "mock-adapters",
+        "sim-bme280"
+      ],
+      "electrical_notes": "BME280 datasheet documents VDD 1.71–3.6 V and VDDIO 1.2–3.6 V; CSB interface latch and SDO I2C address strap are profile-specific. Do not infer altitude or weather validity.",
+      "official_review_state": "PRODUCT_DATASHEET_REVIEWED",
+      "official_references": [
+        {
+          "kind": "official_datasheet",
+          "uri": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf"
+        }
+      ],
+      "errata_review_state": "NOT_REVIEWED",
+      "license_review_state": "DRIVER_LICENSE_PINNED"
+    },
+    {
+      "id": "bme680",
+      "vendor": "Bosch Sensortec",
+      "part_number": "BME680",
+      "identity_scope": "EXACT_PART",
+      "part_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
+      },
+      "datasheet_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "An exact manufacturer datasheet revision is not pinned in the current repository source documents."
+      },
+      "role": "environmental_gas",
+      "function": "Environmental gas, temperature, pressure and humidity sensor candidate.",
+      "host_interfaces": [
+        {
+          "kind": "UNKNOWN",
+          "state": "UNKNOWN",
+          "project_driver_support": "UNKNOWN",
+          "source_ids": [
+            "stage-6-2"
+          ],
+          "reason": "The source names BME680 but does not pin the exact package/module, bus configuration or datasheet revision."
+        }
+      ],
+      "wireless_link": null,
+      "driver": {
+        "state": "NOT_IMPLEMENTED",
+        "driver_id": null,
+        "version": null,
+        "source_revision": null,
+        "crate_path": null,
+        "license_spdx": null,
+        "runtime_loading": "DISABLED",
+        "source_ids": [
+          "stage-6-2"
+        ],
+        "limitations": [
+          "No physical board/profile binding or HIL evidence is established."
+        ],
+        "resolver_metadata_included": false,
+        "image_state": "NOT_INCLUDED",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      "mock": {
+        "state": "ROLE_ADAPTER_AVAILABLE",
+        "adapter_kind": "environment",
+        "device_specific": false,
+        "device_activation": "BLOCKED",
+        "source_ids": [
+          "mock-adapters"
+        ],
+        "reason": null
+      },
+      "profile_binding": {
+        "state": "UNBOUND",
+        "profile_id": null,
+        "board_id": null,
+        "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
+      },
+      "evidence": {
+        "driver_unit_tests": "NOT_IMPLEMENTED",
+        "target_build": "UNVERIFIED",
+        "simulation": "ROLE_LEVEL_SIMULATION",
+        "physical_hil": "UNVERIFIED",
+        "calibration": "UNVERIFIED"
+      },
+      "activation": {
+        "hardware": "BLOCKED",
+        "device_mock": "BLOCKED",
+        "simulation_preset_id": "sim-gas-events",
+        "simulation_scope": "ROLE_LEVEL_ONLY",
+        "reason": "Catalog entries do not authorize hardware activation. Generic role/transport simulators are not device emulators."
+      },
+      "selection": {
+        "display_name": "BME680 — environmental gas sensor candidate",
+        "plain_language": "A gas/environment sensor candidate. The available CO/CO2 generator is generic and is not a BME680 model.",
+        "recommended_for": "Generic synthetic gas-event pipeline exercises only.",
+        "not_for": "Gas-leak detection, occupational safety alarms, physical gas measurements or BME680 activation.",
+        "requires_manual_driver_id": false,
+        "selection_status": "CANDIDATE_ONLY"
+      },
+      "source_ids": [
+        "stage-6-2",
+        "hardware-sim-plan",
+        "mock-adapters",
+        "sim-gas"
+      ],
+      "electrical_notes": "Exact electrical limits, rails, pin mapping and sequencing are not pinned; keep UNKNOWN until the selected manufacturer's order code and board are reviewed.",
+      "official_review_state": "NOT_REVIEWED",
+      "official_references": [],
+      "errata_review_state": "NOT_REVIEWED",
+      "license_review_state": "NOT_REVIEWED"
+    },
+    {
+      "id": "ublox-m10",
+      "vendor": "u-blox",
+      "part_number": "M10 GNSS family",
+      "identity_scope": "FAMILY_ONLY",
+      "part_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
+      },
+      "datasheet_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "An exact manufacturer datasheet revision is not pinned in the current repository source documents."
+      },
+      "role": "gnss",
+      "function": "GNSS receiver family candidate; exact module variant is not selected.",
+      "host_interfaces": [
+        {
+          "kind": "UNKNOWN",
+          "state": "UNKNOWN",
+          "project_driver_support": "UNKNOWN",
+          "source_ids": [
+            "stage-6-2"
+          ],
+          "reason": "M10 is a family designation here; the exact module/order code and its exposed host interfaces are not pinned."
+        }
+      ],
+      "wireless_link": {
+        "kind": "GNSS",
+        "state": "FAMILY_CANDIDATE",
+        "reason": "Exact M10 module variant and RF/antenna assembly are not pinned."
+      },
+      "driver": {
+        "state": "NOT_IMPLEMENTED",
+        "driver_id": null,
+        "version": null,
+        "source_revision": null,
+        "crate_path": null,
+        "license_spdx": null,
+        "runtime_loading": "DISABLED",
+        "source_ids": [
+          "stage-6-2"
+        ],
+        "limitations": [
+          "No physical board/profile binding or HIL evidence is established."
+        ],
+        "resolver_metadata_included": false,
+        "image_state": "NOT_INCLUDED",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      "mock": {
+        "state": "ROLE_ADAPTER_AVAILABLE",
+        "adapter_kind": "gnss",
+        "device_specific": false,
+        "device_activation": "BLOCKED",
+        "source_ids": [
+          "mock-adapters"
+        ],
+        "reason": null
+      },
+      "profile_binding": {
+        "state": "UNBOUND",
+        "profile_id": null,
+        "board_id": null,
+        "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
+      },
+      "evidence": {
+        "driver_unit_tests": "NOT_IMPLEMENTED",
+        "target_build": "UNVERIFIED",
+        "simulation": "ROLE_LEVEL_SIMULATION",
+        "physical_hil": "UNVERIFIED",
+        "calibration": "UNVERIFIED"
+      },
+      "activation": {
+        "hardware": "BLOCKED",
+        "device_mock": "BLOCKED",
+        "simulation_preset_id": "sim-gnss-path",
+        "simulation_scope": "ROLE_LEVEL_ONLY",
+        "reason": "Catalog entries do not authorize hardware activation. Generic role/transport simulators are not device emulators."
+      },
+      "selection": {
+        "display_name": "u-blox M10 — GNSS receiver family",
+        "plain_language": "A family-level GNSS candidate with no selected module SKU. The route generator emits synthetic positions, not receiver output.",
+        "recommended_for": "Generic GNSS route and fix-quality software scenarios.",
+        "not_for": "A real position, receiver accuracy, antenna design or board compatibility.",
+        "requires_manual_driver_id": false,
+        "selection_status": "CANDIDATE_ONLY"
+      },
+      "source_ids": [
+        "stage-6-2",
+        "hardware-sim-plan",
+        "mock-adapters",
+        "sim-gnss"
+      ],
+      "electrical_notes": "Exact electrical limits, rails, pin mapping and sequencing are not pinned; keep UNKNOWN until the selected manufacturer's order code and board are reviewed.",
+      "official_review_state": "NOT_REVIEWED",
+      "official_references": [],
+      "errata_review_state": "NOT_REVIEWED",
+      "license_review_state": "NOT_REVIEWED"
+    },
+    {
+      "id": "dw3000",
+      "vendor": "Qorvo (formerly Decawave)",
+      "part_number": "DW3000 family",
+      "identity_scope": "FAMILY_ONLY",
+      "part_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
+      },
+      "datasheet_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "An exact manufacturer datasheet revision is not pinned in the current repository source documents."
+      },
+      "role": "uwb",
+      "function": "Ultra-wideband ranging transceiver family candidate.",
+      "host_interfaces": [
+        {
+          "kind": "UNKNOWN",
+          "state": "UNKNOWN",
+          "project_driver_support": "UNKNOWN",
+          "source_ids": [
+            "stage-6-2"
+          ],
+          "reason": "The source names a family but does not pin a DW3000-series order code, package revision or host-interface wiring."
+        }
+      ],
+      "wireless_link": {
+        "kind": "UWB",
+        "state": "CANDIDATE",
+        "reason": "The source identifies the family role only; exact variant, antenna and channel plan are unknown."
+      },
+      "driver": {
+        "state": "NOT_IMPLEMENTED",
+        "driver_id": null,
+        "version": null,
+        "source_revision": null,
+        "crate_path": null,
+        "license_spdx": null,
+        "runtime_loading": "DISABLED",
+        "source_ids": [
+          "stage-6-2"
+        ],
+        "limitations": [
+          "No physical board/profile binding or HIL evidence is established."
+        ],
+        "resolver_metadata_included": false,
+        "image_state": "NOT_INCLUDED",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      "mock": {
+        "state": "UNAVAILABLE",
+        "adapter_kind": null,
+        "device_specific": false,
+        "device_activation": "BLOCKED",
+        "source_ids": [
+          "mock-adapters"
+        ],
+        "reason": "No UWB-specific mock adapter is present in the current typed mock adapter registry."
+      },
+      "profile_binding": {
+        "state": "UNBOUND",
+        "profile_id": null,
+        "board_id": null,
+        "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
+      },
+      "evidence": {
+        "driver_unit_tests": "NOT_IMPLEMENTED",
+        "target_build": "UNVERIFIED",
+        "simulation": "UNAVAILABLE",
+        "physical_hil": "UNVERIFIED",
+        "calibration": "UNVERIFIED"
+      },
+      "activation": {
+        "hardware": "BLOCKED",
+        "device_mock": "BLOCKED",
+        "simulation_preset_id": null,
+        "simulation_scope": "UNAVAILABLE",
+        "reason": "Catalog entries do not authorize hardware activation. Generic role/transport simulators are not device emulators."
+      },
+      "selection": {
+        "display_name": "DW3000 — UWB ranging candidate",
+        "plain_language": "A UWB ranging family candidate. No device driver, UWB mock or accepted board/antenna profile is present.",
+        "recommended_for": "Architecture and BOM research only until a module, antenna and board are pinned.",
+        "not_for": "A ranging demo, distance accuracy, physical compatibility or UWB activation.",
+        "requires_manual_driver_id": false,
+        "selection_status": "CANDIDATE_ONLY"
+      },
+      "source_ids": [
+        "stage-6-2",
+        "hardware-sim-plan",
+        "mock-adapters"
+      ],
+      "electrical_notes": "Exact electrical limits, rails, pin mapping and sequencing are not pinned; keep UNKNOWN until the selected manufacturer's order code and board are reviewed.",
+      "official_review_state": "NOT_REVIEWED",
+      "official_references": [],
+      "errata_review_state": "NOT_REVIEWED",
+      "license_review_state": "NOT_REVIEWED"
+    },
+    {
+      "id": "sx1262",
+      "vendor": "Semtech",
+      "part_number": "SX1262",
+      "identity_scope": "EXACT_PART",
+      "part_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
+      },
+      "datasheet_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "An exact manufacturer datasheet revision is not pinned in the current repository source documents."
+      },
+      "role": "lora_radio",
+      "function": "LoRa radio transceiver candidate.",
+      "host_interfaces": [
+        {
+          "kind": "UNKNOWN",
+          "state": "UNKNOWN",
+          "project_driver_support": "UNKNOWN",
+          "source_ids": [
+            "stage-6-2"
+          ],
+          "reason": "The source names SX1262 but does not pin the exact order code, board wiring or verified host-bus configuration."
+        }
+      ],
+      "wireless_link": {
+        "kind": "LoRa",
+        "state": "CANDIDATE",
+        "reason": "Exact order code, RF front end, region and antenna are not pinned."
+      },
+      "driver": {
+        "state": "NOT_IMPLEMENTED",
+        "driver_id": null,
+        "version": null,
+        "source_revision": null,
+        "crate_path": null,
+        "license_spdx": null,
+        "runtime_loading": "DISABLED",
+        "source_ids": [
+          "stage-6-2"
+        ],
+        "limitations": [
+          "No physical board/profile binding or HIL evidence is established."
+        ],
+        "resolver_metadata_included": false,
+        "image_state": "NOT_INCLUDED",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      "mock": {
+        "state": "UNAVAILABLE",
+        "adapter_kind": null,
+        "device_specific": false,
+        "device_activation": "BLOCKED",
+        "source_ids": [
+          "mock-adapters"
+        ],
+        "reason": "No SX1262-specific or LoRa device mock adapter is present; only a generic transport simulator exists."
+      },
+      "profile_binding": {
+        "state": "UNBOUND",
+        "profile_id": null,
+        "board_id": null,
+        "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
+      },
+      "evidence": {
+        "driver_unit_tests": "NOT_IMPLEMENTED",
+        "target_build": "UNVERIFIED",
+        "simulation": "GENERIC_TRANSPORT_SIMULATION",
+        "physical_hil": "UNVERIFIED",
+        "calibration": "UNVERIFIED"
+      },
+      "activation": {
+        "hardware": "BLOCKED",
+        "device_mock": "BLOCKED",
+        "simulation_preset_id": "sim-lora-link",
+        "simulation_scope": "TRANSPORT_LEVEL_ONLY",
+        "reason": "Catalog entries do not authorize hardware activation. Generic role/transport simulators are not device emulators."
+      },
+      "selection": {
+        "display_name": "SX1262 — LoRa radio candidate",
+        "plain_language": "A LoRa radio candidate. The available LoRa simulator models generic link behavior, not SX1262 registers or RF performance.",
+        "recommended_for": "Generic LoRa transport retry/loss scenarios.",
+        "not_for": "RF range, regional compliance, antenna performance or SX1262 hardware activation.",
+        "requires_manual_driver_id": false,
+        "selection_status": "CANDIDATE_ONLY"
+      },
+      "source_ids": [
+        "stage-6-2",
+        "hardware-sim-plan",
+        "mock-adapters",
+        "sim-transport"
+      ],
+      "electrical_notes": "Exact electrical limits, rails, pin mapping and sequencing are not pinned; keep UNKNOWN until the selected manufacturer's order code and board are reviewed.",
+      "official_review_state": "NOT_REVIEWED",
+      "official_references": [],
+      "errata_review_state": "NOT_REVIEWED",
+      "license_review_state": "NOT_REVIEWED"
+    },
+    {
+      "id": "bg95",
+      "vendor": "Quectel",
+      "part_number": "BG95 cellular modem family",
+      "identity_scope": "FAMILY_ONLY",
+      "part_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
+      },
+      "datasheet_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "An exact manufacturer datasheet revision is not pinned in the current repository source documents."
+      },
+      "role": "cellular_modem",
+      "function": "Cellular modem family candidate; exact BG95 variant is not selected.",
+      "host_interfaces": [
+        {
+          "kind": "UNKNOWN",
+          "state": "UNKNOWN",
+          "project_driver_support": "UNKNOWN",
+          "source_ids": [
+            "stage-6-2"
+          ],
+          "reason": "BG95 is a family designation; host interfaces and bands vary by exact module variant, which is not pinned."
+        }
+      ],
+      "wireless_link": {
+        "kind": "LTE",
+        "state": "FAMILY_CANDIDATE",
+        "reason": "Exact module suffix, regional bands, carrier profile and host interfaces are not selected."
+      },
+      "driver": {
+        "state": "NOT_IMPLEMENTED",
+        "driver_id": null,
+        "version": null,
+        "source_revision": null,
+        "crate_path": null,
+        "license_spdx": null,
+        "runtime_loading": "DISABLED",
+        "source_ids": [
+          "stage-6-2"
+        ],
+        "limitations": [
+          "No physical board/profile binding or HIL evidence is established."
+        ],
+        "resolver_metadata_included": false,
+        "image_state": "NOT_INCLUDED",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      "mock": {
+        "state": "UNAVAILABLE",
+        "adapter_kind": null,
+        "device_specific": false,
+        "device_activation": "BLOCKED",
+        "source_ids": [
+          "mock-adapters"
+        ],
+        "reason": "No BG95-specific device mock adapter exists; the LTE simulator is a generic transport model."
+      },
+      "profile_binding": {
+        "state": "UNBOUND",
+        "profile_id": null,
+        "board_id": null,
+        "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
+      },
+      "evidence": {
+        "driver_unit_tests": "NOT_IMPLEMENTED",
+        "target_build": "UNVERIFIED",
+        "simulation": "GENERIC_TRANSPORT_SIMULATION",
+        "physical_hil": "UNVERIFIED",
+        "calibration": "UNVERIFIED"
+      },
+      "activation": {
+        "hardware": "BLOCKED",
+        "device_mock": "BLOCKED",
+        "simulation_preset_id": "sim-lte-link",
+        "simulation_scope": "TRANSPORT_LEVEL_ONLY",
+        "reason": "Catalog entries do not authorize hardware activation. Generic role/transport simulators are not device emulators."
+      },
+      "selection": {
+        "display_name": "BG95 — cellular modem family",
+        "plain_language": "A cellular modem family candidate. The generic LTE simulator does not emulate a BG95 module, SIM, carrier or radio.",
+        "recommended_for": "Generic LTE link lifecycle and retry scenarios.",
+        "not_for": "Carrier certification, real cellular service, antenna/RF claims or BG95 activation.",
+        "requires_manual_driver_id": false,
+        "selection_status": "CANDIDATE_ONLY"
+      },
+      "source_ids": [
+        "stage-6-2",
+        "hardware-sim-plan",
+        "mock-adapters",
+        "sim-transport"
+      ],
+      "electrical_notes": "Exact electrical limits, rails, pin mapping and sequencing are not pinned; keep UNKNOWN until the selected manufacturer's order code and board are reviewed.",
+      "official_review_state": "NOT_REVIEWED",
+      "official_references": [],
+      "errata_review_state": "NOT_REVIEWED",
+      "license_review_state": "NOT_REVIEWED"
+    },
+    {
+      "id": "bmi270",
+      "vendor": "Bosch Sensortec",
+      "part_number": "BMI270",
+      "identity_scope": "EXACT_PART",
+      "part_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
+      },
+      "datasheet_revision": {
+        "state": "KNOWN",
+        "value": "BST-BMI270-DS000 Rev 1.6 (2026-03)",
+        "reason": null
+      },
+      "role": "imu",
+      "function": "Six-axis inertial measurement unit candidate.",
+      "host_interfaces": [
+        {
+          "kind": "I2C",
+          "state": "DOCUMENTED",
+          "project_driver_support": "HOST_CRATE_ONLY",
+          "source_ids": [
+            "sensor-roadmap",
+            "sensor-adr"
+          ],
+          "reason": null
+        },
+        {
+          "kind": "SPI",
+          "state": "DOCUMENTED",
+          "project_driver_support": "HOST_CRATE_ONLY",
+          "source_ids": [
+            "sensor-roadmap",
+            "sensor-adr"
+          ],
+          "reason": null
+        }
+      ],
+      "wireless_link": null,
+      "driver": {
+        "state": "HOST_CRATE_ONLY",
+        "driver_id": null,
+        "version": "0.1.0",
+        "source_revision": null,
+        "crate_path": "crates/helmet-drivers-imu-bmi270",
+        "license_spdx": "MPL-2.0",
+        "runtime_loading": "DISABLED",
+        "source_ids": [
+          "sensor-roadmap",
+          "sensor-adr"
+        ],
+        "limitations": [
+          "Host-side crate only; absent from the built-in resolver catalog and target firmware."
+        ],
+        "resolver_metadata_included": false,
+        "image_state": "NOT_INCLUDED",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      "mock": {
+        "state": "ROLE_ADAPTER_AVAILABLE",
+        "adapter_kind": "imu",
+        "device_specific": false,
+        "device_activation": "BLOCKED",
+        "source_ids": [
+          "mock-adapters"
+        ],
+        "reason": null
+      },
+      "profile_binding": {
+        "state": "UNBOUND",
+        "profile_id": null,
+        "board_id": null,
+        "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
+      },
+      "evidence": {
+        "driver_unit_tests": "HOST_CRATE_ONLY",
+        "target_build": "UNVERIFIED",
+        "simulation": "ROLE_LEVEL_SIMULATION",
+        "physical_hil": "UNVERIFIED",
+        "calibration": "UNVERIFIED"
+      },
+      "activation": {
+        "hardware": "BLOCKED",
+        "device_mock": "BLOCKED",
+        "simulation_preset_id": "sim-imu-motion",
+        "simulation_scope": "ROLE_LEVEL_ONLY",
+        "reason": "Catalog entries do not authorize hardware activation. Generic role/transport simulators are not device emulators."
+      },
+      "selection": {
+        "display_name": "BMI270 — six-axis motion sensor candidate",
+        "plain_language": "A Bosch IMU with a host-side crate, but no built-in resolver entry or accepted board pairing.",
+        "recommended_for": "Generic simulated IMU motion while resolver and target integration remain separate.",
+        "not_for": "Physical activation or an assumption that the host crate is in the product image.",
+        "requires_manual_driver_id": false,
+        "selection_status": "CANDIDATE_ONLY"
+      },
+      "source_ids": [
+        "sensor-roadmap",
+        "sensor-adr",
+        "mock-adapters",
+        "sim-imu"
+      ],
+      "electrical_notes": "Roadmap documents I2C/SPI and auxiliary interfaces; exact order code, ODR, FIFO, interrupt and board configuration remain profile-specific.",
+      "official_review_state": "PRODUCT_DATASHEET_REVIEWED",
+      "official_references": [
+        {
+          "kind": "official_datasheet",
+          "uri": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.pdf"
+        }
+      ],
+      "errata_review_state": "NOT_REVIEWED",
+      "license_review_state": "DRIVER_LICENSE_PINNED"
+    },
+    {
+      "id": "lsm6dsox",
+      "vendor": "STMicroelectronics",
+      "part_number": "LSM6DSOX",
+      "identity_scope": "EXACT_PART",
+      "part_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
+      },
+      "datasheet_revision": {
+        "state": "KNOWN",
+        "value": "DS12814 Rev 4 (2024-06)",
+        "reason": null
+      },
+      "role": "imu",
+      "function": "Six-axis inertial measurement unit with sensor-fusion features.",
+      "host_interfaces": [
+        {
+          "kind": "I2C",
+          "state": "DOCUMENTED",
+          "project_driver_support": "HOST_CRATE_ONLY",
+          "source_ids": [
+            "sensor-roadmap",
+            "sensor-adr"
+          ],
+          "reason": null
+        },
+        {
+          "kind": "SPI",
+          "state": "DOCUMENTED",
+          "project_driver_support": "HOST_CRATE_ONLY",
+          "source_ids": [
+            "sensor-roadmap",
+            "sensor-adr"
+          ],
+          "reason": null
+        },
+        {
+          "kind": "I3C",
+          "state": "DOCUMENTED",
+          "project_driver_support": "HOST_CRATE_ONLY",
+          "source_ids": [
+            "sensor-roadmap",
+            "sensor-adr"
+          ],
+          "reason": null
+        }
+      ],
+      "wireless_link": null,
+      "driver": {
+        "state": "HOST_CRATE_ONLY",
+        "driver_id": null,
+        "version": "0.1.0",
+        "source_revision": null,
+        "crate_path": "crates/helmet-drivers-imu-lsm6dsox",
+        "license_spdx": "MPL-2.0",
+        "runtime_loading": "DISABLED",
+        "source_ids": [
+          "sensor-roadmap",
+          "sensor-adr"
+        ],
+        "limitations": [
+          "Host-side crate only; absent from the built-in resolver catalog and target firmware."
+        ],
+        "resolver_metadata_included": false,
+        "image_state": "NOT_INCLUDED",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      "mock": {
+        "state": "ROLE_ADAPTER_AVAILABLE",
+        "adapter_kind": "imu",
+        "device_specific": false,
+        "device_activation": "BLOCKED",
+        "source_ids": [
+          "mock-adapters"
+        ],
+        "reason": null
+      },
+      "profile_binding": {
+        "state": "UNBOUND",
+        "profile_id": null,
+        "board_id": null,
+        "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
+      },
+      "evidence": {
+        "driver_unit_tests": "HOST_CRATE_ONLY",
+        "target_build": "UNVERIFIED",
+        "simulation": "ROLE_LEVEL_SIMULATION",
+        "physical_hil": "UNVERIFIED",
+        "calibration": "UNVERIFIED"
+      },
+      "activation": {
+        "hardware": "BLOCKED",
+        "device_mock": "BLOCKED",
+        "simulation_preset_id": "sim-imu-motion",
+        "simulation_scope": "ROLE_LEVEL_ONLY",
+        "reason": "Catalog entries do not authorize hardware activation. Generic role/transport simulators are not device emulators."
+      },
+      "selection": {
+        "display_name": "LSM6DSOX — six-axis motion sensor candidate",
+        "plain_language": "An ST IMU with a host-side crate; the generic IMU scenario is not device-specific sensor-fusion emulation.",
+        "recommended_for": "Generic simulated motion and host-side driver experiments.",
+        "not_for": "Physical activation, sensor-fusion accuracy or target support.",
+        "requires_manual_driver_id": false,
+        "selection_status": "CANDIDATE_ONLY"
+      },
+      "source_ids": [
+        "sensor-roadmap",
+        "sensor-adr",
+        "mock-adapters",
+        "sim-imu"
+      ],
+      "electrical_notes": "Roadmap documents I2C/SPI/I3C and a 9 KB FIFO; controller compatibility and exact bus configuration remain profile-specific.",
+      "official_review_state": "PRODUCT_DATASHEET_REVIEWED",
+      "official_references": [
+        {
+          "kind": "official_datasheet",
+          "uri": "https://www.st.com/resource/en/datasheet/lsm6dsox.pdf"
+        }
+      ],
+      "errata_review_state": "NOT_REVIEWED",
+      "license_review_state": "DRIVER_LICENSE_PINNED"
+    },
+    {
+      "id": "max30101",
+      "vendor": "Analog Devices (Maxim Integrated)",
+      "part_number": "MAX30101",
+      "identity_scope": "EXACT_PART",
+      "part_revision": {
+        "state": "UNKNOWN",
+        "value": null,
+        "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
+      },
+      "datasheet_revision": {
+        "state": "KNOWN",
+        "value": "MAX30101 Rev 3 (2023-08)",
+        "reason": null
+      },
+      "role": "ppg",
+      "function": "Integrated optical pulse-oximetry sensor candidate.",
+      "host_interfaces": [
+        {
+          "kind": "I2C",
+          "state": "DOCUMENTED",
+          "project_driver_support": "NOT_IMPLEMENTED",
+          "source_ids": [
+            "sensor-roadmap"
+          ],
+          "reason": null
+        }
+      ],
+      "wireless_link": null,
+      "driver": {
+        "state": "NOT_IMPLEMENTED",
+        "driver_id": null,
+        "version": null,
+        "source_revision": null,
+        "crate_path": null,
+        "license_spdx": null,
+        "runtime_loading": "DISABLED",
+        "source_ids": [
+          "stage-6-2"
+        ],
+        "limitations": [
+          "No physical board/profile binding or HIL evidence is established."
+        ],
+        "resolver_metadata_included": false,
+        "image_state": "NOT_INCLUDED",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
+      },
+      "mock": {
+        "state": "ROLE_ADAPTER_AVAILABLE",
+        "adapter_kind": "ppg",
+        "device_specific": false,
+        "device_activation": "BLOCKED",
+        "source_ids": [
+          "mock-adapters"
+        ],
+        "reason": null
+      },
+      "profile_binding": {
+        "state": "UNBOUND",
+        "profile_id": null,
+        "board_id": null,
+        "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
+      },
+      "evidence": {
+        "driver_unit_tests": "NOT_IMPLEMENTED",
+        "target_build": "UNVERIFIED",
+        "simulation": "ROLE_LEVEL_SIMULATION",
+        "physical_hil": "UNVERIFIED",
+        "calibration": "UNVERIFIED"
+      },
+      "activation": {
+        "hardware": "BLOCKED",
+        "device_mock": "BLOCKED",
+        "simulation_preset_id": "sim-ppg-waveform",
+        "simulation_scope": "ROLE_LEVEL_ONLY",
+        "reason": "Catalog entries do not authorize hardware activation. Generic role/transport simulators are not device emulators."
+      },
+      "selection": {
+        "display_name": "MAX30101 — optical PPG sensor candidate",
+        "plain_language": "An optical PPG part documented in the sensor roadmap; no project driver is present.",
+        "recommended_for": "Generic synthetic PPG waveform selection only.",
+        "not_for": "Physical sensor activation, clinical outputs or a hardware accuracy claim.",
+        "requires_manual_driver_id": false,
+        "selection_status": "CANDIDATE_ONLY"
+      },
+      "source_ids": [
+        "sensor-roadmap",
+        "mock-adapters",
+        "sim-ppg"
+      ],
+      "electrical_notes": "Roadmap documents I2C with separate 1.8 V device and 5.0 V LED supplies; optical stack, rail sequencing and calibration remain unverified.",
+      "official_review_state": "PRODUCT_DATASHEET_REVIEWED",
+      "official_references": [
+        {
+          "kind": "official_datasheet",
+          "uri": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30101.pdf"
+        }
+      ],
+      "errata_review_state": "NOT_REVIEWED",
+      "license_review_state": "NOT_REVIEWED"
+    }
+  ],
+  "transports": [
+    {
+      "id": "i2c",
+      "layer": "host_bus",
+      "profile_schema_supported": true,
+      "simulator": "NOT_APPLICABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "Host bus declaration is supported by the hardware profile schema. A supported bus declaration does not prove a specific board pinout, voltage or driver."
+    },
+    {
+      "id": "spi",
+      "layer": "host_bus",
+      "profile_schema_supported": true,
+      "simulator": "NOT_APPLICABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "Host bus declaration is supported. Mode, chip-select, clock rate and electrical compatibility remain profile-specific."
+    },
+    {
+      "id": "i3c",
+      "layer": "host_bus",
+      "profile_schema_supported": true,
+      "simulator": "NOT_APPLICABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "Schema accepts I3C; no current built-in sensor driver entry in this catalog claims I3C operation."
+    },
+    {
+      "id": "uart",
+      "layer": "host_bus",
+      "profile_schema_supported": true,
+      "simulator": "NOT_APPLICABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "Host serial interface; exact baud, pinout, power and module variant are not pinned."
+    },
+    {
+      "id": "usb",
+      "layer": "host_bus",
+      "profile_schema_supported": true,
+      "simulator": "NOT_APPLICABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "Schema accepts USB; BG95 family exposure is variant-dependent and no module is selected."
+    },
+    {
+      "id": "ble",
+      "layer": "wireless_link",
+      "profile_schema_supported": true,
+      "simulator": "GENERIC_AVAILABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "Generic BLE transport simulation exists; it is not a radio/module certification or physical BLE evidence."
+    },
+    {
+      "id": "wifi",
+      "layer": "wireless_link",
+      "profile_schema_supported": false,
+      "simulator": "GENERIC_AVAILABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "Generic Wi-Fi link simulation exists; Wi-Fi is not a hardware-profile host-bus kind."
+    },
+    {
+      "id": "lte",
+      "layer": "wireless_link",
+      "profile_schema_supported": false,
+      "simulator": "GENERIC_AVAILABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "Generic LTE transport simulation exists; it does not emulate BG95 hardware, SIM, carrier or RF behavior."
+    },
+    {
+      "id": "lora",
+      "layer": "wireless_link",
+      "profile_schema_supported": false,
+      "simulator": "GENERIC_AVAILABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "Generic LoRa transport simulation exists; it does not emulate SX1262 registers, antenna or RF performance."
+    },
+    {
+      "id": "uwb",
+      "layer": "wireless_link",
+      "profile_schema_supported": false,
+      "simulator": "UNAVAILABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "No UWB-specific mock or transport simulator is present in the current catalog."
+    },
+    {
+      "id": "irda_sir",
+      "layer": "host_bus",
+      "profile_schema_supported": true,
+      "simulator": "NOT_APPLICABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "The profile schema accepts this bus kind; no component in this catalog has an accepted IrDA profile."
+    },
+    {
+      "id": "other",
+      "layer": "host_bus",
+      "profile_schema_supported": true,
+      "simulator": "NOT_APPLICABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "Generic schema escape hatch only; do not use it to imply a verified physical interface or driver."
+    },
+    {
+      "id": "gpio_interrupt",
+      "layer": "platform_capability",
+      "profile_schema_supported": false,
+      "simulator": "NOT_APPLICABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "GPIO/interrupt declarations are platform capabilities, not a sensor bus or proof of board wiring."
+    },
+    {
+      "id": "adc",
+      "layer": "platform_capability",
+      "profile_schema_supported": false,
+      "simulator": "NOT_APPLICABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "ADC capability must be pinned to a target, channel, reference, range and calibration; no universal ADC profile is claimed."
+    },
+    {
+      "id": "gnss",
+      "layer": "position_source",
+      "profile_schema_supported": false,
+      "simulator": "GENERIC_AVAILABLE",
+      "physical_evidence": "UNVERIFIED",
+      "notes": "Synthetic GNSS route/fix-quality generation exists; no receiver, antenna, location accuracy or field-performance evidence is claimed."
+    }
+  ],
+  "simulated_profiles": [
+    {
+      "id": "sim-ppg-waveform",
+      "display_label": "Simulated PPG waveform (red and infrared)",
+      "summary": "Seeded synthetic PPG samples for software pipeline exercises; not a sensor or physiological measurement.",
+      "role": "ppg",
+      "entrypoint": {
+        "path": "sim/signals/ppg_waveform.py",
+        "symbol": "generate_ppg_waveform"
+      },
+      "status": "AVAILABLE",
+      "selection": {
+        "mode": "NO_CODE_PRESET",
+        "requires_user_code": false,
+        "requires_driver_id": false,
+        "runtime_binding": "CATALOG_METADATA_ONLY"
+      },
+      "activation_mode": "SIMULATION_ONLY",
+      "physical_hil_eligible": false,
+      "hardware_equivalence": "NONE",
+      "limitations": "Generic waveform generation only; no MAX86141/MAX30102/MAX30101 register, LED, optics or calibration model.",
+      "source_ids": [
+        "sim-ppg",
+        "mock-adapters"
+      ]
+    },
+    {
+      "id": "sim-imu-motion",
+      "display_label": "Simulated six-axis motion",
+      "summary": "Seeded synthetic accelerometer/gyroscope motion frames for software tests and scenario exploration.",
+      "role": "imu",
+      "entrypoint": {
+        "path": "sim/signals/imu_motion.py",
+        "symbol": "generate_imu_motion"
+      },
+      "status": "AVAILABLE",
+      "selection": {
+        "mode": "NO_CODE_PRESET",
+        "requires_user_code": false,
+        "requires_driver_id": false,
+        "runtime_binding": "CATALOG_METADATA_ONLY"
+      },
+      "activation_mode": "SIMULATION_ONLY",
+      "physical_hil_eligible": false,
+      "hardware_equivalence": "NONE",
+      "limitations": "Generic motion signal only; not device register/FIFO behavior, calibration, orientation accuracy or fall confirmation.",
+      "source_ids": [
+        "sim-imu",
+        "mock-adapters"
+      ]
+    },
+    {
+      "id": "sim-bme280-registers",
+      "display_label": "Simulated BME280 raw-register fixture",
+      "summary": "Deterministic BME280-layout register bytes and raw HAL values for parser tests.",
+      "role": "environmental",
+      "entrypoint": {
+        "path": "sim/environment/model.py",
+        "symbol": "simulate_bme280_fixture"
+      },
+      "status": "AVAILABLE",
+      "selection": {
+        "mode": "NO_CODE_PRESET",
+        "requires_user_code": false,
+        "requires_driver_id": false,
+        "runtime_binding": "CATALOG_METADATA_ONLY"
+      },
+      "activation_mode": "SIMULATION_ONLY",
+      "physical_hil_eligible": false,
+      "hardware_equivalence": "NONE",
+      "limitations": "Raw fixture only; no ADC compensation or physical environmental behavior.",
+      "source_ids": [
+        "sim-bme280"
+      ]
+    },
+    {
+      "id": "sim-gas-events",
+      "display_label": "Simulated CO and CO2 gas-event scenario",
+      "summary": "Synthetic gas-event timelines for software contract tests.",
+      "role": "environmental_gas",
+      "entrypoint": {
+        "path": "sim/environment/gas/model.py",
+        "symbol": "generate_environment_events"
+      },
+      "status": "AVAILABLE",
+      "selection": {
+        "mode": "NO_CODE_PRESET",
+        "requires_user_code": false,
+        "requires_driver_id": false,
+        "runtime_binding": "CATALOG_METADATA_ONLY"
+      },
+      "activation_mode": "SIMULATION_ONLY",
+      "physical_hil_eligible": false,
+      "hardware_equivalence": "NONE",
+      "limitations": "Not a BME680 model, gas sensor, leak detector, occupational-safety alarm or safe-exposure evidence.",
+      "source_ids": [
+        "sim-gas"
+      ]
+    },
+    {
+      "id": "sim-gnss-path",
+      "display_label": "Simulated GNSS route and fix quality",
+      "summary": "Seeded synthetic route points and fix-quality segments for software testing.",
+      "role": "gnss",
+      "entrypoint": {
+        "path": "sim/position/gnss.py",
+        "symbol": "generate_gnss"
+      },
+      "status": "AVAILABLE",
+      "selection": {
+        "mode": "NO_CODE_PRESET",
+        "requires_user_code": false,
+        "requires_driver_id": false,
+        "runtime_binding": "CATALOG_METADATA_ONLY"
+      },
+      "activation_mode": "SIMULATION_ONLY",
+      "physical_hil_eligible": false,
+      "hardware_equivalence": "NONE",
+      "limitations": "Not a GNSS receiver, certified accuracy distribution, physical location or field-performance claim.",
+      "source_ids": [
+        "sim-gnss"
+      ]
+    },
+    {
+      "id": "sim-ble-link",
+      "display_label": "Simulated BLE transport link",
+      "summary": "Generic deterministic BLE transport success, loss and reconnect scenarios.",
+      "role": "transport",
+      "entrypoint": {
+        "path": "crates/helmet-transport/src/lib.rs",
+        "symbol": "SimulatedTransport::new(TransportKind::Ble)"
+      },
+      "status": "AVAILABLE",
+      "selection": {
+        "mode": "NO_CODE_PRESET",
+        "requires_user_code": false,
+        "requires_driver_id": false,
+        "runtime_binding": "CATALOG_METADATA_ONLY"
+      },
+      "activation_mode": "SIMULATION_ONLY",
+      "physical_hil_eligible": false,
+      "hardware_equivalence": "NONE",
+      "limitations": "Not a BLE radio, module, range, throughput, coexistence or certification model.",
+      "source_ids": [
+        "sim-transport"
+      ]
+    },
+    {
+      "id": "sim-wifi-link",
+      "display_label": "Simulated Wi-Fi transport link",
+      "summary": "Generic deterministic Wi-Fi link scenarios for software transport tests.",
+      "role": "transport",
+      "entrypoint": {
+        "path": "crates/helmet-transport/src/lib.rs",
+        "symbol": "SimulatedTransport::new(TransportKind::Wifi)"
+      },
+      "status": "AVAILABLE",
+      "selection": {
+        "mode": "NO_CODE_PRESET",
+        "requires_user_code": false,
+        "requires_driver_id": false,
+        "runtime_binding": "CATALOG_METADATA_ONLY"
+      },
+      "activation_mode": "SIMULATION_ONLY",
+      "physical_hil_eligible": false,
+      "hardware_equivalence": "NONE",
+      "limitations": "Not an access point, RF, throughput, range or certification model.",
+      "source_ids": [
+        "sim-transport"
+      ]
+    },
+    {
+      "id": "sim-lte-link",
+      "display_label": "Simulated LTE transport link",
+      "summary": "Generic deterministic LTE connection, retry and delivery scenarios.",
+      "role": "transport",
+      "entrypoint": {
+        "path": "crates/helmet-transport/src/lib.rs",
+        "symbol": "SimulatedTransport::new(TransportKind::Lte)"
+      },
+      "status": "AVAILABLE",
+      "selection": {
+        "mode": "NO_CODE_PRESET",
+        "requires_user_code": false,
+        "requires_driver_id": false,
+        "runtime_binding": "CATALOG_METADATA_ONLY"
+      },
+      "activation_mode": "SIMULATION_ONLY",
+      "physical_hil_eligible": false,
+      "hardware_equivalence": "NONE",
+      "limitations": "Not a BG95 module, SIM, carrier, band, antenna or cellular network model.",
+      "source_ids": [
+        "sim-transport"
+      ]
+    },
+    {
+      "id": "sim-lora-link",
+      "display_label": "Simulated LoRa transport link",
+      "summary": "Generic deterministic LoRa/LoRaWAN link scenarios for retry and loss handling.",
+      "role": "transport",
+      "entrypoint": {
+        "path": "crates/helmet-transport/src/lib.rs",
+        "symbol": "SimulatedTransport::new(TransportKind::Lora)"
+      },
+      "status": "AVAILABLE",
+      "selection": {
+        "mode": "NO_CODE_PRESET",
+        "requires_user_code": false,
+        "requires_driver_id": false,
+        "runtime_binding": "CATALOG_METADATA_ONLY"
+      },
+      "activation_mode": "SIMULATION_ONLY",
+      "physical_hil_eligible": false,
+      "hardware_equivalence": "NONE",
+      "limitations": "Not an SX1262 register, RF, antenna, region or link-budget model.",
+      "source_ids": [
+        "sim-transport"
+      ]
+    },
+    {
+      "id": "sim-virtual-hardware",
+      "display_label": "Simulated profile-driven virtual hardware",
+      "summary": "Deterministic virtual device events generated from a schema-validated profile.",
+      "role": "virtual_hardware",
+      "entrypoint": {
+        "path": "sim/profiles/model.py",
+        "symbol": "simulate_profile"
+      },
+      "status": "AVAILABLE",
+      "selection": {
+        "mode": "NO_CODE_PRESET",
+        "requires_user_code": false,
+        "requires_driver_id": false,
+        "runtime_binding": "CATALOG_METADATA_ONLY"
+      },
+      "activation_mode": "SIMULATION_ONLY",
+      "physical_hil_eligible": false,
+      "hardware_equivalence": "NONE",
+      "limitations": "Only the declared simulated profile subset is exercised; simulation does not establish physical support or HIL acceptance.",
+      "source_ids": [
+        "sim-profile-driven",
+        "hardware-profile-schema"
+      ]
+    },
+    {
+      "id": "sim-renode-nrf52840-target",
+      "display_label": "Simulated Renode nRF52840 target (unverified; no sensor model)",
+      "summary": "Reference target entry only; current support matrix marks simulator verification false.",
+      "role": "platform_target",
+      "entrypoint": {
+        "path": "docs/hardware/supported-matrix.yaml",
+        "symbol": "profiles.renode-nrf52840-dk-simulator"
+      },
+      "status": "UNVERIFIED",
+      "selection": {
+        "mode": "NO_CODE_PRESET",
+        "requires_user_code": false,
+        "requires_driver_id": false,
+        "runtime_binding": "CATALOG_METADATA_ONLY"
+      },
+      "activation_mode": "SIMULATION_ONLY",
+      "physical_hil_eligible": false,
+      "hardware_equivalence": "NONE",
+      "limitations": "No verified sensor model, boot evidence or physical board claim.",
+      "source_ids": [
+        "supported-matrix"
+      ]
+    }
+  ],
+  "reference_profiles": [
+    {
+      "profile_id": "synthetic-mixed-vendor-example",
+      "display_label": "Synthetic example only — not a physical board",
+      "kind": "REFERENCE_EXAMPLE",
+      "status": "INVALID_REFERENCE_EXAMPLE",
+      "selectable": false,
+      "physical_support": false,
+      "notes": "The supported matrix marks the descriptor invalid and capability-incompatible; no physical carrier, MCU, sensor or assembly exists.",
+      "source_ids": [
+        "supported-matrix"
+      ]
+    },
+    {
+      "profile_id": "stm32u585ci-compile-only",
+      "display_label": "Compile-only STM32U585CI target — not a board profile",
+      "kind": "PLATFORM_COMPILE_TARGET",
+      "status": "TARGET_BUILD_VERIFIED",
+      "selectable": false,
+      "physical_support": false,
+      "notes": "BSP-only compile target; no board is selected and no sensor is installed. Compilation does not prove sensor support.",
+      "source_ids": [
+        "supported-matrix"
+      ]
+    },
+    {
+      "profile_id": "renode-nrf52840-dk-simulator",
+      "display_label": "Renode nRF52840 simulator target — sensor verification unavailable",
+      "kind": "SIMULATOR_TARGET",
+      "status": "SIMULATOR_UNVERIFIED",
+      "selectable": false,
+      "physical_support": false,
+      "notes": "The supported matrix marks simulator_verified false; do not treat this as a verified sensor profile.",
+      "source_ids": [
+        "supported-matrix"
+      ]
+    }
+  ],
+  "source_conflicts": [
+    {
+      "id": "built-in-driver-count",
+      "state": "DOCUMENTATION_RECONCILIATION_REQUIRED",
+      "authoritative_count": 3,
+      "conflicting_count": 2,
+      "authoritative_source_ids": [
+        "supported-matrix",
+        "driver-catalog-readme",
+        "native-driver-catalog"
+      ],
+      "conflicting_source_ids": [
+        "container-support"
+      ],
+      "resolution": "The executable built-in resolver catalog and supported matrix contain MAX86141, BME280 and ICM42686. The container-support narrative lists only MAX86141 and ICM42686; retain the three-entry code-backed count and track the narrative correction separately."
+    }
+  ],
+  "selection_guidance": {
+    "catalog_mode": "NO_CODE_PRESET_METADATA",
+    "preset_selection": "Select a simulator preset by its plain-language label; no manual driver ID or user code is required to identify the scenario.",
+    "hardware_activation": "Never activate hardware from this catalog. All component hardware bindings remain blocked.",
+    "runtime_binding": "NOT_WIRED_TO_DASHBOARD_PROFILE_BUILDER",
+    "runtime_note": "This file defines the catalog and no-code preset contract. The current Dashboard profile builder is draft-only and does not yet load this catalog or execute presets; runtime integration must be tracked separately.",
+    "physical_evidence": "All physical HIL and calibration states remain UNVERIFIED."
+  }
+}

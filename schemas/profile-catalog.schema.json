@@ -1,0 +1,1066 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/main/schemas/profile-catalog.schema.json",
+  "title": "Health Monitoring Helmet sensor and transport profile catalog",
+  "description": "Strict metadata-only catalog. profiles/catalog.yaml is JSON, a valid YAML 1.2 subset, so consumers can parse it without adding a YAML runtime dependency.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "catalog_version",
+    "catalog_date",
+    "catalog_state",
+    "policy",
+    "sources",
+    "stage_6_2_candidates",
+    "roadmap_candidates",
+    "components",
+    "transports",
+    "simulated_profiles",
+    "reference_profiles",
+    "source_conflicts",
+    "selection_guidance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "catalog_version": {
+      "type": "string",
+      "pattern": "^[0-9]{4}\\.[0-9]{2}\\.[0-9]+$"
+    },
+    "catalog_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "catalog_state": {
+      "const": "METADATA_ONLY"
+    },
+    "policy": {
+      "$ref": "#/$defs/policy"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      },
+      "minItems": 1,
+      "uniqueItems": false
+    },
+    "stage_6_2_candidates": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 10,
+      "uniqueItems": true
+    },
+    "roadmap_candidates": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 4,
+      "uniqueItems": true
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/component"
+      },
+      "minItems": 13,
+      "uniqueItems": false
+    },
+    "transports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/transport"
+      },
+      "minItems": 10,
+      "uniqueItems": false
+    },
+    "simulated_profiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/simulated_profile"
+      },
+      "minItems": 8,
+      "uniqueItems": false
+    },
+    "reference_profiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/reference_profile"
+      },
+      "minItems": 3,
+      "uniqueItems": false
+    },
+    "source_conflicts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source_conflict"
+      },
+      "minItems": 1,
+      "uniqueItems": false
+    },
+    "selection_guidance": {
+      "$ref": "#/$defs/selection_guidance"
+    }
+  },
+  "$defs": {
+    "policy": {
+      "type": "object",
+      "properties": {
+        "unknowns_fail_closed": {
+          "const": true
+        },
+        "hardware_activation": {
+          "const": "BLOCKED"
+        },
+        "device_mock_activation": {
+          "const": "BLOCKED"
+        },
+        "no_dynamic_driver_loading": {
+          "const": true
+        },
+        "datasheet_redistribution": {
+          "const": "LINK_ONLY"
+        },
+        "physical_support_requires": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 4,
+          "uniqueItems": false
+        },
+        "evidence_note": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "unknowns_fail_closed",
+        "hardware_activation",
+        "device_mock_activation",
+        "no_dynamic_driver_loading",
+        "datasheet_redistribution",
+        "physical_support_requires",
+        "evidence_note"
+      ],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "issue",
+            "repository_document",
+            "repository_source",
+            "simulation_module"
+          ]
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "git_blob_sha": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "purpose"
+      ],
+      "additionalProperties": false
+    },
+    "revision": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "KNOWN",
+            "UNKNOWN"
+          ]
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "interface": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "I2C",
+            "SPI",
+            "I3C",
+            "UART",
+            "USB",
+            "UNKNOWN"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "DOCUMENTED",
+            "PROJECT_DRIVER_DOCUMENTED",
+            "FAMILY_OPTIONS",
+            "UNKNOWN"
+          ]
+        },
+        "project_driver_support": {
+          "type": "string",
+          "enum": [
+            "RESOLVER_SUPPORTED",
+            "HOST_CRATE_ONLY",
+            "NOT_IMPLEMENTED",
+            "UNKNOWN"
+          ]
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "state",
+        "project_driver_support",
+        "source_ids"
+      ],
+      "additionalProperties": false
+    },
+    "wireless_link": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "GNSS",
+            "UWB",
+            "LoRa",
+            "LTE"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "CANDIDATE",
+            "FAMILY_CANDIDATE"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kind",
+        "state",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "driver": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "RESOLVER_METADATA_HOST_TESTED",
+            "HOST_CRATE_ONLY",
+            "NOT_IMPLEMENTED",
+            "UNKNOWN"
+          ]
+        },
+        "driver_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_revision": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "crate_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "license_spdx": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runtime_loading": {
+          "const": "DISABLED"
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": false
+        },
+        "resolver_metadata_included": {
+          "type": "boolean"
+        },
+        "image_state": {
+          "type": "string",
+          "enum": [
+            "METADATA_ONLY",
+            "NOT_INCLUDED"
+          ]
+        },
+        "target_firmware_included": {
+          "const": false
+        },
+        "physical_status": {
+          "const": "UNVERIFIED"
+        }
+      },
+      "required": [
+        "state",
+        "driver_id",
+        "version",
+        "source_revision",
+        "crate_path",
+        "license_spdx",
+        "runtime_loading",
+        "source_ids",
+        "limitations",
+        "resolver_metadata_included",
+        "image_state",
+        "target_firmware_included",
+        "physical_status"
+      ],
+      "additionalProperties": false
+    },
+    "mock": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "ROLE_ADAPTER_AVAILABLE",
+            "UNAVAILABLE",
+            "UNKNOWN"
+          ]
+        },
+        "adapter_kind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "device_specific": {
+          "const": false
+        },
+        "device_activation": {
+          "const": "BLOCKED"
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "adapter_kind",
+        "device_specific",
+        "device_activation",
+        "source_ids",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "profile_binding": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "const": "UNBOUND"
+        },
+        "profile_id": {
+          "type": "null"
+        },
+        "board_id": {
+          "type": "null"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "state",
+        "profile_id",
+        "board_id",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "driver_unit_tests": {
+          "type": "string",
+          "enum": [
+            "HOST_TESTED",
+            "HOST_CRATE_ONLY",
+            "NOT_IMPLEMENTED",
+            "UNKNOWN"
+          ]
+        },
+        "target_build": {
+          "const": "UNVERIFIED"
+        },
+        "simulation": {
+          "type": "string",
+          "enum": [
+            "DEVICE_SPECIFIC_FIXTURE",
+            "ROLE_LEVEL_SIMULATION",
+            "GENERIC_TRANSPORT_SIMULATION",
+            "UNAVAILABLE"
+          ]
+        },
+        "physical_hil": {
+          "const": "UNVERIFIED"
+        },
+        "calibration": {
+          "const": "UNVERIFIED"
+        }
+      },
+      "required": [
+        "driver_unit_tests",
+        "target_build",
+        "simulation",
+        "physical_hil",
+        "calibration"
+      ],
+      "additionalProperties": false
+    },
+    "activation": {
+      "type": "object",
+      "properties": {
+        "hardware": {
+          "const": "BLOCKED"
+        },
+        "device_mock": {
+          "const": "BLOCKED"
+        },
+        "simulation_preset_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "simulation_scope": {
+          "type": "string",
+          "enum": [
+            "DEVICE_FIXTURE_ONLY",
+            "ROLE_LEVEL_ONLY",
+            "TRANSPORT_LEVEL_ONLY",
+            "UNAVAILABLE"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "hardware",
+        "device_mock",
+        "simulation_preset_id",
+        "simulation_scope",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "selection": {
+      "type": "object",
+      "properties": {
+        "display_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "plain_language": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recommended_for": {
+          "type": "string",
+          "minLength": 1
+        },
+        "not_for": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requires_manual_driver_id": {
+          "const": false
+        },
+        "selection_status": {
+          "const": "CANDIDATE_ONLY"
+        }
+      },
+      "required": [
+        "display_name",
+        "plain_language",
+        "recommended_for",
+        "not_for",
+        "requires_manual_driver_id",
+        "selection_status"
+      ],
+      "additionalProperties": false
+    },
+    "component": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "vendor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "part_number": {
+          "type": "string",
+          "minLength": 1
+        },
+        "identity_scope": {
+          "type": "string",
+          "enum": [
+            "EXACT_PART",
+            "FAMILY_ONLY"
+          ]
+        },
+        "part_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "datasheet_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "ppg",
+            "imu",
+            "environmental",
+            "environmental_gas",
+            "gnss",
+            "uwb",
+            "lora_radio",
+            "cellular_modem"
+          ]
+        },
+        "function": {
+          "type": "string",
+          "minLength": 1
+        },
+        "host_interfaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/interface"
+          },
+          "minItems": 1,
+          "uniqueItems": false
+        },
+        "wireless_link": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wireless_link"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "driver": {
+          "$ref": "#/$defs/driver"
+        },
+        "mock": {
+          "$ref": "#/$defs/mock"
+        },
+        "profile_binding": {
+          "$ref": "#/$defs/profile_binding"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "activation": {
+          "$ref": "#/$defs/activation"
+        },
+        "selection": {
+          "$ref": "#/$defs/selection"
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "electrical_notes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "official_review_state": {
+          "type": "string",
+          "enum": [
+            "PRODUCT_DATASHEET_REVIEWED",
+            "NOT_REVIEWED"
+          ]
+        },
+        "official_references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "official_datasheet"
+              },
+              "uri": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "required": [
+              "kind",
+              "uri"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "uniqueItems": false
+        },
+        "errata_review_state": {
+          "const": "NOT_REVIEWED"
+        },
+        "license_review_state": {
+          "type": "string",
+          "enum": [
+            "DRIVER_LICENSE_PINNED",
+            "NOT_REVIEWED"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "vendor",
+        "part_number",
+        "identity_scope",
+        "part_revision",
+        "datasheet_revision",
+        "role",
+        "function",
+        "host_interfaces",
+        "wireless_link",
+        "driver",
+        "mock",
+        "profile_binding",
+        "evidence",
+        "activation",
+        "selection",
+        "source_ids",
+        "electrical_notes",
+        "official_review_state",
+        "official_references",
+        "errata_review_state",
+        "license_review_state"
+      ],
+      "additionalProperties": false
+    },
+    "transport": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "layer": {
+          "type": "string",
+          "enum": [
+            "host_bus",
+            "wireless_link",
+            "platform_capability",
+            "position_source"
+          ]
+        },
+        "profile_schema_supported": {
+          "type": "boolean"
+        },
+        "simulator": {
+          "type": "string",
+          "enum": [
+            "NOT_APPLICABLE",
+            "GENERIC_AVAILABLE",
+            "UNAVAILABLE"
+          ]
+        },
+        "physical_evidence": {
+          "const": "UNVERIFIED"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "layer",
+        "profile_schema_supported",
+        "simulator",
+        "physical_evidence",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "simulated_profile": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "display_label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "ppg",
+            "imu",
+            "environmental",
+            "environmental_gas",
+            "gnss",
+            "transport",
+            "virtual_hardware",
+            "platform_target"
+          ]
+        },
+        "entrypoint": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "symbol": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "path",
+            "symbol"
+          ],
+          "additionalProperties": false
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "AVAILABLE",
+            "UNVERIFIED"
+          ]
+        },
+        "selection": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "NO_CODE_PRESET"
+            },
+            "requires_user_code": {
+              "const": false
+            },
+            "requires_driver_id": {
+              "const": false
+            },
+            "runtime_binding": {
+              "const": "CATALOG_METADATA_ONLY"
+            }
+          },
+          "required": [
+            "mode",
+            "requires_user_code",
+            "requires_driver_id",
+            "runtime_binding"
+          ],
+          "additionalProperties": false
+        },
+        "activation_mode": {
+          "const": "SIMULATION_ONLY"
+        },
+        "physical_hil_eligible": {
+          "const": false
+        },
+        "hardware_equivalence": {
+          "const": "NONE"
+        },
+        "limitations": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "display_label",
+        "summary",
+        "role",
+        "entrypoint",
+        "status",
+        "selection",
+        "activation_mode",
+        "physical_hil_eligible",
+        "hardware_equivalence",
+        "limitations",
+        "source_ids"
+      ],
+      "additionalProperties": false
+    },
+    "reference_profile": {
+      "type": "object",
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "display_label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "REFERENCE_EXAMPLE",
+            "PLATFORM_COMPILE_TARGET",
+            "SIMULATOR_TARGET"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "INVALID_REFERENCE_EXAMPLE",
+            "TARGET_BUILD_VERIFIED",
+            "SIMULATOR_UNVERIFIED"
+          ]
+        },
+        "selectable": {
+          "const": false
+        },
+        "physical_support": {
+          "const": false
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "profile_id",
+        "display_label",
+        "kind",
+        "status",
+        "selectable",
+        "physical_support",
+        "notes",
+        "source_ids"
+      ],
+      "additionalProperties": false
+    },
+    "source_conflict": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "const": "DOCUMENTATION_RECONCILIATION_REQUIRED"
+        },
+        "authoritative_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "conflicting_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "authoritative_source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "conflicting_source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "resolution": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "state",
+        "authoritative_count",
+        "conflicting_count",
+        "authoritative_source_ids",
+        "conflicting_source_ids",
+        "resolution"
+      ],
+      "additionalProperties": false
+    },
+    "selection_guidance": {
+      "type": "object",
+      "properties": {
+        "catalog_mode": {
+          "const": "NO_CODE_PRESET_METADATA"
+        },
+        "preset_selection": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hardware_activation": {
+          "const": "Never activate hardware from this catalog. All component hardware bindings remain blocked."
+        },
+        "runtime_binding": {
+          "const": "NOT_WIRED_TO_DASHBOARD_PROFILE_BUILDER"
+        },
+        "runtime_note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "physical_evidence": {
+          "const": "All physical HIL and calibration states remain UNVERIFIED."
+        }
+      },
+      "required": [
+        "catalog_mode",
+        "preset_selection",
+        "hardware_activation",
+        "runtime_binding",
+        "runtime_note",
+        "physical_evidence"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
