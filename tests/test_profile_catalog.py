@@ -240,7 +240,9 @@ class ProfileCatalogTests(unittest.TestCase):
                 continue
             cells = [cell.strip() for cell in line.strip('|').split('|')]
             if len(cells) >= 3:
-                doc_rows.append((cells[0].strip('`'), cells[1].strip('`'), cells[2].strip('`')))
+                doc_rows.append(
+                    (cells[0].strip('`'), cells[1].strip('`'), cells[2].strip('`'))
+                )
         self.assertEqual(3, len(doc_rows))
         doc_entries = {
             driver_id: (version, revision)
