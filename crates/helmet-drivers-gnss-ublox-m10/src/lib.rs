@@ -38,6 +38,8 @@ pub const MODULE_DEFAULT_UART_BAUD: u32 = 9_600;
 pub const MAX_READ_BYTES: usize = 128;
 /// Maximum NMEA line/frame size accepted by the parser.
 pub const MAX_NMEA_FRAME_BYTES: usize = 128;
+/// Maximum complete UBX frame accepted by the bounded parser.
+pub const MAX_FRAME_BYTES: usize = 256;
 /// UBX-NAV-PVT payload size for protocol 34.10.
 pub const UBX_NAV_PVT_PAYLOAD_BYTES: usize = 92;
 /// Complete UBX-NAV-PVT frame size, including sync, header and checksum.
@@ -323,7 +325,7 @@ enum FrameMode {
 }
 
 struct FrameParser {
-    buffer: [u8; MAX_NMEA_FRAME_BYTES],
+    buffer: [u8; MAX_FRAME_BYTES],
     length: usize,
     expected_length: usize,
     mode: FrameMode,
@@ -333,7 +335,7 @@ struct FrameParser {
 impl FrameParser {
     const fn new() -> Self {
         Self {
-            buffer: [0; MAX_NMEA_FRAME_BYTES],
+            buffer: [0; MAX_FRAME_BYTES],
             length: 0,
             expected_length: 0,
             mode: FrameMode::Idle,
@@ -365,7 +367,9 @@ impl FrameParser {
             return Ok(None);
         }
 
-        if self.length >= self.buffer.len() {
+        if self.length >= self.buffer.len()
+            || (self.mode == FrameMode::Nmea && self.length >= MAX_NMEA_FRAME_BYTES)
+        {
             self.reset_frame();
             return Err(DriverFault::FrameTooLong);
         }
