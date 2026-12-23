@@ -6,7 +6,7 @@
 
 use crate::{
     EvidenceClass, IndoorPosition, LocationEstimate, LocationFreshness, LocationPosition,
-    LocationProvider, LocationSource, UtcTimestampMicros, UnknownReason,
+    LocationProvider, LocationSource, UnknownReason, UtcTimestampMicros,
 };
 
 /// Maximum number of anchors supported by the allocation-free provider.
@@ -236,10 +236,7 @@ impl<'a> UwbProvider<'a> {
     }
 
     /// Return the detailed result and explicit diagnostics for the latest frame.
-    pub fn estimate_with_details(
-        &self,
-        now_utc: UtcTimestampMicros,
-    ) -> UwbPositionEstimate<'a> {
+    pub fn estimate_with_details(&self, now_utc: UtcTimestampMicros) -> UwbPositionEstimate<'a> {
         let Some(frame) = self.frame else {
             return UwbPositionEstimate {
                 location: LocationEstimate::missing(
@@ -304,19 +301,18 @@ impl<'a> UwbProvider<'a> {
             );
         }
 
-        let (x_m, y_m, rms_residual_m) =
-            match solve_position(self.anchors, &ranges, used_count) {
-                Ok(solution) => solution,
-                Err(_) => {
-                    return unknown_result(
-                        frame,
-                        frame.timestamp_utc,
-                        UnknownReason::InsufficientEvidence,
-                        used_count,
-                        rejected_count,
-                    );
-                }
-            };
+        let (x_m, y_m, rms_residual_m) = match solve_position(self.anchors, &ranges, used_count) {
+            Ok(solution) => solution,
+            Err(_) => {
+                return unknown_result(
+                    frame,
+                    frame.timestamp_utc,
+                    UnknownReason::InsufficientEvidence,
+                    used_count,
+                    rejected_count,
+                );
+            }
+        };
 
         if rms_residual_m > self.config.max_residual_m {
             return unknown_result(
@@ -453,10 +449,7 @@ fn validate_anchor_geometry(anchors: &[UwbAnchor<'_>]) -> Result<(), UwbError> {
     Ok(())
 }
 
-fn validate_frame(
-    anchors: &[UwbAnchor<'_>],
-    frame: &UwbFrame<'_>,
-) -> Result<(), UwbError> {
+fn validate_frame(anchors: &[UwbAnchor<'_>], frame: &UwbFrame<'_>) -> Result<(), UwbError> {
     let first = anchors[0];
     if frame.coordinate_frame_id.is_empty()
         || frame.coordinate_frame_id != first.coordinate_frame_id
@@ -496,9 +489,7 @@ fn validate_frame(
                     return Err(UwbError::InvalidRange);
                 }
             }
-            UwbRangeStatus::Missing
-            | UwbRangeStatus::Invalid
-            | UwbRangeStatus::TransportFault => {
+            UwbRangeStatus::Missing | UwbRangeStatus::Invalid | UwbRangeStatus::TransportFault => {
                 if measurement.range_m.is_some() {
                     return Err(UwbError::InvalidRange);
                 }
@@ -539,8 +530,7 @@ fn solve_position(
         let dy = anchor.y_m - reference.y_m;
         let a = 2.0 * dx;
         let b = 2.0 * dy;
-        let c = reference_range * reference_range - range * range
-            + anchor.x_m * anchor.x_m
+        let c = reference_range * reference_range - range * range + anchor.x_m * anchor.x_m
             - reference.x_m * reference.x_m
             + anchor.y_m * anchor.y_m
             - reference.y_m * reference.y_m;
@@ -585,10 +575,38 @@ mod tests {
     const FRAME_ID: &str = "lab-floor-1";
     const TIMESTAMP: UtcTimestampMicros = UtcTimestampMicros(1_750_000_000_000_000);
     const ANCHORS: &[UwbAnchor<'static>] = &[
-        UwbAnchor { anchor_id: "a0", x_m: 0.0, y_m: 0.0, zone_id: 42, floor: Some(1), coordinate_frame_id: FRAME_ID },
-        UwbAnchor { anchor_id: "a1", x_m: 10.0, y_m: 0.0, zone_id: 42, floor: Some(1), coordinate_frame_id: FRAME_ID },
-        UwbAnchor { anchor_id: "a2", x_m: 0.0, y_m: 10.0, zone_id: 42, floor: Some(1), coordinate_frame_id: FRAME_ID },
-        UwbAnchor { anchor_id: "a3", x_m: 10.0, y_m: 10.0, zone_id: 42, floor: Some(1), coordinate_frame_id: FRAME_ID },
+        UwbAnchor {
+            anchor_id: "a0",
+            x_m: 0.0,
+            y_m: 0.0,
+            zone_id: 42,
+            floor: Some(1),
+            coordinate_frame_id: FRAME_ID,
+        },
+        UwbAnchor {
+            anchor_id: "a1",
+            x_m: 10.0,
+            y_m: 0.0,
+            zone_id: 42,
+            floor: Some(1),
+            coordinate_frame_id: FRAME_ID,
+        },
+        UwbAnchor {
+            anchor_id: "a2",
+            x_m: 0.0,
+            y_m: 10.0,
+            zone_id: 42,
+            floor: Some(1),
+            coordinate_frame_id: FRAME_ID,
+        },
+        UwbAnchor {
+            anchor_id: "a3",
+            x_m: 10.0,
+            y_m: 10.0,
+            zone_id: 42,
+            floor: Some(1),
+            coordinate_frame_id: FRAME_ID,
+        },
     ];
 
     fn range(anchor: UwbAnchor<'static>, x: f64, y: f64) -> f64 {
@@ -601,15 +619,36 @@ mod tests {
         UwbProviderConfig::synthetic_default()
     }
 
-    fn measurements_for(
-        x: f64,
-        y: f64,
-    ) -> [UwbRangeMeasurement<'static>; 4] {
+    fn measurements_for(x: f64, y: f64) -> [UwbRangeMeasurement<'static>; 4] {
         [
-            UwbRangeMeasurement { anchor_id: "a0", range_m: Some(range(ANCHORS[0], x, y)), quality: UwbRangeQuality::LineOfSight, status: UwbRangeStatus::Valid, timestamp_utc: TIMESTAMP },
-            UwbRangeMeasurement { anchor_id: "a1", range_m: Some(range(ANCHORS[1], x, y)), quality: UwbRangeQuality::LineOfSight, status: UwbRangeStatus::Valid, timestamp_utc: TIMESTAMP },
-            UwbRangeMeasurement { anchor_id: "a2", range_m: Some(range(ANCHORS[2], x, y)), quality: UwbRangeQuality::LineOfSight, status: UwbRangeStatus::Valid, timestamp_utc: TIMESTAMP },
-            UwbRangeMeasurement { anchor_id: "a3", range_m: Some(range(ANCHORS[3], x, y)), quality: UwbRangeQuality::LineOfSight, status: UwbRangeStatus::Valid, timestamp_utc: TIMESTAMP },
+            UwbRangeMeasurement {
+                anchor_id: "a0",
+                range_m: Some(range(ANCHORS[0], x, y)),
+                quality: UwbRangeQuality::LineOfSight,
+                status: UwbRangeStatus::Valid,
+                timestamp_utc: TIMESTAMP,
+            },
+            UwbRangeMeasurement {
+                anchor_id: "a1",
+                range_m: Some(range(ANCHORS[1], x, y)),
+                quality: UwbRangeQuality::LineOfSight,
+                status: UwbRangeStatus::Valid,
+                timestamp_utc: TIMESTAMP,
+            },
+            UwbRangeMeasurement {
+                anchor_id: "a2",
+                range_m: Some(range(ANCHORS[2], x, y)),
+                quality: UwbRangeQuality::LineOfSight,
+                status: UwbRangeStatus::Valid,
+                timestamp_utc: TIMESTAMP,
+            },
+            UwbRangeMeasurement {
+                anchor_id: "a3",
+                range_m: Some(range(ANCHORS[3], x, y)),
+                quality: UwbRangeQuality::LineOfSight,
+                status: UwbRangeStatus::Valid,
+                timestamp_utc: TIMESTAMP,
+            },
         ]
     }
 
@@ -628,7 +667,10 @@ mod tests {
     fn test_uwb_anchor_geometry_and_range_replay_for_fixed_seed() {
         let duplicate = [
             ANCHORS[0],
-            UwbAnchor { anchor_id: "a0", ..ANCHORS[1] },
+            UwbAnchor {
+                anchor_id: "a0",
+                ..ANCHORS[1]
+            },
             ANCHORS[2],
             ANCHORS[3],
         ];
@@ -639,7 +681,10 @@ mod tests {
 
         let non_finite = [
             ANCHORS[0],
-            UwbAnchor { x_m: f64::NAN, ..ANCHORS[1] },
+            UwbAnchor {
+                x_m: f64::NAN,
+                ..ANCHORS[1]
+            },
             ANCHORS[2],
             ANCHORS[3],
         ];
@@ -678,10 +723,30 @@ mod tests {
         assert_eq!(result.location.accuracy_m, None);
 
         let collinear = [
-            UwbAnchor { anchor_id: "c0", x_m: 0.0, y_m: 0.0, ..ANCHORS[0] },
-            UwbAnchor { anchor_id: "c1", x_m: 10.0, y_m: 0.0, ..ANCHORS[1] },
-            UwbAnchor { anchor_id: "c2", x_m: 20.0, y_m: 0.0, ..ANCHORS[2] },
-            UwbAnchor { anchor_id: "c3", x_m: 30.0, y_m: 0.0, ..ANCHORS[3] },
+            UwbAnchor {
+                anchor_id: "c0",
+                x_m: 0.0,
+                y_m: 0.0,
+                ..ANCHORS[0]
+            },
+            UwbAnchor {
+                anchor_id: "c1",
+                x_m: 10.0,
+                y_m: 0.0,
+                ..ANCHORS[1]
+            },
+            UwbAnchor {
+                anchor_id: "c2",
+                x_m: 20.0,
+                y_m: 0.0,
+                ..ANCHORS[2]
+            },
+            UwbAnchor {
+                anchor_id: "c3",
+                x_m: 30.0,
+                y_m: 0.0,
+                ..ANCHORS[3]
+            },
         ];
         assert_eq!(
             UwbProvider::new(&collinear, None, config()).err(),
