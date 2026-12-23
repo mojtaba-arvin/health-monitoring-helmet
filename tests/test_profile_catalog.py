@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -179,7 +180,7 @@ class ProfileCatalogTests(unittest.TestCase):
             if component["activation"]["simulation_scope"] == "UNAVAILABLE":
                 self.assertIsNone(component["activation"]["simulation_preset_id"])
 
-    def test_resolver_driver_pins_match_supported_matrix(self) -> None:
+    def test_resolver_driver_pins_match_supported_matrix_rust_catalog_and_docs(self) -> None:
         matrix_path = ROOT / "docs" / "hardware" / "supported-matrix.yaml"
         matrix = json.loads(matrix_path.read_text(encoding="utf-8"))
         entries = matrix["bundled_driver_catalog"]["entries"]
@@ -189,14 +190,73 @@ class ProfileCatalogTests(unittest.TestCase):
             for component in self.catalog["components"]
             if component["driver"]["state"] == "RESOLVER_METADATA_HOST_TESTED"
         }
-        self.assertEqual(set(matrix_by_id), set(catalog_drivers))
+        expected_ids = {
+            "adi.max86141.ppg",
+            "bosch.bme280.environment",
+            "tdk.icm42686.imu",
+        }
+        self.assertEqual(expected_ids, set(matrix_by_id))
+        self.assertEqual(expected_ids, set(catalog_drivers))
         self.assertEqual(3, len(matrix_by_id))
+
+        rust_path = ROOT / "crates" / "helmet-hal" / "src" / "driver_catalog.rs"
+        rust_source = rust_path.read_text(encoding="utf-8")
+        catalog_marker = "pub const BUILTIN_DRIVER_CATALOG"
+        self.assertIn(catalog_marker, rust_source)
+        rust_catalog = rust_source.split(catalog_marker, 1)[1].split("\n];", 1)[0]
+        rust_entries = {
+            match.group(1): (
+                f"{match.group(2)}.{match.group(3)}.{match.group(4)}",
+                match.group(5),
+            )
+            for match in re.finditer(
+                r'DriverManifest\s*\{\s*driver_id:\s*"([^"]+)",\s*'
+                r'version:\s*DriverVersion::new\((\d+),\s*(\d+),\s*(\d+)\),'
+                r'[\s\S]*?source_revision:\s*"([0-9a-f]{40})"',
+                rust_catalog,
+            )
+        }
+        self.assertEqual(expected_ids, set(rust_entries))
+
+        matrix_doc_path = ROOT / "docs" / "hardware" / "container-support-matrix.md"
+        matrix_doc = matrix_doc_path.read_text(encoding="utf-8")
+        section_heading = "## Versioned driver metadata shipped in the resolver"
+        self.assertIn(section_heading, matrix_doc)
+        doc_section = matrix_doc.split(section_heading, 1)[1].split("\n## ", 1)[0]
+        doc_entries = {}
+        for line in doc_section.splitlines():
+            match = re.match(
+                r"^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*`([0-9a-f]{40})`",
+                line,
+            )
+            if match:
+                doc_entries[match.group(1)] = (match.group(2), match.group(3))
+        self.assertEqual(expected_ids, set(doc_entries))
+        self.assertEqual(3, len(doc_entries))
+        self.assertIn("three HOST_TESTED driver crate entries", matrix_doc)
+        self.assertRegex(
+            matrix_doc,
+            r"(?m)^\| BME280 temperature / pressure / humidity \|.*"
+            r"`bosch\.bme280\.environment@0\.1\.0`",
+        )
+
         for driver_id, entry in matrix_by_id.items():
             current = catalog_drivers[driver_id]
-            self.assertEqual(entry["version"], current["version"])
-            self.assertEqual(entry["source_revision"], current["source_revision"])
+            expected_pin = (entry["version"], entry["source_revision"])
+            self.assertEqual(
+                expected_pin,
+                (current["version"], current["source_revision"]),
+            )
+            self.assertEqual(expected_pin, rust_entries[driver_id])
+            self.assertEqual(expected_pin, doc_entries[driver_id])
+            self.assertEqual("METADATA_ONLY", entry["image_state"])
+            self.assertFalse(entry["target_firmware_included"])
+            self.assertEqual("UNVERIFIED", entry["physical_status"])
             self.assertEqual(entry["image_state"], current["image_state"])
-            self.assertEqual(entry["target_firmware_included"], current["target_firmware_included"])
+            self.assertEqual(
+                entry["target_firmware_included"],
+                current["target_firmware_included"],
+            )
             self.assertEqual(entry["physical_status"], current["physical_status"])
 
     def test_transport_layers_are_not_conflated(self) -> None:
