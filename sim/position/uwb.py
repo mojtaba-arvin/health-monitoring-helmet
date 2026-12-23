@@ -313,6 +313,8 @@ def generate_uwb(config: UwbSimulationConfig) -> UwbSimulation:
             bias = config.nlos_bias_m * nlos_multiplier if quality == UwbRangeQuality.NON_LINE_OF_SIGHT else 0.0
             observed_range = max(0.01, distance + noise + bias)
             status = faults.get((frame_index, anchor.anchor_id), InputStatus.VALID)
+            if observed_range > config.max_range_m:
+                status = InputStatus.INVALID
             range_value = (
                 observed_range
                 if status in {InputStatus.VALID, InputStatus.STALE}
