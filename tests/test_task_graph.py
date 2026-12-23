@@ -854,7 +854,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-WORKER-APP",
             "M4-S11-CHAOS",
             "M4-S11-DR",
-            "M4-S11-GLIBC-RETIRE",
             "M4-S11-OTEL",
             "M4-S11-RESILIENCE",
             "M4-S11-RUNBOOKS",
@@ -887,7 +886,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S14-RESEARCH-USER-ACCEPT",
             "M4-S2-FAILOVER",
             "M4-S2-WIZARD",
-            "M4-S3-DUAL-LAYER-FALL",
             "M4-S4-BOARD-DOCS",
             "M4-S4-BSP-ESP32S3",
             "M4-S4-BSP-FOUNDATION",
@@ -910,8 +908,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S5-UWB-SIM",
             "M4-S6-PROFILE-CATALOG",
             "M4-S6-WIZARD-SIM-ACTIVATION",
-            "M4-S7-CENTRAL-OUTBOX",
-            "M4-S7-EVENT-ENGINE",
             "M4-S7-FULL-E2E",
             "M4-S7-RESPONDER-OFFLINE-E2E",
             "M4-S7-SIM-GATEWAY-CLIENT",
@@ -947,6 +943,10 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S8-LATENCY-OBS": 1122,
             "M4-SENSOR-FUSION": 717,
             "M4-PROFILE-BUDGETS": 718,
+            "M4-S3-DUAL-LAYER-FALL": 1267,
+            "M4-S7-EVENT-ENGINE": 1270,
+            "M4-S7-CENTRAL-OUTBOX": 1271,
+            "M4-S11-GLIBC-RETIRE": 1262,
         }
         for task_id, pr_number in completed_hardware.items():
             task = next(item for item in plan["tasks"] if item["id"] == task_id)
