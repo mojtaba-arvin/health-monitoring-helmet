@@ -60,4 +60,4 @@ if __name__ == "__main__":
         self.assertNotIn("DELETE /git/refs", self.script)
         capabilities = (ROOT / ".github" / "agent-capabilities.md").read_text(encoding="utf-8")
         self.assertIn("GH-005", capabilities)
-        self.assertIn("main-guard", capabilities)
+        self.assertIn("Main Guard", capabilities)
