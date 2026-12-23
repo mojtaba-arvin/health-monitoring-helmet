@@ -243,11 +243,13 @@ class ProfileCatalogTests(unittest.TestCase):
             r"`bosch\.bme280\.environment@0\.1\.0`",
         )
 
-        self.assertRegex(
-            matrix_doc,
-            r"(?m)^\| BME280 temperature / pressure / humidity \|.*"
-            r"Target build not verified; no selected board pairing \\| Not established \\|",
+        bme_row = next(
+            line
+            for line in matrix_doc.splitlines()
+            if line.startswith("| BME280 temperature / pressure / humidity |")
         )
+        self.assertIn("Target build not verified; no selected board pairing", bme_row)
+        self.assertIn("| Not established |", bme_row)
 
         for driver_id, entry in matrix_by_id.items():
             current = catalog_drivers[driver_id]
