@@ -188,35 +188,30 @@ fn test_nmea_and_binary_fix_decode_preserve_fix_quality_and_time() {
 
 #[test]
 fn test_no_fix_stale_fix_and_checksum_failure_are_explicit() {
-    let gga = b"$GPGGA,123519,4807.038,N,01131.000,E,0,00,,545.4,M,46.9,M,,*4D\r\n";
-    let rmc = b"$GPRMC,123519,V,4807.038,N,01131.000,E,000.0,000.0,230394,,,N*4C\r\n";
+    let gga = b"$GPGGA,123519,,,,,0,00,,,,,,*47\r\n";
+    let rmc = b"$GPRMC,123519,V,,,,,,,230394,,,N*51\r\n";
     let mut parser = FrameParser::new();
     assert_eq!(feed_nmea(&mut parser, gga).unwrap(), None);
     let no_fix = feed_nmea(&mut parser, rmc).unwrap().unwrap();
     assert!(matches!(no_fix, FixUpdate::NoFix { .. }));
 
-    let valid_gga = b"$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47\\r\\n";
-    let valid_rmc = b"$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A\\r\\n";
+    let valid_gga = b"$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47\r\n";
+    let valid_rmc = b"$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A\r\n";
     let mut stream = [0u8; 256];
     stream[..valid_gga.len()].copy_from_slice(valid_gga);
     stream[valid_gga.len()..valid_gga.len() + valid_rmc.len()].copy_from_slice(valid_rmc);
-    let mut driver = UbloxM10::evk_m101(
-        FakeUart::new(&stream[..valid_gga.len() + valid_rmc.len()]),
-        bounds(),
-        EvidenceClass::Simulated,
-    )
-    .unwrap();
+    let driver_uart = FakeUart::new(&stream[..valid_gga.len() + valid_rmc.len()]);
+    let mut driver = UbloxM10::evk_m101(driver_uart, bounds(), EvidenceClass::Simulated).unwrap();
     let stale = driver.estimate(UtcTimestampMicros(764_426_129_000_000));
     assert_eq!(stale.freshness, LocationFreshness::Stale);
     assert!(matches!(stale.position, LocationPosition::Geographic(_)));
 
-    let mut invalid = *b"$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*46\r\n";
+    let invalid = b"$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*46\r\n";
     let mut parser = FrameParser::new();
     let mut error = None;
-    for byte in invalid.iter_mut() {
-        match parser.push(*byte) {
-            Err(fault) => error = Some(fault),
-            _ => {}
+    for byte in invalid {
+        if let Err(fault) = parser.push(*byte) {
+            error = Some(fault);
         }
     }
     assert_eq!(error, Some(DriverFault::ChecksumMismatch));
