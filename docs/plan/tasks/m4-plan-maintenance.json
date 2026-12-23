@@ -67,7 +67,8 @@
         "docs/adr/0004-agent-merge-authority.md",
         "docs/plan/tasks/m4-plan-maintenance.json",
         "tests/test_seed_plan.py",
-        "tests/test_task_graph.py"
+        "tests/test_task_graph.py",
+        "bootstrap-manifest.json"
       ],
       "depends_on": [
         "M4-PLAN-FRAGMENT-REGISTRY"
