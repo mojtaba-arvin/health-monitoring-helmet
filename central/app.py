@@ -315,6 +315,44 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                         return _response(start_response, "400 Bad Request", {"error": "invalid_json"}, extra_headers=cors_headers)
                     return _response(start_response, "201 Created", incident_manager.create_incident(token, payload), extra_headers=cors_headers)
                 prefix = "/v1/incidents/"
+                replay_parts = path[len(prefix):].split("/") if path.startswith(prefix) else []
+                if (
+                    method == "POST" and len(replay_parts) == 4
+                    and replay_parts[1] == "notifications" and replay_parts[3] == "replay"
+                ):
+                    incident_id, notification_id_text = replay_parts[0], replay_parts[2]
+                    if not incident_id or not notification_id_text.isascii() or not notification_id_text.isdecimal():
+                        return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
+                    try:
+                        length = int(environ.get("CONTENT_LENGTH") or "0")
+                    except (TypeError, ValueError):
+                        return _response(start_response, "400 Bad Request", {"error": "invalid_content_length"}, extra_headers=cors_headers)
+                    if length <= 0 or length > max_body_bytes:
+                        return _response(start_response, "413 Payload Too Large", {"error": "notification_replay_body_size_invalid"}, extra_headers=cors_headers)
+                    raw = environ["wsgi.input"].read(length)
+                    if len(raw) != length:
+                        return _response(start_response, "400 Bad Request", {"error": "incomplete_body"}, extra_headers=cors_headers)
+                    try:
+                        replay_payload = json.loads(
+                            raw.decode("utf-8"), object_pairs_hook=_unique_object,
+                            parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)),
+                        )
+                    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+                        return _response(start_response, "400 Bad Request", {"error": "invalid_json"}, extra_headers=cors_headers)
+                    if not isinstance(replay_payload, dict) or set(replay_payload) != {"reason_code"}:
+                        return _response(start_response, "400 Bad Request", {"error": "invalid_notification_replay"}, extra_headers=cors_headers)
+                    idempotency_key = environ.get("HTTP_IDEMPOTENCY_KEY")
+                    if (
+                        not isinstance(idempotency_key, str) or not idempotency_key.isascii()
+                        or not 8 <= len(idempotency_key.strip()) <= 128
+                    ):
+                        return _response(start_response, "400 Bad Request", {"error": "idempotency_key_required"}, extra_headers=cors_headers)
+                    result = incident_manager.replay_notification(
+                        token, incident_id, int(notification_id_text),
+                        reason_code=replay_payload["reason_code"],
+                        idempotency_key=idempotency_key.strip(),
+                    )
+                    return _response(start_response, "200 OK", result, extra_headers=cors_headers)
                 responders_suffix = "/responders"
                 if method == "GET" and path.startswith(prefix) and path.endswith(responders_suffix):
                     incident_id = path[len(prefix):-len(responders_suffix)]
