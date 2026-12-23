@@ -331,12 +331,12 @@ class ResponderOfflineWorkflowTests(ResponderBrowserE2ETests):
                 role_context.set_offline(False)
                 role_page.evaluate("window.dispatchEvent(new Event('online'))")
                 role_page.wait_for_function(
-                    "() => document.querySelector('#pending-list').textContent.includes('FAILED')",
+                    "() => document.querySelector('#pending-list').textContent.includes('CONFLICT')",
                     timeout=15000,
                 )
                 self.assertEqual(self.history_actions(role_incident["id"]).count("acknowledge_receipt"), 0)
                 role_records = self.read_queue(role_page)
-                self.assertEqual(role_records[0]["status"], "failed")
+                self.assertEqual(role_records[0]["status"], "conflict")
                 role_context.close()
             finally:
                 browser.close()
