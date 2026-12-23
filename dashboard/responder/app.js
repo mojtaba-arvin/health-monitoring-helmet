@@ -1,9 +1,11 @@
 "use strict";
 
-(() => {
+(async () => {
   const $ = (id) => document.getElementById(id);
   const SNAPSHOT_KEY = "helmet.responder.snapshot.v1";
   const QUEUE_KEY = "helmet.responder.queue.v1";
+  const QUEUE_DB_NAME = "helmet.responder.queue.v2";
+  const QUEUE_STORE = "actions";
   const URL_KEY = "helmet.responder.central-url.v1";
   const LOCALE_KEY = "helmet.responder.locale.v1";
   const notificationCache = new Map();
@@ -66,11 +68,12 @@
       queueEmpty: "No pending updates.", pendingSync: "PENDING SYNC", conflict: "CONFLICT",
       failed: "FAILED", failedMessage: "FAILED — the server rejected this update; discard it after review.", discard: "Discard local update", discardAria: "Discard this conflicted or failed local update",
       conflictMessage: "CONFLICT — server version changed; review the current incident before taking another action.",
-      pendingMessage: "PENDING SYNC — update is stored locally.",
+      pendingMessage: "PENDING SYNC — update is stored in the offline queue.",
       duplicatePending: "A local update for this incident is already pending or conflicted.",
       promptReason: "Enter a short operational reason for this transition:",
       requestConflict: "CONFLICT — server version changed; refresh and review before retrying.",
-      queuedOffline: "PENDING SYNC — network unavailable; update queued locally.",
+      queuedOffline: "PENDING SYNC — network unavailable; update saved in the offline queue.",
+      queueStorageUnavailable: "Offline storage is unavailable. Reconnect before changing this incident.",
       connectError: "Connect to load an authorized incident snapshot.",
       state_open: "OPEN", state_acknowledged: "ACKNOWLEDGED", state_assigned: "ASSIGNED",
       state_escalated: "ESCALATED", state_accepted: "ACCEPTED", state_en_route: "EN ROUTE",
@@ -127,11 +130,12 @@
       queueEmpty: "به‌روزرسانی در انتظاری وجود ندارد.", pendingSync: "در انتظار همگام‌سازی", conflict: "تعارض",
       failed: "ناموفق", failedMessage: "ناموفق — سرور این تغییر را نپذیرفت؛ پس از بررسی آن را حذف کنید.", discard: "حذف تغییر محلی", discardAria: "حذف این تغییر محلی متعارض یا ناموفق",
       conflictMessage: "تعارض — نسخه سرور تغییر کرده است؛ پیش از اقدام دوباره، رخداد فعلی را بررسی کنید.",
-      pendingMessage: "در انتظار همگام‌سازی — تغییر به‌صورت محلی ذخیره شده است.",
+      pendingMessage: "در انتظار همگام‌سازی — تغییر در صف آفلاین ذخیره شده است.",
       duplicatePending: "برای این رخداد یک تغییر محلی در انتظار یا متعارض وجود دارد.",
       promptReason: "دلیل عملیاتی کوتاهی برای این تغییر وضعیت وارد کنید:",
       requestConflict: "تعارض — نسخه سرور تغییر کرده است؛ پیش از تلاش دوباره، تصویر را تازه و بررسی کنید.",
-      queuedOffline: "در انتظار همگام‌سازی — شبکه در دسترس نیست؛ تغییر در صف محلی ذخیره شد.",
+      queuedOffline: "در انتظار همگام‌سازی — شبکه در دسترس نیست؛ تغییر در صف آفلاین ذخیره شد.",
+      queueStorageUnavailable: "ذخیره‌سازی آفلاین در دسترس نیست؛ برای تغییر این رخداد دوباره متصل شوید.",
       connectError: "برای بارگذاری تصویر مجاز رخدادها متصل شوید.",
       state_open: "باز", state_acknowledged: "تأییدشده", state_assigned: "ارجاع‌شده",
       state_escalated: "تشدیدشده", state_accepted: "پذیرفته‌شده", state_en_route: "در مسیر",
@@ -161,7 +165,9 @@
   }
 
   let incidents = [];
-  let queue = readJson(QUEUE_KEY, []);
+  let queue = [];
+  let queueStorageReady = false;
+  let queueDatabasePromise = null;
   let token = "";
   let apiBase = localStorage.getItem(URL_KEY) || "https://127.0.0.1:9443";
   let selectedId = null;
@@ -176,9 +182,111 @@
     }
   }
 
+  function openQueueDatabase() {
+    if (!window.indexedDB) return Promise.reject(new Error(t("queueStorageUnavailable")));
+    if (queueDatabasePromise) return queueDatabasePromise;
+    queueDatabasePromise = new Promise((resolve, reject) => {
+      const request = window.indexedDB.open(QUEUE_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(QUEUE_STORE)) {
+          const store = db.createObjectStore(QUEUE_STORE, {keyPath: "idempotency_key"});
+          store.createIndex("by_incident", "incident_id", {unique: false});
+          store.createIndex("by_created_at", "created_at", {unique: false});
+          store.createIndex("by_status", "status", {unique: false});
+        }
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => {
+          db.close();
+          queueDatabasePromise = null;
+        };
+        resolve(db);
+      };
+      request.onerror = () => {
+        queueDatabasePromise = null;
+        reject(request.error || new Error(t("queueStorageUnavailable")));
+      };
+      request.onblocked = () => {
+        queueDatabasePromise = null;
+        reject(new Error(t("queueStorageUnavailable")));
+      };
+    });
+    return queueDatabasePromise;
+  }
+
+  async function readQueueRecords() {
+    const db = await openQueueDatabase();
+    const transaction = db.transaction(QUEUE_STORE, "readonly");
+    const request = transaction.objectStore(QUEUE_STORE).getAll();
+    const records = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
+      request.onerror = () => reject(request.error || new Error(t("queueStorageUnavailable")));
+      transaction.onabort = () => reject(transaction.error || new Error(t("queueStorageUnavailable")));
+    });
+    return records.sort((a, b) => Number(a.created_at || 0) - Number(b.created_at || 0));
+  }
+
+  async function writeQueueRecords(records) {
+    const normalized = records.map(item => {
+      if (!item || typeof item.idempotency_key !== "string" || !item.idempotency_key) {
+        throw new Error(t("queueStorageUnavailable"));
+      }
+      return {
+        ...item,
+        created_at: Number.isFinite(item.created_at) ? item.created_at : Date.now()
+      };
+    });
+    const db = await openQueueDatabase();
+    const transaction = db.transaction(QUEUE_STORE, "readwrite");
+    const completed = new Promise((resolve, reject) => {
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error(t("queueStorageUnavailable")));
+      transaction.onabort = () => reject(transaction.error || new Error(t("queueStorageUnavailable")));
+    });
+    const store = transaction.objectStore(QUEUE_STORE);
+    store.clear();
+    for (const item of normalized) store.put(item);
+    await completed;
+  }
+
+  async function loadQueue() {
+    const stored = await readQueueRecords();
+    const legacy = readJson(QUEUE_KEY, []);
+    if (!Array.isArray(legacy)) throw new Error(t("queueStorageUnavailable"));
+    const merged = new Map(stored.map(item => [item.idempotency_key, item]));
+    for (const item of legacy) {
+      if (!item || typeof item.idempotency_key !== "string" || !item.idempotency_key) {
+        throw new Error(t("queueStorageUnavailable"));
+      }
+      if (!merged.has(item.idempotency_key)) {
+        merged.set(item.idempotency_key, {
+          ...item,
+          created_at: Number.isFinite(item.created_at) ? item.created_at : Date.now(),
+          status: ["pending", "conflict", "failed"].includes(item.status) ? item.status : "pending"
+        });
+      }
+    }
+    const records = [...merged.values()].sort((a, b) => Number(a.created_at || 0) - Number(b.created_at || 0));
+    if (legacy.length) {
+      await writeQueueRecords(records);
+      localStorage.removeItem(QUEUE_KEY);
+    }
+    return records;
+  }
+
+  async function persistQueue() {
+    await writeQueueRecords(queue);
+  }
+
+  async function clearQueueRecords() {
+    await writeQueueRecords([]);
+    localStorage.removeItem(QUEUE_KEY);
+  }
+
   function persist() {
     localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(incidents));
-    localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
   }
 
   function setConnection(message, state) {
@@ -453,10 +561,16 @@
     }
   }
 
-  function discardQueueItem(target) {
-    queue = queue.filter(item => item !== target);
-    persist();
-    render();
+  async function discardQueueItem(target) {
+    const remaining = queue.filter(item => item !== target);
+    try {
+      await writeQueueRecords(remaining);
+      queue = remaining;
+      renderQueue();
+      render();
+    } catch {
+      $("sync-state").textContent = t("queueStorageUnavailable");
+    }
   }
 
   function renderQueue() {
@@ -482,7 +596,7 @@
         discard.className = "secondary";
         discard.textContent = t("discard");
         discard.setAttribute("aria-label", t("discardAria"));
-        discard.addEventListener("click", () => discardQueueItem(item));
+        discard.addEventListener("click", () => { void discardQueueItem(item); });
         row.append(discard);
       }
       list.append(row);
@@ -600,7 +714,8 @@
     const item = {
       incident_id: incident.id, action, reason: reason.trim(),
       ...(action === "handoff" ? {assignee_id: assigneeId} : {}),
-      expected_version: incident.version, idempotency_key: idempotencyKey, status: "pending"
+      expected_version: incident.version, idempotency_key: idempotencyKey,
+      created_at: Date.now(), status: "pending"
     };
     try {
       const updated = await request("/v1/incidents/" + encodeURIComponent(incident.id) + "/transitions", {
@@ -616,15 +731,20 @@
       persist();
       render();
     } catch (error) {
-      if (error.status === 409) {
-        item.status = "conflict";
+      if (error.status === 409 || !error.status || error.status >= 500) {
+        if (!queueStorageReady) {
+          $("sync-state").textContent = t("queueStorageUnavailable");
+          return;
+        }
+        item.status = error.status === 409 ? "conflict" : "pending";
         queue.push(item);
-        persist();
-        $("sync-state").textContent = t("requestConflict");
-      } else if (!error.status || error.status >= 500) {
-        queue.push(item);
-        persist();
-        $("sync-state").textContent = t("queuedOffline");
+        try {
+          await persistQueue();
+          $("sync-state").textContent = error.status === 409 ? t("requestConflict") : t("queuedOffline");
+        } catch {
+          queue.pop();
+          $("sync-state").textContent = t("queueStorageUnavailable");
+        }
       } else {
         $("sync-state").textContent = error.message;
       }
@@ -633,7 +753,7 @@
   }
 
   async function reconcileQueue() {
-    if (demoMode || !token || !queue.length) return;
+    if (!queueStorageReady || demoMode || !token || !queue.length) return;
     const remaining = [];
     for (const item of queue) {
       if (item.status !== "pending") {
@@ -661,7 +781,13 @@
         remaining.push({...item, status: error.status === 409 || error.status === 403 ? "conflict" : (error.status && error.status < 500 ? "failed" : "pending")});
       }
     }
-    queue = remaining;
+    try {
+      await writeQueueRecords(remaining);
+      queue = remaining;
+    } catch {
+      $("sync-state").textContent = t("queueStorageUnavailable");
+      return;
+    }
     persist();
     render();
   }
@@ -688,7 +814,17 @@
     }
   });
 
-  $("load-demo").addEventListener("click", () => {
+  $("load-demo").addEventListener("click", async () => {
+    if (!queueStorageReady) {
+      $("sync-state").textContent = t("queueStorageUnavailable");
+      return;
+    }
+    try {
+      await clearQueueRecords();
+    } catch {
+      $("sync-state").textContent = t("queueStorageUnavailable");
+      return;
+    }
     demoMode = true;
     token = "";
     notificationCache.clear();
@@ -699,9 +835,18 @@
     setConnection(t("demoConnection"), "demo");
   });
 
-  $("clear-local").addEventListener("click", () => {
+  $("clear-local").addEventListener("click", async () => {
+    if (!queueStorageReady) {
+      setConnection(t("queueStorageUnavailable"), "warning");
+      return;
+    }
+    try {
+      await clearQueueRecords();
+    } catch {
+      setConnection(t("queueStorageUnavailable"), "warning");
+      return;
+    }
     localStorage.removeItem(SNAPSHOT_KEY);
-    localStorage.removeItem(QUEUE_KEY);
     queue = [];
     incidents = [];
     selectedId = null;
@@ -724,9 +869,20 @@
     });
   }
   $("central-url").value = apiBase;
-  setLocale(locale);
+  try {
+    queue = await loadQueue();
+    queueStorageReady = true;
+  } catch {
+    queue = [];
+    queueStorageReady = false;
+  }
   incidents = readJson(SNAPSHOT_KEY, []);
   selectedId = incidents[0]?.id || null;
+  setLocale(locale);
   render();
-  setConnection(incidents.length ? t("offlineSnapshot") : t("connectError"), "offline");
+  if (queueStorageReady) {
+    setConnection(incidents.length ? t("offlineSnapshot") : t("connectError"), "offline");
+  } else {
+    setConnection(t("queueStorageUnavailable"), "warning");
+  }
 })();
