@@ -4,6 +4,8 @@ import json
 import unittest
 from pathlib import Path
 
+from tools.task_graph import load_plan
+
 ROOT = Path(__file__).resolve().parents[1]
 
 ACTIVE_POLICY_DOCS = (
@@ -102,7 +104,7 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertIn("unused, superseded, duplicate", customization)
         self.assertIn("never bulk-delete", customization)
         self.assertIn("no numerical branch or pr capacity limit", customization)
-        plan = json.loads((ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8"))
+        plan = load_plan(ROOT / "docs/plan/plan.yaml")
         task = next(item for item in plan["tasks"] if item["id"] == "M4-AGENT-READINESS-RECONCILE")
         self.assertEqual(task["issue"], 557)
         self.assertIn("agent-customizations/skills/branch-lifecycle.md", task["paths"])
@@ -123,9 +125,7 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         adr = (
             ROOT / "docs/adr/0024-milestone-acceptance-and-evidence-authority.md"
         ).read_text(encoding="utf-8").lower()
-        plan = json.loads(
-            (ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8")
-        )
+        plan = load_plan(ROOT / "docs/plan/plan.yaml")
         self.assertIn("not a second or hidden milestone gate", acceptance)
         self.assertIn("explicit gate task in", engineering)
         self.assertIn("m0 acceptance reconciliation is explicitly not an m0 exit gate", engineering)
@@ -189,9 +189,7 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertIn("t4 experiment #64 remains unrun", matrix)
 
     def test_m5_ethics_adr_path_is_unique(self):
-        plan = json.loads(
-            (ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8")
-        )
+        plan = load_plan(ROOT / "docs/plan/plan.yaml")
         task = next(task for task in plan["tasks"] if task["id"] == "M5-ETHICS")
         expected = "docs/adr/0027-ethics-and-data-rights.md"
         self.assertEqual(task["paths"], [expected])
@@ -217,9 +215,7 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
 
     def test_shared_registry_path_policy_is_documented_without_hardware_dependency(self):
         contract = (ROOT / "AGENT-CONTRACT.md").read_text(encoding="utf-8").lower()
-        plan = json.loads(
-            (ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8")
-        )
+        plan = load_plan(ROOT / "docs/plan/plan.yaml")
         task = next(
             task for task in plan["tasks"] if task["id"] == "M4-GOVERNANCE-RECONCILE"
         )
@@ -232,9 +228,7 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertIn("tests/test_seed_plan.py", task["paths"])
 
     def test_m4_software_acceptance_rows_have_merged_prs(self):
-        plan = json.loads(
-            (ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8")
-        )
+        plan = load_plan(ROOT / "docs/plan/plan.yaml")
         tasks = {task["issue"]: task for task in plan["tasks"]}
         self.assertEqual(tasks[528]["status"], "verified")
         self.assertEqual(tasks[528]["completed_by_pr"], 532)

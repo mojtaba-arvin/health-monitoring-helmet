@@ -2,6 +2,8 @@ import importlib.util
 import json
 import unittest
 from pathlib import Path
+
+from tools.task_graph import load_plan
 from unittest.mock import patch
 
 PLAN_PATH = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -12,7 +14,7 @@ GATES_SPEC.loader.exec_module(GATES)
 
 
 def tasks():
-    return {task["id"]: task for task in json.loads(PLAN_PATH.read_text(encoding="utf-8"))["tasks"]}
+    return {task["id"]: task for task in load_plan(PLAN_PATH)["tasks"]}
 
 
 class MilestoneAcceptanceTests(unittest.TestCase):
