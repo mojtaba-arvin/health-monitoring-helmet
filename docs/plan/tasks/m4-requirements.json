@@ -2432,7 +2432,8 @@
       "depends_on": [
         "M4-ENTRY",
         "M1-HAL",
-        "M4-ENV-BME280"
+        "M4-ENV-BME280",
+        "M4-S4-BSP-FOUNDATION"
       ],
       "acceptance": [
         "test_location_estimate_preserves_source_accuracy_confidence_and_time",
