@@ -225,6 +225,27 @@
         ],
         "type": "object"
       },
+      "NotificationReplayResult": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotent_replay": {
+            "type": "boolean"
+          },
+          "notification_id": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "notification_id",
+          "replayed",
+          "idempotent_replay"
+        ],
+        "type": "object"
+      },
       "PrivacyPreferences": {
         "additionalProperties": true,
         "properties": {
@@ -1392,7 +1413,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Incident"
+                  "$ref": "#/components/schemas/NotificationReplayResult"
                 }
               }
             },
@@ -1402,7 +1423,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Incident"
+                  "$ref": "#/components/schemas/NotificationReplayResult"
                 }
               }
             },
@@ -1511,7 +1532,7 @@
         "x-idempotency-required": true,
         "x-legacy-path": "/v1/incidents/{incident_id}/notifications/{notification_id}/replay",
         "x-legacy-sunset": "2027-06-22",
-        "x-rate-limit-scope": "tenant-user-device"
+        "x-rate-limit-scope": "tenant-user"
       }
     },
     "/api/v1/incidents/{incident_id}/responders": {
