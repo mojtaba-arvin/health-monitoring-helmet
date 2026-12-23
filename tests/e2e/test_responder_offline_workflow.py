@@ -136,6 +136,8 @@ class ResponderOfflineWorkflowTests(ResponderBrowserE2ETests):
     def history_actions(self, incident_id):
         return [event["action"] for event in self.incident_for(incident_id).get("history", [])]
 
+    del ResponderBrowserE2ETests
+
     def test_offline_acknowledgement_is_queued_in_indexeddb(self):
         incident, device_id = self.create_assigned_incident("indexeddb-ack")
         with sync_playwright() as playwright:
@@ -209,6 +211,7 @@ class ResponderOfflineWorkflowTests(ResponderBrowserE2ETests):
                     idempotency_key="e2e-version-conflict-" + incident["id"],
                 )
                 context.set_offline(False)
+                page.evaluate("window.dispatchEvent(new Event('online'))")
                 page.wait_for_function(
                     "() => document.querySelector('#pending-list').textContent.includes('CONFLICT')",
                     timeout=15000,
@@ -304,6 +307,7 @@ class ResponderOfflineWorkflowTests(ResponderBrowserE2ETests):
                     timeout=10000,
                 )
                 site_context.set_offline(False)
+                site_page.evaluate("window.dispatchEvent(new Event('online'))")
                 site_page.wait_for_function(
                     "() => document.querySelector('#pending-list').textContent.includes('CONFLICT')",
                     timeout=15000,
@@ -327,6 +331,7 @@ class ResponderOfflineWorkflowTests(ResponderBrowserE2ETests):
                     timeout=10000,
                 )
                 role_context.set_offline(False)
+                role_page.evaluate("window.dispatchEvent(new Event('online'))")
                 role_page.wait_for_function(
                     "() => document.querySelector('#pending-list').textContent.includes('FAILED')",
                     timeout=15000,
