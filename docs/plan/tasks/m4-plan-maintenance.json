@@ -29,7 +29,7 @@
         "all 144 base task records retain their original order, IDs, fields, and dependencies in the expanded graph",
         "load_plan expands all core fragments before the existing M4 and follow-up fragments",
         "focused task-graph, seed-plan runtime, Docs Check, blob-size guard, and exact-head T1 CI pass",
-        "seed-plan persists issue metadata back to the original task fragments without flattening the canonical plan"
+        "seed-plan atomically persists issue metadata back to the original task fragments without flattening the canonical plan"
       ],
       "evidence_required": false,
       "human_gate": false,
