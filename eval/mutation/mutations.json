@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "tool_version": "helmet-mutation-runner/1.0.0",
+  "evidence_scope": "software_mutation_sensitivity_only",
+  "timeout_seconds": 180,
+  "required_critical_modules": [
+    "crates/helmet-core/src/imu/motion.rs",
+    "crates/helmet-core/src/imu/fall_candidate.rs",
+    "crates/helmet-core/src/ppg/quality.rs",
+    "crates/helmet-core/src/fusion/mod.rs",
+    "crates/helmet-core/src/alert_policy.rs"
+  ],
+  "mutations": [
+    {
+      "id": "fall_candidate_requires_both_signals",
+      "target": "crates/helmet-core/src/imu/fall_candidate.rs",
+      "test_filter": "fall_candidate",
+      "expected_failure": "test_fall_candidate_never_claims_confirmed_fall",
+      "rationale": "A motion candidate must be emitted when the configured acceleration OR angular-rate criterion is met; requiring both suppresses valid configured candidates.",
+      "before": "let candidate_hit = acceleration_delta\n            >= self.config.candidate_acceleration_delta_micro_m_s2\n            || angular_rate >= self.config.candidate_angular_rate_micro_rad_s;",
+      "after": "let candidate_hit = acceleration_delta\n            >= self.config.candidate_acceleration_delta_micro_m_s2\n            && angular_rate >= self.config.candidate_angular_rate_micro_rad_s;"
+    },
+    {
+      "id": "motion_ordering_guard_inverted",
+      "target": "crates/helmet-core/src/imu/motion.rs",
+      "test_filter": "imu::motion",
+      "expected_failure": "ordering_configuration_and_gap_faults_fail_closed",
+      "rationale": "Out-of-order or repeated source observations must fail closed and reset motion history.",
+      "before": "if validate_observation(Some(previous), raw.cursor, InputStatus::Valid).is_err() {",
+      "after": "if validate_observation(Some(previous), raw.cursor, InputStatus::Valid).is_ok() {"
+    },
+    {
+      "id": "ppg_raw_saturation_guard_disabled",
+      "target": "crates/helmet-core/src/ppg/quality.rs",
+      "test_filter": "ppg::quality",
+      "expected_failure": "saturated_raw_samples_are_reported_and_preserved",
+      "rationale": "A valid-status raw sample matching a configured saturation code must remain invalid and explicitly flagged.",
+      "before": "|| (sample.status == InputStatus::Valid\n                && is_saturated(sample.raw_count, config.saturation));",
+      "after": "|| (sample.status == InputStatus::Valid\n                && false);"
+    },
+    {
+      "id": "fusion_cross_modal_skew_guard_disabled",
+      "target": "crates/helmet-core/src/fusion/mod.rs",
+      "test_filter": "fusion",
+      "expected_failure": "test_fusion_preserves_source_windows_and_uncertainty",
+      "rationale": "Freshness and cross-modal alignment must honor the configured maximum skew rather than accept any nonzero offset.",
+      "before": "                && heart_rate\n                    .common_window_end_us\n                    .abs_diff(motion.common_timestamp_us)\n                    > config.maximum_cross_modal_skew_us",
+      "after": "                && heart_rate\n                    .common_window_end_us\n                    .abs_diff(motion.common_timestamp_us)\n                    > 0"
+    },
+    {
+      "id": "alert_remote_delivery_state_reversed",
+      "target": "crates/helmet-core/src/alert_policy.rs",
+      "test_filter": "alert_policy",
+      "expected_failure": "test_local_alert_policy_survives_network_loss",
+      "rationale": "Local candidate notices must remain independent of network state; remote delivery is allowed only while online.",
+      "before": "remote_delivery_allowed: local_notice && network_status == NetworkStatus::Online,",
+      "after": "remote_delivery_allowed: local_notice && network_status == NetworkStatus::Offline,"
+    }
+  ]
+}
