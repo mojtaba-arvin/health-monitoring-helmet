@@ -22,6 +22,21 @@ A new message type or a database schema migration would add unnecessary compatib
 5. The Gateway stores the optional extension inside its existing canonical event JSON. When absent, the field is omitted. Event replay therefore preserves the extension without a database migration or new columns.
 6. The dashboard renders `candidate_needs_review` and `confirmed_by_policy` as distinct states and displays candidate/profile/driver/configuration provenance, motion quality and quantization, policy versions, corroboration counts/references, timestamp, and clock domain.
 
+### Extension map
+
+The key-128 value is a closed integer-keyed map:
+
+| Key | Meaning |
+| --- | --- |
+| 0–1 | State (candidate-needs-review / confirmed-by-policy) and reason code |
+| 2 | Candidate identity: profile, profile revision, driver, driver version, configuration, sequence window, and sensor timestamp window |
+| 3 | Motion evidence: `InputStatus`, `MotionQuality`, acceleration quantization LSB in µm/s²/count, angular-rate quantization LSB in µrad/s/count, and algorithm version |
+| 4–5 | Candidate-policy and confirmation-policy versions |
+| 6–8 | Accepted corroboration source references, accepted count, and rejected-evidence count |
+| 9–11 | Common timestamp, clock-domain identifier, and required independent-source count |
+
+Motion-status codes mirror `helmet-core::InputStatus` in declaration order; motion-quality codes mirror `helmet-core::MotionQuality` (`valid`, `warmup`, `unavailable`). Corroboration-source kinds are `independent_sensor` and `authorized_review`. Candidate sequence/timestamp and common-timestamp uint64 values are decimal strings in Gateway JSON, while identifiers, policy versions, and quantization bounds retain their declared integer widths.
+
 The extension is policy evidence only. It must not be presented as a clinical diagnosis, a claim that a person has fallen, or an emergency-dispatch instruction. It contains no patient identity, direct personal data, or raw sensor waveform. A confirmed policy state does not trigger an automatic call, dispatch, or other external action.
 
 ## Alternatives considered
