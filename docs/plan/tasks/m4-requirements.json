@@ -1268,18 +1268,17 @@
       "research": false,
       "parallel_group": "B",
       "issue": 947,
-      "status": "verified",
+      "status": "planned",
       "description": "Complete the source-document Event Engine contract for configuration-driven event evaluation, duplicate-safe event_id handling, explicit candidate/confirmed semantics, and fault-state events.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "COMPLETE",
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verified in merged PR #1270; exact-head CI and Main Guard passed.",
+      "next_action": "Complete the source-document Event Engine contract for configuration-driven event evaluation, duplicate-safe event_id handling, explicit candidate/confirmed semantics, and fault-state events",
       "external_prerequisites": [],
-      "parent_issue": 902,
-      "completed_by_pr": 1270
+      "parent_issue": 902
     },
     {
       "id": "M4-S7-CENTRAL-OUTBOX",
@@ -1310,18 +1309,17 @@
       "research": false,
       "parallel_group": "C",
       "issue": 948,
-      "status": "verified",
+      "status": "planned",
       "description": "Add a durable idempotent Central outbox for role-scoped incident notifications to the Responder client, with provider-neutral delivery and retry behavior.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "COMPLETE",
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verified in merged PR #1271; exact-head T1, Central Container, Commit Identity, Authorized Merge Gate, and Main Guard passed.",
+      "next_action": "Add a durable idempotent Central outbox for role-scoped incident notifications to the Responder client, with provider-neutral delivery and retry behavior",
       "external_prerequisites": [],
-      "parent_issue": 902,
-      "completed_by_pr": 1271
+      "parent_issue": 902
     },
     {
       "id": "M4-S8-LATENCY-OBS",
@@ -1739,17 +1737,13 @@
       "area": "dashboard",
       "tier": "T1",
       "paths": [
-        "dashboard/responder/",
-        "tests/test_responder_app.py",
-        "tests/e2e/test_responder_offline_workflow.py",
-        "docs/plan/tasks/m4-requirements.json"
+        "tests/e2e/responder_offline_workflow.spec.ts",
+        "dashboard/responder/"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-RESPONDER-APPLICATION",
-        "M4-S7-CENTRAL-OUTBOX",
-        "M4-PLAN-RECONCILE",
-        "M4-S11-GLIBC-RETIRE"
+        "M4-S7-CENTRAL-OUTBOX"
       ],
       "acceptance": [
         "test_offline_acknowledgement_is_queued_in_indexeddb",
@@ -1764,14 +1758,14 @@
       "parallel_group": "D",
       "issue": 949,
       "status": "planned",
-      "description": "Implement and verify an IndexedDB-backed offline action queue for the Responder PWA, including accessible pending sync, deterministic version conflicts, reconnect idempotency, and authenticated tenant/site scope.",
+      "description": "Verify Stage 7.4 offline action queue, pending sync, conflict resolution, reconnect, and incident lifecycle using the actual Responder PWA and Central APIs.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Migrate the offline action queue from localStorage to IndexedDB with safe legacy migration, then verify offline acknowledgement, accessible pending sync, deterministic conflict recovery, reconnect idempotency, and role/site isolation through the actual PWA and Central API.",
+      "next_action": "Verify Stage 7.4 offline action queue, pending sync, conflict resolution, reconnect, and incident lifecycle using the actual Responder PWA and Central APIs",
       "external_prerequisites": [],
       "parent_issue": 902
     },
@@ -2533,18 +2527,17 @@
       "research": false,
       "parallel_group": "D",
       "issue": 1067,
-      "status": "verified",
+      "status": "planned",
       "description": "Retire only the exact CVE-2026-146837/glibc-2.44 Grype exception after the current Wolfi package recipe and exact-image SBOM/Grype scan verify the fixed package.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "COMPLETE",
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verified in merged PR #1262; fixed-image SBOM and Grype checks passed, followed by Main Guard and product-release verification.",
+      "next_action": "Verify the rebuilt exact image, package SBOM, Grype report and unused-exception validator, then close after merge.",
       "external_prerequisites": [],
-      "parent_issue": 894,
-      "completed_by_pr": 1262
+      "parent_issue": 894
     }
   ]
 }
