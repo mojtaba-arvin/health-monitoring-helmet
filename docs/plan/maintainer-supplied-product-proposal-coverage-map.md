@@ -13,7 +13,7 @@ The source numbering is preserved. The 12 top-level product sections are normali
 
 | Section | Normalized heading | Existing delivery Issues |
 |---|---|---|
-| 1 | Processing core | #57, #59, #62, #69, #711, #888, #921 |
+| 1 | Processing core | #57, #59, #62, #69, #711, #888, #921, #1033 |
 | 2 | HAL and sensor contracts | #60, #78, #80, #195, #196, #943, #944, #1031 |
 | 3 | Telemetry protocol | #68, #69, #917, #918, #919, #946, #947, #1015, #1030 |
 | 4 | MCU firmware | #70, #890, #922, #923, #924, #925, #926, #927, #928, #929, #930, #931, #932, #933, #934, #935, #1031, #1046 |
@@ -34,7 +34,7 @@ Stage 0 is a prerequisite pre-stage and is not counted among the fourteen delive
 |---:|---|---:|---|
 | 1 | Physiologic and environmental simulator | #887 | #888, #889, #890, #914, #915, #916, #1044, #1045 |
 | 2 | Transport abstraction and auto-selection | #897 | #917, #918, #919, #920, #1030 |
-| 3 | Complete signal-processing pipelines | #898 | #921 |
+| 3 | Complete signal-processing pipelines | #898 | #921, #1033 |
 | 4 | MCU BSP targets and firmware examples | #899 | #922, #923, #924, #925, #926, #927, #928, #929, #930, #931, #932, #933, #934, #935 |
 | 5 | Multi-technology location providers | #900 | #937, #938, #939, #940, #941, #942 |
 | 6 | Mock adapters and ready-made profiles | #901 | #943, #944, #945 |
@@ -104,6 +104,7 @@ Issues #951, #1044, and #1045 were reopened after their earlier PRs merged becau
 - GNSS and environmental event simulation, then reproducible profiles: #914, #915, #916.
 - Transport provider, selection, failover and diagnostics: #917–#920.
 - Complete signal pipeline validation: #921.
+- Dual-layer fall candidate/confirmation contract: #1033 (verified in PR #1267).
 - Location contract, UWB, BLE/Wi-Fi, indoor/outdoor selection, fusion and uncertainty: #937–#942.
 - Typed mock bindings, component catalog and simulation activation: #943–#945.
 - Authenticated simulator-to-Gateway flow, event engine, outbox, responder offline behavior and end-to-end acceptance: #946–#950.
@@ -124,3 +125,10 @@ Issues #951, #1044, and #1045 were reopened after their earlier PRs merged becau
 ## 8. Execution gate
 
 The coverage map is the prerequisite for feature implementation. After acceptance, execute the mapped Issues in dependency order using normal PRs, exact-head CI, and evidence-backed merge gates. After each successful merge, close the linked Issue and delete the branch if no useful unique work remains. Do not leave a branch merely because its commit differs from main; do not delete useful unique work without first transferring it through a normal PR.
+
+
+## 9. Verified delivery updates (2026-12-23)
+
+- Stage 3 dual-layer fall confirmation: Issue #1033, merged PR #1267, main SHA `55e9d71a4511bfefe35011c37ddae9b49bedcb27`.
+- Stage 7 Event Engine: Issue #947, merged PR #1270, main SHA `3bfcb19285ee8092b744b0c62e6b27fa8205fd7f`.
+- Stage 7 durable outbox package: Issue #948, merged PR #1271, main SHA `59492a65784ffcae68646ae4f8aa1f2e0b46443a`. Running-service integration and authenticated replay remain open in Issue #1274.
