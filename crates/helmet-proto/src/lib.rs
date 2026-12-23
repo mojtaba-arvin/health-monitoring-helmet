@@ -702,7 +702,7 @@ fn fall_extension_error() -> CodecError {
 }
 
 fn read_fall_map_len(data: &[u8], at: &mut usize, expected: usize) -> Result<(), CodecError> {
-    let (major, len) = head(data, at)?;
+    let (major, len, _) = head(data, at)?;
     if major != 5 || len != expected as u64 {
         return Err(fall_extension_error());
     }
@@ -947,7 +947,7 @@ pub fn decode_fall_confirmation_extension(
         return Err(fall_extension_error());
     }
     let mut at = 0;
-    let (major, map_len) = head(frame.payload, &mut at)?;
+    let (major, map_len, _) = head(frame.payload, &mut at)?;
     if major != 5 {
         return Err(fall_extension_error());
     }
