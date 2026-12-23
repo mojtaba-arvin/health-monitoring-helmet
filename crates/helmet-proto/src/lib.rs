@@ -344,7 +344,12 @@ fn validate_payload(data: &[u8]) -> Result<u8, CodecError> {
                 body_seen = true;
             }
             2..=127 => return Err(CodecError::InvalidPayload),
-            128..=65_535 => item(data, &mut at, 0)?,
+            128..=65_535 => {
+                if key == FALL_CONFIRMATION_EXTENSION_KEY && message_type != Some(4) {
+                    return Err(CodecError::InvalidPayload);
+                }
+                item(data, &mut at, 0)?;
+            },
             _ => return Err(CodecError::InvalidPayload),
         }
     }
