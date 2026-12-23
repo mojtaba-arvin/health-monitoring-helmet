@@ -103,7 +103,9 @@ class SeedPlanRuntimeTests(unittest.TestCase):
             [task["id"] for task in expanded["tasks"][:144]],
         )
         maintenance = next(
-            task for task in expanded["tasks"] if task["id"] == "M4-PLAN-FRAGMENT-REGISTRY"
+            task
+            for task in expanded["tasks"]
+            if task["id"] == "M4-PLAN-FRAGMENT-REGISTRY"
         )
         self.assertEqual(1296, maintenance["issue"])
         self.assertEqual("M4-PLAN-COMPACT-SERIALIZER", maintenance["depends_on"][0])
@@ -116,7 +118,13 @@ class SeedPlanRuntimeTests(unittest.TestCase):
             plan_path = plan_dir / "plan.yaml"
             fragment_names = ["tasks/part-1.json", "tasks/part-2.json"]
             plan_path.write_text(
-                json.dumps({"epics": [{"id": "EPIC-A", "issue": None}], "tasks": [], "task_fragments": fragment_names}),
+                json.dumps(
+                    {
+                        "epics": [{"id": "EPIC-A", "issue": None}],
+                        "tasks": [],
+                        "task_fragments": fragment_names,
+                    }
+                ),
                 encoding="utf-8",
             )
             (tasks_dir / "part-1.json").write_text(
