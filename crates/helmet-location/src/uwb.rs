@@ -676,6 +676,17 @@ mod tests {
         ));
         assert_eq!(result.used_anchor_count, 3);
         assert_eq!(result.location.accuracy_m, None);
+
+        let collinear = [
+            UwbAnchor { anchor_id: "c0", x_m: 0.0, y_m: 0.0, ..ANCHORS[0] },
+            UwbAnchor { anchor_id: "c1", x_m: 10.0, y_m: 0.0, ..ANCHORS[1] },
+            UwbAnchor { anchor_id: "c2", x_m: 20.0, y_m: 0.0, ..ANCHORS[2] },
+            UwbAnchor { anchor_id: "c3", x_m: 30.0, y_m: 0.0, ..ANCHORS[3] },
+        ];
+        assert_eq!(
+            UwbProvider::new(&collinear, None, config()).err(),
+            Some(UwbError::DegenerateGeometry)
+        );
     }
 
     #[test]
@@ -732,6 +743,7 @@ mod tests {
         };
         assert!((local.x_m - 4.0).abs() < 1.0e-6);
         assert!((local.y_m - 3.0).abs() < 1.0e-6);
+        assert!(matches!(result.rms_residual_m, Some(value) if value <= 1.0e-6));
         assert_eq!(local.coordinate_frame_id, FRAME_ID);
         assert_eq!(result.location.source, LocationSource::Uwb);
         assert_eq!(result.location.validate(), Ok(()));
