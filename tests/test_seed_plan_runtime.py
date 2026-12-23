@@ -102,6 +102,11 @@ class SeedPlanRuntimeTests(unittest.TestCase):
             [task["id"] for task in core_tasks],
             [task["id"] for task in expanded["tasks"][:144]],
         )
+        maintenance = next(
+            task for task in expanded["tasks"] if task["id"] == "M4-PLAN-FRAGMENT-REGISTRY"
+        )
+        self.assertEqual(1296, maintenance["issue"])
+        self.assertEqual("M4-PLAN-COMPACT-SERIALIZER", maintenance["depends_on"][0])
 
     def test_seed_workflow_has_a_finite_job_deadline(self):
         workflow = (ROOT / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
