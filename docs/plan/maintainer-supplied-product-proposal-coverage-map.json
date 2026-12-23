@@ -1061,7 +1061,7 @@
       "title": "Complete the source-document Event Engine contract for configuration-driven event evaluation, duplicate-safe event_id handling, explicit candidate/confirmed semantics, and fault-state events",
       "issue_state": "closed",
       "plan_status": "verified",
-      "readiness": "COMPLETE",
+      "readiness": "READY",
       "dependencies": [
         "M4-ENTRY",
         "M4-CENTRAL-SERVICE",
@@ -1077,7 +1077,7 @@
       "title": "Add a durable idempotent Central outbox for role-scoped incident notifications to the Responder client, with provider-neutral delivery and retry behavior",
       "issue_state": "closed",
       "plan_status": "verified",
-      "readiness": "COMPLETE",
+      "readiness": "READY",
       "dependencies": [
         "M4-ENTRY",
         "M4-CENTRAL-SERVICE",
@@ -1517,7 +1517,7 @@
       "title": "Implement the source Stage 3.3 two-layer candidate/confirmation contract: edge-side candidate event and server-side corroboration/review, preserving evidence, quality, uncertainty, time and policy version.",
       "issue_state": "closed",
       "plan_status": "verified",
-      "readiness": "COMPLETE",
+      "readiness": "READY",
       "dependencies": [
         "M4-ENTRY",
         "M4-IMU-FALL-CANDIDATE",
