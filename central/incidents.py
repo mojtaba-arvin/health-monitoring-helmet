@@ -319,6 +319,7 @@ class IncidentManager:
                 error_code = "legacy_delivery_error" if row["last_error"] else None
 
                 if raw_role not in {"operator", "responder"}:
+                    recipient_subject_id = None
                     status = "dead_letter"
                     last_outcome = "unknown"
                     error_code = "legacy_recipient_role_invalid"
