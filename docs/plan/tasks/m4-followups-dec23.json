@@ -83,11 +83,11 @@
       "issue_title": "docs(hardware): reconcile built-in driver count in support matrix",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": false,
-      "execution_readiness": "BLOCKED",
+      "agent_executable": true,
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "After Issue #944 merges, reconcile the container support matrix with the three built-in resolver entries and add the drift regression test.",
+      "next_action": "Reconcile the container support matrix with the three built-in resolver entries and add a drift regression test.",
       "external_prerequisites": [],
       "parent_issue": 901
     },
@@ -112,12 +112,14 @@
         "M4-S7-EVENT-ENGINE",
         "M4-S7-CENTRAL-OUTBOX",
         "M4-FND-API-EVOLUTION",
-        "M4-S3-FALL-PROTOCOL"
+        "M4-S3-FALL-PROTOCOL",
+        "M4-S6-PROFILE-CATALOG"
       ],
       "acceptance": [
         "Mark M4-S7-EVENT-ENGINE (#947) verified and record merged PR #1270 as completion evidence.",
         "Mark M4-S7-CENTRAL-OUTBOX (#948) verified and record merged PR #1271 as completion evidence.",
         "Mark M4-FND-API-EVOLUTION (#1009) verified and record merged PR #1258 as completion evidence.",
+        "Mark M4-S6-PROFILE-CATALOG (#944) verified and record merged PR #1281 as completion evidence.",
         "Mark M4-S3-DUAL-LAYER-FALL (#1033) verified and record merged PR #1267 as completion evidence.",
         "Mark M4-S11-GLIBC-RETIRE (#1067) verified and record merged PR #1262 as completion evidence.",
         "Preserve the verified M4-PLAN-RECONCILE (#1183) record and PR #1194 evidence.",
@@ -138,7 +140,7 @@
       "execution_readiness": "BLOCKED",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "After Issue #1263 completes, re-run plan reconciliation for the platform-quality fragment, verify the full M4 coverage map, and close this task.",
+      "next_action": "After Issue #1263 completes, re-run plan reconciliation for the platform-quality fragment, verify the full M4 coverage map including #944 and #1009, and close this task.",
       "external_prerequisites": [],
       "parent_issue": 893
     }
