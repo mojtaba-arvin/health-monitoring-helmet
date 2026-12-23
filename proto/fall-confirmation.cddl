@@ -5,6 +5,8 @@
 ;
 ; Codes intentionally mirror helmet-core::fall_confirmation. They describe a
 ; deterministic software policy state, not a medical diagnosis or dispatch.
+; Gateway canonical JSON represents CBOR uint64 sequence/timestamp values as
+; decimal strings so browser clients preserve the full integer precision.
 
 fall-confirmation-alert-event = {
   0: 4,
