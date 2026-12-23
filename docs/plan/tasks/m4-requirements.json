@@ -2502,9 +2502,9 @@
       "completed_by_pr": 1194
     },
     {
-      "id": "M4-S11-GLIBC-EXCEPTION-RETIREMENT",
+      "id": "M4-S11-GLIBC-RETIRE",
       "title": "Retire the exact Wolfi glibc CVE exception after a verified fixed-image rescan",
-      "issue_title": "security: track upstream glibc CVE-2026-146837 fix for Wolfi runtime",
+      "issue_title": "fix(security): retire resolved wolfi glibc cve exception",
       "milestone": "M4",
       "area": "security",
       "tier": "T1",
