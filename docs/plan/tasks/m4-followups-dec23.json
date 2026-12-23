@@ -1,0 +1,148 @@
+{
+  "tasks": [
+    {
+      "id": "M4-S7-CENTRAL-OUTBOX-WIRING",
+      "title": "Wire the durable Central outbox into incident lifecycle and operator replay API",
+      "description": "Integrate the provider-neutral outbox package into the running Central incident lifecycle and versioned API after the package and API prerequisites merge.",
+      "milestone": "M4",
+      "area": "server",
+      "tier": "T1",
+      "paths": [
+        "api/contracts.py",
+        "central/app.py",
+        "central/incidents.py",
+        "central/notification_outbox.py",
+        "central/outbox/",
+        "docs/alerts/incident-routing.md",
+        "docs/api/",
+        "schemas/api/",
+        "tests/e2e/test_responder_pwa.py",
+        "tests/test_api_contract.py",
+        "tests/test_central_incidents.py",
+        "tests/test_central_outbox_integration.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S7-CENTRAL-OUTBOX",
+        "M4-FND-API-EVOLUTION",
+        "M3-E2E"
+      ],
+      "acceptance": [
+        "Incident creation, assignment, handoff, and escalation enqueue stable-deduped notification intents in the same SQLite transaction as the incident mutation; an injected enqueue failure rolls back the incident mutation.",
+        "Fresh and legacy databases initialize safely; legacy notification rows and delivery history migrate idempotently without losing tenant/site scope or storing raw provider/health payloads.",
+        "The production NotificationOutbox adapter delegates to the durable repository/dispatcher with leases, ordering, bounded retries, dead-letter, and audit; the legacy polling/result path is removed or safely delegated.",
+        "Notification history is tenant/site/role scoped; operator-only dead-letter replay is bounded, idempotent, reason-coded, and audited through the versioned API contract.",
+        "Deterministic integration and E2E tests prove committed incident to notification dispatch to Responder visibility/acknowledgement; provider failure never rolls back the incident and retry does not duplicate the logical notification.",
+        "OpenAPI/API and incident-routing documentation describe the at-least-once delivery semantics and operator replay contract."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 1274,
+      "status": "planned",
+      "parallel_group": "C",
+      "issue_title": "feat(central): wire durable outbox into incident lifecycle and replay api",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Wire the durable outbox into the incident lifecycle and replay API, migrate legacy rows safely, and prove responder delivery with deterministic tests.",
+      "external_prerequisites": [],
+      "parent_issue": 902
+    },
+    {
+      "id": "M4-S6-DRIVER-COUNT-DOCS",
+      "title": "Reconcile the container support matrix with the built-in resolver catalog",
+      "description": "Resolve the explicit driver-count source conflict recorded during the profile catalog work, without claiming target firmware or physical support.",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T1",
+      "paths": [
+        "docs/hardware/container-support-matrix.md",
+        "tests/test_profile_catalog.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-DRIVER-CATALOG",
+        "M4-S6-PROFILE-CATALOG"
+      ],
+      "acceptance": [
+        "Update the container support matrix to list exactly MAX86141, BME280, and ICM42686 as built-in resolver metadata entries with current version/source pins.",
+        "Separate resolver metadata entries from host-crate-only candidates, including MAX30102, BMI270, and LSM6DSOX.",
+        "State that target firmware inclusion and physical HIL support remain unverified; do not imply a supported board/sensor pairing.",
+        "Add a regression test that fails if documented built-in IDs/count drift from supported-matrix.yaml and the executable resolver catalog."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 1275,
+      "status": "planned",
+      "parallel_group": "B",
+      "issue_title": "docs(hardware): reconcile built-in driver count in support matrix",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Reconcile the container support matrix with the three built-in resolver entries and add a drift regression test.",
+      "external_prerequisites": [],
+      "parent_issue": 901
+    },
+    {
+      "id": "M4-PLAN-RECONCILE-DEC23",
+      "title": "Reconcile merged M4 task evidence and coverage status",
+      "description": "Update the canonical M4 task registry and maintainer coverage map for merged work that landed after the prior plan-reconciliation run.",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/maintainer-supplied-product-proposal-coverage-map.json",
+        "docs/plan/maintainer-supplied-product-proposal-coverage-map.md",
+        "docs/plan/tasks/m4-post-1090-platform-quality.json",
+        "docs/plan/tasks/m4-requirements.json",
+        "tests/test_plan_reconciliation.py"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-PLAN-RECONCILE",
+        "M4-S11-GLIBC-RETIRE",
+        "M4-S7-EVENT-ENGINE",
+        "M4-S7-CENTRAL-OUTBOX",
+        "M4-FND-API-EVOLUTION",
+        "M4-S3-FALL-PROTOCOL",
+        "M4-S6-PROFILE-CATALOG"
+      ],
+      "acceptance": [
+        "Mark M4-S7-EVENT-ENGINE (#947) verified and record merged PR #1270 as completion evidence.",
+        "Mark M4-S7-CENTRAL-OUTBOX (#948) verified and record merged PR #1271 as completion evidence.",
+        "Mark M4-FND-API-EVOLUTION (#1009) verified and record merged PR #1258 as completion evidence.",
+        "Mark M4-S6-PROFILE-CATALOG (#944) verified and record merged PR #1281 as completion evidence.",
+        "Mark M4-S3-DUAL-LAYER-FALL (#1033) verified and record merged PR #1267 as completion evidence.",
+        "Mark M4-S11-GLIBC-RETIRE (#1067) verified and record merged PR #1262 as completion evidence.",
+        "Preserve the verified M4-PLAN-RECONCILE (#1183) record and PR #1194 evidence.",
+        "Reconcile the maintainer-supplied product-proposal coverage map while preserving unrelated open, blocked, and hardware-gated work.",
+        "Add a focused regression test that fails when a closed, merged task remains planned or lacks merged-PR evidence.",
+        "Canonical task-graph validation passes and the plan-seeder dry-run is idempotent."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 1277,
+      "status": "planned",
+      "parallel_group": "A",
+      "issue_title": "chore(plan): reconcile merged m4 task evidence and coverage status",
+      "work_class": "AUTOMATED_ACCEPTANCE",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": false,
+      "execution_readiness": "BLOCKED",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "After Issue #1263 completes, re-run plan reconciliation for the platform-quality fragment, verify the full M4 coverage map including #944 and #1009, and close this task.",
+      "external_prerequisites": [],
+      "parent_issue": 893
+    }
+  ]
+}
