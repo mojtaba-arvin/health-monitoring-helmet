@@ -76,7 +76,7 @@ class MergeGatePolicyTests(unittest.TestCase):
 
     def test_authorized_gate_requests_native_auto_merge_instead_of_manual_merge(self):
         merge_script = (ROOT / "tools" / "merge.sh").read_text()
-        self.assertIn('gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch', merge_script)
+        self.assertIn('gh pr merge "$PR" --repo "$REPO" --auto --squash', merge_script)
         self.assertIn('autoMergeRequest', merge_script)
         self.assertNotIn('gh pr merge "$PR" --repo "$REPO" --squash --delete-branch', merge_script)
         adr = (ROOT / "docs" / "adr" / "0004-agent-merge-authority.md").read_text()
@@ -88,7 +88,7 @@ class MergeGatePolicyTests(unittest.TestCase):
         exact_head = merge_script.index('[[ "$HEAD" == "$EXPECTED_HEAD" ]] || fail')
         ci_gate = merge_script.index('require_workflow "ci-pr" "t1"')
         mergeability = merge_script.index('[[ "$MERGEABLE" == "true" ]] || fail')
-        auto_merge = merge_script.index('gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch')
+        auto_merge = merge_script.index('gh pr merge "$PR" --repo "$REPO" --auto --squash')
         self.assertLess(exact_head, ci_gate)
         self.assertLess(ci_gate, mergeability)
         self.assertLess(mergeability, auto_merge)
