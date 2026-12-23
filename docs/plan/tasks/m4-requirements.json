@@ -2500,6 +2500,44 @@
       "external_prerequisites": [],
       "parent_issue": 893,
       "completed_by_pr": 1194
+    },
+    {
+      "id": "M4-S11-GLIBC-RETIRE",
+      "title": "Retire the exact Wolfi glibc CVE exception after a verified fixed-image rescan",
+      "issue_title": "fix(security): retire resolved wolfi glibc cve exception",
+      "milestone": "M4",
+      "area": "security",
+      "tier": "T1",
+      "paths": [
+        "security/grype-image-exceptions.json",
+        "docs/plan/tasks/m4-requirements.json"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S11-SUPPLY-CHAIN",
+        "M4-PLAN-RECONCILE"
+      ],
+      "acceptance": [
+        "the exact Wolfi image SBOM contains glibc-2.44-r39 and its pinned source commit includes the CVE-2026-146837 fix",
+        "Grype scanning the exact rebuilt image reports no CVE-2026-146837 match",
+        "supply-chain validation passes with no unused Grype exception"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "D",
+      "issue": 1067,
+      "status": "planned",
+      "description": "Retire only the exact CVE-2026-146837/glibc-2.44 Grype exception after the current Wolfi package recipe and exact-image SBOM/Grype scan verify the fixed package.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Verify the rebuilt exact image, package SBOM, Grype report and unused-exception validator, then close after merge.",
+      "external_prerequisites": [],
+      "parent_issue": 894
     }
   ]
 }
