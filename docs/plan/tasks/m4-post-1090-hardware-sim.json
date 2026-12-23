@@ -637,13 +637,16 @@
         "crates/helmet-hal/src/driver_catalog.rs",
         "docs/hardware/supported-matrix.yaml",
         "docs/plan/tasks/m4-post-1090-hardware-sim.json",
-        "tests/test_ublox_m10_driver.py"
+        "tests/test_ublox_m10_driver.py",
+        "docs/hardware/container-support-matrix.md",
+        "profiles/catalog.yaml"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-S1-GNSS-SIM",
         "M4-S5-LOCATION-CONTRACT",
-        "M4-DRIVER-CATALOG"
+        "M4-DRIVER-CATALOG",
+        "M4-S6-DRIVER-COUNT-DOCS"
       ],
       "acceptance": [
         "test_ublox_m10_protocol_and_message_fields_are_version_pinned",
@@ -663,10 +666,10 @@
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "BLOCKED",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement bounded UART/NMEA and UBX-NAV-PVT parsing, register the driver in the canonical catalog and supported matrix, and prove host conformance without claiming target/HIL support.",
+      "next_action": "Keep the implementation branch as a draft while M4-S6-DRIVER-COUNT-DOCS (#1275) completes; then synchronize profiles/catalog.yaml and the container support matrix with the GNSS resolver entry and run exact-head T1.",
       "external_prerequisites": [],
       "parent_issue": 907
     },
