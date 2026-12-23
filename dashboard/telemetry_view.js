@@ -22,8 +22,8 @@
     "candidate_policy_version_mismatch", "clock_domain_mismatch",
     "insufficient_corroboration",
   ]);
-  const MOTION_STATUSES = new Set(["valid", "stale", "unavailable", "invalid"]);
-  const MOTION_QUALITIES = new Set(["valid", "degraded", "invalid", "unavailable"]);
+  const MOTION_STATUSES = new Set(["valid", "fault", "missing", "stale", "saturated", "invalid", "transport_fault", "device_fault", "fifo_overrun"]);
+  const MOTION_QUALITIES = new Set(["valid", "warmup", "unavailable"]);
   const SOURCE_KINDS = new Set(["independent_sensor", "authorized_review"]);
   const MAX_U64 = (1n << 64n) - 1n;
 
@@ -85,7 +85,7 @@
     }
 
     exactObjectKeys(value.motion, [
-      "status", "quality", "acceleration_lsb_mg", "angular_rate_lsb_mdps", "algorithm_version",
+      "status", "quality", "acceleration_lsb_micro_m_s2", "angular_rate_lsb_micro_rad_s", "algorithm_version",
     ], "fall_confirmation.motion");
     if (!MOTION_STATUSES.has(value.motion.status) || !MOTION_QUALITIES.has(value.motion.quality)) {
       throw new TypeError("Motion status or quality is unsupported.");
@@ -93,9 +93,9 @@
     const motion = {
       status: value.motion.status,
       quality: value.motion.quality,
-      acceleration_lsb_mg: boundedInteger(value.motion.acceleration_lsb_mg, "acceleration_lsb_mg", 1, 65535),
-      angular_rate_lsb_mdps: boundedInteger(value.motion.angular_rate_lsb_mdps, "angular_rate_lsb_mdps", 1, 65535),
-      algorithm_version: boundedInteger(value.motion.algorithm_version, "algorithm_version", 1, 0xffffffff),
+      acceleration_lsb_micro_m_s2: boundedInteger(value.motion.acceleration_lsb_micro_m_s2, "acceleration_lsb_micro_m_s2", 1, 0xffffffff),
+      angular_rate_lsb_micro_rad_s: boundedInteger(value.motion.angular_rate_lsb_micro_rad_s, "angular_rate_lsb_micro_rad_s", 1, 0xffffffff),
+      algorithm_version: boundedInteger(value.motion.algorithm_version, "algorithm_version", 1, 65535),
     };
 
     const candidatePolicyVersion = boundedInteger(value.candidate_policy_version, "candidate_policy_version", 1, 65535);
@@ -260,8 +260,8 @@
           " · Algorithm v" + marker.motion.algorithm_version),
         createElement("p", "fall-confirmation-motion",
           "Motion " + marker.motion.status + " / " + marker.motion.quality +
-          " · Quantization " + marker.motion.acceleration_lsb_mg + " mg / " +
-          marker.motion.angular_rate_lsb_mdps + " mdps"),
+          " · Quantization " + marker.motion.acceleration_lsb_micro_m_s2 + " µm/s²/count / " +
+          marker.motion.angular_rate_lsb_micro_rad_s + " µrad/s/count"),
         createElement("p", "fall-confirmation-evidence",
           "Accepted sources " + marker.accepted_source_count + " / " +
           marker.required_independent_sources + " (" + sources + ")" +
