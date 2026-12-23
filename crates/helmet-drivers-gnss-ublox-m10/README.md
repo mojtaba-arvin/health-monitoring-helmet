@@ -38,7 +38,7 @@ evaluation kit.
 ## Verification boundary
 
 Run cargo test -p helmet-drivers-gnss-ublox-m10 and
-python -m unittest tests.test_ublox_m10_driver. Host fixtures do not prove
+python -m unittest discover -s tests -p test_ublox_m10_driver.py. Host fixtures do not prove
 target compilation, EVK electrical compatibility, antenna/RF performance,
 calibration, physical support or HIL acceptance.
 
