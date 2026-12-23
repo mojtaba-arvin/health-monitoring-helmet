@@ -1510,23 +1510,6 @@
       ],
       "work_class": "CORE_IMPLEMENTATION",
       "completed_by_pr": null
-    },
-    {
-      "issue": 1033,
-      "task_id": "M4-S3-DUAL-LAYER-FALL",
-      "title": "Implement the source Stage 3.3 two-layer candidate/confirmation contract: edge-side candidate event and server-side corroboration/review, preserving evidence, quality, uncertainty, time and policy version.",
-      "issue_state": "closed",
-      "plan_status": "verified",
-      "readiness": "READY",
-      "dependencies": [
-        "M4-ENTRY",
-        "M4-IMU-FALL-CANDIDATE",
-        "M4-SIM-SIGNAL-MODELS",
-        "M4-S3-END-TO-END",
-        "M4-PLAN-M4-PLATFORM-REGISTRATION"
-      ],
-      "work_class": "CORE_IMPLEMENTATION",
-      "completed_by_pr": 1267
     }
   ],
   "implementation_policy": [
