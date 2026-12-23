@@ -895,19 +895,21 @@
       "tier": "T1",
       "paths": [
         "crates/helmet-core/src/fall_confirmation.rs",
-        "tests/test_fall_confirmation.py"
+        "tests/test_fall_confirmation.py",
+        "crates/helmet-core/src/lib.rs",
+        "docs/plan/tasks/m4-post-1090-platform-quality.json"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-IMU-FALL-CANDIDATE",
         "M4-SIM-SIGNAL-MODELS",
-        "M4-S3-END-TO-END"
+        "M4-S3-END-TO-END",
+        "M4-PLAN-M4-PLATFORM-REGISTRATION"
       ],
       "acceptance": [
         "test_candidate_event_contains_window_quality_and_algorithm_provenance",
         "test_server_confirmation_requires_independent_configured_corroboration",
         "test_missing_or_stale_inputs_never_upgrade_candidate_to_confirmed",
-        "test_candidate_and_confirmed_states_are_distinct_in_protocol_and_dashboard",
         "test_no_unvalidated_numeric_impact_threshold_or_emergency_dispatch_is_enabled"
       ],
       "evidence_required": false,
@@ -923,7 +925,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the source Stage 3.3 two-layer candidate/confirmation contract: edge-side candidate event and server-side corroboration/review, preserving evidence, quality, uncertainty, time and policy version",
+      "next_action": "Complete the core candidate/confirmation engine and focused tests; protocol/dashboard representation is tracked by dependent Issue #1263.",
       "external_prerequisites": [],
       "parent_issue": 898
     },
@@ -1149,6 +1151,67 @@
       "next_action": "Verified on main; source Issue #913 is closed.",
       "external_prerequisites": [],
       "parent_issue": 896
+    },
+    {
+      "id": "M4-S3-FALL-PROTOCOL",
+      "title": "Expose policy-confirmed fall state through a backward-compatible protocol extension, Gateway event replay and dashboard telemetry view",
+      "issue_title": "feat(protocol): expose policy-confirmed fall state to clients",
+      "milestone": "M4",
+      "area": "proto",
+      "tier": "T1",
+      "paths": [
+        "docs/adr/0033-fall-confirmation-protocol-contract.md",
+        "docs/adr/governance/review-register.json",
+        "proto/fall-confirmation.cddl",
+        "crates/helmet-proto/src/lib.rs",
+        "gateway/fall_confirmation.py",
+        "gateway/service.py",
+        "dashboard/telemetry_view.js",
+        "dashboard/templates/telemetry_view.html",
+        "tests/test_fall_confirmation_protocol.py",
+        "tests/test_fall_confirmation_gateway.py",
+        "tests/test_dashboard_fall_confirmation.py",
+        "docs/plan/tasks/m4-post-1090-platform-quality.json"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-S3-DUAL-LAYER-FALL",
+        "M2-PROTO",
+        "M3-GATEWAY",
+        "M4-IDENTITY-AUDIT",
+        "M4-SENSOR-TELEMETRY-INGEST",
+        "M4-WORKER-API-AUTH",
+        "M4-FND-API-EVOLUTION",
+        "M4-TELEMETRY-VIEW",
+        "M4-LIVE-TELEMETRY-STREAMING",
+        "M4-FND-ADR-GOVERNANCE",
+        "M4-PLAN-M4-PLATFORM-REGISTRATION"
+      ],
+      "acceptance": [
+        "test_fall_confirmation_extension_is_optional_noncritical_key_128_on_v1_alert_event",
+        "test_fall_confirmation_extension_roundtrips_policy_version_time_provenance_quality_and_sources",
+        "test_legacy_alert_event_payloads_decode_without_extension",
+        "test_gateway_event_replay_preserves_fall_confirmation_extension",
+        "test_dashboard_distinguishes_candidate_needs_review_from_confirmed_by_policy",
+        "test_dashboard_never_labels_policy_confirmation_as_real_world_fall_or_dispatch",
+        "ADR-0033 is accepted and recorded in the ADR review register"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "K",
+      "issue": 1263,
+      "status": "planned",
+      "description": "Expose the core policy result through an optional v1.0 non-critical CBOR extension, preserve it in Gateway event replay, and render candidate versus policy-confirmed states distinctly in the dashboard.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": false,
+      "execution_readiness": "BLOCKED",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Wait for the core fall-confirmation Issue #1033 and all listed protocol, Gateway, dashboard, ADR-governance, and API-evolution path owners to be verified; then implement the typed extension, persistence, rendering, and compatibility tests.",
+      "external_prerequisites": [],
+      "parent_issue": 898
     }
   ]
 }
