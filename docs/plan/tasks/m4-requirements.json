@@ -1521,7 +1521,8 @@
         "M3-GATEWAY",
         "M4-CENTRAL-SERVICE",
         "M4-ENTRY",
-        "M4-INCIDENT-ROUTING"
+        "M4-INCIDENT-ROUTING",
+        "M4-RESPONDER-APPLICATION"
       ],
       "acceptance": [
         "test_all_public_rest_routes_are_versioned_and_openapi_complete",
