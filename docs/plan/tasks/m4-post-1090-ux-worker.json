@@ -18,7 +18,8 @@
       "depends_on": [
         "M4-ENTRY",
         "M4-S5-LOCATION-CONTRACT",
-        "M4-S1-GNSS-SIM"
+        "M4-S1-GNSS-SIM",
+        "M4-PLAN-UX-WORKER-REG"
       ],
       "acceptance": [
         "test_uwb_anchor_geometry_and_range_replay_for_fixed_seed",
