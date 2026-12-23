@@ -269,7 +269,7 @@ def run_suite(
         "evidence_scope": manifest.get("evidence_scope"),
         "limitations": [
             "Mutation results measure software test sensitivity only.",
-            "They are not clinical, physical, hardware, field, regulatory, or safety validation.",
+            "They are not safety validation, clinical effectiveness, physical, hardware, field, or regulatory evidence.",
             "A killed mutant does not prove that the system is safe or clinically effective.",
         ],
     }
