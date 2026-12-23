@@ -342,8 +342,9 @@ class IncidentManager:
                     last_outcome = last_outcome or "unknown"
 
                 channel = row["channel"]
-                if not isinstance(channel, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}", channel):
+                if not isinstance(channel, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,56}", channel):
                     channel = "unknown"
+                channel = channel.lower()
                 notification_type = f"legacy.{channel}"
                 created_at = float(row["created_at"])
                 updated_at = float(row["updated_at"])
@@ -371,7 +372,7 @@ class IncidentManager:
                 )
             db.execute("DROP TABLE legacy_notification_outbox")
             db.commit()
-        except (sqlite3.Error, OutboxError) as exc:
+        except (sqlite3.Error, TypeError, ValueError) as exc:
             if db.in_transaction:
                 db.rollback()
             raise IncidentError("legacy notification outbox migration failed") from exc
