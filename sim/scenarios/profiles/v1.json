@@ -1,0 +1,320 @@
+{
+  "schema_version": 1,
+  "profiles": [
+    {
+      "id": "normal_shift",
+      "version": 1,
+      "title": "Normal ten-minute simulated shift",
+      "description": "A deterministic baseline shift that replays every declared sensor role on independent fixture clocks.",
+      "duration_seconds": 600,
+      "sensor_roles": ["ppg", "imu", "environment", "gnss", "gas"],
+      "fixture_clock": {
+        "imu_timestamp_step_us": 166667,
+        "environment_timestamp_step_us": 5000000,
+        "gnss_timestamp_step_us": 5000000,
+        "gas_timestamp_step_us": 5000000,
+        "ppg_sampling_rate_hz": 25,
+        "ppg_burst_seconds": 10,
+        "ppg_burst_interval_seconds": 60
+      },
+      "ppg": {
+        "pulse_rate_bpm": 72,
+        "red_pulse_amplitude_counts": 80000,
+        "infrared_pulse_amplitude_counts": 100000,
+        "contact_quality": "good",
+        "contact_events": [],
+        "faults": [],
+        "thermal_noise_stddev_counts": 30,
+        "ratio_mapping": {"mapping_id": "synthetic-red-ir-ratio", "version": 1, "red_ac_gain": 1.0, "infrared_ac_gain": 1.0, "offset": 0.0}
+      },
+      "imu": {
+        "segments": [
+          {"start_sequence": 0, "end_sequence": 360, "state": "standing"},
+          {"start_sequence": 360, "end_sequence": 2520, "state": "walking"},
+          {"start_sequence": 2520, "end_sequence": 2880, "state": "sitting"},
+          {"start_sequence": 2880, "end_sequence": 3600, "state": "standing"}
+        ],
+        "fall": null,
+        "acceleration_noise_stddev_counts": 25,
+        "angular_rate_noise_stddev_counts": 5
+      },
+      "environment": {"configuration_id": 1},
+      "gnss": {
+        "waypoints": [
+          {"sequence": 0, "latitude_deg": 0.0, "longitude_deg": 0.0, "altitude_m": 0.0},
+          {"sequence": 119, "latitude_deg": 0.001, "longitude_deg": 0.001, "altitude_m": 0.0}
+        ],
+        "quality_segments": [
+          {"start_sequence": 0, "end_sequence": 120, "fix_type": "3d", "hdop": 1.2, "satellites": 8}
+        ],
+        "max_position_error_m": 20.0,
+        "user_equivalent_range_error_m": 2.5
+      },
+      "gas": {
+        "scenario_label": "synthetic_environment",
+        "channels": [
+          {"kind": "co", "baseline_ppm": 0.4, "maximum_ppm": 1000.0, "noise_amplitude_ppm": 0.2, "uncertainty_ppm": 0.5, "events": []},
+          {"kind": "co2", "baseline_ppm": 450.0, "maximum_ppm": 10000.0, "noise_amplitude_ppm": 5.0, "uncertainty_ppm": 10.0, "events": []}
+        ]
+      },
+      "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+      "activation_allowed": false
+    },
+    {
+      "id": "fall_event",
+      "version": 1,
+      "title": "Synthetic fall-event shift",
+      "description": "A ten-minute multi-sensor shift with one explicit fall-like IMU trajectory and independent ground-truth labels.",
+      "duration_seconds": 600,
+      "sensor_roles": ["ppg", "imu", "environment", "gnss", "gas"],
+      "fixture_clock": {
+        "imu_timestamp_step_us": 166667,
+        "environment_timestamp_step_us": 5000000,
+        "gnss_timestamp_step_us": 5000000,
+        "gas_timestamp_step_us": 5000000,
+        "ppg_sampling_rate_hz": 25,
+        "ppg_burst_seconds": 10,
+        "ppg_burst_interval_seconds": 60
+      },
+      "ppg": {
+        "pulse_rate_bpm": 78,
+        "red_pulse_amplitude_counts": 80000,
+        "infrared_pulse_amplitude_counts": 100000,
+        "contact_quality": "good",
+        "contact_events": [],
+        "faults": [],
+        "thermal_noise_stddev_counts": 30,
+        "ratio_mapping": {"mapping_id": "synthetic-red-ir-ratio", "version": 1, "red_ac_gain": 1.0, "infrared_ac_gain": 1.0, "offset": 0.0}
+      },
+      "imu": {
+        "segments": [
+          {"start_sequence": 0, "end_sequence": 720, "state": "walking"},
+          {"start_sequence": 720, "end_sequence": 900, "state": "fall"},
+          {"start_sequence": 900, "end_sequence": 3600, "state": "lying"}
+        ],
+        "fall": {
+          "freefall_start_sequence": 730,
+          "freefall_end_sequence": 742,
+          "impact_end_sequence": 748,
+          "weak_motion_enabled": true,
+          "weak_motion_start_sequence": 748,
+          "weak_motion_end_sequence": 840
+        },
+        "acceleration_noise_stddev_counts": 25,
+        "angular_rate_noise_stddev_counts": 5
+      },
+      "environment": {"configuration_id": 1},
+      "gnss": {
+        "waypoints": [
+          {"sequence": 0, "latitude_deg": 0.0, "longitude_deg": 0.0, "altitude_m": 0.0},
+          {"sequence": 119, "latitude_deg": 0.001, "longitude_deg": 0.001, "altitude_m": 0.0}
+        ],
+        "quality_segments": [
+          {"start_sequence": 0, "end_sequence": 120, "fix_type": "3d", "hdop": 1.2, "satellites": 8}
+        ],
+        "max_position_error_m": 20.0,
+        "user_equivalent_range_error_m": 2.5
+      },
+      "gas": {
+        "scenario_label": "synthetic_environment",
+        "channels": [
+          {"kind": "co", "baseline_ppm": 0.4, "maximum_ppm": 1000.0, "noise_amplitude_ppm": 0.2, "uncertainty_ppm": 0.5, "events": []},
+          {"kind": "co2", "baseline_ppm": 450.0, "maximum_ppm": 10000.0, "noise_amplitude_ppm": 5.0, "uncertainty_ppm": 10.0, "events": []}
+        ]
+      },
+      "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+      "activation_allowed": false
+    },
+    {
+      "id": "low_spo2",
+      "version": 1,
+      "title": "Low-quality PPG ratio stress shift",
+      "description": "A synthetic optical-quality stress fixture. The profile name is a scenario label only and does not produce an SpO2 estimate.",
+      "duration_seconds": 600,
+      "sensor_roles": ["ppg", "imu", "environment", "gnss", "gas"],
+      "fixture_clock": {
+        "imu_timestamp_step_us": 166667,
+        "environment_timestamp_step_us": 5000000,
+        "gnss_timestamp_step_us": 5000000,
+        "gas_timestamp_step_us": 5000000,
+        "ppg_sampling_rate_hz": 25,
+        "ppg_burst_seconds": 10,
+        "ppg_burst_interval_seconds": 60
+      },
+      "ppg": {
+        "pulse_rate_bpm": 90,
+        "red_pulse_amplitude_counts": 150000,
+        "infrared_pulse_amplitude_counts": 50000,
+        "contact_quality": "poor",
+        "contact_events": [{"start_sequence": 0, "end_sequence": 2500, "quality": "poor"}],
+        "faults": [
+          {"channel": "red", "sequence": 100, "status": "Missing"},
+          {"channel": "infrared", "sequence": 101, "status": "TransportFault"}
+        ],
+        "thermal_noise_stddev_counts": 50,
+        "ratio_mapping": {"mapping_id": "synthetic-red-ir-ratio", "version": 1, "red_ac_gain": 1.0, "infrared_ac_gain": 1.0, "offset": 0.0}
+      },
+      "imu": {
+        "segments": [
+          {"start_sequence": 0, "end_sequence": 360, "state": "standing"},
+          {"start_sequence": 360, "end_sequence": 2520, "state": "walking"},
+          {"start_sequence": 2520, "end_sequence": 2880, "state": "sitting"},
+          {"start_sequence": 2880, "end_sequence": 3600, "state": "standing"}
+        ],
+        "fall": null,
+        "acceleration_noise_stddev_counts": 25,
+        "angular_rate_noise_stddev_counts": 5
+      },
+      "environment": {"configuration_id": 1},
+      "gnss": {
+        "waypoints": [
+          {"sequence": 0, "latitude_deg": 0.0, "longitude_deg": 0.0, "altitude_m": 0.0},
+          {"sequence": 119, "latitude_deg": 0.001, "longitude_deg": 0.001, "altitude_m": 0.0}
+        ],
+        "quality_segments": [
+          {"start_sequence": 0, "end_sequence": 120, "fix_type": "3d", "hdop": 1.2, "satellites": 8}
+        ],
+        "max_position_error_m": 20.0,
+        "user_equivalent_range_error_m": 2.5
+      },
+      "gas": {
+        "scenario_label": "synthetic_environment",
+        "channels": [
+          {"kind": "co", "baseline_ppm": 0.4, "maximum_ppm": 1000.0, "noise_amplitude_ppm": 0.2, "uncertainty_ppm": 0.5, "events": []},
+          {"kind": "co2", "baseline_ppm": 450.0, "maximum_ppm": 10000.0, "noise_amplitude_ppm": 5.0, "uncertainty_ppm": 10.0, "events": []}
+        ]
+      },
+      "notes": "The low_spo2 identifier is a synthetic scenario label. The only optical target is an UNVERIFIED synthetic red/infrared ratio; no SpO2 value or clinical interpretation is generated.",
+      "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+      "activation_allowed": false
+    },
+    {
+      "id": "gnss_loss",
+      "version": 1,
+      "title": "GNSS no-fix interval shift",
+      "description": "A ten-minute multi-sensor shift with an explicit GNSS no-fix interval that preserves missing status and source provenance.",
+      "duration_seconds": 600,
+      "sensor_roles": ["ppg", "imu", "environment", "gnss", "gas"],
+      "fixture_clock": {
+        "imu_timestamp_step_us": 166667,
+        "environment_timestamp_step_us": 5000000,
+        "gnss_timestamp_step_us": 5000000,
+        "gas_timestamp_step_us": 5000000,
+        "ppg_sampling_rate_hz": 25,
+        "ppg_burst_seconds": 10,
+        "ppg_burst_interval_seconds": 60
+      },
+      "ppg": {
+        "pulse_rate_bpm": 72,
+        "red_pulse_amplitude_counts": 80000,
+        "infrared_pulse_amplitude_counts": 100000,
+        "contact_quality": "good",
+        "contact_events": [],
+        "faults": [],
+        "thermal_noise_stddev_counts": 30,
+        "ratio_mapping": {"mapping_id": "synthetic-red-ir-ratio", "version": 1, "red_ac_gain": 1.0, "infrared_ac_gain": 1.0, "offset": 0.0}
+      },
+      "imu": {
+        "segments": [
+          {"start_sequence": 0, "end_sequence": 360, "state": "standing"},
+          {"start_sequence": 360, "end_sequence": 2520, "state": "walking"},
+          {"start_sequence": 2520, "end_sequence": 2880, "state": "sitting"},
+          {"start_sequence": 2880, "end_sequence": 3600, "state": "standing"}
+        ],
+        "fall": null,
+        "acceleration_noise_stddev_counts": 25,
+        "angular_rate_noise_stddev_counts": 5
+      },
+      "environment": {"configuration_id": 1},
+      "gnss": {
+        "waypoints": [
+          {"sequence": 0, "latitude_deg": 0.0, "longitude_deg": 0.0, "altitude_m": 0.0},
+          {"sequence": 119, "latitude_deg": 0.001, "longitude_deg": 0.001, "altitude_m": 0.0}
+        ],
+        "quality_segments": [
+          {"start_sequence": 0, "end_sequence": 24, "fix_type": "3d", "hdop": 1.2, "satellites": 8},
+          {"start_sequence": 24, "end_sequence": 48, "fix_type": "no_fix", "hdop": null, "satellites": 0},
+          {"start_sequence": 48, "end_sequence": 120, "fix_type": "3d", "hdop": 1.5, "satellites": 7}
+        ],
+        "max_position_error_m": 20.0,
+        "user_equivalent_range_error_m": 2.5
+      },
+      "gas": {
+        "scenario_label": "synthetic_environment",
+        "channels": [
+          {"kind": "co", "baseline_ppm": 0.4, "maximum_ppm": 1000.0, "noise_amplitude_ppm": 0.2, "uncertainty_ppm": 0.5, "events": []},
+          {"kind": "co2", "baseline_ppm": 450.0, "maximum_ppm": 10000.0, "noise_amplitude_ppm": 5.0, "uncertainty_ppm": 10.0, "events": []}
+        ]
+      },
+      "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+      "activation_allowed": false
+    },
+    {
+      "id": "gas_leak",
+      "version": 1,
+      "title": "Synthetic CO and CO2 event shift",
+      "description": "A ten-minute multi-sensor shift with explicitly synthetic carbon-monoxide and carbon-dioxide event ramps.",
+      "duration_seconds": 600,
+      "sensor_roles": ["ppg", "imu", "environment", "gnss", "gas"],
+      "fixture_clock": {
+        "imu_timestamp_step_us": 166667,
+        "environment_timestamp_step_us": 5000000,
+        "gnss_timestamp_step_us": 5000000,
+        "gas_timestamp_step_us": 5000000,
+        "ppg_sampling_rate_hz": 25,
+        "ppg_burst_seconds": 10,
+        "ppg_burst_interval_seconds": 60
+      },
+      "ppg": {
+        "pulse_rate_bpm": 72,
+        "red_pulse_amplitude_counts": 80000,
+        "infrared_pulse_amplitude_counts": 100000,
+        "contact_quality": "good",
+        "contact_events": [],
+        "faults": [],
+        "thermal_noise_stddev_counts": 30,
+        "ratio_mapping": {"mapping_id": "synthetic-red-ir-ratio", "version": 1, "red_ac_gain": 1.0, "infrared_ac_gain": 1.0, "offset": 0.0}
+      },
+      "imu": {
+        "segments": [
+          {"start_sequence": 0, "end_sequence": 360, "state": "standing"},
+          {"start_sequence": 360, "end_sequence": 2520, "state": "walking"},
+          {"start_sequence": 2520, "end_sequence": 2880, "state": "sitting"},
+          {"start_sequence": 2880, "end_sequence": 3600, "state": "standing"}
+        ],
+        "fall": null,
+        "acceleration_noise_stddev_counts": 25,
+        "angular_rate_noise_stddev_counts": 5
+      },
+      "environment": {"configuration_id": 1},
+      "gnss": {
+        "waypoints": [
+          {"sequence": 0, "latitude_deg": 0.0, "longitude_deg": 0.0, "altitude_m": 0.0},
+          {"sequence": 119, "latitude_deg": 0.001, "longitude_deg": 0.001, "altitude_m": 0.0}
+        ],
+        "quality_segments": [
+          {"start_sequence": 0, "end_sequence": 120, "fix_type": "3d", "hdop": 1.2, "satellites": 8}
+        ],
+        "max_position_error_m": 20.0,
+        "user_equivalent_range_error_m": 2.5
+      },
+      "gas": {
+        "scenario_label": "synthetic_gas_leak",
+        "channels": [
+          {
+            "kind": "co", "baseline_ppm": 0.4, "maximum_ppm": 1000.0,
+            "noise_amplitude_ppm": 0.2, "uncertainty_ppm": 0.5,
+            "events": [{"event_id": "co-leak-ramp", "start_sequence": 24, "end_sequence": 72, "peak_delta_ppm": 25.0, "shape": "ramp"}]
+          },
+          {
+            "kind": "co2", "baseline_ppm": 450.0, "maximum_ppm": 10000.0,
+            "noise_amplitude_ppm": 5.0, "uncertainty_ppm": 10.0,
+            "events": [{"event_id": "co2-leak-ramp", "start_sequence": 24, "end_sequence": 72, "peak_delta_ppm": 600.0, "shape": "ramp"}]
+          }
+        ]
+      },
+      "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+      "activation_allowed": false
+    }
+  ]
+}
