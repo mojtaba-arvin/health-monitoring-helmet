@@ -40,6 +40,27 @@ class SimulatedShiftTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_profile_catalog(invalid)
 
+        duplicate_roles = json.loads(json.dumps(catalog))
+        duplicate_roles["profiles"][0]["sensor_roles"].append("ppg")
+        with self.assertRaisesRegex(ValueError, "exactly once"):
+            validate_profile_catalog(duplicate_roles)
+
+        duplicate_gas_channel = json.loads(json.dumps(catalog))
+        duplicate_gas_channel["profiles"][0]["gas"]["channels"].append(
+            json.loads(json.dumps(duplicate_gas_channel["profiles"][0]["gas"]["channels"][0]))
+        )
+        with self.assertRaisesRegex(ValueError, "exactly two channel objects"):
+            validate_profile_catalog(duplicate_gas_channel)
+
+        boolean_version = json.loads(json.dumps(catalog))
+        boolean_version["profiles"][0]["version"] = True
+        with self.assertRaises(ValueError):
+            validate_profile_catalog(boolean_version)
+
+        gas_schema = schema["properties"]["profiles"]["items"]["properties"]["gas"]
+        self.assertEqual(gas_schema["properties"]["channels"]["minItems"], 2)
+        self.assertEqual(gas_schema["properties"]["channels"]["maxItems"], 2)
+
     def test_cli_profile_selects_versioned_scenario(self) -> None:
         stdout = io.StringIO()
         with redirect_stdout(stdout):
