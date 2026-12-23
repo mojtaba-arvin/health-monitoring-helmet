@@ -74,6 +74,32 @@ class SeedPlanRuntimeTests(unittest.TestCase):
         self.assertEqual(json.loads(serialized), plan)
         self.assertLessEqual(len(serialized.encode("utf-8")), 204800)
 
+    def test_core_task_fragments_preserve_order_and_stay_under_blob_limit(self):
+        plan_path = ROOT / "docs" / "plan" / "plan.yaml"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        fragment_names = [
+            "tasks/core-tasks-01.json",
+            "tasks/core-tasks-02.json",
+            "tasks/core-tasks-03.json",
+        ]
+        self.assertEqual(fragment_names, plan["task_fragments"][:3])
+        self.assertEqual([], plan["tasks"])
+
+        core_tasks = []
+        for fragment_name in fragment_names:
+            fragment_path = plan_path.parent / fragment_name
+            self.assertLess(fragment_path.stat().st_size, 204800)
+            fragment = json.loads(fragment_path.read_text(encoding="utf-8"))
+            core_tasks.extend(fragment["tasks"])
+
+        self.assertEqual(144, len(core_tasks))
+        self.assertEqual(144, len({task["id"] for task in core_tasks}))
+        expanded = SEED_PLAN.load_plan(plan_path)
+        self.assertEqual(
+            [task["id"] for task in core_tasks],
+            [task["id"] for task in expanded["tasks"][:144]],
+        )
+
     def test_seed_workflow_has_a_finite_job_deadline(self):
         workflow = (ROOT / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
         seed_job = workflow.split("  seed:", 1)[1]
