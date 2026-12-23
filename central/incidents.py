@@ -929,7 +929,11 @@ class IncidentManager:
                 "OR (n.status='processing' AND n.claimed_until<=?)) AND n.attempts<? "
                 "AND NOT EXISTS ("
                 "SELECT 1 FROM notification_outbox prior "
-                "WHERE prior.incident_id=n.incident_id AND prior.recipient_role=n.recipient_role "
+                "JOIN incidents prior_incident ON prior_incident.id=prior.incident_id "
+                "JOIN incidents current_incident ON current_incident.id=n.incident_id "
+                "WHERE prior_incident.tenant_id=current_incident.tenant_id "
+                "AND prior_incident.site_id=current_incident.site_id "
+                "AND prior.recipient_role=n.recipient_role "
                 "AND COALESCE(prior.recipient_subject_id,'')=COALESCE(n.recipient_subject_id,'') "
                 "AND prior.id<n.id AND prior.status NOT IN ('delivered','acknowledged','dead_letter')) "
                 "ORDER BY n.id LIMIT ?",
@@ -988,7 +992,11 @@ class IncidentManager:
             dead_letter = outcome in {"failed", "unknown"} and not retryable
             next_at = now + min(300, 2 ** attempts) if retryable else now
             status = "pending" if retryable else ("dead_letter" if dead_letter else outcome)
-            bounded_error = (error or "")[:300] or None
+            candidate_error = (error or "").strip().lower()
+            bounded_error = (
+                candidate_error if re.fullmatch(r"[a-z][a-z0-9_.:-]{0,79}", candidate_error)
+                else ("adapter_failure" if candidate_error else None)
+            )
             db.execute(
                 "UPDATE notification_outbox SET status=?, attempts=?, next_attempt_at=?, updated_at=?, "
                 "last_error=?, last_outcome=?, claim_token=NULL, claimed_until=NULL WHERE id=?",
@@ -1013,13 +1021,20 @@ class IncidentManager:
         principal = self._principal(token, role="operator")
         if type(notification_id) is not int or notification_id <= 0:
             raise IncidentError("notification ID is invalid")
-        if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 200:
-            raise IncidentError("dead-letter replay reason must be 1-200 characters")
+        if not isinstance(reason, str) or not re.fullmatch(r"[a-z][a-z0-9_.:-]{0,63}", reason.strip()):
+            raise IncidentError("dead-letter replay reason must be a bounded lowercase reason code")
         if not isinstance(idempotency_key, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,127}", idempotency_key):
             raise IncidentError("dead-letter replay idempotency key is invalid")
         now = float(self._clock())
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT n.*, i.tenant_id, i.site_id FROM notification_outbox n "
+                "JOIN incidents i ON i.id=n.incident_id WHERE n.id=?",
+                (notification_id,),
+            ).fetchone()
+            if row is None or row["tenant_id"] != principal.tenant_id or row["site_id"] not in principal.site_ids:
+                raise IncidentAuthorizationError("dead-letter replay scope denied")
             prior = db.execute(
                 "SELECT notification_id FROM notification_delivery_audit "
                 "WHERE action='replayed' AND idempotency_key=?",
@@ -1030,13 +1045,6 @@ class IncidentManager:
                     raise IncidentConflictError("replay idempotency key was reused for another notification")
                 db.commit()
                 return {"notification_id": notification_id, "replayed": False, "idempotent_replay": True}
-            row = db.execute(
-                "SELECT n.*, i.tenant_id, i.site_id FROM notification_outbox n "
-                "JOIN incidents i ON i.id=n.incident_id WHERE n.id=?",
-                (notification_id,),
-            ).fetchone()
-            if row is None or row["tenant_id"] != principal.tenant_id or row["site_id"] not in principal.site_ids:
-                raise IncidentAuthorizationError("dead-letter replay scope denied")
             if row["status"] != "dead_letter":
                 raise IncidentConflictError("only a dead-letter notification can be replayed")
             replay_count = int(row["replay_count"])
