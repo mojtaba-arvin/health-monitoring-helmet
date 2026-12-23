@@ -1099,3 +1099,194 @@ mod tests {
         assert_eq!(validate_payload(&unsorted), Err(CodecError::InvalidPayload));
     }
 }
+
+#[cfg(test)]
+mod fall_confirmation_extension_tests {
+    use super::*;
+    use std::vec::Vec;
+
+    fn push_head(out: &mut Vec<u8>, major: u8, value: u64) {
+        let prefix = major << 5;
+        if value < 24 {
+            out.push(prefix | value as u8);
+        } else if value <= u8::MAX as u64 {
+            out.push(prefix | 24);
+            out.push(value as u8);
+        } else if value <= u16::MAX as u64 {
+            out.push(prefix | 25);
+            out.extend_from_slice(&(value as u16).to_be_bytes());
+        } else if value <= u32::MAX as u64 {
+            out.push(prefix | 26);
+            out.extend_from_slice(&(value as u32).to_be_bytes());
+        } else {
+            out.push(prefix | 27);
+            out.extend_from_slice(&value.to_be_bytes());
+        }
+    }
+
+    fn push_uint(out: &mut Vec<u8>, value: u64) {
+        push_head(out, 0, value);
+    }
+
+    fn push_map(out: &mut Vec<u8>, length: usize) {
+        push_head(out, 5, length as u64);
+    }
+
+    fn push_array(out: &mut Vec<u8>, length: usize) {
+        push_head(out, 4, length as u64);
+    }
+
+    fn push_source(out: &mut Vec<u8>, kind: u8, source_id: u32) {
+        push_map(out, 2);
+        push_uint(out, 0);
+        push_uint(out, kind as u64);
+        push_uint(out, 1);
+        push_uint(out, source_id as u64);
+    }
+
+    fn alert_payload(
+        state: u8,
+        reason: u8,
+        sources: &[(u8, u32)],
+        accepted_source_count: u8,
+        required_independent_sources: u8,
+        common_timestamp_us: u64,
+        end_sequence: u64,
+    ) -> Vec<u8> {
+        let mut out = Vec::new();
+        push_map(&mut out, 3);
+        push_uint(&mut out, 0);
+        push_uint(&mut out, 4);
+        push_uint(&mut out, 1);
+        push_map(&mut out, 0);
+        push_uint(&mut out, FALL_CONFIRMATION_EXTENSION_KEY);
+
+        push_map(&mut out, 12);
+        push_uint(&mut out, 0);
+        push_uint(&mut out, state as u64);
+        push_uint(&mut out, 1);
+        push_uint(&mut out, reason as u64);
+
+        push_uint(&mut out, 2);
+        push_map(&mut out, 9);
+        for (key, value) in [
+            (0, 1), (1, 1), (2, 1), (3, 1), (4, 1),
+            (5, 1), (6, end_sequence), (7, 10), (8, 20),
+        ] {
+            push_uint(&mut out, key);
+            push_uint(&mut out, value);
+        }
+
+        push_uint(&mut out, 3);
+        push_map(&mut out, 5);
+        for (key, value) in [(0, 0), (1, 0), (2, 10), (3, 5), (4, 1)] {
+            push_uint(&mut out, key);
+            push_uint(&mut out, value);
+        }
+
+        push_uint(&mut out, 4);
+        push_uint(&mut out, 1);
+        push_uint(&mut out, 5);
+        push_uint(&mut out, 1);
+        push_uint(&mut out, 6);
+        push_array(&mut out, sources.len());
+        for (kind, source_id) in sources {
+            push_source(&mut out, *kind, *source_id);
+        }
+        push_uint(&mut out, 7);
+        push_uint(&mut out, accepted_source_count as u64);
+        push_uint(&mut out, 8);
+        push_uint(&mut out, 0);
+        push_uint(&mut out, 9);
+        push_uint(&mut out, common_timestamp_us);
+        push_uint(&mut out, 10);
+        push_uint(&mut out, 1);
+        push_uint(&mut out, 11);
+        push_uint(&mut out, required_independent_sources as u64);
+        out
+    }
+
+    fn decoded_frame<'a>(payload: &'a [u8], message_type: u8) -> DecodedFrame<'a> {
+        DecodedFrame {
+            version: 1,
+            message_type,
+            sequence: 1,
+            device_id: 1,
+            payload,
+        }
+    }
+
+    #[test]
+    fn legacy_alert_without_key_128_remains_valid() {
+        let payload = [0xa2, 0x00, 0x04, 0x01, 0xa0];
+        let frame = decoded_frame(&payload, 4);
+        assert_eq!(decode_fall_confirmation_extension(&frame).unwrap(), None);
+    }
+
+    #[test]
+    fn confirmed_alert_decodes_typed_policy_and_provenance() {
+        let payload = alert_payload(1, 0, &[(0, 11), (1, 12)], 2, 2, 15, 2);
+        let frame = decoded_frame(&payload, 4);
+        let extension = decode_fall_confirmation_extension(&frame).unwrap().unwrap();
+        assert_eq!(extension.state, FallConfirmationState::ConfirmedByPolicy);
+        assert_eq!(extension.reason, FallConfirmationReason::None);
+        assert_eq!(extension.candidate.profile_id, 1);
+        assert_eq!(extension.candidate.driver_id, 1);
+        assert_eq!(extension.candidate.start_sequence, 1);
+        assert_eq!(extension.candidate.end_sequence, 2);
+        assert_eq!(extension.motion.status, FallMotionStatus::Valid);
+        assert_eq!(extension.motion.quality, FallMotionQuality::Valid);
+        assert_eq!(extension.motion.algorithm_version, 1);
+        assert_eq!(extension.accepted_source_count, 2);
+        assert_eq!(extension.required_independent_sources, 2);
+        assert_eq!(extension.common_timestamp_us, 15);
+        assert_eq!(extension.clock_domain_id, 1);
+    }
+
+    #[test]
+    fn candidate_needs_review_decodes_with_insufficient_corroboration() {
+        let payload = alert_payload(0, 5, &[(0, 11)], 1, 2, 15, 2);
+        let frame = decoded_frame(&payload, 4);
+        let extension = decode_fall_confirmation_extension(&frame).unwrap().unwrap();
+        assert_eq!(extension.state, FallConfirmationState::CandidateNeedsReview);
+        assert_eq!(extension.reason, FallConfirmationReason::InsufficientCorroboration);
+        assert_eq!(extension.accepted_source_count, 1);
+    }
+
+    #[test]
+    fn key_128_is_rejected_on_non_alert_message_types() {
+        let mut payload = alert_payload(1, 0, &[(0, 11), (1, 12)], 2, 2, 15, 2);
+        payload[2] = 3;
+        let frame = decoded_frame(&payload, 3);
+        assert_eq!(decode_fall_confirmation_extension(&frame), Err(CodecError::InvalidPayload));
+    }
+
+    #[test]
+    fn accepted_source_count_must_match_unique_source_references() {
+        let mismatch = alert_payload(0, 5, &[(0, 11)], 2, 2, 15, 2);
+        let frame = decoded_frame(&mismatch, 4);
+        assert_eq!(decode_fall_confirmation_extension(&frame), Err(CodecError::InvalidPayload));
+
+        let duplicate = alert_payload(1, 0, &[(0, 11), (0, 11)], 2, 2, 15, 2);
+        let frame = decoded_frame(&duplicate, 4);
+        assert_eq!(decode_fall_confirmation_extension(&frame), Err(CodecError::InvalidPayload));
+    }
+
+    #[test]
+    fn confirmation_requires_valid_motion_and_sufficient_sources() {
+        let insufficient = alert_payload(1, 0, &[(0, 11)], 1, 2, 15, 2);
+        let frame = decoded_frame(&insufficient, 4);
+        assert_eq!(decode_fall_confirmation_extension(&frame), Err(CodecError::InvalidPayload));
+
+        let missing_reason = alert_payload(0, 0, &[], 0, 2, 15, 2);
+        let frame = decoded_frame(&missing_reason, 4);
+        assert_eq!(decode_fall_confirmation_extension(&frame), Err(CodecError::InvalidPayload));
+    }
+
+    #[test]
+    fn common_timestamp_must_be_inside_candidate_window() {
+        let payload = alert_payload(1, 0, &[(0, 11), (1, 12)], 2, 2, 21, 2);
+        let frame = decoded_frame(&payload, 4);
+        assert_eq!(decode_fall_confirmation_extension(&frame), Err(CodecError::InvalidPayload));
+    }
+}
