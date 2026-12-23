@@ -84,6 +84,9 @@ class SeedPlanRuntimeTests(unittest.TestCase):
         ]
         self.assertEqual(fragment_names, plan["task_fragments"][:3])
         self.assertEqual([], plan["tasks"])
+        for fragment_name in plan["task_fragments"]:
+            fragment_path = plan_path.parent / fragment_name
+            self.assertLess(fragment_path.stat().st_size, 204800)
 
         core_tasks = []
         for fragment_name in fragment_names:
