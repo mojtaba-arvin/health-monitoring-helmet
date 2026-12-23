@@ -1301,7 +1301,8 @@
         "M4-CENTRAL-SERVICE",
         "M4-INCIDENT-ROUTING",
         "M4-S7-EVENT-ENGINE",
-        "M4-PLAN-RECONCILE"
+        "M4-PLAN-RECONCILE",
+        "M4-WORKER-API-AUTH"
       ],
       "acceptance": [
         "test_central_outbox_commit_precedes_delivery",
