@@ -84,7 +84,9 @@ pub fn encode_frame(
     if payload.is_empty() || payload.len() > MAX_PAYLOAD_LEN {
         return Err(CodecError::PayloadTooLarge);
     }
-    validate_payload(payload)?;
+    let message_type = validate_payload(payload)?;
+    let frame_view = DecodedFrame { header, message_type, payload };
+    let _ = decode_fall_confirmation_extension(&frame_view)?;
     let len = payload.len();
     let total = HEADER_LEN + len + TAG_LEN + CRC_LEN;
 
@@ -196,7 +198,7 @@ pub fn decode_frame<'a>(
         .map_err(|_| CodecError::AuthenticationFailed)?;
 
     let message_type = validate_payload(&plaintext[..payload_len])?;
-    Ok(DecodedFrame {
+    let decoded = DecodedFrame {
         header: FrameHeader {
             device_id,
             key_epoch,
@@ -205,7 +207,9 @@ pub fn decode_frame<'a>(
         },
         message_type,
         payload: &plaintext[..payload_len],
-    })
+    };
+    let _ = decode_fall_confirmation_extension(&decoded)?;
+    Ok(decoded)
 }
 
 /// CRC-32C Castagnoli; check value for ASCII 123456789 is E3069283.
@@ -1229,10 +1233,13 @@ mod fall_confirmation_extension_tests {
 
     fn decoded_frame<'a>(payload: &'a [u8], message_type: u8) -> DecodedFrame<'a> {
         DecodedFrame {
-            version: 1,
+            header: FrameHeader {
+                device_id: 1,
+                key_epoch: 1,
+                sequence: 1,
+                monotonic_timestamp_us: 0,
+            },
             message_type,
-            sequence: 1,
-            device_id: 1,
             payload,
         }
     }
