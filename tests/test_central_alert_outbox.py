@@ -176,6 +176,7 @@ class CentralOutboxTests(unittest.TestCase):
         first_incident, _ = self.create_notification()
         second_incident = "incident-cross-site"
         self.db.execute("INSERT INTO incidents VALUES (?, ?, ?)", (second_incident, TENANT, "site-b"))
+        self.db.commit()
         self.db.execute("BEGIN IMMEDIATE")
         with self.assertRaises(OutboxAuthorizationError):
             self.repo.enqueue(
