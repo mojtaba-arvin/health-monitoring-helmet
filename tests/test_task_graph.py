@@ -854,6 +854,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-WORKER-APP",
             "M4-S11-CHAOS",
             "M4-S11-DR",
+            "M4-S11-GLIBC-RETIRE",
             "M4-S11-OTEL",
             "M4-S11-RESILIENCE",
             "M4-S11-RUNBOOKS",
@@ -1050,14 +1051,14 @@ class TaskGraphTests(unittest.TestCase):
             1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019,
             1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029,
             1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1039, 1040,
-            1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1055, 1099,
+            1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1055, 1067, 1099,
             1167, 1195, 1197, 1198, 1199, 1200,
         }
         mapped = [task.get("issue") for task in plan["tasks"]]
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 291)
+        self.assertEqual(len(plan["tasks"]), 292)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1291,9 +1292,9 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 291)
+        self.assertEqual(len(plan["tasks"]), 292)
         self.assertEqual(plan["task_fragments"], ["tasks/m4-requirements.json", "tasks/m4-worker-api-auth.json", "tasks/m4-post-1090-index.json", "tasks/m4-post-1090-firmware.json", "tasks/m4-post-1090-ux-worker.json", "tasks/m4-post-1090-hardware-sim.json", "tasks/m4-post-1090-platform-quality.json"])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 291)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 292)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
