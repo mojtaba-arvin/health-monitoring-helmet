@@ -184,6 +184,7 @@ class ProfileCatalogTests(unittest.TestCase):
         matrix_path = ROOT / "docs" / "hardware" / "supported-matrix.yaml"
         matrix = json.loads(matrix_path.read_text(encoding="utf-8"))
         entries = matrix["bundled_driver_catalog"]["entries"]
+        self.assertEqual(3, len(entries))
         matrix_by_id = {entry["driver_id"]: entry for entry in entries}
         catalog_drivers = {
             component["driver"]["driver_id"]: component["driver"]
@@ -197,6 +198,7 @@ class ProfileCatalogTests(unittest.TestCase):
         }
         self.assertEqual(expected_ids, set(matrix_by_id))
         self.assertEqual(expected_ids, set(catalog_drivers))
+        self.assertEqual(3, len(catalog_drivers))
         self.assertEqual(3, len(matrix_by_id))
 
         rust_path = ROOT / "crates" / "helmet-hal" / "src" / "driver_catalog.rs"
@@ -217,6 +219,7 @@ class ProfileCatalogTests(unittest.TestCase):
             )
         }
         self.assertEqual(expected_ids, set(rust_entries))
+        self.assertEqual(3, len(rust_entries))
 
         matrix_doc_path = ROOT / "docs" / "hardware" / "container-support-matrix.md"
         matrix_doc = matrix_doc_path.read_text(encoding="utf-8")
@@ -238,6 +241,12 @@ class ProfileCatalogTests(unittest.TestCase):
             matrix_doc,
             r"(?m)^\| BME280 temperature / pressure / humidity \|.*"
             r"`bosch\.bme280\.environment@0\.1\.0`",
+        )
+
+        self.assertRegex(
+            matrix_doc,
+            r"(?m)^\\| BME280 temperature / pressure / humidity \\|.*"
+            r"Target build not verified; no selected board pairing \\| Not established \\|",
         )
 
         for driver_id, entry in matrix_by_id.items():
