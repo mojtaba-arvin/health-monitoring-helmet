@@ -342,7 +342,14 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_shared_registry_paths_do_not_require_dependency_edges(self):
         plan = valid_plan()
-        shared_paths = ["docs/plan/plan.yaml", "tests/test_seed_plan.py", "tests/test_task_graph.py", "tools/task_graph.py"]
+        shared_paths = [
+            "docs/plan/ORCHESTRATION.md",
+            "docs/plan/plan.yaml",
+            "tests/test_seed_plan.py",
+            "tests/test_seed_plan_runtime.py",
+            "tests/test_task_graph.py",
+            "tools/task_graph.py",
+        ]
         plan["tasks"][1]["paths"] = shared_paths
         plan["tasks"][2]["paths"] = shared_paths
         plan["tasks"][2]["depends_on"] = []
@@ -351,7 +358,9 @@ class TaskGraphTests(unittest.TestCase):
     def test_parent_directory_cannot_claim_shared_registry_path(self):
         plan = valid_plan()
         plan["tasks"][1]["paths"] = ["docs/plan/"]
-        with self.assertRaisesRegex(GraphError, "cannot claim parent directory of shared registry path"):
+        with self.assertRaisesRegex(
+            GraphError, "cannot claim parent directory of shared registry path"
+        ):
             validate_plan(plan)
 
     def test_phase_independent_infrastructure_can_be_prepared_before_entry_gate(self):
