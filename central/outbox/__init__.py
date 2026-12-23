@@ -110,6 +110,7 @@ class OutboxRepository:
                 created_at REAL NOT NULL,
                 updated_at REAL NOT NULL,
                 dedupe_key TEXT NOT NULL,
+                provider_idempotency_key TEXT NOT NULL UNIQUE,
                 claim_token TEXT,
                 claimed_until REAL,
                 replay_count INTEGER NOT NULL DEFAULT 0,
@@ -207,13 +208,14 @@ class OutboxRepository:
         cursor = db.execute(
             "INSERT OR IGNORE INTO notification_outbox "
             "(incident_id, tenant_id, site_id, notification_type, recipient_role, recipient_subject_id, "
-            "status, attempts, next_attempt_at, created_at, updated_at, dedupe_key) "
-            "VALUES (?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?, ?)",
+            "status, attempts, next_attempt_at, created_at, updated_at, dedupe_key, provider_idempotency_key) "
+            "VALUES (?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?, ?, ?)",
             (incident_id, tenant_id, site_id, notification_type, recipient_role,
-             recipient_subject_id, now, now, now, dedupe_key),
+             recipient_subject_id, now, now, now, dedupe_key, uuid.uuid4().hex),
         )
         row = db.execute(
-            "SELECT id, incident_id, site_id, notification_type, recipient_role, recipient_subject_id, attempts, replay_count "
+            "SELECT id, incident_id, site_id, notification_type, recipient_role, recipient_subject_id, "
+            "provider_idempotency_key, attempts, replay_count "
             "FROM notification_outbox WHERE tenant_id=? AND dedupe_key=?",
             (tenant_id, dedupe_key),
         ).fetchone()
@@ -288,7 +290,7 @@ class OutboxRepository:
                     "recipient_role": row["recipient_role"],
                     "recipient_subject_id": row["recipient_subject_id"],
                     "attempts": attempts,
-                    "provider_idempotency_key": str(row["id"]),
+                    "provider_idempotency_key": row["provider_idempotency_key"],
                     "claim_token": claim_token,
                     "claimed_until": lease_until,
                 })
