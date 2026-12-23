@@ -924,7 +924,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S7-SIM-GATEWAY-CLIENT",
             "M4-S7-CENTRAL-OUTBOX-WIRING",
             "M4-S6-DRIVER-COUNT-DOCS",
-            "M4-PLAN-FRAGMENT-REGISTRY",
             "M4-GATEWAY-BRANCH-RETIREMENT",
             "M4-S8-ADAPTIVE-RATE",
             "M4-S8-BENCH",
