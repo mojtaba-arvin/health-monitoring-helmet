@@ -94,7 +94,11 @@ def persist_plan(plan: dict[str, Any], plan_path: Path) -> None:
             fragment = json.loads(fragment_path.read_text(encoding="utf-8"))
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
             raise SeedError(f"cannot read task fragment {raw_fragment!r}: {exc}") from exc
-        if not isinstance(fragment, dict) or set(fragment) != {"tasks"} or not isinstance(fragment["tasks"], list):
+        if (
+            not isinstance(fragment, dict)
+            or set(fragment) != {"tasks"}
+            or not isinstance(fragment["tasks"], list)
+        ):
             raise SeedError(f"task fragment {raw_fragment!r} must contain only a tasks list")
         fragment["tasks"] = update_records(fragment["tasks"], raw_fragment)
         pending_writes.append((fragment_path, serialize_plan(fragment)))
