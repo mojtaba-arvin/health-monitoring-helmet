@@ -174,7 +174,10 @@ def _validate_envelope(envelope: EncryptedEnvelope) -> None:
         if not isinstance(value, str) or not value or len(value) > 512:
             raise EncryptionError("encrypted envelope key reference is invalid")
     if (
-        len(envelope.nonce) != NONCE_BYTES
+        not isinstance(envelope.nonce, bytes)
+        or not isinstance(envelope.wrapped_dek, bytes)
+        or not isinstance(envelope.ciphertext, bytes)
+        or len(envelope.nonce) != NONCE_BYTES
         or len(envelope.wrapped_dek) < 16
         or len(envelope.ciphertext) < TAG_BYTES
     ):

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -184,7 +184,7 @@ def test_erasure_and_backup_restore_semantics_remain_consistent(tmp_path: Path) 
     assert restored.restore_backup(deletion_backup) == 0
     assert restored.get(tenant_id="tenant-a", record_id="record-to-delete") is None
 
-    with sqlite3.connect(restored.path) as db:
+    with closing(sqlite3.connect(restored.path)) as db:
         tombstone_rows = db.execute(
             "SELECT tenant_id, record_id FROM encrypted_record_tombstones"
         ).fetchall()

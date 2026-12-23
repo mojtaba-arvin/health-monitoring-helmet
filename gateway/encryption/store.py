@@ -8,7 +8,7 @@ import sqlite3
 import time
 from contextlib import closing
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .envelope import (
     EncryptedEnvelope,
@@ -33,12 +33,11 @@ class EncryptedRecordStore:
 
     BACKUP_FORMAT_VERSION = 1
 
-    def __init__(self, path: str | Path, *, key_provider: KeyProvider, clock=time.time) -> None:
+    def __init__(self, path: str | Path, *, key_provider: KeyProvider, clock: Callable[[], float] = time.time) -> None:
         self.path = str(path)
         if self.path == ":memory:":
             raise StoreError("use a file-backed SQLite path so each operation shares durable state")
-        if self.path != ":memory:":
-            Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._key_provider = key_provider
         self._clock = clock
         self._initialize()
@@ -60,10 +59,9 @@ class EncryptedRecordStore:
 
     def _initialize(self) -> None:
         with closing(self._connect()) as db:
-            if self.path != ":memory:":
-                mode = db.execute("PRAGMA journal_mode=WAL").fetchone()[0]
-                if str(mode).lower() != "wal":
-                    raise StoreError("SQLite refused WAL journal mode")
+            mode = db.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+            if str(mode).lower() != "wal":
+                raise StoreError("SQLite refused WAL journal mode")
             db.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS encrypted_records (
