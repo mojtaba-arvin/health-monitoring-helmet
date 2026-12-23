@@ -16,18 +16,20 @@
         "docs/plan/ORCHESTRATION.md",
         "tests/test_task_graph.py",
         "tests/test_seed_plan_runtime.py",
-        "tools/task_graph.py"
+        "tools/task_graph.py",
+        "tools/seed-plan.py"
       ],
       "depends_on": [
         "M4-PLAN-COMPACT-SERIALIZER",
-        "M4-PLAN-RECONCILE"
+        "M4-PLAN-RECONCILE",
+        "M0-PLAN-SEED-BOUNDED-EXECUTION"
       ],
       "acceptance": [
         "docs/plan/plan.yaml and every referenced task fragment remain below 204800 bytes",
         "all 144 base task records retain their original order, IDs, fields, and dependencies in the expanded graph",
         "load_plan expands all core fragments before the existing M4 and follow-up fragments",
-        "seed-plan dry-run serializes the complete expanded graph and preserves all task markers and relationships",
-        "focused task-graph, seed-plan runtime, Docs Check, blob-size guard, and exact-head T1 CI pass"
+        "focused task-graph, seed-plan runtime, Docs Check, blob-size guard, and exact-head T1 CI pass",
+        "seed-plan persists issue metadata back to the original task fragments without flattening the canonical plan"
       ],
       "evidence_required": false,
       "human_gate": false,
