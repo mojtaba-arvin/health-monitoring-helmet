@@ -134,3 +134,4 @@ The coverage map is the prerequisite for feature implementation. After acceptanc
 - Stage 3 dual-layer fall confirmation: Issue #1033, merged PR #1267, main SHA `55e9d71a4511bfefe35011c37ddae9b49bedcb27`.
 - Stage 7 Event Engine: Issue #947, merged PR #1270, main SHA `3bfcb19285ee8092b744b0c62e6b27fa8205fd7f`.
 - Stage 7 durable outbox package: Issue #948, merged PR #1271, main SHA `59492a65784ffcae68646ae4f8aa1f2e0b46443a`. Running-service integration and authenticated replay remain open in Issue #1274.
+- 2026 sensor and transport catalog: Issue #944, merged PR #1281, main SHA `820aac8db50deec854a73ba7da2a3e75f1c10173`.
