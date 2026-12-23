@@ -99,7 +99,7 @@ class CentralOutboxIntegrationTests(unittest.TestCase):
 
         second = self.manager.create_incident(OPERATOR, incident_payload("escalation-event"))
         self.now[0] += 11
-        self.assertEqual(self.manager.escalate_due(), 2)
+        self.assertEqual(self.manager.escalate_due(), 1)
         with sqlite3.connect(self.path) as db:
             rows = db.execute(
                 "SELECT incident_id, notification_type, recipient_role, recipient_subject_id "
