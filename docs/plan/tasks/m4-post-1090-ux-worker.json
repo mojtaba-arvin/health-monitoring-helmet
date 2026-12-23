@@ -8,14 +8,18 @@
       "area": "core",
       "tier": "T1",
       "paths": [
+        "crates/helmet-location/src/lib.rs",
         "crates/helmet-location/src/uwb.rs",
+        "sim/position/__init__.py",
         "sim/position/uwb.py",
-        "tests/test_uwb_location.py"
+        "tests/test_uwb_location.py",
+        "docs/plan/tasks/m4-post-1090-ux-worker.json"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-S5-LOCATION-CONTRACT",
-        "M4-S1-GNSS-SIM"
+        "M4-S1-GNSS-SIM",
+        "M4-PLAN-UX-WORKER-REG"
       ],
       "acceptance": [
         "test_uwb_anchor_geometry_and_range_replay_for_fixed_seed",
@@ -37,7 +41,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the declared typed provider, simulator, selector, fusion, or Dashboard slice with reproducible tests",
+      "next_action": "Implement typed UWB anchors and deterministic ranges, geometry validation, least-squares trilateration, residual-derived uncertainty, explicit unavailable states, and the exported UWB module.",
       "external_prerequisites": [],
       "parent_issue": 900
     },
