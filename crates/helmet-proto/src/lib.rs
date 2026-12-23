@@ -954,6 +954,13 @@ pub fn decode_fall_confirmation_extension(
     Ok(extension)
 }
 
+impl<'a> DecodedFrame<'a> {
+    /// Return the typed optional fall-confirmation evidence for this frame.
+    pub fn fall_confirmation_extension(&self) -> Result<Option<FallConfirmationExtension>, CodecError> {
+        decode_fall_confirmation_extension(self)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
