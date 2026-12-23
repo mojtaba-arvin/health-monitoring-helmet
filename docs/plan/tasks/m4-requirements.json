@@ -1501,16 +1501,34 @@
       "area": "proto",
       "tier": "T1",
       "paths": [
+        "api/contracts.py",
+        "api/cursors.py",
+        "api/versioning.py",
+        "central/app.py",
+        "central/service.py",
+        "central/store.py",
+        "dashboard/responder/app.js",
         "docs/api/",
+        "gateway/http.py",
+        "gateway/service.py",
+        "gateway/store.py",
         "schemas/api/",
-        "tools/openapi/",
-        "tests/test_api_contract.py"
+        "tests/e2e/test_responder_pwa.py",
+        "tests/test_api_contract.py",
+        "tests/test_central_service.py",
+        "tests/test_gateway_multiuser_security.py",
+        "tests/test_worker_api_auth.py",
+        "tools/openapi/"
       ],
       "depends_on": [
-        "M4-ENTRY",
         "M2-PROTO",
         "M3-GATEWAY",
-        "M4-CENTRAL-SERVICE"
+        "M4-CENTRAL-SERVICE",
+        "M4-ENTRY",
+        "M4-INCIDENT-ROUTING",
+        "M4-RESPONDER-APPLICATION",
+        "M4-WORKER-API-AUTH",
+        "M4-S7-RESPONDER-OFFLINE-E2E"
       ],
       "acceptance": [
         "test_all_public_rest_routes_are_versioned_and_openapi_complete",

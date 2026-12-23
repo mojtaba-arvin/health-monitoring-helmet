@@ -104,9 +104,11 @@ class WorkerApiAuthTests(unittest.TestCase):
         app=None,
     ):
         raw = json.dumps(payload).encode("utf-8") if payload is not None else b""
+        route, _, query = path.partition("?")
         environ = {
             "REQUEST_METHOD": method,
-            "PATH_INFO": path,
+            "PATH_INFO": route,
+            "QUERY_STRING": query,
             "CONTENT_LENGTH": str(len(raw)),
             "wsgi.input": io.BytesIO(raw),
         }
@@ -178,6 +180,7 @@ class WorkerApiAuthTests(unittest.TestCase):
                 "REMOTE_ADDR": "127.0.0.1",
                 "wsgi.input": io.BytesIO(raw),
                 "HTTP_AUTHORIZATION": f"Bearer {token}",
+                "HTTP_IDEMPOTENCY_KEY": "worker-provisioning-test-001",
             }
             captured = {}
 
@@ -293,6 +296,7 @@ class WorkerApiAuthTests(unittest.TestCase):
             "POST",
             f"/v1/incidents/{self.alert['id']}/transitions",
             token=self.worker_token,
+            headers={"Idempotency-Key": "worker-forbidden-closeout-001"},
             payload={
                 "action": "resolve",
                 "expected_version": 1,
@@ -300,6 +304,64 @@ class WorkerApiAuthTests(unittest.TestCase):
             },
         )
         self.assertEqual("403 Forbidden", closeout["status"])
+
+    def test_worker_alert_cursor_is_snapshot_stable_under_new_alerts(self):
+        second = self.incidents.create_from_gateway_event(
+            "tenant-a", "site-a",
+            {
+                "event_id": "event-a-2", "device_id": "device-a", "sequence": 2,
+                "device_timestamp_ms": 2, "state": "fault",
+                "fault_code": "battery_low", "source_class": "synthetic", "human_data": False,
+            },
+        )
+        third = self.incidents.create_from_gateway_event(
+            "tenant-a", "site-a",
+            {
+                "event_id": "event-a-3", "device_id": "device-a", "sequence": 3,
+                "device_timestamp_ms": 3, "state": "fault",
+                "fault_code": "connectivity_failure", "source_class": "synthetic", "human_data": False,
+            },
+        )
+        first_page = self._request(
+            "GET", "/api/v1/worker/alerts?limit=1", token=self.worker_token,
+        )
+        self.assertEqual("200 OK", first_page["status"])
+        self.assertEqual([third["id"]], [item["id"] for item in first_page["payload"]["alerts"]])
+        self.assertIsInstance(first_page["payload"]["next_cursor"], str)
+
+        fourth = self.incidents.create_from_gateway_event(
+            "tenant-a", "site-a",
+            {
+                "event_id": "event-a-4", "device_id": "device-a", "sequence": 4,
+                "device_timestamp_ms": 4, "state": "fault",
+                "fault_code": "temperature_high", "source_class": "synthetic", "human_data": False,
+            },
+        )
+        second_page = self._request(
+            "GET",
+            f"/api/v1/worker/alerts?cursor={first_page['payload']['next_cursor']}&limit=1",
+            token=self.worker_token,
+        )
+        self.assertEqual("200 OK", second_page["status"])
+        self.assertEqual([second["id"]], [item["id"] for item in second_page["payload"]["alerts"]])
+        self.assertIsInstance(second_page["payload"]["next_cursor"], str)
+
+        third_page = self._request(
+            "GET",
+            f"/api/v1/worker/alerts?cursor={second_page['payload']['next_cursor']}&limit=1",
+            token=self.worker_token,
+        )
+        self.assertEqual("200 OK", third_page["status"])
+        self.assertEqual([self.alert["id"]], [item["id"] for item in third_page["payload"]["alerts"]])
+        self.assertIsNone(third_page["payload"]["next_cursor"])
+
+        fresh = self._request(
+            "GET", "/api/v1/worker/alerts?limit=10", token=self.worker_token,
+        )
+        self.assertEqual(
+            [fourth["id"], third["id"], second["id"], self.alert["id"]],
+            [item["id"] for item in fresh["payload"]["alerts"]],
+        )
 
     def test_worker_alert_acknowledgement_is_idempotent_and_local_only(self):
         first = self.incidents.acknowledge_worker_alert(self.worker_token, self.alert["id"])

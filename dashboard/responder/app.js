@@ -605,10 +605,10 @@
     try {
       const updated = await request("/v1/incidents/" + encodeURIComponent(incident.id) + "/transitions", {
         method: "POST",
+        headers: {"Idempotency-Key": item.idempotency_key},
         body: JSON.stringify({
           action, reason: item.reason, expected_version: item.expected_version,
-          ...(item.assignee_id ? {assignee_id: item.assignee_id} : {}),
-          idempotency_key: item.idempotency_key
+          ...(item.assignee_id ? {assignee_id: item.assignee_id} : {})
         })
       });
       incidents = incidents.map(current => current.id === incident.id ? updated : current);
@@ -648,11 +648,11 @@
       try {
         const updated = await request("/v1/incidents/" + encodeURIComponent(item.incident_id) + "/transitions", {
           method: "POST",
+          headers: {"Idempotency-Key": item.idempotency_key},
           body: JSON.stringify({
             action: item.action, reason: item.reason,
             ...(item.assignee_id ? {assignee_id: item.assignee_id} : {}),
-            expected_version: item.expected_version,
-            idempotency_key: item.idempotency_key
+            expected_version: item.expected_version
           })
         });
         incidents = incidents.map(incident => incident.id === item.incident_id ? updated : incident);
