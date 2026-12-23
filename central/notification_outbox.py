@@ -36,9 +36,5 @@ class NotificationOutbox:
         self.manager = manager
 
     def dispatch_once(self, adapter: NotificationAdapter, *, limit: int = 50) -> dict[str, int]:
-        counts = {"accepted": 0, "sent": 0, "delivered": 0, "failed": 0, "unknown": 0, "acknowledged": 0}
-        for notification in self.manager.pending_notifications(limit=limit):
-            outcome, error = adapter.send(notification)
-            self.manager.record_notification_result(int(notification["id"]), outcome, error=error)
-            counts[outcome] += 1
-        return counts
+        """Claim leased notifications and persist provider outcomes through the durable repository."""
+        return self.manager.dispatch_notifications(adapter, limit=limit)
