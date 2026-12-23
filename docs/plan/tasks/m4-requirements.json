@@ -1741,7 +1741,7 @@
       "paths": [
         "dashboard/responder/",
         "tests/test_responder_app.py",
-        "tests/e2e/test_responder_pwa.py",
+        "tests/e2e/test_responder_offline_workflow.py",
         "docs/plan/tasks/m4-requirements.json"
       ],
       "depends_on": [
