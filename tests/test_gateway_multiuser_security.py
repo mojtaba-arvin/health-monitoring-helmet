@@ -475,6 +475,7 @@ class MultiUserSecurityTests(unittest.TestCase):
         status, rotated = request(
             app, "POST", "/v1/sessions/rotate", token=first_token, body={},
             origin="http://127.0.0.1:8765", csrf=login["csrf_token"],
+            idempotency_key="operator-http-rotate-001",
         )
         self.assertEqual(status, 200)
         self.assertIsNone(self.identity.authenticate(first_token))
