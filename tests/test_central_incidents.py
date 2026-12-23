@@ -339,17 +339,17 @@ class IncidentManagerTests(unittest.TestCase):
         self.assertEqual(result["version"], 2)
 
     def test_notification_outbox_retries_are_bounded_and_delivery_is_distinct(self):
-        self.manager.create_incident(OPERATOR, payload())
+        created = self.manager.create_incident(OPERATOR, payload())
         outbox = NotificationOutbox(self.manager)
         adapter = FakeNotificationAdapter(("failed", "delivered"))
         first = outbox.dispatch_once(adapter)
         self.assertEqual(first["failed"], 1)
-        self.assertEqual(self.manager.pending_notifications(), [])
+        self.assertEqual(self.manager.notification_history(OPERATOR, created["id"])[0]["status"], "pending")
         self.now[0] += 2
         second = outbox.dispatch_once(adapter)
         self.assertEqual(second["delivered"], 1)
         self.assertEqual(len(adapter.delivered), 1)
-        self.assertEqual(self.manager.pending_notifications(), [])
+        self.assertEqual(self.manager.notification_history(OPERATOR, created["id"])[0]["status"], "delivered")
 
     def test_central_ingest_projects_fault_events_into_deduplicated_incidents(self):
         import io
@@ -453,9 +453,9 @@ class IncidentManagerTests(unittest.TestCase):
             clock=lambda: self.now[0],
         )
         self.assertEqual(reopened.list_incidents(OPERATOR)[0]["id"], created["id"])
-        pending = reopened.pending_notifications()
-        self.assertEqual(len(pending), 1)
-        self.assertEqual(pending[0]["incident_id"], created["id"])
+        history = reopened.notification_history(OPERATOR, created["id"])
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["status"], "pending")
 
     def test_adapter_acceptance_is_not_delivery_and_acknowledgement_is_distinct(self):
         import sqlite3
