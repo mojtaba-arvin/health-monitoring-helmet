@@ -33,7 +33,7 @@
       "research": false,
       "parallel_group": "B",
       "issue": 938,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Implement a deterministic virtual UWB provider with 4–8 configurable anchors, range noise, geometry checks, trilateration, residual-derived uncertainty, and explicit unavailable states.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -41,7 +41,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement typed UWB anchors and deterministic ranges, geometry validation, least-squares trilateration, residual-derived uncertainty, explicit unavailable states, and the exported UWB module.",
+      "next_action": "Run exact-head T1 after formatting; preserve physical UWB acceptance as UNVERIFIED.",
       "external_prerequisites": [],
       "parent_issue": 900
     },
