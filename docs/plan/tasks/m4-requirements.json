@@ -2133,20 +2133,46 @@
       "area": "dashboard",
       "tier": "T1",
       "paths": [
+        "Cargo.lock",
+        "crates/helmet-py/Cargo.toml",
+        "crates/helmet-py/src/main.rs",
+        "dashboard/diagnostics.js",
+        "dashboard/profile_builder.js",
+        "dashboard/server.py",
+        "dashboard/templates/device_diagnostics.html",
+        "dashboard/templates/profile_builder.html",
         "dashboard/transport_setup/",
+        "tests/test_transport_selector_cli.py",
         "tests/test_transport_setup.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-S2-SELECTOR",
-        "M4-PROFILE-ONBOARDING"
+        "M4-PROFILE-ONBOARDING",
+        "M4-PROFILE-DASHBOARD-RESOLVER",
+        "M4-DIAGNOSTICS",
+        "M4-LIVE-TELEMETRY-STREAMING",
+        "M4-RESPONDER-APPLICATION",
+        "M4-SENSOR-TELEMETRY-INGEST",
+        "M4-TELEMETRY-VIEW",
+        "M4-ENV-BME280",
+        "M4-IMU-ICM42686",
+        "M4-PPG-MAX30102",
+        "M4-PPG-MAX86141",
+        "M4-S5-LOCATION-CONTRACT"
       ],
       "acceptance": [
+        "test_transport_selector_cli_auto_detects_only_profile_compatible_providers",
+        "test_transport_selector_cli_manual_selection_rejects_incompatible_provider",
+        "test_transport_selector_cli_returns_store_and_forward_with_rejection_reasons",
+        "test_transport_selector_cli_rejects_malformed_or_oversized_input",
         "test_setup_wizard_defaults_to_auto_detect",
         "test_manual_selection_rejects_profile_incompatible_provider",
         "test_selected_transport_and_reason_are_visible",
         "test_auto_switch_notice_is_accessible_and_localized",
-        "test_simulated_link_never_displays_as_real_hardware"
+        "test_simulated_link_never_displays_as_real_hardware",
+        "test_dashboard_transport_selection_api_auth_timeout_and_output_limits",
+        "test_playwright_setup_and_diagnostics_transport_selection"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -2161,7 +2187,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Add transport choice/reason components to the setup flow and wire them to the deterministic selector",
+      "next_action": "Expose the Rust selector through a bounded versioned helmet-py JSON command, then integrate the shared transport setup panel into profile onboarding and advanced diagnostics.",
       "external_prerequisites": [],
       "parent_issue": 897
     },
