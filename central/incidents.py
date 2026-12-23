@@ -872,7 +872,7 @@ class IncidentManager:
                 raise IncidentAuthorizationError("incident notification scope denied")
             if incident["tenant_id"] != principal.tenant_id or incident["site_id"] not in principal.site_ids:
                 raise IncidentAuthorizationError("incident notification scope denied")
-            if "responder" in principal.roles and incident["assigned_to"] != principal.subject_id:
+            if "responder" in principal.roles and "operator" not in principal.roles and incident["assigned_to"] != principal.subject_id:
                 raise IncidentAuthorizationError("incident notification scope denied")
             outbox_principal = OutboxPrincipal(
                 tenant_id=principal.tenant_id, site_ids=principal.site_ids,
