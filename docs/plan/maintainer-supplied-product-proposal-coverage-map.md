@@ -129,6 +129,8 @@ The coverage map is the prerequisite for feature implementation. After acceptanc
 
 ## 9. Verified delivery updates (2026-12-23)
 
+- GLIBC exception retirement: Issue #1067, merged PR #1262, main SHA `08f079996f2111336a1d70424e5c6b0afdc688b2`.
+- Prior task-registry reconciliation: Issue #1183, merged PR #1194, main SHA `49510c72c48e571a68611de8c7714295d07bce0e`.
 - Stage 3 dual-layer fall confirmation: Issue #1033, merged PR #1267, main SHA `55e9d71a4511bfefe35011c37ddae9b49bedcb27`.
 - Stage 7 Event Engine: Issue #947, merged PR #1270, main SHA `3bfcb19285ee8092b744b0c62e6b27fa8205fd7f`.
 - Stage 7 durable outbox package: Issue #948, merged PR #1271, main SHA `59492a65784ffcae68646ae4f8aa1f2e0b46443a`. Running-service integration and authenticated replay remain open in Issue #1274.
