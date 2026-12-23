@@ -106,6 +106,13 @@
       <output id="replay-cursor-value" for="replay-cursor">No replay loaded</output>
       <ol id="telemetry-event-list" class="telemetry-events" aria-live="polite"></ol>
     </section>
+    <section class="panel fall-confirmation-panel" aria-labelledby="fall-confirmation-title">
+      <h2 id="fall-confirmation-title">Fall confirmation policy evidence</h2>
+      <p class="telemetry-boundary">These markers describe deterministic software policy states and their provenance only. They are not medical diagnoses, physiological conclusions, or emergency-dispatch instructions.</p>
+      <dl id="fall-confirmation-metrics" class="telemetry-metrics"></dl>
+      <p id="fall-confirmation-status" class="status" role="status" aria-live="polite">No fall-confirmation extension in this replay window.</p>
+      <ol id="fall-confirmation-events" class="telemetry-events fall-confirmation-events" aria-live="polite"></ol>
+    </section>
     <section class="panel" aria-labelledby="trace-title">
       <h2 id="trace-title">Synthetic / bench PPG and IMU trace</h2>
       <p>Choose a local JSON fixture whose device and immutable profile binding match the connected inventory record. Human-derived data is rejected.</p>
