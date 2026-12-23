@@ -286,13 +286,13 @@ class CentralOutboxIntegrationTests(unittest.TestCase):
         ))
         app = create_app(service, incident_manager=manager)
 
-        def invoke(token, key):
+        def invoke(token, key, content_type="application/json"):
             body = json.dumps({"reason_code": "operator_requested"}).encode("utf-8")
             environ = {
                 "REQUEST_METHOD": "POST",
                 "PATH_INFO": f"/api/v1/incidents/{created['id']}/notifications/{notification_id}/replay",
                 "QUERY_STRING": "",
-                "CONTENT_TYPE": "application/json",
+                "CONTENT_TYPE": content_type,
                 "CONTENT_LENGTH": str(len(body)),
                 "HTTP_AUTHORIZATION": "Bearer " + token,
                 "wsgi.input": io.BytesIO(body),
@@ -308,12 +308,16 @@ class CentralOutboxIntegrationTests(unittest.TestCase):
         status, missing_key = invoke(OPERATOR, None)
         self.assertEqual(status, "400 Bad Request")
         self.assertEqual(missing_key["error"], "idempotency_key_required")
+        status, invalid_type = invoke(OPERATOR, "replay-key-0005", content_type="text/plain")
+        self.assertEqual(status, "400 Bad Request")
+        self.assertEqual(invalid_type["error"], "invalid_notification_replay")
         status, denied = invoke(RESPONDER, "replay-key-0002")
         self.assertEqual(status, "403 Forbidden")
         self.assertEqual(denied["error"], "incident_scope_denied")
         status, replay = invoke(OPERATOR, "replay-key-0003")
         self.assertEqual(status, "200 OK")
         self.assertTrue(replay["replayed"])
+        self.assertEqual(set(replay), {"notification_id", "replayed", "idempotent_replay"})
         status, repeated = invoke(OPERATOR, "replay-key-0003")
         self.assertEqual(status, "200 OK")
         self.assertTrue(repeated["idempotent_replay"])
