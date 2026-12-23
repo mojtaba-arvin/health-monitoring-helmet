@@ -3,6 +3,8 @@ import tomllib
 import unittest
 from pathlib import Path
 
+from tools.task_graph import load_plan
+
 from support.driver_conformance import (
     ConformanceLevel,
     DriverConfiguration,
@@ -79,7 +81,7 @@ class SecondVendorBspTests(unittest.TestCase):
         cls.profile = json.loads(PROFILE.read_text(encoding="utf-8"))
 
     def test_plan_task_links_profile_resolver_and_driver_conformance(self):
-        plan = json.loads((ROOT / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
+        plan = load_plan(ROOT / "docs" / "plan" / "plan.yaml")
         task = next(item for item in plan["tasks"] if item["issue"] == 613)
         for dependency in ("M4-ADR-0029", "M4-PROFILE-SCHEMA", "M4-PROFILE-RESOLVER", "M4-DRIVER-CONFORMANCE"):
             self.assertIn(dependency, task["depends_on"])

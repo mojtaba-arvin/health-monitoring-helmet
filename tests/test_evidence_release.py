@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from tools import evidence_release as release
+from tools.task_graph import load_plan
 
 
 class EvidenceReleaseTests(unittest.TestCase):
@@ -306,7 +307,7 @@ class EvidenceReleaseTests(unittest.TestCase):
 
     def test_release_task_uses_declared_paths_and_keeps_publication_runtime_gated(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = load_plan(plan_path)
         tasks = {task["id"]: task for task in plan["tasks"]}
         release_task = tasks["M5-RELEASE-WORKFLOW"]
         self.assertEqual(release_task["paths"], [
