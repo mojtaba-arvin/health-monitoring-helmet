@@ -8,16 +8,18 @@
       "area": "server",
       "tier": "T1",
       "paths": [
+        "api/contracts.py",
+        "central/app.py",
         "central/incidents.py",
         "central/notification_outbox.py",
-        "central/app.py",
-        "api/contracts.py",
-        "schemas/api/",
-        "docs/api/",
+        "central/outbox/",
         "docs/alerts/incident-routing.md",
-        "tests/test_central_incidents.py",
+        "docs/api/",
+        "schemas/api/",
+        "tests/e2e/test_responder_pwa.py",
         "tests/test_api_contract.py",
-        "tests/e2e/test_responder_pwa.py"
+        "tests/test_central_incidents.py",
+        "tests/test_central_outbox_integration.py"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -46,7 +48,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "After Issues #948 and #1009 merge, integrate the outbox into IncidentManager, migrate legacy rows, expose the authenticated replay route, and prove responder delivery with deterministic tests.",
+      "next_action": "Wire the durable outbox into the incident lifecycle and replay API, migrate legacy rows safely, and prove responder delivery with deterministic tests.",
       "external_prerequisites": [],
       "parent_issue": 902
     },
@@ -81,11 +83,11 @@
       "issue_title": "docs(hardware): reconcile built-in driver count in support matrix",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "BLOCKED",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "After Issue #944 merges, update the container support matrix to match the three resolver metadata entries and add a drift regression test.",
+      "next_action": "After Issue #944 merges, reconcile the container support matrix with the three built-in resolver entries and add the drift regression test.",
       "external_prerequisites": [],
       "parent_issue": 901
     },
@@ -97,18 +99,28 @@
       "area": "docs",
       "tier": "T1",
       "paths": [
-        "docs/plan/tasks/m4-requirements.json",
         "docs/plan/maintainer-supplied-product-proposal-coverage-map.json",
-        "tests/test_plan_status_reconciliation.py"
+        "docs/plan/maintainer-supplied-product-proposal-coverage-map.md",
+        "docs/plan/tasks/m4-post-1090-platform-quality.json",
+        "docs/plan/tasks/m4-requirements.json",
+        "tests/test_plan_reconciliation.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-PLAN-RECONCILE",
-        "M4-S11-GLIBC-RETIRE"
+        "M4-S11-GLIBC-RETIRE",
+        "M4-S7-EVENT-ENGINE",
+        "M4-S7-CENTRAL-OUTBOX",
+        "M4-FND-API-EVOLUTION",
+        "M4-S3-FALL-PROTOCOL"
       ],
       "acceptance": [
-        "Mark M4-S7-EVENT-ENGINE verified and record merged PR #1270 as completion evidence.",
-        "Mark M4-S3-DUAL-LAYER-FALL verified and record merged PR #1267 as completion evidence.",
+        "Mark M4-S7-EVENT-ENGINE (#947) verified and record merged PR #1270 as completion evidence.",
+        "Mark M4-S7-CENTRAL-OUTBOX (#948) verified and record merged PR #1271 as completion evidence.",
+        "Mark M4-FND-API-EVOLUTION (#1009) verified and record merged PR #1258 as completion evidence.",
+        "Mark M4-S3-DUAL-LAYER-FALL (#1033) verified and record merged PR #1267 as completion evidence.",
+        "Mark M4-S11-GLIBC-RETIRE (#1067) verified and record merged PR #1262 as completion evidence.",
+        "Preserve the verified M4-PLAN-RECONCILE (#1183) record and PR #1194 evidence.",
         "Reconcile the maintainer-supplied product-proposal coverage map while preserving unrelated open, blocked, and hardware-gated work.",
         "Add a focused regression test that fails when a closed, merged task remains planned or lacks merged-PR evidence.",
         "Canonical task-graph validation passes and the plan-seeder dry-run is idempotent."
@@ -122,11 +134,11 @@
       "issue_title": "chore(plan): reconcile merged m4 task evidence and coverage status",
       "work_class": "AUTOMATED_ACCEPTANCE",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "BLOCKED",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "After Issue #1067 merges, update the task registry and coverage map for #947/#1033 using PR #1270/#1267 evidence, then run plan graph and seeder tests.",
+      "next_action": "After Issue #1263 completes, re-run plan reconciliation for the platform-quality fragment, verify the full M4 coverage map, and close this task.",
       "external_prerequisites": [],
       "parent_issue": 893
     }
