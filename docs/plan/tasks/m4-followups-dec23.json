@@ -19,7 +19,8 @@
         "tests/e2e/test_responder_pwa.py",
         "tests/test_api_contract.py",
         "tests/test_central_incidents.py",
-        "tests/test_central_outbox_integration.py"
+        "tests/test_central_outbox_integration.py",
+        "schemas/api/gateway-openapi-3.1.json"
       ],
       "depends_on": [
         "M4-ENTRY",
