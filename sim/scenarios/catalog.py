@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from math import isfinite
 from pathlib import Path
 from typing import Any
 
@@ -70,10 +71,21 @@ def validate_profile_catalog(catalog: Any) -> None:
         raise ValueError("version-1 catalog must contain the five documented scenario profiles")
 
     for profile in profiles:
-        if profile.get("version") != 1 or profile.get("duration_seconds") != 600:
+        if (
+            type(profile.get("version")) is not int
+            or profile["version"] != 1
+            or type(profile.get("duration_seconds")) is not int
+            or profile["duration_seconds"] != 600
+        ):
             raise ValueError("version-1 profiles must describe a ten-minute shift")
-        if set(profile.get("sensor_roles", [])) != _EXPECTED_ROLES:
-            raise ValueError("every profile must replay all five declared sensor roles")
+        sensor_roles = profile.get("sensor_roles")
+        if (
+            not isinstance(sensor_roles, list)
+            or len(sensor_roles) != len(_EXPECTED_ROLES)
+            or any(not isinstance(role, str) for role in sensor_roles)
+            or set(sensor_roles) != _EXPECTED_ROLES
+        ):
+            raise ValueError("every profile must declare each sensor role exactly once")
         if profile.get("evidence_scope") != "SOFTWARE_SIMULATION_ONLY":
             raise ValueError("scenario evidence scope must remain software simulation only")
         if profile.get("activation_allowed") is not False:
@@ -189,12 +201,38 @@ def validate_profile_catalog(catalog: Any) -> None:
         }:
             raise ValueError("gas scenario must have an explicitly synthetic label")
         channels = gas.get("channels")
-        if not isinstance(channels, list) or {item.get("kind") for item in channels} != {"co", "co2"}:
+        if (
+            not isinstance(channels, list)
+            or len(channels) != 2
+            or any(not isinstance(channel, dict) for channel in channels)
+        ):
+            raise ValueError("gas configuration must contain exactly two channel objects")
+        channel_kinds = [channel.get("kind") for channel in channels]
+        if (
+            any(not isinstance(kind, str) for kind in channel_kinds)
+            or set(channel_kinds) != {"co", "co2"}
+        ):
             raise ValueError("gas configuration must declare exactly one CO and one CO2 channel")
         for channel in channels:
-            if channel.get("maximum_ppm", 0) <= 0:
-                raise ValueError("gas channel maximum_ppm must be positive")
-            for event in channel.get("events", []):
+            for key in ("baseline_ppm", "maximum_ppm", "noise_amplitude_ppm", "uncertainty_ppm"):
+                value = channel.get(key)
+                if type(value) not in (int, float) or not isfinite(value):
+                    raise ValueError(f"gas channel {key} must be a finite number")
+            if (
+                channel["baseline_ppm"] < 0
+                or channel["maximum_ppm"] <= 0
+                or channel["baseline_ppm"] > channel["maximum_ppm"]
+                or channel["noise_amplitude_ppm"] < 0
+                or channel["uncertainty_ppm"] < 0
+            ):
+                raise ValueError("gas channel values must be non-negative and within the declared maximum")
+            events = channel.get("events")
+            if not isinstance(events, list):
+                raise ValueError("gas channel events must be a list")
+            for event in events:
+                if not isinstance(event, dict):
+                    raise ValueError("gas events must be objects")
+                peak = event.get("peak_delta_ppm")
                 if (
                     type(event.get("start_sequence")) is not int
                     or type(event.get("end_sequence")) is not int
@@ -202,8 +240,10 @@ def validate_profile_catalog(catalog: Any) -> None:
                     or event["end_sequence"] <= event["start_sequence"]
                     or event["end_sequence"] > gas_count
                     or event.get("shape") not in {"ramp", "step", "pulse"}
-                    or event.get("peak_delta_ppm", 0) <= 0
-                    or event["peak_delta_ppm"] > channel["maximum_ppm"]
+                    or type(peak) not in (int, float)
+                    or not isfinite(peak)
+                    or peak <= 0
+                    or peak > channel["maximum_ppm"]
                 ):
                     raise ValueError("gas event is outside its channel or replay bounds")
 
