@@ -631,7 +631,12 @@
       "area": "hardware",
       "tier": "T1",
       "paths": [
+        "Cargo.toml",
+        "Cargo.lock",
         "crates/helmet-drivers-gnss-ublox-m10/",
+        "crates/helmet-hal/src/driver_catalog.rs",
+        "docs/hardware/supported-matrix.yaml",
+        "docs/plan/tasks/m4-post-1090-hardware-sim.json",
         "tests/test_ublox_m10_driver.py"
       ],
       "depends_on": [
@@ -661,7 +666,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Pin exact part/driver facts and implement the bounded host-testable vertical slice",
+      "next_action": "Implement bounded UART/NMEA and UBX-NAV-PVT parsing, register the driver in the canonical catalog and supported matrix, and prove host conformance without claiming target/HIL support.",
       "external_prerequisites": [],
       "parent_issue": 907
     },
