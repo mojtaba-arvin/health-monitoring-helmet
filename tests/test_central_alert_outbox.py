@@ -134,29 +134,35 @@ class CentralOutboxTests(unittest.TestCase):
     def test_dead_letter_and_replay_are_audited_and_bounded(self):
         incident = self.manager.create_incident(OPERATOR, payload("outbox-dead-letter-1"))
         adapter = FakeNotificationAdapter(("failed",))
-        result = NotificationOutbox(self.manager).dispatch_once(adapter)
+        outbox = NotificationOutbox(self.manager)
+        first = outbox.dispatch_once(adapter)
+        self.assertEqual(first["failed"], 1)
+        self.assertEqual(first["dead_letter"], 0)
+        self.now[0] += 2
+        result = outbox.dispatch_once(adapter)
         self.assertEqual(result["dead_letter"], 1)
         history = self.manager.notification_history(OPERATOR, incident["id"])
         notification_id = history[0]["id"]
         self.assertEqual(history[0]["status"], "dead_letter")
         replay = self.manager.replay_dead_letter(
-            OPERATOR, notification_id, reason="Operator reviewed provider failure",
+            OPERATOR, notification_id, reason="provider_outage",
             idempotency_key="replay-outbox-0001",
         )
         self.assertTrue(replay["replayed"])
         repeated = self.manager.replay_dead_letter(
-            OPERATOR, notification_id, reason="Same request",
+            OPERATOR, notification_id, reason="provider_outage",
             idempotency_key="replay-outbox-0001",
         )
         self.assertTrue(repeated["idempotent_replay"])
-        NotificationOutbox(self.manager).dispatch_once(adapter)
+        self.now[0] += 2
+        outbox.dispatch_once(adapter)
         self.assertEqual(
             self.manager.notification_history(OPERATOR, incident["id"])[0]["status"],
             "dead_letter",
         )
         with self.assertRaises(IncidentConflictError):
             self.manager.replay_dead_letter(
-                OPERATOR, notification_id, reason="Replay limit should fail",
+                OPERATOR, notification_id, reason="replay_limit_reached",
                 idempotency_key="replay-outbox-0002",
             )
         audit = self.manager.notification_audit_history(OPERATOR, incident["id"])
