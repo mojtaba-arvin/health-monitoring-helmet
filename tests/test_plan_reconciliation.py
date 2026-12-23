@@ -10,6 +10,7 @@ COVERAGE_PATH = ROOT / "docs" / "plan" / "maintainer-supplied-product-proposal-c
 COVERAGE_MARKDOWN = ROOT / "docs" / "plan" / "maintainer-supplied-product-proposal-coverage-map.md"
 
 COMPLETIONS = (
+    ("docs/plan/tasks/m4-requirements.json", "M4-S6-PROFILE-CATALOG", 944, 1281),
     ("docs/plan/tasks/m4-requirements.json", "M4-S7-EVENT-ENGINE", 947, 1270),
     ("docs/plan/tasks/m4-post-1090-platform-quality.json", "M4-S3-DUAL-LAYER-FALL", 1033, 1267),
     ("docs/plan/tasks/m4-requirements.json", "M4-S7-CENTRAL-OUTBOX", 948, 1271),
