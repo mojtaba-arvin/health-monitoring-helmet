@@ -87,6 +87,7 @@ class CentralOutboxTests(unittest.TestCase):
         self.assertEqual(duplicate, first_id)
         claimed = self.repo.claim_due(self.db, now=self.now, limit=1)
         self.assertEqual([row["id"] for row in claimed], [first_id])
+        stable_provider_key = claimed[0]["provider_idempotency_key"]
         self.assertEqual(self.repo.claim_due(self.db, now=self.now, limit=1), [])
         with self.assertRaises(OutboxConflictError):
             self.repo.record_result(
@@ -99,6 +100,7 @@ class CentralOutboxTests(unittest.TestCase):
         self.now += 2
         retry = self.repo.claim_due(self.db, now=self.now, limit=1)
         self.assertEqual([row["id"] for row in retry], [first_id])
+        self.assertEqual(retry[0]["provider_idempotency_key"], stable_provider_key)
         self.repo.record_result(
             self.db, first_id, claim_token=retry[0]["claim_token"], outcome="delivered", now=self.now,
         )
