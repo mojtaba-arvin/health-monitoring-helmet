@@ -249,7 +249,7 @@ struct GgaData {
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct RmcData {
     time_of_day_ms: u32,
-    timestamp_utc: UtcTimestampMicros,
+    timestamp_utc: Option<UtcTimestampMicros>,
     active: bool,
     latitude_deg: f64,
     longitude_deg: f64,
@@ -294,7 +294,7 @@ impl NmeaAccumulator {
 
         if !rmc.active || !gga.quality.is_usable() || gga.satellites == 0 {
             return Ok(Some(FixUpdate::NoFix {
-                timestamp_utc: Some(rmc.timestamp_utc),
+                timestamp_utc: rmc.timestamp_utc,
                 quality,
             }));
         }
@@ -305,6 +305,13 @@ impl NmeaAccumulator {
             return Err(DriverFault::InvalidObservation);
         }
 
+        let Some(timestamp_utc) = rmc.timestamp_utc else {
+            return Ok(Some(FixUpdate::NoFix {
+                timestamp_utc: None,
+                quality,
+            }));
+        };
+
         Ok(Some(FixUpdate::Fix(GnssFix {
             position: GeographicPosition {
                 latitude_deg: gga.latitude_deg,
@@ -312,7 +319,7 @@ impl NmeaAccumulator {
                 altitude_m: None,
                 reference: CoordinateReference::Wgs84,
             },
-            timestamp_utc: rmc.timestamp_utc,
+            timestamp_utc,
             accuracy_m: None,
             quality,
         })))
@@ -714,16 +721,21 @@ fn parse_nmea_line(line: &[u8]) -> Result<Option<NmeaMessage>, DriverFault> {
         let longitude_hemisphere = fields.next().unwrap_or("");
         let _speed_knots = fields.next().unwrap_or("");
         let _course_degrees = fields.next().unwrap_or("");
-        let date = parse_date(fields.next().unwrap_or(""))?;
-        let timestamp = timestamp_from_parts(
-            date.0,
-            date.1,
-            date.2,
-            time.1,
-            time.2,
-            time.3,
-            (time.4 as i32) * 1_000_000,
-        )?;
+        let date_field = fields.next().unwrap_or("");
+        let timestamp = if date_field.is_empty() {
+            None
+        } else {
+            let date = parse_date(date_field)?;
+            Some(timestamp_from_parts(
+                date.0,
+                date.1,
+                date.2,
+                time.1,
+                time.2,
+                time.3,
+                (time.4 as i32) * 1_000_000,
+            )?)
+        };
         let (latitude, longitude) = if status == "A" {
             (
                 parse_coordinate(latitude_field, latitude_hemisphere, true)?,
