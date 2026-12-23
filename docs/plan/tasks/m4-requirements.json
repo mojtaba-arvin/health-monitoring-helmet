@@ -2068,7 +2068,13 @@
       "area": "dashboard",
       "tier": "T1",
       "paths": [
+        "dashboard/README.md",
+        "dashboard/data_import.css",
+        "dashboard/data_import.js",
         "dashboard/data_import/",
+        "dashboard/index.html",
+        "dashboard/server.py",
+        "dashboard/templates/data_import.html",
         "tests/test_data_import_wizard.py"
       ],
       "depends_on": [
