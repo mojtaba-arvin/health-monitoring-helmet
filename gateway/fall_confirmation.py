@@ -6,10 +6,12 @@ or dispatch instruction. Keep this validator bounded and dependency-free.
 from __future__ import annotations
 
 from collections.abc import Mapping
+import re
 from typing import Any
 
 _U32_MAX = (1 << 32) - 1
 _U64_MAX = (1 << 64) - 1
+_U64_DECIMAL = re.compile(r"^(0|[1-9][0-9]{0,19})$")
 _STATE_VALUES = {"candidate_needs_review", "confirmed_by_policy"}
 _REASON_VALUES = {
     "none",
@@ -80,6 +82,15 @@ def _choice(value: Any, name: str, choices: set[str]) -> str:
     return value
 
 
+def _u64_decimal(value: Any, name: str) -> str:
+    """Keep CBOR uint64 values lossless in canonical JSON and browser clients."""
+    if not isinstance(value, str) or not _U64_DECIMAL.fullmatch(value):
+        raise ValueError(f"{name} must be a canonical unsigned 64-bit decimal string")
+    if int(value) > _U64_MAX:
+        raise ValueError(f"{name} is outside the unsigned 64-bit range")
+    return value
+
+
 def validate_fall_confirmation(value: Any) -> dict[str, Any]:
     """Return a normalized, bounded fall-confirmation extension or raise ValueError."""
     extension = _object(value, "fall_confirmation", _EXTENSION_KEYS)
@@ -93,14 +104,14 @@ def validate_fall_confirmation(value: Any) -> dict[str, Any]:
         "driver_id": _integer(raw_candidate["driver_id"], "candidate.driver_id", 1, _U32_MAX),
         "driver_version": _integer(raw_candidate["driver_version"], "candidate.driver_version", 1, _U32_MAX),
         "configuration_id": _integer(raw_candidate["configuration_id"], "candidate.configuration_id", 1, _U32_MAX),
-        "start_sequence": _integer(raw_candidate["start_sequence"], "candidate.start_sequence", 0, _U64_MAX),
-        "end_sequence": _integer(raw_candidate["end_sequence"], "candidate.end_sequence", 0, _U64_MAX),
-        "start_timestamp_us": _integer(raw_candidate["start_timestamp_us"], "candidate.start_timestamp_us", 0, _U64_MAX),
-        "end_timestamp_us": _integer(raw_candidate["end_timestamp_us"], "candidate.end_timestamp_us", 0, _U64_MAX),
+        "start_sequence": _u64_decimal(raw_candidate["start_sequence"], "candidate.start_sequence"),
+        "end_sequence": _u64_decimal(raw_candidate["end_sequence"], "candidate.end_sequence"),
+        "start_timestamp_us": _u64_decimal(raw_candidate["start_timestamp_us"], "candidate.start_timestamp_us"),
+        "end_timestamp_us": _u64_decimal(raw_candidate["end_timestamp_us"], "candidate.end_timestamp_us"),
     }
-    if candidate["start_sequence"] >= candidate["end_sequence"]:
+    if int(candidate["start_sequence"]) >= int(candidate["end_sequence"]):
         raise ValueError("candidate sequence window must be increasing")
-    if candidate["start_timestamp_us"] > candidate["end_timestamp_us"]:
+    if int(candidate["start_timestamp_us"]) > int(candidate["end_timestamp_us"]):
         raise ValueError("candidate timestamp window must be ordered")
 
     raw_motion = _object(extension["motion"], "fall_confirmation.motion", _MOTION_KEYS)
@@ -123,7 +134,7 @@ def validate_fall_confirmation(value: Any) -> dict[str, Any]:
     )
     accepted_source_count = _integer(extension["accepted_source_count"], "accepted_source_count", 0, 4)
     rejected_evidence_count = _integer(extension["rejected_evidence_count"], "rejected_evidence_count", 0, 255)
-    common_timestamp_us = _integer(extension["common_timestamp_us"], "common_timestamp_us", 0, _U64_MAX)
+    common_timestamp_us = _u64_decimal(extension["common_timestamp_us"], "common_timestamp_us")
     clock_domain_id = _integer(extension["clock_domain_id"], "clock_domain_id", 1, _U32_MAX)
 
     raw_sources = extension["accepted_sources"]
