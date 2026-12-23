@@ -1,0 +1,79 @@
+; Fall-confirmation extension for protocol-v1 alert events.
+; The extension is carried under optional top-level payload key 128.
+; Older v1.0 decoders may ignore this non-critical key. New decoders validate
+; it when present and reject it on message types other than alert-event (4).
+;
+; Codes intentionally mirror helmet-core::fall_confirmation. They describe a
+; deterministic software policy state, not a medical diagnosis or dispatch.
+
+fall-confirmation-alert-event = {
+  0: 4,
+  1: any,
+  ? 128: fall-confirmation-extension,
+  * (129..65535) => any
+}
+
+fall-confirmation-extension = {
+  0: fall-state,
+  1: fall-reason,
+  2: candidate-identity,
+  3: motion-evidence,
+  4: uint .gt 0,                    ; candidate_policy_version
+  5: uint .gt 0,                    ; confirmation_policy_version
+  6: [0*4 corroboration-source],
+  7: 0..4,                           ; accepted_source_count; equals array length
+  8: 0..255,                         ; rejected_evidence_count
+  9: uint,                           ; common_timestamp_us
+  10: 1..4294967295,                 ; clock_domain_id
+  11: 1..4                            ; required_independent_sources
+}
+
+; 0=candidate_needs_review, 1=confirmed_by_policy.
+fall-state = 0 / 1
+
+; 0=none, 1=candidate_from_future, 2=candidate_stale,
+; 3=candidate_policy_version_mismatch, 4=clock_domain_mismatch,
+; 5=insufficient_corroboration.
+fall-reason = 0 / 1 / 2 / 3 / 4 / 5
+
+candidate-identity = {
+  0: 1..4294967295,                  ; profile_id
+  1: 1..4294967295,                  ; profile_revision
+  2: 1..4294967295,                  ; driver_id
+  3: 1..4294967295,                  ; driver_version
+  4: 1..4294967295,                  ; configuration_id
+  5: uint,                           ; start_sequence
+  6: uint,                           ; end_sequence, greater than start_sequence
+  7: uint,                           ; start_timestamp_us
+  8: uint                            ; end_timestamp_us, >= start_timestamp_us
+}
+
+motion-evidence = {
+  0: motion-status,
+  1: motion-quality,
+  2: 1..65535,                       ; acceleration_lsb_mg
+  3: 1..65535,                       ; angular_rate_lsb_mdps
+  4: 1..4294967295                   ; algorithm_version
+}
+
+; 0=valid, 1=stale, 2=unavailable, 3=invalid.
+motion-status = 0 / 1 / 2 / 3
+
+; 0=valid, 1=degraded, 2=invalid, 3=unavailable.
+motion-quality = 0 / 1 / 2 / 3
+
+; 0=independent_sensor, 1=authorized_review.
+corroboration-source = {
+  0: 0 / 1,
+  1: 1..4294967295                   ; source_id
+}
+
+; Runtime validation additionally enforces:
+; - exact required map keys and deterministic integer-key ordering;
+; - start_sequence < end_sequence and start_timestamp_us <= end_timestamp_us;
+; - common_timestamp_us lies inside the candidate window;
+; - source references are unique and accepted_source_count equals array length;
+; - confirmed_by_policy requires reason=none, valid motion, and
+;   accepted_source_count >= required_independent_sources;
+; - candidate_needs_review requires a non-none reason;
+; - key 128 is valid only on message type 4.
