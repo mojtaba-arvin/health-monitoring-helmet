@@ -2538,56 +2538,6 @@
       "next_action": "Verify the rebuilt exact image, package SBOM, Grype report and unused-exception validator, then close after merge.",
       "external_prerequisites": [],
       "parent_issue": 894
-    },
-    {
-      "id": "M4-DRIVER-CATALOG",
-      "title": "Define the version-pinned driver catalog metadata and discovery contract",
-      "description": "Provide a machine-readable, metadata-only driver catalog and deterministic resolver contract. Catalog discovery never executes or activates driver code and does not establish physical support.",
-      "milestone": "M4",
-      "area": "hal",
-      "tier": "T1",
-      "paths": [
-        "crates/helmet-hal/src/driver_catalog.rs",
-        "schemas/driver-manifest.schema.json",
-        "drivers/catalog/README.md",
-        "tests/test_driver_catalog.py",
-        "crates/helmet-hal/src/platform.rs",
-        "tests/test_task_graph.py",
-        "tests/test_universal_hardware_plan.py"
-      ],
-      "depends_on": [
-        "M4-ENTRY",
-        "M4-PROFILE-SCHEMA",
-        "M1-HAL",
-        "M4-PROFILE-RESOLVER",
-        "M4-PLAN-GRAPH-CI",
-        "M4-PLAN-EXTENSION",
-        "M0-PLAN-SEED-BOUNDED-EXECUTION"
-      ],
-      "acceptance": [
-        "test_driver_manifest_schema",
-        "test_driver_resolution_is_pinned_and_deterministic",
-        "test_driver_resolution_rejects_incompatible_profiles",
-        "test_driver_catalog_never_loads_or_executes_code",
-        "test_driver_catalog_completion_provenance_is_exact"
-      ],
-      "evidence_required": false,
-      "human_gate": false,
-      "research": false,
-      "issue": 585,
-      "status": "verified",
-      "parallel_group": "HW-85",
-      "issue_title": "feat(hal): define driver catalog metadata and discovery contract",
-      "work_class": "CORE_IMPLEMENTATION",
-      "responsible_actor": "Repository agent or contributor",
-      "agent_executable": false,
-      "execution_readiness": "COMPLETE",
-      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
-      "mandatory_gate": false,
-      "next_action": "Completed in merged PR #645; the built-in production catalog intentionally remains empty until a specific driver release has reviewed source, licensing, compatibility, and conformance evidence. Target and physical HIL evidence remain separate.",
-      "external_prerequisites": [],
-      "parent_issue": 580,
-      "completed_by_pr": 645
     }
   ]
 }
