@@ -636,7 +636,6 @@
         "crates/helmet-drivers-gnss-ublox-m10/",
         "crates/helmet-hal/src/driver_catalog.rs",
         "docs/hardware/supported-matrix.yaml",
-        "docs/plan/tasks/m4-post-1090-hardware-sim.json",
         "tests/test_ublox_m10_driver.py",
         "docs/hardware/container-support-matrix.md",
         "profiles/catalog.yaml",
