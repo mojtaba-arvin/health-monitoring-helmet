@@ -1,4 +1,4 @@
-#[[no_std]]
+#![no_std]
 
 //! Provider-neutral contracts for the optional positioning domain.
 //!
