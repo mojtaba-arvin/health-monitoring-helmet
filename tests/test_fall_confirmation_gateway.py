@@ -131,6 +131,21 @@ class FallConfirmationGatewayTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_fall_confirmation(extra_field)
 
+        noncanonical_uint64 = valid_extension()
+        noncanonical_uint64["candidate"]["start_sequence"] = "03"
+        with self.assertRaises(ValueError):
+            validate_fall_confirmation(noncanonical_uint64)
+
+        integer_uint64 = valid_extension()
+        integer_uint64["common_timestamp_us"] = 2100
+        with self.assertRaises(ValueError):
+            validate_fall_confirmation(integer_uint64)
+
+        overflowing_uint64 = valid_extension()
+        overflowing_uint64["common_timestamp_us"] = "18446744073709551616"
+        with self.assertRaises(ValueError):
+            validate_fall_confirmation(overflowing_uint64)
+
     def test_future_candidate_timestamp_is_preserved(self) -> None:
         extension = valid_extension(state="candidate_needs_review", reason="candidate_from_future")
         extension["common_timestamp_us"] = "50000"
