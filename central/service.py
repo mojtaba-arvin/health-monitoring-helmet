@@ -237,7 +237,10 @@ class CentralService:
     ) -> dict[str, Any]:
         site = self._site(certificate_sha256)
         if snapshot_id is None:
-            snapshot_id = self.store.latest_event_id(site.tenant_id, site.site_id)
+            snapshot_id = max(
+                after_id,
+                self.store.latest_event_id(site.tenant_id, site.site_id),
+            )
         rows = self.store.replay(
             site.tenant_id, site.site_id,
             after_id=after_id, snapshot_id=snapshot_id, limit=limit + 1,

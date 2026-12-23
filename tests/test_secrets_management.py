@@ -43,7 +43,7 @@ def secret_findings(files: list[tuple[str, str]]) -> list[str]:
         re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"),
         re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
         re.compile(
-            r"(?i)\b(?:authorization\s*:\s*bearer|api[_-]?key|access[_-]?token|client[_-]?secret|password)\b"
+            r"(?i)\b(?:authorization\s*:\s*bearer|api[_-]?key|access[_-]?token|client[_-]?secret|password(?!_sha256))\b"
             r"\s*[:=]\s*['\"]?(?!\$\{|development-only|local-dev-only|placeholder|local-test)"
             r"[A-Za-z0-9/+=._-]{12,}"
         ),

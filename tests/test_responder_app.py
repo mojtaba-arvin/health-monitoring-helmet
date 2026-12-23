@@ -104,7 +104,7 @@ class ResponderPwaTests(unittest.TestCase):
     def test_offline_transition_replay_uses_idempotency_key_and_server_version(self):
         source = (ROOT / "app.js").read_text(encoding="utf-8")
         self.assertIn('idempotency_key: idempotencyKey', source)
-        self.assertIn('idempotency_key: item.idempotency_key', source)
+        self.assertIn('headers: {"Idempotency-Key": item.idempotency_key}', source)
         self.assertNotIn('current.version !== item.expected_version', source)
         self.assertIn('status: "conflict"', source)
         self.assertIn('discardQueueItem', source)

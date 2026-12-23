@@ -380,6 +380,7 @@ class MultiUserSecurityTests(unittest.TestCase):
                 "device_ids": {DEVICE_A},
                 "profile_ids": set(),
             },
+            idempotency_key="operator-03-create",
         )
         self.assertEqual(created["user_id"], "operator-03")
         user_session = self.identity.issue_session("operator-03", PASSWORD)
@@ -397,6 +398,7 @@ class MultiUserSecurityTests(unittest.TestCase):
                     "purposes": {"view_operational_state"},
                     "device_ids": {DEVICE_A},
                 },
+                idempotency_key="cross-tenant-create",
             )
         with self.assertRaises(GatewayError):
             self.service.provision_user(
@@ -409,6 +411,7 @@ class MultiUserSecurityTests(unittest.TestCase):
                     "purposes": {"view_operational_state"},
                     "device_ids": {DEVICE_A},
                 },
+                idempotency_key="duplicate-user-create",
             )
         with self.assertRaises(PermissionError):
             self.service.state(self.admin_token, DEVICE_A)
@@ -422,6 +425,7 @@ class MultiUserSecurityTests(unittest.TestCase):
                     "password": PASSWORD,
                     "purposes": {"manage_identities"},
                 },
+                idempotency_key="delegated-admin-create",
             )
 
     def test_http_origin_csrf_login_rotation_and_revocation(self):
@@ -431,6 +435,7 @@ class MultiUserSecurityTests(unittest.TestCase):
             "POST",
             "/v1/users",
             token=self.admin_token,
+            idempotency_key="operator-http-create-001",
             body={
                 "user_id": "operator-http",
                 "tenant_id": TENANT_A,

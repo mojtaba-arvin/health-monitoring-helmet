@@ -476,7 +476,11 @@ class IncidentManagerTests(unittest.TestCase):
         first_incident = self.manager.create_incident(OPERATOR, payload("page-event-1"))
         second_incident = self.manager.create_incident(OPERATOR, payload("page-event-2"))
         app = create_app(
-            CentralService(CentralStore(Path(self.temp.name) / "central-api.sqlite3")),
+            CentralService(CentralStore(
+                Path(self.temp.name) / "central-api.sqlite3",
+                retention_seconds=60,
+                tombstone_retention_seconds=120,
+            )),
             incident_manager=self.manager,
         )
 
