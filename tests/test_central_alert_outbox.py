@@ -153,6 +153,25 @@ class CentralOutboxTests(unittest.TestCase):
         self.assertIn("replayed", actions)
         self.assertEqual(actions.count("replayed"), 1)
 
+
+    def test_expired_claim_is_recovered_after_worker_crash(self):
+        repo = OutboxRepository(OutboxPolicy(max_delivery_attempts=2, max_manual_replays=1, claim_lease_seconds=5))
+        repo.initialize(self.db)
+        _, notification_id = self.create_notification()
+        first = repo.claim_due(self.db, now=self.now)
+        self.now += 5
+        second = repo.claim_due(self.db, now=self.now)
+        self.assertEqual(second[0]["id"], notification_id)
+        with self.assertRaises(OutboxConflictError):
+            repo.record_result(
+                self.db, notification_id, claim_token=first[0]["claim_token"],
+                outcome="delivered", now=self.now,
+            )
+        repo.record_result(
+            self.db, notification_id, claim_token=second[0]["claim_token"],
+            outcome="delivered", now=self.now,
+        )
+
     def test_provider_failure_never_erases_incident_or_outbox_record(self):
         incident_id, notification_id = self.create_notification()
 
