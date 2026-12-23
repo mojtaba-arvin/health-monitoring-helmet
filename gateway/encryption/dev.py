@@ -40,7 +40,7 @@ class LocalDevelopmentKeyProvider:
         ).derive(self._master_key)
 
     def wrap_key(self, plaintext_key: bytes, *, key_id: str, context: bytes) -> bytes:
-        if key_id != self._key_id or not isinstance(plaintext_key, bytes):
+        if key_id != self._key_id or not isinstance(plaintext_key, bytes) or len(plaintext_key) != 32:
             raise EncryptionError("local development key reference is unavailable")
         try:
             return aes_key_wrap(self._wrapping_key(context), plaintext_key)
@@ -55,7 +55,11 @@ class LocalDevelopmentKeyProvider:
         wrap_algorithm: str,
         context: bytes,
     ) -> bytes:
-        if key_id != self._key_id or wrap_algorithm != self.wrap_algorithm:
+        if (
+            key_id != self._key_id
+            or wrap_algorithm != self.wrap_algorithm
+            or not isinstance(wrapped_key, bytes)
+        ):
             raise EncryptionError("local development key reference is unavailable")
         try:
             return aes_key_unwrap(self._wrapping_key(context), wrapped_key)

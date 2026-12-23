@@ -111,6 +111,8 @@ class EncryptedEnvelope:
             item = value[field]
             if not isinstance(item, str) or not item or len(item) > 512 or any(ord(c) < 32 for c in item):
                 raise EncryptionError("encrypted envelope context is invalid")
+        if any(not isinstance(value[field], str) for field in ("nonce", "wrapped_dek", "ciphertext")):
+            raise EncryptionError("encrypted envelope encoding is invalid")
         try:
             nonce = base64.b64decode(value["nonce"], validate=True)
             wrapped_dek = base64.b64decode(value["wrapped_dek"], validate=True)
@@ -159,6 +161,26 @@ def _aad(tenant_id: str, record_id: str, schema_version: int) -> bytes:
     return json.dumps(context, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
+def _validate_envelope(envelope: EncryptedEnvelope) -> None:
+    if (
+        envelope.format_version != FORMAT_VERSION
+        or envelope.aad_version != AAD_VERSION
+        or envelope.algorithm != DATA_ALGORITHM
+    ):
+        raise EncryptionError("encrypted envelope version or algorithm is unsupported")
+    _validate_context(envelope.tenant_id, envelope.record_id, envelope.schema_version)
+    for field in ("wrap_algorithm", "key_id"):
+        value = getattr(envelope, field)
+        if not isinstance(value, str) or not value or len(value) > 512:
+            raise EncryptionError("encrypted envelope key reference is invalid")
+    if (
+        len(envelope.nonce) != NONCE_BYTES
+        or len(envelope.wrapped_dek) < 16
+        or len(envelope.ciphertext) < TAG_BYTES
+    ):
+        raise EncryptionError("encrypted envelope cryptographic fields have invalid lengths")
+
+
 def encrypt_payload(
     plaintext: bytes,
     *,
@@ -171,9 +193,19 @@ def encrypt_payload(
     if not isinstance(plaintext, bytes):
         raise EncryptionError("plaintext must be bytes")
     context = _aad(tenant_id, record_id, schema_version)
-    key_id = key_provider.active_key_id
-    wrap_algorithm = key_provider.wrap_algorithm
-    if not isinstance(key_id, str) or not key_id or not isinstance(wrap_algorithm, str) or not wrap_algorithm:
+    try:
+        key_id = key_provider.active_key_id
+        wrap_algorithm = key_provider.wrap_algorithm
+    except Exception:
+        raise EncryptionError("key provider configuration is unavailable") from None
+    if (
+        not isinstance(key_id, str)
+        or not key_id
+        or len(key_id) > 512
+        or not isinstance(wrap_algorithm, str)
+        or not wrap_algorithm
+        or len(wrap_algorithm) > 512
+    ):
         raise EncryptionError("key provider has no valid active key reference")
     dek = os.urandom(DATA_KEY_BYTES)
     nonce = os.urandom(NONCE_BYTES)
@@ -205,6 +237,7 @@ def decrypt_payload(envelope: EncryptedEnvelope, *, key_provider: KeyProvider) -
     """Authenticate context and ciphertext; provider failures fail closed."""
     if not isinstance(envelope, EncryptedEnvelope):
         raise EncryptionError("encrypted envelope is required")
+    _validate_envelope(envelope)
     context = _aad(envelope.tenant_id, envelope.record_id, envelope.schema_version)
     try:
         dek = key_provider.unwrap_key(
@@ -231,6 +264,9 @@ def rewrap_envelope(
     new_key_provider: KeyProvider,
 ) -> EncryptedEnvelope:
     """Rotate the external wrapping key without decrypting or changing the payload."""
+    if not isinstance(envelope, EncryptedEnvelope):
+        raise EncryptionError("encrypted envelope is required")
+    _validate_envelope(envelope)
     context = _aad(envelope.tenant_id, envelope.record_id, envelope.schema_version)
     try:
         dek = old_key_provider.unwrap_key(
@@ -243,6 +279,15 @@ def rewrap_envelope(
             raise EncryptionError("old key provider returned an invalid data key")
         new_key_id = new_key_provider.active_key_id
         new_wrap_algorithm = new_key_provider.wrap_algorithm
+        if (
+            not isinstance(new_key_id, str)
+            or not new_key_id
+            or len(new_key_id) > 512
+            or not isinstance(new_wrap_algorithm, str)
+            or not new_wrap_algorithm
+            or len(new_wrap_algorithm) > 512
+        ):
+            raise EncryptionError("new key provider has no valid active key reference")
         wrapped = new_key_provider.wrap_key(dek, key_id=new_key_id, context=context)
         if not isinstance(wrapped, bytes) or len(wrapped) < 16:
             raise EncryptionError("new key provider returned an invalid wrapped data key")

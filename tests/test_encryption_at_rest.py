@@ -19,7 +19,7 @@ from gateway.encryption import (
 from gateway.encryption.dev import LocalDevelopmentKeyProvider
 
 
-class TestKeyProvider:
+class StaticKeyProvider:
     wrap_algorithm = "TEST-AES-KW-HKDF-SHA256-v1"
 
     def __init__(self, keys: dict[str, bytes], active_key_id: str) -> None:
@@ -58,8 +58,8 @@ class TestKeyProvider:
         return aes_key_unwrap(self._wrapping_key(key_id, context), wrapped_key)
 
 
-def _provider(key_id: str, key_byte: int) -> TestKeyProvider:
-    return TestKeyProvider({key_id: bytes([key_byte]) * 32}, key_id)
+def _provider(key_id: str, key_byte: int) -> StaticKeyProvider:
+    return StaticKeyProvider({key_id: bytes([key_byte]) * 32}, key_id)
 
 
 def _sqlite_bytes(path: Path) -> bytes:
@@ -102,7 +102,7 @@ def test_sensitive_store_pages_are_encrypted_with_managed_key_reference(tmp_path
 def test_key_rotation_and_recovery_preserve_authorized_data_access(tmp_path: Path) -> None:
     path = tmp_path / "rotation.sqlite3"
     old = _provider("kms:old-key", 0x41)
-    bridge = TestKeyProvider(
+    bridge = StaticKeyProvider(
         {"kms:old-key": bytes([0x41]) * 32, "kms:new-key": bytes([0x52]) * 32},
         "kms:new-key",
     )
@@ -184,9 +184,10 @@ def test_erasure_and_backup_restore_semantics_remain_consistent(tmp_path: Path) 
     assert restored.restore_backup(deletion_backup) == 0
     assert restored.get(tenant_id="tenant-a", record_id="record-to-delete") is None
 
-    tombstone_rows = sqlite3.connect(restored.path).execute(
-        "SELECT tenant_id, record_id FROM encrypted_record_tombstones"
-    ).fetchall()
+    with sqlite3.connect(restored.path) as db:
+        tombstone_rows = db.execute(
+            "SELECT tenant_id, record_id FROM encrypted_record_tombstones"
+        ).fetchall()
     assert tombstone_rows == [("tenant-a", "record-to-delete")]
 
 

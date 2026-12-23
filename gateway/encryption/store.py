@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 import time
 from contextlib import closing
@@ -34,6 +35,8 @@ class EncryptedRecordStore:
 
     def __init__(self, path: str | Path, *, key_provider: KeyProvider, clock=time.time) -> None:
         self.path = str(path)
+        if self.path == ":memory:":
+            raise StoreError("use a file-backed SQLite path so each operation shares durable state")
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._key_provider = key_provider
@@ -48,6 +51,12 @@ class EncryptedRecordStore:
         db.execute("PRAGMA busy_timeout=5000")
         db.execute("PRAGMA secure_delete=ON")
         return db
+
+    def _now(self) -> float:
+        value = float(self._clock())
+        if not math.isfinite(value) or value < 0:
+            raise StoreError("store clock must return a finite non-negative timestamp")
+        return value
 
     def _initialize(self) -> None:
         with closing(self._connect()) as db:
@@ -109,7 +118,7 @@ class EncryptedRecordStore:
             key_provider=self._key_provider,
         )
         encoded = self._canonical_json(envelope.to_dict())
-        now = float(self._clock())
+        now = self._now()
         with closing(self._connect()) as db:
             try:
                 db.execute("BEGIN IMMEDIATE")
@@ -173,15 +182,25 @@ class EncryptedRecordStore:
         self._validate_identifier(record_id, "record_id")
         with closing(self._connect()) as db:
             row = db.execute(
-                "SELECT envelope_json FROM encrypted_records WHERE tenant_id=? AND record_id=?",
+                """
+                SELECT tenant_id, record_id, schema_version, envelope_json
+                FROM encrypted_records WHERE tenant_id=? AND record_id=?
+                """,
                 (tenant_id, record_id),
             ).fetchone()
         if row is None:
             return None
         try:
-            return EncryptedEnvelope.from_dict(json.loads(row["envelope_json"]))
+            envelope = EncryptedEnvelope.from_dict(json.loads(row["envelope_json"]))
         except (json.JSONDecodeError, EncryptionError):
             raise StoreError("stored encrypted record is malformed") from None
+        if (
+            envelope.tenant_id != row["tenant_id"]
+            or envelope.record_id != row["record_id"]
+            or envelope.schema_version != row["schema_version"]
+        ):
+            raise StoreError("stored encrypted record context does not match its index")
+        return envelope
 
     def delete(self, *, tenant_id: str, record_id: str) -> bool:
         self._validate_identifier(tenant_id, "tenant_id")
@@ -199,7 +218,7 @@ class EncryptedRecordStore:
                     VALUES (?, ?, ?)
                     ON CONFLICT(tenant_id, record_id) DO NOTHING
                     """,
-                    (tenant_id, record_id, float(self._clock())),
+                    (tenant_id, record_id, self._now()),
                 )
                 db.commit()
                 return cursor.rowcount > 0
@@ -252,6 +271,7 @@ class EncryptedRecordStore:
         if (
             not isinstance(payload, dict)
             or set(payload) != {"format_version", "records", "tombstones"}
+            or type(payload["format_version"]) is not int
             or payload["format_version"] != self.BACKUP_FORMAT_VERSION
             or not isinstance(payload["records"], list)
             or not isinstance(payload["tombstones"], list)
@@ -270,7 +290,13 @@ class EncryptedRecordStore:
                 raise StoreError("backup tombstone is malformed")
             sequence = item["deletion_sequence"]
             deleted_at = item["deleted_at"]
-            if type(sequence) is not int or sequence <= 0 or type(deleted_at) not in (int, float):
+            if (
+                type(sequence) is not int
+                or sequence <= 0
+                or type(deleted_at) not in (int, float)
+                or not math.isfinite(float(deleted_at))
+                or float(deleted_at) < 0
+            ):
                 raise StoreError("backup tombstone metadata is invalid")
             tenant_id = self._validate_identifier(item["tenant_id"], "tenant_id")
             record_id = self._validate_identifier(item["record_id"], "record_id")
@@ -343,6 +369,8 @@ class EncryptedRecordStore:
                         envelope = EncryptedEnvelope.from_dict(json.loads(row["envelope_json"]))
                     except (json.JSONDecodeError, EncryptionError):
                         raise StoreError("stored encrypted record is malformed") from None
+                    if envelope.tenant_id != row["tenant_id"] or envelope.record_id != row["record_id"]:
+                        raise StoreError("stored encrypted record context does not match its index")
                     rotated = rewrap_envelope(
                         envelope,
                         old_key_provider=self._key_provider,
@@ -355,7 +383,7 @@ class EncryptedRecordStore:
                         """,
                         (
                             self._canonical_json(rotated.to_dict()),
-                            float(self._clock()),
+                            self._now(),
                             row["tenant_id"],
                             row["record_id"],
                         ),
