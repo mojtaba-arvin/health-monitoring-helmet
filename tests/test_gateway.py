@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 from gateway.http import create_app
+from api.cursors import CursorExpiredError
 from gateway.service import GatewayService, Principal
 from gateway.store import ConflictError, DeviceDeletedError, GatewayError, SQLiteStore
 
@@ -57,7 +58,8 @@ def make_service(path: Path, now: list[float], *, stale_after_seconds: int | Non
 
 
 def request(app, method: str, path: str, *, token: str | None = None, body: dict | None = None,
-            raw_body: bytes | None = None, content_type: str = "application/json"):
+            raw_body: bytes | None = None, content_type: str = "application/json",
+            client_ip: str = "127.0.0.1"):
     raw = raw_body if raw_body is not None else (b"" if body is None else json.dumps(body).encode("utf-8"))
     environ = {
         "REQUEST_METHOD": method,
@@ -66,7 +68,7 @@ def request(app, method: str, path: str, *, token: str | None = None, body: dict
         "CONTENT_TYPE": content_type,
         "CONTENT_LENGTH": str(len(raw)),
         "wsgi.input": io.BytesIO(raw),
-        "REMOTE_ADDR": "127.0.0.1",
+        "REMOTE_ADDR": client_ip,
     }
     if token:
         environ["HTTP_AUTHORIZATION"] = f"Bearer {token}"
@@ -124,6 +126,57 @@ class GatewayStoreTests(unittest.TestCase):
             self.service.validate_event({**event(1), "sequence": maximum + 1})
         with self.assertRaises(GatewayError):
             self.service.validate_event({**event(1), "device_timestamp_ms": maximum + 1})
+
+    def test_canonical_replay_cursor_is_snapshot_stable_under_new_events(self):
+        self.service.ingest(DEVICE_TOKEN, event(1))
+        self.service.ingest(DEVICE_TOKEN, event(2))
+        app = create_app(self.service)
+
+        status, first = request(
+            app, "GET", f"/api/v1/devices/{DEVICE}/replay?limit=1", token=OPERATOR_TOKEN,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([row["sequence"] for row in first["events"]], [1])
+        self.assertIsInstance(first["next_cursor"], str)
+
+        self.service.ingest(DEVICE_TOKEN, event(3))
+        status, second = request(
+            app, "GET",
+            f"/api/v1/devices/{DEVICE}/replay?cursor={first['next_cursor']}&limit=1",
+            token=OPERATOR_TOKEN,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([row["sequence"] for row in second["events"]], [2])
+        self.assertIsNone(second["next_cursor"])
+
+        status, fresh = request(
+            app, "GET", f"/api/v1/devices/{DEVICE}/replay?limit=10", token=OPERATOR_TOKEN,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([row["sequence"] for row in fresh["events"]], [1, 2, 3])
+
+    def test_replay_cursor_expires_when_retention_prunes_required_events(self):
+        self.service.ingest(DEVICE_TOKEN, event(1))
+        self.service.ingest(DEVICE_TOKEN, event(2))
+        short_retention_store = SQLiteStore(
+            self.path,
+            retention_seconds=10,
+            tombstone_retention_seconds=20,
+            clock=lambda: self.now[0],
+        )
+        snapshot = short_retention_store.latest_event_sequence(TENANT, DEVICE)
+        page, has_more = short_retention_store.replay_page(
+            TENANT, DEVICE, after_sequence=0, snapshot_sequence=snapshot, limit=1,
+        )
+        self.assertEqual([item["sequence"] for item in page], [1])
+        self.assertTrue(has_more)
+
+        self.now[0] += 11
+        self.assertEqual(short_retention_store.latest_event_sequence(TENANT, DEVICE), 2)
+        with self.assertRaises(CursorExpiredError):
+            short_retention_store.replay_page(
+                TENANT, DEVICE, after_sequence=1, snapshot_sequence=2, limit=1,
+            )
 
     def test_gateway_replay_determinism(self):
         first = self.service.validate_event(event(1))
@@ -206,6 +259,24 @@ class GatewayApiTests(unittest.TestCase):
         status, body = request(self.app, "GET", "/healthz")
         self.assertEqual(status, 200)
         self.assertEqual(body, {"status": "ok", "storage": "sqlite-wal"})
+
+    def test_device_rate_limit_is_global_across_source_ips_and_tokens(self):
+        second_device_token = "second-device-secret-" + "s" * 40
+        self.service._tokens[second_device_token] = self.service._tokens[DEVICE_TOKEN]
+        app = create_app(self.service, rate_limit_per_minute=1, clock=lambda: self.now[0])
+
+        status, _ = request(
+            app, "POST", "/v1/events", token=DEVICE_TOKEN, body=event(1),
+            client_ip="192.0.2.10",
+        )
+        self.assertEqual(status, 201)
+
+        status, body = request(
+            app, "POST", "/v1/events", token=second_device_token, body=event(2),
+            client_ip="198.51.100.20",
+        )
+        self.assertEqual(status, 429)
+        self.assertEqual(body["error"], "rate_limit_exceeded")
 
     def test_commit_ack_and_idempotent_http_retry(self):
         status, accepted = request(self.app, "POST", "/v1/events", token=DEVICE_TOKEN, body=event(1))
@@ -294,6 +365,17 @@ class GatewayApiTests(unittest.TestCase):
         )
         self.assertEqual(status, 503)
         self.assertEqual(body["error"], "storage_unavailable")
+
+    def test_rate_limit_windows_are_shared_between_store_instances(self):
+        keys = [("global-device", f"{TENANT}:{DEVICE}", 0)]
+        self.assertTrue(self.store.consume_rate_limit(keys, 1))
+        second_store = SQLiteStore(
+            Path(self.store.path),
+            retention_seconds=60,
+            tombstone_retention_seconds=120,
+            clock=lambda: self.now[0],
+        )
+        self.assertFalse(second_store.consume_rate_limit(keys, 1))
 
     def test_rate_limit_is_bounded(self):
         limited = create_app(self.service, rate_limit_per_minute=1, clock=lambda: self.now[0])

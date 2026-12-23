@@ -2,6 +2,7 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
+COPY api/ ./api/
 COPY central/ ./central/
 COPY gateway/ ./gateway/
 RUN useradd --uid 10001 --create-home central && mkdir -p /data && chown -R central:central /app /data

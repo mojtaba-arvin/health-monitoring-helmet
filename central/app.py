@@ -6,6 +6,8 @@ import sqlite3
 from typing import Any, Callable
 from urllib.parse import parse_qs
 
+from api.cursors import CursorError, CursorExpiredError, decode_cursor, encode_cursor
+from api.versioning import resolve_public_route, with_response_headers
 from .service import CentralService
 from .streaming_http import StreamCapacityError, stream_headers, stream_request
 from .incidents import (
@@ -75,6 +77,13 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
     def app(environ: dict[str, Any], start_response: Callable) -> list[bytes]:
         method = environ.get("REQUEST_METHOD", "GET").upper()
         path = environ.get("PATH_INFO", "/")
+        resolved_route = resolve_public_route("central", method, path)
+        legacy_public_route = resolved_route is None or any(
+            name.lower() == "deprecation" for name, _ in resolved_route.response_headers
+        )
+        if resolved_route is not None:
+            path = resolved_route.internal_path
+            start_response = with_response_headers(start_response, resolved_route.response_headers)
         if method == "GET" and path == "/healthz":
             return _response(start_response, "200 OK", service.store.health())
         worker_path = path == "/v1/worker" or path.startswith("/v1/worker/")
@@ -157,10 +166,36 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                             extra_headers=cors_headers,
                         )
                     if method == "GET" and path == "/v1/worker/alerts":
-                        alerts = incident_manager.list_worker_alerts(token)
-                        for alert in alerts:
+                        if legacy_public_route:
+                            alerts = incident_manager.list_worker_alerts(token)
+                            for alert in alerts:
+                                alert["detail"] = f"Severity {alert['severity']}; current state {alert['state']}."
+                            return _response(start_response, "200 OK", {"alerts": alerts}, extra_headers=cors_headers)
+                        try:
+                            query = parse_qs(environ.get("QUERY_STRING", ""), strict_parsing=True)
+                            cursor_values = query.get("cursor", [])
+                            limit_values = query.get("limit", ["100"])
+                            if len(cursor_values) > 1 or len(limit_values) != 1:
+                                raise ValueError("invalid worker alert cursor")
+                            limit = int(limit_values[0])
+                            if not 1 <= limit <= 200:
+                                raise ValueError("invalid worker alert page size")
+                            page = incident_manager.list_worker_alerts_page(
+                                token,
+                                cursor=cursor_values[0] if cursor_values else None,
+                                limit=limit,
+                            )
+                        except CursorExpiredError:
+                            raise
+                        except (TypeError, ValueError):
+                            return _response(
+                                start_response, "400 Bad Request",
+                                {"error": "invalid_worker_alert_cursor"},
+                                extra_headers=cors_headers,
+                            )
+                        for alert in page["alerts"]:
                             alert["detail"] = f"Severity {alert['severity']}; current state {alert['state']}."
-                        return _response(start_response, "200 OK", {"alerts": alerts}, extra_headers=cors_headers)
+                        return _response(start_response, "200 OK", page, extra_headers=cors_headers)
                     worker_alert_prefix = "/v1/worker/alerts/"
                     acknowledgement_suffix = "/acknowledgements"
                     if method == "POST" and path.startswith(worker_alert_prefix) and path.endswith(acknowledgement_suffix):
@@ -234,7 +269,35 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                         return _response(start_response, "200 OK", result, extra_headers=cors_headers)
                     return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
                 if method == "GET" and path == "/v1/incidents":
-                    return _response(start_response, "200 OK", {"incidents": incident_manager.list_incidents(token)}, extra_headers=cors_headers)
+                    if legacy_public_route:
+                        return _response(
+                            start_response, "200 OK",
+                            {"incidents": incident_manager.list_incidents(token)},
+                            extra_headers=cors_headers,
+                        )
+                    try:
+                        query = parse_qs(environ.get("QUERY_STRING", ""), strict_parsing=True)
+                        cursor_values = query.get("cursor", [])
+                        limit_values = query.get("limit", ["100"])
+                        if len(cursor_values) > 1 or len(limit_values) != 1:
+                            raise ValueError("invalid incident cursor")
+                        limit = int(limit_values[0])
+                        if not 1 <= limit <= 200:
+                            raise ValueError("invalid incident page size")
+                        page = incident_manager.list_incidents_page(
+                            token,
+                            cursor=cursor_values[0] if cursor_values else None,
+                            limit=limit,
+                        )
+                    except CursorExpiredError:
+                        raise
+                    except (TypeError, ValueError):
+                        return _response(
+                            start_response, "400 Bad Request",
+                            {"error": "invalid_incident_cursor"},
+                            extra_headers=cors_headers,
+                        )
+                    return _response(start_response, "200 OK", page, extra_headers=cors_headers)
                 if method == "POST" and path in {"/v1/incidents",}:
                     try:
                         length = int(environ.get("CONTENT_LENGTH") or "0")
@@ -285,13 +348,20 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                                               parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
                     except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
                         return _response(start_response, "400 Bad Request", {"error": "invalid_json"}, extra_headers=cors_headers)
-                    if not isinstance(payload, dict) or set(payload) - {"action", "expected_version", "reason", "assignee_id", "idempotency_key"}:
+                    if not isinstance(payload, dict) or set(payload) - {"action", "expected_version", "reason", "assignee_id"}:
                         return _response(start_response, "400 Bad Request", {"error": "invalid_transition"}, extra_headers=cors_headers)
+                    idempotency_key = environ.get("HTTP_IDEMPOTENCY_KEY")
+                    if (
+                        not isinstance(idempotency_key, str)
+                        or not idempotency_key.strip()
+                        or len(idempotency_key.strip()) > 128
+                    ):
+                        return _response(start_response, "400 Bad Request", {"error": "idempotency_key_required"}, extra_headers=cors_headers)
                     result = incident_manager.transition(
                         token, incident_id, action=payload.get("action"),
                         expected_version=payload.get("expected_version"),
                         reason=payload.get("reason", ""), assignee_id=payload.get("assignee_id"),
-                        idempotency_key=payload.get("idempotency_key"),
+                        idempotency_key=idempotency_key.strip(),
                     )
                     return _response(start_response, "200 OK", result, extra_headers=cors_headers)
                 return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
@@ -349,7 +419,27 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
             if method == "GET" and path == "/v1/site":
                 return _response(start_response, "200 OK", service.site(certificate))
             if method == "GET" and path == "/v1/fleet":
-                return _response(start_response, "200 OK", service.fleet(certificate))
+                if legacy_public_route:
+                    return _response(start_response, "200 OK", service.fleet(certificate))
+                try:
+                    query = parse_qs(environ.get("QUERY_STRING", ""), strict_parsing=True)
+                    cursor_values = query.get("cursor", [])
+                    limit_values = query.get("limit", ["100"])
+                    if len(cursor_values) > 1 or len(limit_values) != 1:
+                        raise ValueError("invalid fleet cursor")
+                    limit = int(limit_values[0])
+                    if not 1 <= limit <= 200:
+                        raise ValueError("invalid fleet page size")
+                    page = service.fleet_page(
+                        certificate,
+                        cursor=cursor_values[0] if cursor_values else None,
+                        limit=limit,
+                    )
+                except CursorExpiredError:
+                    raise
+                except (TypeError, ValueError):
+                    return _response(start_response, "400 Bad Request", {"error": "invalid_fleet_cursor"})
+                return _response(start_response, "200 OK", page)
             if method == "GET" and path.startswith("/v1/devices/"):
                 device_id = path[len("/v1/devices/"):]
                 if not device_id or "/" in device_id:
@@ -363,15 +453,51 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                     query = parse_qs(environ.get("QUERY_STRING", ""), strict_parsing=True)
                 except ValueError:
                     return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
-                after_values = query.get("after_id", ["0"])
                 limit_values = query.get("limit", ["100"])
-                if len(after_values) != 1 or len(limit_values) != 1:
+                if len(limit_values) != 1:
                     return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
                 try:
-                    after_id, limit = int(after_values[0]), int(limit_values[0])
+                    limit = int(limit_values[0])
                 except ValueError:
                     return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
-                return _response(start_response, "200 OK", service.replay(certificate, after_id=after_id, limit=limit))
+                if not 1 <= limit <= 200:
+                    return _response(start_response, "400 Bad Request", {"error": "invalid_replay_limit"})
+                if legacy_public_route:
+                    after_values = query.get("after_id", ["0"])
+                    if len(after_values) != 1:
+                        return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
+                    try:
+                        after_id = int(after_values[0])
+                    except ValueError:
+                        return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
+                    return _response(
+                        start_response, "200 OK",
+                        service.replay(certificate, after_id=after_id, limit=limit),
+                    )
+                cursor_values = query.get("cursor", [])
+                if len(cursor_values) > 1 or "after_id" in query:
+                    return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
+                tenant_id, site_id, current_snapshot = service.replay_snapshot(certificate)
+                scope = f"central.events:{tenant_id}:{site_id}"
+                after_id, snapshot_id = decode_cursor(
+                    cursor_values[0] if cursor_values else None,
+                    scope,
+                    current_snapshot=current_snapshot,
+                )
+                page = service.replay(
+                    certificate, after_id=after_id, snapshot_id=snapshot_id, limit=limit,
+                )
+                next_cursor = (
+                    encode_cursor(scope, after=page["events"][-1]["id"], snapshot=snapshot_id)
+                    if page["has_more"] and page["events"]
+                    else None
+                )
+                return _response(start_response, "200 OK", {
+                    "tenant_id": tenant_id,
+                    "site_id": site_id,
+                    "events": page["events"],
+                    "next_cursor": next_cursor,
+                })
             return _response(start_response, "404 Not Found", {"error": "not_found"})
         except CentralCursorExpiredError as exc:
             return _response(
@@ -385,6 +511,10 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                             "snapshot": exc.snapshot,
                         },
             )
+        except CursorExpiredError:
+            return _response(start_response, "410 Gone", {"error": "cursor_expired"})
+        except CursorError:
+            return _response(start_response, "400 Bad Request", {"error": "invalid_replay_cursor"})
         except CentralAuthorizationError:
             return _response(start_response, "403 Forbidden", {"error": "scope_denied"})
         except CentralDeletedDeviceError:

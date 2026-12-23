@@ -42,6 +42,7 @@ COPY --from=python-deps --chown=10001:10001 /data /data
 COPY --from=resolver-build --chown=10001:10001 /src/target/release/helmet-py /usr/local/bin/helmet-py
 COPY --chown=10001:10001 LICENSE /usr/share/licenses/health-monitoring-helmet/LICENSE
 COPY --chown=10001:10001 LICENSES /usr/share/licenses/health-monitoring-helmet/LICENSES
+COPY --chown=10001:10001 api ./api
 COPY --chown=10001:10001 dashboard ./dashboard
 COPY --chown=10001:10001 central ./central
 COPY --chown=10001:10001 gateway ./gateway

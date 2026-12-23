@@ -45,6 +45,7 @@ def request(
     origin: str | None = None,
     host: str = "127.0.0.1:8765",
     csrf: str | None = None,
+    idempotency_key: str | None = None,
     remote_addr: str = "127.0.0.1",
 ):
     raw = b"" if body is None else json.dumps(body).encode("utf-8")
@@ -65,6 +66,8 @@ def request(
         environ["HTTP_ORIGIN"] = origin
     if csrf:
         environ["HTTP_X_CSRF_TOKEN"] = csrf
+    if idempotency_key:
+        environ["HTTP_IDEMPOTENCY_KEY"] = idempotency_key
     response = {}
 
     def start_response(status, headers):
@@ -226,6 +229,67 @@ class MultiUserSecurityTests(unittest.TestCase):
         actions = {row["action"] for row in self.store.list_security_audit(TENANT_A)}
         self.assertTrue({"session_issue", "session_rotate", "session_revoke"} <= actions)
 
+    def test_session_rotation_requires_idempotency_key_and_rejects_replay(self):
+        session = self.provision_operator("rotate-01", TENANT_A, {DEVICE_A})
+        app = create_app(self.service)
+
+        status, _ = request(
+            app, "POST", "/v1/sessions/rotate", token=session.access_token,
+            body={}, csrf=session.csrf_token,
+        )
+        self.assertEqual(status, 400)
+
+        status, rotated = request(
+            app, "POST", "/v1/sessions/rotate", token=session.access_token,
+            body={}, csrf=session.csrf_token, idempotency_key="rotate-session-01",
+        )
+        self.assertEqual(status, 200)
+        self.assertIn("access_token", rotated)
+
+        status, replayed = request(
+            app, "POST", "/v1/sessions/rotate", token=session.access_token,
+            body={}, csrf=session.csrf_token, idempotency_key="rotate-session-01",
+        )
+        self.assertEqual(status, 409)
+        self.assertNotIn("access_token", replayed)
+
+    def test_user_provisioning_requires_and_replays_idempotency_key(self):
+        app = create_app(self.service)
+        user_spec = {
+            "user_id": "idempotent-user-01",
+            "tenant_id": TENANT_A,
+            "role": "operator",
+            "password": PASSWORD,
+            "purposes": ["view_operational_state"],
+            "device_ids": [DEVICE_A],
+        }
+
+        status, _ = request(
+            app, "POST", "/v1/users", token=self.admin_token, body=user_spec,
+        )
+        self.assertEqual(status, 400)
+
+        status, created = request(
+            app, "POST", "/v1/users", token=self.admin_token, body=user_spec,
+            idempotency_key="provision-user-01",
+        )
+        self.assertEqual(status, 201)
+
+        status, replayed = request(
+            app, "POST", "/v1/users", token=self.admin_token, body=user_spec,
+            idempotency_key="provision-user-01",
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(replayed, created)
+
+        changed_spec = {**user_spec, "role": "privacy_operator"}
+        status, conflict = request(
+            app, "POST", "/v1/users", token=self.admin_token, body=changed_spec,
+            idempotency_key="provision-user-01",
+        )
+        self.assertEqual(status, 409)
+        self.assertIn("error", conflict)
+
     def test_sensitive_actions_are_audited_without_secrets(self):
         self.identity.provision_user(
             user_id="privacy-01",
@@ -316,6 +380,7 @@ class MultiUserSecurityTests(unittest.TestCase):
                 "device_ids": {DEVICE_A},
                 "profile_ids": set(),
             },
+            idempotency_key="operator-03-create",
         )
         self.assertEqual(created["user_id"], "operator-03")
         user_session = self.identity.issue_session("operator-03", PASSWORD)
@@ -333,6 +398,7 @@ class MultiUserSecurityTests(unittest.TestCase):
                     "purposes": {"view_operational_state"},
                     "device_ids": {DEVICE_A},
                 },
+                idempotency_key="cross-tenant-create",
             )
         with self.assertRaises(GatewayError):
             self.service.provision_user(
@@ -345,6 +411,7 @@ class MultiUserSecurityTests(unittest.TestCase):
                     "purposes": {"view_operational_state"},
                     "device_ids": {DEVICE_A},
                 },
+                idempotency_key="duplicate-user-create",
             )
         with self.assertRaises(PermissionError):
             self.service.state(self.admin_token, DEVICE_A)
@@ -358,6 +425,7 @@ class MultiUserSecurityTests(unittest.TestCase):
                     "password": PASSWORD,
                     "purposes": {"manage_identities"},
                 },
+                idempotency_key="delegated-admin-create",
             )
 
     def test_http_origin_csrf_login_rotation_and_revocation(self):
@@ -367,6 +435,7 @@ class MultiUserSecurityTests(unittest.TestCase):
             "POST",
             "/v1/users",
             token=self.admin_token,
+            idempotency_key="operator-http-create-001",
             body={
                 "user_id": "operator-http",
                 "tenant_id": TENANT_A,
@@ -384,6 +453,7 @@ class MultiUserSecurityTests(unittest.TestCase):
             app,
             "POST",
             "/v1/sessions",
+            idempotency_key="operator-http-login-001",
             body={"user_id": "operator-http", "password": PASSWORD},
             origin="http://127.0.0.1:8765",
         )
@@ -405,6 +475,7 @@ class MultiUserSecurityTests(unittest.TestCase):
         status, rotated = request(
             app, "POST", "/v1/sessions/rotate", token=first_token, body={},
             origin="http://127.0.0.1:8765", csrf=login["csrf_token"],
+            idempotency_key="operator-http-rotate-001",
         )
         self.assertEqual(status, 200)
         self.assertIsNone(self.identity.authenticate(first_token))

@@ -53,9 +53,11 @@ Returns a safe operational projection for the server-derived assigned device.
 
 `state` is one of `ready`, `degraded`, or `unavailable`. The projection does not include raw telemetry, physiological values, location, tenant IDs, or site IDs. A device with no recent event is `unavailable`; stale or non-current operational state is `degraded`.
 
-### GET /v1/worker/alerts
+### GET /api/v1/worker/alerts
 
-Returns at most 100 non-resolved, non-false-alarm incidents for the assigned device.
+Returns a bounded page of non-resolved, non-false-alarm incidents for the assigned
+device. New clients should pass `limit` (1–200) and, after the first page, the
+opaque `cursor` returned by the previous response.
 
 ```json
 {
@@ -70,9 +72,16 @@ Returns at most 100 non-resolved, non-false-alarm incidents for the assigned dev
       "source_label": "Assigned device",
       "acknowledged": false
     }
-  ]
+  ],
+  "next_cursor": "opaque-continuation-token-or-null"
 }
 ```
+
+The cursor is bound to the authenticated worker assignment and a high-water
+snapshot. Alerts inserted after the first page are not mixed into the current
+traversal. Treat the cursor as opaque; do not construct or decode it. The
+deprecated `/v1/worker/alerts` compatibility path retains the legacy list
+response and its 100-alert bound.
 
 The response omits free-form incident reasons, location, raw sensor data, and responder identity.
 
