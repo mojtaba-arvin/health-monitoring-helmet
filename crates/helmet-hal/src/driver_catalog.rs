@@ -299,6 +299,7 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[
     },
 
 ];
+/// Exact query used to resolve one driver release against a hardware profile.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DriverQuery<'query> {
     /// Exact driver identifier; no wildcard matching is supported.
