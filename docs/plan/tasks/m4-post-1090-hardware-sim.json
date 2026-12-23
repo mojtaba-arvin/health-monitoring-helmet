@@ -639,7 +639,8 @@
         "docs/plan/tasks/m4-post-1090-hardware-sim.json",
         "tests/test_ublox_m10_driver.py",
         "docs/hardware/container-support-matrix.md",
-        "profiles/catalog.yaml"
+        "profiles/catalog.yaml",
+        "docs/adr/0033-ublox-m10-gnss-adapter.md"
       ],
       "depends_on": [
         "M4-ENTRY",
