@@ -38,8 +38,8 @@ def valid_extension(*, state: str = "confirmed_by_policy", reason: str = "none")
         "motion": {
             "status": "valid",
             "quality": "valid",
-            "acceleration_lsb_mg": 100,
-            "angular_rate_lsb_mdps": 200,
+            "acceleration_lsb_micro_m_s2": 100,
+            "angular_rate_lsb_micro_rad_s": 200,
             "algorithm_version": 4,
         },
         "candidate_policy_version": 1,
