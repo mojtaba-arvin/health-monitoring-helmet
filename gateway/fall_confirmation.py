@@ -21,8 +21,8 @@ _REASON_VALUES = {
     "clock_domain_mismatch",
     "insufficient_corroboration",
 }
-_MOTION_STATUS_VALUES = {"valid", "stale", "unavailable", "invalid"}
-_MOTION_QUALITY_VALUES = {"valid", "degraded", "invalid", "unavailable"}
+_MOTION_STATUS_VALUES = {"valid", "fault", "missing", "stale", "saturated", "invalid", "transport_fault", "device_fault", "fifo_overrun"}
+_MOTION_QUALITY_VALUES = {"valid", "warmup", "unavailable"}
 _SOURCE_KIND_VALUES = {"independent_sensor", "authorized_review"}
 
 _EXTENSION_KEYS = {
@@ -53,8 +53,8 @@ _CANDIDATE_KEYS = {
 _MOTION_KEYS = {
     "status",
     "quality",
-    "acceleration_lsb_mg",
-    "angular_rate_lsb_mdps",
+    "acceleration_lsb_micro_m_s2",
+    "angular_rate_lsb_micro_rad_s",
     "algorithm_version",
 }
 _SOURCE_KEYS = {"kind", "source_id"}
@@ -118,9 +118,9 @@ def validate_fall_confirmation(value: Any) -> dict[str, Any]:
     motion = {
         "status": _choice(raw_motion["status"], "motion.status", _MOTION_STATUS_VALUES),
         "quality": _choice(raw_motion["quality"], "motion.quality", _MOTION_QUALITY_VALUES),
-        "acceleration_lsb_mg": _integer(raw_motion["acceleration_lsb_mg"], "motion.acceleration_lsb_mg", 1, 65535),
-        "angular_rate_lsb_mdps": _integer(raw_motion["angular_rate_lsb_mdps"], "motion.angular_rate_lsb_mdps", 1, 65535),
-        "algorithm_version": _integer(raw_motion["algorithm_version"], "motion.algorithm_version", 1, _U32_MAX),
+        "acceleration_lsb_micro_m_s2": _integer(raw_motion["acceleration_lsb_micro_m_s2"], "motion.acceleration_lsb_micro_m_s2", 1, _U32_MAX),
+        "angular_rate_lsb_micro_rad_s": _integer(raw_motion["angular_rate_lsb_micro_rad_s"], "motion.angular_rate_lsb_micro_rad_s", 1, _U32_MAX),
+        "algorithm_version": _integer(raw_motion["algorithm_version"], "motion.algorithm_version", 1, 65535),
     }
 
     candidate_policy_version = _integer(
