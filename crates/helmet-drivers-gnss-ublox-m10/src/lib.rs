@@ -36,6 +36,8 @@ pub const EVK_M101_UART_BAUD: u32 = 38_400;
 pub const MODULE_DEFAULT_UART_BAUD: u32 = 9_600;
 /// Maximum bytes read from the UART in one bounded operation.
 pub const MAX_READ_BYTES: usize = 128;
+/// Maximum bounded UART read operations performed by one provider poll.
+pub const MAX_POLL_READS: usize = 2;
 /// Maximum NMEA line/frame size accepted by the parser.
 pub const MAX_NMEA_FRAME_BYTES: usize = 128;
 /// Maximum complete UBX frame accepted by the bounded parser.
@@ -505,38 +507,47 @@ impl<B: UartBus> UbloxM10<B> {
 
     /// Read and parse at most MAX_READ_BYTES within the configured deadline.
     pub fn poll(&mut self) -> Result<Option<GnssFix>, DriverFault> {
-        let mut bytes = [0u8; MAX_READ_BYTES];
-        let count = self
-            .bus
-            .read(&mut bytes, self.bounds)
-            .map_err(map_bus_error)?;
-        if count > bytes.len() || count > self.bounds.max_bytes {
-            return Err(DriverFault::TransferTooLarge);
-        }
-
         let mut latest_fix = None;
-        for byte in bytes.iter().take(count) {
-            if let Some(update) = self.parser.push(*byte)? {
-                match update {
-                    FixUpdate::Fix(fix) => {
-                        self.last_fix = Some(fix);
-                        self.last_quality = Some(fix.quality);
-                        self.last_no_fix_timestamp = None;
-                        self.no_fix_seen = false;
-                        self.force_stale = false;
-                        self.last_fault = None;
-                        latest_fix = Some(fix);
-                    }
-                    FixUpdate::NoFix {
-                        timestamp_utc,
-                        quality,
-                    } => {
-                        self.last_quality = Some(quality);
-                        self.last_no_fix_timestamp = timestamp_utc;
-                        self.no_fix_seen = true;
-                        self.last_fault = None;
+        for read_index in 0..MAX_POLL_READS {
+            let mut bytes = [0u8; MAX_READ_BYTES];
+            let count = match self.bus.read(&mut bytes, self.bounds) {
+                Ok(count) => count,
+                Err(BusError::Timeout) if read_index > 0 => break,
+                Err(error) => return Err(map_bus_error(error)),
+            };
+            if count > bytes.len() || count > self.bounds.max_bytes {
+                return Err(DriverFault::TransferTooLarge);
+            }
+            if count == 0 {
+                break;
+            }
+
+            for byte in bytes.iter().take(count) {
+                if let Some(update) = self.parser.push(*byte)? {
+                    match update {
+                        FixUpdate::Fix(fix) => {
+                            self.last_fix = Some(fix);
+                            self.last_quality = Some(fix.quality);
+                            self.last_no_fix_timestamp = None;
+                            self.no_fix_seen = false;
+                            self.force_stale = false;
+                            self.last_fault = None;
+                            latest_fix = Some(fix);
+                        }
+                        FixUpdate::NoFix {
+                            timestamp_utc,
+                            quality,
+                        } => {
+                            self.last_quality = Some(quality);
+                            self.last_no_fix_timestamp = timestamp_utc;
+                            self.no_fix_seen = true;
+                            self.last_fault = None;
+                        }
                     }
                 }
+            }
+            if count < MAX_READ_BYTES {
+                break;
             }
         }
         Ok(latest_fix)
