@@ -1,4 +1,4 @@
-"""Deterministic synthetic position and GNSS fixtures."""
+"""Deterministic synthetic position fixtures for GNSS and indoor ranging."""
 
 from sim.position.gnss import (
     FixType,
