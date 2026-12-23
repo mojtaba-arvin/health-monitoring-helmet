@@ -929,6 +929,7 @@ class TaskGraphTests(unittest.TestCase):
         }
         expected_plan_waiting = {
             "M4-S13-REAL-COMPARISON",
+            "M4-S3-FALL-PROTOCOL",
             "M4-UX-USABILITY-RUN",
         }
         completed_hardware = {
