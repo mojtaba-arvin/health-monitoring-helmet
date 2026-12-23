@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Research data import · Health Monitoring Helmet</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/data_import.css">
+</head>
+<body>
+  <header class="data-import-header">
+    <a class="back-link" href="/">← Dashboard</a>
+    <p class="eyebrow">Research tooling · Stage 14.2</p>
+    <h1>CSV / JSON data import</h1>
+    <p class="lede">Validate a versioned, non-human research dataset before it enters the local research workspace.</p>
+  </header>
+
+  <main class="data-import-layout">
+    <section class="data-import-card policy-card" aria-labelledby="policy-title">
+      <h2 id="policy-title">Research data boundary</h2>
+      <p>Only deterministic synthetic fixtures and released non-human datasets are accepted. Human, wearer, worker, patient, and participant data are disabled while the research gate is closed.</p>
+      <p>Uploads are parsed in memory. The original file is not retained; only normalized records, a source SHA-256 digest, schema mapping, and provenance are stored locally for seven days.</p>
+      <p class="policy-note">This tool does not authorize human-subject research, clinical use, or hardware activation.</p>
+    </section>
+
+    <section class="data-import-card" aria-labelledby="access-title">
+      <h2 id="access-title">Local operator access</h2>
+      <p class="policy-note">Static operator tokens are read-only. Detect, preview, import, and delete require a session-bound operator token with the <code>manage_profile</code> purpose and its matching CSRF token.</p>
+      <div class="access-grid">
+        <label for="operator-token">Operator bearer token
+          <input id="operator-token" type="password" autocomplete="off" spellcheck="false">
+        </label>
+        <label for="csrf-token">Session CSRF token (required for import writes)
+          <input id="csrf-token" type="password" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <div class="button-row">
+        <button id="connect" type="button">Connect</button>
+        <span id="access-status" class="status-text" role="status">Not connected</span>
+      </div>
+    </section>
+
+    <section class="data-import-card" aria-labelledby="source-title">
+      <h2 id="source-title">1. Select and classify a source</h2>
+      <form id="source-form">
+        <label for="source-file">CSV or JSON file (maximum 8 MiB)
+          <input id="source-file" type="file" accept=".csv,.json,text/csv,application/json" required>
+        </label>
+        <label for="source-classification">Source classification
+          <select id="source-classification">
+            <option value="synthetic_fixture">Synthetic fixture</option>
+            <option value="released_non_human">Released non-human dataset</option>
+          </select>
+        </label>
+        <div id="synthetic-fields" class="metadata-grid">
+          <label for="generator">Generator / bench tool
+            <input id="generator" maxlength="256" placeholder="e.g. deterministic-sensor-fixture/1.0">
+          </label>
+          <label for="seed">Deterministic seed
+            <input id="seed" type="number" min="0" max="4294967295" step="1" value="42">
+          </label>
+        </div>
+        <div id="released-fields" class="metadata-grid" hidden>
+          <label for="owner">Data owner
+            <input id="owner" maxlength="256">
+          </label>
+          <label for="rights-reference">Rights / release reference
+            <input id="rights-reference" maxlength="512">
+          </label>
+        </div>
+        <label for="provenance">Provenance and collection context
+          <textarea id="provenance" rows="3" maxlength="1024" placeholder="Describe the generator or the released non-human source."></textarea>
+        </label>
+        <label class="confirm-line" for="non-human-confirm">
+          <input id="non-human-confirm" type="checkbox" required>
+          I confirm this file contains no human, wearer, worker, patient, or participant data.
+        </label>
+        <div class="button-row">
+          <button id="detect" type="button" disabled>Detect columns</button>
+          <span id="detect-status" class="status-text" role="status"></span>
+        </div>
+      </form>
+    </section>
+
+    <section id="mapping-card" class="data-import-card" aria-labelledby="mapping-title" hidden>
+      <h2 id="mapping-title">2. Confirm the versioned schema mapping</h2>
+      <p>Automatic detection is deterministic. Review every field; choose a source column when a header is ambiguous. Unused columns must be explicitly ignored.</p>
+      <p class="schema-id">Schema: <code>helmet.research.timeseries.v1</code></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Schema field</th><th scope="col">Type</th><th scope="col">Source column</th></tr></thead>
+          <tbody id="mapping-rows"></tbody>
+        </table>
+      </div>
+      <fieldset class="ignored-fieldset">
+        <legend>Explicitly ignore unused columns</legend>
+        <div id="ignored-columns" class="ignored-grid"></div>
+      </fieldset>
+      <div class="button-row">
+        <button id="preview" type="button" disabled>Validate and preview</button>
+        <span id="mapping-status" class="status-text" role="status"></span>
+      </div>
+    </section>
+
+    <section id="preview-card" class="data-import-card" aria-labelledby="preview-title" hidden>
+      <h2 id="preview-title">3. Review before import</h2>
+      <dl id="preview-metadata" class="metadata-list"></dl>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Timestamp (µs)</th><th>Sequence</th><th>Channel</th><th>Value</th><th>Unit</th><th>Status</th><th>Config</th></tr></thead>
+          <tbody id="preview-rows"></tbody>
+        </table>
+      </div>
+      <label class="confirm-line" for="commit-confirm">
+        <input id="commit-confirm" type="checkbox">
+        I reviewed the mapping and validation result and want to import this dataset.
+      </label>
+      <div class="button-row">
+        <button id="commit" type="button" disabled>Import validated dataset</button>
+        <span id="commit-status" class="status-text" role="status"></span>
+      </div>
+    </section>
+
+    <section class="data-import-card" aria-labelledby="datasets-title">
+      <div class="section-heading">
+        <h2 id="datasets-title">Imported research datasets</h2>
+        <button id="refresh-datasets" class="secondary-button" type="button" disabled>Refresh</button>
+      </div>
+      <div id="dataset-list" class="dataset-list"><p class="muted">Connect as a local operator to view imported datasets.</p></div>
+    </section>
+
+    <p id="data-import-message" class="message" role="status" aria-live="polite"></p>
+  </main>
+
+  <script src="/data_import.js" defer></script>
+</body>
+</html>
