@@ -18,8 +18,8 @@ fall-confirmation-extension = {
   1: fall-reason,
   2: candidate-identity,
   3: motion-evidence,
-  4: uint .gt 0,                    ; candidate_policy_version
-  5: uint .gt 0,                    ; confirmation_policy_version
+  4: 1..65535,                      ; candidate_policy_version
+  5: 1..65535,                      ; confirmation_policy_version
   6: [0*4 corroboration-source],
   7: 0..4,                           ; accepted_source_count; equals array length
   8: 0..255,                         ; rejected_evidence_count
