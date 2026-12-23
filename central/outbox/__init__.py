@@ -98,7 +98,7 @@ class OutboxRepository:
             """
             CREATE TABLE IF NOT EXISTS notification_outbox (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                incident_id TEXT NOT NULL,
+                incident_id TEXT NOT NULL REFERENCES incidents(id),
                 tenant_id TEXT NOT NULL,
                 site_id TEXT NOT NULL,
                 notification_type TEXT NOT NULL,
@@ -199,6 +199,11 @@ class OutboxRepository:
             raise OutboxError("responder recipient subject is required")
         if recipient_subject_id is not None and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", recipient_subject_id):
             raise OutboxError("recipient subject reference is invalid")
+        incident_scope = db.execute(
+            "SELECT tenant_id, site_id FROM incidents WHERE id=?", (incident_id,),
+        ).fetchone()
+        if incident_scope is None or incident_scope["tenant_id"] != tenant_id or incident_scope["site_id"] != site_id:
+            raise OutboxAuthorizationError("outbox metadata does not match the authoritative incident scope")
         cursor = db.execute(
             "INSERT OR IGNORE INTO notification_outbox "
             "(incident_id, tenant_id, site_id, notification_type, recipient_role, recipient_subject_id, "
@@ -444,6 +449,8 @@ class NotificationOutboxDispatcher:
                 "id": item["id"],
                 "incident_id": item["incident_id"],
                 "notification_type": item["notification_type"],
+                "tenant_id": item["tenant_id"],
+                "site_id": item["site_id"],
                 "recipient_role": item["recipient_role"],
                 "recipient_subject_id": item["recipient_subject_id"],
                 "provider_idempotency_key": item["provider_idempotency_key"],
