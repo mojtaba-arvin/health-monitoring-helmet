@@ -22,15 +22,12 @@ class FakeNotificationAdapter:
         self._outcomes = tuple(outcomes)
         self._index = 0
         self.delivered: list[int] = []
-        self._delivered_ids: set[int] = set()
 
     def send(self, notification: dict) -> tuple[str, str | None]:
         outcome = self._outcomes[min(self._index, len(self._outcomes) - 1)]
         self._index += 1
-        notification_id = int(notification["id"])
-        if outcome == "delivered" and notification_id not in self._delivered_ids:
-            self._delivered_ids.add(notification_id)
-            self.delivered.append(notification_id)
+        if outcome == "delivered":
+            self.delivered.append(int(notification["id"]))
         return outcome, "simulated adapter failure" if outcome in {"failed", "unknown"} else None
 
 
@@ -39,20 +36,9 @@ class NotificationOutbox:
         self.manager = manager
 
     def dispatch_once(self, adapter: NotificationAdapter, *, limit: int = 50) -> dict[str, int]:
-        counts = {
-            "accepted": 0, "sent": 0, "delivered": 0, "failed": 0,
-            "unknown": 0, "acknowledged": 0, "dead_letter": 0,
-        }
-        for notification in self.manager.claim_notifications(limit=limit):
-            try:
-                outcome, error = adapter.send(notification)
-            except Exception as exc:
-                outcome, error = "unknown", f"adapter_exception:{type(exc).__name__}"
-            status = self.manager.record_notification_result(
-                int(notification["id"]), outcome, error=error,
-                claim_token=notification["claim_token"],
-            )
+        counts = {"accepted": 0, "sent": 0, "delivered": 0, "failed": 0, "unknown": 0, "acknowledged": 0}
+        for notification in self.manager.pending_notifications(limit=limit):
+            outcome, error = adapter.send(notification)
+            self.manager.record_notification_result(int(notification["id"]), outcome, error=error)
             counts[outcome] += 1
-            if status == "dead_letter":
-                counts["dead_letter"] += 1
         return counts
