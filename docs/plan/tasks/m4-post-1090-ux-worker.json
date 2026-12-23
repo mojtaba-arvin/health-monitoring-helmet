@@ -12,8 +12,7 @@
         "crates/helmet-location/src/uwb.rs",
         "sim/position/__init__.py",
         "sim/position/uwb.py",
-        "tests/test_uwb_location.py",
-        "docs/plan/tasks/m4-post-1090-ux-worker.json"
+        "tests/test_uwb_location.py"
       ],
       "depends_on": [
         "M4-ENTRY",
