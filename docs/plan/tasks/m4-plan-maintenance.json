@@ -3,7 +3,7 @@
     {
       "id": "M4-PLAN-FRAGMENT-REGISTRY",
       "title": "Shard the canonical base task registry into ordered, size-bounded fragments while preserving the complete expanded task graph.",
-      "issue_title": "refactor(plan): shard canonical task registry under 200 KiB",
+      "issue_title": "refactor(plan): shard canonical task registry under 200 kib",
       "milestone": "M4",
       "area": "tools",
       "tier": "T1",
