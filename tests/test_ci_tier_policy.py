@@ -7,13 +7,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CiTierPolicyTests(unittest.TestCase):
-    def test_tier_slot_limits_match_workflow_concurrency(self):
+    def test_tier_slot_limits_match_fifo_t1_queue_and_higher_tier_concurrency(self):
         policy = json.loads((ROOT / ".orchestrator/ci_slots.json").read_text(encoding="utf-8"))
         tiers = policy["tiers"]
         self.assertEqual(tiers["t1"]["max_concurrent_runs"], policy["max_slots"])
         self.assertEqual(tiers["t2"]["max_concurrent_runs"], 1)
         self.assertEqual(tiers["t3"]["max_concurrent_runs"], 1)
         self.assertNotEqual(tiers["t2"]["concurrency_group"], tiers["t3"]["concurrency_group"])
+        self.assertEqual(tiers["t1"]["queue"], "github-actions-run-id-fifo")
+        self.assertEqual(tiers["t1"]["queue_source"], "ci-pr check suites and check runs")
+        self.assertIn("workflow-start repository-variable snapshot", tiers["t1"]["queue_policy"])
+        self.assertNotIn("Actions Variables API", tiers["t1"]["queue_policy"])
+        workflow = (ROOT / ".github/workflows/ci-pr.yml").read_text(encoding="utf-8")
+        self.assertIn("python3 tools/ci_t1_queue.py wait", workflow)
+        self.assertNotIn("group: ci-t1-", workflow)
 
     def test_tier2_is_manual_or_explicitly_enabled_schedule_only(self):
         workflow = (ROOT / ".github/workflows/ci-tier2.yml").read_text(encoding="utf-8")
