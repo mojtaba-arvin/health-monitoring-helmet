@@ -326,6 +326,9 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                         or not notification_id_text.isascii() or not notification_id_text.isdecimal()
                     ):
                         return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
+                    content_type = environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower()
+                    if content_type != "application/json":
+                        return _response(start_response, "400 Bad Request", {"error": "invalid_notification_replay"}, extra_headers=cors_headers)
                     try:
                         length = int(environ.get("CONTENT_LENGTH") or "0")
                     except (TypeError, ValueError):
