@@ -1,4 +1,6 @@
 #![no_std]
+
+pub mod uwb;
 //! Provider-neutral contracts for the optional positioning domain.
 //!
 //! This crate contains no radio drivers, site maps, positioning algorithms,
