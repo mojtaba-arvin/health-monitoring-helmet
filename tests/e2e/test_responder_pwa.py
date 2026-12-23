@@ -257,6 +257,10 @@ class ResponderBrowserE2ETests(unittest.TestCase):
                 timeout=15000,
             )
             page.get_by_role("button", name="Discard this conflicted or failed local update").click()
+            page.wait_for_function(
+                "() => document.querySelector('#pending-list').textContent.includes('No pending updates.')",
+                timeout=10000,
+            )
             self.assertIn("No pending updates.", page.locator("#pending-list").inner_text())
 
             page.fill("#responder-token", RESPONDER2_TOKEN)
