@@ -52,7 +52,7 @@
     {
       "id": "M4-GATEWAY-BRANCH-RETIREMENT",
       "title": "Retire merged PR head branches through Gateway GH-005 only after successful main verification.",
-      "issue_title": "fix(ci): route merged branch retirement through Gateway GH-005",
+      "issue_title": "fix(ci): route merged branch retirement through gateway gh-005",
       "milestone": "M4",
       "area": "ci",
       "tier": "T1",
