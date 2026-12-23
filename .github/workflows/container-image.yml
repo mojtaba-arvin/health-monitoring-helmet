@@ -173,4 +173,4 @@ jobs:
 
       - name: Smoke-test without publishing
         if: always() && steps.build.outcome == 'success'
-        run: container/smoke.sh helmet-local:scan
+        run: bash container/smoke.sh helmet-local:scan

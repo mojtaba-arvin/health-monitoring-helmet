@@ -278,6 +278,7 @@ class DataImportApiAuthorizationTests(unittest.TestCase):
         if method in {"POST", "PUT", "PATCH", "DELETE"}:
             raw = json.dumps(body or {}).encode("utf-8")
             environ["CONTENT_LENGTH"] = str(len(raw))
+            environ["CONTENT_TYPE"] = "application/json"
             environ["wsgi.input"] = io.BytesIO(raw)
             environ["HTTP_ORIGIN"] = "http://127.0.0.1:8765"
             if csrf is not None:
