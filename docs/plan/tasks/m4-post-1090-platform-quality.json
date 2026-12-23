@@ -307,8 +307,7 @@
       "tier": "T1",
       "paths": [
         "tests/integration/",
-        "tests/test_local_service_integration.py",
-        "docs/plan/tasks/m4-post-1090-platform-quality.json"
+        "tests/test_local_service_integration.py"
       ],
       "depends_on": [
         "M4-ENTRY",
