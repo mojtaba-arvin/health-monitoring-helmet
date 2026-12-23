@@ -257,6 +257,17 @@ class IncidentManager:
                     ).fetchone()
                     if existing_legacy is not None:
                         raise IncidentError("legacy notification migration is in an ambiguous state")
+                    if "recipient_subject_id" not in columns:
+                        db.execute("ALTER TABLE notification_outbox ADD COLUMN recipient_subject_id TEXT")
+                        db.execute(
+                            "UPDATE notification_outbox SET recipient_subject_id=("
+                            "SELECT assigned_to FROM incidents WHERE incidents.id=notification_outbox.incident_id) "
+                            "WHERE recipient_role='responder' AND recipient_subject_id IS NULL "
+                            "AND EXISTS (SELECT 1 FROM incidents WHERE incidents.id=notification_outbox.incident_id "
+                            "AND assigned_to IS NOT NULL)"
+                        )
+                    if "last_error" not in columns:
+                        db.execute("ALTER TABLE notification_outbox ADD COLUMN last_error TEXT")
                     db.execute("DROP INDEX IF EXISTS notification_outbox_due")
                     db.execute("ALTER TABLE notification_outbox RENAME TO legacy_notification_outbox")
             self._outbox.initialize(db)
