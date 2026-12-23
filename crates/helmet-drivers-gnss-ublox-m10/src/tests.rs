@@ -8,6 +8,7 @@ struct FakeUart {
     cursor: usize,
     config: Option<UartConfig>,
     configure_count: usize,
+    read_count: usize,
     fail_next_read: bool,
     last_bounds: Option<OperationBounds>,
 }
@@ -22,6 +23,7 @@ impl FakeUart {
             cursor: 0,
             config: None,
             configure_count: 0,
+            read_count: 0,
             fail_next_read: false,
             last_bounds: None,
         }
@@ -60,6 +62,7 @@ impl UartBus for FakeUart {
         output: &mut [u8],
         bounds: OperationBounds,
     ) -> Result<usize, BusError<Self::Error>> {
+        self.read_count += 1;
         self.last_bounds = Some(bounds);
         bounds
             .validate_transfer(0, output.len().min(bounds.max_bytes))
@@ -271,6 +274,7 @@ fn test_fake_uart_conformance_runs_without_receiver() {
     assert_eq!(estimate.freshness, LocationFreshness::Fresh);
     assert!(matches!(estimate.position, LocationPosition::Geographic(_)));
     assert!(estimate.validate().is_ok());
+    assert_eq!(driver.into_bus().read_count, 2);
 }
 
 #[test]
