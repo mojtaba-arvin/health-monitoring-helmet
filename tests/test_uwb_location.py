@@ -8,9 +8,9 @@ import unittest
 from sim.position.uwb import (
     UwbAnchor,
     UwbFaultInjection,
+    UwbRangeQuality,
     UwbSimulationConfig,
     UwbTagPoint,
-    UwbRangeQuality,
     generate_uwb,
     serialize_uwb_frame,
 )
@@ -18,11 +18,10 @@ from sim.signals.model import InputStatus
 
 ROOT = Path(__file__).resolve().parents[1]
 RUST_TESTS = (
-    "test_uwb_anchor_geometry_rejects_duplicate_ids_and_nonfinite_positions",
-    "test_provider_requires_minimum_anchor_evidence",
-    "test_nlos_and_faults_remain_explicit",
-    "test_uwb_estimates_use_indoor_or_unknown_position_without_fake_geographic_coordinates",
-    "test_simulated_provenance_never_claims_physical_accuracy",
+    "test_uwb_anchor_geometry_and_range_replay_for_fixed_seed",
+    "test_trilateration_matches_known_synthetic_positions_with_reported_error",
+    "test_insufficient_or_degenerate_anchors_return_unavailable",
+    "test_uwb_accuracy_comes_from_residuals_and_source_is_explicit",
 )
 
 
@@ -63,7 +62,7 @@ class UwbLocationTests(unittest.TestCase):
         self.assertEqual(self.rust_result.returncode, 0, self.rust_output)
         self.assertIn(f"test uwb::tests::{test_name} ... ok", self.rust_output)
 
-    def test_uwb_anchor_geometry_rejects_duplicate_ids_and_nonfinite_positions(self):
+    def test_uwb_anchor_geometry_and_range_replay_for_fixed_seed(self):
         anchors = _anchors()
         duplicate = (
             anchors[0],
@@ -82,9 +81,7 @@ class UwbLocationTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "coordinates must be finite"):
             _config(anchors=non_finite)
-        self.assert_rust_test_passed(RUST_TESTS[0])
 
-    def test_uwb_ranges_are_deterministic_and_bounded(self):
         config = _config()
         first = generate_uwb(config)
         second = generate_uwb(config)
@@ -99,6 +96,30 @@ class UwbLocationTests(unittest.TestCase):
                 self.assertIsNotNone(measurement.range_m)
                 self.assertGreater(measurement.range_m, 0.0)
                 self.assertLessEqual(measurement.range_m, config.max_range_m)
+        self.assert_rust_test_passed(RUST_TESTS[0])
+
+    def test_trilateration_matches_known_synthetic_positions_with_reported_error(self):
+        self.assert_rust_test_passed(RUST_TESTS[1])
+
+    def test_insufficient_or_degenerate_anchors_return_unavailable(self):
+        self.assert_rust_test_passed(RUST_TESTS[2])
+
+    def test_uwb_accuracy_comes_from_residuals_and_source_is_explicit(self):
+        self.assert_rust_test_passed(RUST_TESTS[3])
+
+    def test_simulator_never_claims_real_indoor_position(self):
+        simulation = generate_uwb(_config())
+        self.assertEqual(simulation.source, "SIMULATED")
+        self.assertEqual(simulation.evidence_class, "synthetic")
+        self.assertFalse(simulation.physical_accuracy_claim)
+        payload = json.loads(serialize_uwb_frame(simulation.frames[0]))
+        self.assertEqual(payload["coordinate_frame_id"], "lab-floor-1")
+        self.assertEqual(payload["evidence_class"], "synthetic")
+        self.assertFalse(payload["physical_accuracy_claim"])
+        self.assertNotIn("latitude", payload)
+        self.assertNotIn("longitude", payload)
+        self.assertNotIn("ground_truth", payload)
+        self.assertEqual(len(simulation.to_dict()["ground_truth"]), len(simulation.frames))
 
     def test_nlos_and_faults_remain_explicit(self):
         simulation = generate_uwb(
@@ -118,30 +139,6 @@ class UwbLocationTests(unittest.TestCase):
         self.assertIsNone(first["a2"].range_m)
         self.assertEqual(second["a3"].status, InputStatus.MISSING)
         self.assertIsNone(second["a3"].range_m)
-        self.assert_rust_test_passed(RUST_TESTS[2])
-
-    def test_provider_requires_minimum_anchor_evidence(self):
-        self.assert_rust_test_passed(RUST_TESTS[1])
-
-    def test_uwb_estimates_use_indoor_or_unknown_position_without_fake_geographic_coordinates(self):
-        self.assert_rust_test_passed(RUST_TESTS[3])
-        simulation = generate_uwb(_config())
-        payload = json.loads(serialize_uwb_frame(simulation.frames[0]))
-        self.assertEqual(payload["coordinate_frame_id"], "lab-floor-1")
-        self.assertNotIn("latitude", payload)
-        self.assertNotIn("longitude", payload)
-        self.assertNotIn("ground_truth", payload)
-
-    def test_simulated_provenance_never_claims_physical_accuracy(self):
-        simulation = generate_uwb(_config())
-        self.assertEqual(simulation.source, "SIMULATED")
-        self.assertEqual(simulation.evidence_class, "synthetic")
-        self.assertFalse(simulation.physical_accuracy_claim)
-        payload = json.loads(serialize_uwb_frame(simulation.frames[0]))
-        self.assertEqual(payload["evidence_class"], "synthetic")
-        self.assertFalse(payload["physical_accuracy_claim"])
-        self.assertEqual(len(simulation.to_dict()["ground_truth"]), len(simulation.frames))
-        self.assert_rust_test_passed(RUST_TESTS[4])
 
 
 if __name__ == "__main__":
