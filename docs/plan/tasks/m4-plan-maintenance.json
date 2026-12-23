@@ -83,7 +83,7 @@
       "human_gate": true,
       "research": false,
       "parallel_group": "D",
-      "issue": 1300,
+      "issue": 1301,
       "status": "in_progress",
       "description": "Keep merged PR head refs available for auditable post-merge Gateway GH-005 branch retirement.",
       "work_class": "CORE_IMPLEMENTATION",
