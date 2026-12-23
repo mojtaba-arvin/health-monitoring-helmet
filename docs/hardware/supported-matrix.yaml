@@ -41,6 +41,15 @@
         "image_state": "METADATA_ONLY",
         "target_firmware_included": false,
         "physical_status": "UNVERIFIED"
+      },
+      {
+        "driver_id": "ublox.max-m10s.gnss",
+        "version": "0.1.0",
+        "source_revision": "2a48a733a0f49dbdd062ae204c28916a6c767507",
+        "conformance": "UNVERIFIED",
+        "image_state": "METADATA_ONLY",
+        "target_firmware_included": false,
+        "physical_status": "UNVERIFIED"
       }
     ]
   },
