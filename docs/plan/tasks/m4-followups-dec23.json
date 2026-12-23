@@ -61,7 +61,8 @@
       "tier": "T1",
       "paths": [
         "docs/hardware/container-support-matrix.md",
-        "tests/test_profile_catalog.py"
+        "tests/test_profile_catalog.py",
+        "profiles/catalog.yaml"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -87,7 +88,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Reconcile the container support matrix with the three built-in resolver entries and add a drift regression test.",
+      "next_action": "Keep the container support narrative, profile source-blob pins, and executable driver catalog synchronized; preserve physical support as UNVERIFIED.",
       "external_prerequisites": [],
       "parent_issue": 901
     },
