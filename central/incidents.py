@@ -16,6 +16,8 @@ from typing import Any, Mapping
 from api.cursors import decode_cursor, encode_cursor
 from gateway.authorization import AuthorizationPolicy
 
+from .outbox import OutboxPolicy
+
 
 class IncidentError(ValueError):
     pass
@@ -76,6 +78,7 @@ _TRANSITIONS = {
 class IncidentManager:
     def __init__(self, path: str | Path, principals: Mapping[str, IncidentPrincipal], *,
                  acknowledgement_deadline_seconds: int = 60, max_delivery_attempts: int = 3,
+                 max_notification_replays: int = 3, notification_claim_lease_seconds: int = 30,
                  clock=time.time, worker_identity_manager: Any | None = None,
                  retention_seconds: int = 2_592_000) -> None:
         if type(acknowledgement_deadline_seconds) is not int or acknowledgement_deadline_seconds <= 0:
@@ -87,6 +90,11 @@ class IncidentManager:
         if type(retention_seconds) is not int or retention_seconds <= 0:
             raise IncidentError("worker retention must be positive")
         self.max_delivery_attempts = max_delivery_attempts
+        self.outbox_policy = OutboxPolicy(
+            max_delivery_attempts=max_delivery_attempts,
+            max_manual_replays=max_notification_replays,
+            claim_lease_seconds=notification_claim_lease_seconds,
+        )
         self._clock = clock
         self._worker_identity_manager = worker_identity_manager
         self._worker_authorization = AuthorizationPolicy()
@@ -143,7 +151,12 @@ class IncidentManager:
                     next_attempt_at REAL NOT NULL,
                     created_at REAL NOT NULL,
                     updated_at REAL NOT NULL,
-                    last_error TEXT
+                    last_error TEXT,
+                    dedupe_key TEXT,
+                    claim_token TEXT,
+                    claimed_until REAL,
+                    replay_count INTEGER NOT NULL DEFAULT 0,
+                    last_outcome TEXT
                 );
                 CREATE INDEX IF NOT EXISTS notification_outbox_due
                     ON notification_outbox(status, next_attempt_at, id);
@@ -247,6 +260,28 @@ class IncidentManager:
                 BEFORE DELETE ON incident_audit BEGIN
                     SELECT RAISE(ABORT, 'incident audit is append-only');
                 END;
+                CREATE TABLE IF NOT EXISTS notification_delivery_audit (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    notification_id INTEGER NOT NULL REFERENCES notification_outbox(id),
+                    action TEXT NOT NULL,
+                    actor_subject_id TEXT NOT NULL,
+                    outcome TEXT,
+                    attempt INTEGER NOT NULL,
+                    replay_count INTEGER NOT NULL,
+                    reason TEXT NOT NULL,
+                    idempotency_key TEXT UNIQUE,
+                    occurred_at REAL NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS notification_delivery_audit_item
+                    ON notification_delivery_audit(notification_id, id);
+                CREATE TRIGGER IF NOT EXISTS notification_delivery_audit_no_update
+                BEFORE UPDATE ON notification_delivery_audit BEGIN
+                    SELECT RAISE(ABORT, 'notification delivery audit is append-only');
+                END;
+                CREATE TRIGGER IF NOT EXISTS notification_delivery_audit_no_delete
+                BEFORE DELETE ON notification_delivery_audit BEGIN
+                    SELECT RAISE(ABORT, 'notification delivery audit is append-only');
+                END;
             """)
             audit_columns = {row["name"] for row in db.execute("PRAGMA table_info(incident_audit)")}
             if "actor_subject_id" not in audit_columns:
@@ -258,6 +293,17 @@ class IncidentManager:
             outbox_columns = {row["name"] for row in db.execute("PRAGMA table_info(notification_outbox)")}
             if "recipient_subject_id" not in outbox_columns:
                 db.execute("ALTER TABLE notification_outbox ADD COLUMN recipient_subject_id TEXT")
+            for column, declaration in (
+                ("dedupe_key", "TEXT"),
+                ("claim_token", "TEXT"),
+                ("claimed_until", "REAL"),
+                ("replay_count", "INTEGER NOT NULL DEFAULT 0"),
+                ("last_outcome", "TEXT"),
+            ):
+                if column not in outbox_columns:
+                    db.execute(f"ALTER TABLE notification_outbox ADD COLUMN {column} {declaration}")
+            db.execute("UPDATE notification_outbox SET dedupe_key='legacy:' || id WHERE dedupe_key IS NULL")
+            db.execute("CREATE UNIQUE INDEX IF NOT EXISTS notification_outbox_dedupe ON notification_outbox(dedupe_key)")
             db.execute(
                 "UPDATE notification_outbox SET recipient_subject_id=("
                 "SELECT assigned_to FROM incidents WHERE incidents.id=notification_outbox.incident_id) "
@@ -285,6 +331,61 @@ class IncidentManager:
              state, occurred_at,
              json.dumps(location, sort_keys=True, separators=(",", ":"), allow_nan=False) if location else None),
         )
+
+
+    @staticmethod
+    def _append_notification_audit(
+        db: sqlite3.Connection,
+        notification_id: int,
+        *,
+        action: str,
+        actor_subject_id: str = "system",
+        outcome: str | None = None,
+        attempt: int = 0,
+        replay_count: int = 0,
+        reason: str = "",
+        occurred_at: float,
+        idempotency_key: str | None = None,
+    ) -> None:
+        db.execute(
+            "INSERT INTO notification_delivery_audit "
+            "(notification_id, action, actor_subject_id, outcome, attempt, replay_count, reason, idempotency_key, occurred_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (notification_id, action, actor_subject_id, outcome, attempt, replay_count,
+             (reason or "")[:300], idempotency_key, occurred_at),
+        )
+
+    @classmethod
+    def _enqueue_notification(
+        cls,
+        db: sqlite3.Connection,
+        incident_id: str,
+        *,
+        recipient_role: str,
+        recipient_subject_id: str | None,
+        dedupe_key: str,
+        now: float,
+    ) -> int:
+        cursor = db.execute(
+            "INSERT OR IGNORE INTO notification_outbox "
+            "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, "
+            "next_attempt_at, created_at, updated_at, dedupe_key) "
+            "VALUES (?, 'in_app', ?, ?, 'pending', 0, ?, ?, ?, ?)",
+            (incident_id, recipient_role, recipient_subject_id, now, now, now, dedupe_key),
+        )
+        row = db.execute(
+            "SELECT id, attempts, replay_count FROM notification_outbox WHERE dedupe_key=?",
+            (dedupe_key,),
+        ).fetchone()
+        if row is None:
+            raise IncidentError("notification outbox enqueue did not persist")
+        if cursor.rowcount:
+            cls._append_notification_audit(
+                db, int(row["id"]), action="enqueued", outcome="pending",
+                attempt=int(row["attempts"]), replay_count=int(row["replay_count"]),
+                reason="incident_notification_created", occurred_at=now,
+            )
+        return int(row["id"])
 
     def _principal(self, token: str, *, role: str | None = None,
                    tenant_id: str | None = None, site_id: str | None = None) -> IncidentPrincipal:
@@ -388,11 +489,9 @@ class IncidentManager:
                     actor_subject_id=actor_subject_id, reason=payload["reason"],
                     state="open", occurred_at=now, location=location,
                 )
-                db.execute(
-                    "INSERT INTO notification_outbox "
-                    "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                    "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
-                    (incident_id, now, now, now),
+                self._enqueue_notification(
+                    db, incident_id, recipient_role="operator", recipient_subject_id=None,
+                    dedupe_key=f"incident-created:{incident_id}:operator", now=now,
                 )
                 db.commit()
         except sqlite3.IntegrityError:
@@ -449,11 +548,9 @@ class IncidentManager:
                     actor_subject_id="system", reason=payload["reason"],
                     state="open", occurred_at=now,
                 )
-                db.execute(
-                    "INSERT INTO notification_outbox "
-                    "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                    "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
-                    (incident_id, now, now, now),
+                self._enqueue_notification(
+                    db, incident_id, recipient_role="operator", recipient_subject_id=None,
+                    dedupe_key=f"incident-created:{incident_id}:operator", now=now,
                 )
                 db.commit()
         except sqlite3.IntegrityError:
@@ -665,26 +762,35 @@ class IncidentManager:
                         "AND recipient_subject_id IS NULL AND status IN ('pending','failed','unknown')",
                         (assignee_id, now, incident_id),
                     )
+                    if updated.rowcount:
+                        bound = db.execute(
+                            "SELECT id, attempts, replay_count FROM notification_outbox "
+                            "WHERE incident_id=? AND recipient_role='responder' AND recipient_subject_id=? "
+                            "ORDER BY id DESC LIMIT 1",
+                            (incident_id, assignee_id),
+                        ).fetchone()
+                        self._append_notification_audit(
+                            db, int(bound["id"]), action="recipient_bound", actor_subject_id=subject_id,
+                            outcome="pending", attempt=int(bound["attempts"]),
+                            replay_count=int(bound["replay_count"]), reason="responder_assignment",
+                            occurred_at=now,
+                        )
                     if updated.rowcount == 0:
-                        db.execute(
-                            "INSERT INTO notification_outbox "
-                            "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                            "VALUES (?, 'in_app', 'responder', ?, 'pending', 0, ?, ?, ?)",
-                            (incident_id, assignee_id, now, now, now),
+                        self._enqueue_notification(
+                            db, incident_id, recipient_role="responder", recipient_subject_id=assignee_id,
+                            dedupe_key=f"incident-transition:{incident_id}:{version}:responder:{assignee_id}",
+                            now=now,
                         )
                 elif action == "handoff":
-                    db.execute(
-                        "INSERT INTO notification_outbox "
-                        "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                        "VALUES (?, 'in_app', 'responder', ?, 'pending', 0, ?, ?, ?)",
-                        (incident_id, assignee_id, now, now, now),
+                    self._enqueue_notification(
+                        db, incident_id, recipient_role="responder", recipient_subject_id=assignee_id,
+                        dedupe_key=f"incident-transition:{incident_id}:{version}:responder:{assignee_id}",
+                        now=now,
                     )
                 elif action == "escalate":
-                    db.execute(
-                        "INSERT INTO notification_outbox "
-                        "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                        "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
-                        (incident_id, now, now, now),
+                    self._enqueue_notification(
+                        db, incident_id, recipient_role="operator", recipient_subject_id=None,
+                        dedupe_key=f"incident-transition:{incident_id}:{version}:operator", now=now,
                     )
                 updated = db.execute("SELECT * FROM incidents WHERE id=?", (incident_id,)).fetchone()
                 result = self._decode(updated)
@@ -725,11 +831,9 @@ class IncidentManager:
                     actor_subject_id="system", reason="acknowledgement_deadline_expired",
                     state="escalated", occurred_at=now,
                 )
-                db.execute(
-                    "INSERT INTO notification_outbox "
-                    "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                    "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
-                    (row["id"], now, now, now),
+                self._enqueue_notification(
+                    db, row["id"], recipient_role="operator", recipient_subject_id=None,
+                    dedupe_key=f"incident-transition:{row['id']}:{version}:operator", now=now,
                 )
                 changed += 1
             db.commit()
@@ -764,7 +868,8 @@ class IncidentManager:
             if "responder" in principal.roles and incident["assigned_to"] != principal.subject_id:
                 raise IncidentAuthorizationError("incident notification scope denied")
             query = (
-                "SELECT id, channel, recipient_role, recipient_subject_id, status, attempts, created_at, updated_at "
+                "SELECT id, channel, recipient_role, recipient_subject_id, status, attempts, "
+                "replay_count, last_outcome, created_at, updated_at "
                 "FROM notification_outbox WHERE incident_id=?"
             )
             parameters: tuple[Any, ...] = (incident_id,)
@@ -777,7 +882,8 @@ class IncidentManager:
                 "id": row["id"], "channel": row["channel"],
                 "recipient_role": row["recipient_role"],
                 "recipient_subject_id": row["recipient_subject_id"], "status": row["status"],
-                "attempts": row["attempts"], "created_at": row["created_at"],
+                "attempts": row["attempts"], "replay_count": row["replay_count"],
+                "last_outcome": row["last_outcome"], "created_at": row["created_at"],
                 "updated_at": row["updated_at"],
             } for row in rows]
 
@@ -788,11 +894,77 @@ class IncidentManager:
             rows = db.execute(
                 "SELECT * FROM notification_outbox WHERE status IN ('pending','failed','unknown') "
                 "AND next_attempt_at<=? AND attempts<? ORDER BY id LIMIT ?",
-                (float(self._clock()), self.max_delivery_attempts, limit),
+                (float(self._clock()), self.outbox_policy.max_delivery_attempts, limit),
             ).fetchall()
             return [dict(row) for row in rows]
 
-    def record_notification_result(self, notification_id: int, outcome: str, *, error: str | None = None) -> None:
+    def claim_notifications(self, *, limit: int = 50) -> list[dict[str, Any]]:
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise IncidentError("outbox claim page size is outside the supported bound")
+        now = float(self._clock())
+        lease_until = now + self.outbox_policy.claim_lease_seconds
+        claimed: list[dict[str, Any]] = []
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            expired = db.execute(
+                "SELECT id, attempts, replay_count FROM notification_outbox "
+                "WHERE status='processing' AND claimed_until<=? AND attempts>=?",
+                (now, self.outbox_policy.max_delivery_attempts),
+            ).fetchall()
+            for row in expired:
+                db.execute(
+                    "UPDATE notification_outbox SET status='dead_letter', claim_token=NULL, claimed_until=NULL, "
+                    "last_outcome='unknown', last_error='delivery claim expired after final attempt', updated_at=? "
+                    "WHERE id=? AND status='processing'",
+                    (now, row["id"]),
+                )
+                self._append_notification_audit(
+                    db, int(row["id"]), action="dead_lettered", outcome="unknown",
+                    attempt=int(row["attempts"]), replay_count=int(row["replay_count"]),
+                    reason="delivery_claim_expired_after_final_attempt", occurred_at=now,
+                )
+            rows = db.execute(
+                "SELECT n.* FROM notification_outbox n "
+                "WHERE (((n.status IN ('pending','failed','unknown')) AND n.next_attempt_at<=?) "
+                "OR (n.status='processing' AND n.claimed_until<=?)) AND n.attempts<? "
+                "AND NOT EXISTS ("
+                "SELECT 1 FROM notification_outbox prior "
+                "WHERE prior.incident_id=n.incident_id AND prior.recipient_role=n.recipient_role "
+                "AND COALESCE(prior.recipient_subject_id,'')=COALESCE(n.recipient_subject_id,'') "
+                "AND prior.id<n.id AND prior.status NOT IN ('delivered','acknowledged','dead_letter')) "
+                "ORDER BY n.id LIMIT ?",
+                (now, now, self.outbox_policy.max_delivery_attempts, limit),
+            ).fetchall()
+            for row in rows:
+                attempts = int(row["attempts"]) + 1
+                claim_token = uuid.uuid4().hex
+                db.execute(
+                    "UPDATE notification_outbox SET status='processing', attempts=?, claim_token=?, "
+                    "claimed_until=?, updated_at=? WHERE id=?",
+                    (attempts, claim_token, lease_until, now, row["id"]),
+                )
+                self._append_notification_audit(
+                    db, int(row["id"]), action="claimed", outcome="processing",
+                    attempt=attempts, replay_count=int(row["replay_count"]),
+                    reason="delivery_attempt_claimed", occurred_at=now,
+                )
+                item = dict(row)
+                item.update({
+                    "status": "processing", "attempts": attempts,
+                    "claim_token": claim_token, "claimed_until": lease_until,
+                })
+                claimed.append(item)
+            db.commit()
+        return claimed
+
+    def record_notification_result(
+        self,
+        notification_id: int,
+        outcome: str,
+        *,
+        error: str | None = None,
+        claim_token: str | None = None,
+    ) -> str:
         if type(notification_id) is not int or notification_id <= 0:
             raise IncidentError("notification ID is invalid")
         if outcome not in {"accepted", "sent", "delivered", "failed", "unknown", "acknowledged"}:
@@ -800,18 +972,115 @@ class IncidentManager:
         now = float(self._clock())
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT attempts FROM notification_outbox WHERE id=?", (notification_id,)).fetchone()
+            row = db.execute(
+                "SELECT attempts, status, claim_token, replay_count FROM notification_outbox WHERE id=?",
+                (notification_id,),
+            ).fetchone()
             if row is None:
                 raise IncidentError("notification does not exist")
-            attempts = int(row["attempts"]) + 1
-            retryable = outcome in {"failed", "unknown"} and attempts < self.max_delivery_attempts
+            if row["status"] == "processing":
+                if not isinstance(claim_token, str) or not hmac.compare_digest(row["claim_token"] or "", claim_token):
+                    raise IncidentConflictError("notification delivery claim is stale or does not match")
+                attempts = int(row["attempts"])
+            else:
+                attempts = int(row["attempts"]) + 1
+            retryable = outcome in {"failed", "unknown"} and attempts < self.outbox_policy.max_delivery_attempts
+            dead_letter = outcome in {"failed", "unknown"} and not retryable
             next_at = now + min(300, 2 ** attempts) if retryable else now
-            status = "pending" if retryable else outcome
+            status = "pending" if retryable else ("dead_letter" if dead_letter else outcome)
+            bounded_error = (error or "")[:300] or None
             db.execute(
-                "UPDATE notification_outbox SET status=?, attempts=?, next_attempt_at=?, updated_at=?, last_error=? WHERE id=?",
-                (status, attempts, next_at, now, (error or "")[:300] or None, notification_id),
+                "UPDATE notification_outbox SET status=?, attempts=?, next_attempt_at=?, updated_at=?, "
+                "last_error=?, last_outcome=?, claim_token=NULL, claimed_until=NULL WHERE id=?",
+                (status, attempts, next_at, now, bounded_error, outcome, notification_id),
+            )
+            self._append_notification_audit(
+                db, notification_id, action="dead_lettered" if dead_letter else "delivery_result",
+                outcome=outcome, attempt=attempts, replay_count=int(row["replay_count"]),
+                reason=bounded_error or f"adapter_outcome:{outcome}", occurred_at=now,
             )
             db.commit()
+            return status
+
+    def replay_dead_letter(
+        self,
+        token: str,
+        notification_id: int,
+        *,
+        reason: str,
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        principal = self._principal(token, role="operator")
+        if type(notification_id) is not int or notification_id <= 0:
+            raise IncidentError("notification ID is invalid")
+        if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 200:
+            raise IncidentError("dead-letter replay reason must be 1-200 characters")
+        if not isinstance(idempotency_key, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,127}", idempotency_key):
+            raise IncidentError("dead-letter replay idempotency key is invalid")
+        now = float(self._clock())
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            prior = db.execute(
+                "SELECT notification_id FROM notification_delivery_audit "
+                "WHERE action='replayed' AND idempotency_key=?",
+                (idempotency_key,),
+            ).fetchone()
+            if prior is not None:
+                if int(prior["notification_id"]) != notification_id:
+                    raise IncidentConflictError("replay idempotency key was reused for another notification")
+                db.commit()
+                return {"notification_id": notification_id, "replayed": False, "idempotent_replay": True}
+            row = db.execute(
+                "SELECT n.*, i.tenant_id, i.site_id FROM notification_outbox n "
+                "JOIN incidents i ON i.id=n.incident_id WHERE n.id=?",
+                (notification_id,),
+            ).fetchone()
+            if row is None or row["tenant_id"] != principal.tenant_id or row["site_id"] not in principal.site_ids:
+                raise IncidentAuthorizationError("dead-letter replay scope denied")
+            if row["status"] != "dead_letter":
+                raise IncidentConflictError("only a dead-letter notification can be replayed")
+            replay_count = int(row["replay_count"])
+            if replay_count >= self.outbox_policy.max_manual_replays:
+                raise IncidentConflictError("notification manual replay limit reached")
+            replay_count += 1
+            db.execute(
+                "UPDATE notification_outbox SET status='pending', attempts=0, next_attempt_at=?, updated_at=?, "
+                "last_error=NULL, last_outcome=NULL, claim_token=NULL, claimed_until=NULL, replay_count=? WHERE id=?",
+                (now, now, replay_count, notification_id),
+            )
+            self._append_notification_audit(
+                db, notification_id, action="replayed",
+                actor_subject_id=principal.subject_id or "operator", outcome="pending",
+                attempt=0, replay_count=replay_count, reason=reason.strip(),
+                occurred_at=now, idempotency_key=idempotency_key,
+            )
+            db.commit()
+            return {"notification_id": notification_id, "replayed": True, "idempotent_replay": False}
+
+    def notification_audit_history(self, token: str, incident_id: str) -> list[dict[str, Any]]:
+        principal = self._principal(token)
+        with closing(self._connect()) as db:
+            incident = db.execute(
+                "SELECT tenant_id, site_id, assigned_to FROM incidents WHERE id=?",
+                (incident_id,),
+            ).fetchone()
+            if incident is None or incident["tenant_id"] != principal.tenant_id or incident["site_id"] not in principal.site_ids:
+                raise IncidentAuthorizationError("incident notification audit scope denied")
+            if "responder" in principal.roles and incident["assigned_to"] != principal.subject_id:
+                raise IncidentAuthorizationError("incident notification audit scope denied")
+            query = (
+                "SELECT a.id, a.notification_id, a.action, a.actor_subject_id, a.outcome, "
+                "a.attempt, a.replay_count, a.reason, a.occurred_at "
+                "FROM notification_delivery_audit a JOIN notification_outbox n ON n.id=a.notification_id "
+                "WHERE n.incident_id=?"
+            )
+            parameters: tuple[Any, ...] = (incident_id,)
+            if "operator" not in principal.roles:
+                query += " AND n.recipient_role='responder' AND n.recipient_subject_id=?"
+                parameters = (incident_id, principal.subject_id)
+            query += " ORDER BY a.id"
+            rows = db.execute(query, parameters).fetchall()
+            return [dict(row) for row in rows]
 
 
     def _worker_principal(self, token: str, *, purpose: str) -> Any:
