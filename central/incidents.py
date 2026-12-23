@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import math
+import re
 import sqlite3
 import time
 import uuid
@@ -15,6 +16,10 @@ from typing import Any, Mapping
 
 from api.cursors import decode_cursor, encode_cursor
 from gateway.authorization import AuthorizationPolicy
+from .outbox import (
+    NotificationOutboxDispatcher, OutboxAuthorizationError, OutboxConflictError,
+    OutboxError, OutboxPolicy, OutboxPrincipal, OutboxRepository,
+)
 
 
 class IncidentError(ValueError):
@@ -90,6 +95,8 @@ class IncidentManager:
         self._clock = clock
         self._worker_identity_manager = worker_identity_manager
         self._worker_authorization = AuthorizationPolicy()
+        self._outbox = OutboxRepository(OutboxPolicy(max_delivery_attempts=max_delivery_attempts))
+        self._outbox_dispatcher = NotificationOutboxDispatcher(self._outbox)
         self.retention_seconds = retention_seconds
         self._principals = {
             hashlib.sha256(token.encode("utf-8")).hexdigest(): principal
@@ -132,21 +139,6 @@ class IncidentManager:
                 );
                 CREATE INDEX IF NOT EXISTS incidents_scope_state
                     ON incidents(tenant_id, site_id, state, updated_at);
-                CREATE TABLE IF NOT EXISTS notification_outbox (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    incident_id TEXT NOT NULL REFERENCES incidents(id),
-                    channel TEXT NOT NULL,
-                    recipient_role TEXT NOT NULL,
-                    recipient_subject_id TEXT,
-                    status TEXT NOT NULL,
-                    attempts INTEGER NOT NULL DEFAULT 0,
-                    next_attempt_at REAL NOT NULL,
-                    created_at REAL NOT NULL,
-                    updated_at REAL NOT NULL,
-                    last_error TEXT
-                );
-                CREATE INDEX IF NOT EXISTS notification_outbox_due
-                    ON notification_outbox(status, next_attempt_at, id);
                 CREATE TABLE IF NOT EXISTS incident_audit (
                     incident_id TEXT NOT NULL REFERENCES incidents(id),
                     version INTEGER NOT NULL,
@@ -255,21 +247,149 @@ class IncidentManager:
                 )
             if "assignee_id" not in audit_columns:
                 db.execute("ALTER TABLE incident_audit ADD COLUMN assignee_id TEXT")
-            outbox_columns = {row["name"] for row in db.execute("PRAGMA table_info(notification_outbox)")}
-            if "recipient_subject_id" not in outbox_columns:
-                db.execute("ALTER TABLE notification_outbox ADD COLUMN recipient_subject_id TEXT")
-            db.execute(
-                "UPDATE notification_outbox SET recipient_subject_id=("
-                "SELECT assigned_to FROM incidents WHERE incidents.id=notification_outbox.incident_id) "
-                "WHERE recipient_role='responder' AND recipient_subject_id IS NULL "
-                "AND EXISTS (SELECT 1 FROM incidents WHERE incidents.id=notification_outbox.incident_id "
-                "AND assigned_to IS NOT NULL)"
-            )
+            legacy = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='notification_outbox'"
+            ).fetchone()
+            if legacy is not None:
+                columns = {row["name"] for row in db.execute("PRAGMA table_info(notification_outbox)")}
+                if "tenant_id" not in columns:
+                    existing_legacy = db.execute(
+                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_notification_outbox'"
+                    ).fetchone()
+                    if existing_legacy is not None:
+                        raise IncidentError("legacy notification migration is in an ambiguous state")
+                    if "recipient_subject_id" not in columns:
+                        db.execute("ALTER TABLE notification_outbox ADD COLUMN recipient_subject_id TEXT")
+                        db.execute(
+                            "UPDATE notification_outbox SET recipient_subject_id=("
+                            "SELECT assigned_to FROM incidents WHERE incidents.id=notification_outbox.incident_id) "
+                            "WHERE recipient_role='responder' AND recipient_subject_id IS NULL "
+                            "AND EXISTS (SELECT 1 FROM incidents WHERE incidents.id=notification_outbox.incident_id "
+                            "AND assigned_to IS NOT NULL)"
+                        )
+                    if "last_error" not in columns:
+                        db.execute("ALTER TABLE notification_outbox ADD COLUMN last_error TEXT")
+                    db.execute("DROP INDEX IF EXISTS notification_outbox_due")
+                    db.execute("ALTER TABLE notification_outbox RENAME TO legacy_notification_outbox")
+            self._outbox.initialize(db)
+            self._migrate_legacy_notifications(db)
             now = float(self._clock())
             for table in (
                 "worker_alert_acknowledgements", "worker_support_requests", "worker_audit"
             ):
                 db.execute(f"DELETE FROM {table} WHERE expires_at<=?", (now,))
+
+
+    def _migrate_legacy_notifications(self, db: sqlite3.Connection) -> None:
+        legacy = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_notification_outbox'"
+        ).fetchone()
+        if legacy is None:
+            return
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            legacy_count = int(db.execute(
+                "SELECT COUNT(*) FROM legacy_notification_outbox"
+            ).fetchone()[0])
+            rows = db.execute(
+                "SELECT n.*, i.tenant_id AS tenant_id, i.site_id AS site_id, "
+                "i.assigned_to AS assigned_to FROM legacy_notification_outbox n "
+                "LEFT JOIN incidents i ON i.id=n.incident_id ORDER BY n.id"
+            ).fetchall()
+            if len(rows) != legacy_count or any(
+                row["tenant_id"] is None or row["site_id"] is None for row in rows
+            ):
+                raise OutboxError("legacy notification references a missing incident")
+
+            allowed = {
+                "pending", "processing", "accepted", "sent", "delivered",
+                "failed", "unknown", "acknowledged", "dead_letter",
+            }
+            for row in rows:
+                notification_id = int(row["id"])
+                if notification_id <= 0:
+                    raise OutboxError("legacy notification identifier is invalid")
+                attempts = max(0, int(row["attempts"] or 0))
+                raw_status = row["status"]
+                status = raw_status if raw_status in allowed else "unknown"
+                last_outcome = status if status not in {"pending", "processing"} else None
+                raw_role = row["recipient_role"]
+                recipient_role = raw_role if raw_role in {"operator", "responder"} else "operator"
+                recipient_subject_id = row["recipient_subject_id"]
+                error_code = "legacy_delivery_error" if row["last_error"] else None
+
+                if raw_role not in {"operator", "responder"}:
+                    recipient_subject_id = None
+                    status = "dead_letter"
+                    last_outcome = "unknown"
+                    error_code = "legacy_recipient_role_invalid"
+                if recipient_role == "responder" and not recipient_subject_id:
+                    recipient_subject_id = row["assigned_to"]
+                if recipient_role == "responder" and not recipient_subject_id:
+                    # Preserve the responder intent without making it visible to another responder.
+                    recipient_subject_id = "legacy-unbound"
+                    status = "dead_letter"
+                    last_outcome = "unknown"
+                    error_code = "legacy_recipient_unassigned"
+                if raw_status not in allowed:
+                    error_code = error_code or "legacy_status_unknown"
+                if status == "processing":
+                    status = "unknown"
+                    last_outcome = "unknown"
+                    error_code = "legacy_claim_interrupted"
+                if status in {"pending", "failed", "unknown"} and attempts >= self.max_delivery_attempts:
+                    status = "dead_letter"
+                    last_outcome = last_outcome or "unknown"
+
+                channel = row["channel"]
+                if not isinstance(channel, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,56}", channel):
+                    channel = "unknown"
+                channel = channel.lower()
+                notification_type = f"legacy.{channel}"
+                created_at = float(row["created_at"])
+                updated_at = float(row["updated_at"])
+                cursor = db.execute(
+                    "INSERT INTO notification_outbox "
+                    "(id, incident_id, tenant_id, site_id, notification_type, recipient_role, "
+                    "recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at, "
+                    "dedupe_key, provider_idempotency_key, last_outcome, last_error_code) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        notification_id, row["incident_id"], row["tenant_id"], row["site_id"],
+                        notification_type, recipient_role, recipient_subject_id, status, attempts,
+                        float(row["next_attempt_at"]), created_at, updated_at,
+                        "legacy-notification:" + str(notification_id),
+                        "legacy-notification-" + str(notification_id),
+                        last_outcome, error_code,
+                    ),
+                )
+                if cursor.rowcount != 1:
+                    raise OutboxConflictError("legacy notification was not migrated exactly once")
+                self._outbox._audit(
+                    db, notification_id, action="migrated", actor_subject_id="system",
+                    outcome=status, attempt=attempts, replay_count=0,
+                    reason_code="legacy_notification_migrated", occurred_at=updated_at,
+                )
+            db.execute("DROP TABLE legacy_notification_outbox")
+            db.commit()
+        except (sqlite3.Error, TypeError, ValueError) as exc:
+            if db.in_transaction:
+                db.rollback()
+            raise IncidentError("legacy notification outbox migration failed") from exc
+
+    def _enqueue_notification(
+        self, db: sqlite3.Connection, *, incident_id: str, tenant_id: str, site_id: str,
+        notification_type: str, recipient_role: str, recipient_subject_id: str | None,
+        dedupe_key: str, now: float,
+    ) -> int:
+        try:
+            return self._outbox.enqueue(
+                db, incident_id=incident_id, tenant_id=tenant_id, site_id=site_id,
+                notification_type=notification_type, recipient_role=recipient_role,
+                recipient_subject_id=recipient_subject_id, dedupe_key=dedupe_key, now=now,
+            )
+        except OutboxError as exc:
+            raise IncidentError("incident notification enqueue failed") from exc
 
     @staticmethod
     def _append_audit(db: sqlite3.Connection, incident_id: str, *, version: int,
@@ -388,11 +508,10 @@ class IncidentManager:
                     actor_subject_id=actor_subject_id, reason=payload["reason"],
                     state="open", occurred_at=now, location=location,
                 )
-                db.execute(
-                    "INSERT INTO notification_outbox "
-                    "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                    "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
-                    (incident_id, now, now, now),
+                self._enqueue_notification(
+                    db, incident_id=incident_id, tenant_id=payload["tenant_id"], site_id=payload["site_id"],
+                    notification_type="incident.created", recipient_role="operator",
+                    recipient_subject_id=None, dedupe_key=f"incident:{incident_id}:created:operator", now=now,
                 )
                 db.commit()
         except sqlite3.IntegrityError:
@@ -449,11 +568,10 @@ class IncidentManager:
                     actor_subject_id="system", reason=payload["reason"],
                     state="open", occurred_at=now,
                 )
-                db.execute(
-                    "INSERT INTO notification_outbox "
-                    "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                    "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
-                    (incident_id, now, now, now),
+                self._enqueue_notification(
+                    db, incident_id=incident_id, tenant_id=tenant_id, site_id=site_id,
+                    notification_type="incident.created", recipient_role="operator",
+                    recipient_subject_id=None, dedupe_key=f"incident:{incident_id}:created:operator", now=now,
                 )
                 db.commit()
         except sqlite3.IntegrityError:
@@ -659,32 +777,25 @@ class IncidentManager:
                     reason=reason, state=target, occurred_at=now,
                 )
                 if action == "assign":
-                    updated = db.execute(
-                        "UPDATE notification_outbox SET recipient_subject_id=?, updated_at=? "
-                        "WHERE incident_id=? AND recipient_role='responder' "
-                        "AND recipient_subject_id IS NULL AND status IN ('pending','failed','unknown')",
-                        (assignee_id, now, incident_id),
+                    self._enqueue_notification(
+                        db, incident_id=incident_id, tenant_id=row["tenant_id"], site_id=row["site_id"],
+                        notification_type="incident.assigned", recipient_role="responder",
+                        recipient_subject_id=assignee_id,
+                        dedupe_key=f"incident:{incident_id}:v{version}:assigned:{assignee_id}", now=now,
                     )
-                    if updated.rowcount == 0:
-                        db.execute(
-                            "INSERT INTO notification_outbox "
-                            "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                            "VALUES (?, 'in_app', 'responder', ?, 'pending', 0, ?, ?, ?)",
-                            (incident_id, assignee_id, now, now, now),
-                        )
                 elif action == "handoff":
-                    db.execute(
-                        "INSERT INTO notification_outbox "
-                        "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                        "VALUES (?, 'in_app', 'responder', ?, 'pending', 0, ?, ?, ?)",
-                        (incident_id, assignee_id, now, now, now),
+                    self._enqueue_notification(
+                        db, incident_id=incident_id, tenant_id=row["tenant_id"], site_id=row["site_id"],
+                        notification_type="incident.handoff", recipient_role="responder",
+                        recipient_subject_id=assignee_id,
+                        dedupe_key=f"incident:{incident_id}:v{version}:handoff:{assignee_id}", now=now,
                     )
                 elif action == "escalate":
-                    db.execute(
-                        "INSERT INTO notification_outbox "
-                        "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                        "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
-                        (incident_id, now, now, now),
+                    self._enqueue_notification(
+                        db, incident_id=incident_id, tenant_id=row["tenant_id"], site_id=row["site_id"],
+                        notification_type="incident.escalated", recipient_role="operator",
+                        recipient_subject_id=None,
+                        dedupe_key=f"incident:{incident_id}:v{version}:escalated:operator", now=now,
                     )
                 updated = db.execute("SELECT * FROM incidents WHERE id=?", (incident_id,)).fetchone()
                 result = self._decode(updated)
@@ -725,11 +836,11 @@ class IncidentManager:
                     actor_subject_id="system", reason="acknowledgement_deadline_expired",
                     state="escalated", occurred_at=now,
                 )
-                db.execute(
-                    "INSERT INTO notification_outbox "
-                    "(incident_id, channel, recipient_role, recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at) "
-                    "VALUES (?, 'in_app', 'operator', NULL, 'pending', 0, ?, ?, ?)",
-                    (row["id"], now, now, now),
+                self._enqueue_notification(
+                    db, incident_id=row["id"], tenant_id=row["tenant_id"], site_id=row["site_id"],
+                    notification_type="incident.escalated", recipient_role="operator",
+                    recipient_subject_id=None,
+                    dedupe_key=f"incident:{row['id']}:v{version}:escalated:operator", now=now,
                 )
                 changed += 1
             db.commit()
@@ -763,55 +874,62 @@ class IncidentManager:
                 raise IncidentAuthorizationError("incident notification scope denied")
             if "responder" in principal.roles and incident["assigned_to"] != principal.subject_id:
                 raise IncidentAuthorizationError("incident notification scope denied")
-            query = (
-                "SELECT id, channel, recipient_role, recipient_subject_id, status, attempts, created_at, updated_at "
-                "FROM notification_outbox WHERE incident_id=?"
+            outbox_principal = OutboxPrincipal(
+                tenant_id=principal.tenant_id, site_ids=principal.site_ids,
+                roles=principal.roles, subject_id=principal.subject_id or "operator",
             )
-            parameters: tuple[Any, ...] = (incident_id,)
-            if "operator" not in principal.roles:
-                query += " AND recipient_role='responder' AND recipient_subject_id=?"
-                parameters = (incident_id, principal.subject_id)
-            query += " ORDER BY id"
-            rows = db.execute(query, parameters).fetchall()
-            return [{
-                "id": row["id"], "channel": row["channel"],
-                "recipient_role": row["recipient_role"],
-                "recipient_subject_id": row["recipient_subject_id"], "status": row["status"],
-                "attempts": row["attempts"], "created_at": row["created_at"],
-                "updated_at": row["updated_at"],
-            } for row in rows]
+            try:
+                rows = self._outbox.history(db, incident_id, outbox_principal)
+            except OutboxAuthorizationError as exc:
+                raise IncidentAuthorizationError("incident notification scope denied") from exc
+            return [{**row, "channel": row["notification_type"].split(".", 1)[1] if row["notification_type"].startswith("legacy.") else "in_app"} for row in rows]
 
-    def pending_notifications(self, *, limit: int = 50) -> list[dict[str, Any]]:
+    def dispatch_notifications(self, adapter: Any, *, limit: int = 50) -> dict[str, int]:
         if type(limit) is not int or not 1 <= limit <= 100:
-            raise IncidentError("outbox page size is outside the supported bound")
-        with closing(self._connect()) as db:
-            rows = db.execute(
-                "SELECT * FROM notification_outbox WHERE status IN ('pending','failed','unknown') "
-                "AND next_attempt_at<=? AND attempts<? ORDER BY id LIMIT ?",
-                (float(self._clock()), self.max_delivery_attempts, limit),
-            ).fetchall()
-            return [dict(row) for row in rows]
+            raise IncidentError("outbox dispatch page size is outside the supported bound")
+        try:
+            with closing(self._connect()) as db:
+                return self._outbox_dispatcher.dispatch_once(
+                    db, adapter, now=float(self._clock()), limit=limit,
+                )
+        except (sqlite3.Error, OutboxError) as exc:
+            raise IncidentError("notification dispatch failed") from exc
 
-    def record_notification_result(self, notification_id: int, outcome: str, *, error: str | None = None) -> None:
+    def replay_notification(
+        self, token: str, incident_id: str, notification_id: int, *,
+        reason_code: str, idempotency_key: str,
+    ) -> dict[str, Any]:
+        principal = self._principal(token, role="operator")
         if type(notification_id) is not int or notification_id <= 0:
             raise IncidentError("notification ID is invalid")
-        if outcome not in {"accepted", "sent", "delivered", "failed", "unknown", "acknowledged"}:
-            raise IncidentError("notification outcome is invalid")
-        now = float(self._clock())
+        if not isinstance(reason_code, str) or not isinstance(idempotency_key, str):
+            raise IncidentError("notification replay metadata is invalid")
+        outbox_principal = OutboxPrincipal(
+            tenant_id=principal.tenant_id, site_ids=principal.site_ids,
+            roles=principal.roles, subject_id=principal.subject_id or "operator",
+        )
         with closing(self._connect()) as db:
-            db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT attempts FROM notification_outbox WHERE id=?", (notification_id,)).fetchone()
-            if row is None:
-                raise IncidentError("notification does not exist")
-            attempts = int(row["attempts"]) + 1
-            retryable = outcome in {"failed", "unknown"} and attempts < self.max_delivery_attempts
-            next_at = now + min(300, 2 ** attempts) if retryable else now
-            status = "pending" if retryable else outcome
-            db.execute(
-                "UPDATE notification_outbox SET status=?, attempts=?, next_attempt_at=?, updated_at=?, last_error=? WHERE id=?",
-                (status, attempts, next_at, now, (error or "")[:300] or None, notification_id),
-            )
-            db.commit()
+            incident = db.execute(
+                "SELECT tenant_id, site_id FROM incidents WHERE id=?", (incident_id,),
+            ).fetchone()
+            if incident is None or incident["tenant_id"] != principal.tenant_id or incident["site_id"] not in principal.site_ids:
+                raise IncidentAuthorizationError("incident notification scope denied")
+            row = db.execute(
+                "SELECT incident_id FROM notification_outbox WHERE id=?", (notification_id,),
+            ).fetchone()
+            if row is None or row["incident_id"] != incident_id:
+                raise IncidentAuthorizationError("incident notification scope denied")
+            try:
+                return self._outbox.replay(
+                    db, notification_id, outbox_principal, reason_code=reason_code,
+                    idempotency_key=idempotency_key, now=float(self._clock()),
+                )
+            except OutboxAuthorizationError as exc:
+                raise IncidentAuthorizationError("incident notification scope denied") from exc
+            except OutboxConflictError as exc:
+                raise IncidentConflictError("notification replay conflicts with current state") from exc
+            except OutboxError as exc:
+                raise IncidentError("invalid notification replay request") from exc
 
 
     def _worker_principal(self, token: str, *, purpose: str) -> Any:
