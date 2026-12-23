@@ -195,6 +195,21 @@ fn test_no_fix_stale_fix_and_checksum_failure_are_explicit() {
     let no_fix = feed_nmea(&mut parser, rmc).unwrap().unwrap();
     assert!(matches!(no_fix, FixUpdate::NoFix { .. }));
 
+    let valid_gga = b"$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47\\r\\n";
+    let valid_rmc = b"$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A\\r\\n";
+    let mut stream = [0u8; 256];
+    stream[..valid_gga.len()].copy_from_slice(valid_gga);
+    stream[valid_gga.len()..valid_gga.len() + valid_rmc.len()].copy_from_slice(valid_rmc);
+    let mut driver = UbloxM10::evk_m101(
+        FakeUart::new(&stream[..valid_gga.len() + valid_rmc.len()]),
+        bounds(),
+        EvidenceClass::Simulated,
+    )
+    .unwrap();
+    let stale = driver.estimate(UtcTimestampMicros(764_426_129_000_000));
+    assert_eq!(stale.freshness, LocationFreshness::Stale);
+    assert!(matches!(stale.position, LocationPosition::Geographic(_)));
+
     let mut invalid = *b"$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*46\r\n";
     let mut parser = FrameParser::new();
     let mut error = None;
@@ -216,6 +231,16 @@ fn test_no_fix_stale_fix_and_checksum_failure_are_explicit() {
         }
     }
     assert_eq!(error, Some(DriverFault::ChecksumMismatch));
+
+    let no_fix_frame = nav_pvt_frame(0, false);
+    let mut parser = FrameParser::new();
+    let mut decoded = None;
+    for byte in no_fix_frame {
+        if let Some(update) = parser.push(byte).unwrap() {
+            decoded = Some(update);
+        }
+    }
+    assert!(matches!(decoded, Some(FixUpdate::NoFix { .. })));
 }
 
 #[test]
