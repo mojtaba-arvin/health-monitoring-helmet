@@ -297,6 +297,7 @@ class IncidentManager:
                 notification_id = int(row["id"])
                 attempts = max(0, int(row["attempts"] or 0))
                 status = row["status"] if row["status"] in allowed else "unknown"
+                last_outcome = status if status not in {"pending", "processing"} else None
                 recipient_role = row["recipient_role"] if row["recipient_role"] in {"operator", "responder"} else "operator"
                 recipient_subject_id = row["recipient_subject_id"]
                 error_code = "legacy_delivery_error" if row["last_error"] else None
@@ -308,6 +309,7 @@ class IncidentManager:
                     error_code = "legacy_recipient_unassigned"
                 if status == "processing":
                     status = "unknown"
+                    last_outcome = "unknown"
                     error_code = "legacy_claim_interrupted"
                 if status in {"failed", "unknown"} and attempts >= self.max_delivery_attempts:
                     status = "dead_letter"
@@ -325,8 +327,7 @@ class IncidentManager:
                         float(row["next_attempt_at"]), created_at, updated_at,
                         "legacy-notification:" + str(notification_id),
                         "legacy-notification-" + str(notification_id),
-                        status if status not in {"pending", "processing"} else None,
-                        error_code,
+                        last_outcome, error_code,
                     ),
                 )
                 self._outbox._audit(
@@ -877,6 +878,8 @@ class IncidentManager:
         principal = self._principal(token, role="operator")
         if type(notification_id) is not int or notification_id <= 0:
             raise IncidentError("notification ID is invalid")
+        if not isinstance(reason_code, str) or not isinstance(idempotency_key, str):
+            raise IncidentError("notification replay metadata is invalid")
         outbox_principal = OutboxPrincipal(
             tenant_id=principal.tenant_id, site_ids=principal.site_ids,
             roles=principal.roles, subject_id=principal.subject_id or "operator",
