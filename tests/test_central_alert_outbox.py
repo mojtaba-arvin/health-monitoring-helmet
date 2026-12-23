@@ -172,6 +172,28 @@ class CentralOutboxTests(unittest.TestCase):
             outcome="delivered", now=self.now,
         )
 
+    def test_outbox_rejects_cross_site_incident_metadata_and_dedupe_aliases(self):
+        first_incident, _ = self.create_notification()
+        second_incident = "incident-cross-site"
+        self.db.execute("INSERT INTO incidents VALUES (?, ?, ?)", (second_incident, TENANT, "site-b"))
+        self.db.execute("BEGIN IMMEDIATE")
+        with self.assertRaises(OutboxAuthorizationError):
+            self.repo.enqueue(
+                self.db, incident_id=second_incident, tenant_id=TENANT, site_id=SITE,
+                notification_type="incident.created", recipient_role="operator",
+                recipient_subject_id="operator-1", dedupe_key="cross-site-key", now=self.now,
+            )
+        self.db.rollback()
+        self.db.execute("BEGIN IMMEDIATE")
+        with self.assertRaises(OutboxConflictError):
+            self.repo.enqueue(
+                self.db, incident_id=second_incident, tenant_id=TENANT, site_id="site-b",
+                notification_type="incident.created", recipient_role="operator",
+                recipient_subject_id="operator-1", dedupe_key="event-1", now=self.now,
+            )
+        self.db.rollback()
+        self.assertEqual(self.repo.history(self.db, first_incident, OPERATOR)[0]["incident_id"], first_incident)
+
     def test_provider_failure_never_erases_incident_or_outbox_record(self):
         incident_id, notification_id = self.create_notification()
 
