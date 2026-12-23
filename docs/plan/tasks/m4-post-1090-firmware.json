@@ -393,7 +393,8 @@
         "test_bsp_capability_contract_is_vendor_neutral",
         "test_unknown_board_or_peripheral_capability_fails_closed",
         "test_bsp_metadata_pins_target_toolchain_and_source_revision",
-        "test_compile_only_evidence_is_distinct_from_runtime_and_physical_evidence"
+        "test_compile_only_evidence_is_distinct_from_runtime_and_physical_evidence",
+        "test_initialization_report_covers_required_capabilities_and_roles"
       ],
       "evidence_required": false,
       "human_gate": false,
