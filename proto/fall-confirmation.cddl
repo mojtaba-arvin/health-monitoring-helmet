@@ -71,7 +71,8 @@ corroboration-source = {
 ; Runtime validation additionally enforces:
 ; - exact required map keys and deterministic integer-key ordering;
 ; - start_sequence < end_sequence and start_timestamp_us <= end_timestamp_us;
-; - common_timestamp_us lies inside the candidate window;
+; - common_timestamp_us is preserved in the candidate clock domain; trusted
+;   evaluation time determines whether the candidate is future or stale;
 ; - source references are unique and accepted_source_count equals array length;
 ; - confirmed_by_policy requires reason=none, valid motion, and
 ;   accepted_source_count >= required_independent_sources;
