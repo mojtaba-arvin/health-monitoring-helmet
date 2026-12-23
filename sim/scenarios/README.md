@@ -49,8 +49,7 @@ thresholds.
 
 The `low_spo2` profile ID is retained as a scenario label for compatibility.
 It creates poor-contact and invalid-channel PPG fixtures plus an explicitly
-`UNVERIFIED` synthetic red/infrared ratio. It does **not** create an SpO2
-estimate, clinical interpretation, or calibration claim.
+`UNVERIFIED` synthetic red/infrared ratio. It is not an SpO2 estimate, clinical interpretation, or calibration claim.
 
 No profile establishes clinical validity, occupational safety, a physical
 sensor/board pairing, firmware inclusion, or HIL acceptance. These scenarios
