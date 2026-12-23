@@ -711,6 +711,25 @@ class SQLiteStore:
                   WHERE e.tenant_id=c.tenant_id AND e.device_id=c.device_id
               )
         """, (cutoff,)).fetchall()
+        expired_event_sequences = db.execute(
+            "SELECT e.tenant_id, e.device_id, MAX(e.sequence) AS max_deleted_sequence "
+            "FROM events e WHERE e.received_at <= ? AND NOT EXISTS ("
+            "SELECT 1 FROM delivery_outbox o WHERE o.tenant_id=e.tenant_id AND o.event_id=e.event_id"
+            ") GROUP BY e.tenant_id, e.device_id",
+            (cutoff,),
+        ).fetchall()
+        for row in expired_event_sequences:
+            db.execute(
+                "INSERT INTO event_replay_watermarks "
+                "(tenant_id, device_id, max_deleted_sequence, updated_at) "
+                "VALUES (?, ?, ?, ?) ON CONFLICT(tenant_id, device_id) DO UPDATE SET "
+                "max_deleted_sequence=MAX(max_deleted_sequence, excluded.max_deleted_sequence), "
+                "updated_at=excluded.updated_at",
+                (
+                    row["tenant_id"], row["device_id"],
+                    int(row["max_deleted_sequence"]), now,
+                ),
+            )
         for row in expired:
             db.execute("""
                 INSERT INTO deletion_ledger(tenant_id, device_id, deleted_at, expires_at)
@@ -767,25 +786,6 @@ class SQLiteStore:
                     ON CONFLICT(tenant_id, device_id) DO UPDATE SET
                         deleted_at=excluded.deleted_at, expires_at=excluded.expires_at
                 """, (row["tenant_id"], row["device_id"], now, now + self.tombstone_retention_seconds))
-        expired_event_sequences = db.execute(
-            "SELECT e.tenant_id, e.device_id, MAX(e.sequence) AS max_deleted_sequence "
-            "FROM events e WHERE e.received_at <= ? AND NOT EXISTS ("
-            "SELECT 1 FROM delivery_outbox o WHERE o.tenant_id=e.tenant_id AND o.event_id=e.event_id"
-            ") GROUP BY e.tenant_id, e.device_id",
-            (cutoff,),
-        ).fetchall()
-        for row in expired_event_sequences:
-            db.execute(
-                "INSERT INTO event_replay_watermarks "
-                "(tenant_id, device_id, max_deleted_sequence, updated_at) "
-                "VALUES (?, ?, ?, ?) ON CONFLICT(tenant_id, device_id) DO UPDATE SET "
-                "max_deleted_sequence=MAX(max_deleted_sequence, excluded.max_deleted_sequence), "
-                "updated_at=excluded.updated_at",
-                (
-                    row["tenant_id"], row["device_id"],
-                    int(row["max_deleted_sequence"]), now,
-                ),
-            )
         old_events = db.execute("""
             DELETE FROM events WHERE received_at <= ?
               AND NOT EXISTS (
