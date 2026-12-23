@@ -55,10 +55,15 @@ def persist_plan(plan: dict[str, Any], plan_path: Path) -> None:
         raise SeedError("expanded plan epics must be a list")
     raw_plan["epics"] = updated_epics
 
+    def write_atomic(destination: Path, serialized: str) -> None:
+        temporary = destination.with_name(destination.name + ".tmp")
+        temporary.write_text(serialized, encoding="utf-8")
+        temporary.replace(destination)
+
     fragments = raw_plan.get("task_fragments", [])
     if not fragments:
         raw_plan["tasks"] = updated_tasks
-        plan_path.write_text(serialize_plan(raw_plan), encoding="utf-8")
+        write_atomic(plan_path, serialize_plan(raw_plan))
         return
 
     seen: set[str] = set()
@@ -108,10 +113,8 @@ def persist_plan(plan: dict[str, Any], plan_path: Path) -> None:
         raise SeedError(f"expanded tasks are not represented in canonical sources: {missing}")
 
     for destination, serialized in pending_writes:
-        temporary = destination.with_name(destination.name + ".tmp")
-        temporary.write_text(serialized, encoding="utf-8")
-        temporary.replace(destination)
-    plan_path.write_text(serialize_plan(raw_plan), encoding="utf-8")
+        write_atomic(destination, serialized)
+    write_atomic(plan_path, serialize_plan(raw_plan))
 
 
 def gh_command_is_retry_safe(args: list[str]) -> bool:
