@@ -19,6 +19,7 @@ from central.store import CentralStore
 OPERATOR = "operator-token-" + "o" * 40
 RESPONDER = "responder-token-" + "r" * 40
 RESPONDER_2 = "responder-token-" + "s" * 40
+OPERATOR_RESPONDER = "operator-responder-token-" + "m" * 40
 TENANT = "synthetic-lab"
 SITE = "site-a"
 
@@ -31,6 +32,8 @@ def principals():
                                      frozenset({"safety_response"}), subject_id="responder-1"),
         RESPONDER_2: IncidentPrincipal(TENANT, frozenset({SITE}), frozenset({"responder"}),
                                        frozenset({"safety_response"}), subject_id="responder-2"),
+        OPERATOR_RESPONDER: IncidentPrincipal(TENANT, frozenset({SITE}), frozenset({"operator", "responder"}),
+                                              frozenset({"safety_response"}), subject_id="operator-1"),
     }
 
 
@@ -321,6 +324,19 @@ class CentralOutboxIntegrationTests(unittest.TestCase):
         status, repeated = invoke(OPERATOR, "replay-key-0003")
         self.assertEqual(status, "200 OK")
         self.assertTrue(repeated["idempotent_replay"])
+
+
+    def test_operator_with_responder_role_keeps_operator_notification_scope(self):
+        created = self.manager.create_incident(OPERATOR, incident_payload("dual-role-event"))
+        self.manager.transition(
+            OPERATOR, created["id"], action="assign", expected_version=1,
+            reason="Assign responder", assignee_id="responder-1",
+        )
+        history = self.manager.notification_history(OPERATOR_RESPONDER, created["id"])
+        self.assertEqual(
+            [row["notification_type"] for row in history],
+            ["incident.created", "incident.assigned"],
+        )
 
 
 if __name__ == "__main__":
