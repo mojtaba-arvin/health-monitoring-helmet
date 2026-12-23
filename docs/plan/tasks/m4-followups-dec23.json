@@ -62,8 +62,7 @@
       "paths": [
         "docs/hardware/container-support-matrix.md",
         "tests/test_profile_catalog.py",
-        "profiles/catalog.yaml",
-        "docs/plan/tasks/m4-followups-dec23.json"
+        "profiles/catalog.yaml"
       ],
       "depends_on": [
         "M4-ENTRY",
