@@ -301,7 +301,7 @@ class ResponderOfflineWorkflowTests(ResponderBrowserE2ETests):
                 site_page.fill("#responder-token", OTHER_SITE_TOKEN)
                 site_page.get_by_role("button", name="Connect and sync").click()
                 site_page.wait_for_function(
-                    "() => document.querySelector('#connection-state').dataset.state === 'offline'",
+                    "() => document.querySelector('#connection-state').dataset.state === 'error'",
                     timeout=10000,
                 )
                 site_context.set_offline(False)
@@ -325,7 +325,7 @@ class ResponderOfflineWorkflowTests(ResponderBrowserE2ETests):
                 role_page.fill("#responder-token", OPERATOR_TOKEN)
                 role_page.get_by_role("button", name="Connect and sync").click()
                 role_page.wait_for_function(
-                    "() => document.querySelector('#connection-state').dataset.state === 'offline'",
+                    "() => document.querySelector('#connection-state').dataset.state === 'error'",
                     timeout=10000,
                 )
                 role_context.set_offline(False)
