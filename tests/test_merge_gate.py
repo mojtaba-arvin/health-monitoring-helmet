@@ -52,3 +52,12 @@ class MergeGateScriptTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_merge_gate_leaves_head_ref_for_gateway_gh005_cleanup(self):
+        self.assertIn('gh pr merge "$PR" --repo "$REPO" --auto --squash', self.script)
+        self.assertNotIn("--delete-branch", self.script)
+        self.assertNotIn("git push --delete", self.script)
+        self.assertNotIn("DELETE /git/refs", self.script)
+        capabilities = (ROOT / ".github" / "agent-capabilities.md").read_text(encoding="utf-8")
+        self.assertIn("GH-005", capabilities)
+        self.assertIn("main-guard", capabilities)
