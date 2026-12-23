@@ -224,6 +224,59 @@
     }
   }
 
+  function renderFallConfirmation(markers) {
+    const candidates = markers.filter(item => item.state === "candidate_needs_review");
+    const confirmed = markers.filter(item => item.state === "confirmed_by_policy");
+    const latest = markers.length ? markers[markers.length - 1] : null;
+    renderMetrics(fallConfirmationMetrics, [
+      ["Candidates needing review", candidates.length],
+      ["Confirmed by policy", confirmed.length],
+      ["Latest accepted / required sources", latest
+        ? latest.accepted_source_count + " / " + latest.required_independent_sources : "—"],
+      ["Latest policy versions", latest
+        ? "Candidate v" + latest.candidate_policy_version + " · Confirmation v" + latest.confirmation_policy_version
+        : "—"],
+    ]);
+    fallConfirmationEvents.replaceChildren();
+    fallConfirmationStatus.textContent = markers.length
+      ? "Policy evidence only. This is not a medical diagnosis or an emergency-dispatch instruction."
+      : "No fall-confirmation extension in this replay window. Policy evidence only; not a diagnosis or dispatch instruction.";
+    for (const marker of markers) {
+      const item = createElement("li", "fall-confirmation-event");
+      item.dataset.state = marker.state;
+      const stateLabel = marker.state === "confirmed_by_policy"
+        ? "CONFIRMED BY POLICY"
+        : "CANDIDATE NEEDS REVIEW";
+      const sources = marker.accepted_sources.length
+        ? marker.accepted_sources.map(source => source.kind + "#" + source.source_id).join(", ")
+        : "none";
+      item.append(
+        createElement("strong", "fall-confirmation-state", stateLabel),
+        createElement("p", "fall-confirmation-reason", "Reason: " + marker.reason.replaceAll("_", " ")),
+        createElement("p", "fall-confirmation-provenance",
+          "Profile " + marker.candidate.profile_id + "@" + marker.candidate.profile_revision +
+          " · Driver " + marker.candidate.driver_id + "@" + marker.candidate.driver_version +
+          " · Configuration " + marker.candidate.configuration_id +
+          " · Algorithm v" + marker.motion.algorithm_version),
+        createElement("p", "fall-confirmation-motion",
+          "Motion " + marker.motion.status + " / " + marker.motion.quality +
+          " · Quantization " + marker.motion.acceleration_lsb_mg + " mg / " +
+          marker.motion.angular_rate_lsb_mdps + " mdps"),
+        createElement("p", "fall-confirmation-evidence",
+          "Accepted sources " + marker.accepted_source_count + " / " +
+          marker.required_independent_sources + " (" + sources + ")" +
+          " · Rejected evidence " + marker.rejected_evidence_count),
+        createElement("p", "fall-confirmation-clock",
+          "Candidate sequences " + marker.candidate.start_sequence + "–" +
+          marker.candidate.end_sequence + " · Window " +
+          marker.candidate.start_timestamp_us + "–" + marker.candidate.end_timestamp_us +
+          " µs · Common timestamp " + marker.common_timestamp_us +
+          " µs · Clock domain " + marker.clock_domain_id)
+      );
+      fallConfirmationEvents.append(item);
+    }
+  }
+
   function renderLatencyChart(target, samples) {
     target.replaceChildren();
     if (!samples.length) {
@@ -278,6 +331,9 @@
     const cursor = rootNode.querySelector("#replay-cursor");
     const cursorValue = rootNode.querySelector("#replay-cursor-value");
     const eventList = rootNode.querySelector("#telemetry-event-list");
+    const fallConfirmationMetrics = rootNode.querySelector("#fall-confirmation-metrics");
+    const fallConfirmationStatus = rootNode.querySelector("#fall-confirmation-status");
+    const fallConfirmationEvents = rootNode.querySelector("#fall-confirmation-events");
     const traceFixtureSelect = rootNode.querySelector("#trace-fixture-select");
     const traceLoadButton = rootNode.querySelector("#trace-load-fixture");
     const traceStatus = rootNode.querySelector("#trace-status");
@@ -345,6 +401,7 @@
           ? "—" : state.replay.mean_delivery_latency_ms.toFixed(2) + " ms"],
       ]);
       eventList.replaceChildren();
+      renderFallConfirmation(state.replay.fall_confirmation_markers);
       for (const event of events) {
         const item = createElement("li", "", "REPLAY · Sequence " + event.sequence +
           " · " + event.state.toUpperCase() +
@@ -444,6 +501,9 @@
         chart.replaceChildren();
         replayMetrics.replaceChildren();
         eventList.replaceChildren();
+        fallConfirmationMetrics.replaceChildren();
+        fallConfirmationStatus.textContent = "Fall-confirmation evidence is unavailable until replay validation succeeds.";
+        fallConfirmationEvents.replaceChildren();
         refreshButton.disabled = true;
       }
     }
