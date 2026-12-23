@@ -1739,13 +1739,15 @@
       "area": "dashboard",
       "tier": "T1",
       "paths": [
-        "tests/e2e/responder_offline_workflow.spec.ts",
-        "dashboard/responder/"
+        "dashboard/responder/",
+        "tests/test_responder_app.py",
+        "tests/e2e/test_responder_offline_workflow.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-RESPONDER-APPLICATION",
-        "M4-S7-CENTRAL-OUTBOX"
+        "M4-S7-CENTRAL-OUTBOX",
+        "M4-PLAN-RECONCILE"
       ],
       "acceptance": [
         "test_offline_acknowledgement_is_queued_in_indexeddb",
@@ -1760,14 +1762,14 @@
       "parallel_group": "D",
       "issue": 949,
       "status": "planned",
-      "description": "Verify Stage 7.4 offline action queue, pending sync, conflict resolution, reconnect, and incident lifecycle using the actual Responder PWA and Central APIs.",
+      "description": "Implement and verify an IndexedDB-backed offline action queue for the Responder PWA, including accessible pending sync, deterministic version conflicts, reconnect idempotency, and authenticated tenant/site scope.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verify Stage 7.4 offline action queue, pending sync, conflict resolution, reconnect, and incident lifecycle using the actual Responder PWA and Central APIs",
+      "next_action": "Migrate the responder action queue to IndexedDB and prove offline acknowledgement, accessible pending sync, deterministic version conflict handling, idempotent reconnect, and role/site isolation through the actual PWA and Central API.",
       "external_prerequisites": [],
       "parent_issue": 902
     },
