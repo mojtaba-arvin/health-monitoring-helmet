@@ -342,7 +342,7 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_shared_registry_paths_do_not_require_dependency_edges(self):
         plan = valid_plan()
-        shared_paths = ["docs/plan/plan.yaml", "tests/test_seed_plan.py"]
+        shared_paths = ["docs/plan/ORCHESTRATION.md", "docs/plan/plan.yaml", "tests/test_seed_plan.py", "tests/test_seed_plan_runtime.py", "tests/test_task_graph.py", "tools/task_graph.py"]
         plan["tasks"][1]["paths"] = shared_paths
         plan["tasks"][2]["paths"] = shared_paths
         plan["tasks"][2]["depends_on"] = []
