@@ -548,7 +548,6 @@ impl<B: UartBus> UbloxM10<B> {
             .map_err(map_bus_error)?;
         self.parser = FrameParser::new();
         self.force_stale = true;
-        self.no_fix_seen = true;
         self.last_fault = None;
         Ok(())
     }
@@ -602,7 +601,7 @@ impl<B: UartBus> UbloxM10<B> {
             );
         }
 
-        let reason = if self.last_fault.is_some() {
+        let reason = if self.last_fault.is_some() || !self.no_fix_seen {
             UnknownReason::ProviderUnavailable
         } else {
             UnknownReason::NoFix
@@ -666,11 +665,21 @@ fn parse_nmea_line(line: &[u8]) -> Result<Option<NmeaMessage>, DriverFault> {
 
     if sentence.ends_with("GGA") {
         let time = parse_time(fields.next().unwrap_or(""))?;
-        let latitude = parse_coordinate(fields.next().unwrap_or(""), fields.next().unwrap_or(""), true)?;
-        let longitude = parse_coordinate(fields.next().unwrap_or(""), fields.next().unwrap_or(""), false)?;
+        let latitude_field = fields.next().unwrap_or("");
+        let latitude_hemisphere = fields.next().unwrap_or("");
+        let longitude_field = fields.next().unwrap_or("");
+        let longitude_hemisphere = fields.next().unwrap_or("");
         let quality = NmeaFixQuality::from_raw(parse_u8(fields.next().unwrap_or(""))?);
         let satellites = parse_u8(fields.next().unwrap_or(""))?;
         let hdop = parse_optional_decimal(fields.next().unwrap_or(""), 100);
+        let (latitude, longitude) = if quality.is_usable() {
+            (
+                parse_coordinate(latitude_field, latitude_hemisphere, true)?,
+                parse_coordinate(longitude_field, longitude_hemisphere, false)?,
+            )
+        } else {
+            (0.0, 0.0)
+        };
         return Ok(Some(NmeaMessage::Gga(GgaData {
             time_of_day_ms: time.0,
             latitude_deg: latitude,
@@ -684,12 +693,30 @@ fn parse_nmea_line(line: &[u8]) -> Result<Option<NmeaMessage>, DriverFault> {
     if sentence.ends_with("RMC") {
         let time = parse_time(fields.next().unwrap_or(""))?;
         let status = fields.next().unwrap_or("");
-        let latitude = parse_coordinate(fields.next().unwrap_or(""), fields.next().unwrap_or(""), true)?;
-        let longitude = parse_coordinate(fields.next().unwrap_or(""), fields.next().unwrap_or(""), false)?;
+        let latitude_field = fields.next().unwrap_or("");
+        let latitude_hemisphere = fields.next().unwrap_or("");
+        let longitude_field = fields.next().unwrap_or("");
+        let longitude_hemisphere = fields.next().unwrap_or("");
         let _speed_knots = fields.next().unwrap_or("");
         let _course_degrees = fields.next().unwrap_or("");
         let date = parse_date(fields.next().unwrap_or(""))?;
-        let timestamp = timestamp_from_parts(date.0, date.1, date.2, time.1, time.2, time.3, (time.4 as i32) * 1_000_000)?;
+        let timestamp = timestamp_from_parts(
+            date.0,
+            date.1,
+            date.2,
+            time.1,
+            time.2,
+            time.3,
+            (time.4 as i32) * 1_000_000,
+        )?;
+        let (latitude, longitude) = if status == "A" {
+            (
+                parse_coordinate(latitude_field, latitude_hemisphere, true)?,
+                parse_coordinate(longitude_field, longitude_hemisphere, false)?,
+            )
+        } else {
+            (0.0, 0.0)
+        };
         return Ok(Some(NmeaMessage::Rmc(RmcData {
             time_of_day_ms: time.0,
             timestamp_utc: timestamp,
@@ -943,6 +970,7 @@ fn timestamp_from_parts(
     nano: i32,
 ) -> Result<UtcTimestampMicros, DriverFault> {
     if !(1970..=2200).contains(&year)
+        || !(-1_000_000_000..=1_000_000_000).contains(&nano)
         || month == 0
         || month > 12
         || day == 0
@@ -970,7 +998,7 @@ fn days_from_civil(year: i32, month: u32, day: u32) -> Option<i64> {
     if month == 0 || month > 12 || day == 0 || day > days_in_month(year, month) {
         return None;
     }
-    let adjusted_year = year - i32::from(month <= 2);
+    let adjusted_year = year - if month <= 2 { 1 } else { 0 };
     let era = if adjusted_year >= 0 {
         adjusted_year
     } else {
@@ -995,7 +1023,7 @@ fn days_in_month(year: i32, month: u32) -> u32 {
 }
 
 fn parse_two_digits(bytes: &[u8]) -> Result<u32, DriverFault> {
-    if bytes.len() != 2 || !bytes.iter().all(u8::is_ascii_digit) {
+    if bytes.len() != 2 || !bytes.iter().all(|byte| byte.is_ascii_digit()) {
         return Err(DriverFault::InvalidObservation);
     }
     Ok(((bytes[0] - b'0') as u32) * 10 + (bytes[1] - b'0') as u32)
