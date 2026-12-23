@@ -345,6 +345,7 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "incident-item" + (incident.id === selectedId ? " selected" : "");
+      button.dataset.incidentId = incident.id;
       button.textContent = (incident.severity || "INFO") + " · " + incident.category.replaceAll("_", " ") +
         " · " + labelState(incident.state);
       button.addEventListener("click", () => {
