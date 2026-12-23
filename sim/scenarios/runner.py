@@ -22,7 +22,7 @@ from sim.position.gnss import (
     GnssPosition,
     GnssSimulationConfig,
     GnssWaypoint,
-    generate_gnss_simulation,
+    generate_gnss,
 )
 from sim.scenarios.catalog import load_profile
 from sim.scenarios.model import GroundTruthEvent, ScenarioRun, ScenarioSample
@@ -335,7 +335,7 @@ def _build_gnss(
         for item in config_data["quality_segments"]
     )
     generator_seed = _derived_seed(root_seed, profile["id"], "gnss")
-    result = generate_gnss_simulation(GnssSimulationConfig(
+    result = generate_gnss(GnssSimulationConfig(
         seed=generator_seed,
         frame_count=frame_count,
         timestamp_step_us=step_us,
