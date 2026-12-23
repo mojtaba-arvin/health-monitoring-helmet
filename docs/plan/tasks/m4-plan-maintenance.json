@@ -15,7 +15,8 @@
         "docs/plan/tasks/m4-plan-maintenance.json",
         "docs/plan/ORCHESTRATION.md",
         "tests/test_task_graph.py",
-        "tests/test_seed_plan_runtime.py"
+        "tests/test_seed_plan_runtime.py",
+        "tools/task_graph.py"
       ],
       "depends_on": [
         "M4-PLAN-COMPACT-SERIALIZER",
