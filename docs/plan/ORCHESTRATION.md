@@ -11,6 +11,12 @@ This file intentionally avoids duplicating policies or maintaining a second stat
 
 Only update the task DAG when scope, path ownership, acceptance, or dependencies change. Do not add a dated status snapshot for routine progress.
 
+## Canonical task graph storage
+
+The canonical `plan.yaml` is the plan entry point and stores epic metadata plus an ordered list of task fragments. Base task records live in `tasks/core-tasks-01.json` through `tasks/core-tasks-03.json` so every tracked blob remains below the 200 KiB repository limit. `tools.task_graph.load_plan` expands these fragments in order before validation and seeding.
+
+Keep `plan.yaml` and every task fragment below 200 KiB. Add or update base task records in the ordered core fragments; do not repopulate the top-level `tasks` array or weaken the blob-size guard. Preserve task order, IDs, dependencies, and all metadata when splitting or moving records.
+
 ## Sustained worker execution
 
 - The supervisor owns scheduling, queue continuation, CI observation, exact-head verification, and integration. Each worker owns exactly one Issue/task and its declared paths.
