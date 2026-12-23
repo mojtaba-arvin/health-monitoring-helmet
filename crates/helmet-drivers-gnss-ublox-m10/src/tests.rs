@@ -275,7 +275,7 @@ fn test_fake_uart_conformance_runs_without_receiver() {
     assert_eq!(estimate.evidence_class, EvidenceClass::Simulated);
     assert_eq!(estimate.freshness, LocationFreshness::Fresh);
     assert!(matches!(estimate.position, LocationPosition::Geographic(_)));
-    assert_eq!(estimate.validate(), Ok(()));
+    assert!(estimate.validate().is_ok());
 }
 
 #[test]
