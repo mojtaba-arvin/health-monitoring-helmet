@@ -16,6 +16,137 @@
     return "UNKNOWN";
   }
 
+  const FALL_STATES = new Set(["candidate_needs_review", "confirmed_by_policy"]);
+  const FALL_REASONS = new Set([
+    "none", "candidate_from_future", "candidate_stale",
+    "candidate_policy_version_mismatch", "clock_domain_mismatch",
+    "insufficient_corroboration",
+  ]);
+  const MOTION_STATUSES = new Set(["valid", "stale", "unavailable", "invalid"]);
+  const MOTION_QUALITIES = new Set(["valid", "degraded", "invalid", "unavailable"]);
+  const SOURCE_KINDS = new Set(["independent_sensor", "authorized_review"]);
+  const MAX_U64 = (1n << 64n) - 1n;
+
+  function exactObjectKeys(value, expected, name) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      throw new TypeError(name + " must be an object.");
+    }
+    const actual = Object.keys(value).sort();
+    const wanted = expected.slice().sort();
+    if (actual.length !== wanted.length || actual.some((key, index) => key !== wanted[index])) {
+      throw new TypeError(name + " contains missing or unknown fields.");
+    }
+  }
+
+  function boundedInteger(value, name, minimum, maximum) {
+    if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
+      throw new TypeError(name + " is outside its permitted integer range.");
+    }
+    return value;
+  }
+
+  function uint64Decimal(value, name) {
+    if (typeof value !== "string" || !/^(0|[1-9][0-9]{0,19})$/.test(value)) {
+      throw new TypeError(name + " must be a canonical uint64 decimal string.");
+    }
+    if (BigInt(value) > MAX_U64) throw new TypeError(name + " exceeds uint64.");
+    return value;
+  }
+
+  function normalizeFallConfirmation(value) {
+    exactObjectKeys(value, [
+      "state", "reason", "candidate", "motion", "candidate_policy_version",
+      "confirmation_policy_version", "accepted_sources", "accepted_source_count",
+      "required_independent_sources", "rejected_evidence_count", "common_timestamp_us",
+      "clock_domain_id",
+    ], "fall_confirmation");
+    if (!FALL_STATES.has(value.state) || !FALL_REASONS.has(value.reason)) {
+      throw new TypeError("Fall-confirmation state or reason is unsupported.");
+    }
+    exactObjectKeys(value.candidate, [
+      "profile_id", "profile_revision", "driver_id", "driver_version",
+      "configuration_id", "start_sequence", "end_sequence",
+      "start_timestamp_us", "end_timestamp_us",
+    ], "fall_confirmation.candidate");
+    const candidate = {
+      profile_id: boundedInteger(value.candidate.profile_id, "profile_id", 1, 0xffffffff),
+      profile_revision: boundedInteger(value.candidate.profile_revision, "profile_revision", 1, 0xffffffff),
+      driver_id: boundedInteger(value.candidate.driver_id, "driver_id", 1, 0xffffffff),
+      driver_version: boundedInteger(value.candidate.driver_version, "driver_version", 1, 0xffffffff),
+      configuration_id: boundedInteger(value.candidate.configuration_id, "configuration_id", 1, 0xffffffff),
+      start_sequence: uint64Decimal(value.candidate.start_sequence, "start_sequence"),
+      end_sequence: uint64Decimal(value.candidate.end_sequence, "end_sequence"),
+      start_timestamp_us: uint64Decimal(value.candidate.start_timestamp_us, "start_timestamp_us"),
+      end_timestamp_us: uint64Decimal(value.candidate.end_timestamp_us, "end_timestamp_us"),
+    };
+    if (BigInt(candidate.start_sequence) >= BigInt(candidate.end_sequence) ||
+        BigInt(candidate.start_timestamp_us) > BigInt(candidate.end_timestamp_us)) {
+      throw new TypeError("Fall candidate window must be ordered.");
+    }
+
+    exactObjectKeys(value.motion, [
+      "status", "quality", "acceleration_lsb_mg", "angular_rate_lsb_mdps", "algorithm_version",
+    ], "fall_confirmation.motion");
+    if (!MOTION_STATUSES.has(value.motion.status) || !MOTION_QUALITIES.has(value.motion.quality)) {
+      throw new TypeError("Motion status or quality is unsupported.");
+    }
+    const motion = {
+      status: value.motion.status,
+      quality: value.motion.quality,
+      acceleration_lsb_mg: boundedInteger(value.motion.acceleration_lsb_mg, "acceleration_lsb_mg", 1, 65535),
+      angular_rate_lsb_mdps: boundedInteger(value.motion.angular_rate_lsb_mdps, "angular_rate_lsb_mdps", 1, 65535),
+      algorithm_version: boundedInteger(value.motion.algorithm_version, "algorithm_version", 1, 0xffffffff),
+    };
+
+    const candidatePolicyVersion = boundedInteger(value.candidate_policy_version, "candidate_policy_version", 1, 65535);
+    const confirmationPolicyVersion = boundedInteger(value.confirmation_policy_version, "confirmation_policy_version", 1, 65535);
+    const acceptedSourceCount = boundedInteger(value.accepted_source_count, "accepted_source_count", 0, 4);
+    const requiredSources = boundedInteger(value.required_independent_sources, "required_independent_sources", 1, 4);
+    const rejectedEvidenceCount = boundedInteger(value.rejected_evidence_count, "rejected_evidence_count", 0, 255);
+    const clockDomainId = boundedInteger(value.clock_domain_id, "clock_domain_id", 1, 0xffffffff);
+    const commonTimestampUs = uint64Decimal(value.common_timestamp_us, "common_timestamp_us");
+    if (!Array.isArray(value.accepted_sources) || value.accepted_sources.length > 4) {
+      throw new TypeError("accepted_sources must be a bounded array.");
+    }
+    const seenSources = new Set();
+    const acceptedSources = value.accepted_sources.map((source, index) => {
+      exactObjectKeys(source, ["kind", "source_id"], "accepted_sources[" + index + "]");
+      if (!SOURCE_KINDS.has(source.kind)) throw new TypeError("Corroboration source kind is unsupported.");
+      const sourceId = boundedInteger(source.source_id, "source_id", 1, 0xffffffff);
+      const identity = source.kind + ":" + sourceId;
+      if (seenSources.has(identity)) throw new TypeError("Corroboration source references must be unique.");
+      seenSources.add(identity);
+      return { kind: source.kind, source_id: sourceId };
+    });
+    if (acceptedSourceCount !== acceptedSources.length) {
+      throw new TypeError("accepted_source_count must equal the source-reference array length.");
+    }
+    if (value.state === "confirmed_by_policy") {
+      if (value.reason !== "none" || motion.status !== "valid" || motion.quality !== "valid" ||
+          acceptedSourceCount < requiredSources) {
+        throw new TypeError("Confirmed policy state lacks valid motion or required corroboration.");
+      }
+    } else if (value.reason === "none" ||
+        (value.reason === "insufficient_corroboration" && acceptedSourceCount >= requiredSources)) {
+      throw new TypeError("Review state is inconsistent with its reason and corroboration count.");
+    }
+
+    return {
+      state: value.state,
+      reason: value.reason,
+      candidate,
+      motion,
+      candidate_policy_version: candidatePolicyVersion,
+      confirmation_policy_version: confirmationPolicyVersion,
+      accepted_sources: acceptedSources,
+      accepted_source_count: acceptedSourceCount,
+      required_independent_sources: requiredSources,
+      rejected_evidence_count: rejectedEvidenceCount,
+      common_timestamp_us: commonTimestampUs,
+      clock_domain_id: clockDomainId,
+    };
+  }
+
   function summarizeReplay(events) {
     if (!Array.isArray(events) || events.length > 10000) {
       throw new TypeError("Replay must be a bounded event array.");
@@ -24,6 +155,7 @@
     const staleMarkers = [];
     const faultMarkers = [];
     const latency = [];
+    const fallConfirmationMarkers = [];
     let previousSequence = 0;
     let previousReceivedAt = null;
     const normalizedEvents = [];
@@ -43,6 +175,13 @@
         if (value >= 0) latency.push({ sequence: event.sequence, latency_ms: value });
       }
       const normalized = { ...event };
+      if (Object.prototype.hasOwnProperty.call(event, "fall_confirmation")) {
+        normalized.fall_confirmation = normalizeFallConfirmation(event.fall_confirmation);
+        fallConfirmationMarkers.push({
+          sequence: event.sequence,
+          ...normalized.fall_confirmation,
+        });
+      }
       if (previousReceivedAt !== null && Number.isFinite(event.received_at)) {
         const delta = (event.received_at - previousReceivedAt) * 1000;
         if (delta >= 0) normalized.interarrival_ms = delta;
@@ -60,6 +199,9 @@
       sequence_gaps: gaps,
       stale_markers: staleMarkers.length,
       fault_markers: faultMarkers.length,
+      fall_confirmation_markers: fallConfirmationMarkers,
+      fall_candidate_markers: fallConfirmationMarkers.filter(item => item.state === "candidate_needs_review"),
+      fall_confirmed_markers: fallConfirmationMarkers.filter(item => item.state === "confirmed_by_policy"),
       delivery_latency_samples: latency,
       mean_delivery_latency_ms: mean,
       events: normalizedEvents,
