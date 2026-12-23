@@ -104,7 +104,7 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertIn("unused, superseded, duplicate", customization)
         self.assertIn("never bulk-delete", customization)
         self.assertIn("no numerical branch or pr capacity limit", customization)
-        plan = json.loads((ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8"))
+        plan = load_plan(ROOT / "docs/plan/plan.yaml")
         task = next(item for item in plan["tasks"] if item["id"] == "M4-AGENT-READINESS-RECONCILE")
         self.assertEqual(task["issue"], 557)
         self.assertIn("agent-customizations/skills/branch-lifecycle.md", task["paths"])
