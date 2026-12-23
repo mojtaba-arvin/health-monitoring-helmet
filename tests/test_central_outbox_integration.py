@@ -128,10 +128,14 @@ class CentralOutboxIntegrationTests(unittest.TestCase):
                 "attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at REAL NOT NULL, "
                 "created_at REAL NOT NULL, updated_at REAL NOT NULL, last_error TEXT)"
             )
-            db.execute(
+            db.executemany(
                 "INSERT INTO incidents VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                ("legacy-incident", TENANT, SITE, "device-1", "legacy-event", "device_fault", "P2",
-                 "Legacy synthetic incident", "open", "responder-1", 1, 900.0, 950.0, "[]"),
+                [
+                    ("legacy-incident", TENANT, SITE, "device-1", "legacy-event", "device_fault", "P2",
+                     "Legacy synthetic incident", "open", "responder-1", 1, 900.0, 950.0, "[]"),
+                    ("legacy-unassigned", TENANT, SITE, "device-2", "legacy-event-2", "device_fault", "P2",
+                     "Legacy unassigned incident", "open", None, 1, 901.0, 951.0, "[]"),
+                ],
             )
             db.execute(
                 "INSERT INTO notification_outbox "
@@ -139,6 +143,12 @@ class CentralOutboxIntegrationTests(unittest.TestCase):
                 "next_attempt_at, created_at, updated_at, last_error) "
                 "VALUES (7, 'legacy-incident', 'in_app', 'responder', NULL, 'failed', 2, 960, 900, 950, ?)",
                 ("raw provider payload must not survive",),
+            )
+            db.execute(
+                "INSERT INTO notification_outbox "
+                "(id, incident_id, channel, recipient_role, recipient_subject_id, status, attempts, "
+                "next_attempt_at, created_at, updated_at, last_error) "
+                "VALUES (8, 'legacy-unassigned', 'sms', 'responder', NULL, 'pending', 0, 960, 901, 951, NULL)"
             )
         migrated = IncidentManager(
             legacy_path, principals(), max_delivery_attempts=2, clock=lambda: self.now[0],
@@ -148,19 +158,73 @@ class CentralOutboxIntegrationTests(unittest.TestCase):
         )
         with sqlite3.connect(legacy_path) as db:
             columns = {row[1] for row in db.execute("PRAGMA table_info(notification_outbox)")}
-            row = db.execute(
+            rows = db.execute(
                 "SELECT id, tenant_id, site_id, notification_type, recipient_role, "
-                "recipient_subject_id, status, attempts, last_error_code FROM notification_outbox"
-            ).fetchone()
+                "recipient_subject_id, status, attempts, last_error_code "
+                "FROM notification_outbox ORDER BY id"
+            ).fetchall()
             self.assertIsNone(db.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_notification_outbox'"
             ).fetchone())
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM notification_outbox").fetchone()[0], 1)
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM notification_delivery_audit").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM notification_outbox").fetchone()[0], 2)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM notification_delivery_audit").fetchone()[0], 2)
         self.assertNotIn("last_error", columns)
-        self.assertEqual(row, (7, TENANT, SITE, "incident.notification.legacy", "responder",
-                               "responder-1", "dead_letter", 2, "legacy_delivery_error"))
-        self.assertEqual(migrated.pending_notifications(), [])
+        self.assertEqual(rows[0], (7, TENANT, SITE, "legacy.in_app", "responder",
+                                   "responder-1", "dead_letter", 2, "legacy_delivery_error"))
+        self.assertEqual(rows[1], (8, TENANT, SITE, "legacy.sms", "responder",
+                                   "legacy-unbound", "dead_letter", 0, "legacy_recipient_unassigned"))
+        self.assertEqual(migrated.notification_history(OPERATOR, "legacy-incident")[0]["channel"], "in_app")
+        self.assertEqual(migrated.notification_history(OPERATOR, "legacy-unassigned")[0]["channel"], "sms")
+
+    def test_legacy_migration_fails_closed_and_keeps_orphaned_source_rows(self):
+        legacy_path = Path(self.temp.name) / "orphan.sqlite3"
+        with sqlite3.connect(legacy_path) as db:
+            db.execute(
+                "CREATE TABLE incidents (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, site_id TEXT NOT NULL, "
+                "device_id TEXT NOT NULL, source_event_id TEXT NOT NULL, category TEXT NOT NULL, "
+                "severity TEXT NOT NULL, reason TEXT NOT NULL, state TEXT NOT NULL, assigned_to TEXT, "
+                "version INTEGER NOT NULL, created_at REAL NOT NULL, updated_at REAL NOT NULL, "
+                "history_json TEXT NOT NULL, UNIQUE(tenant_id, site_id, source_event_id))"
+            )
+            db.execute(
+                "CREATE TABLE notification_outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                "incident_id TEXT NOT NULL, channel TEXT NOT NULL, recipient_role TEXT NOT NULL, "
+                "recipient_subject_id TEXT, status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, "
+                "next_attempt_at REAL NOT NULL, created_at REAL NOT NULL, updated_at REAL NOT NULL, last_error TEXT)"
+            )
+            db.execute(
+                "INSERT INTO notification_outbox "
+                "(id, incident_id, channel, recipient_role, status, attempts, next_attempt_at, created_at, updated_at) "
+                "VALUES (9, 'missing-incident', 'in_app', 'operator', 'pending', 0, 960, 900, 950)"
+            )
+        with self.assertRaises(IncidentError):
+            IncidentManager(legacy_path, principals(), max_delivery_attempts=2, clock=lambda: self.now[0])
+        with sqlite3.connect(legacy_path) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM legacy_notification_outbox").fetchone()[0], 1)
+            self.assertIsNotNone(db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_notification_outbox'"
+            ).fetchone())
+
+    def test_assignment_enqueue_failure_rolls_back_state_change(self):
+        created = self.manager.create_incident(OPERATOR, incident_payload("assignment-rollback"))
+        original = self.manager._outbox.enqueue
+
+        def fail_enqueue(*args, **kwargs):
+            raise OutboxError("injected assignment enqueue failure")
+
+        self.manager._outbox.enqueue = fail_enqueue
+        try:
+            with self.assertRaises(IncidentError):
+                self.manager.transition(
+                    OPERATOR, created["id"], action="assign", expected_version=1,
+                    reason="Assignment must roll back", assignee_id="responder-1",
+                )
+        finally:
+            self.manager._outbox.enqueue = original
+        incident = self.manager.list_incidents(OPERATOR)[0]
+        self.assertEqual((incident["state"], incident["version"]), ("open", 1))
+        history = self.manager.notification_history(OPERATOR, created["id"])
+        self.assertEqual([row["notification_type"] for row in history], ["incident.created"])
 
     def test_dispatch_dead_letter_replay_is_operator_only_bounded_and_idempotent(self):
         created = self.manager.create_incident(OPERATOR, incident_payload())
@@ -178,6 +242,11 @@ class CentralOutboxIntegrationTests(unittest.TestCase):
             self.manager.replay_notification(
                 RESPONDER, created["id"], notification_id,
                 reason_code="operator_requested", idempotency_key="replay-key-0001",
+            )
+        with self.assertRaises(IncidentAuthorizationError):
+            self.manager.replay_notification(
+                OPERATOR, "different-incident", notification_id,
+                reason_code="operator_requested", idempotency_key="replay-key-0004",
             )
         replay = self.manager.replay_notification(
             OPERATOR, created["id"], notification_id,
@@ -219,21 +288,26 @@ class CentralOutboxIntegrationTests(unittest.TestCase):
 
         def invoke(token, key):
             body = json.dumps({"reason_code": "operator_requested"}).encode("utf-8")
-            captured = {}
-            def start_response(status, headers):
-                captured["status"] = status
-            result = b"".join(app({
+            environ = {
                 "REQUEST_METHOD": "POST",
                 "PATH_INFO": f"/api/v1/incidents/{created['id']}/notifications/{notification_id}/replay",
                 "QUERY_STRING": "",
                 "CONTENT_TYPE": "application/json",
                 "CONTENT_LENGTH": str(len(body)),
                 "HTTP_AUTHORIZATION": "Bearer " + token,
-                "HTTP_IDEMPOTENCY_KEY": key,
                 "wsgi.input": io.BytesIO(body),
-            }, start_response))
+            }
+            if key is not None:
+                environ["HTTP_IDEMPOTENCY_KEY"] = key
+            captured = {}
+            def start_response(status, headers):
+                captured["status"] = status
+            result = b"".join(app(environ, start_response))
             return captured["status"], json.loads(result.decode("utf-8"))
 
+        status, missing_key = invoke(OPERATOR, None)
+        self.assertEqual(status, "400 Bad Request")
+        self.assertEqual(missing_key["error"], "idempotency_key_required")
         status, denied = invoke(RESPONDER, "replay-key-0002")
         self.assertEqual(status, "403 Forbidden")
         self.assertEqual(denied["error"], "incident_scope_denied")
