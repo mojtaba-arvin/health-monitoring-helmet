@@ -453,6 +453,7 @@ class MultiUserSecurityTests(unittest.TestCase):
             app,
             "POST",
             "/v1/sessions",
+            idempotency_key="operator-http-login-001",
             body={"user_id": "operator-http", "password": PASSWORD},
             origin="http://127.0.0.1:8765",
         )

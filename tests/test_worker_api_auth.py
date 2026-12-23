@@ -562,7 +562,7 @@ class WorkerApiAuthTests(unittest.TestCase):
                 current_version = db.execute("PRAGMA user_version").fetchone()[0]
             self.assertIn("'worker'", schema)
             self.assertIn("site_ids_json", columns)
-            self.assertEqual(9, current_version)
+            self.assertEqual(12, current_version)
 
     def test_worker_site_and_device_scopes_survive_schema_migration(self):
         legacy_path = self.root / "legacy-v8.sqlite3"
@@ -628,7 +628,7 @@ class WorkerApiAuthTests(unittest.TestCase):
         with closing(migrated._connect()) as db:
             version = db.execute("PRAGMA user_version").fetchone()[0]
             violations = db.execute("PRAGMA foreign_key_check").fetchall()
-        self.assertEqual(9, version)
+        self.assertEqual(12, version)
         self.assertEqual([], violations)
 
 

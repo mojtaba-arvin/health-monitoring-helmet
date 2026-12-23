@@ -154,8 +154,8 @@ class GatewayService:
             )
             raise PermissionError("identity administrators cannot delegate identity administration")
         normalized = dict(user_spec)
-        password = normalized.pop("password", None)
-        normalized["password_sha256"] = hashlib.sha256(str(password).encode("utf-8")).hexdigest()
+        password_value = normalized.pop("password", None)
+        normalized["password_sha256"] = hashlib.sha256(str(password_value).encode("utf-8")).hexdigest()
         for field in ("purposes", "device_ids", "profile_ids", "site_ids"):
             if field in normalized:
                 normalized[field] = sorted(normalized[field])
