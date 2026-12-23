@@ -151,6 +151,8 @@ class EncryptionAtRestTests(unittest.TestCase):
         stream = io.StringIO()
         handler = logging.StreamHandler(stream)
         logger = logging.getLogger("gateway.encryption")
+        previous_level = logger.level
+        logger.setLevel(logging.DEBUG)
         logger.addHandler(handler)
         try:
             store.put(
@@ -162,6 +164,7 @@ class EncryptionAtRestTests(unittest.TestCase):
             backup = store.export_backup()
         finally:
             logger.removeHandler(handler)
+            logger.setLevel(previous_level)
             handler.close()
 
         logs = stream.getvalue()
