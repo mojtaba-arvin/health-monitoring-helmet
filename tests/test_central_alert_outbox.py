@@ -1,192 +1,174 @@
 from __future__ import annotations
 
 import sqlite3
-import tempfile
 import unittest
-from pathlib import Path
 
-from central.incidents import (
-    IncidentAuthorizationError,
-    IncidentConflictError,
-    IncidentManager,
-    IncidentPrincipal,
+from central.outbox import (
+    FakeNotificationAdapter,
+    NotificationOutboxDispatcher,
+    OutboxAuthorizationError,
+    OutboxConflictError,
+    OutboxPolicy,
+    OutboxPrincipal,
+    OutboxRepository,
 )
-from central.notification_outbox import FakeNotificationAdapter, NotificationOutbox
 
-OPERATOR = "operator-token-" + "o" * 40
-RESPONDER = "responder-token-" + "r" * 40
-OTHER_RESPONDER = "responder-token-" + "s" * 40
-OTHER_SITE = "responder-token-" + "t" * 40
 TENANT = "synthetic-lab"
 SITE = "site-a"
-
-
-def payload(event_id: str) -> dict:
-    return {
-        "tenant_id": TENANT,
-        "site_id": SITE,
-        "device_id": "bench-device-01",
-        "source_event_id": event_id,
-        "category": "configured_safety_event",
-        "severity": "P1",
-        "reason": "Synthetic outbox acceptance fixture",
-        "source_class": "synthetic",
-        "human_data": False,
-    }
+OPERATOR = OutboxPrincipal(TENANT, frozenset({SITE}), frozenset({"operator"}), "operator-1")
+RESPONDER = OutboxPrincipal(TENANT, frozenset({SITE}), frozenset({"responder"}), "responder-1")
+OTHER_RESPONDER = OutboxPrincipal(TENANT, frozenset({SITE}), frozenset({"responder"}), "responder-2")
+OTHER_SITE = OutboxPrincipal(TENANT, frozenset({"site-b"}), frozenset({"operator"}), "operator-site-b")
 
 
 class CentralOutboxTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.now = [1000.0]
-        self.manager = IncidentManager(
-            Path(self.temp.name) / "central.sqlite3",
-            {
-                OPERATOR: IncidentPrincipal(
-                    TENANT, frozenset({SITE}), frozenset({"operator"}),
-                    frozenset({"safety_response"}), subject_id="operator-1",
-                ),
-                RESPONDER: IncidentPrincipal(
-                    TENANT, frozenset({SITE}), frozenset({"responder"}),
-                    frozenset({"safety_response"}), subject_id="responder-1",
-                ),
-                OTHER_RESPONDER: IncidentPrincipal(
-                    TENANT, frozenset({SITE}), frozenset({"responder"}),
-                    frozenset({"safety_response"}), subject_id="responder-2",
-                ),
-                OTHER_SITE: IncidentPrincipal(
-                    TENANT, frozenset({"site-b"}), frozenset({"responder"}),
-                    frozenset({"safety_response"}), subject_id="responder-site-b",
-                ),
-            },
-            max_delivery_attempts=2,
-            max_notification_replays=1,
-            clock=lambda: self.now[0],
+        self.db = sqlite3.connect(":memory:")
+        self.db.row_factory = sqlite3.Row
+        self.db.execute(
+            "CREATE TABLE incidents (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, site_id TEXT NOT NULL)"
         )
+        self.repo = OutboxRepository(OutboxPolicy(max_delivery_attempts=2, max_manual_replays=1))
+        self.repo.initialize(self.db)
+        self.now = 1000.0
+        self.dispatcher = NotificationOutboxDispatcher(self.repo)
+        self.sequence = 0
 
     def tearDown(self):
-        self.temp.cleanup()
+        self.db.close()
+
+    def create_notification(self, *, role="operator", subject="operator-1", dedupe=None):
+        self.sequence += 1
+        incident_id = f"incident-{self.sequence}"
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("INSERT INTO incidents VALUES (?, ?, ?)", (incident_id, TENANT, SITE))
+        notification_id = self.repo.enqueue(
+            self.db,
+            incident_id=incident_id,
+            tenant_id=TENANT,
+            site_id=SITE,
+            notification_type="incident.created",
+            recipient_role=role,
+            recipient_subject_id=subject,
+            dedupe_key=dedupe or f"event-{self.sequence}",
+            now=self.now,
+        )
+        self.db.commit()
+        return incident_id, notification_id
 
     def test_central_outbox_commit_precedes_delivery(self):
-        incident = self.manager.create_incident(OPERATOR, payload("outbox-commit-1"))
-        with sqlite3.connect(self.manager.path) as db:
-            row = db.execute(
-                "SELECT id, status FROM notification_outbox WHERE incident_id=?",
-                (incident["id"],),
-            ).fetchone()
-            audit = db.execute(
-                "SELECT action FROM notification_delivery_audit WHERE notification_id=? ORDER BY id",
-                (row[0],),
-            ).fetchall()
-        self.assertEqual(row[1], "pending")
-        self.assertEqual([item[0] for item in audit], ["enqueued"])
+        incident_id = "incident-atomic"
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("INSERT INTO incidents VALUES (?, ?, ?)", (incident_id, TENANT, SITE))
+        notification_id = self.repo.enqueue(
+            self.db, incident_id=incident_id, tenant_id=TENANT, site_id=SITE,
+            notification_type="incident.created", recipient_role="operator",
+            recipient_subject_id="operator-1", dedupe_key="event-atomic-0001", now=self.now,
+        )
         adapter = FakeNotificationAdapter()
         self.assertEqual(adapter.delivered, [])
-        result = NotificationOutbox(self.manager).dispatch_once(adapter)
+        self.db.commit()
+        result = self.dispatcher.dispatch_once(self.db, adapter, now=self.now)
         self.assertEqual(result["delivered"], 1)
-        self.assertEqual(adapter.delivered, [row[0]])
+        self.assertEqual(adapter.delivered, [notification_id])
+        self.assertEqual(self.repo.history(self.db, incident_id, OPERATOR)[0]["status"], "delivered")
 
     def test_notification_retries_are_idempotent_and_ordered(self):
-        first = self.manager.create_incident(OPERATOR, payload("outbox-order-1"))
-        second = self.manager.create_incident(OPERATOR, payload("outbox-order-2"))
-        first_claim = self.manager.claim_notifications(limit=1)
-        self.assertEqual(len(first_claim), 1)
-        self.assertEqual(first_claim[0]["incident_id"], first["id"])
-        self.assertEqual(self.manager.claim_notifications(limit=1), [])
-        with self.assertRaises(IncidentConflictError):
-            self.manager.record_notification_result(
-                int(first_claim[0]["id"]), "delivered", claim_token="stale-claim",
+        first_incident, first_id = self.create_notification()
+        second_incident, second_id = self.create_notification()
+        # Duplicate enqueue keys return the original row rather than creating a second notification.
+        self.db.execute("BEGIN IMMEDIATE")
+        duplicate = self.repo.enqueue(
+            self.db, incident_id=first_incident, tenant_id=TENANT, site_id=SITE,
+            notification_type="incident.created", recipient_role="operator",
+            recipient_subject_id="operator-1", dedupe_key="event-1", now=self.now,
+        )
+        self.db.commit()
+        self.assertEqual(duplicate, first_id)
+        claimed = self.repo.claim_due(self.db, now=self.now, limit=1)
+        self.assertEqual([row["id"] for row in claimed], [first_id])
+        self.assertEqual(self.repo.claim_due(self.db, now=self.now, limit=1), [])
+        with self.assertRaises(OutboxConflictError):
+            self.repo.record_result(
+                self.db, first_id, claim_token="stale-claim", outcome="delivered", now=self.now,
             )
-        self.assertEqual(
-            self.manager.record_notification_result(
-                int(first_claim[0]["id"]), "failed", claim_token=first_claim[0]["claim_token"],
-            ),
-            "pending",
+        self.repo.record_result(
+            self.db, first_id, claim_token=claimed[0]["claim_token"], outcome="failed", now=self.now,
+            error_code="provider_unavailable",
         )
-        self.now[0] += 2
-        retry = self.manager.claim_notifications(limit=1)
-        self.assertEqual(retry[0]["id"], first_claim[0]["id"])
-        self.manager.record_notification_result(
-            int(retry[0]["id"]), "delivered", claim_token=retry[0]["claim_token"],
+        self.now += 2
+        retry = self.repo.claim_due(self.db, now=self.now, limit=1)
+        self.assertEqual([row["id"] for row in retry], [first_id])
+        self.repo.record_result(
+            self.db, first_id, claim_token=retry[0]["claim_token"], outcome="delivered", now=self.now,
         )
-        next_claim = self.manager.claim_notifications(limit=1)
-        self.assertEqual(next_claim[0]["incident_id"], second["id"])
-        self.manager.record_notification_result(
-            int(next_claim[0]["id"]), "delivered", claim_token=next_claim[0]["claim_token"],
+        next_item = self.repo.claim_due(self.db, now=self.now, limit=1)
+        self.assertEqual([row["id"] for row in next_item], [second_id])
+        self.repo.record_result(
+            self.db, second_id, claim_token=next_item[0]["claim_token"], outcome="delivered", now=self.now,
         )
-        self.assertEqual(self.manager.pending_notifications(), [])
+        self.assertEqual(self.repo.history(self.db, second_incident, OPERATOR)[0]["status"], "delivered")
 
     def test_responder_delivery_is_role_and_site_scoped(self):
-        incident = self.manager.create_incident(OPERATOR, payload("outbox-scope-1"))
-        self.manager.transition(
-            OPERATOR, incident["id"], action="assign", expected_version=1,
-            reason="Assign synthetic incident", assignee_id="responder-1",
-        )
-        history = self.manager.notification_history(RESPONDER, incident["id"])
-        self.assertTrue(history)
-        self.assertTrue(all(item["recipient_role"] == "responder" for item in history))
-        self.assertTrue(all(item["recipient_subject_id"] == "responder-1" for item in history))
-        with self.assertRaises(IncidentAuthorizationError):
-            self.manager.notification_history(OTHER_RESPONDER, incident["id"])
-        with self.assertRaises(IncidentAuthorizationError):
-            self.manager.notification_history(OTHER_SITE, incident["id"])
+        incident_id, _ = self.create_notification(role="responder", subject="responder-1")
+        self.assertEqual(len(self.repo.history(self.db, incident_id, RESPONDER)), 1)
+        self.assertEqual(self.repo.history(self.db, incident_id, OTHER_RESPONDER), [])
+        with self.assertRaises(OutboxAuthorizationError):
+            self.repo.history(self.db, incident_id, OTHER_SITE)
+        with self.assertRaises(OutboxAuthorizationError):
+            self.repo.replay(
+                self.db, 1, RESPONDER, reason_code="operator_review",
+                idempotency_key="replay-scope-0001", now=self.now,
+            )
 
     def test_dead_letter_and_replay_are_audited_and_bounded(self):
-        incident = self.manager.create_incident(OPERATOR, payload("outbox-dead-letter-1"))
+        repo = OutboxRepository(OutboxPolicy(max_delivery_attempts=1, max_manual_replays=1))
+        repo.initialize(self.db)
+        incident_id, notification_id = self.create_notification()
         adapter = FakeNotificationAdapter(("failed",))
-        outbox = NotificationOutbox(self.manager)
-        first = outbox.dispatch_once(adapter)
-        self.assertEqual(first["failed"], 1)
-        self.assertEqual(first["dead_letter"], 0)
-        self.now[0] += 2
-        result = outbox.dispatch_once(adapter)
+        dispatcher = NotificationOutboxDispatcher(repo)
+        result = dispatcher.dispatch_once(self.db, adapter, now=self.now)
         self.assertEqual(result["dead_letter"], 1)
-        history = self.manager.notification_history(OPERATOR, incident["id"])
-        notification_id = history[0]["id"]
-        self.assertEqual(history[0]["status"], "dead_letter")
-        replay = self.manager.replay_dead_letter(
-            OPERATOR, notification_id, reason="provider_outage",
-            idempotency_key="replay-outbox-0001",
+        self.assertEqual(repo.history(self.db, incident_id, OPERATOR)[0]["status"], "dead_letter")
+        replay = repo.replay(
+            self.db, notification_id, OPERATOR, reason_code="provider_outage",
+            idempotency_key="replay-outbox-0001", now=self.now,
         )
         self.assertTrue(replay["replayed"])
-        repeated = self.manager.replay_dead_letter(
-            OPERATOR, notification_id, reason="provider_outage",
-            idempotency_key="replay-outbox-0001",
+        repeated = repo.replay(
+            self.db, notification_id, OPERATOR, reason_code="provider_outage",
+            idempotency_key="replay-outbox-0001", now=self.now,
         )
         self.assertTrue(repeated["idempotent_replay"])
-        self.now[0] += 2
-        outbox.dispatch_once(adapter)
-        self.assertEqual(
-            self.manager.notification_history(OPERATOR, incident["id"])[0]["status"],
-            "dead_letter",
-        )
-        with self.assertRaises(IncidentConflictError):
-            self.manager.replay_dead_letter(
-                OPERATOR, notification_id, reason="replay_limit_reached",
-                idempotency_key="replay-outbox-0002",
+        dispatcher.dispatch_once(self.db, adapter, now=self.now)
+        self.assertEqual(repo.history(self.db, incident_id, OPERATOR)[0]["status"], "dead_letter")
+        with self.assertRaises(OutboxConflictError):
+            repo.replay(
+                self.db, notification_id, OPERATOR, reason_code="replay_limit_reached",
+                idempotency_key="replay-outbox-0002", now=self.now,
             )
-        audit = self.manager.notification_audit_history(OPERATOR, incident["id"])
-        actions = [item["action"] for item in audit]
+        actions = [row["action"] for row in repo.audit_history(self.db, incident_id, OPERATOR)]
         self.assertIn("enqueued", actions)
         self.assertIn("dead_lettered", actions)
         self.assertIn("replayed", actions)
-        self.assertEqual(sum(action == "replayed" for action in actions), 1)
+        self.assertEqual(actions.count("replayed"), 1)
 
     def test_provider_failure_never_erases_incident_or_outbox_record(self):
-        incident = self.manager.create_incident(OPERATOR, payload("outbox-provider-failure-1"))
+        incident_id, notification_id = self.create_notification()
 
         class BrokenAdapter:
-            def send(self, notification: dict) -> tuple[str, str | None]:
+            def send(self, notification):
                 raise RuntimeError("synthetic adapter outage")
 
-        result = NotificationOutbox(self.manager).dispatch_once(BrokenAdapter())
+        result = self.dispatcher.dispatch_once(self.db, BrokenAdapter(), now=self.now)
         self.assertEqual(result["unknown"], 1)
-        current = self.manager.list_incidents(OPERATOR)
-        self.assertTrue(any(item["id"] == incident["id"] for item in current))
-        history = self.manager.notification_history(OPERATOR, incident["id"])
-        self.assertEqual(len(history), 1)
-        self.assertEqual(history[0]["status"], "pending")
-        self.assertEqual(history[0]["last_outcome"], "unknown")
+        self.assertIsNotNone(self.db.execute("SELECT id FROM incidents WHERE id=?", (incident_id,)).fetchone())
+        row = self.db.execute(
+            "SELECT id, status, last_error_code FROM notification_outbox WHERE id=?",
+            (notification_id,),
+        ).fetchone()
+        self.assertEqual(row["status"], "pending")
+        self.assertEqual(row["last_error_code"], "adapter_exception")
 
 
 if __name__ == "__main__":
