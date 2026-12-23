@@ -2068,13 +2068,7 @@
       "area": "dashboard",
       "tier": "T1",
       "paths": [
-        "dashboard/README.md",
-        "dashboard/data_import.css",
-        "dashboard/data_import.js",
         "dashboard/data_import/",
-        "dashboard/index.html",
-        "dashboard/server.py",
-        "dashboard/templates/data_import.html",
         "tests/test_data_import_wizard.py"
       ],
       "depends_on": [
@@ -2082,7 +2076,7 @@
         "M4-DATA-LIFECYCLE",
         "M4-IDENTITY-AUDIT",
         "M4-HDOC-REQ-TRACE",
-        "M4-LIVE-TELEMETRY-STREAMING"
+        "M4-RESPONDER-APPLICATION"
       ],
       "acceptance": [
         "test_csv_and_json_column_detection_is_deterministic",
