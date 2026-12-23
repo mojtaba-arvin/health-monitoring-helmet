@@ -50,6 +50,11 @@ def persist_plan(plan: dict[str, Any], plan_path: Path) -> None:
     if None in updated_by_id or len(updated_by_id) != len(updated_tasks):
         raise SeedError("expanded plan contains a missing or duplicate task ID")
 
+    updated_epics = plan.get("epics", raw_plan.get("epics", []))
+    if not isinstance(updated_epics, list):
+        raise SeedError("expanded plan epics must be a list")
+    raw_plan["epics"] = updated_epics
+
     fragments = raw_plan.get("task_fragments", [])
     if not fragments:
         raw_plan["tasks"] = updated_tasks
