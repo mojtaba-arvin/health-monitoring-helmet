@@ -245,7 +245,7 @@ class ProfileCatalogTests(unittest.TestCase):
 
         self.assertRegex(
             matrix_doc,
-            r"(?m)^\\| BME280 temperature / pressure / humidity \\|.*"
+            r"(?m)^\| BME280 temperature / pressure / humidity \|.*"
             r"Target build not verified; no selected board pairing \\| Not established \\|",
         )
 
