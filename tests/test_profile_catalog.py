@@ -41,7 +41,9 @@ def validate_identity_semantics(catalog: dict) -> None:
 
         if component["identity_scope"] == "FAMILY_ONLY":
             if component["part_revision"]["state"] != "UNKNOWN":
-                raise ValueError(f"family-only identity must not claim a part revision: {component['id']}")
+                raise ValueError(
+                    f"family-only identity must not claim a part revision: {component['id']}"
+                )
 
         for revision_name in ("part_revision", "datasheet_revision"):
             revision = component[revision_name]
@@ -60,7 +62,10 @@ def validate_identity_semantics(catalog: dict) -> None:
             if component["driver"]["resolver_metadata_included"]:
                 raise ValueError(f"{component['id']} incorrectly claims resolver metadata")
         if component["driver"]["state"] == "RESOLVER_METADATA_HOST_TESTED":
-            if not component["driver"]["driver_id"] or not component["driver"]["resolver_metadata_included"]:
+            if (
+                not component["driver"]["driver_id"]
+                or not component["driver"]["resolver_metadata_included"]
+            ):
                 raise ValueError(f"{component['id']} is missing its resolver driver identity")
 
         for source_id in component["source_ids"]:
@@ -95,7 +100,9 @@ class ProfileCatalogTests(unittest.TestCase):
         self.assertEqual({"bme280", "bmi270", "lsm6dsox", "max30101"}, roadmap)
         self.assertEqual(stage_6_2 | roadmap, components)
 
-    def test_each_entry_pins_part_revision_bus_role_driver_and_evidence_or_marks_unknown(self) -> None:
+    def test_each_entry_pins_part_revision_bus_role_driver_and_evidence_or_marks_unknown(
+        self,
+    ) -> None:
         validate_identity_semantics(self.catalog)
         for component in self.catalog["components"]:
             self.assertTrue(component["vendor"])
@@ -173,7 +180,8 @@ class ProfileCatalogTests(unittest.TestCase):
                 self.assertIsNone(component["activation"]["simulation_preset_id"])
 
     def test_resolver_driver_pins_match_supported_matrix(self) -> None:
-        matrix = json.loads((ROOT / "docs" / "hardware" / "supported-matrix.yaml").read_text(encoding="utf-8"))
+        matrix_path = ROOT / "docs" / "hardware" / "supported-matrix.yaml"
+        matrix = json.loads(matrix_path.read_text(encoding="utf-8"))
         entries = matrix["bundled_driver_catalog"]["entries"]
         matrix_by_id = {entry["driver_id"]: entry for entry in entries}
         catalog_drivers = {
