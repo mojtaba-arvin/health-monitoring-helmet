@@ -47,6 +47,16 @@ def extension(state: str = "confirmed_by_policy", reason: str = "none") -> dict:
 
 @unittest.skipUnless(shutil.which("node"), "Node.js is required for dashboard replay validation")
 class FallConfirmationDashboardTests(unittest.TestCase):
+    def test_html_exposes_accessible_policy_evidence_panel(self) -> None:
+        html = (Path(__file__).parents[1] / "dashboard" / "templates" / "telemetry_view.html").read_text(encoding="utf-8")
+        script = (Path(__file__).parents[1] / "dashboard" / "telemetry_view.js").read_text(encoding="utf-8")
+        self.assertIn('id="fall-confirmation-title"', html)
+        self.assertIn('id="fall-confirmation-status"', html)
+        self.assertIn('aria-live="polite"', html)
+        self.assertIn("CONFIRMED BY POLICY", script)
+        self.assertIn("CANDIDATE NEEDS REVIEW", script)
+        self.assertIn("not a medical diagnosis", html)
+
     def run_node(self, script: str) -> None:
         subprocess.run(
             ["node", "-e", script],
