@@ -452,13 +452,13 @@ pub fn evaluate_fall_confirmation(
         rejected_evidence_count = evidence.len().min(u8::MAX as usize) as u8;
     }
 
-    let reason = early_reason.or_else(|| {
+    let reason = early_reason.or(
         if accepted_source_count < policy.required_independent_sources {
             Some(FallConfirmationReason::InsufficientCorroboration)
         } else {
             None
-        }
-    });
+        },
+    );
     let state = if reason.is_none() {
         FallConfirmationState::ConfirmedByPolicy
     } else {
