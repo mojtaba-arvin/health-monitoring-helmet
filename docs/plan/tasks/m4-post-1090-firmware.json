@@ -379,8 +379,11 @@
       "area": "firmware",
       "tier": "T1",
       "paths": [
+        "Cargo.toml",
+        "Cargo.lock",
         "crates/helmet-bsp-contract/",
-        "tests/test_bsp_contract.py"
+        "tests/test_bsp_contract.py",
+        "docs/plan/tasks/m4-post-1090-firmware.json"
       ],
       "depends_on": [
         "M2-FIRMWARE",
@@ -405,7 +408,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Define the shared BSP metadata/capability contract and migration-safe tests",
+      "next_action": "Implement the vendor-neutral BSP contract as a root-workspace crate, reusing helmet-hal capability validation and pinning target/toolchain/source provenance without claiming runtime or physical HIL support.",
       "external_prerequisites": [],
       "parent_issue": 899
     },
