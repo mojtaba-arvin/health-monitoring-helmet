@@ -108,6 +108,43 @@ class SeedPlanRuntimeTests(unittest.TestCase):
         self.assertEqual(1296, maintenance["issue"])
         self.assertEqual("M4-PLAN-COMPACT-SERIALIZER", maintenance["depends_on"][0])
 
+    def test_persist_plan_updates_source_fragments_without_flattening(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            plan_dir = Path(temporary) / "docs" / "plan"
+            tasks_dir = plan_dir / "tasks"
+            tasks_dir.mkdir(parents=True)
+            plan_path = plan_dir / "plan.yaml"
+            fragment_names = ["tasks/part-1.json", "tasks/part-2.json"]
+            plan_path.write_text(
+                json.dumps({"tasks": [], "task_fragments": fragment_names}),
+                encoding="utf-8",
+            )
+            (tasks_dir / "part-1.json").write_text(
+                json.dumps({"tasks": [{"id": "TASK-A", "issue": None}]}),
+                encoding="utf-8",
+            )
+            (tasks_dir / "part-2.json").write_text(
+                json.dumps({"tasks": [{"id": "TASK-B", "issue": None}]}),
+                encoding="utf-8",
+            )
+
+            expanded = {
+                "tasks": [
+                    {"id": "TASK-A", "issue": 101},
+                    {"id": "TASK-B", "issue": 102},
+                ],
+                "task_fragments": fragment_names,
+            }
+            SEED_PLAN.persist_plan(expanded, plan_path)
+
+            saved_plan = json.loads(plan_path.read_text(encoding="utf-8"))
+            self.assertEqual([], saved_plan["tasks"])
+            self.assertEqual(fragment_names, saved_plan["task_fragments"])
+            saved_a = json.loads((tasks_dir / "part-1.json").read_text(encoding="utf-8"))
+            saved_b = json.loads((tasks_dir / "part-2.json").read_text(encoding="utf-8"))
+            self.assertEqual([{"id": "TASK-A", "issue": 101}], saved_a["tasks"])
+            self.assertEqual([{"id": "TASK-B", "issue": 102}], saved_b["tasks"])
+
     def test_seed_workflow_has_a_finite_job_deadline(self):
         workflow = (ROOT / ".github" / "workflows" / "seed-plan.yml").read_text(encoding="utf-8")
         seed_job = workflow.split("  seed:", 1)[1]
