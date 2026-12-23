@@ -15,6 +15,24 @@ pub const MAX_UWB_ANCHORS: usize = 8;
 pub const MIN_UWB_ANCHORS: usize = 4;
 const GEOMETRY_EPSILON: f64 = 1.0e-9;
 
+/// Deterministic IEEE-754 square root using an exponent-halved seed and
+/// bounded Newton refinement; available in core-only/no_std targets.
+fn sqrt_nonnegative(value: f64) -> f64 {
+    if value == 0.0 {
+        return 0.0;
+    }
+    if !value.is_finite() || value < 0.0 {
+        return f64::NAN;
+    }
+
+    let mut estimate =
+        f64::from_bits((value.to_bits() >> 1) + 0x1ff8_0000_0000_0000);
+    for _ in 0..6 {
+        estimate = 0.5 * (estimate + value / estimate);
+    }
+    estimate
+}
+
 /// Geometry for one fixed UWB anchor in a site-local Cartesian frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct UwbAnchor<'a> {
@@ -558,10 +576,10 @@ fn solve_position(
         };
         let dx = x_m - anchors[index].x_m;
         let dy = y_m - anchors[index].y_m;
-        let residual = (dx * dx + dy * dy).sqrt() - range;
+        let residual = sqrt_nonnegative(dx * dx + dy * dy) - range;
         squared_residuals += residual * residual;
     }
-    let rms = (squared_residuals / used_count as f64).sqrt();
+    let rms = sqrt_nonnegative(squared_residuals / used_count as f64);
     if !rms.is_finite() {
         return Err(UwbError::InvalidSolution);
     }
@@ -612,7 +630,29 @@ mod tests {
     fn range(anchor: UwbAnchor<'static>, x: f64, y: f64) -> f64 {
         let dx = anchor.x_m - x;
         let dy = anchor.y_m - y;
-        (dx * dx + dy * dy).sqrt()
+        sqrt_nonnegative(dx * dx + dy * dy)
+    }
+
+    #[test]
+    fn test_no_std_square_root_is_stable_across_scales() {
+        for (input, expected) in [
+            (0.0, 0.0),
+            (0.25, 0.5),
+            (2.0, 1.414_213_562_373_095_1),
+            (1.0e-300, 1.0e-150),
+            (1.0e308, 1.0e154),
+        ] {
+            let actual = sqrt_nonnegative(input);
+            let error = (actual - expected).abs();
+            let tolerance = if expected.abs() > 1.0 {
+                expected.abs() * 1.0e-12
+            } else {
+                1.0e-12
+            };
+            assert!(error <= tolerance, "sqrt({input}) = {actual}, expected {expected}");
+        }
+        assert!(sqrt_nonnegative(f64::NAN).is_nan());
+        assert!(sqrt_nonnegative(-1.0).is_nan());
     }
 
     fn config() -> UwbProviderConfig {
