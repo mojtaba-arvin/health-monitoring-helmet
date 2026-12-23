@@ -27,7 +27,7 @@ class PlanReconciliationTests(unittest.TestCase):
             self.assertIsNotNone(task, f"missing task {task_id}")
             self.assertEqual(task["issue"], issue_number)
             self.assertEqual(task["status"], "verified")
-            self.assertEqual(task["execution_readiness"], "COMPLETE")
+            self.assertEqual(task["execution_readiness"], "READY")
             self.assertEqual(task["completed_by_pr"], pr_number)
             self.assertIn(f"PR #{pr_number}", task["next_action"])
 
@@ -38,7 +38,7 @@ class PlanReconciliationTests(unittest.TestCase):
             self.assertIsNotNone(row, f"missing coverage row for Issue #{issue_number}")
             self.assertEqual(row["issue_state"], "closed")
             self.assertEqual(row["plan_status"], "verified")
-            self.assertEqual(row["readiness"], "COMPLETE")
+            self.assertEqual(row["readiness"], "READY")
             self.assertEqual(row["completed_by_pr"], pr_number)
 
         self.assertIn(1033, next(section for section in coverage["top_level_sections"] if section["id"] == "1")["issues"])
