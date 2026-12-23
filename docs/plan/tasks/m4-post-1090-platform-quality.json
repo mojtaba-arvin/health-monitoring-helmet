@@ -307,7 +307,8 @@
       "tier": "T1",
       "paths": [
         "tests/integration/",
-        "tests/test_local_service_integration.py"
+        "tests/test_local_service_integration.py",
+        "docs/plan/tasks/m4-post-1090-platform-quality.json"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -327,7 +328,7 @@
       "research": false,
       "parallel_group": "R",
       "issue": 1016,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Complete source 4.8 integration-testing tier using Testcontainers or a bounded local Compose harness for database, MQTT broker and optional Redis/cache adapters.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -335,7 +336,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete source 4.8 integration-testing tier using Testcontainers or a bounded local Compose harness for database, MQTT broker and optional Redis/cache adapters",
+      "next_action": "Run the local Compose integration suite on exact PR head; verify PostgreSQL 17.12, MQTT 5.0 with Mosquitto 2.1.4, optional RESP3 cache contract with Valkey 9.2.2, and cleanup isolation.",
       "external_prerequisites": [],
       "parent_issue": 894
     },

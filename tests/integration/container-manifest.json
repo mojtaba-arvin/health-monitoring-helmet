@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "network_exposure": "internal-only; no published host ports",
+  "external_service_accounts_required": false,
+  "runtime_dependencies_added": false,
+  "cleanup_command": "docker compose down -v --remove-orphans",
+  "services": [
+    {
+      "name": "postgres",
+      "image": "postgres:17.12-trixie",
+      "version": "17.12",
+      "protocol": "PostgreSQL frontend/backend wire protocol 3.0",
+      "protocol_source": "https://www.postgresql.org/docs/17/protocol.html",
+      "source": "https://hub.docker.com/_/postgres",
+      "license": "PostgreSQL License",
+      "license_source": "https://www.postgresql.org/about/licence/",
+      "optional": false,
+      "purpose": "ephemeral local integration database"
+    },
+    {
+      "name": "mosquitto",
+      "image": "eclipse-mosquitto:2.1.4-alpine",
+      "version": "2.1.4",
+      "protocol": "MQTT 5.0",
+      "protocol_source": "https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html",
+      "source": "https://hub.docker.com/_/eclipse-mosquitto",
+      "license": "EPL-2.0 / EDL-1.0",
+      "license_source": "https://mosquitto.org/",
+      "optional": false,
+      "purpose": "ephemeral local MQTT broker"
+    },
+    {
+      "name": "cache",
+      "image": "valkey/valkey:9.2.2-alpine3.25",
+      "version": "9.2.2",
+      "protocol": "Redis Serialization Protocol RESP3",
+      "protocol_source": "https://github.com/redis/redis-specifications/blob/master/protocol/RESP3.md",
+      "source": "https://hub.docker.com/r/valkey/valkey",
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/valkey-io/valkey/blob/9.2.2/LICENSE",
+      "optional": true,
+      "compose_profile": "cache",
+      "purpose": "test-only Redis-protocol cache adapter contract"
+    }
+  ]
+}
