@@ -886,7 +886,7 @@ fn parse_decimal_scaled(value: &str, scale: i64) -> Option<i64> {
             b'.' if !seen_dot => seen_dot = true,
             b'0'..=b'9' => {
                 seen_digit = true;
-                let digit = (byte - b'0') as i64;
+                let digit = (*byte - b'0') as i64;
                 if seen_dot {
                     if fractional_scale < scale {
                         fractional = fractional.saturating_mul(10).saturating_add(digit);
@@ -940,7 +940,7 @@ fn parse_time(value: &str) -> Result<(u32, u32, u32, u32, u32), DriverFault> {
                 return Err(DriverFault::InvalidObservation);
             }
             if digits < 3 {
-                value = value * 10 + (byte - b'0') as u32;
+                value = value * 10 + (*byte - b'0') as u32;
             }
             digits += 1;
         }
