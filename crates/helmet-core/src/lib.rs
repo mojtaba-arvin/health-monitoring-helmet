@@ -27,6 +27,9 @@ pub mod imu;
 /// Auditable time-aligned fusion of PPG and IMU candidate outputs.
 pub mod fusion;
 
+/// Evidence-gated server policy for independent fall-candidate corroboration.
+pub mod fall_confirmation;
+
 /// Raw-preserving PPG signal quality and bounded preprocessing.
 pub mod ppg;
 
