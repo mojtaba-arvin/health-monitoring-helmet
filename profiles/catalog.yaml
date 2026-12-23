@@ -79,8 +79,8 @@
       "id": "container-support",
       "kind": "repository_document",
       "path": "docs/hardware/container-support-matrix.md",
-      "git_blob_sha": "f1a2ace03ab4e040a2adfc4b83c64d0b45c2057d",
-      "purpose": "Container support narrative; currently inconsistent on built-in driver count."
+      "git_blob_sha": "a28a5c6b5b91feeeb1981d2cbdf24e394226fed9",
+      "purpose": "Container support narrative for built-in resolver metadata and the physical-acceptance boundary."
     },
     {
       "id": "profile-user-guide",
