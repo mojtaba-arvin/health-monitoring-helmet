@@ -19,8 +19,7 @@
         "tests/e2e/test_responder_pwa.py",
         "tests/test_api_contract.py",
         "tests/test_central_incidents.py",
-        "tests/test_central_outbox_integration.py",
-        "docs/plan/tasks/m4-followups-dec23.json"
+        "tests/test_central_outbox_integration.py"
       ],
       "depends_on": [
         "M4-ENTRY",
