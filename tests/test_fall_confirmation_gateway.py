@@ -30,10 +30,10 @@ def valid_extension(*, state: str = "confirmed_by_policy", reason: str = "none")
             "driver_id": 11,
             "driver_version": 2,
             "configuration_id": 9,
-            "start_sequence": 3,
-            "end_sequence": 4,
-            "start_timestamp_us": 1_000,
-            "end_timestamp_us": 2_000,
+            "start_sequence": "3",
+            "end_sequence": "4",
+            "start_timestamp_us": "1000",
+            "end_timestamp_us": "2000",
         },
         "motion": {
             "status": "valid",
@@ -48,7 +48,7 @@ def valid_extension(*, state: str = "confirmed_by_policy", reason: str = "none")
         "accepted_source_count": len(sources),
         "required_independent_sources": 2,
         "rejected_evidence_count": 1,
-        "common_timestamp_us": 2_100,
+        "common_timestamp_us": "2100",
         "clock_domain_id": 5,
     }
 
@@ -133,7 +133,7 @@ class FallConfirmationGatewayTests(unittest.TestCase):
 
     def test_future_candidate_timestamp_is_preserved(self) -> None:
         extension = valid_extension(state="candidate_needs_review", reason="candidate_from_future")
-        extension["common_timestamp_us"] = 50_000
+        extension["common_timestamp_us"] = "50000"
         normalized = validate_fall_confirmation(extension)
         self.assertEqual(normalized["common_timestamp_us"], 50_000)
 
