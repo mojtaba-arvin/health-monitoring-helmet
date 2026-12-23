@@ -339,7 +339,10 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                         )
                     except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
                         return _response(start_response, "400 Bad Request", {"error": "invalid_json"}, extra_headers=cors_headers)
-                    if not isinstance(replay_payload, dict) or set(replay_payload) != {"reason_code"}:
+                    if (
+                        not isinstance(replay_payload, dict) or set(replay_payload) != {"reason_code"}
+                        or not isinstance(replay_payload.get("reason_code"), str)
+                    ):
                         return _response(start_response, "400 Bad Request", {"error": "invalid_notification_replay"}, extra_headers=cors_headers)
                     idempotency_key = environ.get("HTTP_IDEMPOTENCY_KEY")
                     if (
