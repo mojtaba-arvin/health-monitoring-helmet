@@ -36,7 +36,7 @@
       "research": false,
       "parallel_group": "D",
       "issue": 1296,
-      "status": "planned",
+      "status": "verified",
       "description": "Move the 144 base task records out of the oversized plan.yaml blob into ordered fragments while preserving the complete task graph and seeder behavior.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -44,8 +44,57 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Validate exact task graph preservation, every fragment size, and seed-plan round-trip before merge.",
+      "next_action": "Verified in PR #1297; exact-head T1/Supervisor T0 and Docs CI passed, Main Guard #51405876353 passed on merge SHA e4d1c886759e96ca6112c7fcadc676fd6b805b03, and the merge SHA is reachable from main.",
       "external_prerequisites": [],
+      "parent_issue": 896,
+      "completed_by_pr": 1297
+    },
+    {
+      "id": "M4-GATEWAY-BRANCH-RETIREMENT",
+      "title": "Retire merged PR head branches through Gateway GH-005 only after successful main verification.",
+      "issue_title": "fix(ci): route merged branch retirement through Gateway GH-005",
+      "milestone": "M4",
+      "area": "ci",
+      "tier": "T1",
+      "paths": [
+        "tools/merge.sh",
+        "tests/test_merge.py",
+        "tests/test_merge_gate.py",
+        "tests/test_merge_gate_policy.py",
+        ".github/agent-capabilities.md",
+        "skills/branch-lifecycle-governance/SKILL.md",
+        "docs/spec/AGENT-ORCHESTRATION.md",
+        "docs/adr/0004-agent-merge-authority.md",
+        "docs/plan/tasks/m4-plan-maintenance.json",
+        "tests/test_seed_plan.py",
+        "tests/test_task_graph.py"
+      ],
+      "depends_on": [
+        "M4-PLAN-FRAGMENT-REGISTRY"
+      ],
+      "acceptance": [
+        "The authorized merge gate requests native squash Auto-merge without --delete-branch or any direct ref-delete operation.",
+        "Merge-gate tests assert that branch refs are never deleted by the merge gate.",
+        "Documentation requires Gateway GH-005 only after merge reachability and post-merge Main Guard success.",
+        "GitHub delete_branch_on_merge is false, and a subsequent merged PR retains its head ref until Gateway GH-005 deletes the exact ref and read-back confirms absence."
+      ],
+      "evidence_required": false,
+      "human_gate": true,
+      "research": false,
+      "parallel_group": "D",
+      "issue": 1300,
+      "status": "planned",
+      "description": "Keep merged PR head refs available for auditable post-merge Gateway GH-005 branch retirement.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Remove --delete-branch, enforce no direct ref deletion in tests and docs, then verify Gateway GH-005 cleanup after an administrator disables automatic head-branch deletion.",
+      "external_prerequisites": [
+        "A repository administrator must set delete_branch_on_merge=false in GitHub Settings → General → Pull Requests; current Chat-mode GitHub tools expose only read access to this setting."
+      ],
       "parent_issue": 896
     }
   ]
