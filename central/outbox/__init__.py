@@ -1,13 +1,13 @@
 """Durable, provider-neutral notification outbox primitives for Central."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 import hmac
 import re
 import sqlite3
-import time
 import uuid
-from typing import Any, Protocol
+from typing import Any, Iterator, Protocol
 
 
 class OutboxError(ValueError):
@@ -72,17 +72,28 @@ class FakeNotificationAdapter:
         return outcome, "provider_unavailable" if outcome in {"failed", "unknown"} else None
 
 
+@contextmanager
+def _write_transaction(db: sqlite3.Connection) -> Iterator[None]:
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        yield
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+
 class OutboxRepository:
     """SQLite repository; enqueue must share the caller's incident transaction."""
 
     _OUTCOMES = {"accepted", "sent", "delivered", "failed", "unknown", "acknowledged"}
-    _FINAL = {"delivered", "acknowledged", "dead_letter"}
 
     def __init__(self, policy: OutboxPolicy | None = None) -> None:
         self.policy = policy or OutboxPolicy()
 
     @staticmethod
     def initialize(db: sqlite3.Connection) -> None:
+        db.execute("PRAGMA foreign_keys = ON")
         db.executescript(
             """
             CREATE TABLE IF NOT EXISTS notification_outbox (
@@ -98,12 +109,14 @@ class OutboxRepository:
                 next_attempt_at REAL NOT NULL,
                 created_at REAL NOT NULL,
                 updated_at REAL NOT NULL,
-                dedupe_key TEXT NOT NULL UNIQUE,
+                dedupe_key TEXT NOT NULL,
                 claim_token TEXT,
                 claimed_until REAL,
                 replay_count INTEGER NOT NULL DEFAULT 0,
                 last_outcome TEXT,
-                last_error_code TEXT
+                last_error_code TEXT,
+                UNIQUE(tenant_id, dedupe_key),
+                CHECK (recipient_role != 'responder' OR recipient_subject_id IS NOT NULL)
             );
             CREATE INDEX IF NOT EXISTS notification_outbox_due
                 ON notification_outbox(status, next_attempt_at, id);
@@ -120,9 +133,12 @@ class OutboxRepository:
                 attempt INTEGER NOT NULL,
                 replay_count INTEGER NOT NULL,
                 reason_code TEXT NOT NULL,
-                idempotency_key TEXT UNIQUE,
+                idempotency_key TEXT,
                 occurred_at REAL NOT NULL
             );
+            CREATE UNIQUE INDEX IF NOT EXISTS notification_delivery_audit_replay_key
+                ON notification_delivery_audit(notification_id, idempotency_key)
+                WHERE idempotency_key IS NOT NULL;
             CREATE INDEX IF NOT EXISTS notification_delivery_audit_item
                 ON notification_delivery_audit(notification_id, id);
             CREATE TRIGGER IF NOT EXISTS notification_delivery_audit_no_update
@@ -179,6 +195,8 @@ class OutboxRepository:
                 raise OutboxError(f"{name} reference is invalid")
         if recipient_role not in {"operator", "responder"}:
             raise OutboxError("recipient role is invalid")
+        if recipient_role == "responder" and not recipient_subject_id:
+            raise OutboxError("responder recipient subject is required")
         if recipient_subject_id is not None and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", recipient_subject_id):
             raise OutboxError("recipient subject reference is invalid")
         cursor = db.execute(
@@ -190,11 +208,16 @@ class OutboxRepository:
              recipient_subject_id, now, now, now, dedupe_key),
         )
         row = db.execute(
-            "SELECT id, attempts, replay_count FROM notification_outbox WHERE dedupe_key=?",
-            (dedupe_key,),
+            "SELECT id, incident_id, site_id, notification_type, recipient_role, recipient_subject_id, attempts, replay_count "
+            "FROM notification_outbox WHERE tenant_id=? AND dedupe_key=?",
+            (tenant_id, dedupe_key),
         ).fetchone()
         if row is None:
             raise OutboxError("notification enqueue did not persist")
+        expected = (incident_id, site_id, notification_type, recipient_role, recipient_subject_id)
+        actual = (row["incident_id"], row["site_id"], row["notification_type"], row["recipient_role"], row["recipient_subject_id"])
+        if expected != actual:
+            raise OutboxConflictError("dedupe key was reused for a different notification")
         if cursor.rowcount:
             self._audit(
                 db, int(row["id"]), action="enqueued", outcome="pending",
@@ -207,57 +230,63 @@ class OutboxRepository:
         if type(limit) is not int or not 1 <= limit <= 100:
             raise OutboxError("outbox claim page size is outside the supported bound")
         claimed: list[dict[str, Any]] = []
-        db.execute("BEGIN IMMEDIATE")
-        expired = db.execute(
-            "SELECT id, attempts, replay_count FROM notification_outbox "
-            "WHERE status='processing' AND claimed_until<=? AND attempts>=?",
-            (now, self.policy.max_delivery_attempts),
-        ).fetchall()
-        for row in expired:
-            db.execute(
-                "UPDATE notification_outbox SET status='dead_letter', claim_token=NULL, claimed_until=NULL, "
-                "last_outcome='unknown', last_error_code='claim_expired', updated_at=? WHERE id=?",
-                (now, row["id"]),
-            )
-            self._audit(
-                db, int(row["id"]), action="dead_lettered", outcome="unknown",
-                attempt=int(row["attempts"]), replay_count=int(row["replay_count"]),
-                reason_code="final_claim_expired", occurred_at=now,
-            )
-        rows = db.execute(
-            "SELECT n.* FROM notification_outbox n "
-            "WHERE (((n.status IN ('pending','failed','unknown')) AND n.next_attempt_at<=?) "
-            "OR (n.status='processing' AND n.claimed_until<=?)) AND n.attempts<? "
-            "AND NOT EXISTS ("
-            "SELECT 1 FROM notification_outbox prior "
-            "WHERE prior.tenant_id=n.tenant_id AND prior.site_id=n.site_id "
-            "AND prior.recipient_role=n.recipient_role "
-            "AND COALESCE(prior.recipient_subject_id,'')=COALESCE(n.recipient_subject_id,'') "
-            "AND prior.id<n.id AND prior.status NOT IN ('delivered','acknowledged','dead_letter')) "
-            "ORDER BY n.id LIMIT ?",
-            (now, now, self.policy.max_delivery_attempts, limit),
-        ).fetchall()
-        lease_until = now + self.policy.claim_lease_seconds
-        for row in rows:
-            attempts = int(row["attempts"]) + 1
-            claim_token = uuid.uuid4().hex
-            db.execute(
-                "UPDATE notification_outbox SET status='processing', attempts=?, claim_token=?, "
-                "claimed_until=?, updated_at=? WHERE id=?",
-                (attempts, claim_token, lease_until, now, row["id"]),
-            )
-            self._audit(
-                db, int(row["id"]), action="claimed", outcome="processing",
-                attempt=attempts, replay_count=int(row["replay_count"]),
-                reason_code="delivery_attempt_claimed", occurred_at=now,
-            )
-            item = dict(row)
-            item.update({
-                "status": "processing", "attempts": attempts,
-                "claim_token": claim_token, "claimed_until": lease_until,
-            })
-            claimed.append(item)
-        db.commit()
+        with _write_transaction(db):
+            expired = db.execute(
+                "SELECT id, attempts, replay_count FROM notification_outbox "
+                "WHERE status='processing' AND claimed_until<=? AND attempts>=?",
+                (now, self.policy.max_delivery_attempts),
+            ).fetchall()
+            for row in expired:
+                db.execute(
+                    "UPDATE notification_outbox SET status='dead_letter', claim_token=NULL, claimed_until=NULL, "
+                    "last_outcome='unknown', last_error_code='claim_expired', updated_at=? WHERE id=?",
+                    (now, row["id"]),
+                )
+                self._audit(
+                    db, int(row["id"]), action="dead_lettered", outcome="unknown",
+                    attempt=int(row["attempts"]), replay_count=int(row["replay_count"]),
+                    reason_code="final_claim_expired", occurred_at=now,
+                )
+            rows = db.execute(
+                "SELECT n.* FROM notification_outbox n "
+                "WHERE (((n.status IN ('pending','failed','unknown')) AND n.next_attempt_at<=?) "
+                "OR (n.status='processing' AND n.claimed_until<=?)) AND n.attempts<? "
+                "AND NOT EXISTS ("
+                "SELECT 1 FROM notification_outbox prior "
+                "WHERE prior.tenant_id=n.tenant_id AND prior.site_id=n.site_id "
+                "AND prior.recipient_role=n.recipient_role "
+                "AND COALESCE(prior.recipient_subject_id,'')=COALESCE(n.recipient_subject_id,'') "
+                "AND prior.id<n.id AND prior.status NOT IN ('accepted','sent','delivered','acknowledged','dead_letter')) "
+                "ORDER BY n.id LIMIT ?",
+                (now, now, self.policy.max_delivery_attempts, limit),
+            ).fetchall()
+            lease_until = now + self.policy.claim_lease_seconds
+            for row in rows:
+                attempts = int(row["attempts"]) + 1
+                claim_token = uuid.uuid4().hex
+                db.execute(
+                    "UPDATE notification_outbox SET status='processing', attempts=?, claim_token=?, "
+                    "claimed_until=?, updated_at=? WHERE id=?",
+                    (attempts, claim_token, lease_until, now, row["id"]),
+                )
+                self._audit(
+                    db, int(row["id"]), action="claimed", outcome="processing",
+                    attempt=attempts, replay_count=int(row["replay_count"]),
+                    reason_code="delivery_attempt_claimed", occurred_at=now,
+                )
+                claimed.append({
+                    "id": int(row["id"]),
+                    "incident_id": row["incident_id"],
+                    "tenant_id": row["tenant_id"],
+                    "site_id": row["site_id"],
+                    "notification_type": row["notification_type"],
+                    "recipient_role": row["recipient_role"],
+                    "recipient_subject_id": row["recipient_subject_id"],
+                    "attempts": attempts,
+                    "provider_idempotency_key": str(row["id"]),
+                    "claim_token": claim_token,
+                    "claimed_until": lease_until,
+                })
         return claimed
 
     def record_result(
@@ -277,31 +306,30 @@ class OutboxRepository:
         safe_error = error_code if isinstance(error_code, str) and re.fullmatch(r"[a-z][a-z0-9_.:-]{0,79}", error_code) else (
             "adapter_failure" if error_code else None
         )
-        db.execute("BEGIN IMMEDIATE")
-        row = db.execute(
-            "SELECT attempts, status, claim_token, replay_count FROM notification_outbox WHERE id=?",
-            (notification_id,),
-        ).fetchone()
-        if row is None:
-            raise OutboxError("notification does not exist")
-        if row["status"] != "processing" or not hmac.compare_digest(row["claim_token"] or "", claim_token):
-            raise OutboxConflictError("notification delivery claim is stale or does not match")
-        attempts = int(row["attempts"])
-        retryable = outcome in {"failed", "unknown"} and attempts < self.policy.max_delivery_attempts
-        dead_letter = outcome in {"failed", "unknown"} and not retryable
-        status = "pending" if retryable else ("dead_letter" if dead_letter else outcome)
-        next_at = now + min(300, 2 ** attempts) if retryable else now
-        db.execute(
-            "UPDATE notification_outbox SET status=?, next_attempt_at=?, updated_at=?, last_outcome=?, "
-            "last_error_code=?, claim_token=NULL, claimed_until=NULL WHERE id=?",
-            (status, next_at, now, outcome, safe_error, notification_id),
-        )
-        self._audit(
-            db, notification_id, action="dead_lettered" if dead_letter else "delivery_result",
-            outcome=outcome, attempt=attempts, replay_count=int(row["replay_count"]),
-            reason_code=safe_error or f"adapter_{outcome}", occurred_at=now,
-        )
-        db.commit()
+        with _write_transaction(db):
+            row = db.execute(
+                "SELECT attempts, status, claim_token, replay_count FROM notification_outbox WHERE id=?",
+                (notification_id,),
+            ).fetchone()
+            if row is None:
+                raise OutboxError("notification does not exist")
+            if row["status"] != "processing" or not hmac.compare_digest(row["claim_token"] or "", claim_token):
+                raise OutboxConflictError("notification delivery claim is stale or does not match")
+            attempts = int(row["attempts"])
+            retryable = outcome in {"failed", "unknown"} and attempts < self.policy.max_delivery_attempts
+            dead_letter = outcome in {"failed", "unknown"} and not retryable
+            status = "pending" if retryable else ("dead_letter" if dead_letter else outcome)
+            next_at = now + min(300, 2 ** attempts) if retryable else now
+            db.execute(
+                "UPDATE notification_outbox SET status=?, next_attempt_at=?, updated_at=?, last_outcome=?, "
+                "last_error_code=?, claim_token=NULL, claimed_until=NULL WHERE id=?",
+                (status, next_at, now, outcome, safe_error, notification_id),
+            )
+            self._audit(
+                db, notification_id, action="dead_lettered" if dead_letter else "delivery_result",
+                outcome=outcome, attempt=attempts, replay_count=int(row["replay_count"]),
+                reason_code=safe_error or f"adapter_{outcome}", occurred_at=now,
+            )
         return status
 
     @staticmethod
@@ -316,7 +344,9 @@ class OutboxRepository:
 
     def history(self, db: sqlite3.Connection, incident_id: str, principal: OutboxPrincipal) -> list[dict[str, Any]]:
         rows = db.execute(
-            "SELECT * FROM notification_outbox WHERE incident_id=? ORDER BY id",
+            "SELECT id, incident_id, tenant_id, site_id, notification_type, recipient_role, "
+            "recipient_subject_id, status, attempts, replay_count, last_outcome, created_at, updated_at "
+            "FROM notification_outbox WHERE incident_id=? ORDER BY id",
             (incident_id,),
         ).fetchall()
         if not rows:
@@ -339,7 +369,8 @@ class OutboxRepository:
         ids = [int(row["id"]) for row in visible]
         placeholders = ",".join("?" for _ in ids)
         rows = db.execute(
-            f"SELECT * FROM notification_delivery_audit WHERE notification_id IN ({placeholders}) ORDER BY id",
+            f"SELECT id, notification_id, action, actor_subject_id, outcome, attempt, replay_count, reason_code, occurred_at "
+            f"FROM notification_delivery_audit WHERE notification_id IN ({placeholders}) ORDER BY id",
             tuple(ids),
         ).fetchall()
         return [dict(row) for row in rows]
@@ -358,42 +389,38 @@ class OutboxRepository:
             raise OutboxError("replay reason must be a bounded lowercase reason code")
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,127}", idempotency_key):
             raise OutboxError("replay idempotency key is invalid")
-        db.execute("BEGIN IMMEDIATE")
-        row = db.execute(
-            "SELECT * FROM notification_outbox WHERE id=?",
-            (notification_id,),
-        ).fetchone()
-        if row is None:
-            raise OutboxError("notification does not exist")
-        self._authorize(principal, row, operator_only=True)
-        prior = db.execute(
-            "SELECT notification_id FROM notification_delivery_audit "
-            "WHERE action='replayed' AND idempotency_key=?",
-            (idempotency_key,),
-        ).fetchone()
-        if prior is not None:
-            if int(prior["notification_id"]) != notification_id:
-                raise OutboxConflictError("replay idempotency key was reused for another notification")
-            db.commit()
-            return {"notification_id": notification_id, "replayed": False, "idempotent_replay": True}
-        if row["status"] != "dead_letter":
-            raise OutboxConflictError("only a dead-letter notification can be replayed")
-        replay_count = int(row["replay_count"])
-        if replay_count >= self.policy.max_manual_replays:
-            raise OutboxConflictError("notification manual replay limit reached")
-        replay_count += 1
-        db.execute(
-            "UPDATE notification_outbox SET status='pending', attempts=0, next_attempt_at=?, updated_at=?, "
-            "last_outcome=NULL, last_error_code=NULL, claim_token=NULL, claimed_until=NULL, replay_count=? WHERE id=?",
-            (now, now, replay_count, notification_id),
-        )
-        self._audit(
-            db, notification_id, action="replayed", actor_subject_id=principal.subject_id,
-            outcome="pending", attempt=0, replay_count=replay_count,
-            reason_code=reason_code, occurred_at=now, idempotency_key=idempotency_key,
-        )
-        db.commit()
-        return {"notification_id": notification_id, "replayed": True, "idempotent_replay": False}
+        with _write_transaction(db):
+            row = db.execute(
+                "SELECT * FROM notification_outbox WHERE id=?",
+                (notification_id,),
+            ).fetchone()
+            if row is None:
+                raise OutboxError("notification does not exist")
+            self._authorize(principal, row, operator_only=True)
+            prior = db.execute(
+                "SELECT notification_id FROM notification_delivery_audit "
+                "WHERE notification_id=? AND action='replayed' AND idempotency_key=?",
+                (notification_id, idempotency_key),
+            ).fetchone()
+            if prior is not None:
+                return {"notification_id": notification_id, "replayed": False, "idempotent_replay": True}
+            if row["status"] != "dead_letter":
+                raise OutboxConflictError("only a dead-letter notification can be replayed")
+            replay_count = int(row["replay_count"])
+            if replay_count >= self.policy.max_manual_replays:
+                raise OutboxConflictError("notification manual replay limit reached")
+            replay_count += 1
+            db.execute(
+                "UPDATE notification_outbox SET status='pending', attempts=0, next_attempt_at=?, updated_at=?, "
+                "last_outcome=NULL, last_error_code=NULL, claim_token=NULL, claimed_until=NULL, replay_count=? WHERE id=?",
+                (now, now, replay_count, notification_id),
+            )
+            self._audit(
+                db, notification_id, action="replayed", actor_subject_id=principal.subject_id,
+                outcome="pending", attempt=0, replay_count=replay_count,
+                reason_code=reason_code, occurred_at=now, idempotency_key=idempotency_key,
+            )
+            return {"notification_id": notification_id, "replayed": True, "idempotent_replay": False}
 
 
 class NotificationOutboxDispatcher:
@@ -413,8 +440,16 @@ class NotificationOutboxDispatcher:
             "unknown": 0, "acknowledged": 0, "dead_letter": 0,
         }
         for item in self.repository.claim_due(db, now=now, limit=limit):
+            adapter_payload = {
+                "id": item["id"],
+                "incident_id": item["incident_id"],
+                "notification_type": item["notification_type"],
+                "recipient_role": item["recipient_role"],
+                "recipient_subject_id": item["recipient_subject_id"],
+                "provider_idempotency_key": item["provider_idempotency_key"],
+            }
             try:
-                outcome, error_code = adapter.send(item)
+                outcome, error_code = adapter.send(adapter_payload)
             except Exception:
                 outcome, error_code = "unknown", "adapter_exception"
             status = self.repository.record_result(
