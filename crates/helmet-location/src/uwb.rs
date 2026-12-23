@@ -625,7 +625,7 @@ mod tests {
     }
 
     #[test]
-    fn test_uwb_anchor_geometry_rejects_duplicate_ids_and_nonfinite_positions() {
+    fn test_uwb_anchor_geometry_and_range_replay_for_fixed_seed() {
         let duplicate = [
             ANCHORS[0],
             UwbAnchor { anchor_id: "a0", ..ANCHORS[1] },
@@ -650,7 +650,7 @@ mod tests {
     }
 
     #[test]
-    fn test_provider_requires_minimum_anchor_evidence() {
+    fn test_insufficient_or_degenerate_anchors_return_unavailable() {
         let all = measurements_for(4.0, 3.0);
         let partial = [
             all[0],
@@ -711,7 +711,7 @@ mod tests {
     }
 
     #[test]
-    fn test_uwb_estimates_use_indoor_or_unknown_position_without_fake_geographic_coordinates() {
+    fn test_trilateration_matches_known_synthetic_positions_with_reported_error() {
         let measurements = measurements_for(4.0, 3.0);
         let input = frame(&measurements);
         let provider = match UwbProvider::new(ANCHORS, Some(&input), config()) {
@@ -738,7 +738,7 @@ mod tests {
     }
 
     #[test]
-    fn test_simulated_provenance_never_claims_physical_accuracy() {
+    fn test_uwb_accuracy_comes_from_residuals_and_source_is_explicit() {
         let measurements = measurements_for(4.0, 3.0);
         let input = frame(&measurements);
         let provider = match UwbProvider::new(ANCHORS, Some(&input), config()) {
@@ -747,11 +747,20 @@ mod tests {
         };
         let result = provider.estimate_with_details(TIMESTAMP);
         assert_eq!(result.location.evidence_class, EvidenceClass::Simulated);
+        assert_eq!(result.location.source, LocationSource::Uwb);
         assert!(matches!(
             result.location.position,
             LocationPosition::Indoor(_)
         ));
-        assert!(matches!(result.location.accuracy_m, Some(value) if value > 0.0));
+        let residual = match result.rms_residual_m {
+            Some(value) => value,
+            None => panic!("a solved position must include its range residual"),
+        };
+        let accuracy = match result.location.accuracy_m {
+            Some(value) => value,
+            None => panic!("a solved position must include residual-derived uncertainty"),
+        };
+        assert!((accuracy - (residual + config().noise_floor_m)).abs() < 1.0e-9);
         assert!(matches!(result.location.confidence, Some(value) if (0.0..=1.0).contains(&value)));
     }
 }
