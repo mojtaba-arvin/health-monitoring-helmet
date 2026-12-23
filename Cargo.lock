@@ -83,6 +83,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "helmet-bsp-contract"
+version = "0.1.0"
+dependencies = [
+ "helmet-hal",
+]
+
+[[package]]
 name = "helmet-core"
 version = "0.1.0"
 
