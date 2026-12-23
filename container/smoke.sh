@@ -32,6 +32,15 @@ done
 [ "$ready" = true ]
 docker exec "$NAME" sh -c 'test "$(id -u)" = 10001 && test -x /usr/local/bin/helmet-py && test -s /data/first-run-credentials.txt'
 docker exec "$NAME" python - <<'PY'
+import os
+from pathlib import Path
+root = Path(os.environ["HELMET_DATA_IMPORT_ROOT"])
+assert root == Path("/data/research-imports"), root
+assert root.is_dir() and os.access(root, os.W_OK)
+assert (root / "sessions").is_dir() and (root / "datasets").is_dir()
+assert root.stat().st_mode & 0o777 == 0o700
+PY
+docker exec "$NAME" python - <<'PY'
 import json
 import pathlib
 import ssl

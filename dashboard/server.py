@@ -45,14 +45,17 @@ from gateway.store import GatewayError, SQLiteStore
 
 try:
     from dashboard.trace_import import TraceImportError, TraceImportManager
+    from dashboard.data_import import DataImportError, DataImportManager
 except ModuleNotFoundError:
     from trace_import import TraceImportError, TraceImportManager
+    from data_import import DataImportError, DataImportManager
 
 ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORT = 8765
 MAX_PROFILE_BODY_BYTES = 1_000_000
 MAX_TRACE_IMPORT_BODY_BYTES = 12 * 1024 * 1024
+MAX_DATA_IMPORT_BODY_BYTES = 12 * 1024 * 1024
 MAX_NATIVE_RESOLVER_RESPONSE_BYTES = 64_000
 NATIVE_RESOLVER_TIMEOUT_SECONDS = 5
 NATIVE_RESOLVER_VERSION = "1.0.0"
@@ -75,6 +78,8 @@ ASSETS = {
     "/trace_inspector.js": ROOT / "trace_inspector.js",
     "/trace_import.js": ROOT / "trace_import.js",
     "/trace_import.css": ROOT / "trace_import.css",
+    "/data_import.js": ROOT / "data_import.js",
+    "/data_import.css": ROOT / "data_import.css",
     "/accessibility.js": ROOT / "accessibility.js",
     "/accessibility.css": ROOT / "accessibility.css",
     "/i18n/en.json": ROOT / "i18n" / "en.json",
@@ -93,6 +98,7 @@ DEVICE_TEMPLATE = ROOT / "templates" / "device_inventory.html"
 DIAGNOSTICS_TEMPLATE = ROOT / "templates" / "device_diagnostics.html"
 TELEMETRY_TEMPLATE = ROOT / "templates" / "telemetry_view.html"
 TRACE_IMPORT_TEMPLATE = ROOT / "templates" / "trace_import.html"
+DATA_IMPORT_TEMPLATE = ROOT / "templates" / "data_import.html"
 HARDWARE_CATALOG = ROOT.parent / "docs" / "hardware" / "supported-matrix.yaml"
 SECURITY_HEADERS = [
     ("Cache-Control", "no-store"),
@@ -1449,6 +1455,175 @@ def _trace_import_api(
     return _json_response(start_response, "404 Not Found", {"error": "trace import route not found"})
 
 
+
+def _read_data_import_json(environ: dict[str, Any]) -> dict[str, Any]:
+    content_type = environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower()
+    if content_type != "application/json":
+        raise ProfileApiError("415 Unsupported Media Type", "Content-Type must be application/json")
+    try:
+        length = int(environ.get("CONTENT_LENGTH", "") or "0")
+    except (TypeError, ValueError) as exc:
+        raise ProfileApiError("400 Bad Request", "Content-Length is invalid") from exc
+    if length <= 0:
+        raise ProfileApiError("400 Bad Request", "a JSON request body is required")
+    if length > MAX_DATA_IMPORT_BODY_BYTES:
+        raise ProfileApiError("413 Payload Too Large", "data import request exceeds the 12 MiB limit")
+    raw = environ["wsgi.input"].read(length)
+    if len(raw) != length:
+        raise ProfileApiError("400 Bad Request", "request body ended before Content-Length")
+    try:
+        payload = json.loads(
+            raw.decode("utf-8"),
+            object_pairs_hook=_unique_json_object,
+            parse_constant=_reject_json_constant,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ProfileApiError("400 Bad Request", "request body must be valid UTF-8 JSON") from exc
+    if not isinstance(payload, dict):
+        raise ProfileApiError("400 Bad Request", "request body must be a JSON object")
+    return payload
+
+
+def _data_import_api(
+    environ: dict[str, Any],
+    start_response: Callable,
+    *,
+    manager: DataImportManager | None,
+    service: GatewayService,
+    operator_token: str | None,
+    rate_limit_per_minute: int,
+    request_times: dict[str, deque[float]],
+    request_lock: threading.Lock,
+) -> list[bytes]:
+    method = environ.get("REQUEST_METHOD", "GET").upper()
+    path = environ.get("PATH_INFO", "/")
+    if manager is None:
+        return _json_response(
+            start_response, "503 Service Unavailable",
+            {"error": "private research import storage is not configured"},
+        )
+    remote = environ.get("REMOTE_ADDR", "127.0.0.1")
+    try:
+        if not ipaddress.ip_address(remote).is_loopback:
+            return _json_response(start_response, "403 Forbidden", {"error": "research import API is loopback-only"})
+    except ValueError:
+        return _json_response(start_response, "403 Forbidden", {"error": "research import API is loopback-only"})
+
+    authorization = environ.get("HTTP_AUTHORIZATION", "")
+    scheme, separator, supplied = authorization.partition(" ")
+    if not separator or scheme.lower() != "bearer":
+        supplied = ""
+    if not supplied:
+        return _json_response(
+            start_response, "401 Unauthorized", {"error": "operator authorization required"},
+            [("WWW-Authenticate", "Bearer")],
+        )
+    static_operator = bool(operator_token and hmac.compare_digest(supplied, operator_token))
+    write_method = method in {"POST", "PUT", "PATCH", "DELETE"}
+    if write_method and not service.is_session_token(supplied):
+        return _json_response(
+            start_response, "403 Forbidden",
+            {"error": "session-bound operator token required for research import writes"},
+        )
+    if write_method:
+        try:
+            origin_present = _check_origin(environ)
+            _require_session_csrf(service, supplied, environ, origin_present)
+        except PermissionError:
+            return _json_response(start_response, "403 Forbidden", {"error": "origin or CSRF validation failed"})
+
+    purpose = "manage_profile" if write_method else "view_profile"
+    auth_purpose = "view_operational_state" if static_operator else purpose
+    try:
+        principal = service.authenticate(
+            supplied,
+            role="operator",
+            purpose=auth_purpose,
+        )
+    except PermissionError:
+        return _json_response(start_response, "403 Forbidden", {"error": "research import authorization denied"})
+    subject = service.rate_limit_subject(supplied)
+    rate_keys = [remote]
+    if subject.startswith("user:"):
+        rate_keys.append(subject)
+    now = time.monotonic()
+    with request_lock:
+        for rate_key in rate_keys:
+            history = request_times.setdefault(rate_key, deque())
+            while history and history[0] <= now - 60:
+                history.popleft()
+            history.append(now)
+        if any(len(request_times[rate_key]) > rate_limit_per_minute for rate_key in rate_keys):
+            return _json_response(start_response, "429 Too Many Requests", {"error": "research import rate limit exceeded"})
+
+    parts = [part for part in path.split("/") if part]
+    try:
+        if parts == ["v1", "data-import", "detect"] and method == "POST":
+            result = manager.detect(_read_data_import_json(environ))
+            service.audit_writer.record(
+                principal, action="research_import_detect", resource_type="research_import_source",
+                resource_id=result["source_hash"], purpose=auth_purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "200 OK", result)
+
+        if parts == ["v1", "data-import", "preview"] and method == "POST":
+            result = manager.preview(_read_data_import_json(environ))
+            service.audit_writer.record(
+                principal, action="research_import_preview", resource_type="research_import_session",
+                resource_id=result["session_id"], purpose=auth_purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "201 Created", result)
+
+        if len(parts) == 4 and parts[:2] == ["v1", "data-import"] and parts[3] == "commit" and method == "POST":
+            payload = _read_json_object(environ)
+            if payload != {"confirm": True}:
+                return _json_response(start_response, "400 Bad Request", {"error": "commit requires explicit confirm=true"})
+            result = manager.commit(parts[2], confirm=True)
+            service.audit_writer.record(
+                principal, action="research_import_commit", resource_type="research_dataset",
+                resource_id=result["dataset_id"], purpose=auth_purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "201 Created", result)
+
+        if parts == ["v1", "research-datasets"] and method == "GET":
+            result = manager.list_datasets()
+            result["can_write"] = "manage_profile" in principal.purposes
+            service.audit_writer.record(
+                principal, action="research_dataset_list", resource_type="research_dataset",
+                resource_id="collection", purpose=auth_purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "200 OK", result)
+
+        if len(parts) == 3 and parts[:2] == ["v1", "research-datasets"] and method == "GET":
+            result = manager.inspect(parts[2])
+            result["can_write"] = "manage_profile" in principal.purposes
+            service.audit_writer.record(
+                principal, action="research_dataset_inspect", resource_type="research_dataset",
+                resource_id=parts[2], purpose=auth_purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "200 OK", result)
+
+        if len(parts) == 3 and parts[:2] == ["v1", "research-datasets"] and method == "DELETE":
+            result = manager.delete(parts[2])
+            service.audit_writer.record(
+                principal, action="research_dataset_delete", resource_type="research_dataset",
+                resource_id=parts[2], purpose=auth_purpose, outcome="accepted",
+            )
+            return _json_response(start_response, "200 OK", result)
+    except ProfileApiError as exc:
+        return _json_response(start_response, exc.status, {"error": str(exc)})
+    except DataImportError as exc:
+        response = {"error": str(exc)}
+        response.update(exc.details)
+        return _json_response(start_response, "400 Bad Request", response)
+    except Exception:
+        return _json_response(start_response, "500 Internal Server Error", {"error": "research import operation failed"})
+
+    if parts[:2] in (["v1", "data-import"], ["v1", "research-datasets"]):
+        return _json_response(start_response, "405 Method Not Allowed", {"error": "method not allowed"})
+    return _json_response(start_response, "404 Not Found", {"error": "research import route not found"})
+
+
 def create_app(
     service: GatewayService,
     *,
@@ -1458,6 +1633,7 @@ def create_app(
     profile_native_resolver: str | None = None,
     device_registry: DeviceRegistry | None = None,
     trace_import_manager: TraceImportManager | None = None,
+    data_import_manager: DataImportManager | None = None,
 ) -> Callable:
     if rate_limit_per_minute < 1:
         raise ValueError("rate_limit_per_minute must be positive")
@@ -1578,6 +1754,19 @@ def create_app(
                 *SECURITY_HEADERS,
             ])
             return [content]
+        if method == "GET" and path == "/data-import":
+            try:
+                content = DATA_IMPORT_TEMPLATE.read_bytes()
+            except OSError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "data import page not found"},
+                )
+            start_response("200 OK", [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Length", str(len(content))),
+                *SECURITY_HEADERS,
+            ])
+            return [content]
         if method == "GET" and path == "/profile-builder":
             try:
                 content = PROFILE_TEMPLATE.read_bytes()
@@ -1626,6 +1815,16 @@ def create_app(
                 *page_headers,
             ])
             return [content]
+        if path.startswith("/v1/data-import") or path.startswith("/v1/research-datasets"):
+            return _data_import_api(
+                environ, start_response,
+                manager=data_import_manager,
+                service=service,
+                operator_token=profile_operator_token,
+                rate_limit_per_minute=rate_limit_per_minute,
+                request_times=request_times,
+                request_lock=request_lock,
+            )
         if path.startswith("/v1/trace-import") or path.startswith("/v1/trace-packages"):
             return _trace_import_api(
                 environ, start_response,
@@ -1756,6 +1955,7 @@ def serve(
     profile_native_resolver: str | None = None,
     device_registry: DeviceRegistry | None = None,
     trace_import_manager: TraceImportManager | None = None,
+    data_import_manager: DataImportManager | None = None,
 ) -> None:
     try:
         loopback = ipaddress.ip_address(host).is_loopback
@@ -1774,6 +1974,7 @@ def serve(
             profile_native_resolver=profile_native_resolver,
             device_registry=device_registry,
             trace_import_manager=trace_import_manager,
+            data_import_manager=data_import_manager,
         ),
     ) as server:
         previous_sigterm = None
@@ -1805,6 +2006,9 @@ def main() -> None:
     default_trace_root = Path.home() / ".health-monitoring-helmet" / "trace-import"
     trace_root = Path(os.environ.get("HELMET_TRACE_IMPORT_ROOT", str(default_trace_root))).expanduser()
     trace_import_manager = TraceImportManager(trace_root)
+    default_data_import_root = Path.home() / ".health-monitoring-helmet" / "research-imports"
+    data_import_root = Path(os.environ.get("HELMET_DATA_IMPORT_ROOT", str(default_data_import_root))).expanduser()
+    data_import_manager = DataImportManager(data_import_root)
     rate_limit = int(os.environ.get("GATEWAY_RATE_LIMIT_PER_MINUTE", "60"))
     serve(
         service,
@@ -1816,6 +2020,7 @@ def main() -> None:
         profile_native_resolver=os.environ.get("HELMET_NATIVE_RESOLVER_BIN") or None,
         device_registry=device_registry,
         trace_import_manager=trace_import_manager,
+        data_import_manager=data_import_manager,
     )
 
 
