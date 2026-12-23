@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import math
+import re
 import sqlite3
 import time
 import uuid
@@ -287,49 +288,81 @@ class IncidentManager:
             return
         try:
             db.execute("BEGIN IMMEDIATE")
+            legacy_count = int(db.execute(
+                "SELECT COUNT(*) FROM legacy_notification_outbox"
+            ).fetchone()[0])
             rows = db.execute(
                 "SELECT n.*, i.tenant_id AS tenant_id, i.site_id AS site_id, "
                 "i.assigned_to AS assigned_to FROM legacy_notification_outbox n "
-                "JOIN incidents i ON i.id=n.incident_id ORDER BY n.id"
+                "LEFT JOIN incidents i ON i.id=n.incident_id ORDER BY n.id"
             ).fetchall()
-            allowed = {"pending", "processing", "accepted", "sent", "delivered", "failed", "unknown", "acknowledged", "dead_letter"}
+            if len(rows) != legacy_count or any(
+                row["tenant_id"] is None or row["site_id"] is None for row in rows
+            ):
+                raise OutboxError("legacy notification references a missing incident")
+
+            allowed = {
+                "pending", "processing", "accepted", "sent", "delivered",
+                "failed", "unknown", "acknowledged", "dead_letter",
+            }
             for row in rows:
                 notification_id = int(row["id"])
+                if notification_id <= 0:
+                    raise OutboxError("legacy notification identifier is invalid")
                 attempts = max(0, int(row["attempts"] or 0))
-                status = row["status"] if row["status"] in allowed else "unknown"
+                raw_status = row["status"]
+                status = raw_status if raw_status in allowed else "unknown"
                 last_outcome = status if status not in {"pending", "processing"} else None
-                recipient_role = row["recipient_role"] if row["recipient_role"] in {"operator", "responder"} else "operator"
+                raw_role = row["recipient_role"]
+                recipient_role = raw_role if raw_role in {"operator", "responder"} else "operator"
                 recipient_subject_id = row["recipient_subject_id"]
                 error_code = "legacy_delivery_error" if row["last_error"] else None
+
+                if raw_role not in {"operator", "responder"}:
+                    status = "dead_letter"
+                    last_outcome = "unknown"
+                    error_code = "legacy_recipient_role_invalid"
                 if recipient_role == "responder" and not recipient_subject_id:
                     recipient_subject_id = row["assigned_to"]
                 if recipient_role == "responder" and not recipient_subject_id:
-                    recipient_role = "operator"
+                    # Preserve the responder intent without making it visible to another responder.
+                    recipient_subject_id = "legacy-unbound"
                     status = "dead_letter"
+                    last_outcome = "unknown"
                     error_code = "legacy_recipient_unassigned"
+                if raw_status not in allowed:
+                    error_code = error_code or "legacy_status_unknown"
                 if status == "processing":
                     status = "unknown"
                     last_outcome = "unknown"
                     error_code = "legacy_claim_interrupted"
-                if status in {"failed", "unknown"} and attempts >= self.max_delivery_attempts:
+                if status in {"pending", "failed", "unknown"} and attempts >= self.max_delivery_attempts:
                     status = "dead_letter"
+                    last_outcome = last_outcome or "unknown"
+
+                channel = row["channel"]
+                if not isinstance(channel, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}", channel):
+                    channel = "unknown"
+                notification_type = f"legacy.{channel}"
                 created_at = float(row["created_at"])
                 updated_at = float(row["updated_at"])
-                db.execute(
-                    "INSERT OR IGNORE INTO notification_outbox "
+                cursor = db.execute(
+                    "INSERT INTO notification_outbox "
                     "(id, incident_id, tenant_id, site_id, notification_type, recipient_role, "
                     "recipient_subject_id, status, attempts, next_attempt_at, created_at, updated_at, "
                     "dedupe_key, provider_idempotency_key, last_outcome, last_error_code) "
-                    "VALUES (?, ?, ?, ?, 'incident.notification.legacy', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         notification_id, row["incident_id"], row["tenant_id"], row["site_id"],
-                        recipient_role, recipient_subject_id, status, attempts,
+                        notification_type, recipient_role, recipient_subject_id, status, attempts,
                         float(row["next_attempt_at"]), created_at, updated_at,
                         "legacy-notification:" + str(notification_id),
                         "legacy-notification-" + str(notification_id),
                         last_outcome, error_code,
                     ),
                 )
+                if cursor.rowcount != 1:
+                    raise OutboxConflictError("legacy notification was not migrated exactly once")
                 self._outbox._audit(
                     db, notification_id, action="migrated", actor_subject_id="system",
                     outcome=status, attempt=attempts, replay_count=0,
@@ -847,18 +880,7 @@ class IncidentManager:
                 rows = self._outbox.history(db, incident_id, outbox_principal)
             except OutboxAuthorizationError as exc:
                 raise IncidentAuthorizationError("incident notification scope denied") from exc
-            return [{**row, "channel": "in_app"} for row in rows]
-
-    def pending_notifications(self, *, limit: int = 50) -> list[dict[str, Any]]:
-        if type(limit) is not int or not 1 <= limit <= 100:
-            raise IncidentError("outbox page size is outside the supported bound")
-        with closing(self._connect()) as db:
-            rows = db.execute(
-                "SELECT * FROM notification_outbox WHERE status IN ('pending','failed','unknown') "
-                "AND next_attempt_at<=? AND attempts<? ORDER BY id LIMIT ?",
-                (float(self._clock()), self.max_delivery_attempts, limit),
-            ).fetchall()
-            return [dict(row) for row in rows]
+            return [{**row, "channel": row["notification_type"].split(".", 1)[1] if row["notification_type"].startswith("legacy.") else "in_app"} for row in rows]
 
     def dispatch_notifications(self, adapter: Any, *, limit: int = 50) -> dict[str, int]:
         if type(limit) is not int or not 1 <= limit <= 100:
