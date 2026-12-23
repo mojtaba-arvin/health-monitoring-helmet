@@ -84,7 +84,7 @@
       "research": false,
       "parallel_group": "D",
       "issue": 1300,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Keep merged PR head refs available for auditable post-merge Gateway GH-005 branch retirement.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -92,7 +92,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Remove --delete-branch, enforce no direct ref deletion in tests and docs, then verify Gateway GH-005 cleanup after an administrator disables automatic head-branch deletion.",
+      "next_action": "Exact-head T1/Supervisor T0, Docs CI, Commit identity, supply-chain, and image security checks passed on head 722bbdbd80fdd4a35c610862db68ed85fc8646b8. Keep PR #1300 draft until an administrator sets delete_branch_on_merge=false; then mark ready, merge, verify Main Guard, and prove Gateway GH-005 retires a subsequent merged head ref.",
       "external_prerequisites": [
         "A repository administrator must set delete_branch_on_merge=false in GitHub Settings → General → Pull Requests; current Chat-mode GitHub tools expose only read access to this setting."
       ],
