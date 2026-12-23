@@ -879,8 +879,6 @@ fn parse_fall_confirmation_extension(
     if accepted_source_count as usize != source_len
         || required_independent_sources == 0
         || required_independent_sources as usize > MAX_FALL_CORROBORATION_SOURCES
-        || common_timestamp_us < candidate.start_timestamp_us
-        || common_timestamp_us > candidate.end_timestamp_us
     {
         return Err(fall_extension_error());
     }
@@ -1289,9 +1287,12 @@ mod fall_confirmation_extension_tests {
     }
 
     #[test]
-    fn common_timestamp_must_be_inside_candidate_window() {
-        let payload = alert_payload(1, 0, &[(0, 11), (1, 12)], 2, 2, 21, 2);
+    fn future_candidate_timestamp_is_preserved_for_review() {
+        let payload = alert_payload(0, 1, &[], 0, 2, 30, 2);
         let frame = decoded_frame(&payload, 4);
-        assert_eq!(decode_fall_confirmation_extension(&frame), Err(CodecError::InvalidPayload));
+        let extension = decode_fall_confirmation_extension(&frame).unwrap().unwrap();
+        assert_eq!(extension.state, FallConfirmationState::CandidateNeedsReview);
+        assert_eq!(extension.reason, FallConfirmationReason::CandidateFromFuture);
+        assert_eq!(extension.common_timestamp_us, 30);
     }
 }
