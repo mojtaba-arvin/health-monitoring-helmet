@@ -321,7 +321,10 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                     and replay_parts[1] == "notifications" and replay_parts[3] == "replay"
                 ):
                     incident_id, notification_id_text = replay_parts[0], replay_parts[2]
-                    if not incident_id or not notification_id_text.isascii() or not notification_id_text.isdecimal():
+                    if (
+                        not incident_id or len(notification_id_text) > 18
+                        or not notification_id_text.isascii() or not notification_id_text.isdecimal()
+                    ):
                         return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
                     try:
                         length = int(environ.get("CONTENT_LENGTH") or "0")
