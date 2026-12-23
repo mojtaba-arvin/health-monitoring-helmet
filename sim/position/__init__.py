@@ -24,7 +24,7 @@ from sim.position.uwb import (
     UwbRangeQuality,
     UwbSimulation,
     UwbSimulationConfig,
-    UwbWaypoint,
+    UwbTagPoint,
     generate_uwb,
     serialize_uwb_frame,
 )
@@ -32,7 +32,7 @@ from sim.position.uwb import (
 __all__ = [
     "serialize_uwb_frame",
     "generate_uwb",
-    "UwbWaypoint",
+    "UwbTagPoint",
     "UwbSimulationConfig",
     "UwbSimulation",
     "UwbRangeQuality",
