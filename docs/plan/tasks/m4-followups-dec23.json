@@ -62,7 +62,8 @@
       "paths": [
         "docs/hardware/container-support-matrix.md",
         "tests/test_profile_catalog.py",
-        "profiles/catalog.yaml"
+        "profiles/catalog.yaml",
+        "docs/plan/tasks/m4-followups-dec23.json"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -79,7 +80,7 @@
       "human_gate": false,
       "research": false,
       "issue": 1275,
-      "status": "planned",
+      "status": "in_progress",
       "parallel_group": "B",
       "issue_title": "docs(hardware): reconcile built-in driver count in support matrix",
       "work_class": "CORE_IMPLEMENTATION",
@@ -88,7 +89,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Keep the container support narrative, profile source-blob pins, and executable driver catalog synchronized; preserve physical support as UNVERIFIED.",
+      "next_action": "Run exact-head T1 and docs CI; verify profile source-blob pins and the three-entry resolver/documentation contract.",
       "external_prerequisites": [],
       "parent_issue": 901
     },
