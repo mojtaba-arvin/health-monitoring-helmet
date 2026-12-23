@@ -211,6 +211,13 @@
       "review_status": "not_reviewed",
       "last_reviewed": null,
       "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0032",
+      "path": "docs/adr/0032-fifo-t1-ci-admission.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
     }
   ],
   "reviewed": 1
