@@ -3380,7 +3380,8 @@
         "M4-PROFILE-RESOLVER",
         "M4-SECOND-MCU-BSP",
         "M4-PPG-MAX86141",
-        "M4-PPG-MAX30102"
+        "M4-PPG-MAX30102",
+        "M4-S4-BSP-FOUNDATION"
       ],
       "acceptance": [
         "test_icm42686_raw_fifo_and_status_contract",
@@ -4259,7 +4260,8 @@
         "M4-PROFILE-REGISTRY",
         "M4-PROFILE-RESOLVER",
         "M4-SECOND-MCU-BSP",
-        "M4-PPG-MAX86141"
+        "M4-PPG-MAX86141",
+        "M4-S4-BSP-FOUNDATION"
       ],
       "acceptance": [
         "test_max30102_raw_fifo_and_status_contract",
@@ -4321,7 +4323,8 @@
         "M4-PROFILE-DASHBOARD-RESOLVER",
         "M4-PROFILE-REGISTRY",
         "M4-PROFILE-RESOLVER",
-        "M4-SECOND-MCU-BSP"
+        "M4-SECOND-MCU-BSP",
+        "M4-S4-BSP-FOUNDATION"
       ],
       "acceptance": [
         "test_max86141_raw_fifo_and_status_contract",
@@ -4551,7 +4554,8 @@
         "M4-PROFILE-REGISTRY",
         "M4-DRIVER-CATALOG",
         "M4-SECOND-MCU-BSP",
-        "M4-PROFILE-ONBOARDING"
+        "M4-PROFILE-ONBOARDING",
+        "M4-S4-BSP-FOUNDATION"
       ],
       "acceptance": [
         "test_native_profile_compatibility_json_round_trip",
