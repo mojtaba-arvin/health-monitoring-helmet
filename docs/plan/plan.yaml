@@ -70,6 +70,7 @@
     "tasks/m4-post-1090-ux-worker.json",
     "tasks/m4-post-1090-hardware-sim.json",
     "tasks/m4-post-1090-platform-quality.json",
-    "tasks/m4-followups-dec23.json"
+    "tasks/m4-followups-dec23.json",
+    "tasks/m4-plan-maintenance.json"
   ]
 }
