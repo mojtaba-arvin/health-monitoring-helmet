@@ -136,8 +136,6 @@ class ResponderOfflineWorkflowTests(ResponderBrowserE2ETests):
     def history_actions(self, incident_id):
         return [event["action"] for event in self.incident_for(incident_id).get("history", [])]
 
-    del ResponderBrowserE2ETests
-
     def test_offline_acknowledgement_is_queued_in_indexeddb(self):
         incident, device_id = self.create_assigned_incident("indexeddb-ack")
         with sync_playwright() as playwright:
@@ -342,6 +340,9 @@ class ResponderOfflineWorkflowTests(ResponderBrowserE2ETests):
                 role_context.close()
             finally:
                 browser.close()
+
+
+del ResponderBrowserE2ETests
 
 
 if __name__ == "__main__":
