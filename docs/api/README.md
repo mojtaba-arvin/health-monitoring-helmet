@@ -64,6 +64,14 @@ key and prevents a second rotation; repeating a completed rotation returns HTTP
 incident transitions use the header-backed idempotency record. Event ingestion
 remains deduplicated by immutable event ID.
 
+Central dead-letter notification replay is also idempotency-keyed. Operators call
+`POST /api/v1/incidents/{incident_id}/notifications/{notification_id}/replay`
+with an `Idempotency-Key` header of 8–128 ASCII characters and a strict JSON
+body containing only a bounded lowercase `reason_code`. Replay is operator-only,
+tenant/site scoped, limited to dead-letter notifications, bounded by the manual
+replay policy, and append-only audited. Responders may read only their own
+currently assigned notification history and cannot replay delivery.
+
 Session creation (`POST /api/v1/sessions`) is intentionally not
 idempotency-keyed: each successful login issues a distinct independent session,
 and multiple active sessions are supported. This is a separate authentication
