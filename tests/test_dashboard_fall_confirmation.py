@@ -4,6 +4,7 @@ import json
 import shutil
 import subprocess
 import unittest
+from pathlib import Path
 
 
 def extension(state: str = "confirmed_by_policy", reason: str = "none") -> dict:
