@@ -53,16 +53,17 @@ candidate-identity = {
 motion-evidence = {
   0: motion-status,
   1: motion-quality,
-  2: 1..65535,                       ; acceleration_lsb_mg
-  3: 1..65535,                       ; angular_rate_lsb_mdps
-  4: 1..4294967295                   ; algorithm_version
+  2: 1..4294967295,                  ; acceleration_lsb_micro_m_s2
+  3: 1..4294967295,                  ; angular_rate_lsb_micro_rad_s
+  4: 1..65535                        ; algorithm_version
 }
 
-; 0=valid, 1=stale, 2=unavailable, 3=invalid.
-motion-status = 0 / 1 / 2 / 3
+; Mirrors helmet-core::InputStatus: 0=valid, 1=fault, 2=missing, 3=stale,
+; 4=saturated, 5=invalid, 6=transport_fault, 7=device_fault, 8=fifo_overrun.
+motion-status = 0 / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8
 
-; 0=valid, 1=degraded, 2=invalid, 3=unavailable.
-motion-quality = 0 / 1 / 2 / 3
+; Mirrors helmet-core::MotionQuality: 0=valid, 1=warmup, 2=unavailable.
+motion-quality = 0 / 1 / 2
 
 ; 0=independent_sensor, 1=authorized_review.
 corroboration-source = {
