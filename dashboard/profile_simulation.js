@@ -97,7 +97,6 @@
       option.value = profile.id;
       option.textContent = String(profile.display_name || profile.id) + " · " +
         String(profile.role || "unknown role") + (profile.selectable ? " · available" : " · unsupported");
-      option.disabled = !profile.selectable;
       if (!profile.selectable && profile.reason) option.title = profile.reason;
       profileSelect.append(option);
     });
