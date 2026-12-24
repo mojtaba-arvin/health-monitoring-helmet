@@ -982,7 +982,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S12-GNSS-M10": 1307,
             "M4-FND-API-EVOLUTION": 1258,
             "M4-S3-DUAL-LAYER-FALL": 1267,
-            "M4-PLAN-DEPENDENCY-RECONCILIATION": 1321,
+            "M4-PLAN-DEPENDENCY": 1321,
         }
         for task_id, pr_number in completed_tasks.items():
             task = next(item for item in plan["tasks"] if item["id"] == task_id)
@@ -1002,7 +1002,7 @@ class TaskGraphTests(unittest.TestCase):
         )
         self.assertIn("M4-S7-CENTRAL-OUTBOX-WIRING", responder["depends_on"])
         self.assertIn("M4-PLAN-RECONCILE-DEC23", responder["depends_on"])
-        self.assertIn("M4-PLAN-DEPENDENCY-RECONCILIATION", responder["depends_on"])
+        self.assertIn("M4-PLAN-DEPENDENCY", responder["depends_on"])
         self.assertEqual("WAITING_DEPENDENCY", responder["execution_readiness"])
         self.assertFalse(responder["agent_executable"])
 
@@ -1013,7 +1013,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual("READY", fall_protocol["execution_readiness"])
         self.assertNotIn("docs/plan/tasks/m4-post-1090-platform-quality.json", fall_protocol["paths"])
         dependency_reconciliation = next(
-            item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY-RECONCILIATION"
+            item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY"
         )
         self.assertEqual("in_progress", dependency_reconciliation["status"])
         self.assertTrue(dependency_reconciliation["agent_executable"])
