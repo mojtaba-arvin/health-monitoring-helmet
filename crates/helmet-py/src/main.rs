@@ -648,7 +648,7 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         DriverCatalog, DriverQuery, BUILTIN_DRIVER_CATALOG,
     };
     use helmet_hal::platform::profile_validation::{CompatibilityStatus, DiagnosticSeverity};
-    use helmet_mock_adapters::{DeviceBindingRequest, MockAdapterKind, ProfileMockResolver, ProfileRevisionRef, SimulationScenario};
+    use helmet_mock_adapters::{DeviceBindingRequest, MockAdapterKind, ProfileMockResolver, ProfileRevisionRef};
     use helmet_hal::platform::{
         CapabilitySet, DeviceDescriptor, HardwareProfile, ProfileRequirements,
     };
@@ -1093,12 +1093,6 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
     let report =
         resolve_compatibility::<MAX_RESOLVER_DIAGNOSTICS>(&compatibility_profile, &application);
 
-    let scenario_json = request.get("simulation_scenario").unwrap_or(&serde_json::Value::Null);
-    if !scenario_json.is_null()
-        && !has_only_keys(scenario_json, &["frame_count", "timestamp_step_us"])
-    {
-        return Err("simulation_scenario contains unknown fields".to_owned());
-    }
     let profile_revision = request
         .get("profile_revision")
         .and_then(serde_json::Value::as_u64)
@@ -1108,25 +1102,6 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         revision: profile_revision,
         sha256: profile_digest,
     };
-    let mut scenario = SimulationScenario::for_revision(revision)
-        .map_err(|error| format!("simulation scenario derivation failed: {error:?}"))?;
-    if let Some(value) = scenario_json
-        .get("frame_count")
-        .and_then(serde_json::Value::as_u64)
-    {
-        scenario.frame_count = u32::try_from(value)
-            .map_err(|_| "simulation frame_count exceeds u32".to_owned())?;
-    }
-    if let Some(value) = scenario_json
-        .get("timestamp_step_us")
-        .and_then(serde_json::Value::as_u64)
-    {
-        scenario.timestamp_step_us = u32::try_from(value)
-            .map_err(|_| "simulation timestamp_step_us exceeds u32".to_owned())?;
-    }
-    if scenario.frame_count == 0 || scenario.frame_count > 256 || scenario.timestamp_step_us == 0 {
-        return Err("simulation_scenario bounds are invalid".to_owned());
-    }
     let mut mock_requests: Vec<DeviceBindingRequest<'_>> = Vec::new();
     let mut mock_request_error: Option<serde_json::Value> = None;
     for device in devices_json {
@@ -1205,12 +1180,11 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
             "message": "Mock bindings require a compatible profile revision; inspect compatibility diagnostics.",
         })
     } else {
-        match ProfileMockResolver::new(catalog).resolve_with_scenario(
+        match ProfileMockResolver::new(catalog).resolve(
             revision,
             &compatibility_profile,
             &application,
             &mock_requests,
-            scenario,
         ) {
             Ok(resolved) => {
                 let bindings: Vec<serde_json::Value> = resolved
@@ -1549,10 +1523,6 @@ mod tests {
         request["profile"]["devices"][0]["driver"]["id"] =
             serde_json::json!("adi.max86141.ppg");
         request["profile"]["devices"][0]["driver"]["version"] = serde_json::json!("0.1.0");
-        request["simulation_scenario"] = serde_json::json!({
-            "frame_count": 32,
-            "timestamp_step_us": 10000,
-        });
 
         let response = resolve_json_request(&request).unwrap();
         let mock = &response["mock_adapters"];
@@ -1560,7 +1530,7 @@ mod tests {
         assert_eq!(mock["profile_id"], "resolver-test-profile");
         assert_eq!(mock["revision"], 3);
         assert_eq!(mock["profile_sha256"], request["profile_sha256"]);
-        assert_eq!(mock["scenario"]["frame_count"], 32);
+        assert_eq!(mock["scenario"]["frame_count"], 64);
         assert_eq!(mock["scenario"]["timestamp_step_us"], 10000);
         assert_eq!(mock["bindings"][0]["instance_id"], "ppg-front");
         assert_eq!(mock["bindings"][0]["role"], "ppg");
