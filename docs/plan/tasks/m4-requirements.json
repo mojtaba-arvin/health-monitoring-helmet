@@ -1749,7 +1749,7 @@
         "M4-S7-CENTRAL-OUTBOX",
         "M4-S7-CENTRAL-OUTBOX-WIRING",
         "M4-PLAN-RECONCILE-DEC23",
-        "M4-PLAN-DEPENDENCY-RECONCILIATION"
+        "M4-PLAN-DEPENDENCY"
       ],
       "acceptance": [
         "test_offline_acknowledgement_is_queued_in_indexeddb",
