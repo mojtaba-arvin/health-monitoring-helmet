@@ -1180,7 +1180,7 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
             "message": "Mock bindings require a compatible profile revision; inspect compatibility diagnostics.",
         })
     } else {
-        match ProfileMockResolver::new(catalog).resolve(
+        match ProfileMockResolver::new(DriverCatalog::new(BUILTIN_DRIVER_CATALOG)).resolve(
             revision,
             &compatibility_profile,
             &application,
