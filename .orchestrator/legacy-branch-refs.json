@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "legacy_branch_refs": [
+    "feat/issue-919-priority-preserving-transport-failover",
+    "feat/issue-927-bsp-contract-foundation",
+    "feat/issue-1263-fall-confirmation-protocol"
+  ]
+}

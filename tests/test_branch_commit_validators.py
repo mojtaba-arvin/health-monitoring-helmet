@@ -11,7 +11,15 @@ branch = load("branch_validator", "scripts/check_branch_name.py")
 commit = load("commit_validator", "scripts/check_commit_message.py")
 class BranchNameTests(unittest.TestCase):
     def test_valid_branch(self):
-        self.assertEqual([], branch.validate("feat/issue-741-restore-validators"))
+        self.assertEqual([], branch.validate("feat/issue-741"))
+    def test_accepts_allowlisted_legacy_branch(self):
+        self.assertEqual(
+            [], branch.validate("feat/issue-919-priority-preserving-transport-failover")
+        )
+
+    def test_rejects_unallowlisted_slug(self):
+        self.assertTrue(branch.validate("feat/issue-742-arbitrary-slug"))
+
     def test_accepts_canonical_work_execution_branch(self):
         self.assertEqual([], branch.validate("work/issue-760-execution"))
     def test_rejects_noncanonical_work_slugs(self):
