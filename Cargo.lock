@@ -95,6 +95,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "helmet-drivers-gnss-ublox-m10"
+version = "0.1.0"
+dependencies = [
+ "helmet-hal",
+ "helmet-location",
+]
+
+[[package]]
 name = "helmet-drivers-imu-bmi270"
 version = "0.1.0"
 dependencies = [

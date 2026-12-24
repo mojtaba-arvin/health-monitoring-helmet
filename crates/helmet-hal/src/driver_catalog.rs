@@ -264,10 +264,42 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[
             "The catalog entry advertises raw IMU acquisition only, not orientation or fall classification.",
         ],
     },
+    DriverManifest {
+        driver_id: "ublox.max-m10s.gnss",
+        version: DriverVersion::new(0, 1, 0),
+        vendor: "u-blox",
+        model: "MAX-M10S-00B-01 / EVK-M101-00-02",
+        source_url: "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/431444c060ecd8c96aed50f2245fe431245e2645/crates/helmet-drivers-gnss-ublox-m10",
+        source_revision: "431444c060ecd8c96aed50f2245fe431245e2645",
+        supported_roles: &["gnss"],
+        supported_interfaces: &[Interface::Uart],
+        required_capabilities: CapabilitySet::EMPTY.with(PlatformCapability::Uart),
+        minimum_bus_frequency_hz: None,
+        profile_schema: ProfileSchemaRange { minimum: 1, maximum: 1 },
+        firmware_compatibility: VersionRange {
+            minimum: DriverVersion::new(5, 10, 0),
+            maximum: DriverVersion::new(5, 10, 0),
+        },
+        toolchain_compatibility: VersionRange {
+            minimum: DriverVersion::new(1, 83, 0),
+            maximum: DriverVersion::new(1, 88, 0),
+        },
+        license_spdx: "MPL-2.0",
+        firmware_blobs: &[],
+        source_redistribution_allowed: true,
+        firmware_redistribution_allowed: true,
+        dependencies: &[],
+        conformance: DriverConformance::Unverified,
+        known_limitations: &[
+            "Reference module and EVK-M101 tuple only; no target BSP, pin map, antenna, RF, or physical assembly is selected.",
+            "The EVK-M101 UART profile is 38400 baud; the bare module data-sheet default is 9600 baud.",
+            "UBX-NAV-PVT output is not enabled by default on the EVK; binary parsing is fixture-tested and requires receiver configuration before live use.",
+            "Host conformance does not establish target build, simulator, electrical, physical, calibration, or HIL support.",
+        ],
+    },
 
 ];
-
-/// Exact inputs used for deterministic driver resolution.
+/// Exact query used to resolve one driver release against a hardware profile.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DriverQuery<'query> {
     /// Exact driver identifier; no wildcard matching is supported.
