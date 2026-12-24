@@ -210,12 +210,12 @@ class ProfileCatalogTests(unittest.TestCase):
         rust_source = rust_path.read_text(encoding="utf-8")
         catalog_marker = "pub const BUILTIN_DRIVER_CATALOG"
         self.assertIn(catalog_marker, rust_source)
-        rust_catalog = rust_source.split(catalog_marker, 1)[1].split("\\n];", 1)[0]
+        rust_catalog = rust_source.split(catalog_marker, 1)[1].split("\n];", 1)[0]
         rust_matches = list(
             re.finditer(
-                r'DriverManifest\\s*\\{\\s*driver_id:\\s*"([^"]+)",\\s*'
-                r'version:\\s*DriverVersion::new\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\),'
-                r'[\\s\\S]*?source_revision:\\s*"([0-9a-f]{40})"',
+                r'DriverManifest\s*\{\s*driver_id:\s*"([^"]+)",\s*'
+                r'version:\s*DriverVersion::new\((\d+),\s*(\d+),\s*(\d+)\),'
+                r'[\s\S]*?source_revision:\s*"([0-9a-f]{40})"',
                 rust_catalog,
             )
         )
@@ -233,7 +233,7 @@ class ProfileCatalogTests(unittest.TestCase):
         matrix_doc = matrix_doc_path.read_text(encoding="utf-8")
         section_heading = "## Versioned driver metadata shipped in the resolver"
         self.assertIn(section_heading, matrix_doc)
-        doc_section = matrix_doc.split(section_heading, 1)[1].split("\\n## ", 1)[0]
+        doc_section = matrix_doc.split(section_heading, 1)[1].split("\n## ", 1)[0]
         doc_rows = []
         for line in doc_section.splitlines():
             if not line.startswith('| `'):
@@ -254,12 +254,12 @@ class ProfileCatalogTests(unittest.TestCase):
             for driver_id, version, revision, conformance in doc_rows
         }
         self.assertEqual(all_metadata_ids, set(doc_entries))
-        self.assertEqual("three HOST_TESTED driver crate entries", matrix_doc)
+        self.assertIn("three HOST_TESTED driver crate entries", matrix_doc)
         self.assertIn("one UNVERIFIED metadata candidate", matrix_doc)
         self.assertRegex(
             matrix_doc,
-            r"(?m)^\\| BME280 temperature / pressure / humidity \\|.*"
-            r"`bosch\\.bme280\\.environment@0\\.1\\.0`",
+            r"(?m)^\| BME280 temperature / pressure / humidity \|.*"
+            r"`bosch\.bme280\.environment@0\.1\.0`",
         )
 
         bme_row = next(
