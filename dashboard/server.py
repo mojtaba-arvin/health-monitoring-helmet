@@ -67,6 +67,8 @@ ASSETS = {
     "/styles.css": ROOT / "styles.css",
     "/profile_builder.js": ROOT / "profile_builder.js",
     "/profile_builder.css": ROOT / "profile_builder.css",
+    "/profile_simulation.js": ROOT / "profile_simulation.js",
+    "/profile_simulation.css": ROOT / "profile_simulation.css",
     "/device_inventory.js": ROOT / "device_inventory.js",
     "/device_inventory.css": ROOT / "device_inventory.css",
     "/diagnostics.js": ROOT / "diagnostics.js",
@@ -94,6 +96,7 @@ ASSETS = {
     "/responder/service-worker.js": ROOT / "responder" / "service-worker.js",
 }
 PROFILE_TEMPLATE = ROOT / "templates" / "profile_builder.html"
+PROFILE_SIMULATION_TEMPLATE = ROOT / "templates" / "profile_simulation.html"
 DEVICE_TEMPLATE = ROOT / "templates" / "device_inventory.html"
 DIAGNOSTICS_TEMPLATE = ROOT / "templates" / "device_diagnostics.html"
 TELEMETRY_TEMPLATE = ROOT / "templates" / "telemetry_view.html"
@@ -736,6 +739,25 @@ def _profile_api(
             return _json_response(
                 start_response, "200 OK", _compatibility_preview(registry.get(profile_id, tenant_id=tenant_id)),
             )
+        if len(parts) == 2 and parts[1] == "simulation-preview" and method == "GET":
+            try:
+                record = registry.get(profile_id, tenant_id=tenant_id)
+                result = run_profile_simulation(record.profile, record.sha256)
+                return _json_response(start_response, "200 OK", result)
+            except ValueError as exc:
+                return _json_response(
+                    start_response, "422 Unprocessable Entity",
+                    {"error": str(exc), "simulation_available": False},
+                )
+            except ProfileNotFoundError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "profile not found"},
+                )
+            except ProfileRegistryError:
+                return _json_response(
+                    start_response, "500 Internal Server Error",
+                    {"error": "profile simulation could not load the saved revision"},
+                )
         if len(parts) == 2 and parts[1] == "driver-catalog" and method in {"GET", "POST"}:
             driver_query = None
             if method == "POST":
@@ -1773,6 +1795,19 @@ def create_app(
             except OSError:
                 return _json_response(
                     start_response, "404 Not Found", {"error": "profile builder page not found"},
+                )
+            start_response("200 OK", [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Length", str(len(content))),
+                *SECURITY_HEADERS,
+            ])
+            return [content]
+        if method == "GET" and path == "/profile-simulation":
+            try:
+                content = PROFILE_SIMULATION_TEMPLATE.read_bytes()
+            except OSError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "profile simulation page not found"},
                 )
             start_response("200 OK", [
                 ("Content-Type", "text/html; charset=utf-8"),
