@@ -279,8 +279,10 @@ fn test_fake_uart_conformance_runs_without_receiver() {
 
 #[test]
 fn test_uart_profiles_do_not_conflate_module_and_evk_defaults() {
-    let driver = UbloxM10::evk_m101(FakeUart::new(&[]), bounds(), EvidenceClass::Simulated).unwrap();
+    let driver =
+        UbloxM10::evk_m101(FakeUart::new(&[]), bounds(), EvidenceClass::Simulated).unwrap();
     assert_eq!(driver.into_bus().config, Some(EVK_M101_UART_CONFIG));
-    let driver = UbloxM10::module_default(FakeUart::new(&[]), bounds(), EvidenceClass::Simulated).unwrap();
+    let driver =
+        UbloxM10::module_default(FakeUart::new(&[]), bounds(), EvidenceClass::Simulated).unwrap();
     assert_eq!(driver.into_bus().config, Some(MODULE_DEFAULT_UART_CONFIG));
 }
