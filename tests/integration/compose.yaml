@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:17.12-trixie
+    environment:
+      POSTGRES_DB: helmet_test
+      POSTGRES_USER: helmet
+      POSTGRES_PASSWORD: local-only-test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U helmet -d helmet_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  mosquitto:
+    image: eclipse-mosquitto:2.1.4-alpine
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h 127.0.0.1 -V mqttv5 -t '$$SYS/broker/version' -C 1 -W 4 >/dev/null"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+  cache:
+    image: valkey/valkey:9.2.2-alpine3.25
+    profiles: ["cache"]
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "-3", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+networks:
+  default:
+    internal: true
