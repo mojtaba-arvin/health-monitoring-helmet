@@ -844,7 +844,6 @@ class TaskGraphTests(unittest.TestCase):
         }
         expected_agent = {
             "M4-FND-A11Y-APPS",
-            "M4-FND-API-EVOLUTION",
             "M4-FND-API-VERSIONS",
             "M4-FND-CAPACITY",
             "M4-FND-CLOCK-WATERMARK",
@@ -874,7 +873,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-STAGING-CD",
             "M4-FND-STRUCTURED-LOGGING",
             "M4-FND-SYNTHETIC-MONITOR",
-            "M4-S1-SHIFT-PROFILES",
             "M4-S10-BLE-PAIRING",
             "M4-S10-HEALTH-STATUS",
             "M4-S10-LOCAL-ALERTS",
@@ -894,7 +892,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S12-BME680",
             "M4-S12-COMPAT-CI",
             "M4-S12-DW3000",
-            "M4-S12-GNSS-M10",
             "M4-S12-MPU6050",
             "M4-S12-NO-CORE-GUARANTEE",
             "M4-S12-SX1262",
@@ -916,11 +913,9 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S14-README-QUICKSTART",
             "M4-S14-RESEARCH-ENV",
             "M4-S14-RESEARCH-USER-ACCEPT",
-            "M4-S2-FAILOVER",
             "M4-S2-WIZARD",
             "M4-S4-BOARD-DOCS",
             "M4-S4-BSP-ESP32S3",
-            "M4-S4-BSP-FOUNDATION",
             "M4-S4-BSP-NRF-DONGLE",
             "M4-S4-BSP-RP2040",
             "M4-S4-BSP-STM32H753",
@@ -940,14 +935,12 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S5-UWB-SIM",
             "M4-S6-PROFILE-CATALOG",
             "M4-S6-WIZARD-SIM-ACTIVATION",
-            "M4-S7-CENTRAL-OUTBOX",
             "M4-S7-EVENT-ENGINE",
             "M4-S7-FULL-E2E",
-            "M4-S7-RESPONDER-OFFLINE-E2E",
+            "M4-S3-FALL-PROTOCOL",
+            "M4-PLAN-DEPENDENCY-RECONCILIATION",
             "M4-S7-SIM-GATEWAY-CLIENT",
-            "M4-S7-CENTRAL-OUTBOX-WIRING",
             "M4-S6-DRIVER-COUNT-DOCS",
-            "M4-GATEWAY-BRANCH-RETIREMENT",
             "M4-S8-ADAPTIVE-RATE",
             "M4-S8-BENCH",
             "M4-S8-CLIENT-OPT",
@@ -961,12 +954,13 @@ class TaskGraphTests(unittest.TestCase):
             "M4-UX-USABILITY-PREP",
         }
         expected_plan_waiting = {
+            "M4-GATEWAY-BRANCH-RETIREMENT",
             "M4-PLAN-RECONCILE-DEC23",
             "M4-S13-REAL-COMPARISON",
-            "M4-S3-FALL-PROTOCOL",
+            "M4-S7-RESPONDER-OFFLINE-E2E",
             "M4-UX-USABILITY-RUN",
         }
-        completed_hardware = {
+        completed_tasks = {
             "M4-HW-THREAT-MODEL": 709,
             "M4-BLE-TRANSPORT": 698,
             "M4-IRDA-TRANSPORT": 703,
@@ -981,12 +975,55 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S8-LATENCY-OBS": 1122,
             "M4-SENSOR-FUSION": 717,
             "M4-PROFILE-BUDGETS": 718,
+            "M4-S1-SHIFT-PROFILES": 1308,
+            "M4-S2-FAILOVER": 1314,
+            "M4-S4-BSP-FOUNDATION": 1315,
+            "M4-S7-CENTRAL-OUTBOX": 1271,
+            "M4-S7-CENTRAL-OUTBOX-WIRING": 1303,
+            "M4-S12-GNSS-M10": 1307,
+            "M4-FND-API-EVOLUTION": 1258,
+            "M4-S3-DUAL-LAYER-FALL": 1267,
         }
-        for task_id, pr_number in completed_hardware.items():
+        for task_id, pr_number in completed_tasks.items():
             task = next(item for item in plan["tasks"] if item["id"] == task_id)
             self.assertEqual(task["status"], "verified")
             self.assertEqual(task["completed_by_pr"], pr_number)
             self.assertEqual(task["execution_readiness"], "COMPLETE")
+
+        responder = next(item for item in plan["tasks"] if item["id"] == "M4-S7-RESPONDER-OFFLINE-E2E")
+        self.assertEqual(
+            set(responder["paths"]),
+            {
+                "dashboard/responder/",
+                "tests/test_responder_app.py",
+                "tests/e2e/test_responder_pwa.py",
+                "tests/e2e/test_responder_offline_workflow.py",
+            },
+        )
+        self.assertIn("M4-S7-CENTRAL-OUTBOX-WIRING", responder["depends_on"])
+        self.assertIn("M4-PLAN-RECONCILE-DEC23", responder["depends_on"])
+        self.assertIn("M4-PLAN-DEPENDENCY-RECONCILIATION", responder["depends_on"])
+        self.assertEqual("WAITING_DEPENDENCY", responder["execution_readiness"])
+        self.assertFalse(responder["agent_executable"])
+
+        api_evolution = next(item for item in plan["tasks"] if item["id"] == "M4-FND-API-EVOLUTION")
+        self.assertNotIn("M4-S7-RESPONDER-OFFLINE-E2E", api_evolution["depends_on"])
+        fall_protocol = next(item for item in plan["tasks"] if item["id"] == "M4-S3-FALL-PROTOCOL")
+        self.assertTrue(fall_protocol["agent_executable"])
+        self.assertEqual("READY", fall_protocol["execution_readiness"])
+        self.assertNotIn("docs/plan/tasks/m4-post-1090-platform-quality.json", fall_protocol["paths"])
+        dependency_reconciliation = next(
+            item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY-RECONCILIATION"
+        )
+        self.assertEqual("in_progress", dependency_reconciliation["status"])
+        self.assertTrue(dependency_reconciliation["agent_executable"])
+        gateway_retirement = next(
+            item for item in plan["tasks"] if item["id"] == "M4-GATEWAY-BRANCH-RETIREMENT"
+        )
+        self.assertEqual("blocked", gateway_retirement["status"])
+        self.assertEqual("BLOCKED", gateway_retirement["execution_readiness"])
+        self.assertFalse(gateway_retirement["agent_executable"])
+        self.assertFalse(gateway_retirement["mandatory_gate"])
 
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"] and task["mandatory_gate"]},
