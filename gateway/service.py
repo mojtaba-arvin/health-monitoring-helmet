@@ -12,6 +12,7 @@ from api.cursors import decode_cursor, encode_cursor
 from .audit import AuditWriter
 from .authorization import AuthorizationPolicy
 from .identity import IdentityManager, SessionCredentials
+from .fall_confirmation import validate_fall_confirmation
 from .store import ConflictError, DeviceDeletedError, Event, GatewayError, SQLiteStore
 from .sensor_telemetry import SensorWindow
 
@@ -303,7 +304,7 @@ class GatewayService:
             "event_id", "device_id", "sequence", "device_timestamp_ms",
             "state", "source_class", "human_data",
         }
-        allowed = required | {"fault_code"}
+        allowed = required | {"fault_code", "fall_confirmation"}
         if not isinstance(data, Mapping) or set(data) - allowed or not required <= set(data):
             raise GatewayError("event contains missing or unknown fields")
         event_id, device_id = data["event_id"], data["device_id"]
@@ -329,6 +330,12 @@ class GatewayService:
             raise GatewayError("fault code is only valid for unavailable, invalid, or fault state")
         if data["source_class"] != "synthetic" or data["human_data"] is not False:
             raise PermissionError("only explicitly declared synthetic, non-human fixtures are accepted")
+        fall_confirmation = None
+        if "fall_confirmation" in data:
+            try:
+                fall_confirmation = validate_fall_confirmation(data["fall_confirmation"])
+            except ValueError as exc:
+                raise GatewayError(f"invalid fall confirmation extension: {exc}") from exc
         return Event(
             event_id=event_id,
             device_id=device_id,
@@ -338,6 +345,7 @@ class GatewayService:
             fault_code=fault,
             source_class="synthetic",
             human_data=False,
+            fall_confirmation=fall_confirmation,
         )
 
     def ingest(self, token: str | None, data: Mapping[str, Any]) -> dict[str, Any]:

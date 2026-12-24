@@ -1,6 +1,9 @@
 #![no_std]
 //! Bounded, transport-independent telemetry protocol v1.0 codec.
 
+#[cfg(test)]
+extern crate std;
+
 use chacha20poly1305::{
     aead::{AeadInPlace, KeyInit},
     ChaCha20Poly1305, Nonce, Tag,
@@ -81,7 +84,13 @@ pub fn encode_frame(
     if payload.is_empty() || payload.len() > MAX_PAYLOAD_LEN {
         return Err(CodecError::PayloadTooLarge);
     }
-    validate_payload(payload)?;
+    let message_type = validate_payload(payload)?;
+    let frame_view = DecodedFrame {
+        header,
+        message_type,
+        payload,
+    };
+    let _ = decode_fall_confirmation_extension(&frame_view)?;
     let len = payload.len();
     let total = HEADER_LEN + len + TAG_LEN + CRC_LEN;
 
@@ -193,7 +202,7 @@ pub fn decode_frame<'a>(
         .map_err(|_| CodecError::AuthenticationFailed)?;
 
     let message_type = validate_payload(&plaintext[..payload_len])?;
-    Ok(DecodedFrame {
+    let decoded = DecodedFrame {
         header: FrameHeader {
             device_id,
             key_epoch,
@@ -202,7 +211,9 @@ pub fn decode_frame<'a>(
         },
         message_type,
         payload: &plaintext[..payload_len],
-    })
+    };
+    let _ = decode_fall_confirmation_extension(&decoded)?;
+    Ok(decoded)
 }
 
 /// CRC-32C Castagnoli; check value for ASCII 123456789 is E3069283.
@@ -344,7 +355,12 @@ fn validate_payload(data: &[u8]) -> Result<u8, CodecError> {
                 body_seen = true;
             }
             2..=127 => return Err(CodecError::InvalidPayload),
-            128..=65_535 => item(data, &mut at, 0)?,
+            128..=65_535 => {
+                if key == FALL_CONFIRMATION_EXTENSION_KEY && message_type != Some(4) {
+                    return Err(CodecError::InvalidPayload);
+                }
+                item(data, &mut at, 0)?;
+            }
             _ => return Err(CodecError::InvalidPayload),
         }
     }
@@ -595,6 +611,449 @@ fn half_to_f32(bits: u16) -> f32 {
     f32::from_bits(raw)
 }
 
+/// Top-level CBOR map key carrying the optional fall-confirmation extension.
+pub const FALL_CONFIRMATION_EXTENSION_KEY: u64 = 128;
+/// Maximum number of corroborating evidence sources represented in one extension.
+pub const MAX_FALL_CORROBORATION_SOURCES: usize = 4;
+
+/// Policy state attached to a fall candidate.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FallConfirmationState {
+    /// A candidate exists but has not satisfied confirmation policy.
+    CandidateNeedsReview,
+    /// The configured policy accepted the candidate and its required corroboration.
+    ConfirmedByPolicy,
+}
+
+/// Reason why a candidate remains unconfirmed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FallConfirmationReason {
+    /// No rejection reason; required for a policy-confirmed state.
+    None,
+    /// Candidate timestamp is later than the common evaluation time.
+    CandidateFromFuture,
+    /// Candidate is outside the configured freshness window.
+    CandidateStale,
+    /// Candidate policy version does not match the evaluated policy.
+    CandidatePolicyVersionMismatch,
+    /// Evidence uses a different clock domain from the candidate.
+    ClockDomainMismatch,
+    /// Required independent corroboration was not available.
+    InsufficientCorroboration,
+}
+
+/// Validity state reported by the motion evidence source.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FallMotionStatus {
+    /// Motion data passed source validity checks.
+    Valid,
+    /// The source reported a fault.
+    Fault,
+    /// No motion sample was available.
+    Missing,
+    /// The sample exceeded its freshness bound.
+    Stale,
+    /// The source reported a saturated measurement.
+    Saturated,
+    /// The sample failed validation.
+    Invalid,
+    /// A transport-level failure prevented reliable acquisition.
+    TransportFault,
+    /// The sensor device reported an internal fault.
+    DeviceFault,
+    /// The sensor FIFO overran before the sample was consumed.
+    FifoOverrun,
+}
+
+/// Quality classification for motion evidence.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FallMotionQuality {
+    /// Evidence is valid and suitable for policy evaluation.
+    Valid,
+    /// The sensor or algorithm is still in its warm-up period.
+    Warmup,
+    /// Evidence quality is unavailable.
+    Unavailable,
+}
+
+/// Provenance category for a corroborating evidence source.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FallCorroborationSourceKind {
+    /// A distinct independent sensor source.
+    IndependentSensor,
+    /// A review action from an authorized operator.
+    AuthorizedReview,
+}
+
+/// Identifies one accepted corroboration source.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FallCorroborationSource {
+    /// Provenance category of this source.
+    pub kind: FallCorroborationSourceKind,
+    /// Stable nonzero identifier for the source within its configured domain.
+    pub source_id: u32,
+}
+
+/// Stable identity and time window for the source fall candidate.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FallCandidateIdentity {
+    /// Identifier of the active signal-processing profile.
+    pub profile_id: u32,
+    /// Revision of the active signal-processing profile.
+    pub profile_revision: u32,
+    /// Identifier of the sensor driver.
+    pub driver_id: u32,
+    /// Version of the sensor driver.
+    pub driver_version: u32,
+    /// Identifier of the effective sensor configuration.
+    pub configuration_id: u32,
+    /// First sequence number included in the candidate window.
+    pub start_sequence: u64,
+    /// Last sequence number included in the candidate window.
+    pub end_sequence: u64,
+    /// Candidate-window start time in the declared clock domain, in microseconds.
+    pub start_timestamp_us: u64,
+    /// Candidate-window end time in the declared clock domain, in microseconds.
+    pub end_timestamp_us: u64,
+}
+
+/// Motion-source quality and quantization provenance for the candidate.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FallMotionEvidence {
+    /// Source validity state.
+    pub status: FallMotionStatus,
+    /// Motion evidence quality classification.
+    pub quality: FallMotionQuality,
+    /// Acceleration quantization step in micro-metres per second squared.
+    pub acceleration_lsb_micro_m_s2: u32,
+    /// Angular-rate quantization step in micro-radians per second.
+    pub angular_rate_lsb_micro_rad_s: u32,
+    /// Version of the algorithm that produced the motion evidence.
+    pub algorithm_version: u16,
+}
+
+/// Optional policy-confirmation evidence attached to a v1 alert-event.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FallConfirmationExtension {
+    /// Candidate or policy-confirmed state.
+    pub state: FallConfirmationState,
+    /// Reason code explaining a candidate-needs-review state.
+    pub reason: FallConfirmationReason,
+    /// Identity and time window of the source candidate.
+    pub candidate: FallCandidateIdentity,
+    /// Motion validity, quality and quantization evidence.
+    pub motion: FallMotionEvidence,
+    /// Version of the policy that admitted the candidate.
+    pub candidate_policy_version: u16,
+    /// Version of the policy that evaluated corroboration.
+    pub confirmation_policy_version: u16,
+    /// Bounded set of accepted corroboration sources.
+    pub accepted_sources: [Option<FallCorroborationSource>; MAX_FALL_CORROBORATION_SOURCES],
+    /// Number of populated accepted-source entries.
+    pub accepted_source_count: u8,
+    /// Number of independent sources required by confirmation policy.
+    pub required_independent_sources: u8,
+    /// Number of rejected evidence items considered by the policy.
+    pub rejected_evidence_count: u8,
+    /// Common evaluation timestamp in microseconds.
+    pub common_timestamp_us: u64,
+    /// Identifier of the clock domain used by the candidate and evidence.
+    pub clock_domain_id: u32,
+}
+
+fn fall_extension_error() -> CodecError {
+    CodecError::InvalidPayload
+}
+
+fn read_fall_map_len(data: &[u8], at: &mut usize, expected: usize) -> Result<(), CodecError> {
+    let (major, len, _) = head(data, at)?;
+    if major != 5 || len != expected as u64 {
+        return Err(fall_extension_error());
+    }
+    Ok(())
+}
+
+fn read_fall_array_len(data: &[u8], at: &mut usize, maximum: usize) -> Result<usize, CodecError> {
+    let (major, len, _) = head(data, at)?;
+    if major != 4 || len > maximum as u64 {
+        return Err(fall_extension_error());
+    }
+    Ok(len as usize)
+}
+
+fn read_fall_key(data: &[u8], at: &mut usize, expected: u64) -> Result<(), CodecError> {
+    if uint(data, at)? != expected {
+        return Err(fall_extension_error());
+    }
+    Ok(())
+}
+
+fn read_fall_u8(data: &[u8], at: &mut usize) -> Result<u8, CodecError> {
+    let value = uint(data, at)?;
+    if value > u8::MAX as u64 {
+        return Err(fall_extension_error());
+    }
+    Ok(value as u8)
+}
+
+fn read_fall_u16_nonzero(data: &[u8], at: &mut usize) -> Result<u16, CodecError> {
+    let value = uint(data, at)?;
+    if value == 0 || value > u16::MAX as u64 {
+        return Err(fall_extension_error());
+    }
+    Ok(value as u16)
+}
+
+fn read_fall_u32_nonzero(data: &[u8], at: &mut usize) -> Result<u32, CodecError> {
+    let value = uint(data, at)?;
+    if value == 0 || value > u32::MAX as u64 {
+        return Err(fall_extension_error());
+    }
+    Ok(value as u32)
+}
+
+fn parse_fall_candidate_identity(
+    data: &[u8],
+    at: &mut usize,
+) -> Result<FallCandidateIdentity, CodecError> {
+    read_fall_map_len(data, at, 9)?;
+    read_fall_key(data, at, 0)?;
+    let profile_id = read_fall_u32_nonzero(data, at)?;
+    read_fall_key(data, at, 1)?;
+    let profile_revision = read_fall_u32_nonzero(data, at)?;
+    read_fall_key(data, at, 2)?;
+    let driver_id = read_fall_u32_nonzero(data, at)?;
+    read_fall_key(data, at, 3)?;
+    let driver_version = read_fall_u32_nonzero(data, at)?;
+    read_fall_key(data, at, 4)?;
+    let configuration_id = read_fall_u32_nonzero(data, at)?;
+    read_fall_key(data, at, 5)?;
+    let start_sequence = uint(data, at)?;
+    read_fall_key(data, at, 6)?;
+    let end_sequence = uint(data, at)?;
+    read_fall_key(data, at, 7)?;
+    let start_timestamp_us = uint(data, at)?;
+    read_fall_key(data, at, 8)?;
+    let end_timestamp_us = uint(data, at)?;
+    if start_sequence >= end_sequence || start_timestamp_us > end_timestamp_us {
+        return Err(fall_extension_error());
+    }
+    Ok(FallCandidateIdentity {
+        profile_id,
+        profile_revision,
+        driver_id,
+        driver_version,
+        configuration_id,
+        start_sequence,
+        end_sequence,
+        start_timestamp_us,
+        end_timestamp_us,
+    })
+}
+
+fn parse_fall_motion_evidence(
+    data: &[u8],
+    at: &mut usize,
+) -> Result<FallMotionEvidence, CodecError> {
+    read_fall_map_len(data, at, 5)?;
+    read_fall_key(data, at, 0)?;
+    let status = match read_fall_u8(data, at)? {
+        0 => FallMotionStatus::Valid,
+        1 => FallMotionStatus::Fault,
+        2 => FallMotionStatus::Missing,
+        3 => FallMotionStatus::Stale,
+        4 => FallMotionStatus::Saturated,
+        5 => FallMotionStatus::Invalid,
+        6 => FallMotionStatus::TransportFault,
+        7 => FallMotionStatus::DeviceFault,
+        8 => FallMotionStatus::FifoOverrun,
+        _ => return Err(fall_extension_error()),
+    };
+    read_fall_key(data, at, 1)?;
+    let quality = match read_fall_u8(data, at)? {
+        0 => FallMotionQuality::Valid,
+        1 => FallMotionQuality::Warmup,
+        2 => FallMotionQuality::Unavailable,
+        _ => return Err(fall_extension_error()),
+    };
+    read_fall_key(data, at, 2)?;
+    let acceleration_lsb_micro_m_s2 = read_fall_u32_nonzero(data, at)?;
+    read_fall_key(data, at, 3)?;
+    let angular_rate_lsb_micro_rad_s = read_fall_u32_nonzero(data, at)?;
+    read_fall_key(data, at, 4)?;
+    let algorithm_version = read_fall_u16_nonzero(data, at)?;
+    Ok(FallMotionEvidence {
+        status,
+        quality,
+        acceleration_lsb_micro_m_s2,
+        angular_rate_lsb_micro_rad_s,
+        algorithm_version,
+    })
+}
+
+fn parse_fall_sources(
+    data: &[u8],
+    at: &mut usize,
+) -> Result<
+    (
+        [Option<FallCorroborationSource>; MAX_FALL_CORROBORATION_SOURCES],
+        usize,
+    ),
+    CodecError,
+> {
+    let count = read_fall_array_len(data, at, MAX_FALL_CORROBORATION_SOURCES)?;
+    let mut sources = [None; MAX_FALL_CORROBORATION_SOURCES];
+    for slot in sources.iter_mut().take(count) {
+        read_fall_map_len(data, at, 2)?;
+        read_fall_key(data, at, 0)?;
+        let kind = match read_fall_u8(data, at)? {
+            0 => FallCorroborationSourceKind::IndependentSensor,
+            1 => FallCorroborationSourceKind::AuthorizedReview,
+            _ => return Err(fall_extension_error()),
+        };
+        read_fall_key(data, at, 1)?;
+        let source_id = read_fall_u32_nonzero(data, at)?;
+        *slot = Some(FallCorroborationSource { kind, source_id });
+    }
+    for i in 0..count {
+        for j in 0..i {
+            if sources[i] == sources[j] {
+                return Err(fall_extension_error());
+            }
+        }
+    }
+    Ok((sources, count))
+}
+
+fn parse_fall_confirmation_extension(
+    data: &[u8],
+    at: &mut usize,
+) -> Result<FallConfirmationExtension, CodecError> {
+    read_fall_map_len(data, at, 12)?;
+    read_fall_key(data, at, 0)?;
+    let state = match read_fall_u8(data, at)? {
+        0 => FallConfirmationState::CandidateNeedsReview,
+        1 => FallConfirmationState::ConfirmedByPolicy,
+        _ => return Err(fall_extension_error()),
+    };
+    read_fall_key(data, at, 1)?;
+    let reason = match read_fall_u8(data, at)? {
+        0 => FallConfirmationReason::None,
+        1 => FallConfirmationReason::CandidateFromFuture,
+        2 => FallConfirmationReason::CandidateStale,
+        3 => FallConfirmationReason::CandidatePolicyVersionMismatch,
+        4 => FallConfirmationReason::ClockDomainMismatch,
+        5 => FallConfirmationReason::InsufficientCorroboration,
+        _ => return Err(fall_extension_error()),
+    };
+    read_fall_key(data, at, 2)?;
+    let candidate = parse_fall_candidate_identity(data, at)?;
+    read_fall_key(data, at, 3)?;
+    let motion = parse_fall_motion_evidence(data, at)?;
+    read_fall_key(data, at, 4)?;
+    let candidate_policy_version = read_fall_u16_nonzero(data, at)?;
+    read_fall_key(data, at, 5)?;
+    let confirmation_policy_version = read_fall_u16_nonzero(data, at)?;
+    read_fall_key(data, at, 6)?;
+    let (accepted_sources, source_len) = parse_fall_sources(data, at)?;
+    read_fall_key(data, at, 7)?;
+    let accepted_source_count = read_fall_u8(data, at)?;
+    read_fall_key(data, at, 8)?;
+    let rejected_evidence_count = read_fall_u8(data, at)?;
+    read_fall_key(data, at, 9)?;
+    let common_timestamp_us = uint(data, at)?;
+    read_fall_key(data, at, 10)?;
+    let clock_domain_id = read_fall_u32_nonzero(data, at)?;
+    read_fall_key(data, at, 11)?;
+    let required_independent_sources = read_fall_u8(data, at)?;
+
+    if accepted_source_count as usize != source_len
+        || required_independent_sources == 0
+        || required_independent_sources as usize > MAX_FALL_CORROBORATION_SOURCES
+    {
+        return Err(fall_extension_error());
+    }
+
+    match state {
+        FallConfirmationState::ConfirmedByPolicy => {
+            if reason != FallConfirmationReason::None
+                || motion.status != FallMotionStatus::Valid
+                || motion.quality != FallMotionQuality::Valid
+                || accepted_source_count < required_independent_sources
+            {
+                return Err(fall_extension_error());
+            }
+        }
+        FallConfirmationState::CandidateNeedsReview => {
+            if reason == FallConfirmationReason::None {
+                return Err(fall_extension_error());
+            }
+            if reason == FallConfirmationReason::InsufficientCorroboration
+                && accepted_source_count >= required_independent_sources
+            {
+                return Err(fall_extension_error());
+            }
+        }
+    }
+
+    Ok(FallConfirmationExtension {
+        state,
+        reason,
+        candidate,
+        motion,
+        candidate_policy_version,
+        confirmation_policy_version,
+        accepted_sources,
+        accepted_source_count,
+        required_independent_sources,
+        rejected_evidence_count,
+        common_timestamp_us,
+        clock_domain_id,
+    })
+}
+
+/// Decode the optional key-128 fall-confirmation extension from a validated
+/// protocol-v1 alert-event payload. Existing type-4 payloads without key 128
+/// remain valid and return None. Key 128 on another message type is rejected.
+pub fn decode_fall_confirmation_extension(
+    frame: &DecodedFrame<'_>,
+) -> Result<Option<FallConfirmationExtension>, CodecError> {
+    let message_type = validate_payload(frame.payload)?;
+    if message_type != frame.message_type {
+        return Err(fall_extension_error());
+    }
+    let mut at = 0;
+    let (major, map_len, _) = head(frame.payload, &mut at)?;
+    if major != 5 {
+        return Err(fall_extension_error());
+    }
+    let mut extension = None;
+    for _ in 0..map_len {
+        let key = uint(frame.payload, &mut at)?;
+        if key == FALL_CONFIRMATION_EXTENSION_KEY {
+            if frame.message_type != 4 || extension.is_some() {
+                return Err(fall_extension_error());
+            }
+            extension = Some(parse_fall_confirmation_extension(frame.payload, &mut at)?);
+        } else {
+            item(frame.payload, &mut at, 0)?;
+        }
+    }
+    if at != frame.payload.len() {
+        return Err(fall_extension_error());
+    }
+    Ok(extension)
+}
+
+impl<'a> DecodedFrame<'a> {
+    /// Return the typed optional fall-confirmation evidence for this frame.
+    pub fn fall_confirmation_extension(
+        &self,
+    ) -> Result<Option<FallConfirmationExtension>, CodecError> {
+        decode_fall_confirmation_extension(self)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -741,5 +1200,230 @@ mod tests {
         );
         assert_eq!(validate_payload(&critical), Err(CodecError::InvalidPayload));
         assert_eq!(validate_payload(&unsorted), Err(CodecError::InvalidPayload));
+    }
+}
+
+#[cfg(test)]
+mod fall_confirmation_extension_tests {
+    use super::*;
+    use std::vec::Vec;
+
+    fn push_head(out: &mut Vec<u8>, major: u8, value: u64) {
+        let prefix = major << 5;
+        if value < 24 {
+            out.push(prefix | value as u8);
+        } else if value <= u8::MAX as u64 {
+            out.push(prefix | 24);
+            out.push(value as u8);
+        } else if value <= u16::MAX as u64 {
+            out.push(prefix | 25);
+            out.extend_from_slice(&(value as u16).to_be_bytes());
+        } else if value <= u32::MAX as u64 {
+            out.push(prefix | 26);
+            out.extend_from_slice(&(value as u32).to_be_bytes());
+        } else {
+            out.push(prefix | 27);
+            out.extend_from_slice(&value.to_be_bytes());
+        }
+    }
+
+    fn push_uint(out: &mut Vec<u8>, value: u64) {
+        push_head(out, 0, value);
+    }
+
+    fn push_map(out: &mut Vec<u8>, length: usize) {
+        push_head(out, 5, length as u64);
+    }
+
+    fn push_array(out: &mut Vec<u8>, length: usize) {
+        push_head(out, 4, length as u64);
+    }
+
+    fn push_source(out: &mut Vec<u8>, kind: u8, source_id: u32) {
+        push_map(out, 2);
+        push_uint(out, 0);
+        push_uint(out, kind as u64);
+        push_uint(out, 1);
+        push_uint(out, source_id as u64);
+    }
+
+    fn alert_payload(
+        state: u8,
+        reason: u8,
+        sources: &[(u8, u32)],
+        accepted_source_count: u8,
+        required_independent_sources: u8,
+        common_timestamp_us: u64,
+        end_sequence: u64,
+    ) -> Vec<u8> {
+        let mut out = Vec::new();
+        push_map(&mut out, 3);
+        push_uint(&mut out, 0);
+        push_uint(&mut out, 4);
+        push_uint(&mut out, 1);
+        push_map(&mut out, 0);
+        push_uint(&mut out, FALL_CONFIRMATION_EXTENSION_KEY);
+
+        push_map(&mut out, 12);
+        push_uint(&mut out, 0);
+        push_uint(&mut out, state as u64);
+        push_uint(&mut out, 1);
+        push_uint(&mut out, reason as u64);
+
+        push_uint(&mut out, 2);
+        push_map(&mut out, 9);
+        for (key, value) in [
+            (0, 1),
+            (1, 1),
+            (2, 1),
+            (3, 1),
+            (4, 1),
+            (5, 1),
+            (6, end_sequence),
+            (7, 10),
+            (8, 20),
+        ] {
+            push_uint(&mut out, key);
+            push_uint(&mut out, value);
+        }
+
+        push_uint(&mut out, 3);
+        push_map(&mut out, 5);
+        for (key, value) in [(0, 0), (1, 0), (2, 10), (3, 5), (4, 1)] {
+            push_uint(&mut out, key);
+            push_uint(&mut out, value);
+        }
+
+        push_uint(&mut out, 4);
+        push_uint(&mut out, 1);
+        push_uint(&mut out, 5);
+        push_uint(&mut out, 1);
+        push_uint(&mut out, 6);
+        push_array(&mut out, sources.len());
+        for (kind, source_id) in sources {
+            push_source(&mut out, *kind, *source_id);
+        }
+        push_uint(&mut out, 7);
+        push_uint(&mut out, accepted_source_count as u64);
+        push_uint(&mut out, 8);
+        push_uint(&mut out, 0);
+        push_uint(&mut out, 9);
+        push_uint(&mut out, common_timestamp_us);
+        push_uint(&mut out, 10);
+        push_uint(&mut out, 1);
+        push_uint(&mut out, 11);
+        push_uint(&mut out, required_independent_sources as u64);
+        out
+    }
+
+    fn decoded_frame<'a>(payload: &'a [u8], message_type: u8) -> DecodedFrame<'a> {
+        DecodedFrame {
+            header: FrameHeader {
+                device_id: 1,
+                key_epoch: 1,
+                sequence: 1,
+                monotonic_timestamp_us: 0,
+            },
+            message_type,
+            payload,
+        }
+    }
+
+    #[test]
+    fn legacy_alert_without_key_128_remains_valid() {
+        let payload = [0xa2, 0x00, 0x04, 0x01, 0xa0];
+        let frame = decoded_frame(&payload, 4);
+        assert_eq!(decode_fall_confirmation_extension(&frame).unwrap(), None);
+    }
+
+    #[test]
+    fn confirmed_alert_decodes_typed_policy_and_provenance() {
+        let payload = alert_payload(1, 0, &[(0, 11), (1, 12)], 2, 2, 15, 2);
+        let frame = decoded_frame(&payload, 4);
+        let extension = decode_fall_confirmation_extension(&frame).unwrap().unwrap();
+        assert_eq!(extension.state, FallConfirmationState::ConfirmedByPolicy);
+        assert_eq!(extension.reason, FallConfirmationReason::None);
+        assert_eq!(extension.candidate.profile_id, 1);
+        assert_eq!(extension.candidate.driver_id, 1);
+        assert_eq!(extension.candidate.start_sequence, 1);
+        assert_eq!(extension.candidate.end_sequence, 2);
+        assert_eq!(extension.motion.status, FallMotionStatus::Valid);
+        assert_eq!(extension.motion.quality, FallMotionQuality::Valid);
+        assert_eq!(extension.motion.algorithm_version, 1);
+        assert_eq!(extension.accepted_source_count, 2);
+        assert_eq!(extension.required_independent_sources, 2);
+        assert_eq!(extension.common_timestamp_us, 15);
+        assert_eq!(extension.clock_domain_id, 1);
+    }
+
+    #[test]
+    fn candidate_needs_review_decodes_with_insufficient_corroboration() {
+        let payload = alert_payload(0, 5, &[(0, 11)], 1, 2, 15, 2);
+        let frame = decoded_frame(&payload, 4);
+        let extension = decode_fall_confirmation_extension(&frame).unwrap().unwrap();
+        assert_eq!(extension.state, FallConfirmationState::CandidateNeedsReview);
+        assert_eq!(
+            extension.reason,
+            FallConfirmationReason::InsufficientCorroboration
+        );
+        assert_eq!(extension.accepted_source_count, 1);
+    }
+
+    #[test]
+    fn key_128_is_rejected_on_non_alert_message_types() {
+        let mut payload = alert_payload(1, 0, &[(0, 11), (1, 12)], 2, 2, 15, 2);
+        payload[2] = 3;
+        let frame = decoded_frame(&payload, 3);
+        assert_eq!(
+            decode_fall_confirmation_extension(&frame),
+            Err(CodecError::InvalidPayload)
+        );
+    }
+
+    #[test]
+    fn accepted_source_count_must_match_unique_source_references() {
+        let mismatch = alert_payload(0, 5, &[(0, 11)], 2, 2, 15, 2);
+        let frame = decoded_frame(&mismatch, 4);
+        assert_eq!(
+            decode_fall_confirmation_extension(&frame),
+            Err(CodecError::InvalidPayload)
+        );
+
+        let duplicate = alert_payload(1, 0, &[(0, 11), (0, 11)], 2, 2, 15, 2);
+        let frame = decoded_frame(&duplicate, 4);
+        assert_eq!(
+            decode_fall_confirmation_extension(&frame),
+            Err(CodecError::InvalidPayload)
+        );
+    }
+
+    #[test]
+    fn confirmation_requires_valid_motion_and_sufficient_sources() {
+        let insufficient = alert_payload(1, 0, &[(0, 11)], 1, 2, 15, 2);
+        let frame = decoded_frame(&insufficient, 4);
+        assert_eq!(
+            decode_fall_confirmation_extension(&frame),
+            Err(CodecError::InvalidPayload)
+        );
+
+        let missing_reason = alert_payload(0, 0, &[], 0, 2, 15, 2);
+        let frame = decoded_frame(&missing_reason, 4);
+        assert_eq!(
+            decode_fall_confirmation_extension(&frame),
+            Err(CodecError::InvalidPayload)
+        );
+    }
+
+    #[test]
+    fn future_candidate_timestamp_is_preserved_for_review() {
+        let payload = alert_payload(0, 1, &[], 0, 2, 30, 2);
+        let frame = decoded_frame(&payload, 4);
+        let extension = decode_fall_confirmation_extension(&frame).unwrap().unwrap();
+        assert_eq!(extension.state, FallConfirmationState::CandidateNeedsReview);
+        assert_eq!(
+            extension.reason,
+            FallConfirmationReason::CandidateFromFuture
+        );
+        assert_eq!(extension.common_timestamp_us, 30);
     }
 }
