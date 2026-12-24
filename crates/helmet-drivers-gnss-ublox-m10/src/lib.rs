@@ -348,7 +348,10 @@ impl FrameParser {
             length: 0,
             expected_length: 0,
             mode: FrameMode::Idle,
-            nmea: NmeaAccumulator { gga: None, rmc: None },
+            nmea: NmeaAccumulator {
+                gga: None,
+                rmc: None,
+            },
         }
     }
 
@@ -596,9 +599,7 @@ impl<B: UartBus> UbloxM10<B> {
             } else {
                 u64::MAX
             };
-            let fresh = !self.force_stale
-                && !self.no_fix_seen
-                && age_us <= self.max_fix_age_us;
+            let fresh = !self.force_stale && !self.no_fix_seen && age_us <= self.max_fix_age_us;
             return LocationEstimate {
                 position: LocationPosition::Geographic(fix.position),
                 source: LocationSource::Gnss,
@@ -795,7 +796,9 @@ fn decode_nav_pvt(payload: &[u8]) -> Result<FixUpdate, DriverFault> {
         let minute = payload[9] as u32;
         let second = payload[10] as u32;
         let nano = read_i32(payload, 16)?;
-        Some(timestamp_from_parts(year, month, day, hour, minute, second, nano)?)
+        Some(timestamp_from_parts(
+            year, month, day, hour, minute, second, nano,
+        )?)
     } else {
         None
     };
@@ -1034,8 +1037,7 @@ fn days_from_civil(year: i32, month: u32, day: u32) -> Option<i64> {
     let year_of_era = adjusted_year - era * 400;
     let month_prime = month as i32 + if month > 2 { -3 } else { 9 };
     let day_of_year = (153 * month_prime + 2) / 5 + day as i32 - 1;
-    let day_of_era =
-        year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
     Some((era * 146_097 + day_of_era - 719_468) as i64)
 }
 
@@ -1060,7 +1062,9 @@ fn parse_u8(value: &str) -> Result<u8, DriverFault> {
     if value.is_empty() {
         return Err(DriverFault::InvalidObservation);
     }
-    value.parse::<u8>().map_err(|_| DriverFault::InvalidObservation)
+    value
+        .parse::<u8>()
+        .map_err(|_| DriverFault::InvalidObservation)
 }
 
 fn parse_hex_byte(bytes: &[u8]) -> Result<u8, DriverFault> {
@@ -1082,17 +1086,23 @@ fn hex_nibble(byte: u8) -> Option<u8> {
 }
 
 fn read_u16(bytes: &[u8], offset: usize) -> Result<u16, DriverFault> {
-    let slice = bytes.get(offset..offset + 2).ok_or(DriverFault::MalformedFrame)?;
+    let slice = bytes
+        .get(offset..offset + 2)
+        .ok_or(DriverFault::MalformedFrame)?;
     Ok(u16::from_le_bytes([slice[0], slice[1]]))
 }
 
 fn read_u32(bytes: &[u8], offset: usize) -> Result<u32, DriverFault> {
-    let slice = bytes.get(offset..offset + 4).ok_or(DriverFault::MalformedFrame)?;
+    let slice = bytes
+        .get(offset..offset + 4)
+        .ok_or(DriverFault::MalformedFrame)?;
     Ok(u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]))
 }
 
 fn read_i32(bytes: &[u8], offset: usize) -> Result<i32, DriverFault> {
-    let slice = bytes.get(offset..offset + 4).ok_or(DriverFault::MalformedFrame)?;
+    let slice = bytes
+        .get(offset..offset + 4)
+        .ok_or(DriverFault::MalformedFrame)?;
     Ok(i32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]))
 }
 
