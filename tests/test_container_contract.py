@@ -63,7 +63,7 @@ class ContainerProductContractTests(unittest.TestCase):
         self.assertIn('href="/v1/hardware/catalog"', dashboard)
         self.assertEqual(matrix["catalog_version"], "0.1.0")
         self.assertEqual(len(matrix["profiles"]), 3)
-        self.assertEqual(len(matrix["bundled_driver_catalog"]["entries"]), 3)
+        self.assertEqual(len(matrix["bundled_driver_catalog"]["entries"]), 4)
 
     def test_runtime_and_dependency_stages_use_wolfi_python_311_base(self):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")

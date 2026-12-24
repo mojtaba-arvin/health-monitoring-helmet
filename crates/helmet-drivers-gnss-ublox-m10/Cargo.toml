@@ -1,0 +1,13 @@
+[package]
+name = "helmet-drivers-gnss-ublox-m10"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+helmet-hal = { path = "../helmet-hal" }
+helmet-location = { path = "../helmet-location" }
+
+[lints]
+workspace = true

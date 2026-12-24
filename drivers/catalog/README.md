@@ -54,13 +54,14 @@ The following fixture is deliberately non-production and uses an example.invalid
 
 ## Current built-in catalog
 
-The native resolver currently ships three reviewed metadata entries:
+The native resolver currently ships four versioned metadata entries: three HOST_TESTED driver crate entries and one UNVERIFIED candidate:
 
 - adi.max86141.ppg@0.1.0 — raw PPG over SPI.
 - bosch.bme280.environment@0.1.0 — raw temperature, pressure and humidity ADC channels over I2C (up to 3.4 MHz) or four-wire SPI mode 0/3 (up to 10 MHz).
 - tdk.icm42686.imu@0.1.0 — raw six-axis IMU over I2C or SPI.
+- ublox.max-m10s.gnss@0.1.0 — u-blox M10 UART/NMEA/UBX parser candidate; metadata only and UNVERIFIED pending exact module selection and conformance evidence.
 
-The MAX86141 and ICM-42686-P entries are pinned to source commit 31d18acc59ffd8c06dc5d198f17e54b7e9e9d566. The BME280 entry is pinned to source commit 7aee2f756f83abc26680f6b7980fbf9e4689b3df. All three use the repository's MPL-2.0 license and declare HOST_TESTED conformance after their exact-head host suites pass. The MAX86141 and ICM-42686-P standalone crates also pass the repository's STM32U585CI target compile checks; BME280 target compilation is not yet verified. The OCI resolver image contains the catalog metadata because it is compiled into the native resolver binary.
+The MAX86141 and ICM-42686-P entries are pinned to source commit 31d18acc59ffd8c06dc5d198f17e54b7e9e9d566. The BME280 entry is pinned to source commit 7aee2f756f83abc26680f6b7980fbf9e4689b3df. These three entries use the repository's MPL-2.0 license and declare HOST_TESTED conformance after their exact-head host suites pass. The u-blox M10 candidate is pinned to source commit 431444c060ecd8c96aed50f2245fe431245e2645 and remains UNVERIFIED; the exact module/order code, host-conformance evidence, target build, and physical board binding are not established. The MAX86141 and ICM-42686-P standalone crates also pass the repository's STM32U585CI target compile checks; BME280 target compilation is not yet verified. The OCI resolver image contains the catalog metadata because it is compiled into the native resolver binary.
 
 The BME280 implementation is forced-mode only; normal-mode cadence, standby scheduling and IIR filtering are not implemented. Samples remain raw ADC counts with calibration identity; no compensation or derived altitude/weather/physiological value is claimed.
 

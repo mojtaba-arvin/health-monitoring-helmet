@@ -30,9 +30,17 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
         entries = catalog["entries"]
         self.assertEqual(
             [(item["driver_id"], item["version"]) for item in entries],
-            [("adi.max86141.ppg", "0.1.0"), ("bosch.bme280.environment", "0.1.0"), ("tdk.icm42686.imu", "0.1.0")],
+            [
+                ("adi.max86141.ppg", "0.1.0"),
+                ("bosch.bme280.environment", "0.1.0"),
+                ("tdk.icm42686.imu", "0.1.0"),
+                ("ublox.max-m10s.gnss", "0.1.0"),
+            ],
         )
-        self.assertTrue(all(item["conformance"] == "HOST_TESTED" for item in entries))
+        self.assertEqual(
+            [item["conformance"] for item in entries],
+            ["HOST_TESTED", "HOST_TESTED", "HOST_TESTED", "UNVERIFIED"],
+        )
         self.assertTrue(all(item["image_state"] == "METADATA_ONLY" for item in entries))
         self.assertTrue(all(item["target_firmware_included"] is False for item in entries))
         self.assertTrue(all(item["physical_status"] == "UNVERIFIED" for item in entries))

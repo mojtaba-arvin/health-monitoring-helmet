@@ -631,14 +631,22 @@
       "area": "hardware",
       "tier": "T1",
       "paths": [
+        "Cargo.toml",
+        "Cargo.lock",
         "crates/helmet-drivers-gnss-ublox-m10/",
-        "tests/test_ublox_m10_driver.py"
+        "crates/helmet-hal/src/driver_catalog.rs",
+        "docs/hardware/supported-matrix.yaml",
+        "tests/test_ublox_m10_driver.py",
+        "docs/hardware/container-support-matrix.md",
+        "profiles/catalog.yaml",
+        "docs/adr/0033-ublox-m10-gnss-adapter.md"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-S1-GNSS-SIM",
         "M4-S5-LOCATION-CONTRACT",
-        "M4-DRIVER-CATALOG"
+        "M4-DRIVER-CATALOG",
+        "M4-S6-DRIVER-COUNT-DOCS"
       ],
       "acceptance": [
         "test_ublox_m10_protocol_and_message_fields_are_version_pinned",
@@ -661,7 +669,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Pin exact part/driver facts and implement the bounded host-testable vertical slice",
+      "next_action": "Run exact-head T1 and Docs Check on the synchronized implementation PR; retain the explicit UNVERIFIED boundary for target firmware, EVK electrical compatibility, RF performance, calibration, physical support, and HIL acceptance.",
       "external_prerequisites": [],
       "parent_issue": 907
     },
