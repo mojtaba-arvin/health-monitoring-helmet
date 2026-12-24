@@ -74,25 +74,25 @@
         "M4-PLAN-FRAGMENT-REGISTRY"
       ],
       "acceptance": [
-        "The authorized merge gate requests native squash Auto-merge without --delete-branch or any direct ref-delete operation.",
-        "Merge-gate tests assert that branch refs are never deleted by the merge gate.",
-        "Documentation requires Gateway GH-005 only after merge reachability and post-merge Main Guard success.",
-        "GitHub delete_branch_on_merge is false, and a subsequent merged PR retains its head ref until Gateway GH-005 deletes the exact ref and read-back confirms absence."
+        "The authorized merge gate requests native squash Auto-merge without --delete-branch or direct ref deletion.",
+        "The maintainer decision to retain delete_branch_on_merge=true and accept GitHub automatic deletion of merged PR heads is documented.",
+        "Any merged head ref that remains after main verification and Main Guard success is retired through Gateway GH-005.",
+        "Independent, stale, and unmerged branch retirement uses Gateway GH-005 with exact ref and SHA preconditions."
       ],
       "evidence_required": false,
-      "human_gate": true,
+      "human_gate": false,
       "research": false,
       "parallel_group": "D",
       "issue": 1301,
-      "status": "blocked",
-      "description": "Issue #1301 was closed not_planned under the maintainer's explicit decision to retain delete_branch_on_merge=true. The merged-PR branch retirement code remains in place; use Gateway GH-005 for refs that remain after merge and successful main verification. No repository setting change is authorized or required.",
+      "status": "verified",
+      "description": "Issue #1301 was closed not_planned under the maintainer's explicit decision to retain delete_branch_on_merge=true. GitHub automatic deletion of merged PR heads is accepted; Gateway GH-005 remains required for independent/stale refs and any merged head ref that remains after successful main verification.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": false,
-      "execution_readiness": "BLOCKED",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Not planned under the maintainer's explicit decision to retain delete_branch_on_merge=true. Do not request an administrator to set it false. Continue using Gateway GH-005 after main verification for any merged head ref that remains.",
+      "next_action": "Not planned under the explicit decision to retain delete_branch_on_merge=true; no owner action is required. Use Gateway GH-005 for independent/stale refs and any merged head ref that remains after main verification.",
       "external_prerequisites": [],
       "parent_issue": 896
     }
