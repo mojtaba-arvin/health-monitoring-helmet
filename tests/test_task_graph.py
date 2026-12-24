@@ -884,7 +884,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-WORKER-APP",
             "M4-S11-CHAOS",
             "M4-S11-DR",
-            "M4-S11-GLIBC-RETIRE",
             "M4-S11-OTEL",
             "M4-S11-RESILIENCE",
             "M4-S11-RUNBOOKS",
@@ -936,9 +935,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S5-UWB-SIM",
             "M4-S6-PROFILE-CATALOG",
             "M4-S6-WIZARD-SIM-ACTIVATION",
-            "M4-S7-EVENT-ENGINE",
             "M4-S7-FULL-E2E",
-            "M4-S3-FALL-PROTOCOL",
             "M4-S7-SIM-GATEWAY-CLIENT",
             "M4-S6-DRIVER-COUNT-DOCS",
             "M4-S8-ADAPTIVE-RATE",
@@ -983,6 +980,9 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S12-GNSS-M10": 1307,
             "M4-FND-API-EVOLUTION": 1258,
             "M4-S3-DUAL-LAYER-FALL": 1267,
+            "M4-S7-EVENT-ENGINE": 1270,
+            "M4-S11-GLIBC-RETIRE": 1262,
+            "M4-S3-FALL-PROTOCOL": 1325,
             
         }
         plan_dependency = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY")
