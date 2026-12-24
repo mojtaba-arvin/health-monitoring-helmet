@@ -161,6 +161,7 @@ def build_catalog_profile(
             "license": "MIT",
         },
         "devices": [{
+            "schema_version": 1,
             "device_id": device_id,
             "role": component["role"],
             "vendor": component.get("vendor", "Catalog"),
@@ -182,6 +183,11 @@ def build_catalog_profile(
             "capabilities": [interface_kind],
             "calibration": {"required": False, "references": []},
             "unknowns": [],
+            "provenance": {
+                "created_by": "catalog-profile-simulation",
+                "sources": ["profiles/catalog.yaml"],
+            },
+            "extensions": {},
         }],
         "bus_topology": [{
             "bus_id": bus_id,
@@ -209,6 +215,7 @@ def build_catalog_profile(
             "sources": ["profiles/catalog.yaml"],
             "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
         },
+        "extensions": {},
     }
     requirements = {
         "required_device_roles": [component["role"]],
