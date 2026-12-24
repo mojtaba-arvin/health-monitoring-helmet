@@ -134,18 +134,19 @@
       "human_gate": false,
       "research": false,
       "issue": 1277,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "A",
       "issue_title": "chore(plan): reconcile merged m4 task evidence and coverage status",
       "work_class": "AUTOMATED_ACCEPTANCE",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": false,
-      "execution_readiness": "BLOCKED",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Wait for Issue #1263 / M4-S3-FALL-PROTOCOL to complete; then reconcile the product-proposal coverage map and remaining merged-work evidence. The dependency-order update is completed by Issue #1299.",
+      "next_action": "Completed by merged PR #1328 (merge commit 0aef0292d6ead74f8b8d3b50484979c7932e4ba4); Issue #1277 is closed and no plan-reconciliation work remains.",
       "external_prerequisites": [],
-      "parent_issue": 893
+      "parent_issue": 893,
+      "completed_by_pr": 1328
     },
     {
       "id": "M4-PLAN-DEPENDENCY",
@@ -169,7 +170,7 @@
         "Reconcile merged implementation task records to verified/COMPLETE with exact PR provenance.",
         "Correct the outbox/API/Responder/fall-protocol dependency DAG and remove the stale #949 dependency from the #1009 task.",
         "Make M4-S3-FALL-PROTOCOL READY after its verified dependencies and this reconciliation predecessor.",
-        "Keep M4-S7-RESPONDER-OFFLINE-E2E and M4-PLAN-RECONCILE-DEC23 blocked on their genuine remaining dependencies.",
+        "Release M4-S7-RESPONDER-OFFLINE-E2E to READY after M4-PLAN-RECONCILE-DEC23 and M4-PLAN-DEPENDENCY are verified; preserve its implementation status as planned until PR #1330 merges.",
         "Reconcile the owner decision on M4-GATEWAY-BRANCH-RETIREMENT without changing delete_branch_on_merge=true.",
         "Add task-graph regression coverage and refresh profile catalog source blob pins."
       ],
@@ -178,17 +179,18 @@
       "research": false,
       "parallel_group": "A",
       "issue": 1299,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Reconcile completed M4 task evidence and dependency edges so the responder offline and fall-protocol tasks are released only after their actual prerequisites.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete exact-head task-graph, plan-seeder, Docs, and T1 verification, then merge this PR before marking the task verified. #1263 is released as READY; #1277 and #949 remain gated on their implementation dependencies.",
+      "next_action": "Completed by merged PR #1322 (merge commit 3badead8877509bc092518112944038a35c95495); dependency edges are reconciled and Issue #1299 is closed.",
       "external_prerequisites": [],
-      "parent_issue": 893
+      "parent_issue": 893,
+      "completed_by_pr": 1322
     }
   ]
 }
