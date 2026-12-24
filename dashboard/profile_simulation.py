@@ -194,6 +194,7 @@ def build_catalog_profile(
             "kind": interface_kind,
             "frequency_hz": frequency_hz,
             "optional": False,
+            "addressing": "chip_select" if interface_kind == "spi" else "seven_bit",
         }],
         "pin_assignments": [],
         "clock_domains": [],
