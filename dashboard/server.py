@@ -908,6 +908,7 @@ def _profile_api(
                 profile=record.profile,
                 profile_sha256=record.sha256,
                 requirements=requirements,
+                profile_revision=record.revision,
             )
             return _json_response(start_response, status, result)
         if len(parts) == 2 and parts[1] == "selection-check" and method == "POST":
