@@ -85,7 +85,11 @@ pub fn encode_frame(
         return Err(CodecError::PayloadTooLarge);
     }
     let message_type = validate_payload(payload)?;
-    let frame_view = DecodedFrame { header, message_type, payload };
+    let frame_view = DecodedFrame {
+        header,
+        message_type,
+        payload,
+    };
     let _ = decode_fall_confirmation_extension(&frame_view)?;
     let len = payload.len();
     let total = HEADER_LEN + len + TAG_LEN + CRC_LEN;
@@ -356,7 +360,7 @@ fn validate_payload(data: &[u8]) -> Result<u8, CodecError> {
                     return Err(CodecError::InvalidPayload);
                 }
                 item(data, &mut at, 0)?;
-            },
+            }
             _ => return Err(CodecError::InvalidPayload),
         }
     }
@@ -607,7 +611,6 @@ fn half_to_f32(bits: u16) -> f32 {
     f32::from_bits(raw)
 }
 
-
 /// Top-level CBOR map key carrying the optional fall-confirmation extension.
 pub const FALL_CONFIRMATION_EXTENSION_KEY: u64 = 128;
 /// Maximum number of corroborating evidence sources represented in one extension.
@@ -809,7 +812,10 @@ fn read_fall_u32_nonzero(data: &[u8], at: &mut usize) -> Result<u32, CodecError>
     Ok(value as u32)
 }
 
-fn parse_fall_candidate_identity(data: &[u8], at: &mut usize) -> Result<FallCandidateIdentity, CodecError> {
+fn parse_fall_candidate_identity(
+    data: &[u8],
+    at: &mut usize,
+) -> Result<FallCandidateIdentity, CodecError> {
     read_fall_map_len(data, at, 9)?;
     read_fall_key(data, at, 0)?;
     let profile_id = read_fall_u32_nonzero(data, at)?;
@@ -845,7 +851,10 @@ fn parse_fall_candidate_identity(data: &[u8], at: &mut usize) -> Result<FallCand
     })
 }
 
-fn parse_fall_motion_evidence(data: &[u8], at: &mut usize) -> Result<FallMotionEvidence, CodecError> {
+fn parse_fall_motion_evidence(
+    data: &[u8],
+    at: &mut usize,
+) -> Result<FallMotionEvidence, CodecError> {
     read_fall_map_len(data, at, 5)?;
     read_fall_key(data, at, 0)?;
     let status = match read_fall_u8(data, at)? {
@@ -885,7 +894,13 @@ fn parse_fall_motion_evidence(data: &[u8], at: &mut usize) -> Result<FallMotionE
 fn parse_fall_sources(
     data: &[u8],
     at: &mut usize,
-) -> Result<([Option<FallCorroborationSource>; MAX_FALL_CORROBORATION_SOURCES], usize), CodecError> {
+) -> Result<
+    (
+        [Option<FallCorroborationSource>; MAX_FALL_CORROBORATION_SOURCES],
+        usize,
+    ),
+    CodecError,
+> {
     let count = read_fall_array_len(data, at, MAX_FALL_CORROBORATION_SOURCES)?;
     let mut sources = [None; MAX_FALL_CORROBORATION_SOURCES];
     for slot in sources.iter_mut().take(count) {
@@ -1032,7 +1047,9 @@ pub fn decode_fall_confirmation_extension(
 
 impl<'a> DecodedFrame<'a> {
     /// Return the typed optional fall-confirmation evidence for this frame.
-    pub fn fall_confirmation_extension(&self) -> Result<Option<FallConfirmationExtension>, CodecError> {
+    pub fn fall_confirmation_extension(
+        &self,
+    ) -> Result<Option<FallConfirmationExtension>, CodecError> {
         decode_fall_confirmation_extension(self)
     }
 }
@@ -1256,8 +1273,15 @@ mod fall_confirmation_extension_tests {
         push_uint(&mut out, 2);
         push_map(&mut out, 9);
         for (key, value) in [
-            (0, 1), (1, 1), (2, 1), (3, 1), (4, 1),
-            (5, 1), (6, end_sequence), (7, 10), (8, 20),
+            (0, 1),
+            (1, 1),
+            (2, 1),
+            (3, 1),
+            (4, 1),
+            (5, 1),
+            (6, end_sequence),
+            (7, 10),
+            (8, 20),
         ] {
             push_uint(&mut out, key);
             push_uint(&mut out, value);
@@ -1338,7 +1362,10 @@ mod fall_confirmation_extension_tests {
         let frame = decoded_frame(&payload, 4);
         let extension = decode_fall_confirmation_extension(&frame).unwrap().unwrap();
         assert_eq!(extension.state, FallConfirmationState::CandidateNeedsReview);
-        assert_eq!(extension.reason, FallConfirmationReason::InsufficientCorroboration);
+        assert_eq!(
+            extension.reason,
+            FallConfirmationReason::InsufficientCorroboration
+        );
         assert_eq!(extension.accepted_source_count, 1);
     }
 
@@ -1347,7 +1374,10 @@ mod fall_confirmation_extension_tests {
         let mut payload = alert_payload(1, 0, &[(0, 11), (1, 12)], 2, 2, 15, 2);
         payload[2] = 3;
         let frame = decoded_frame(&payload, 3);
-        assert_eq!(decode_fall_confirmation_extension(&frame), Err(CodecError::InvalidPayload));
+        assert_eq!(
+            decode_fall_confirmation_extension(&frame),
+            Err(CodecError::InvalidPayload)
+        );
     }
 
     #[test]
@@ -1378,7 +1408,10 @@ mod fall_confirmation_extension_tests {
         let frame = decoded_frame(&payload, 4);
         let extension = decode_fall_confirmation_extension(&frame).unwrap().unwrap();
         assert_eq!(extension.state, FallConfirmationState::CandidateNeedsReview);
-        assert_eq!(extension.reason, FallConfirmationReason::CandidateFromFuture);
+        assert_eq!(
+            extension.reason,
+            FallConfirmationReason::CandidateFromFuture
+        );
         assert_eq!(extension.common_timestamp_us, 30);
     }
 }
