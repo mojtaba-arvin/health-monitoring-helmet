@@ -2415,17 +2415,18 @@
       "research": false,
       "parallel_group": "B",
       "issue": 944,
-      "status": "planned",
+      "status": "verified",
       "description": "Create the user-facing source-document catalog for PPG, IMU, environmental, GNSS, UWB, LoRa and LTE parts, including the exact driver/profile/board and evidence limitations.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Publish the full declarative catalog with truthful implementation/evidence states and profile selection descriptions",
+      "next_action": "Verified in merged PR #1281 at main merge commit 820aac8db50deec854a73ba7da2a3e75f1c10173.",
       "external_prerequisites": [],
-      "parent_issue": 901
+      "parent_issue": 901,
+      "completed_by_pr": 1281
     },
     {
       "id": "M4-S5-LOCATION-CONTRACT",

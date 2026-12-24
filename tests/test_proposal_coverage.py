@@ -77,7 +77,7 @@ def test_recently_merged_m4_tasks_have_exact_pr_evidence():
     rows = {row["issue"]: row for row in coverage["m4_task_rows"]}
     fragment = json.loads(TASK_FRAGMENT.read_text(encoding="utf-8"))
     tasks = {task["issue"]: task for task in fragment["tasks"] if isinstance(task.get("issue"), int)}
-    expected = {947: 1270, 948: 1271, 1000: None, 1007: None, 1067: 1262, 1183: 1194}
+    expected = {944: 1281, 947: 1270, 948: 1271, 1000: None, 1007: None, 1067: 1262, 1183: 1194}
     for issue, pr_number in expected.items():
         row = rows[issue]
         task = tasks[issue]

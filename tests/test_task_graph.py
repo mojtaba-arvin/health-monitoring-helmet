@@ -933,7 +933,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S5-FUSION",
             "M4-S5-SELECTOR",
             "M4-S5-UWB-SIM",
-            "M4-S6-PROFILE-CATALOG",
             "M4-S6-WIZARD-SIM-ACTIVATION",
             "M4-S7-FULL-E2E",
             "M4-S7-SIM-GATEWAY-CLIENT",
@@ -983,6 +982,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S7-EVENT-ENGINE": 1270,
             "M4-S11-GLIBC-RETIRE": 1262,
             "M4-S3-FALL-PROTOCOL": 1325,
+            "M4-S6-PROFILE-CATALOG": 1281,
             
         }
         plan_dependency = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY")
