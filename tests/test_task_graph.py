@@ -361,6 +361,23 @@ class TaskGraphTests(unittest.TestCase):
         ):
             validate_plan(plan)
 
+    def test_task_fragment_paths_are_shared_registry_paths(self):
+        plan = valid_plan()
+        fragment_path = "docs/plan/tasks/m4-post-1090-firmware.json"
+        plan["tasks"][1]["paths"] = [fragment_path]
+        plan["tasks"][2]["paths"] = [fragment_path]
+        plan["tasks"][2]["depends_on"] = []
+        validate_plan(plan)
+
+    def test_parent_directory_cannot_claim_task_fragment_registry(self):
+        for parent in ("docs/plan", "docs/plan/tasks"):
+            plan = valid_plan()
+            plan["tasks"][1]["paths"] = [parent]
+            with self.assertRaisesRegex(
+                GraphError, "cannot claim parent directory of shared registry path"
+            ):
+                validate_plan(plan)
+
     def test_phase_independent_infrastructure_can_be_prepared_before_entry_gate(self):
         plan = valid_plan()
         plan["epics"].append({"id": "M1"})
