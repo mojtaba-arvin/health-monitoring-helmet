@@ -43,8 +43,6 @@ from gateway.identity import IdentityManager
 from gateway.service import GatewayService, Principal
 from gateway.store import GatewayError, SQLiteStore
 from dashboard.profile_simulation import (
-    MAX_SIMULATION_FRAMES,
-    TIMESTAMP_STEP_US,
     build_catalog_profile,
     catalog_profile_options,
     load_simulation_catalog,
