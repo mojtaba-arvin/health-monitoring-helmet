@@ -14,7 +14,7 @@ class BranchNameTests(unittest.TestCase):
         self.assertEqual([], branch.validate("feat/issue-741"))
     def test_accepts_allowlisted_legacy_branch(self):
         self.assertEqual(
-            [], branch.validate("feat/issue-949-offline-responder-e2e-clean")
+            [], branch.validate("feat/issue-919-priority-preserving-transport-failover")
         )
 
     def test_rejects_unallowlisted_slug(self):
