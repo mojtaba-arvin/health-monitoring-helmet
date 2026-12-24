@@ -8,6 +8,7 @@
 //! No physical radio, production network, or emergency-dispatch behavior is
 //! implemented here.
 
+pub mod failover;
 pub mod selector;
 
 use core::fmt;
