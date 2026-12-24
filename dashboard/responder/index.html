@@ -76,7 +76,7 @@
     </div>
     <section class="panel" aria-labelledby="queue-title">
       <h2 id="queue-title" data-i18n="queueTitle">Offline update queue</h2>
-      <ul id="pending-list"><li class="empty">No pending updates.</li></ul>
+      <ul id="pending-list" aria-live="polite" aria-relevant="additions removals text"><li class="empty">No pending updates.</li></ul>
       <p class="hint" data-i18n="queueHint">Queued actions are versioned and idempotent. Conflicting server versions are surfaced for resolution; they are never silently overwritten.</p>
     </section>
   </main>
