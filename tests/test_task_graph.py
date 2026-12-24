@@ -919,7 +919,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S7-RESPONDER-OFFLINE-E2E",
             "M4-S7-SIM-GATEWAY-CLIENT",
             "M4-S7-CENTRAL-OUTBOX-WIRING",
-            "M4-S6-DRIVER-COUNT-DOCS",
             "M4-GATEWAY-BRANCH-RETIREMENT",
             "M4-S8-ADAPTIVE-RATE",
             "M4-S8-BENCH",
@@ -958,6 +957,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S7-EVENT-ENGINE": 1270,
             "M4-S7-CENTRAL-OUTBOX": 1271,
             "M4-S11-GLIBC-RETIRE": 1262,
+            "M4-S6-DRIVER-COUNT-DOCS": 1305,
         }
         for task_id, pr_number in completed_hardware.items():
             task = next(item for item in plan["tasks"] if item["id"] == task_id)
