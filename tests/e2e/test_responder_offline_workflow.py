@@ -7,34 +7,34 @@ import unittest
 from central.incidents import IncidentPrincipal
 try:
     from test_responder_pwa import (
-    CENTRAL_ORIGIN,
-    DASHBOARD_ORIGIN,
-    OPERATOR_TOKEN,
-    RESPONDER2_ID,
-    RESPONDER_TOKEN,
-    SITE,
-    TENANT,
-    FakeNotificationAdapter,
-    NotificationOutbox,
-    ResponderBrowserE2ETests,
-    sync_playwright,
-)
+        CENTRAL_ORIGIN,
+        DASHBOARD_ORIGIN,
+        OPERATOR_TOKEN,
+        RESPONDER2_ID,
+        RESPONDER_TOKEN,
+        SITE,
+        TENANT,
+        FakeNotificationAdapter,
+        NotificationOutbox,
+        ResponderBrowserE2ETests,
+        sync_playwright,
+    )
 except ModuleNotFoundError as exc:
     if exc.name != "test_responder_pwa":
         raise
     from e2e.test_responder_pwa import (
-    CENTRAL_ORIGIN,
-    DASHBOARD_ORIGIN,
-    OPERATOR_TOKEN,
-    RESPONDER2_ID,
-    RESPONDER_TOKEN,
-    SITE,
-    TENANT,
-    FakeNotificationAdapter,
-    NotificationOutbox,
-    ResponderBrowserE2ETests,
-    sync_playwright,
-)
+        CENTRAL_ORIGIN,
+        DASHBOARD_ORIGIN,
+        OPERATOR_TOKEN,
+        RESPONDER2_ID,
+        RESPONDER_TOKEN,
+        SITE,
+        TENANT,
+        FakeNotificationAdapter,
+        NotificationOutbox,
+        ResponderBrowserE2ETests,
+        sync_playwright,
+    )
 
 
 OTHER_SITE_TOKEN = "responder-other-site-token-" + "t" * 40
