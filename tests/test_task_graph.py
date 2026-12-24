@@ -849,7 +849,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-STAGING-CD",
             "M4-FND-STRUCTURED-LOGGING",
             "M4-FND-SYNTHETIC-MONITOR",
-            "M4-FND-TESTCONTAINERS",
             "M4-S1-SHIFT-PROFILES",
             "M4-S10-BLE-PAIRING",
             "M4-S10-HEALTH-STATUS",
@@ -958,6 +957,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S7-CENTRAL-OUTBOX": 1271,
             "M4-S11-GLIBC-RETIRE": 1262,
             "M4-S6-DRIVER-COUNT-DOCS": 1305,
+            "M4-FND-TESTCONTAINERS": 1306,
         }
         for task_id, pr_number in completed_hardware.items():
             task = next(item for item in plan["tasks"] if item["id"] == task_id)
