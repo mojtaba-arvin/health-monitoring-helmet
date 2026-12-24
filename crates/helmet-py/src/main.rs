@@ -1374,7 +1374,7 @@ mod tests {
     }
 
     #[test]
-    fn native_driver_catalog_lists_reviewed_candidates_and_resolves_exact_pins() {
+    fn native_driver_catalog_lists_reviewed_and_unverified_candidates_without_promotion() {
         let mut request = native_resolver_request(Some("spi-0"));
         request["profile"]["devices"][0]["vendor"] = serde_json::json!("Analog Devices");
         request["profile"]["devices"][0]["model"] = serde_json::json!("MAX86141");
@@ -1392,7 +1392,7 @@ mod tests {
                 .as_array()
                 .unwrap()
                 .len(),
-            3
+            4
         );
         assert_eq!(
             response["driver_catalog"]["entries"][0]["driver_id"],
@@ -1413,6 +1413,14 @@ mod tests {
         assert_eq!(
             response["driver_catalog"]["entries"][2]["driver_id"],
             "tdk.icm42686.imu"
+        );
+        assert_eq!(
+            response["driver_catalog"]["entries"][3]["driver_id"],
+            "ublox.max-m10s.gnss"
+        );
+        assert_eq!(
+            response["driver_catalog"]["entries"][3]["conformance"],
+            "UNVERIFIED"
         );
         assert!(response["driver_catalog"]["resolution"].is_null());
 
