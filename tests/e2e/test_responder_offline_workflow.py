@@ -5,7 +5,7 @@ import time
 import unittest
 
 from central.incidents import IncidentPrincipal
-from test_responder_pwa import (
+from e2e.test_responder_pwa import (
     CENTRAL_ORIGIN,
     DASHBOARD_ORIGIN,
     OPERATOR_TOKEN,
