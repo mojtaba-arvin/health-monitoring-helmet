@@ -317,7 +317,7 @@ fn protocol_line(line: &str) -> Option<String> {
 }
 
 const RESOLVER_SCHEMA_VERSION: u64 = 1;
-const RESOLVER_VERSION: &str = "1.0.0";
+const RESOLVER_VERSION: &str = "1.1.0";
 const MAX_RESOLVER_REQUEST_BYTES: u64 = 1_000_000;
 const MAX_RESOLVER_RESPONSE_BYTES: usize = 64_000;
 const MAX_RESOLVER_ITEMS: usize = 256;
