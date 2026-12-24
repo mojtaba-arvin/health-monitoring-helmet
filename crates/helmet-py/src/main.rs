@@ -1099,8 +1099,8 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
     {
         return Err("simulation_scenario contains unknown fields".to_owned());
     }
-    let profile_revision = profile
-        .get("revision")
+    let profile_revision = request
+        .get("profile_revision")
         .and_then(serde_json::Value::as_u64)
         .unwrap_or(1);
     let revision = ProfileRevisionRef {
@@ -1553,7 +1553,7 @@ mod tests {
     #[test]
     fn native_resolver_returns_exact_revision_bound_mock_adapter_and_scenario() {
         let mut request = native_resolver_request(Some("spi-0"));
-        request["profile"]["revision"] = serde_json::json!(3);
+        request["profile_revision"] = serde_json::json!(3);
         request["profile"]["devices"][0]["driver"]["id"] =
             serde_json::json!("adi.max86141.ppg");
         request["profile"]["devices"][0]["driver"]["version"] = serde_json::json!("0.1.0");
