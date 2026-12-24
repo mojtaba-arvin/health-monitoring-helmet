@@ -62,7 +62,8 @@
       runButton.disabled = true;
       return;
     }
-    profileDescription.textContent = selected.plain_language || selected.display_name || selected.id;
+    profileDescription.textContent = String(selected.display_name || selected.id) +
+      (selected.plain_language ? " — " + selected.plain_language : "");
     if (selected.selectable) {
       status(
         profileAlternatives,
@@ -155,8 +156,14 @@
       if (error instanceof ApiError && error.status === 409 &&
           error.payload && error.payload.code === "CATALOG_REVISION_STALE") {
         clearResult();
-        status(simulationStatus, "Catalog changed. Previous results were invalidated; reloading the current revision…", "error");
-        try { await loadCatalog(); } catch (reloadError) {
+        try {
+          await loadCatalog();
+          status(
+            simulationStatus,
+            "Catalog changed. Previous results were invalidated; select a profile and run again.",
+            "error"
+          );
+        } catch (reloadError) {
           status(connectionStatus, reloadError.message, "error");
         }
       } else {
