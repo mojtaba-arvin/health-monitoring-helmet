@@ -25,8 +25,7 @@ fn sqrt_nonnegative(value: f64) -> f64 {
         return f64::NAN;
     }
 
-    let mut estimate =
-        f64::from_bits((value.to_bits() >> 1) + 0x1ff8_0000_0000_0000);
+    let mut estimate = f64::from_bits((value.to_bits() >> 1) + 0x1ff8_0000_0000_0000);
     for _ in 0..6 {
         estimate = 0.5 * (estimate + value / estimate);
     }
@@ -649,7 +648,10 @@ mod tests {
             } else {
                 1.0e-12
             };
-            assert!(error <= tolerance, "sqrt({input}) = {actual}, expected {expected}");
+            assert!(
+                error <= tolerance,
+                "sqrt({input}) = {actual}, expected {expected}"
+            );
         }
         assert!(sqrt_nonnegative(f64::NAN).is_nan());
         assert!(sqrt_nonnegative(-1.0).is_nan());
