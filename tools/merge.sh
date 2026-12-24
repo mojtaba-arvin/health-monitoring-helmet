@@ -192,7 +192,8 @@ if [[ "$REQUIRES_DOCS" -eq 1 ]]; then require_workflow "ci-docs" "docs"; fi
 # Request native Auto-merge only after every repository-owned admission check above
 # has passed. GitHub completes the merge when its required checks/queue conditions
 # are satisfied; this gate never bypasses them.
-gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch
+# Keep the merged head ref for the separate, post-main-guard Gateway GH-005 retirement.
+gh pr merge "$PR" --repo "$REPO" --auto --squash
 MERGED_VIEW="$(gh pr view "$PR" --repo "$REPO" --json state,headRefOid,mergedAt,mergeCommit,autoMergeRequest)"
 MERGED="$(jq -r '.state' <<<"$MERGED_VIEW")"
 MERGED_HEAD="$(jq -r '.headRefOid' <<<"$MERGED_VIEW")"

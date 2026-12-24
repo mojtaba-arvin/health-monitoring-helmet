@@ -56,7 +56,7 @@ class ApiContractTests(unittest.TestCase):
 
     def test_nonrepeatable_operations_require_idempotency_keys(self):
         required = {route.operation_id for route in ROUTES if route.idempotency_required}
-        self.assertEqual(required, {"rotateSession", "provisionUser", "transitionIncident", "createWorkerSupportRequest"})
+        self.assertEqual(required, {"rotateSession", "provisionUser", "transitionIncident", "createWorkerSupportRequest", "replayDeadLetterNotification"})
         create_session = next(route for route in ROUTES if route.operation_id == "createSession")
         self.assertFalse(create_session.idempotency_required)
 

@@ -342,7 +342,12 @@ class TaskGraphTests(unittest.TestCase):
 
     def test_shared_registry_paths_do_not_require_dependency_edges(self):
         plan = valid_plan()
-        shared_paths = ["docs/plan/plan.yaml", "tests/test_seed_plan.py"]
+        shared_paths = [
+            "docs/plan/plan.yaml",
+            "tests/test_seed_plan.py",
+            "tests/test_task_graph.py",
+            "tools/task_graph.py",
+        ]
         plan["tasks"][1]["paths"] = shared_paths
         plan["tasks"][2]["paths"] = shared_paths
         plan["tasks"][2]["depends_on"] = []
@@ -351,7 +356,9 @@ class TaskGraphTests(unittest.TestCase):
     def test_parent_directory_cannot_claim_shared_registry_path(self):
         plan = valid_plan()
         plan["tasks"][1]["paths"] = ["docs/plan/"]
-        with self.assertRaisesRegex(GraphError, "cannot claim parent directory of shared registry path"):
+        with self.assertRaisesRegex(
+            GraphError, "cannot claim parent directory of shared registry path"
+        ):
             validate_plan(plan)
 
     def test_phase_independent_infrastructure_can_be_prepared_before_entry_gate(self):
@@ -915,6 +922,9 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S7-FULL-E2E",
             "M4-S7-RESPONDER-OFFLINE-E2E",
             "M4-S7-SIM-GATEWAY-CLIENT",
+            "M4-S7-CENTRAL-OUTBOX-WIRING",
+            "M4-S6-DRIVER-COUNT-DOCS",
+            "M4-GATEWAY-BRANCH-RETIREMENT",
             "M4-S8-ADAPTIVE-RATE",
             "M4-S8-BENCH",
             "M4-S8-CLIENT-OPT",
@@ -928,6 +938,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-UX-USABILITY-PREP",
         }
         expected_plan_waiting = {
+            "M4-PLAN-RECONCILE-DEC23",
             "M4-S13-REAL-COMPARISON",
             "M4-S3-FALL-PROTOCOL",
             "M4-UX-USABILITY-RUN",
@@ -1053,13 +1064,13 @@ class TaskGraphTests(unittest.TestCase):
             1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029,
             1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1039, 1040,
             1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1055, 1067, 1099, 1263,
-            1167, 1195, 1197, 1198, 1199, 1200,
+            1167, 1195, 1197, 1198, 1199, 1200, 1274, 1275, 1277, 1296, 1301,
         }
         mapped = [task.get("issue") for task in plan["tasks"]]
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 293)
+        self.assertEqual(len(plan["tasks"]), 298)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1293,9 +1304,22 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 293)
-        self.assertEqual(plan["task_fragments"], ["tasks/m4-requirements.json", "tasks/m4-worker-api-auth.json", "tasks/m4-post-1090-index.json", "tasks/m4-post-1090-firmware.json", "tasks/m4-post-1090-ux-worker.json", "tasks/m4-post-1090-hardware-sim.json", "tasks/m4-post-1090-platform-quality.json"])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 293)
+        self.assertEqual(len(plan["tasks"]), 298)
+        self.assertEqual(plan["task_fragments"], [
+            "tasks/core-tasks-01.json",
+            "tasks/core-tasks-02.json",
+            "tasks/core-tasks-03.json",
+            "tasks/m4-requirements.json",
+            "tasks/m4-worker-api-auth.json",
+            "tasks/m4-post-1090-index.json",
+            "tasks/m4-post-1090-firmware.json",
+            "tasks/m4-post-1090-ux-worker.json",
+            "tasks/m4-post-1090-hardware-sim.json",
+            "tasks/m4-post-1090-platform-quality.json",
+            "tasks/m4-followups-dec23.json",
+            "tasks/m4-plan-maintenance.json",
+        ])
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 298)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
