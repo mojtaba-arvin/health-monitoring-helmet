@@ -20,6 +20,12 @@
 .telemetry-chart circle, .trace-output circle { fill: currentColor; }
 .telemetry-events { display: grid; gap: .35rem; padding-left: 1.25rem; }
 .telemetry-events li { overflow-wrap: anywhere; }
+.fall-confirmation-events { list-style: none; padding-left: 0; }
+.fall-confirmation-event { padding: .75rem; border: 1px solid GrayText; border-inline-start: .3rem solid currentColor; border-radius: .4rem; }
+.fall-confirmation-event[data-state="candidate_needs_review"] { border-inline-start-color: #b7791f; }
+.fall-confirmation-event[data-state="confirmed_by_policy"] { border-inline-start-color: #287a45; }
+.fall-confirmation-state { display: block; margin-bottom: .35rem; }
+.fall-confirmation-event p { margin: .25rem 0; overflow-wrap: anywhere; }
 .trace-channel-options { display: flex; flex-wrap: wrap; gap: .75rem; margin: .75rem 0; }
 .trace-channel-options label { display: flex; align-items: center; gap: .35rem; min-width: auto; }
 .trace-channel-options input { width: auto; }
