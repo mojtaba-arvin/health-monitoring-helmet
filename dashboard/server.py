@@ -14,7 +14,7 @@ import threading
 import time
 from collections import deque
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from typing import Any, Callable
 from wsgiref.simple_server import make_server
 
@@ -42,7 +42,14 @@ from gateway.profile_registry import (
 from gateway.identity import IdentityManager
 from gateway.service import GatewayService, Principal
 from gateway.store import GatewayError, SQLiteStore
-from dashboard.profile_simulation import run_profile_simulation
+from dashboard.profile_simulation import (
+    MAX_SIMULATION_FRAMES,
+    TIMESTAMP_STEP_US,
+    build_catalog_profile,
+    catalog_profile_options,
+    load_simulation_catalog,
+    run_profile_simulation,
+)
 
 try:
     from dashboard.trace_import import TraceImportError, TraceImportManager
@@ -671,6 +678,132 @@ def _profile_api(
             return _json_response(
                 start_response, "429 Too Many Requests",
                 {"error": "profile API rate limit exceeded"},
+            )
+
+    simulation_prefix = "/v1/profile-simulation"
+    if path == f"{simulation_prefix}/catalog":
+        if method != "GET":
+            return _json_response(start_response, "405 Method Not Allowed", {"error": "method not allowed"})
+        try:
+            authorize_profile("view_profile")
+            catalog, catalog_sha256 = load_simulation_catalog()
+            return _json_response(
+                start_response,
+                "200 OK",
+                {
+                    "catalog_version": catalog.get("catalog_version"),
+                    "catalog_sha256": catalog_sha256,
+                    "profiles": catalog_profile_options(catalog),
+                    "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+                    "physical_support": "NOT_ESTABLISHED",
+                },
+            )
+        except ProfileApiError as exc:
+            return _json_response(start_response, exc.status, {"error": exc.message})
+        except (OSError, ValueError, json.JSONDecodeError):
+            return _json_response(
+                start_response, "500 Internal Server Error",
+                {"error": "simulation catalog could not be loaded"},
+            )
+
+    if path.startswith(f"{simulation_prefix}/") and path.endswith("/preview"):
+        if method != "GET":
+            return _json_response(start_response, "405 Method Not Allowed", {"error": "method not allowed"})
+        try:
+            authorize_profile("view_profile")
+            component_id = path[len(simulation_prefix) + 1 : -len("/preview")]
+            if re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", component_id) is None:
+                raise ProfileApiError("400 Bad Request", "catalog component identifier is invalid")
+            query = parse_qs(environ.get("QUERY_STRING", ""), keep_blank_values=True)
+            expected_catalog_sha256 = query.get("catalog_sha256", [""])[0]
+            if re.fullmatch(r"[a-f0-9]{64}", expected_catalog_sha256) is None:
+                raise ProfileApiError("400 Bad Request", "catalog_sha256 is required")
+            catalog, catalog_sha256 = load_simulation_catalog()
+            if not hmac.compare_digest(expected_catalog_sha256, catalog_sha256):
+                return _json_response(
+                    start_response,
+                    "409 Conflict",
+                    {
+                        "error": "catalog revision is stale; reload the simulation catalog",
+                        "code": "CATALOG_REVISION_STALE",
+                        "catalog_version": catalog.get("catalog_version"),
+                        "catalog_sha256": catalog_sha256,
+                        "invalidate_previous_result": True,
+                    },
+                )
+            options = {item["id"]: item for item in catalog_profile_options(catalog)}
+            option = options.get(component_id)
+            if option is None:
+                raise ProfileApiError("404 Not Found", "catalog component was not found")
+            if not option["selectable"]:
+                return _json_response(
+                    start_response,
+                    "422 Unprocessable Entity",
+                    {
+                        "error": option["reason"] or "catalog component is not supported by the mock resolver",
+                        "code": "UNSUPPORTED_CATALOG_PROFILE",
+                        "component_id": component_id,
+                        "alternatives": option["alternatives"],
+                        "catalog_sha256": catalog_sha256,
+                    },
+                )
+            profile, requirements, profile_sha256, option = build_catalog_profile(catalog, component_id)
+            native_status, native_result = _run_native_resolver(
+                profile_native_resolver,
+                profile=profile,
+                profile_sha256=profile_sha256,
+                profile_revision=1,
+                requirements=requirements,
+                simulation_scenario={
+                    "frame_count": MAX_SIMULATION_FRAMES,
+                    "timestamp_step_us": TIMESTAMP_STEP_US,
+                },
+            )
+            if native_status != "200 OK":
+                return _json_response(start_response, native_status, native_result)
+            mock_adapters = native_result.get("mock_adapters")
+            if not isinstance(mock_adapters, dict) or mock_adapters.get("status") != "resolved":
+                return _json_response(
+                    start_response,
+                    "422 Unprocessable Entity",
+                    {
+                        "error": (mock_adapters or {}).get("message", "native mock adapter resolution failed"),
+                        "code": (mock_adapters or {}).get("code", "MOCK_ADAPTER_RESOLUTION_FAILED"),
+                        "component_id": component_id,
+                        "alternatives": option["alternatives"],
+                        "catalog_sha256": catalog_sha256,
+                    },
+                )
+            result = run_profile_simulation(
+                profile,
+                profile_sha256,
+                profile_revision=1,
+                mock_adapters=mock_adapters,
+                scenario=mock_adapters["scenario"],
+            )
+            result.update({
+                "catalog_version": catalog.get("catalog_version"),
+                "catalog_sha256": catalog_sha256,
+                "component_id": component_id,
+                "component": option,
+                "simulation_preset_id": option["simulation_preset_id"],
+                "simulation_scope": option["simulation_scope"],
+                "physical_support": "NOT_ESTABLISHED",
+                "hardware_activation": "NOT_PERFORMED",
+                "limitations": option["limitations"],
+                "revision_guard": {
+                    "catalog_sha256": catalog_sha256,
+                    "profile_revision": 1,
+                    "profile_sha256": profile_sha256,
+                },
+            })
+            return _json_response(start_response, "200 OK", result)
+        except ProfileApiError as exc:
+            return _json_response(start_response, exc.status, {"error": exc.message})
+        except (OSError, ValueError, json.JSONDecodeError):
+            return _json_response(
+                start_response, "422 Unprocessable Entity",
+                {"error": "catalog simulation could not be resolved"},
             )
 
     prefix = "/v1/profiles"
@@ -1951,7 +2084,12 @@ def create_app(
                 request_times=request_times,
                 request_lock=request_lock,
             )
-        if path == "/v1/profiles" or path.startswith("/v1/profiles/"):
+        if (
+            path == "/v1/profiles"
+            or path.startswith("/v1/profiles/")
+            or path == "/v1/profile-simulation/catalog"
+            or path.startswith("/v1/profile-simulation/")
+        ):
             return _profile_api(
                 environ, start_response,
                 registry=profile_registry,
