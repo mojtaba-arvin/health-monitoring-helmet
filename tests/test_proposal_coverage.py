@@ -71,3 +71,36 @@ def test_closed_m4_issues_have_verified_plan_status_and_merge_provenance():
         if row["issue_state"] == "closed":
             assert row["plan_status"] == "verified", row["issue"]
             assert row["completed_by_pr"] is not None, row["issue"]
+
+def test_recently_merged_m4_tasks_have_exact_pr_evidence():
+    coverage = load_map()
+    rows = {row["issue"]: row for row in coverage["m4_task_rows"]}
+    fragment = json.loads(TASK_FRAGMENT.read_text(encoding="utf-8"))
+    tasks = {task["issue"]: task for task in fragment["tasks"] if isinstance(task.get("issue"), int)}
+    expected = {947: 1270, 1000: None, 1007: None, 1067: 1262, 1183: 1194}
+    for issue, pr_number in expected.items():
+        row = rows[issue]
+        task = tasks[issue]
+        if pr_number is None:
+            assert row["issue_state"] == "open"
+            assert row["plan_status"] == "planned"
+            assert row["completed_by_pr"] is None
+            assert task["status"] == "planned"
+        else:
+            assert row["issue_state"] == "closed"
+            assert row["plan_status"] == "verified"
+            assert row["completed_by_pr"] == pr_number
+            assert task["status"] == "verified"
+            assert task["completed_by_pr"] == pr_number
+
+    # Stage 3 dual-layer fall and its protocol integration live in the
+    # post-1090 fragment, not duplicated in the m4-requirements coverage rows.
+    assert 1033 not in tasks
+    post_path = PLAN / "tasks" / "m4-post-1090-platform-quality.json"
+    post_tasks = json.loads(post_path.read_text(encoding="utf-8"))["tasks"]
+    post_by_issue = {task["issue"]: task for task in post_tasks if isinstance(task.get("issue"), int)}
+    assert post_by_issue[1033]["status"] == "verified"
+    assert post_by_issue[1033]["completed_by_pr"] == 1267
+    assert post_by_issue[1263]["status"] == "verified"
+    assert post_by_issue[1263]["completed_by_pr"] == 1325
+

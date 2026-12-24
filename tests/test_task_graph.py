@@ -1016,7 +1016,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertNotIn("M4-S7-RESPONDER-OFFLINE-E2E", api_evolution["depends_on"])
         fall_protocol = next(item for item in plan["tasks"] if item["id"] == "M4-S3-FALL-PROTOCOL")
         self.assertTrue(fall_protocol["agent_executable"])
-        self.assertEqual("READY", fall_protocol["execution_readiness"])
+        self.assertEqual("COMPLETE", fall_protocol["execution_readiness"])
         self.assertNotIn("docs/plan/tasks/m4-post-1090-platform-quality.json", fall_protocol["paths"])
         dependency_reconciliation = next(
             item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY"
