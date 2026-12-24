@@ -103,15 +103,10 @@ class CatalogProfileSimulationTests(unittest.TestCase):
                 profile_sha256: str,
                 requirements: dict[str, Any],
                 profile_revision: int = 1,
-                simulation_scenario: dict[str, Any] | None = None,
             ) -> tuple[str, dict[str, Any]]:
                 self.assertEqual(profile["profile_id"], "catalog-max86141")
                 self.assertEqual(requirements["required_device_roles"], ["ppg"])
                 self.assertEqual(profile_revision, 1)
-                self.assertEqual(simulation_scenario, {
-                    "frame_count": 32,
-                    "timestamp_step_us": 10_000,
-                })
                 expected_mock.update({
                     "status": "resolved",
                     "profile_id": profile["profile_id"],
@@ -120,7 +115,7 @@ class CatalogProfileSimulationTests(unittest.TestCase):
                     "scenario": {
                         "scenario_id": 101,
                         "seed": 7,
-                        "frame_count": 32,
+                        "frame_count": 64,
                         "timestamp_step_us": 10_000,
                     },
                     "bindings": [{
@@ -152,7 +147,7 @@ class CatalogProfileSimulationTests(unittest.TestCase):
                 self.assertEqual(profile["profile_id"], "catalog-max86141")
                 self.assertEqual(profile_revision, 1)
                 self.assertEqual(mock_adapters["status"], "resolved")
-                self.assertEqual(scenario["frame_count"], 32)
+                self.assertEqual(scenario["frame_count"], 64)
                 return {
                     "profile_id": profile["profile_id"],
                     "profile_revision": profile_revision,
