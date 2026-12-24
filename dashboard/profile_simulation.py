@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
+from pathlib import Path
 from typing import Any, Mapping
 
 from sim.profiles import ProfileSimulationConfig, simulate_profile
@@ -10,6 +13,217 @@ from sim.profiles import ProfileSimulationConfig, simulate_profile
 MAX_SIMULATION_FRAMES = 32
 TIMESTAMP_STEP_US = 10_000
 MAX_RESPONSE_BYTES = 64_000
+CATALOG_PATH = Path(__file__).resolve().parents[1] / "profiles" / "catalog.yaml"
+SUPPORTED_MOCK_ROLES = {"ppg", "imu", "environmental"}
+SUPPORTED_INTERFACES = {"SPI": (8_000_000, "spi"), "I2C": (400_000, "i2c")}
+
+
+def load_simulation_catalog() -> tuple[dict[str, Any], str]:
+    """Load the reviewed catalog and return its exact source digest."""
+    raw = CATALOG_PATH.read_bytes()
+    catalog = json.loads(raw)
+    if not isinstance(catalog, dict) or catalog.get("schema_version") != 1:
+        raise ValueError("simulation catalog schema is unsupported")
+    if not isinstance(catalog.get("components"), list) or not isinstance(catalog.get("simulated_profiles"), list):
+        raise ValueError("simulation catalog is incomplete")
+    return catalog, hashlib.sha256(raw).hexdigest()
+
+
+def catalog_profile_options(catalog: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Expose plain-language catalog entries with fail-closed runtime eligibility."""
+    presets = {
+        item.get("id"): item
+        for item in catalog.get("simulated_profiles", [])
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    }
+    options: list[dict[str, Any]] = []
+    for component in catalog.get("components", []):
+        if not isinstance(component, dict):
+            continue
+        selection = component.get("selection", {})
+        activation = component.get("activation", {})
+        mock = component.get("mock", {})
+        driver = component.get("driver", {})
+        role = component.get("role")
+        preset_id = activation.get("simulation_preset_id")
+        preset = presets.get(preset_id)
+        host_interfaces = component.get("host_interfaces", [])
+        interface = next(
+            (
+                item for item in host_interfaces
+                if isinstance(item, dict) and item.get("kind") in SUPPORTED_INTERFACES
+            ),
+            None,
+        )
+        driver_id = driver.get("driver_id")
+        driver_version = driver.get("version")
+        selectable = bool(
+            preset
+            and preset.get("status") == "AVAILABLE"
+            and preset.get("activation_mode") == "SIMULATION_ONLY"
+            and preset.get("physical_hil_eligible") is False
+            and preset.get("hardware_equivalence") == "NONE"
+            and activation.get("hardware") == "BLOCKED"
+            and activation.get("device_mock") == "BLOCKED"
+            and activation.get("simulation_scope") in {"ROLE_LEVEL_ONLY", "DEVICE_FIXTURE_ONLY"}
+            and mock.get("state") == "ROLE_ADAPTER_AVAILABLE"
+            and driver.get("state") == "RESOLVER_METADATA_HOST_TESTED"
+            and isinstance(driver_id, str)
+            and isinstance(driver_version, str)
+            and role in SUPPORTED_MOCK_ROLES
+            and interface is not None
+        )
+        if selectable:
+            reason = None
+        elif not preset or preset.get("status") != "AVAILABLE":
+            reason = "No available deterministic simulation preset is linked to this catalog entry."
+        elif not driver_id or driver.get("state") != "RESOLVER_METADATA_HOST_TESTED":
+            reason = "No exact built-in driver binding is available; choose a supported alternative."
+        elif role not in SUPPORTED_MOCK_ROLES:
+            reason = "This role has no compatible typed profile mock adapter."
+        elif interface is None:
+            reason = "No supported I2C or SPI host interface is declared."
+        else:
+            reason = "The catalog entry does not meet the software-only simulation admission policy."
+        alternative_role = "environmental" if role == "environmental_gas" else role
+        alternatives = [
+            item["id"] for item in options
+            if item.get("selectable") and item.get("role") == alternative_role
+        ]
+        options.append({
+            "id": component.get("id"),
+            "display_name": selection.get("display_name", component.get("id")),
+            "plain_language": selection.get("plain_language", component.get("function", "")),
+            "role": role,
+            "simulation_preset_id": preset_id,
+            "simulation_scope": activation.get("simulation_scope"),
+            "driver_id": driver_id,
+            "driver_version": driver_version,
+            "selectable": selectable,
+            "reason": reason,
+            "alternatives": alternatives,
+            "limitations": list(driver.get("limitations", [])) if isinstance(driver.get("limitations"), list) else [],
+            "physical_status": driver.get("physical_status", "UNVERIFIED"),
+        })
+    # Recompute alternatives after all supported entries are known.
+    by_role: dict[str, list[str]] = {}
+    for option in options:
+        if option["selectable"]:
+            by_role.setdefault(option["role"], []).append(option["id"])
+    for option in options:
+        if not option["selectable"]:
+            alternative_role = "environmental" if option["role"] == "environmental_gas" else option["role"]
+            option["alternatives"] = by_role.get(alternative_role, [])
+    return options
+
+
+def build_catalog_profile(
+    catalog: Mapping[str, Any],
+    component_id: str,
+) -> tuple[dict[str, Any], dict[str, Any], str, dict[str, Any]]:
+    """Build a virtual, non-physical profile from one admitted catalog component."""
+    options = {item["id"]: item for item in catalog_profile_options(catalog)}
+    option = options.get(component_id)
+    if option is None:
+        raise ValueError("catalog component was not found")
+    if not option["selectable"]:
+        raise ValueError(option["reason"] or "catalog component is not selectable")
+    component = next(item for item in catalog["components"] if item.get("id") == component_id)
+    driver = component["driver"]
+    host_interface = next(
+        item for item in component["host_interfaces"]
+        if item.get("kind") in SUPPORTED_INTERFACES
+    )
+    frequency_hz, interface_kind = SUPPORTED_INTERFACES[host_interface["kind"]]
+    bus_id = f"virtual-{component_id}-{interface_kind}"
+    device_id = f"catalog-{component_id}"
+    unverified = {
+        "state": "UNVERIFIED",
+        "reason": "Software-only virtual profile; no physical board or component is activated.",
+    }
+    profile = {
+        "schema_version": 1,
+        "profile_id": f"catalog-{component_id}",
+        "board": {
+            "vendor": "Open Helmet",
+            "model": "Virtual Reference Carrier",
+            "revision": dict(unverified),
+        },
+        "processor": {
+            "vendor": "Open Helmet",
+            "model": "Virtual MCU",
+            "revision": dict(unverified),
+        },
+        "bsp": {
+            "id": "helmet-software-simulation",
+            "version": "1.0.0",
+            "source": "profiles/catalog.yaml",
+            "license": "MIT",
+        },
+        "devices": [{
+            "device_id": device_id,
+            "role": component["role"],
+            "vendor": component.get("vendor", "Catalog"),
+            "model": component.get("part_number") or component_id,
+            "hardware_revision": dict(unverified),
+            "driver": {
+                "id": driver["driver_id"],
+                "version": driver["version"],
+                "source": f"catalog:{component_id}:{driver.get('source_revision', 'unversioned')}",
+                "license": driver.get("license_spdx", "UNVERIFIED"),
+            },
+            "interfaces": [{
+                "interface_id": f"{device_id}-{interface_kind}",
+                "kind": interface_kind,
+                "bus_id": bus_id,
+                "clock_hz": frequency_hz,
+                "pins": [],
+            }],
+            "capabilities": [interface_kind],
+            "calibration": {"required": False, "references": []},
+            "unknowns": [],
+        }],
+        "bus_topology": [{
+            "bus_id": bus_id,
+            "kind": interface_kind,
+            "frequency_hz": frequency_hz,
+            "optional": False,
+        }],
+        "pin_assignments": [],
+        "clock_domains": [],
+        "power_rails": [],
+        "capabilities": {
+            "available": [interface_kind],
+            "required": [interface_kind],
+            "optional": [],
+        },
+        "firmware_constraints": {
+            "target_triples": [],
+            "required_features": [],
+            "forbidden_features": [],
+        },
+        "calibration_references": [],
+        "unknowns": [],
+        "provenance": {
+            "created_by": "catalog-profile-simulation",
+            "sources": ["profiles/catalog.yaml"],
+            "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+        },
+    }
+    requirements = {
+        "required_device_roles": [component["role"]],
+        "required_capabilities": [interface_kind],
+        "devices": [{
+            "role": component["role"],
+            "bus_id": bus_id,
+            "interface": interface_kind,
+            "min_bus_frequency_hz": frequency_hz,
+            "optional": False,
+        }],
+    }
+    canonical = json.dumps(profile, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    profile_sha256 = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return profile, requirements, profile_sha256, option
 
 
 def run_profile_simulation(
