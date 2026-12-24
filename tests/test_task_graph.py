@@ -353,6 +353,14 @@ class TaskGraphTests(unittest.TestCase):
         plan["tasks"][2]["depends_on"] = []
         validate_plan(plan)
 
+    def test_workspace_manifests_are_shared_registry_paths(self):
+        plan = valid_plan()
+        shared_paths = ["Cargo.toml", "Cargo.lock"]
+        plan["tasks"][1]["paths"] = shared_paths
+        plan["tasks"][2]["paths"] = shared_paths
+        plan["tasks"][2]["depends_on"] = []
+        validate_plan(plan)
+
     def test_parent_directory_cannot_claim_shared_registry_path(self):
         plan = valid_plan()
         plan["tasks"][1]["paths"] = ["docs/plan/"]
