@@ -47,6 +47,20 @@ SHARED_REGISTRY_PATHS = frozenset({
     "tests/test_task_graph.py",
     "tools/task_graph.py",
 })
+# Top-level JSON fragments are canonical task registries just like plan.yaml.
+SHARED_REGISTRY_PREFIXES = ("docs/plan/tasks/",)
+
+
+def is_shared_registry_path(path: str) -> bool:
+    if path in SHARED_REGISTRY_PATHS:
+        return True
+    return any(
+        path.startswith(prefix)
+        and path.endswith(".json")
+        and "/" not in path[len(prefix):]
+        and bool(path[len(prefix):-len(".json")])
+        for prefix in SHARED_REGISTRY_PREFIXES
+    )
 
 
 
@@ -245,11 +259,14 @@ def validate_plan(document: object, *, require_issue_mapping: bool = False) -> l
                     or path.count("//") or path.rstrip("/") != candidate.as_posix()):
                 raise GraphError(f"{task_id}: unsafe or noncanonical owned path {path!r}")
             normalized = candidate.as_posix()
-            if any(shared.startswith(normalized + "/") for shared in SHARED_REGISTRY_PATHS):
+            if (
+                any(shared.startswith(normalized + "/") for shared in SHARED_REGISTRY_PATHS)
+                or any(prefix.startswith(normalized + "/") for prefix in SHARED_REGISTRY_PREFIXES)
+            ):
                 raise GraphError(
                     f"{task_id}: cannot claim parent directory of shared registry path {normalized!r}"
                 )
-            if normalized not in SHARED_REGISTRY_PATHS:
+            if not is_shared_registry_path(normalized):
                 path_owners.append((normalized, task_id))
         by_id[task_id] = task
 

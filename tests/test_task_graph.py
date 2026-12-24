@@ -361,6 +361,23 @@ class TaskGraphTests(unittest.TestCase):
         ):
             validate_plan(plan)
 
+    def test_task_fragment_paths_are_shared_registry_paths(self):
+        plan = valid_plan()
+        fragment_path = "docs/plan/tasks/m4-post-1090-firmware.json"
+        plan["tasks"][1]["paths"] = [fragment_path]
+        plan["tasks"][2]["paths"] = [fragment_path]
+        plan["tasks"][2]["depends_on"] = []
+        validate_plan(plan)
+
+    def test_parent_directory_cannot_claim_task_fragment_registry(self):
+        for parent in ("docs/plan", "docs/plan/tasks"):
+            plan = valid_plan()
+            plan["tasks"][1]["paths"] = [parent]
+            with self.assertRaisesRegex(
+                GraphError, "cannot claim parent directory of shared registry path"
+            ):
+                validate_plan(plan)
+
     def test_phase_independent_infrastructure_can_be_prepared_before_entry_gate(self):
         plan = valid_plan()
         plan["epics"].append({"id": "M1"})
@@ -849,7 +866,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-STAGING-CD",
             "M4-FND-STRUCTURED-LOGGING",
             "M4-FND-SYNTHETIC-MONITOR",
-            "M4-FND-TESTCONTAINERS",
             "M4-S1-SHIFT-PROFILES",
             "M4-S10-BLE-PAIRING",
             "M4-S10-HEALTH-STATUS",
@@ -894,7 +910,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S14-RESEARCH-USER-ACCEPT",
             "M4-S2-FAILOVER",
             "M4-S2-WIZARD",
-            "M4-S3-DUAL-LAYER-FALL",
             "M4-S4-BOARD-DOCS",
             "M4-S4-BSP-ESP32S3",
             "M4-S4-BSP-FOUNDATION",
