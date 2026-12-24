@@ -213,7 +213,6 @@ def build_catalog_profile(
         "provenance": {
             "created_by": "catalog-profile-simulation",
             "sources": ["profiles/catalog.yaml"],
-            "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
         },
         "extensions": {},
     }
