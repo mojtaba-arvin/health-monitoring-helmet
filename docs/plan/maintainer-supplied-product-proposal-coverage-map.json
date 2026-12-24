@@ -1073,9 +1073,9 @@
       "issue": 948,
       "task_id": "M4-S7-CENTRAL-OUTBOX",
       "title": "Add a durable idempotent Central outbox for role-scoped incident notifications to the Responder client, with provider-neutral delivery and retry behavior",
-      "issue_state": "open",
-      "plan_status": "planned",
-      "readiness": "READY",
+      "issue_state": "closed",
+      "plan_status": "verified",
+      "readiness": "COMPLETE",
       "dependencies": [
         "M4-ENTRY",
         "M4-CENTRAL-SERVICE",
@@ -1083,7 +1083,7 @@
         "M4-S7-EVENT-ENGINE"
       ],
       "work_class": "CORE_IMPLEMENTATION",
-      "completed_by_pr": null
+      "completed_by_pr": 1271
     },
     {
       "issue": 951,

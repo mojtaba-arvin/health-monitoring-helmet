@@ -77,7 +77,7 @@ def test_recently_merged_m4_tasks_have_exact_pr_evidence():
     rows = {row["issue"]: row for row in coverage["m4_task_rows"]}
     fragment = json.loads(TASK_FRAGMENT.read_text(encoding="utf-8"))
     tasks = {task["issue"]: task for task in fragment["tasks"] if isinstance(task.get("issue"), int)}
-    expected = {947: 1270, 1000: None, 1007: None, 1067: 1262, 1183: 1194}
+    expected = {947: 1270, 948: 1271, 1000: None, 1007: None, 1067: 1262, 1183: 1194}
     for issue, pr_number in expected.items():
         row = rows[issue]
         task = tasks[issue]
@@ -92,6 +92,16 @@ def test_recently_merged_m4_tasks_have_exact_pr_evidence():
             assert row["completed_by_pr"] == pr_number
             assert task["status"] == "verified"
             assert task["completed_by_pr"] == pr_number
+
+    responder = tasks[949]
+    assert responder["paths"] == [
+        "dashboard/responder/",
+        "tests/test_responder_app.py",
+        "tests/e2e/test_responder_pwa.py",
+        "tests/e2e/test_responder_offline_workflow.py",
+    ]
+    assert "M4-S7-CENTRAL-OUTBOX-WIRING" in responder["depends_on"]
+    assert "M4-PLAN-RECONCILE-DEC23" in responder["depends_on"]
 
     # Stage 3 dual-layer fall and its protocol integration live in the
     # post-1090 fragment, not duplicated in the m4-requirements coverage rows.
