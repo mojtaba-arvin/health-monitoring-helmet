@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import unittest
 
@@ -97,6 +98,28 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn('if [[ "$MERGED" == "OPEN" ]]; then', merge_script)
         self.assertIn('[[ "$AUTO_MERGE" == "true" ]] || fail', merge_script)
 
+
+    def test_branch_retirement_policy_matches_approved_auto_delete_decision(self):
+        policy_paths = [
+            ROOT / ".github" / "agent-capabilities.md",
+            ROOT / "skills" / "branch-lifecycle-governance" / "SKILL.md",
+            ROOT / "docs" / "spec" / "AGENT-ORCHESTRATION.md",
+            ROOT / "docs" / "adr" / "0004-agent-merge-authority.md",
+        ]
+        for path in policy_paths:
+            content = path.read_text()
+            self.assertIn("delete_branch_on_merge=true", content, str(path))
+            self.assertIn("Gateway GH-005", content, str(path))
+            self.assertNotIn("must be `false`", content, str(path))
+            self.assertNotIn("request an administrator", content, str(path))
+
+        plan = json.loads((ROOT / "docs" / "plan" / "tasks" / "m4-plan-maintenance.json").read_text())
+        retirement = next(item for item in plan["tasks"] if item.get("issue") == 1301)
+        self.assertEqual("verified", retirement["status"])
+        self.assertEqual("COMPLETE", retirement["execution_readiness"])
+        self.assertFalse(retirement["human_gate"])
+        self.assertFalse(retirement["mandatory_gate"])
+        self.assertIn("automatic deletion of merged PR heads is accepted", retirement["description"])
 
 if __name__ == "__main__":
     unittest.main()
