@@ -608,92 +608,153 @@ fn half_to_f32(bits: u16) -> f32 {
 }
 
 
+/// Top-level CBOR map key carrying the optional fall-confirmation extension.
 pub const FALL_CONFIRMATION_EXTENSION_KEY: u64 = 128;
+/// Maximum number of corroborating evidence sources represented in one extension.
 pub const MAX_FALL_CORROBORATION_SOURCES: usize = 4;
 
+/// Policy state attached to a fall candidate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FallConfirmationState {
+    /// A candidate exists but has not satisfied confirmation policy.
     CandidateNeedsReview,
+    /// The configured policy accepted the candidate and its required corroboration.
     ConfirmedByPolicy,
 }
 
+/// Reason why a candidate remains unconfirmed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FallConfirmationReason {
+    /// No rejection reason; required for a policy-confirmed state.
     None,
+    /// Candidate timestamp is later than the common evaluation time.
     CandidateFromFuture,
+    /// Candidate is outside the configured freshness window.
     CandidateStale,
+    /// Candidate policy version does not match the evaluated policy.
     CandidatePolicyVersionMismatch,
+    /// Evidence uses a different clock domain from the candidate.
     ClockDomainMismatch,
+    /// Required independent corroboration was not available.
     InsufficientCorroboration,
 }
 
+/// Validity state reported by the motion evidence source.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FallMotionStatus {
+    /// Motion data passed source validity checks.
     Valid,
+    /// The source reported a fault.
     Fault,
+    /// No motion sample was available.
     Missing,
+    /// The sample exceeded its freshness bound.
     Stale,
+    /// The source reported a saturated measurement.
     Saturated,
+    /// The sample failed validation.
     Invalid,
+    /// A transport-level failure prevented reliable acquisition.
     TransportFault,
+    /// The sensor device reported an internal fault.
     DeviceFault,
+    /// The sensor FIFO overran before the sample was consumed.
     FifoOverrun,
 }
 
+/// Quality classification for motion evidence.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FallMotionQuality {
+    /// Evidence is valid and suitable for policy evaluation.
     Valid,
+    /// The sensor or algorithm is still in its warm-up period.
     Warmup,
+    /// Evidence quality is unavailable.
     Unavailable,
 }
 
+/// Provenance category for a corroborating evidence source.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FallCorroborationSourceKind {
+    /// A distinct independent sensor source.
     IndependentSensor,
+    /// A review action from an authorized operator.
     AuthorizedReview,
 }
 
+/// Identifies one accepted corroboration source.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FallCorroborationSource {
+    /// Provenance category of this source.
     pub kind: FallCorroborationSourceKind,
+    /// Stable nonzero identifier for the source within its configured domain.
     pub source_id: u32,
 }
 
+/// Stable identity and time window for the source fall candidate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FallCandidateIdentity {
+    /// Identifier of the active signal-processing profile.
     pub profile_id: u32,
+    /// Revision of the active signal-processing profile.
     pub profile_revision: u32,
+    /// Identifier of the sensor driver.
     pub driver_id: u32,
+    /// Version of the sensor driver.
     pub driver_version: u32,
+    /// Identifier of the effective sensor configuration.
     pub configuration_id: u32,
+    /// First sequence number included in the candidate window.
     pub start_sequence: u64,
+    /// Last sequence number included in the candidate window.
     pub end_sequence: u64,
+    /// Candidate-window start time in the declared clock domain, in microseconds.
     pub start_timestamp_us: u64,
+    /// Candidate-window end time in the declared clock domain, in microseconds.
     pub end_timestamp_us: u64,
 }
 
+/// Motion-source quality and quantization provenance for the candidate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FallMotionEvidence {
+    /// Source validity state.
     pub status: FallMotionStatus,
+    /// Motion evidence quality classification.
     pub quality: FallMotionQuality,
+    /// Acceleration quantization step in micro-metres per second squared.
     pub acceleration_lsb_micro_m_s2: u32,
+    /// Angular-rate quantization step in micro-radians per second.
     pub angular_rate_lsb_micro_rad_s: u32,
+    /// Version of the algorithm that produced the motion evidence.
     pub algorithm_version: u16,
 }
 
+/// Optional policy-confirmation evidence attached to a v1 alert-event.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FallConfirmationExtension {
+    /// Candidate or policy-confirmed state.
     pub state: FallConfirmationState,
+    /// Reason code explaining a candidate-needs-review state.
     pub reason: FallConfirmationReason,
+    /// Identity and time window of the source candidate.
     pub candidate: FallCandidateIdentity,
+    /// Motion validity, quality and quantization evidence.
     pub motion: FallMotionEvidence,
+    /// Version of the policy that admitted the candidate.
     pub candidate_policy_version: u16,
+    /// Version of the policy that evaluated corroboration.
     pub confirmation_policy_version: u16,
+    /// Bounded set of accepted corroboration sources.
     pub accepted_sources: [Option<FallCorroborationSource>; MAX_FALL_CORROBORATION_SOURCES],
+    /// Number of populated accepted-source entries.
     pub accepted_source_count: u8,
+    /// Number of independent sources required by confirmation policy.
     pub required_independent_sources: u8,
+    /// Number of rejected evidence items considered by the policy.
     pub rejected_evidence_count: u8,
+    /// Common evaluation timestamp in microseconds.
     pub common_timestamp_us: u64,
+    /// Identifier of the clock domain used by the candidate and evidence.
     pub clock_domain_id: u32,
 }
 
