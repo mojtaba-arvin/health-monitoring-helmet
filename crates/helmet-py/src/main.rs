@@ -1182,16 +1182,8 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
                 device_role: role,
                 interface: parse_interface(required_string(interface_json, "kind")?)?,
                 profile_schema_version: hardware.schema_version,
-                firmware_version: manifest
-                    .firmware_compatibility
-                    .minimum
-                    .clone()
-                    .unwrap_or_else(|| manifest.version.clone()),
-                rust_toolchain_version: manifest
-                    .toolchain_compatibility
-                    .minimum
-                    .clone()
-                    .unwrap_or_else(|| manifest.version.clone()),
+                firmware_version: manifest.firmware_compatibility.minimum.clone(),
+                rust_toolchain_version: manifest.toolchain_compatibility.minimum.clone(),
                 minimum_conformance: manifest.conformance.clone(),
                 require_redistributable: false,
             })
