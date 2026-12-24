@@ -666,10 +666,10 @@
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "BLOCKED",
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Keep the implementation branch as a draft while M4-S6-DRIVER-COUNT-DOCS (#1275) completes; then synchronize profiles/catalog.yaml and the container support matrix with the GNSS resolver entry and run exact-head T1.",
+      "next_action": "Run exact-head T1 and Docs Check on the synchronized implementation PR; retain the explicit UNVERIFIED boundary for target firmware, EVK electrical compatibility, RF performance, calibration, physical support, and HIL acceptance.",
       "external_prerequisites": [],
       "parent_issue": 907
     },
