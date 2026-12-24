@@ -672,18 +672,23 @@ mod tests {
     };
 
     #[test]
-    fn built_in_catalog_contains_only_reviewed_host_tested_candidates() {
+    fn built_in_catalog_marks_unverified_candidates_without_promoting_them() {
         let catalog = DriverCatalog::new(BUILTIN_DRIVER_CATALOG);
-        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 3);
+        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 4);
         assert_eq!(BUILTIN_DRIVER_CATALOG[0].driver_id, "adi.max86141.ppg");
         assert_eq!(
             BUILTIN_DRIVER_CATALOG[1].driver_id,
             "bosch.bme280.environment"
         );
         assert_eq!(BUILTIN_DRIVER_CATALOG[2].driver_id, "tdk.icm42686.imu");
-        assert!(BUILTIN_DRIVER_CATALOG
+        assert_eq!(BUILTIN_DRIVER_CATALOG[3].driver_id, "ublox.max-m10s.gnss");
+        assert!(BUILTIN_DRIVER_CATALOG[..3]
             .iter()
             .all(|manifest| manifest.conformance == DriverConformance::HostTested));
+        assert_eq!(
+            BUILTIN_DRIVER_CATALOG[3].conformance,
+            DriverConformance::Unverified
+        );
         assert!(catalog.validate().is_ok());
     }
 
