@@ -1384,22 +1384,34 @@ mod fall_confirmation_extension_tests {
     fn accepted_source_count_must_match_unique_source_references() {
         let mismatch = alert_payload(0, 5, &[(0, 11)], 2, 2, 15, 2);
         let frame = decoded_frame(&mismatch, 4);
-        assert_eq!(decode_fall_confirmation_extension(&frame), Err(CodecError::InvalidPayload));
+        assert_eq!(
+            decode_fall_confirmation_extension(&frame),
+            Err(CodecError::InvalidPayload)
+        );
 
         let duplicate = alert_payload(1, 0, &[(0, 11), (0, 11)], 2, 2, 15, 2);
         let frame = decoded_frame(&duplicate, 4);
-        assert_eq!(decode_fall_confirmation_extension(&frame), Err(CodecError::InvalidPayload));
+        assert_eq!(
+            decode_fall_confirmation_extension(&frame),
+            Err(CodecError::InvalidPayload)
+        );
     }
 
     #[test]
     fn confirmation_requires_valid_motion_and_sufficient_sources() {
         let insufficient = alert_payload(1, 0, &[(0, 11)], 1, 2, 15, 2);
         let frame = decoded_frame(&insufficient, 4);
-        assert_eq!(decode_fall_confirmation_extension(&frame), Err(CodecError::InvalidPayload));
+        assert_eq!(
+            decode_fall_confirmation_extension(&frame),
+            Err(CodecError::InvalidPayload)
+        );
 
         let missing_reason = alert_payload(0, 0, &[], 0, 2, 15, 2);
         let frame = decoded_frame(&missing_reason, 4);
-        assert_eq!(decode_fall_confirmation_extension(&frame), Err(CodecError::InvalidPayload));
+        assert_eq!(
+            decode_fall_confirmation_extension(&frame),
+            Err(CodecError::InvalidPayload)
+        );
     }
 
     #[test]
