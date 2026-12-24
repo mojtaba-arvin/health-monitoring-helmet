@@ -1,9 +1,12 @@
 #![no_std]
+
 //! Provider-neutral contracts for the optional positioning domain.
 //!
 //! This crate contains no radio drivers, site maps, positioning algorithms,
 //! clock access, or I/O. Providers receive an injected UTC timestamp and
 //! report source, evidence, uncertainty, and freshness explicitly.
+
+pub mod uwb;
 
 /// Origin of a location estimate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
