@@ -44,7 +44,7 @@
       "id": "hardware-sim-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-post-1090-hardware-sim.json",
-      "git_blob_sha": "e6108a3775ff2d8e96fb4f24d369e90778c55e2d",
+      "git_blob_sha": "53970905a4d3cfa281656549e23164ff590413e4",
       "purpose": "Planned GNSS, UWB, LoRa, LTE, MPU6050 and BME680 implementation boundaries."
     },
     {
@@ -58,28 +58,28 @@
       "id": "supported-matrix",
       "kind": "repository_document",
       "path": "docs/hardware/supported-matrix.yaml",
-      "git_blob_sha": "23a09c8a5e2f78ba9c82bde0ade25f792c378b00",
+      "git_blob_sha": "b44ed9e5ee5ba35ffd42e035642977931b9c156d",
       "purpose": "Current built-in driver metadata and reference-profile evidence boundaries."
     },
     {
       "id": "driver-catalog-readme",
       "kind": "repository_document",
       "path": "drivers/catalog/README.md",
-      "git_blob_sha": "345c92ae415180c620423388131ab7eb954a8d16",
+      "git_blob_sha": "3e3e270bd9e457df8f8a7224da5fcaa7cd7785fc",
       "purpose": "Exact built-in resolver driver IDs, versions, buses and limitations."
     },
     {
       "id": "native-driver-catalog",
       "kind": "repository_source",
       "path": "crates/helmet-hal/src/driver_catalog.rs",
-      "git_blob_sha": "1b22dd673816fb9efe64bad5593b1d3279226226",
+      "git_blob_sha": "c82d3e982486a803f646043e6662a2c95dc71924",
       "purpose": "Executable built-in resolver catalog and exact driver pins."
     },
     {
       "id": "container-support",
       "kind": "repository_document",
       "path": "docs/hardware/container-support-matrix.md",
-      "git_blob_sha": "a28a5c6b5b91feeeb1981d2cbdf24e394226fed9",
+      "git_blob_sha": "4a6abbd06b2108dc8eb868cefae81c5bd840f3e9",
       "purpose": "Container support narrative for built-in resolver metadata and the physical-acceptance boundary."
     },
     {
