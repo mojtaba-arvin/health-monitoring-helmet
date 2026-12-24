@@ -44,3 +44,8 @@ The original M0 acceptance record documented `auto-merge off` as a historical re
 - `tools/merge.sh` remains the sole authorized merge path.
 - The trusted merge gate is fail-closed on CI, T0, dependencies, and explicitly human-gated decisions.
 - Independent peer review is not part of the project workflow.
+
+
+## Amendment — post-merge branch retirement (2026-12-23)
+
+The authorized merge gate is responsible for exact-head admission and native squash Auto-merge, not branch deletion. It must invoke `gh pr merge "$PR" --repo "$REPO" --auto --squash` without `--delete-branch` and must not delete refs through another direct API or CLI path. The repository setting `delete_branch_on_merge` must be disabled so GitHub does not remove head refs automatically. After the PR is MERGED, its merge SHA is verified on current `main`, and the post-merge Main Guard succeeds, branch retirement is a separate Gateway GH-005 operation with exact ref/head SHA and expected default-branch SHA preconditions, followed by ref-absence read-back. This preserves the Gateway's authorization, preflight, audit, and terminal-result evidence as the single branch-retirement record.
