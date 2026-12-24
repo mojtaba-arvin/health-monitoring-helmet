@@ -24,6 +24,12 @@ on:
     paths:
       - "dashboard/responder/**"
       - "dashboard/server.py"
+      - "dashboard/profile_simulation.*"
+      - "dashboard/templates/profile_simulation.html"
+      - "profiles/catalog.yaml"
+      - "crates/helmet-py/**"
+      - "crates/helmet-mock-adapters/**"
+      - "Cargo.lock"
       - "dashboard/index.html"
       - "dashboard/i18n/**"
       - "central/app.py"
