@@ -5,6 +5,12 @@ on:
     paths:
       - "dashboard/responder/**"
       - "dashboard/server.py"
+      - "dashboard/profile_simulation.*"
+      - "dashboard/templates/profile_simulation.html"
+      - "profiles/catalog.yaml"
+      - "crates/helmet-py/**"
+      - "crates/helmet-mock-adapters/**"
+      - "Cargo.lock"
       - "dashboard/index.html"
       - "dashboard/i18n/**"
       - "central/app.py"
@@ -37,15 +43,31 @@ concurrency:
 jobs:
   browser-e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
+      - name: Cache Cargo dependencies and native resolver build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-rust-1.88.0-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-rust-1.88.0-
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.88.0
+      - name: Build native profile and mock-adapter resolver
+        run: cargo build -p helmet-py --locked
       - name: Install project and browser test dependencies
         run: |
           python -m pip install --upgrade pip
