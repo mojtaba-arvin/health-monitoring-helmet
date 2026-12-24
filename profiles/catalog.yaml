@@ -44,14 +44,14 @@
       "id": "hardware-sim-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-post-1090-hardware-sim.json",
-      "git_blob_sha": "53970905a4d3cfa281656549e23164ff590413e4",
+      "git_blob_sha": "db460dc433b62e02951ee855364ac94066e6060b",
       "purpose": "Planned GNSS, UWB, LoRa, LTE, MPU6050 and BME680 implementation boundaries."
     },
     {
       "id": "requirements-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-requirements.json",
-      "git_blob_sha": "4b29a61d1a5effc955eb503476ff083f28be99ca",
+      "git_blob_sha": "e9adf44f0f72bd06d9a0185d84effdfbbebdab5b",
       "purpose": "M4 task ownership, dependencies and catalog scope."
     },
     {

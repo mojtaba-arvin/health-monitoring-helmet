@@ -1173,7 +1173,8 @@
         "tests/test_fall_confirmation_protocol.py",
         "tests/test_fall_confirmation_gateway.py",
         "tests/test_dashboard_fall_confirmation.py",
-        "docs/plan/tasks/m4-post-1090-platform-quality.json"
+        "gateway/store.py",
+        "dashboard/telemetry_view.css"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -1187,7 +1188,8 @@
         "M4-TELEMETRY-VIEW",
         "M4-LIVE-TELEMETRY-STREAMING",
         "M4-FND-ADR-GOVERNANCE",
-        "M4-PLAN-M4-PLATFORM-REGISTRATION"
+        "M4-PLAN-M4-PLATFORM-REGISTRATION",
+        "M4-PLAN-DEPENDENCY"
       ],
       "acceptance": [
         "test_fall_confirmation_extension_is_optional_noncritical_key_128_on_v1_alert_event",
@@ -1207,11 +1209,11 @@
       "description": "Expose the core policy result through an optional v1.0 non-critical CBOR extension, preserve it in Gateway event replay, and render candidate versus policy-confirmed states distinctly in the dashboard.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": false,
-      "execution_readiness": "BLOCKED",
+      "agent_executable": true,
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Wait for the core fall-confirmation Issue #1033 and all listed protocol, Gateway, dashboard, ADR-governance, and API-evolution path owners to be verified; then implement the typed extension, persistence, rendering, and compatibility tests.",
+      "next_action": "Implement the optional CBOR fall-confirmation protocol over the verified dual-layer fall engine and API-evolution contract. #1009 and #1033 are already verified; the dependency-record predecessor #1299 is completed in this PR. Keep physical M4 sensor/HIL acceptance as a separate gate.",
       "external_prerequisites": [],
       "parent_issue": 898
     }

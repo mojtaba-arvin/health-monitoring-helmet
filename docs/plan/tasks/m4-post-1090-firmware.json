@@ -402,17 +402,18 @@
       "research": false,
       "parallel_group": "F",
       "issue": 927,
-      "status": "planned",
+      "status": "verified",
       "description": "Define shared board capability, initialization, build metadata, and compile-only validation contracts used by every Stage 4 BSP.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the vendor-neutral BSP contract as a root-workspace crate, reusing helmet-hal capability validation and pinning target/toolchain/source provenance without claiming runtime or physical HIL support.",
+      "next_action": "Verified in merged PR #1315 (merge SHA b9c236ab699d51737133011e0f97a34959b1e197); isolated Embassy BSP contract crate and compile-only capability/initialization tests are merged. Physical board and HIL acceptance remain separate.",
       "external_prerequisites": [],
-      "parent_issue": 899
+      "parent_issue": 899,
+      "completed_by_pr": 1315
     },
     {
       "id": "M4-S4-BSP-STM32WL55",
