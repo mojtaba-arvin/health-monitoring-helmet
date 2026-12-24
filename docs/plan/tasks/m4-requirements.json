@@ -1915,6 +1915,7 @@
       "tier": "T1",
       "paths": [
         "crates/helmet-transport/src/failover.rs",
+        "crates/helmet-transport/src/lib.rs",
         "tests/test_transport_failover.py"
       ],
       "depends_on": [
