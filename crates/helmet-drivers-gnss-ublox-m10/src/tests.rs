@@ -265,7 +265,7 @@ fn test_fake_uart_conformance_runs_without_receiver() {
     let mut stream = [0u8; 256];
     stream[..gga.len()].copy_from_slice(gga);
     stream[gga.len()..gga.len() + rmc.len()].copy_from_slice(rmc);
-    let mut uart = FakeUart::new(&stream[..gga.len() + rmc.len()]);
+    let uart = FakeUart::new(&stream[..gga.len() + rmc.len()]);
     let mut driver = UbloxM10::evk_m101(uart, bounds(), EvidenceClass::Simulated).unwrap();
     let now = UtcTimestampMicros(764_426_119_000_000);
     let estimate = driver.estimate(now);
