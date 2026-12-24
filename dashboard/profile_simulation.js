@@ -7,10 +7,24 @@
   const connectionStatus = byId("connection-status");
   const panel = byId("simulation-panel");
   const profileSelect = byId("profile-select");
+  const profileDescription = byId("profile-description");
+  const profileAlternatives = byId("profile-alternatives");
+  const catalogRevision = byId("catalog-revision");
   const runButton = byId("run-simulation");
   const simulationStatus = byId("simulation-status");
   const result = byId("simulation-result");
   let operatorToken = null;
+  let catalogSha256 = null;
+  let profiles = [];
+  let profilesById = new Map();
+
+  class ApiError extends Error {
+    constructor(message, status, payload) {
+      super(message);
+      this.status = status;
+      this.payload = payload;
+    }
+  }
 
   function status(node, message, kind = "neutral") {
     node.className = "status status-" + kind;
@@ -27,59 +41,133 @@
     });
     let payload = {};
     try { payload = await response.json(); } catch (_error) { payload = {}; }
-    if (!response.ok) throw new Error(payload.error || ("HTTP " + response.status));
+    if (!response.ok) {
+      throw new ApiError(payload.error || ("HTTP " + response.status), response.status, payload);
+    }
     return payload;
+  }
+
+  function clearResult() {
+    result.textContent = "";
+    result.hidden = true;
+    status(simulationStatus, "");
+  }
+
+  function renderSelection() {
+    const selected = profilesById.get(profileSelect.value);
+    clearResult();
+    if (!selected) {
+      profileDescription.textContent = "Select a catalog component.";
+      profileAlternatives.textContent = "";
+      runButton.disabled = true;
+      return;
+    }
+    profileDescription.textContent = selected.plain_language || selected.display_name || selected.id;
+    if (selected.selectable) {
+      status(
+        profileAlternatives,
+        "Scenario: " + String(selected.simulation_preset_id || "catalog preset") +
+          " · scope: " + String(selected.simulation_scope || "software-only") +
+          " · physical support is not established.",
+        "neutral"
+      );
+    } else {
+      status(
+        profileAlternatives,
+        "Unavailable: " + String(selected.reason || "No compatible mock binding.") +
+          (selected.alternatives && selected.alternatives.length
+            ? " Alternatives: " + selected.alternatives.join(", ")
+            : ""),
+        "error"
+      );
+    }
+    runButton.disabled = !selected.selectable;
+  }
+
+  async function loadCatalog() {
+    const payload = await request("/v1/profile-simulation/catalog");
+    catalogSha256 = payload.catalog_sha256;
+    profiles = Array.isArray(payload.profiles) ? payload.profiles : [];
+    profilesById = new Map(profiles.filter((item) => item && typeof item.id === "string")
+      .map((item) => [item.id, item]));
+    profileSelect.replaceChildren();
+    profiles.forEach((profile) => {
+      if (!profile || typeof profile.id !== "string") return;
+      const option = document.createElement("option");
+      option.value = profile.id;
+      option.textContent = String(profile.display_name || profile.id) + " · " +
+        String(profile.role || "unknown role") + (profile.selectable ? " · available" : " · unsupported");
+      option.disabled = !profile.selectable;
+      if (!profile.selectable && profile.reason) option.title = profile.reason;
+      profileSelect.append(option);
+    });
+    catalogRevision.textContent = "Catalog " + String(payload.catalog_version || "unknown") +
+      " · SHA-256 " + String(catalogSha256).slice(0, 16) + "…";
+    panel.hidden = false;
+    const firstSelectable = profiles.find((item) => item && item.selectable);
+    if (firstSelectable) profileSelect.value = firstSelectable.id;
+    renderSelection();
+    const availableCount = profiles.filter((item) => item && item.selectable).length;
+    status(
+      connectionStatus,
+      "Loaded " + availableCount + " selectable catalog profile(s); unsupported entries remain visible with guidance.",
+      availableCount ? "success" : "neutral"
+    );
   }
 
   connectForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     operatorToken = tokenInput.value;
-    status(connectionStatus, "Loading saved profiles…");
+    status(connectionStatus, "Loading reviewed catalog…");
     panel.hidden = true;
     try {
-      const payload = await request("/v1/profiles");
-      const profiles = Array.isArray(payload.profiles) ? payload.profiles : [];
-      profileSelect.replaceChildren();
-      profiles.forEach((profile) => {
-        if (!profile || typeof profile.profile_id !== "string") return;
-        const option = document.createElement("option");
-        option.value = profile.profile_id;
-        option.textContent = profile.profile_id + " · revision " + String(profile.revision || "unknown");
-        profileSelect.append(option);
-      });
-      if (!profileSelect.options.length) {
-        status(connectionStatus, "No saved profiles are available to this operator.", "neutral");
-        return;
-      }
-      panel.hidden = false;
-      status(connectionStatus, "Loaded " + profileSelect.options.length + " saved profile(s).", "success");
+      await loadCatalog();
     } catch (error) {
       operatorToken = null;
       status(connectionStatus, error.message, "error");
     }
   });
 
+  profileSelect.addEventListener("change", renderSelection);
+
   runButton.addEventListener("click", async () => {
-    const profileId = profileSelect.value;
-    if (!profileId) return;
+    const selected = profilesById.get(profileSelect.value);
+    if (!selected || !selected.selectable || !catalogSha256) return;
     runButton.disabled = true;
-    result.hidden = true;
-    status(simulationStatus, "Running deterministic software simulation…");
+    clearResult();
+    status(simulationStatus, "Resolving the exact catalog revision and running a deterministic simulation…");
     try {
-      const payload = await request("/v1/profiles/" + encodeURIComponent(profileId) + "/simulation-preview");
+      const path = "/v1/profile-simulation/" + encodeURIComponent(selected.id) +
+        "/preview?catalog_sha256=" + encodeURIComponent(catalogSha256);
+      const payload = await request(path);
       result.textContent = JSON.stringify(payload, null, 2);
       result.hidden = false;
+      const frameCount = payload.simulation && payload.simulation.frame_count;
+      const bindingCount = payload.mock_adapters && Array.isArray(payload.mock_adapters.bindings)
+        ? payload.mock_adapters.bindings.length : 0;
       status(
         simulationStatus,
-        "Completed " + payload.simulation.frame_count + " simulated frames for " +
-          payload.profile_id + " revision " + payload.profile_revision +
-          ". Evidence remains software-simulation-only.",
+        "Completed " + String(frameCount || 0) + " deterministic frame(s) for " +
+          String(payload.component && payload.component.display_name || selected.display_name) +
+          "; " + String(bindingCount) + " typed mock binding(s) resolved. Software evidence only.",
         "success"
       );
     } catch (error) {
-      status(simulationStatus, error.message, "error");
+      if (error instanceof ApiError && error.status === 409 &&
+          error.payload && error.payload.code === "CATALOG_REVISION_STALE") {
+        clearResult();
+        status(simulationStatus, "Catalog changed. Previous results were invalidated; reloading the current revision…", "error");
+        try { await loadCatalog(); } catch (reloadError) {
+          status(connectionStatus, reloadError.message, "error");
+        }
+      } else {
+        const alternatives = error instanceof ApiError && Array.isArray(error.payload.alternatives)
+          ? " Alternatives: " + error.payload.alternatives.join(", ") : "";
+        status(simulationStatus, error.message + alternatives, "error");
+      }
     } finally {
-      runButton.disabled = false;
+      const current = profilesById.get(profileSelect.value);
+      runButton.disabled = !current || !current.selectable;
     }
   });
 })();
