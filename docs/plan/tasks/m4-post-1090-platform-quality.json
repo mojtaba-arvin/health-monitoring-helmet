@@ -1189,7 +1189,7 @@
         "M4-LIVE-TELEMETRY-STREAMING",
         "M4-FND-ADR-GOVERNANCE",
         "M4-PLAN-M4-PLATFORM-REGISTRATION",
-        "M4-PLAN-DEPENDENCY-RECONCILIATION"
+        "M4-PLAN-DEPENDENCY"
       ],
       "acceptance": [
         "test_fall_confirmation_extension_is_optional_noncritical_key_128_on_v1_alert_event",
