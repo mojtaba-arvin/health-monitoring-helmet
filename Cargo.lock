@@ -153,6 +153,20 @@ name = "helmet-location"
 version = "0.1.0"
 
 [[package]]
+name = "helmet-mock-adapters"
+version = "0.1.0"
+dependencies = [
+ "helmet-core",
+ "helmet-hal",
+ "helmet-location",
+ "helmet-transport",
+]
+
+[[package]]
+name = "helmet-transport"
+version = "0.1.0"
+
+[[package]]
 name = "helmet-proto"
 version = "0.1.0"
 dependencies = [
@@ -165,6 +179,7 @@ version = "0.1.0"
 dependencies = [
  "helmet-core",
  "helmet-hal",
+ "helmet-mock-adapters",
  "helmet-proto",
  "serde_json",
 ]
