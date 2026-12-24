@@ -844,6 +844,7 @@ class TaskGraphTests(unittest.TestCase):
         }
         expected_agent = {
             "M4-FND-A11Y-APPS",
+            "M4-PLAN-DEPENDENCY",
             "M4-FND-API-VERSIONS",
             "M4-FND-CAPACITY",
             "M4-FND-CLOCK-WATERMARK",
