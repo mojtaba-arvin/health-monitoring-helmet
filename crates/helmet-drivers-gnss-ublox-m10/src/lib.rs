@@ -866,7 +866,7 @@ fn parse_coordinate(value: &str, hemisphere: &str, latitude: bool) -> Result<f64
     }
     let degrees = scaled / 100_000_000;
     let minutes_scaled = scaled % 100_000_000;
-    if minutes_scaled >= 6_000_000_0 {
+    if minutes_scaled >= 60_000_000 {
         return Err(DriverFault::InvalidObservation);
     }
     let mut decimal = degrees as f64 + (minutes_scaled as f64 / 1_000_000.0) / 60.0;
