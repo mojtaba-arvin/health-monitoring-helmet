@@ -10,7 +10,7 @@ from typing import Any, Mapping
 
 from sim.profiles import ProfileSimulationConfig, simulate_profile
 
-MAX_SIMULATION_FRAMES = 32
+MAX_SIMULATION_FRAMES = 64
 TIMESTAMP_STEP_US = 10_000
 MAX_RESPONSE_BYTES = 64_000
 CATALOG_PATH = Path(__file__).resolve().parents[1] / "profiles" / "catalog.yaml"
