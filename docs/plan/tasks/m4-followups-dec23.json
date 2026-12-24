@@ -161,7 +161,6 @@
         "docs/plan/tasks/m4-post-1090-firmware.json",
         "docs/plan/tasks/m4-post-1090-hardware-sim.json",
         "docs/plan/tasks/m4-plan-maintenance.json",
-        "profiles/catalog.yaml",
         "tests/test_task_graph.py"
       ],
       "depends_on": [
