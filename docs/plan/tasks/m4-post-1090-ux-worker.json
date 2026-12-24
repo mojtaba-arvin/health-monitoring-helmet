@@ -8,14 +8,17 @@
       "area": "core",
       "tier": "T1",
       "paths": [
+        "crates/helmet-location/src/lib.rs",
         "crates/helmet-location/src/uwb.rs",
+        "sim/position/__init__.py",
         "sim/position/uwb.py",
         "tests/test_uwb_location.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-S5-LOCATION-CONTRACT",
-        "M4-S1-GNSS-SIM"
+        "M4-S1-GNSS-SIM",
+        "M4-PLAN-UX-WORKER-REG"
       ],
       "acceptance": [
         "test_uwb_anchor_geometry_and_range_replay_for_fixed_seed",
@@ -29,7 +32,7 @@
       "research": false,
       "parallel_group": "B",
       "issue": 938,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Implement a deterministic virtual UWB provider with 4–8 configurable anchors, range noise, geometry checks, trilateration, residual-derived uncertainty, and explicit unavailable states.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -37,7 +40,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the declared typed provider, simulator, selector, fusion, or Dashboard slice with reproducible tests",
+      "next_action": "Run exact-head T1 after formatting; preserve physical UWB acceptance as UNVERIFIED.",
       "external_prerequisites": [],
       "parent_issue": 900
     },

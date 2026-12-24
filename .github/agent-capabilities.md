@@ -70,6 +70,7 @@ Do not add prose, Markdown fences, shell commands, URLs, actor IDs, or extra fie
 
 - GH-001 workflow dispatch: exact allowlisted workflow path, typed inputs, Actions:write on the exact target installation, and exact run read-back.
 - GH-005 guarded branch deletion: exact ref and expected SHA; rejects default/protected branches, active ruleset matches, and open PR references; verifies ref absence.
+- The authorized merge gate must not pass `--delete-branch` or delete refs directly. GitHub's `delete_branch_on_merge` setting must be `false`; after the merge SHA is verified on `main` and Main Guard succeeds, retire the exact merged head ref through one Gateway GH-005 request and verify ref absence. If the setting is `true`, do not claim Gateway-only retirement and request an administrator to disable it before further merges under this policy.
 - GH-006 repository label definitions: list/create/update/delete through the Gateway with Issues:read/write; distinct from applying/removing an existing Issue/PR label.
 - GH-012 repository metadata: `rest.repository.metadata.get/update` for Description, complete Topics list, and boolean `is_template`; template flag is live E2E verified.
 - GH-014 governance: repository rulesets only; Administration:write; no arbitrary repository settings or Organization/Enterprise governance.
