@@ -116,7 +116,7 @@
         "M4-FND-API-EVOLUTION",
         "M4-S3-FALL-PROTOCOL",
         "M4-S6-PROFILE-CATALOG",
-        "M4-PLAN-DEPENDENCY-RECONCILIATION"
+        "M4-PLAN-DEPENDENCY"
       ],
       "acceptance": [
         "Mark M4-S7-EVENT-ENGINE (#947) verified and record merged PR #1270 as completion evidence.",
@@ -148,7 +148,7 @@
       "parent_issue": 893
     },
     {
-      "id": "M4-PLAN-DEPENDENCY-RECONCILIATION",
+      "id": "M4-PLAN-DEPENDENCY",
       "title": "Reconcile responder outbox, API evolution, fall protocol, and plan dependency order",
       "issue_title": "chore(plan): reconcile M4 dependency order and merged task evidence",
       "milestone": "M4",
