@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Helmet simulator scenario profile catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "profiles"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "profiles": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id", "version", "title", "description", "duration_seconds",
+          "sensor_roles", "fixture_clock", "ppg", "imu", "environment",
+          "gnss", "gas", "evidence_scope", "activation_allowed"
+        ],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]+$"},
+          "version": {"type": "integer", "const": 1},
+          "title": {"type": "string", "minLength": 1},
+          "description": {"type": "string", "minLength": 1},
+          "duration_seconds": {"const": 600},
+          "sensor_roles": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 5,
+            "maxItems": 5,
+            "items": {"enum": ["ppg", "imu", "environment", "gnss", "gas"]}
+          },
+          "fixture_clock": {
+            "type": "object",
+            "required": [
+              "imu_timestamp_step_us", "environment_timestamp_step_us",
+              "gnss_timestamp_step_us", "gas_timestamp_step_us",
+              "ppg_sampling_rate_hz", "ppg_burst_seconds",
+              "ppg_burst_interval_seconds"
+            ],
+            "properties": {
+              "imu_timestamp_step_us": {"type": "integer", "minimum": 1},
+              "environment_timestamp_step_us": {"type": "integer", "minimum": 1},
+              "gnss_timestamp_step_us": {"type": "integer", "minimum": 1},
+              "gas_timestamp_step_us": {"type": "integer", "minimum": 1},
+              "ppg_sampling_rate_hz": {"type": "integer", "minimum": 25, "maximum": 500},
+              "ppg_burst_seconds": {"type": "integer", "minimum": 1},
+              "ppg_burst_interval_seconds": {"type": "integer", "minimum": 1}
+            },
+            "additionalProperties": false
+          },
+          "ppg": {"type": "object"},
+          "imu": {"type": "object"},
+          "environment": {"type": "object"},
+          "gnss": {"type": "object"},
+          "gas": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scenario_label", "channels"],
+            "properties": {
+              "scenario_label": {"enum": ["synthetic_environment", "synthetic_gas_leak", "synthetic_release"]},
+              "channels": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kind", "baseline_ppm", "maximum_ppm", "noise_amplitude_ppm", "uncertainty_ppm", "events"],
+                  "properties": {
+                    "kind": {"enum": ["co", "co2"]},
+                    "baseline_ppm": {"type": "number", "minimum": 0},
+                    "maximum_ppm": {"type": "number", "exclusiveMinimum": 0},
+                    "noise_amplitude_ppm": {"type": "number", "minimum": 0},
+                    "uncertainty_ppm": {"type": "number", "minimum": 0},
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["start_sequence", "end_sequence", "shape", "peak_delta_ppm"],
+                        "properties": {
+                          "start_sequence": {"type": "integer", "minimum": 0},
+                          "end_sequence": {"type": "integer", "minimum": 1},
+                          "shape": {"enum": ["ramp", "step", "pulse"]},
+                          "peak_delta_ppm": {"type": "number", "exclusiveMinimum": 0}
+                        }
+                      }
+                    }
+                  }
+                },
+                "allOf": [
+                  {
+                    "contains": {"type": "object", "properties": {"kind": {"const": "co"}}, "required": ["kind"]},
+                    "minContains": 1,
+                    "maxContains": 1
+                  },
+                  {
+                    "contains": {"type": "object", "properties": {"kind": {"const": "co2"}}, "required": ["kind"]},
+                    "minContains": 1,
+                    "maxContains": 1
+                  }
+                ]
+              }
+            }
+          },
+          "notes": {"type": "string"},
+          "evidence_scope": {"const": "SOFTWARE_SIMULATION_ONLY"},
+          "activation_allowed": {"const": false}
+        }
+      }
+    }
+  }
+}
