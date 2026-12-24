@@ -938,7 +938,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S7-EVENT-ENGINE",
             "M4-S7-FULL-E2E",
             "M4-S3-FALL-PROTOCOL",
-            "M4-PLAN-DEPENDENCY-RECONCILIATION",
             "M4-S7-SIM-GATEWAY-CLIENT",
             "M4-S6-DRIVER-COUNT-DOCS",
             "M4-S8-ADAPTIVE-RATE",
@@ -983,6 +982,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S12-GNSS-M10": 1307,
             "M4-FND-API-EVOLUTION": 1258,
             "M4-S3-DUAL-LAYER-FALL": 1267,
+            "M4-PLAN-DEPENDENCY-RECONCILIATION": 1321,
         }
         for task_id, pr_number in completed_tasks.items():
             task = next(item for item in plan["tasks"] if item["id"] == task_id)
