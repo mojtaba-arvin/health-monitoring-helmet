@@ -710,7 +710,7 @@ fn read_fall_map_len(data: &[u8], at: &mut usize, expected: usize) -> Result<(),
 }
 
 fn read_fall_array_len(data: &[u8], at: &mut usize, maximum: usize) -> Result<usize, CodecError> {
-    let (major, len) = head(data, at)?;
+    let (major, len, _) = head(data, at)?;
     if major != 4 || len > maximum as u64 {
         return Err(fall_extension_error());
     }
@@ -960,7 +960,7 @@ pub fn decode_fall_confirmation_extension(
             }
             extension = Some(parse_fall_confirmation_extension(frame.payload, &mut at)?);
         } else {
-            skip_item(frame.payload, &mut at)?;
+            item(frame.payload, &mut at, 0)?;
         }
     }
     if at != frame.payload.len() {
