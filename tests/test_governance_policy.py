@@ -83,7 +83,7 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         customization = (
             ROOT / "agent-customizations/skills/branch-lifecycle.md"
         ).read_text(encoding="utf-8").lower()
-        self.assertIn("<type>/issue-<number>-<slug>", readiness)
+        self.assertIn("<type>/issue-<number>", readiness)
         self.assertIn("never create new `agent/*` branches", readiness)
         self.assertIn("agent-customizations/skills/branch-lifecycle.md", readiness)
         self.assertIn("do not archive branch refs/tags", readiness)
@@ -97,7 +97,7 @@ class GovernancePolicyConsistencyTests(unittest.TestCase):
         self.assertNotIn("m0 foundation closeout remains the immediate bootstrap gate", readiness)
         self.assertIn("no repository-wide or per-agent numerical branch/pr capacity limit", contract)
         self.assertIn("never create agent/* branches", contract)
-        self.assertIn("new branch format: <type>/issue-<number>-<slug>", lifecycle)
+        self.assertIn("new branch format is exactly <type>/issue-<number> with no slug", lifecycle)
         self.assertIn("draft pr early", lifecycle)
         self.assertIn("do not archive branches", customization)
         self.assertIn("wanted but incomplete", customization)
