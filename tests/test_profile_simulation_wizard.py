@@ -179,7 +179,7 @@ class CatalogProfileSimulationTests(unittest.TestCase):
         self.assertEqual(preview["physical_support"], "NOT_ESTABLISHED")
         self.assertEqual(preview["hardware_activation"], "NOT_PERFORMED")
 
-    def _app(self):
+    def _create_app(self):
         temporary = tempfile.TemporaryDirectory(prefix="helmet-profile-simulation-")
         root = Path(temporary.name)
         store = SQLiteStore(
@@ -216,7 +216,7 @@ class CatalogProfileSimulationTests(unittest.TestCase):
             self.app = None
 
         def __enter__(self):
-            self.temporary, self.app = self.owner._app()
+            self.temporary, self.app = self.owner._create_app()
             return self.app
 
         def __exit__(self, *_args):
