@@ -405,11 +405,13 @@ class OutboxRepository:
                 raise OutboxError("notification does not exist")
             self._authorize(principal, row, operator_only=True)
             prior = db.execute(
-                "SELECT notification_id FROM notification_delivery_audit "
+                "SELECT reason_code FROM notification_delivery_audit "
                 "WHERE notification_id=? AND action='replayed' AND idempotency_key=?",
                 (notification_id, idempotency_key),
             ).fetchone()
             if prior is not None:
+                if prior["reason_code"] != reason_code:
+                    raise OutboxConflictError("replay idempotency key was reused with a different reason")
                 return {"notification_id": notification_id, "replayed": False, "idempotent_replay": True}
             if row["status"] != "dead_letter":
                 raise OutboxConflictError("only a dead-letter notification can be replayed")
