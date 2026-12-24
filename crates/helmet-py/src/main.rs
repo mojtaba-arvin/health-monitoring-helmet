@@ -1551,6 +1551,50 @@ mod tests {
     }
 
     #[test]
+    fn native_resolver_returns_exact_revision_bound_mock_adapter_and_scenario() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["profile"]["revision"] = serde_json::json!(3);
+        request["profile"]["devices"][0]["driver"]["id"] =
+            serde_json::json!("adi.max86141.ppg");
+        request["profile"]["devices"][0]["driver"]["version"] = serde_json::json!("0.1.0");
+        request["simulation_scenario"] = serde_json::json!({
+            "frame_count": 32,
+            "timestamp_step_us": 10000,
+        });
+
+        let response = resolve_json_request(&request).unwrap();
+        let mock = &response["mock_adapters"];
+        assert_eq!(mock["status"], "resolved");
+        assert_eq!(mock["profile_id"], "resolver-test-profile");
+        assert_eq!(mock["revision"], 3);
+        assert_eq!(mock["profile_sha256"], request["profile_sha256"]);
+        assert_eq!(mock["scenario"]["frame_count"], 32);
+        assert_eq!(mock["scenario"]["timestamp_step_us"], 10000);
+        assert_eq!(mock["bindings"][0]["instance_id"], "ppg-front");
+        assert_eq!(mock["bindings"][0]["role"], "ppg");
+        assert_eq!(mock["bindings"][0]["adapter_id"], "org.openhelmet.mock.ppg");
+        assert_eq!(mock["bindings"][0]["physical_hil_eligible"], false);
+        assert_eq!(mock["bindings"][0]["driver"]["driver_id"], "adi.max86141.ppg");
+    }
+
+    #[test]
+    fn native_resolver_fails_closed_for_unsupported_mock_roles_and_drivers() {
+        let mut unsupported_role = native_resolver_request(Some("spi-0"));
+        unsupported_role["profile"]["devices"][0]["role"] = serde_json::json!("unknown-role");
+        let response = resolve_json_request(&unsupported_role).unwrap();
+        assert_eq!(
+            response["mock_adapters"]["code"],
+            "UnsupportedAdapterRole"
+        );
+
+        let mut unsupported_driver = native_resolver_request(Some("spi-0"));
+        unsupported_driver["profile"]["devices"][0]["driver"]["id"] =
+            serde_json::json!("not-in-the-built-in-catalog");
+        let response = resolve_json_request(&unsupported_driver).unwrap();
+        assert_eq!(response["mock_adapters"]["code"], "DRIVER_NOT_IN_CATALOG");
+    }
+
+    #[test]
     fn native_driver_catalog_lists_reviewed_and_unverified_candidates_without_promotion() {
         let mut request = native_resolver_request(Some("spi-0"));
         request["profile"]["devices"][0]["vendor"] = serde_json::json!("Analog Devices");
