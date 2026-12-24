@@ -180,7 +180,7 @@
       "issue": 1299,
       "status": "in_progress",
       "description": "Reconcile completed M4 task evidence and dependency edges so the responder offline and fall-protocol tasks are released only after their actual prerequisites.",
-      "work_class": "PLAN_RECONCILIATION",
+      "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
       "execution_readiness": "READY",
