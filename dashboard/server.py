@@ -450,7 +450,6 @@ def _run_native_resolver(
     profile_sha256: str,
     requirements: dict[str, Any],
     profile_revision: int = 1,
-    simulation_scenario: dict[str, Any] | None = None,
 ) -> tuple[str, dict[str, Any]]:
     if not executable:
         return _native_resolver_unavailable()
@@ -465,8 +464,6 @@ def _run_native_resolver(
         "profile": profile,
         "requirements": requirements,
     }
-    if simulation_scenario is not None:
-        request["simulation_scenario"] = simulation_scenario
     try:
         payload = json.dumps(
             request, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
@@ -754,10 +751,6 @@ def _profile_api(
                 profile_sha256=profile_sha256,
                 profile_revision=1,
                 requirements=requirements,
-                simulation_scenario={
-                    "frame_count": MAX_SIMULATION_FRAMES,
-                    "timestamp_step_us": TIMESTAMP_STEP_US,
-                },
             )
             if native_status != "200 OK":
                 return _json_response(start_response, native_status, native_result)
