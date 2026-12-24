@@ -1,0 +1,1562 @@
+{
+  "tasks": [
+    {
+      "id": "M0-BOOTSTRAP",
+      "title": "Apply and read back repository bootstrap settings",
+      "milestone": "M0",
+      "area": "tools",
+      "tier": "T0",
+      "paths": [],
+      "depends_on": [],
+      "acceptance": [
+        "test_m0_bootstrap_readback_recorded"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 47,
+      "status": "verified",
+      "parallel_group": "G",
+      "description": "Repository bootstrap settings (labels, milestones, squash-only/manual merge, auto-merge off, delete-branch-on-merge) were live-read and confirmed by the owner. Preserve the readback evidence in Issue #4; do not repeat account mutations unless drift is detected.",
+      "completed_by_pr": 13,
+      "issue_title": "test(tools): apply and read back repository bootstrap settings"
+    },
+    {
+      "id": "M0-CI",
+      "title": "Implement ready-PR admission and bounded T1 slots",
+      "milestone": "M0",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        ".github/workflows/ci-pr.yml",
+        ".orchestrator/ci_slots.json",
+        "tests/test_ci_slots.py",
+        ".github/workflows/ci-docs.yml",
+        "tests/test_ci_workflow.py",
+        "docs/adr/0014-owner-scope-and-ci-admission.md",
+        ".github/workflows/seed-plan.yml"
+      ],
+      "depends_on": [
+        "M0-PLAN",
+        "M0-EVIDENCE"
+      ],
+      "acceptance": [
+        "test_normal_has_two_slots",
+        "test_label_reserves_one_slot",
+        "test_duplicate_slot_assignments_fail_closed",
+        "test_lean_and_frozen_modes_reduce_slots",
+        "test_draft_prs_do_not_start_t1_or_docs_ci",
+        "test_contract_and_firmware_paths_are_not_excluded_from_t1",
+        "test_docs_only_changes_use_docs_workflow",
+        "test_each_workflow_reads_ci_mode",
+        "test_unlabelled_active_pr_run_consumes_slot",
+        "test_orphan_active_run_consumes_slot",
+        "test_two_unassigned_active_runs_exhaust_slots",
+        "test_lean_mode_demotes_slot_two_pr_without_active_run",
+        "test_active_slot_two_run_is_not_demoted_mid_run",
+        "test_frozen_mode_removes_reservations_without_ci_allow",
+        "test_lean_and_frozen_admission_requires_slot_one",
+        "test_ci_slot_policy_recorded_as_superseding_adr",
+        "test_plan_seeder_runs_only_on_main_with_least_privilege"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 45,
+      "status": "verified",
+      "parallel_group": "D",
+      "completed_by_pr": 31,
+      "issue_title": "feat(tools): implement ready pr admission and bounded t1 slots"
+    },
+    {
+      "id": "M0-CLOSEOUT",
+      "title": "Close M0 after foundation controls and independent onboarding are evidenced",
+      "milestone": "M0",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [],
+      "depends_on": [
+        "M0-ENTRY",
+        "M0-BOOTSTRAP",
+        "M0-ONBOARDING"
+      ],
+      "acceptance": [
+        "test_m0_closeout_gate_dependencies_match_owner_decisions"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 51,
+      "status": "verified",
+      "parallel_group": "I",
+      "description": "Close M0 after the repository foundation is reproducible, bootstrap settings are verified, and the one-time independent Blind Onboarding test has passed. CI budget enforcement, private backup/restore, peer code review, and acceptance reconciliation are not M0 exit gates.",
+      "issue_title": "chore(governance): close m0 foundation after onboarding and gates"
+    },
+    {
+      "id": "M0-ENTRY",
+      "title": "Open product-engineering entry gate after executable M0 controls pass",
+      "milestone": "M0",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [],
+      "depends_on": [
+        "M0-RECIPES"
+      ],
+      "acceptance": [
+        "test_m0_entry_gate_check"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 50,
+      "status": "verified",
+      "parallel_group": "I",
+      "issue_title": "chore(governance): open product engineering entry gate after executable m0"
+    },
+    {
+      "id": "M0-EVIDENCE",
+      "title": "Complete manifest, claims, and experiment provenance gates",
+      "milestone": "M0",
+      "area": "evidence",
+      "tier": "T1",
+      "paths": [
+        "tools/evidence_manifest.py",
+        "evidence/manifest.schema.json",
+        "tests/test_evidence_manifest.py",
+        "tools/experiment.py",
+        "tests/test_experiment.py",
+        "tools/results_from_manifests.py",
+        "tests/test_results_from_manifests.py",
+        "tools/evidence_claims.py",
+        "tests/test_evidence_claims.py",
+        "tools/evidence",
+        "tests/test_evidence_cli.py",
+        "evidence/README.md"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "test_v2_requires_full_experiment_provenance",
+        "test_v2_verifies_protocol_timestamp_config_and_lockfile_hashes",
+        "test_v2_physiological_level_requires_preregistration_decision_ethics_and_reference",
+        "test_v2_confidence_interval_must_be_ordered",
+        "test_rejects_empty_artifact_list",
+        "test_rejects_windows_path_traversal",
+        "test_rejects_hidden_raw_extension",
+        "test_verifies_output_size_and_hash_when_root_is_supplied",
+        "test_claim_must_resolve_to_indexed_manifest",
+        "test_failed_runs_remain_indexed_but_cannot_back_claims",
+        "test_claim_code_sha_must_be_in_main_history",
+        "test_generated_tables_are_deterministic_and_checkable",
+        "test_unexpected_manual_result_table_fails_check",
+        "test_evidence_required_pr_must_add_manifest"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 46,
+      "status": "verified",
+      "parallel_group": "E",
+      "description": "Implement a versioned experiment manifest with non-empty output hashes, path allow-lists, and file/hash verification; append failed runs to evidence/index.jsonl; validate claims against indexed manifest hashes and code SHAs in main; generate docs/results only from manifests; label implementation-verification separately from physiological-validation; require preregistered and timestamped protocols for confirmatory research; software implementation verification requires protocol hash provenance but not a signature or external timestamp. Raw human data must never enter Git, Releases, or CI.",
+      "completed_by_pr": 31,
+      "issue_title": "test(evidence): complete manifest claims and experiment provenance gates"
+    },
+    {
+      "id": "M0-MERGE",
+      "title": "Implement serialized fail-closed merge gate",
+      "milestone": "M0",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "tools/merge.sh",
+        "tests/test_merge.py",
+        "docs/adr/0004-agent-merge-authority.md",
+        "tools/bootstrap_repo.py"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "test_script_is_fail_closed_and_squash_only",
+        "test_script_serializes_merges",
+        "test_t0_evidence_is_sha_bound",
+        "test_base_update_invalidates_t0_evidence",
+        "test_merge_ignores_legacy_human_gate_labels",
+        "test_research_issue_requires_adr_in_diff",
+        "test_safety_paths_do_not_require_peer_review"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 44,
+      "status": "verified",
+      "parallel_group": "B",
+      "completed_by_pr": 31,
+      "issue_title": "feat(tools): implement serialized fail closed merge gate"
+    },
+    {
+      "id": "M0-ONBOARDING",
+      "title": "Run independent clean-session Blind Onboarding",
+      "milestone": "M0",
+      "area": "docs",
+      "tier": "T0",
+      "paths": [
+        "docs/spec/ONBOARDING-TEST.md"
+      ],
+      "depends_on": [
+        "M0-PLAN",
+        "M0-BOOTSTRAP"
+      ],
+      "acceptance": [
+        "test_onboarding_protocol_is_read_only_and_checkout_optional",
+        "test_m0_onboarding_waits_for_seeded_plan_and_bootstrap"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 48,
+      "status": "verified",
+      "parallel_group": "H",
+      "description": "Execute docs/spec/ONBOARDING-TEST.md once in a genuinely fresh clean agent session with no history of the owner conversation. Authenticated read-only GitHub access is sufficient; local clone, shell, and local test execution are not prerequisites. Record exact main SHA, evaluator/session identity, answers, evidence links, and findings. This is a one-time blind-onboarding validation, not a PR code-review role. No independent peer review is used for future engineering changes; sensitive decisions require explicit evidence-backed decision in ChatGPT.",
+      "completed_by_pr": 99,
+      "issue_title": "docs(onboarding): run independent clean session blind onboarding"
+    },
+    {
+      "id": "M0-PLAN",
+      "title": "Build canonical M0-M5 plan and idempotent issue seeder",
+      "milestone": "M0",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "docs/plan/ORCHESTRATION.md",
+        "tools/seed-plan.py",
+        "tests/test_seed_plan.py",
+        "tools/task_graph.py",
+        "tests/test_task_graph.py",
+        "tools/orchestrate.py",
+        "tests/test_orchestrate.py",
+        "tools/worker_runtime.py",
+        "tests/test_worker_runtime.py",
+        "tools/gates.py",
+        "tests/test_gates.py",
+        "tests/test_milestone_gates.py",
+        "AGENTS.md",
+        "README.md",
+        "docs/STATUS.md",
+        "docs/spec/ENGINEERING.md",
+        "docs/spec/ACCEPTANCE.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "docs/spec/AGENT-ORCHESTRATION.md",
+        "docs/spec/CI-BUDGET-CONTROLS.md",
+        "docs/spec/AGENT-READINESS.md"
+      ],
+      "depends_on": [
+        "M0-MERGE"
+      ],
+      "acceptance": [
+        "test_accepts_complete_plan_with_disjoint_paths",
+        "test_dependency_addition_is_idempotent",
+        "test_task_body_contains_acceptance_paths_and_dependencies",
+        "test_future_milestone_tasks_must_depend_on_entry_gate",
+        "test_research_requires_sources_and_uncertainty_not_owner_approval",
+        "test_milestone_entry_chain_is_sequential",
+        "test_t4_experiment_requires_protocol_ancestor",
+        "test_worker_report_requires_assigned_implementer_identity",
+        "test_governance_docs_reflect_owner_authorization",
+        "test_m0_plan_depends_on_merge_gate",
+        "test_existing_epic_body_is_preserved_when_seeding_marker",
+        "test_seed_plan_closes_verified_tasks_only_after_merge"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 43,
+      "status": "verified",
+      "parallel_group": "A",
+      "close_after_seed": true,
+      "issue_title": "feat(tools): build canonical m0 m5 plan and idempotent issue seeder"
+    },
+    {
+      "id": "M0-PLAN-SEED-BOUNDED-EXECUTION",
+      "title": "Bound plan-seeder GitHub CLI calls and workflow runtime; retry only safe operations.",
+      "milestone": "M0",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "tools/seed-plan.py",
+        ".github/workflows/seed-plan.yml",
+        "tests/test_seed_plan.py",
+        "tests/test_seed_plan_runtime.py",
+        "docs/plan/plan.yaml",
+        "tests/test_task_graph.py"
+      ],
+      "depends_on": [
+        "M0-PLAN",
+        "M4-PLAN-SEED-RETRY"
+      ],
+      "acceptance": [
+        "test_only_read_only_gh_commands_are_retry_safe",
+        "test_read_only_request_retries_transient_server_failure",
+        "test_mutation_is_not_retried_after_ambiguous_server_failure",
+        "test_mutation_timeout_is_bounded_and_reports_ambiguous_outcome",
+        "test_read_only_timeout_retries_with_finite_attempts",
+        "test_seed_workflow_has_a_finite_job_deadline",
+        "test_reseed_preserves_task_body_idempotently",
+        "test_task_issue_mapping_reuses_configured_existing_issue"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 634,
+      "status": "verified",
+      "parallel_group": "M0-SEED",
+      "issue_title": "fix(ci): bound plan seeder execution and retry semantics",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Merged PR #635; rerun the canonical seeder with a fresh Gateway attempt and verify all reconciled issue/dependency state.",
+      "external_prerequisites": [],
+      "description": "Reliability hardening discovered while reconciling the 129-task plan; does not change task acceptance or physical/scientific gates.",
+      "parent_issue": 4,
+      "completed_by_pr": 635
+    },
+    {
+      "id": "M0-RECIPES",
+      "title": "Wire the canonical just command entry points",
+      "description": "Own the single justfile entry point for plan, next, slots, status, sweep, work, budget, experiment preflight, and existing repository checks. This task depends on all underlying commands so the recipes are executable when merged.",
+      "milestone": "M0",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "justfile",
+        "tests/test_justfile.py"
+      ],
+      "depends_on": [
+        "M0-PLAN",
+        "M0-MERGE",
+        "M0-CI",
+        "M0-EVIDENCE"
+      ],
+      "acceptance": [
+        "test_just_plan_runs_idempotent_seeder",
+        "test_just_next_returns_ready_set",
+        "test_just_sweep_uses_serialized_merge_gate",
+        "test_just_work_uses_worker_runtime",
+        "test_just_exp_refuses_without_signed_protocol_and_evidence_workflow",
+        "test_justfile_has_no_project_specific_budget_enforcement",
+        "test_just_gate_runs_milestone_gate"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 49,
+      "status": "verified",
+      "parallel_group": "L",
+      "completed_by_pr": 31,
+      "issue_title": "feat(tools): wire the canonical just command entry points"
+    },
+    {
+      "id": "M1-ALERT-FSM",
+      "title": "Implement the evidence-backed alert state machine and exhaustive transition tests",
+      "milestone": "M1",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-core/src/lib.rs",
+        "crates/helmet-core/src/alert/"
+      ],
+      "depends_on": [
+        "M1-CORE",
+        "M1-ALERT-THRESHOLDS"
+      ],
+      "acceptance": [
+        "test_alert_transition_table_tests",
+        "test_fault_precedence_tests",
+        "test_hysteresis_property_tests"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "K",
+      "issue": 59,
+      "status": "verified",
+      "completed_by_pr": 125,
+      "issue_title": "feat(core): implement evidence backed alert state machine and transition tests"
+    },
+    {
+      "id": "M1-ALERT-THRESHOLDS",
+      "title": "Define non-numeric alert state semantics and keep physiological thresholds disabled",
+      "description": "Define and test non-numeric INFO/WARNING/DANGER/FAULT state semantics, fault precedence, latching, and acknowledgement. All numeric HR, SpO2, fall, and sensor-fault thresholds remain UNSET and disabled. No operational alert is enabled by this task. Numeric threshold selection and activation require a documented ADR, target-population rationale, reference measurements, hazard analysis, validation evidence, tests, and exact-head CI.",
+      "milestone": "M1",
+      "area": "core",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0012-alert-thresholds-proposal.md",
+        "tests/test_alert_thresholds.py"
+      ],
+      "depends_on": [
+        "M1-ENTRY",
+        "M1-APPROVAL"
+      ],
+      "acceptance": [
+        "test_alert_threshold_sources_and_rationale",
+        "test_proposal_marks_numeric_thresholds_unset_and_disabled",
+        "test_numeric_thresholds_remain_disabled_until_validation_evidence_exists"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "parallel_group": "J",
+      "issue": 58,
+      "status": "verified",
+      "completed_by_pr": 106,
+      "issue_title": "research(core): define non numeric alert state semantics and keep"
+    },
+    {
+      "id": "M1-ALGORITHM-DECISIONS",
+      "title": "Research and document physiological algorithm acceptance boundaries",
+      "description": "Use authoritative sources and comparative evidence to document the conservative M1 HR/SpO2/motion scope, participant-wise evaluation, uncertainty, and explicit limits. No owner yes/no is required; numeric thresholds, physiological claims, and participant research remain gated by validation evidence and external prerequisites.",
+      "milestone": "M1",
+      "area": "core",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0015-algorithm-acceptance.md"
+      ],
+      "depends_on": [
+        "M1-SENSOR"
+      ],
+      "acceptance": [
+        "algorithm_sources_and_reference_methods_are_cited",
+        "units_and_signal_quality_contracts_are_explicit",
+        "test_false_positive_negative_tradeoffs_are_evidence_governed",
+        "physiological_claims_are_blocked_without_validation"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 56,
+      "status": "verified",
+      "parallel_group": "O",
+      "completed_by_pr": 118,
+      "issue_title": "research(core): research and document physiological algorithm acceptance"
+    },
+    {
+      "id": "M1-APPROVAL",
+      "title": "Remove mechanical owner-attestation gates and preserve evidence-based governance",
+      "milestone": "M1",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        ".github/workflows/m1-evaluation.yml",
+        "AGENTS.md",
+        "README.md",
+        "docs/OWNERS.md",
+        "docs/STATUS.md",
+        "docs/adr/0004-agent-merge-authority.md",
+        "docs/adr/0012-alert-thresholds-proposal.md",
+        "docs/adr/0013-github-billing-usage.md",
+        "docs/adr/0014-owner-scope-and-ci-admission.md",
+        "docs/adr/0015-algorithm-acceptance.md",
+        "docs/adr/0017-evidence-based-agent-decisions.md",
+        "docs/plan/ORCHESTRATION.md",
+        "docs/plan/plan.yaml",
+        "docs/spec/ACCEPTANCE.md",
+        "docs/spec/AGENT-ORCHESTRATION.md",
+        "docs/spec/AGENT-READINESS.md",
+        "docs/spec/CI-BUDGET-CONTROLS.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "docs/spec/ENGINEERING-CONTRACT.md",
+        "docs/spec/ENGINEERING.md",
+        "docs/spec/HUMAN-GATES.md",
+        "docs/spec/ONBOARDING-TEST.md",
+        "evidence/manifest.schema.json",
+        "evidence/protocols/m1-baseline.md",
+        "tests/test_alert_thresholds.py",
+        "tests/test_algorithm_acceptance.py",
+        "tests/test_bootstrap_repo.py",
+        "tests/test_evidence_claims.py",
+        "tests/test_evidence_manifest.py",
+        "tests/test_gates.py",
+        "tests/test_human_approval.py",
+        "tests/test_m1_eval_gate.py",
+        "tests/test_merge.py",
+        "tests/test_orchestrate.py",
+        "tests/test_seed_plan.py",
+        "tests/test_task_graph.py",
+        "tests/test_worker_runtime.py",
+        "tools/bootstrap_repo.py",
+        "tools/docs_check.py",
+        "tools/evidence_claims.py",
+        "tools/evidence_manifest.py",
+        "tools/gates.py",
+        "tools/human_approval.py",
+        "tools/m1_eval_gate.py",
+        "tools/merge.sh",
+        "tools/orchestrate.py",
+        "tools/seed-plan.py",
+        "tools/worker_runtime.py"
+      ],
+      "depends_on": [
+        "M1-ENTRY"
+      ],
+      "acceptance": [
+        "test_mechanical_human_gates_are_not_required",
+        "test_gate_allows_pathless_task_without_owner_gate",
+        "test_research_requires_sources_and_uncertainty_not_owner_approval",
+        "test_m1_eval_preflight_does_not_consult_owner_attestations"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 53,
+      "status": "verified",
+      "parallel_group": "C",
+      "description": "Remove mechanical owner yes/no, delegated-attestation, human-gate-label, and blocked-human blockers from planning, orchestration, worker admission, and merge. Preserve exact-head CI, supervisor T0, dependency closure, ADRs, tests, and all external ethics, consent, data-rights, legal, procurement, physical-safety, and scientific-evidence prerequisites.",
+      "completed_by_pr": 154,
+      "issue_title": "fix(tools): remove mechanical owner attestation gates and preserve"
+    },
+    {
+      "id": "M1-CORE",
+      "title": "Implement algorithm-agnostic deterministic no_std core primitives and typed fault/time contracts",
+      "milestone": "M1",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-core/src/lib.rs",
+        "crates/helmet-core/src/core/"
+      ],
+      "depends_on": [
+        "M1-ENTRY",
+        "M1-SENSOR"
+      ],
+      "acceptance": [
+        "test_core_contract_tests",
+        "test_property_tests_core"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 57,
+      "status": "verified",
+      "parallel_group": "C",
+      "completed_by_pr": 121,
+      "description": "T1 deterministic software-contract work. Require exact-head T1 CI, supervisor T0, Rust contract/property tests, and ordinary schema-v1 CI provenance; do not require a schema-v2 T4 experiment manifest.",
+      "issue_title": "feat(core): implement algorithm agnostic deterministic no std core"
+    },
+    {
+      "id": "M1-DATASETS",
+      "title": "Research dataset versions, hashes, licences, and redistribution rights",
+      "description": "For PPG-DaLiA, WESAD, BIDMC, SisFall, and UP-Fall, record exact release/version, official landing page, licence, SHA-256, redistribution permission, and access date in evidence/datasets/registry.yaml and ADR 0005. Mark unverifiable facts UNVERIFIED.",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T0",
+      "paths": [
+        "evidence/datasets/registry.yaml",
+        "docs/adr/0005-dataset-rights.md",
+        "tests/test_dataset_registry.py",
+        "tests/test_gates.py",
+        "docs/spec/ENGINEERING.md",
+        "docs/spec/AGENT-READINESS.md",
+        "docs/spec/ENGINEERING-CONTRACT.md",
+        "README.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "docs/STATUS.md",
+        "docs/plan/plan.yaml"
+      ],
+      "depends_on": [
+        "M1-ENTRY",
+        "M1-APPROVAL"
+      ],
+      "acceptance": [
+        "test_dataset_registry_schema",
+        "test_dataset_sources_and_access_dates_reviewed"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 54,
+      "status": "verified",
+      "parallel_group": "A",
+      "completed_by_pr": 104,
+      "issue_title": "research(data): verify dataset versions hashes licences and rights"
+    },
+    {
+      "id": "M1-EDGE-RESEARCH-SKILL",
+      "title": "Create reusable helmet edge-systems research skill",
+      "description": "Codify repository-specific edge-systems research, failure analysis, evidence quality, privacy boundaries, and conversion of findings into implementation/test plans.",
+      "milestone": "M1",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "skills/helmet-edge-systems-research/SKILL.md",
+        "docs/plan/plan.yaml",
+        "AGENTS.md",
+        "tests/test_helmet_edge_research_skill.py"
+      ],
+      "depends_on": [
+        "M1-PHASE-INDEPENDENT-INFRA"
+      ],
+      "acceptance": [
+        "test_helmet_edge_research_skill_has_required_sections",
+        "test_helmet_edge_research_skill_links_resolve"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 257,
+      "status": "verified",
+      "completed_by_pr": 190,
+      "parallel_group": "J",
+      "issue_title": "feat(tools): create reusable helmet edge systems research skill"
+    },
+    {
+      "id": "M1-ENTRY",
+      "title": "Open M1 core and simulator work",
+      "milestone": "M1",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [],
+      "depends_on": [
+        "M0-CLOSEOUT"
+      ],
+      "acceptance": [
+        "test_m1_entry_gate_check"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 52,
+      "status": "verified",
+      "parallel_group": "I",
+      "issue_title": "chore(governance): open m1 core and simulator work"
+    },
+    {
+      "id": "M1-EVAL",
+      "title": "Run the evidence-governed implementation-verification evaluation",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T4",
+      "paths": [
+        "evidence/runs/m1-eval/"
+      ],
+      "depends_on": [
+        "M1-PROTOCOL",
+        "M1-SIM",
+        "M1-PY",
+        "M1-METRICS",
+        "M1-EVAL-GUARD",
+        "M1-EVAL-RUNTIME-FIX"
+      ],
+      "acceptance": [
+        "m1_eval_evidence_manifest",
+        "m1_eval_report",
+        "m1_eval_claims_gate"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": 64,
+      "status": "verified",
+      "parallel_group": "I",
+      "description": "Run only the registered deterministic software verification command `just check` on the exact main SHA through the dedicated manual workflow. Produce a schema-v2 manifest, exact test inventory and pass/fail totals, toolchain/lockfile provenance, deterministic replay/fault-injection results, evaluation report, and claims-gate validation. No cryptographic signature, external timestamp, owner attestation, datasets, human data, physical hardware, or scientific/physiological/clinical/safety/medical claims are in scope. Failed and incomplete runs remain indexed.",
+      "issue_title": "test(eval): run the evidence governed implementation verification",
+      "completed_by_pr": 296
+    },
+    {
+      "id": "M1-EVAL-GUARD",
+      "title": "Prepare fail-closed T4 evaluation workflow and empty registry",
+      "milestone": "M1",
+      "area": "evidence",
+      "tier": "T1",
+      "paths": [
+        "eval/experiments/registry.json",
+        "eval/experiments/registry.schema.json",
+        ".github/workflows/m1-evaluation.yml",
+        "tools/m1_eval_gate.py",
+        "tests/test_m1_eval_gate.py",
+        "tests/test_task_graph.py",
+        "docs/plan/plan.yaml",
+        "docs/STATUS.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "docs/spec/AGENT-READINESS.md"
+      ],
+      "depends_on": [
+        "M1-PROTOCOL",
+        "M1-METRICS"
+      ],
+      "acceptance": [
+        "test_m1_eval_registry_is_empty_and_schema_valid",
+        "test_m1_eval_protocol_requires_explicit_software_scope_and_digest",
+        "test_m1_eval_preflight_does_not_consult_owner_attestations",
+        "test_m1_eval_preflight_rejects_unregistered_or_unsafe_command",
+        "test_m1_eval_workflow_is_manual_and_least_privilege",
+        "test_m1_eval_workflow_passes_dispatch_inputs_without_shell_interpolation",
+        "test_m1_eval_workflow_never_uploads_raw_or_sensitive_artifacts",
+        "test_m1_eval_report_scope_excludes_unsubstantiated_performance_metrics",
+        "test_m1_eval_guard_is_in_plan_and_t4_depends_on_it"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 255,
+      "status": "verified",
+      "parallel_group": "J",
+      "description": "Prepare a dedicated manual T4 preflight workflow and empty experiment registry. This is T1 preparation only; no experiment is run or evidence created.",
+      "completed_by_pr": 154,
+      "issue_title": "test(evidence): prepare fail closed t4 evaluation workflow and empty"
+    },
+    {
+      "id": "M1-EVAL-RUNTIME-FIX",
+      "title": "Repair the M1 verification runner's container Git metadata and shell contract",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T1",
+      "paths": [
+        ".github/workflows/m1-evaluation.yml",
+        "tests/test_ci_workflow.py"
+      ],
+      "depends_on": [
+        "M1-ENTRY",
+        "M1-EVAL-GUARD"
+      ],
+      "acceptance": [
+        "test_m1_evaluation_uses_container_git_metadata_and_bash"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 269,
+      "status": "verified",
+      "parallel_group": "B",
+      "description": "Repair the exact container checkout's Git trust/index visibility and explicitly use Bash for PIPESTATUS capture. This is runner correctness, not evaluation evidence; M1-EVAL remains blocked until this issue is merged and a fresh exact-main evaluation succeeds.",
+      "issue_title": "fix(eval): repair the m1 verification runner s container git metadata",
+      "completed_by_pr": 274
+    },
+    {
+      "id": "M1-GATE",
+      "title": "Accept M1 core and simulator milestone",
+      "milestone": "M1",
+      "area": "governance",
+      "tier": "T3",
+      "paths": [],
+      "depends_on": [
+        "M1-CORE",
+        "M1-HAL",
+        "M1-SIM",
+        "M1-PY",
+        "M1-EVAL",
+        "M1-ALERT-FSM",
+        "M1-ALGORITHM-DECISIONS"
+      ],
+      "acceptance": [
+        "test_m1_acceptance_reconciliation"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": 65,
+      "status": "verified",
+      "parallel_group": "I",
+      "issue_title": "chore(governance): accept m1 core and simulator milestone",
+      "completed_by_pr": 296
+    },
+    {
+      "id": "M1-HAL",
+      "title": "Implement typed HAL ports and simulator conformance backend",
+      "milestone": "M1",
+      "area": "hal",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-hal/",
+        "contracts/sensors/"
+      ],
+      "depends_on": [
+        "M1-CORE",
+        "M1-SENSOR"
+      ],
+      "acceptance": [
+        "test_hal_conformance_tests",
+        "test_sensor_contract_validation"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 60,
+      "status": "verified",
+      "parallel_group": "D",
+      "completed_by_pr": 124,
+      "issue_title": "feat(hal): implement typed hal ports and simulator conformance"
+    },
+    {
+      "id": "M1-ISSUE-SEEDER-HARDENING",
+      "title": "Harden plan seeder against Issue title and body regressions",
+      "issue_title": "fix(issue-governance): align plan seeder with issue title policy",
+      "description": "Make plan seeding deterministic and non-destructive: validate explicit Conventional Issue titles, preserve existing epic/task history and manual sections, and keep the live plan-to-Issue mapping stable on every re-seed.",
+      "milestone": "M1",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "tools/seed-plan.py",
+        "tests/test_seed_plan.py",
+        "tools/task_graph.py",
+        "tests/test_task_graph.py",
+        ".github/workflows/seed-plan.yml"
+      ],
+      "depends_on": [
+        "M1-PLAN-ISSUE-RECONCILIATION",
+        "M2-PROTO",
+        "M0-CI"
+      ],
+      "acceptance": [
+        "test_repository_plan_has_valid_conventional_issue_titles_and_epic_mappings",
+        "test_rejects_missing_issue_title",
+        "test_rejects_invalid_issue_title",
+        "test_task_issue_upsert_uses_issue_title",
+        "test_epic_issue_upsert_updates_title_without_replacing_body",
+        "test_task_issue_body_preserves_additional_acceptance_and_current_status_sections",
+        "test_reseed_preserves_task_body_idempotently",
+        "test_seed_workflow_summary_uses_live_plan_counts",
+        "test_task_issue_upsert_rejects_invalid_title_before_github_write",
+        "test_seed_workflow_declares_gateway_dispatch_correlation_inputs"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 435,
+      "status": "verified",
+      "parallel_group": "J",
+      "completed_by_pr": 437
+    },
+    {
+      "id": "M1-METRICS",
+      "title": "Implement implementation-verification metrics and non-accuracy guardrails",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "docs/STATUS.md",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "eval/README.md",
+        "eval/baseline/",
+        "tests/test_evaluation_metrics.py",
+        "tests/test_seed_plan.py"
+      ],
+      "depends_on": [
+        "M1-PROTOCOL",
+        "M1-SIM",
+        "M1-PY"
+      ],
+      "acceptance": [
+        "test_metrics_and_confidence_intervals",
+        "test_simulation_not_accuracy"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 129,
+      "status": "verified",
+      "parallel_group": "H",
+      "completed_by_pr": 130,
+      "issue_title": "feat(eval): implement implementation verification metrics and non"
+    },
+    {
+      "id": "M1-PHASE-INDEPENDENT-INFRA",
+      "title": "Enable phase-independent evidence infrastructure with runtime gates",
+      "milestone": "M1",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "tools/task_graph.py",
+        "tests/test_task_graph.py",
+        "tools/seed-plan.py",
+        "tests/test_seed_plan.py",
+        "docs/adr/0018-phase-independent-evidence-infrastructure.md"
+      ],
+      "depends_on": [
+        "M1-ENTRY",
+        "M0-PLAN",
+        "M0-EVIDENCE",
+        "M1-EVAL-GUARD"
+      ],
+      "acceptance": [
+        "test_phase_independent_infrastructure_can_be_prepared_before_entry_gate",
+        "test_phase_independent_infrastructure_requires_exact_runtime_gate",
+        "test_phase_independent_infrastructure_is_limited_to_safe_t1",
+        "test_m5_release_infrastructure_is_preparable_but_publication_remains_gated",
+        "test_phase_independent_task_body_discloses_runtime_gate",
+        "test_phase_independent_infrastructure_cannot_depend_on_runtime_gate"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 174,
+      "status": "verified",
+      "parallel_group": "I",
+      "description": "Permit narrowly scoped T1 infrastructure to be implemented before a later milestone entry only when the exact runtime gate is declared and enforced. M5-RELEASE-WORKFLOW may be built early but must refuse publication until M5-ENTRY is accepted; physiological/confirmatory publication additionally requires M5-ETHICS and M5-PREREG.",
+      "completed_by_pr": 175,
+      "issue_title": "feat(infrastructure): enable phase independent evidence infrastructure"
+    },
+    {
+      "id": "M1-PLAN-ISSUE-RECONCILIATION",
+      "title": "Reconcile active plan tasks, GitHub Issues, native dependencies, and status surfaces",
+      "milestone": "M1",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "docs/plan/ORCHESTRATION.md",
+        "tests/test_task_graph.py",
+        "tools/task_graph.py",
+        "README.md",
+        "AGENTS.md",
+        "docs/STATUS.md",
+        "tools/seed-plan.py",
+        "tools/orchestrate.py",
+        "tests/test_seed_plan.py",
+        "tests/test_m1_eval_gate.py"
+      ],
+      "depends_on": [
+        "M1-ENTRY",
+        "M1-APPROVAL",
+        "M1-PROTOCOL",
+        "M1-EVAL-GUARD",
+        "M1-PHASE-INDEPENDENT-INFRA",
+        "M1-EDGE-RESEARCH-SKILL",
+        "M1-SYNTHETIC-PIPELINE",
+        "M1-PLAN-RECONCILIATION",
+        "M4-POWER-LIFECYCLE"
+      ],
+      "acceptance": [
+        "test_repository_plan_has_unique_issue_mapping_or_explicit_disposition",
+        "test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker",
+        "test_plan_parallel_groups_preserve_path_ownership",
+        "test_closed_research_tasks_have_verified_pr_provenance",
+        "test_plan_mutation_and_scheduling_entrypoints_require_strict_issue_mapping",
+        "test_task_issue_mapping_reuses_configured_existing_issue",
+        "test_task_without_issue_reason_is_skipped_without_creating_duplicate",
+        "test_task_without_configured_issue_reuses_existing_plan_marker",
+        "test_task_issue_body_preserves_original_context_on_first_marker_adoption",
+        "test_task_issue_body_preserves_checked_acceptance_and_manual_sections"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 271,
+      "status": "verified",
+      "parallel_group": "A",
+      "description": "Keep the task DAG and GitHub Issues bijective for active work, record explicit reasons for completed/internal tasks without dedicated Issues, and let the existing plan seeder reconcile native blockedBy edges. Remove frequently stale status duplication in favour of live GitHub Issues, PRs and Actions.",
+      "issue_title": "chore(governance): reconcile active plan tasks github issues native",
+      "completed_by_pr": 273
+    },
+    {
+      "id": "M1-PLAN-RECONCILIATION",
+      "title": "Reconcile merged M1 research task completion provenance",
+      "milestone": "M1",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/plan.yaml",
+        "tests/test_task_graph.py",
+        "tests/test_seed_plan.py",
+        "docs/STATUS.md"
+      ],
+      "depends_on": [
+        "M1-SYNTHETIC-PIPELINE",
+        "M0-PLAN"
+      ],
+      "acceptance": [
+        "test_completed_m1_research_tasks_record_merge_provenance",
+        "test_seed_plan_task_count_matches_canonical_plan"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 259,
+      "status": "verified",
+      "completed_by_pr": 241,
+      "parallel_group": "I",
+      "description": "Reconcile merged M1 research task status and completion provenance using exact-head CI evidence. Preserve the boundary that synthetic event infrastructure is software-only and supplies no detector-performance, physiological, clinical, safety, or hardware result.",
+      "issue_title": "chore(governance): reconcile merged m1 research task completion provenance"
+    },
+    {
+      "id": "M1-PROTOCOL",
+      "title": "Prepare implementation-verification protocol and reconcile M1 status",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T1",
+      "paths": [
+        "docs/STATUS.md",
+        "docs/plan/plan.yaml",
+        "docs/spec/COVERAGE-MATRIX.md",
+        "evidence/protocols/m1-baseline.md",
+        "tests/test_experiment.py",
+        "tests/test_seed_plan.py"
+      ],
+      "depends_on": [
+        "M1-DATASETS",
+        "M1-CORE"
+      ],
+      "acceptance": [
+        "test_protocol_tag_signature_check",
+        "test_experiment_requires_protocol",
+        "m1_status_and_coverage_reconciliation"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 63,
+      "status": "verified",
+      "parallel_group": "G",
+      "completed_by_pr": 126,
+      "issue_title": "fix(eval): prepare implementation verification protocol and reconcile"
+    },
+    {
+      "id": "M1-PY",
+      "title": "Expose Rust core to Python through a dependency-free batch bridge and prove parity",
+      "milestone": "M1",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "Cargo.toml",
+        "Cargo.lock",
+        "crates/helmet-py/",
+        "tests/test_python_rust_core_parity.py"
+      ],
+      "depends_on": [
+        "M1-CORE"
+      ],
+      "acceptance": [
+        "test_python_rust_core_parity"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 62,
+      "status": "verified",
+      "parallel_group": "F",
+      "completed_by_pr": 127,
+      "issue_title": "test(core): expose rust core to python through a dependency free batch"
+    },
+    {
+      "id": "M1-SENSOR",
+      "title": "Select sensor component candidates and define the raw sensor contract for the next design stage",
+      "milestone": "M1",
+      "area": "hal",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0006-sensor-contracts.md",
+        "tests/test_sensor_options.py"
+      ],
+      "depends_on": [
+        "M1-ENTRY",
+        "M1-APPROVAL"
+      ],
+      "acceptance": [
+        "test_sensor_options_and_datasheets_reviewed"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 55,
+      "status": "verified",
+      "parallel_group": "B",
+      "completed_by_pr": 105,
+      "issue_title": "research(hal): select sensor component candidates and define the raw"
+    },
+    {
+      "id": "M1-SIM",
+      "title": "Implement deterministic simulator and fault injection",
+      "milestone": "M1",
+      "area": "sim",
+      "tier": "T1",
+      "paths": [
+        "sim/",
+        "tests/test_simulator.py"
+      ],
+      "depends_on": [
+        "M1-HAL"
+      ],
+      "acceptance": [
+        "test_seeded_simulation_replay",
+        "test_sensor_fault_injection"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 61,
+      "status": "verified",
+      "parallel_group": "E",
+      "completed_by_pr": 128,
+      "issue_title": "feat(sim): implement deterministic simulator and fault injection"
+    },
+    {
+      "id": "M1-SYNTHETIC-PIPELINE",
+      "title": "Build independent synthetic event and detection ground-truth pipeline",
+      "description": "Create versioned, seeded software-only scenarios and independently generated ground truth; adapt an explicitly registered detector to per-event predictions; define event-level metric denominators, exclusions, uncertainty, and reproducibility provenance. Any synthetic detector used to exercise the harness must be explicitly identified as test-only and cannot represent a production, physiological, or confirmed-fall detector.",
+      "milestone": "M1",
+      "area": "eval",
+      "tier": "T1",
+      "paths": [
+        "eval/synthetic_events/",
+        "tests/test_synthetic_events.py",
+        "docs/proposals/M1-SYNTHETIC-EVAL.md",
+        "docs/plan/plan.yaml",
+        "docs/STATUS.md",
+        "docs/spec/COVERAGE-MATRIX.md"
+      ],
+      "depends_on": [
+        "M1-EDGE-RESEARCH-SKILL",
+        "M0-PLAN",
+        "M1-CORE",
+        "M1-ALGORITHM-DECISIONS",
+        "M1-METRICS",
+        "M1-EVAL-GUARD",
+        "M1-PHASE-INDEPENDENT-INFRA"
+      ],
+      "acceptance": [
+        "test_synthetic_event_scenarios_versioned",
+        "test_synthetic_ground_truth_independent_of_detector",
+        "test_synthetic_detector_adapter_records_predictions",
+        "test_synthetic_metrics_predeclare_denominators_and_exclusions",
+        "test_synthetic_manifest_binds_exact_provenance",
+        "test_incomplete_synthetic_runs_cannot_support_claims"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 258,
+      "status": "verified",
+      "completed_by_pr": 218,
+      "parallel_group": "P",
+      "issue_title": "feat(eval): build independent synthetic event and detection ground"
+    },
+    {
+      "id": "M1-WORKER-EXECUTION",
+      "title": "Resume sustained worker execution policy after M1 acceptance",
+      "milestone": "M1",
+      "area": "tools",
+      "tier": "T1",
+      "paths": [
+        "AGENTS.md",
+        "README.md",
+        "docs/plan/ORCHESTRATION.md",
+        "docs/spec/WORK-PACKAGE-EXECUTION.md",
+        "tools/worker_runtime.py",
+        "tests/test_worker_runtime.py"
+      ],
+      "depends_on": [
+        "M1-GATE",
+        "M1-PLAN-ISSUE-RECONCILIATION",
+        "M1-EDGE-RESEARCH-SKILL"
+      ],
+      "acceptance": [
+        "test_worker_receives_sustained_work_policy_and_human_gate_flags",
+        "test_run_worker_propagates_policy_and_human_gate_environment",
+        "test_native_worker_parallelism_is_bounded"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 140,
+      "status": "verified",
+      "parallel_group": "C",
+      "description": "Paused work from closed stale Draft PR #141. Preserve its branch for diff salvage; do not resume until M1-GATE passes and the current-main diff is re-scoped. The issue is intentionally not an active CI-cost task.",
+      "issue_title": "feat(tools): resume sustained worker execution policy after m1",
+      "completed_by_pr": 341
+    },
+    {
+      "id": "M2-ENTRY",
+      "title": "Open M2 protocol and firmware work",
+      "milestone": "M2",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [],
+      "depends_on": [
+        "M1-GATE"
+      ],
+      "acceptance": [
+        "test_m2_entry_gate_check"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 66,
+      "status": "verified",
+      "parallel_group": "I",
+      "issue_title": "chore(governance): open m2 protocol and firmware work"
+    },
+    {
+      "id": "M2-FIRMWARE",
+      "title": "Implement Embassy firmware and Renode system verification",
+      "milestone": "M2",
+      "area": "firmware",
+      "tier": "T2",
+      "paths": [
+        "firmware/",
+        ".github/workflows/ci-tier2.yml",
+        "tests/test_firmware_boots_in_renode.py"
+      ],
+      "depends_on": [
+        "M2-MCU",
+        "M2-PROTO"
+      ],
+      "acceptance": [
+        "test_firmware_boots_in_renode",
+        "test_local_alert_link_independence"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": 70,
+      "status": "verified",
+      "parallel_group": "D",
+      "issue_title": "test(firmware): verify embassy firmware and renode boot"
+    },
+    {
+      "id": "M2-GATE",
+      "title": "Accept M2 protocol and firmware milestone",
+      "milestone": "M2",
+      "area": "governance",
+      "tier": "T3",
+      "paths": [],
+      "depends_on": [
+        "M2-PROTO",
+        "M2-FIRMWARE",
+        "M2-GATE-AUTOMATION"
+      ],
+      "acceptance": [
+        "test_m2_acceptance_reconciliation"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": 71,
+      "status": "verified",
+      "parallel_group": "I",
+      "issue_title": "test(milestone): reconcile m2 protocol and firmware acceptance"
+    },
+    {
+      "id": "M2-GATE-AUTOMATION",
+      "title": "Automate M2-GATE closure after accepted M2 evidence publication",
+      "milestone": "M2",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        ".github/workflows/m1-m2-gate-acceptance.yml",
+        "tests/test_milestone_gates.py"
+      ],
+      "depends_on": [
+        "M1-GATE",
+        "M2-ENTRY",
+        "M0-PLAN"
+      ],
+      "acceptance": [
+        "test_m2_gate_acceptance_workflow"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 314,
+      "status": "verified",
+      "parallel_group": "I",
+      "issue_title": "chore(governance): automate m2 gate closure after accepted m2 evidence",
+      "completed_by_pr": 315
+    },
+    {
+      "id": "M2-MCU",
+      "title": "Research MCU/board options and verify Embassy/Renode support",
+      "description": "Evaluate nRF52840 as the default candidate, not a physically verified selection. Verify official Nordic datasheet revision, Embassy support, Renode model availability and limitations, target/toolchain compatibility, power/peripheral evidence, and evidence-backed decision in ADR 0007.",
+      "milestone": "M2",
+      "area": "firmware",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0007-mcu-selection.md"
+      ],
+      "depends_on": [
+        "M2-ENTRY"
+      ],
+      "acceptance": [
+        "test_mcu_sources_verified",
+        "test_board_choice_evidence_review"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 67,
+      "status": "verified",
+      "parallel_group": "A",
+      "issue_title": "research(firmware): research mcu board options and verify embassy renode",
+      "completed_by_pr": 308
+    },
+    {
+      "id": "M2-PROTO",
+      "title": "Implement Rust/Python codecs and versioned golden vectors",
+      "milestone": "M2",
+      "area": "proto",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-proto/",
+        "proto/",
+        "Cargo.lock",
+        "crates/helmet-py/",
+        "tests/test_protocol_codec.py",
+        "tools/evidence_manifest.py",
+        "tests/test_evidence_manifest.py",
+        "evidence/protocols/m2-proto-codec.md",
+        "eval/experiments/m2-proto-implementation.json",
+        "evidence/runs/m2-proto-codec/",
+        "evidence/index.jsonl",
+        "docs/plan/plan.yaml"
+      ],
+      "depends_on": [
+        "M2-PROTO-DECISION",
+        "M1-PY",
+        "M1-PLAN-RECONCILIATION"
+      ],
+      "acceptance": [
+        "test_codec_golden_vectors",
+        "test_malformed_frames",
+        "test_rust_python_codec_parity",
+        "test_v2_verifies_experiment_inputs_at_run_commit",
+        "test_v2_implementation_verification_allows_no_dataset_seeds_metrics_or_signed_runner",
+        "test_m2_proto_manifest_is_indexed"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "issue": 69,
+      "status": "verified",
+      "research": false,
+      "parallel_group": "C",
+      "issue_title": "feat(proto): implement rust python codecs and versioned golden vectors",
+      "completed_by_pr": 319
+    },
+    {
+      "id": "M2-PROTO-DECISION",
+      "title": "Specify protocol bytes, CRC, authentication, replay, and compatibility",
+      "milestone": "M2",
+      "area": "proto",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0008-protocol-wire-contract.md",
+        "proto/protocol.cddl",
+        "tests/test_protocol_decision.py"
+      ],
+      "depends_on": [
+        "M2-ENTRY",
+        "M1-PHASE-INDEPENDENT-INFRA",
+        "M1-EDGE-RESEARCH-SKILL",
+        "M1-SYNTHETIC-PIPELINE"
+      ],
+      "acceptance": [
+        "test_protocol_decision_review",
+        "test_protocol_frame_layout_is_byte_exact",
+        "test_nonce_and_replay_rules_are_normative",
+        "test_protocol_sources_and_parameters_revision_pinned",
+        "test_cddl_defines_only_the_normative_payload_envelope",
+        "test_plan_owns_the_adr_cddl_and_regression_tests"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 68,
+      "status": "verified",
+      "parallel_group": "B",
+      "issue_title": "research(protocol): specify bytes crc authentication replay and compatibility",
+      "completed_by_pr": 310
+    },
+    {
+      "id": "M2-SENSOR-DEGRADATION",
+      "title": "Research sensor degradation and trustworthy measurement-state semantics",
+      "milestone": "M2",
+      "area": "core",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0020-sensor-degradation-semantics.md"
+      ],
+      "depends_on": [
+        "M0-PLAN",
+        "M2-ENTRY",
+        "M1-SENSOR",
+        "M1-CORE",
+        "M1-HAL",
+        "M1-SIM",
+        "M1-ALGORITHM-DECISIONS"
+      ],
+      "acceptance": [
+        "test_sensor_degradation_failure_mode_catalogue",
+        "test_sensor_degradation_state_transition_contract",
+        "test_sensor_degradation_time_and_recovery_semantics"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 187,
+      "status": "verified",
+      "parallel_group": "A",
+      "description": "Specify sensor failure modes, quality/freshness states, temporal semantics, recovery behavior, and simulator fault-injection consequences.",
+      "completed_by_pr": 191,
+      "issue_title": "research(core): research sensor degradation and trustworthy measurement"
+    },
+    {
+      "id": "M3-DASHBOARD",
+      "title": "Implement live dashboard, replay, stale and FAULT visibility",
+      "milestone": "M3",
+      "area": "dashboard",
+      "tier": "T2",
+      "paths": [
+        "dashboard/index.html",
+        "dashboard/app.js",
+        "dashboard/styles.css",
+        "dashboard/README.md",
+        "tests/test_dashboard.py"
+      ],
+      "depends_on": [
+        "M3-ENTRY",
+        "M3-PRIVACY"
+      ],
+      "acceptance": [
+        "test_fault_and_stale_state_visibility"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 75,
+      "status": "verified",
+      "parallel_group": "C",
+      "issue_title": "feat(dashboard): expose live replay stale and fault states"
+    },
+    {
+      "id": "M3-E2E",
+      "title": "Verify Renode-to-gateway-to-dashboard behaviour",
+      "milestone": "M3",
+      "area": "gateway",
+      "tier": "T2",
+      "paths": [
+        "tests/e2e/",
+        "evidence/protocols/m3-gateway-dashboard-e2e.md"
+      ],
+      "depends_on": [
+        "M3-GATEWAY",
+        "M3-DASHBOARD"
+      ],
+      "acceptance": [
+        "test_renode_gateway_dashboard_replay"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": 76,
+      "status": "verified",
+      "parallel_group": "D",
+      "issue_title": "test(e2e): verify renode gateway dashboard replay",
+      "completed_by_pr": 489
+    },
+    {
+      "id": "M3-ENTRY",
+      "title": "Open M3 gateway and dashboard work",
+      "milestone": "M3",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [],
+      "depends_on": [
+        "M2-GATE"
+      ],
+      "acceptance": [
+        "test_m3_entry_gate_check"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "issue": 72,
+      "status": "verified",
+      "parallel_group": "I",
+      "issue_title": "chore(milestone): admit m3 gateway and dashboard work"
+    },
+    {
+      "id": "M3-GATE",
+      "title": "Accept M3 gateway and dashboard milestone",
+      "milestone": "M3",
+      "area": "governance",
+      "tier": "T3",
+      "paths": [],
+      "depends_on": [
+        "M3-GATEWAY",
+        "M3-DASHBOARD",
+        "M3-E2E"
+      ],
+      "acceptance": [
+        "test_m3_acceptance_reconciliation"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": 77,
+      "status": "verified",
+      "parallel_group": "I",
+      "issue_title": "test(milestone): reconcile m3 gateway and dashboard acceptance",
+      "completed_by_pr": 489
+    },
+    {
+      "id": "M3-GATEWAY",
+      "title": "Implement local-first gateway persistence, API, and replay",
+      "milestone": "M3",
+      "area": "gateway",
+      "tier": "T2",
+      "paths": [
+        "gateway/",
+        "tests/test_gateway.py",
+        "dashboard/server.py",
+        "evidence/protocols/m3-local-first-gateway.md"
+      ],
+      "depends_on": [
+        "M3-ENTRY",
+        "M2-PROTO",
+        "M3-PRIVACY"
+      ],
+      "acceptance": [
+        "test_sqlite_wal_crash_recovery",
+        "test_gateway_replay_determinism"
+      ],
+      "evidence_required": true,
+      "human_gate": false,
+      "research": false,
+      "issue": 74,
+      "status": "verified",
+      "parallel_group": "B",
+      "issue_title": "feat(gateway): implement local-first persistence api and replay",
+      "completed_by_pr": 488
+    },
+    {
+      "id": "M3-OFFLINE-DELIVERY",
+      "title": "Research offline-first telemetry delivery and recovery guarantees",
+      "description": "Define bounded store-and-forward, durable acknowledgement, deduplication, event-time semantics, overflow, and partition recovery.",
+      "milestone": "M3",
+      "area": "gateway",
+      "tier": "T0",
+      "paths": [
+        "docs/adr/0021-offline-delivery-and-recovery.md"
+      ],
+      "depends_on": [
+        "M3-ENTRY",
+        "M2-PROTO-DECISION",
+        "M3-PRIVACY"
+      ],
+      "acceptance": [
+        "test_offline_delivery_decision_record",
+        "test_gateway_delivery_failure_matrix"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": true,
+      "issue": 188,
+      "status": "verified",
+      "parallel_group": "B",
+      "completed_by_pr": 210,
+      "issue_title": "research(gateway): research offline first telemetry delivery and recovery"
+    }
+  ]
+}

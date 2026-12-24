@@ -2,6 +2,8 @@ import json
 import unittest
 from pathlib import Path
 
+from tools.task_graph import load_plan
+
 ROOT = Path(__file__).resolve().parents[1]
 from tools.gates import GateError, index_task_issues, open_blockers, validate_gate_task
 
@@ -30,13 +32,13 @@ class MilestoneGateTests(unittest.TestCase):
                          ["M0-PLAN: issue not seeded"])
 
     def test_m0_closeout_excludes_budget_and_private_backup(self):
-        plan = json.loads((ROOT / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
+        plan = load_plan(ROOT / "docs" / "plan" / "plan.yaml")
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertFalse({"M0-BUDGET", "M0-BUDGET-OWNER", "M0-ARCHIVE"} & tasks.keys())
         self.assertEqual(set(tasks["M0-CLOSEOUT"]["depends_on"]), {"M0-ENTRY", "M0-BOOTSTRAP", "M0-ONBOARDING"})
 
     def test_m0_plan_depends_on_merge_gate(self):
-        plan = json.loads((ROOT / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
+        plan = load_plan(ROOT / "docs" / "plan" / "plan.yaml")
         tasks = {task["id"]: task for task in plan["tasks"]}
         self.assertEqual(tasks["M0-MERGE"]["depends_on"], [])
         self.assertIn("M0-MERGE", tasks["M0-PLAN"]["depends_on"])
@@ -60,7 +62,7 @@ class MilestoneGateTests(unittest.TestCase):
         self.assertNotIn("STATE: IMPLEMENTATION-IN-PR", contents["docs/STATUS.md"])
 
     def test_m1_approval_task_owns_its_plan_and_status_reconciliation(self):
-        plan = json.loads((ROOT / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8"))
+        plan = load_plan(ROOT / "docs" / "plan" / "plan.yaml")
         task = next(item for item in plan["tasks"] if item["id"] == "M1-APPROVAL")
         self.assertIn("docs/plan/plan.yaml", task["paths"])
         self.assertIn("tests/test_gates.py", task["paths"])

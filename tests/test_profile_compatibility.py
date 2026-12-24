@@ -2,6 +2,8 @@ import json
 import unittest
 from pathlib import Path
 
+from tools.task_graph import load_plan
+
 ROOT = Path(__file__).resolve().parents[1]
 HAL = ROOT / "crates" / "helmet-hal" / "src"
 PLATFORM = HAL / "platform.rs"
@@ -15,9 +17,7 @@ class ProfileCompatibilityTests(unittest.TestCase):
         cls.platform = PLATFORM.read_text(encoding="utf-8")
         cls.validation = VALIDATION.read_text(encoding="utf-8")
         cls.compatibility = COMPATIBILITY.read_text(encoding="utf-8")
-        cls.plan = json.loads(
-            (ROOT / "docs" / "plan" / "plan.yaml").read_text(encoding="utf-8")
-        )
+        cls.plan = load_plan(ROOT / "docs" / "plan" / "plan.yaml")
 
     def test_profile_resolver_modules_are_publicly_wired(self):
         self.assertIn("pub mod profile_validation;", self.platform)

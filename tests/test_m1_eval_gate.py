@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from tools import m1_eval_gate as gate
+from tools.task_graph import load_plan
 
 BUILDER_PATH = gate.ROOT / "evidence/runs/m1-eval/build_evidence.py"
 SPEC = importlib.util.spec_from_file_location("m1_eval_evidence_builder", BUILDER_PATH)
@@ -154,7 +155,7 @@ class M1EvaluationGateTests(unittest.TestCase):
         self.assertIn("just check", protocol)
 
     def test_m1_eval_guard_is_in_plan_and_t4_depends_on_it(self):
-        plan = json.loads((gate.ROOT / "docs/plan/plan.yaml").read_text(encoding="utf-8"))
+        plan = load_plan(gate.ROOT / "docs/plan/plan.yaml")
         tasks = {item["id"]: item for item in plan["tasks"]}
         self.assertIn("M1-EVAL-GUARD", tasks["M1-EVAL"]["depends_on"])
         self.assertEqual(tasks["M1-EVAL-GUARD"]["issue"], 255)
