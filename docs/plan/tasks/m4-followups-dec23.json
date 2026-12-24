@@ -160,8 +160,7 @@
         "docs/plan/tasks/m4-post-1090-platform-quality.json",
         "docs/plan/tasks/m4-post-1090-firmware.json",
         "docs/plan/tasks/m4-post-1090-hardware-sim.json",
-        "docs/plan/tasks/m4-plan-maintenance.json",
-        "tests/test_task_graph.py"
+        "docs/plan/tasks/m4-plan-maintenance.json"
       ],
       "depends_on": [
         "M4-PLAN-FRAGMENT-REGISTRY"
