@@ -92,7 +92,7 @@ class ProfileSimulationWizardE2ETests(unittest.TestCase):
                 self.assertIn("MAX86141", page.locator("#profile-description").inner_text())
                 page.locator("#run-simulation").click()
                 page.wait_for_function(
-                    "() => document.querySelector('#simulation-status').textContent.includes('Completed 32')",
+                    "() => document.querySelector('#simulation-status').textContent.includes('Completed 64')",
                     timeout=20000,
                 )
 
