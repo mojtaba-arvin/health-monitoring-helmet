@@ -374,6 +374,65 @@ def _validate_native_resolver_response(
             raise ValueError("catalog_empty resolution contradicts catalog entries")
         if resolution["status"] == "not_resolved" and catalog["status"] != "available":
             raise ValueError("not_resolved status requires a populated catalog")
+    mock = response.get("mock_adapters")
+    if mock is not None:
+        if not isinstance(mock, dict) or mock.get("status") not in {"resolved", "not_resolved"}:
+            raise ValueError("native mock adapter result status is invalid")
+        if mock["status"] == "resolved":
+            if set(mock) != {"status", "profile_id", "revision", "profile_sha256", "scenario", "bindings"}:
+                raise ValueError("resolved mock adapter result shape is invalid")
+            if not isinstance(mock["profile_id"], str) or not mock["profile_id"] or len(mock["profile_id"]) > 128:
+                raise ValueError("resolved mock adapter profile identity is invalid")
+            if type(mock["revision"]) is not int or mock["revision"] <= 0:
+                raise ValueError("resolved mock adapter revision is invalid")
+            if mock["profile_sha256"] != expected_profile_sha256:
+                raise ValueError("resolved mock adapter digest mismatch")
+            scenario = mock["scenario"]
+            if not isinstance(scenario, dict) or set(scenario) != {
+                "scenario_id", "seed", "frame_count", "timestamp_step_us",
+            }:
+                raise ValueError("resolved mock scenario shape is invalid")
+            if (
+                type(scenario["scenario_id"]) is not int
+                or type(scenario["seed"]) is not int
+                or type(scenario["frame_count"]) is not int
+                or not 1 <= scenario["frame_count"] <= 256
+                or type(scenario["timestamp_step_us"]) is not int
+                or not 1 <= scenario["timestamp_step_us"] <= 4_294_967_295
+            ):
+                raise ValueError("resolved mock scenario bounds are invalid")
+            bindings = mock["bindings"]
+            if not isinstance(bindings, list) or not bindings or len(bindings) > 128:
+                raise ValueError("resolved mock adapter bindings are invalid")
+            for binding in bindings:
+                if not isinstance(binding, dict) or set(binding) != {
+                    "instance_id", "role", "adapter_id", "adapter_version", "driver",
+                    "transport_kind", "scenario_id", "evidence_scope", "physical_hil_eligible",
+                }:
+                    raise ValueError("resolved mock adapter binding shape is invalid")
+                for field in ("instance_id", "role", "adapter_id", "adapter_version", "evidence_scope"):
+                    if not isinstance(binding[field], str) or not binding[field] or len(binding[field]) > 128:
+                        raise ValueError(f"resolved mock adapter {field} is invalid")
+                if type(binding["scenario_id"]) is not int or binding["scenario_id"] != scenario["scenario_id"]:
+                    raise ValueError("mock adapter scenario binding does not match the profile scenario")
+                if binding["physical_hil_eligible"] is not False:
+                    raise ValueError("mock adapters must never satisfy physical HIL evidence")
+                if binding["transport_kind"] is not None and not isinstance(binding["transport_kind"], str):
+                    raise ValueError("mock adapter transport kind is invalid")
+                driver = binding["driver"]
+                if driver is not None and (
+                    not isinstance(driver, dict)
+                    or set(driver) != {"driver_id", "version", "bus_id"}
+                    or any(not isinstance(driver[field], str) or not driver[field] for field in driver)
+                ):
+                    raise ValueError("mock adapter driver binding is invalid")
+        else:
+            if set(mock) != {"status", "code", "message"}:
+                raise ValueError("unresolved mock adapter result shape is invalid")
+            if not isinstance(mock["code"], str) or not mock["code"] or len(mock["code"]) > 128:
+                raise ValueError("unresolved mock adapter error code is invalid")
+            if not isinstance(mock["message"], str) or not mock["message"] or len(mock["message"]) > 512:
+                raise ValueError("unresolved mock adapter error message is invalid")
     return response
 
 
