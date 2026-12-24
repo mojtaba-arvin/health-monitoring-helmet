@@ -42,6 +42,7 @@ from gateway.profile_registry import (
 from gateway.identity import IdentityManager
 from gateway.service import GatewayService, Principal
 from gateway.store import GatewayError, SQLiteStore
+from dashboard.profile_simulation import run_profile_simulation
 
 try:
     from dashboard.trace_import import TraceImportError, TraceImportManager
