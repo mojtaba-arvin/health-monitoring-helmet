@@ -212,6 +212,40 @@
         ],
         "type": "object"
       },
+      "NotificationReplay": {
+        "additionalProperties": false,
+        "properties": {
+          "reason_code": {
+            "pattern": "^[a-z][a-z0-9_.:-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason_code"
+        ],
+        "type": "object"
+      },
+      "NotificationReplayResult": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotent_replay": {
+            "type": "boolean"
+          },
+          "notification_id": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "notification_id",
+          "replayed",
+          "idempotent_replay"
+        ],
+        "type": "object"
+      },
       "PrivacyPreferences": {
         "additionalProperties": true,
         "properties": {

@@ -39,7 +39,7 @@
       "human_gate": false,
       "research": false,
       "issue": 1274,
-      "status": "planned",
+      "status": "in_progress",
       "parallel_group": "C",
       "issue_title": "feat(central): wire durable outbox into incident lifecycle and replay api",
       "work_class": "CORE_IMPLEMENTATION",
@@ -48,7 +48,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Wire the durable outbox into the incident lifecycle and replay API, migrate legacy rows safely, and prove responder delivery with deterministic tests.",
+      "next_action": "Validate per-recipient ordering, idempotent replay, and the generated OpenAPI contract at exact head; merge after required CI.",
       "external_prerequisites": [],
       "parent_issue": 902
     },
