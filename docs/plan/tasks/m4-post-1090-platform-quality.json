@@ -1172,7 +1172,9 @@
         "dashboard/templates/telemetry_view.html",
         "tests/test_fall_confirmation_protocol.py",
         "tests/test_fall_confirmation_gateway.py",
-        "tests/test_dashboard_fall_confirmation.py"
+        "tests/test_dashboard_fall_confirmation.py",
+        "gateway/store.py",
+        "dashboard/telemetry_view.css"
       ],
       "depends_on": [
         "M4-ENTRY",
