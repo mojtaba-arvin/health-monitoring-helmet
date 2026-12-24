@@ -255,7 +255,7 @@ class ProfileCatalogTests(unittest.TestCase):
         }
         self.assertEqual(all_metadata_ids, set(doc_entries))
         self.assertIn("three HOST_TESTED driver crate entries", matrix_doc)
-        self.assertIn("one UNVERIFIED metadata candidate", matrix_doc)
+        self.assertIn("one UNVERIFIED u-blox M10 metadata candidate", matrix_doc)
         self.assertRegex(
             matrix_doc,
             r"(?m)^\| BME280 temperature / pressure / humidity \|.*"
