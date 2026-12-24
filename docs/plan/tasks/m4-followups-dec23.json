@@ -39,18 +39,19 @@
       "human_gate": false,
       "research": false,
       "issue": 1274,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "C",
       "issue_title": "feat(central): wire durable outbox into incident lifecycle and replay api",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Validate per-recipient ordering, idempotent replay, and the generated OpenAPI contract at exact head; merge after required CI.",
+      "next_action": "Verified in merged PR #1303 (merge SHA 8d2bd1dbf230d594a3dbb4beb7fb6a6959906acb); durable Central outbox is wired into incident lifecycle, notification history, and authenticated replay.",
       "external_prerequisites": [],
-      "parent_issue": 902
+      "parent_issue": 902,
+      "completed_by_pr": 1303
     },
     {
       "id": "M4-S6-DRIVER-COUNT-DOCS",
@@ -114,7 +115,8 @@
         "M4-S7-CENTRAL-OUTBOX",
         "M4-FND-API-EVOLUTION",
         "M4-S3-FALL-PROTOCOL",
-        "M4-S6-PROFILE-CATALOG"
+        "M4-S6-PROFILE-CATALOG",
+        "M4-PLAN-DEPENDENCY-RECONCILIATION"
       ],
       "acceptance": [
         "Mark M4-S7-EVENT-ENGINE (#947) verified and record merged PR #1270 as completion evidence.",
@@ -141,7 +143,52 @@
       "execution_readiness": "BLOCKED",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "After Issue #1263 completes, re-run plan reconciliation for the platform-quality fragment, verify the full M4 coverage map including #944 and #1009, and close this task.",
+      "next_action": "Wait for Issue #1263 / M4-S3-FALL-PROTOCOL to complete; then reconcile the product-proposal coverage map and remaining merged-work evidence. The dependency-order update is completed by Issue #1299.",
+      "external_prerequisites": [],
+      "parent_issue": 893
+    },
+    {
+      "id": "M4-PLAN-DEPENDENCY-RECONCILIATION",
+      "title": "Reconcile responder outbox, API evolution, fall protocol, and plan dependency order",
+      "issue_title": "chore(plan): reconcile M4 dependency order and merged task evidence",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/tasks/m4-followups-dec23.json",
+        "docs/plan/tasks/m4-requirements.json",
+        "docs/plan/tasks/m4-post-1090-platform-quality.json",
+        "docs/plan/tasks/m4-post-1090-firmware.json",
+        "docs/plan/tasks/m4-post-1090-hardware-sim.json",
+        "docs/plan/tasks/m4-plan-maintenance.json",
+        "profiles/catalog.yaml",
+        "tests/test_task_graph.py"
+      ],
+      "depends_on": [
+        "M4-PLAN-FRAGMENT-REGISTRY"
+      ],
+      "acceptance": [
+        "Reconcile merged implementation task records to verified/COMPLETE with exact PR provenance.",
+        "Correct the outbox/API/Responder/fall-protocol dependency DAG and remove the stale #949 dependency from the #1009 task.",
+        "Make M4-S3-FALL-PROTOCOL READY after its verified dependencies and this reconciliation predecessor.",
+        "Keep M4-S7-RESPONDER-OFFLINE-E2E and M4-PLAN-RECONCILE-DEC23 blocked on their genuine remaining dependencies.",
+        "Reconcile the owner decision on M4-GATEWAY-BRANCH-RETIREMENT without changing delete_branch_on_merge=true.",
+        "Add task-graph regression coverage and refresh profile catalog source blob pins."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "A",
+      "issue": 1299,
+      "status": "in_progress",
+      "description": "Reconcile completed M4 task evidence and dependency edges so the responder offline and fall-protocol tasks are released only after their actual prerequisites.",
+      "work_class": "PLAN_RECONCILIATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Reconcile merged task status/provenance, dependency edges, and task-classification tests; release M4-S3-FALL-PROTOCOL while keeping #949 and #1277 gated.",
       "external_prerequisites": [],
       "parent_issue": 893
     }
