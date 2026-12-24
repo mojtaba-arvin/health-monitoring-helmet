@@ -982,8 +982,13 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S12-GNSS-M10": 1307,
             "M4-FND-API-EVOLUTION": 1258,
             "M4-S3-DUAL-LAYER-FALL": 1267,
-            "M4-PLAN-DEPENDENCY": 1321,
+            
         }
+        plan_dependency = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY")
+        self.assertEqual(plan_dependency["status"], "in_progress")
+        self.assertNotIn("completed_by_pr", plan_dependency)
+        self.assertEqual(plan_dependency["execution_readiness"], "READY")
+
         for task_id, pr_number in completed_tasks.items():
             task = next(item for item in plan["tasks"] if item["id"] == task_id)
             self.assertEqual(task["status"], "verified")
