@@ -84,18 +84,16 @@
       "research": false,
       "parallel_group": "D",
       "issue": 1301,
-      "status": "in_progress",
-      "description": "Keep merged PR head refs available for auditable post-merge Gateway GH-005 branch retirement.",
+      "status": "blocked",
+      "description": "Issue #1301 was closed not_planned under the maintainer's explicit decision to retain delete_branch_on_merge=true. The merged-PR branch retirement code remains in place; use Gateway GH-005 for refs that remain after merge and successful main verification. No repository setting change is authorized or required.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "BLOCKED",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run exact-head CI on the current PR head. Keep PR #1300 draft until an administrator sets delete_branch_on_merge=false. Because current main still runs the old merge gate with --delete-branch, do not use that gate for this self-modifying PR: after the setting is false and all required checks pass, use an exact-head squash merge API call without a branch-delete option, verify the head ref remains, run post-merge Main Guard, then retire the exact ref through Gateway GH-005. Subsequent PRs use the updated native Auto-merge gate.",
-      "external_prerequisites": [
-        "A repository administrator must set delete_branch_on_merge=false in GitHub Settings → General → Pull Requests; current Chat-mode GitHub tools expose only read access to this setting."
-      ],
+      "next_action": "Not planned under the maintainer's explicit decision to retain delete_branch_on_merge=true. Do not request an administrator to set it false. Continue using Gateway GH-005 after main verification for any merged head ref that remains.",
+      "external_prerequisites": [],
       "parent_issue": 896
     }
   ]

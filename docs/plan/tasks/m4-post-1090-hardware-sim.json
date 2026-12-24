@@ -661,17 +661,18 @@
       "research": true,
       "parallel_group": "C",
       "issue": 984,
-      "status": "planned",
+      "status": "verified",
       "description": "Implement a version-pinned u-blox M10 GNSS UART/NMEA provider adapter with typed fix quality, satellite, HDOP, time and error semantics.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run exact-head T1 and Docs Check on the synchronized implementation PR; retain the explicit UNVERIFIED boundary for target firmware, EVK electrical compatibility, RF performance, calibration, physical support, and HIL acceptance.",
+      "next_action": "Verified in merged PR #1307 (merge SHA bc0525d66efd27f5f1d7da68f3eb6ffcc53af238); version-pinned u-blox M10 adapter and resolver metadata are merged. Hardware target binding and physical receiver acceptance remain separate.",
       "external_prerequisites": [],
-      "parent_issue": 907
+      "parent_issue": 907,
+      "completed_by_pr": 1307
     },
     {
       "id": "M4-S12-MPU6050",
