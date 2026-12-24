@@ -1095,60 +1095,53 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
 
     let scenario_json = request.get("simulation_scenario").unwrap_or(&serde_json::Value::Null);
     if !scenario_json.is_null()
-        && !has_only_keys(
-            scenario_json,
-            &["scenario_id", "seed", "frame_count", "timestamp_step_us"],
-        )
+        && !has_only_keys(scenario_json, &["frame_count", "timestamp_step_us"])
     {
         return Err("simulation_scenario contains unknown fields".to_owned());
     }
-    let scenario_id = scenario_json
-        .get("scenario_id")
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or("deterministic-smoke");
-    let seed = scenario_json
-        .get("seed")
-        .and_then(serde_json::Value::as_u64)
-        .unwrap_or(7);
-    let frame_count = scenario_json
-        .get("frame_count")
-        .and_then(serde_json::Value::as_u64)
-        .and_then(|value| u32::try_from(value).ok())
-        .unwrap_or(16);
-    let timestamp_step_us = scenario_json
-        .get("timestamp_step_us")
-        .and_then(serde_json::Value::as_u64)
-        .unwrap_or(1_000_000);
-    if frame_count == 0 || frame_count > 256 || timestamp_step_us == 0 {
-        return Err("simulation_scenario bounds are invalid".to_owned());
-    }
-    let scenario = SimulationScenario {
-        scenario_id: scenario_id.to_owned(),
-        seed,
-        frame_count,
-        timestamp_step_us,
-    };
     let profile_revision = profile
         .get("revision")
         .and_then(serde_json::Value::as_u64)
         .unwrap_or(1);
     let revision = ProfileRevisionRef {
-        profile_id: hardware.profile_id,
+        profile_id: &hardware.profile_id,
         revision: profile_revision,
         sha256: profile_digest,
     };
+    let mut scenario = SimulationScenario::for_revision(revision)
+        .map_err(|error| format!("simulation scenario derivation failed: {error:?}"))?;
+    if let Some(value) = scenario_json
+        .get("frame_count")
+        .and_then(serde_json::Value::as_u64)
+    {
+        scenario.frame_count = u32::try_from(value)
+            .map_err(|_| "simulation frame_count exceeds u32".to_owned())?;
+    }
+    if let Some(value) = scenario_json
+        .get("timestamp_step_us")
+        .and_then(serde_json::Value::as_u64)
+    {
+        scenario.timestamp_step_us = u32::try_from(value)
+            .map_err(|_| "simulation timestamp_step_us exceeds u32".to_owned())?;
+    }
+    if scenario.frame_count == 0 || scenario.frame_count > 256 || scenario.timestamp_step_us == 0 {
+        return Err("simulation_scenario bounds are invalid".to_owned());
+    }
     let mut mock_requests: Vec<DeviceBindingRequest<'_>> = Vec::new();
     let mut mock_request_error: Option<serde_json::Value> = None;
     for device in devices_json {
         let role = required_string(device, "role")?;
         let instance_id = required_string(device, "device_id")?;
-        let Some(adapter_kind) = MockAdapterKind::for_role(role) else {
-            mock_request_error = Some(serde_json::json!({
-                "status": "not_resolved",
-                "code": "UNSUPPORTED_ADAPTER_ROLE",
-                "message": format!("No built-in mock adapter supports role {role}."),
-            }));
-            break;
+        let adapter_kind = match MockAdapterKind::for_role(role) {
+            Ok(kind) => kind,
+            Err(error) => {
+                mock_request_error = Some(serde_json::json!({
+                    "status": "not_resolved",
+                    "code": format!("{error:?}"),
+                    "message": format!("No built-in mock adapter supports role {role}."),
+                }));
+                break;
+            }
         };
         let driver_query = if adapter_kind.requires_driver() {
             let driver = match device.get("driver").filter(|value| !value.is_null()) {
