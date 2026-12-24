@@ -178,18 +178,17 @@
       "research": false,
       "parallel_group": "A",
       "issue": 1299,
-      "status": "verified",
+      "status": "in_progress",
       "description": "Reconcile completed M4 task evidence and dependency edges so the responder offline and fall-protocol tasks are released only after their actual prerequisites.",
       "work_class": "PLAN_RECONCILIATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "COMPLETE",
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verified by PR #1321 after exact-head task-graph, plan-seeder, Docs, and T1 checks; the merged task-status/dependency reconciliation is complete. #1263 is READY, while #1277 and #949 remain blocked on their implementation dependencies.",
+      "next_action": "Complete exact-head task-graph, plan-seeder, Docs, and T1 verification, then merge this PR before marking the task verified. #1263 is released as READY; #1277 and #949 remain gated on their implementation dependencies.",
       "external_prerequisites": [],
-      "parent_issue": 893,
-      "completed_by_pr": 1321
+      "parent_issue": 893
     }
   ]
 }
