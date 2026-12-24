@@ -383,6 +383,8 @@ def _run_native_resolver(
     profile: dict[str, Any],
     profile_sha256: str,
     requirements: dict[str, Any],
+    profile_revision: int = 1,
+    simulation_scenario: dict[str, Any] | None = None,
 ) -> tuple[str, dict[str, Any]]:
     if not executable:
         return _native_resolver_unavailable()
@@ -393,9 +395,12 @@ def _run_native_resolver(
         "schema_version": 1,
         "resolver_version": NATIVE_RESOLVER_VERSION,
         "profile_sha256": profile_sha256,
+        "profile_revision": profile_revision,
         "profile": profile,
         "requirements": requirements,
     }
+    if simulation_scenario is not None:
+        request["simulation_scenario"] = simulation_scenario
     try:
         payload = json.dumps(
             request, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
@@ -824,6 +829,7 @@ def _profile_api(
                 profile=record.profile,
                 profile_sha256=record.sha256,
                 requirements=requirements,
+                profile_revision=record.revision,
             )
             if status == "200 OK":
                 result["profile_revision"] = record.revision
