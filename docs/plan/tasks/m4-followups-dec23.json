@@ -150,7 +150,7 @@
     {
       "id": "M4-PLAN-DEPENDENCY",
       "title": "Reconcile responder outbox, API evolution, fall protocol, and plan dependency order",
-      "issue_title": "chore(plan): reconcile M4 dependency order and merged task evidence",
+      "issue_title": "chore(plan): reconcile m4 dependency order and merged task evidence",
       "milestone": "M4",
       "area": "docs",
       "tier": "T1",
