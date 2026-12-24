@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/helmet-core", "crates/helmet-drivers-env-bme280", "crates/helmet-drivers-gnss-ublox-m10", "crates/helmet-drivers-imu-bmi270", "crates/helmet-drivers-imu-lsm6dsox", "crates/helmet-drivers-imu-icm42686", "crates/helmet-drivers-ppg-max30102", "crates/helmet-drivers-ppg-max86141", "crates/helmet-hal", "crates/helmet-location", "crates/helmet-proto", "crates/helmet-py"]
+members = ["crates/helmet-bsp-contract", "crates/helmet-core", "crates/helmet-drivers-env-bme280", "crates/helmet-drivers-imu-bmi270", "crates/helmet-drivers-imu-lsm6dsox", "crates/helmet-drivers-imu-icm42686", "crates/helmet-drivers-ppg-max30102", "crates/helmet-drivers-ppg-max86141", "crates/helmet-hal", "crates/helmet-location", "crates/helmet-proto", "crates/helmet-py"]
 
 [workspace.package]
 edition = "2021"
