@@ -327,17 +327,18 @@
       "research": false,
       "parallel_group": "R",
       "issue": 1016,
-      "status": "planned",
+      "status": "verified",
       "description": "Complete source 4.8 integration-testing tier using Testcontainers or a bounded local Compose harness for database, MQTT broker and optional Redis/cache adapters.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete source 4.8 integration-testing tier using Testcontainers or a bounded local Compose harness for database, MQTT broker and optional Redis/cache adapters",
+      "next_action": "Verified in merged PR #1306; exact-head T1 and Docs checks passed. Containerized integration remains a local deterministic test path; no production deployment claim is implied.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1306
     },
     {
       "id": "M4-FND-MUTATION",
