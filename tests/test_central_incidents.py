@@ -339,17 +339,17 @@ class IncidentManagerTests(unittest.TestCase):
         self.assertEqual(result["version"], 2)
 
     def test_notification_outbox_retries_are_bounded_and_delivery_is_distinct(self):
-        self.manager.create_incident(OPERATOR, payload())
+        created = self.manager.create_incident(OPERATOR, payload())
         outbox = NotificationOutbox(self.manager)
         adapter = FakeNotificationAdapter(("failed", "delivered"))
         first = outbox.dispatch_once(adapter)
         self.assertEqual(first["failed"], 1)
-        self.assertEqual(self.manager.pending_notifications(), [])
+        self.assertEqual(self.manager.notification_history(OPERATOR, created["id"])[0]["status"], "pending")
         self.now[0] += 2
         second = outbox.dispatch_once(adapter)
         self.assertEqual(second["delivered"], 1)
         self.assertEqual(len(adapter.delivered), 1)
-        self.assertEqual(self.manager.pending_notifications(), [])
+        self.assertEqual(self.manager.notification_history(OPERATOR, created["id"])[0]["status"], "delivered")
 
     def test_central_ingest_projects_fault_events_into_deduplicated_incidents(self):
         import io
@@ -453,24 +453,26 @@ class IncidentManagerTests(unittest.TestCase):
             clock=lambda: self.now[0],
         )
         self.assertEqual(reopened.list_incidents(OPERATOR)[0]["id"], created["id"])
-        pending = reopened.pending_notifications()
-        self.assertEqual(len(pending), 1)
-        self.assertEqual(pending[0]["incident_id"], created["id"])
+        history = reopened.notification_history(OPERATOR, created["id"])
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["status"], "pending")
 
     def test_adapter_acceptance_is_not_delivery_and_acknowledgement_is_distinct(self):
         import sqlite3
-        self.manager.create_incident(OPERATOR, payload())
+        self.manager.create_incident(OPERATOR, payload("accepted-event"))
+        self.manager.create_incident(OPERATOR, payload("acknowledged-event"))
         outbox = NotificationOutbox(self.manager)
-        counts = outbox.dispatch_once(FakeNotificationAdapter(("accepted",)))
-        self.assertEqual(counts["accepted"], 1)
+        adapter = FakeNotificationAdapter(("accepted", "acknowledged"))
+        first = outbox.dispatch_once(adapter)
+        second = outbox.dispatch_once(adapter)
+        self.assertEqual(first["accepted"], 1)
+        self.assertEqual(first["acknowledged"], 0)
+        self.assertEqual(second["accepted"], 0)
+        self.assertEqual(second["acknowledged"], 1)
         with sqlite3.connect(self.manager.path) as db:
-            row = db.execute("SELECT id, status FROM notification_outbox ORDER BY id LIMIT 1").fetchone()
-        self.assertEqual(row[1], "accepted")
-        self.assertNotEqual(row[1], "delivered")
-        self.manager.record_notification_result(row[0], "acknowledged")
-        with sqlite3.connect(self.manager.path) as db:
-            status = db.execute("SELECT status FROM notification_outbox WHERE id=?", (row[0],)).fetchone()[0]
-        self.assertEqual(status, "acknowledged")
+            statuses = db.execute("SELECT status FROM notification_outbox ORDER BY id").fetchall()
+        self.assertEqual([row[0] for row in statuses], ["accepted", "acknowledged"])
+        self.assertNotEqual(statuses[0][0], "delivered")
 
     def test_canonical_incident_list_cursor_is_stable_under_inserts(self):
         first_incident = self.manager.create_incident(OPERATOR, payload("page-event-1"))

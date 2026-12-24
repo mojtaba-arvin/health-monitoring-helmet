@@ -47,3 +47,8 @@ None of these scheduling rules changes M0–M5, safety, human, hardware, ethics,
 - After merge, verify merged SHA is reachable from main and then delete the merged head branch when it is an in-repository branch and no workflow/recovery reference remains. For unmerged work, close/reconcile PR and preserve evidence before deletion. Never delete main, an open-PR head, an active workflow head, or an explicitly retained recovery branch.
 - Never force-push, reset, rewrite existing branch history, bypass exact-head checks, or claim branch protection. Cleanup is per-branch and evidence-based, never bulk.
 - At task completion, report branch/PR status, head/base SHAs, checks, merge outcome, and whether safe branch deletion was performed or why it was retained.
+
+
+## Gateway-only post-merge branch retirement
+
+The authorized merge gate requests native squash Auto-merge only; it must not pass `--delete-branch`, call a direct ref-delete API, or run `git push --delete`. GitHub's repository setting `delete_branch_on_merge` must be `false`, or GitHub will delete the head ref outside the Gateway. After the PR is MERGED, verify the exact merge SHA is reachable from current `main` and the post-merge Main Guard succeeds. Then submit one Gateway GH-005 request for the exact merged head ref, expected head SHA, and expected default-branch SHA, and read back the branch list to verify the ref is absent. If the setting is true and no supported write route is available, document the administrator action and do not claim Gateway-only cleanup.
