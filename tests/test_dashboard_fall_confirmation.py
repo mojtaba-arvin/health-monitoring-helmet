@@ -56,7 +56,7 @@ class FallConfirmationDashboardTests(unittest.TestCase):
         self.assertIn('aria-live="polite"', html)
         self.assertIn("CONFIRMED BY POLICY", script)
         self.assertIn("CANDIDATE NEEDS REVIEW", script)
-        self.assertIn("not a medical diagnosis", html)
+        self.assertIn("not medical diagnoses", html)
 
     def run_node(self, script: str) -> None:
         subprocess.run(

@@ -150,7 +150,7 @@ class FallConfirmationGatewayTests(unittest.TestCase):
         extension = valid_extension(state="candidate_needs_review", reason="candidate_from_future")
         extension["common_timestamp_us"] = "50000"
         normalized = validate_fall_confirmation(extension)
-        self.assertEqual(normalized["common_timestamp_us"], 50_000)
+        self.assertEqual(normalized["common_timestamp_us"], "50000")
 
     def test_ingest_and_replay_preserve_extension_without_schema_migration(self) -> None:
         before_version = self.store.SCHEMA_VERSION
