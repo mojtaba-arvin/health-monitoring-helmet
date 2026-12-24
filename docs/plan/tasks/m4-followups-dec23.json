@@ -79,18 +79,19 @@
       "human_gate": false,
       "research": false,
       "issue": 1275,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "B",
       "issue_title": "docs(hardware): reconcile built-in driver count in support matrix",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run exact-head T1 and docs CI; verify profile source-blob pins and the three-entry resolver/documentation contract.",
+      "next_action": "Verified in merged PR #1305; exact-head T1 and Docs checks passed. Target firmware inclusion and physical HIL support remain unverified.",
       "external_prerequisites": [],
-      "parent_issue": 901
+      "parent_issue": 901,
+      "completed_by_pr": 1305
     },
     {
       "id": "M4-PLAN-RECONCILE-DEC23",
