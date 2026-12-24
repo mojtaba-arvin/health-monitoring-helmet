@@ -1205,17 +1205,18 @@
       "research": false,
       "parallel_group": "K",
       "issue": 1263,
-      "status": "planned",
+      "status": "verified",
       "description": "Expose the core policy result through an optional v1.0 non-critical CBOR extension, preserve it in Gateway event replay, and render candidate versus policy-confirmed states distinctly in the dashboard.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the optional CBOR fall-confirmation protocol over the verified dual-layer fall engine and API-evolution contract. #1009 and #1033 are already verified; the dependency-record predecessor #1299 is completed in this PR. Keep physical M4 sensor/HIL acceptance as a separate gate.",
+      "next_action": "Verified in merged PR #1325 at main merge commit 1693c40e81f3d4e3802b708dfe818c490a5fbdb4. Exact-head T1 passed; software protocol, Gateway replay, and dashboard integration are complete. Physical sensor/HIL acceptance remains separate.",
       "external_prerequisites": [],
-      "parent_issue": 898
+      "parent_issue": 898,
+      "completed_by_pr": 1325
     }
   ]
 }
