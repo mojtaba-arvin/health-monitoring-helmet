@@ -684,11 +684,41 @@
     profilePreview.textContent = JSON.stringify(output, null, 2);
   }
 
+
+  function applyTransportExtension(profile) {
+    const extension = profile && profile.extensions &&
+      profile.extensions["org.health-monitoring-helmet.transport.v1"];
+    const supported = new Set(
+      extension && Array.isArray(extension.supported_transports)
+        ? extension.supported_transports
+        : []
+    );
+    ["ble", "wifi", "lte", "lora"].forEach((kind) => {
+      byId("transport-support-" + kind).checked = supported.has(kind);
+    });
+    const policy = extension && extension.policy && typeof extension.policy === "object"
+      ? extension.policy
+      : {};
+    const preferences = new Set([
+      "configured_order", "lowest_cost", "lowest_power",
+      "lowest_latency", "highest_bandwidth", "highest_quality"
+    ]);
+    byId("transport-preference").value = preferences.has(policy.preference)
+      ? policy.preference : "configured_order";
+    byId("transport-allow-degraded").checked = policy.allow_degraded !== false;
+    byId("transport-min-quality").value = policy.minimum_quality_percent ?? "";
+    byId("transport-min-confidence").value = policy.minimum_confidence_percent ?? "";
+    byId("transport-min-bandwidth").value = policy.minimum_bandwidth_kbps ?? "";
+    byId("transport-max-latency").value = policy.maximum_latency_ms ?? "";
+    byId("transport-required-payload").value = policy.required_payload_bytes ?? 32;
+  }
+
   async function refreshSavedPreview(profileId) {
     const [record, preview] = await Promise.all([
       apiRequest(API + "/" + encodeURIComponent(profileId)),
       apiRequest(API + "/" + encodeURIComponent(profileId) + "/compatibility-preview")
     ]);
+    applyTransportExtension(record.profile);
     renderPreview(record.profile, preview);
   }
 
@@ -712,7 +742,7 @@
           byId("activation-check").disabled = false;
           byId("export-profile").disabled = false;
           byId("native-resolver").disabled = false;
-      if (transportSetup) transportSetup.refresh();
+          if (transportSetup) transportSetup.refresh();
           await refreshSavedPreview(item.profile_id);
           showStatus(builderStatus, "Loaded saved profile " + item.profile_id + ".", "success");
           clearError();
