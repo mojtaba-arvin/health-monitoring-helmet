@@ -1,63 +1,68 @@
-# ADR 0034: Gateway clock synchronization and event-time watermarks
+# ADR 0034 — Gateway clock synchronization and event-time watermarks
 
-- **Status:** Accepted
+- **Status:** accepted
 - **Date:** 2026-12-25
-- **Related:** ADR 0008 (protocol wire contract), ADR 0021 (offline delivery and recovery), ADR 0029 (device integration and signal processing), ADR 0033 (fall-confirmation protocol contract)
-- **Scope:** Software clock mapping and event-time ordering only; no wire-protocol change.
+- **Decision owner:** Repository maintainers
+- **Scope:** Gateway device-clock synchronization; Central event-time sequencing and window watermarks; consumers of timestamped sensor events.
+- **Requirements:** SYS-01, FR-07, NFR-06, NFR-07
+- **Implementation Issues:** #1025
+- **Verification:** `tests/test_clock_sync_watermark.py`; exact-head CI evidence is recorded by PR #1346.
+- **Review:** not_reviewed; next review not scheduled
 
 ## Context
 
-The existing protocol and telemetry contracts already carry per-device sequence and time metadata. SensorWindow includes boot_id, window sequence, and capture/sample timestamps. ADR 0008 makes monotonic timestamps diagnostic/order metadata rather than replay identities and does not promise that a monotonic clock survives reboot. ADR 0021 requires source event/capture time, Gateway receive time, and durable-commit time to remain distinct; wall-clock time is not a deduplication key or a global ordering oracle. ADR 0029 requires time-alignment uncertainty to remain visible.
+The core boundary requires strictly monotonic sample timestamps (SYS-01), while telemetry frames carry sequence and integrity fields and must tolerate packet loss (FR-07, NFR-07). Device monotonic clocks are useful for ordering within a boot epoch, but they are not UTC clocks: their epoch is local, their rate can drift, and they reset on reboot. Gateway wall time can also be stepped or slewed by host time synchronization. Network delay and asymmetry make a single receive timestamp insufficient to reconstruct device event time.
 
-The missing software foundation is a reproducible mapping from a device's monotonic clock to the Gateway's UTC clock, a bounded drift estimate, strict per-device sequence/timestamp observation, and event-time watermarks that make late-event handling explicit.
+The Gateway must remain useful offline (NFR-06), so device-side NTP/PTP connectivity cannot be a prerequisite. The current task implements a source-level synchronization and event-time foundation in `gateway/time_sync.py` and `central/watermark.py`; it does not change the device wire format or claim that any physical sensor, board, or clinical workflow has been validated.
+
+The four-timestamp offset and delay calculation follows RFC 5905 §8 (NTPv4). UTC presentation uses RFC 3339 formatting. These standards define timestamp representation and estimation mechanics; they do not prove that the host clock is synchronized or that a device clock is accurate.
 
 ## Decision
 
-### 1. Gateway clock source
+1. The Gateway captures UTC and monotonic readings separately around each synchronization exchange. A four-timestamp estimate derives device-to-Gateway UTC offset and network round-trip delay. Sample uncertainty includes half the measured network delay, Gateway clock-read uncertainty, and device timestamp resolution.
+2. Estimates are keyed by device identity and boot identity. Samples from different boot epochs are never combined. The estimator may model device drift from samples within one epoch, but it preserves the original device-monotonic timestamp and returns corrected UTC plus uncertainty as separate derived values.
+3. Gateway UTC/monotonic pairs are checked both within each exchange and between successive samples in one device boot epoch. If elapsed UTC diverges from elapsed Gateway monotonic time beyond the configured step tolerance, the sample is rejected; a host wall-clock step must not be fitted as device oscillator drift. NTP synchronization is reported only when an explicit status provider supplies evidence; otherwise the state remains unknown.
+4. Sequence tracking is per device and boot epoch. Gaps, duplicates, reordering, timestamp regressions, and boot changes are explicit outcomes rather than silent normalization.
+5. Event-time watermarks are per stream and advance from the greatest observed event time minus the configured allowed lateness. A too-late event returns an explicit decision, reason, and current watermark to the caller. The tracker does not silently discard or mutate the event; the caller owns durable audit or quarantine behavior.
 
-- The Gateway reads UTC from the host system clock and elapsed time from a monotonic clock. It captures the two readings as a pair and reports the read-skew/resolution bound.
-- The host's NTP/chrony synchronization state is **unknown** unless an optional injected status provider supplies evidence. The core library does not run an NTP daemon, contact a public time server, or claim that the host clock is synchronized to true UTC.
-- Internal timestamps remain UTC epoch integers or timezone-aware UTC datetimes. Local timezone conversion is an explicit presentation-boundary operation only.
+This decision does not require NTP/PTP on devices, alter telemetry wire fields, rewrite original timestamps, or authorize physical-HIL, calibration, clinical, or safety claims.
 
-### 2. Device clock offset and drift
+## Alternatives considered
 
-- On device connect (and after a boot_id change), the Gateway accepts a bounded four-timestamp exchange: device monotonic send/receive times and Gateway UTC plus monotonic receive/send pairs.
-- The offset and delay calculation follows the four-timestamp equations in RFC 5905 §8. Gateway monotonic processing time is used to calculate network delay and detect a wall-clock step during each exchange. Across successive samples in one boot epoch, elapsed Gateway UTC must also agree with elapsed Gateway monotonic time within the configured step tolerance; a divergence is rejected rather than fitted as device drift.
-- Each estimate is relative to the Gateway host's system UTC. Its uncertainty includes half the measured network round-trip delay, Gateway clock-read uncertainty, device timestamp resolution, and the bounded regression residual.
-- Drift is fitted only from successive samples for the same (device_id, boot_id) clock epoch. Samples from different boot IDs are never combined. A boot change starts a fresh estimate.
-- Corrected UTC is a derived view. The original device monotonic timestamp, sequence, and boot identity are preserved unchanged. The estimator is not a replay-protection mechanism and does not replace authenticated event identity.
-
-### 3. Sequence and timestamp semantics
-
-- Sequence and monotonic timestamp observations are scoped by device and boot_id.
-- A forward sequence gap is accepted with an explicit missing-count result. Duplicate and reordered sequences are rejected with explicit outcomes. A non-increasing timestamp within the same boot epoch is rejected as a timestamp regression.
-- A new boot_id starts a new clock/sequence epoch. No implicit timestamp reset or wraparound is inferred within an epoch.
-- No global total ordering across devices is claimed.
-
-### 4. Event-time watermarks
-
-- Watermarks are maintained per caller-defined stream/partition and use corrected UTC event time, never Gateway receive wall time.
-- The watermark is max_observed_event_time - configured_allowed_lateness. The watermark never moves backwards.
-- Events inside the configured lateness bound are accepted and explicitly marked late. Events older than the watermark return an explicit TOO_LATE decision with the watermark and lateness reason; the tracker does not silently discard or mutate the event. The caller remains responsible for durable quarantine/loss accounting.
-- Stream-count and sample-count bounds are explicit constructor configuration. The core does not invent deployment-specific lateness or capacity values.
-
-### 5. Standards and implementation sources
-
-- **RFC 5905**, *Network Time Protocol Version 4: Protocol and Algorithms Specification*, June 2010, especially §8 (offset/delay equations). Source: https://www.rfc-editor.org/rfc/rfc5905. The RFC is an IETF standard; no RFC text or implementation code is copied.
-- **RFC 3339**, *Date and Time on the Internet: Timestamps*, July 2002. Source: https://www.rfc-editor.org/rfc/rfc3339. The RFC is an IETF standard; no RFC text or implementation code is copied.
-- Python standard-library time and datetime APIs provide the local clock primitives and UTC representation. Python is distributed under the Python Software Foundation License.
-- No third-party package, network time provider, hospital service, MQTT broker, or cloud account is required for core use or tests.
-
-This is an application-level clock-offset estimator using NTPv4 equations, not a complete NTPv4 implementation, conformance certification, or proof of host UTC accuracy.
+| Alternative | Benefits | Costs / risks | Reason not selected |
+|---|---|---|---|
+| Order events by Gateway receive time only | Simple and always available at ingestion | Hides device event time, offline delay, network reordering, and late data | Rejected because receive time is not a substitute for event time |
+| Require NTP/PTP synchronization on every device | Could provide a common wall-clock basis when fully deployed | Adds network, firmware, power, and operational dependencies; unavailable during offline operation | Rejected because synchronization cannot be a device prerequisite |
+| Trust device wall-clock timestamps without paired monotonic evidence | Minimal implementation and payload changes | Wall-clock steps, reboot resets, and drift are indistinguishable from real event-time changes | Rejected because ordering and uncertainty would be unbounded |
+| Use paired Gateway UTC/monotonic samples with per-device/boot estimation and per-stream watermarks | Preserves source time, exposes uncertainty, and supports offline and late-event semantics | Requires explicit boot identity, uncertainty handling, and caller-owned late-event policy | Selected; the implementation is bounded and does not change the wire contract |
 
 ## Consequences
 
-- Gateway receive and commit timestamps remain separate from device event time.
-- Consumers can distinguish on-time, bounded-late, too-late, unsynchronized, and uncertain-clock observations without rewriting source timestamps.
-- A bad or stepped Gateway wall clock remains visible as a rejected sample or unknown host synchronization state; the code does not conceal it or misclassify a host-clock step as device oscillator drift.
-- Physical timing accuracy, radio delay bounds, MCU oscillator accuracy, target firmware integration, and HIL timing acceptance remain separate evidence requirements.
-- No protocol fields, key epochs, replay identities, or wire encodings are changed.
+- Original device-monotonic timestamps remain immutable. Corrected UTC is derived and accompanied by uncertainty; consumers must retain both if they persist a correction.
+- Network asymmetry and timestamp resolution limit accuracy. The uncertainty value is part of the result, not hidden behind a point estimate.
+- A device reboot starts a new clock epoch. No estimator state crosses boot identities.
+- A Gateway clock step is surfaced as a rejected sample. If no host synchronization provider is available, the host synchronization state remains unknown.
+- Sequence and watermark decisions are explicit. Consumers must record or quarantine too-late events; this library does not silently drop them.
+- The API is additive and source-level. No wire migration is required. Any future persisted corrected-time schema must preserve source timestamp, boot identity, offset, and uncertainty.
+- The conservative step tolerance can reject samples during unexpectedly large host-clock slews. Such rejections are visible and require operational review rather than automatic acceptance.
 
-## Verification
+## Requirements and component traceability
 
-The implementation must cover deterministic UTC/monotonic capture, offset uncertainty, drift estimation without source-timestamp mutation, boot-epoch reset, sequence gaps/duplicates/reordering, bounded-late and too-late watermark decisions, presentation-only timezone conversion, and fail-closed unknown fields. All tests use local deterministic clocks and mocks.
+| Requirement ID | Component / bounded context | Implementation Issue | Verification evidence |
+|---|---|---|---|
+| SYS-01 | Gateway clock synchronization and device boot epochs | #1025 | `test_device_clock_sync_estimates_drift_without_rewriting_original_timestamps` |
+| FR-07 | Gateway telemetry timestamp normalization | #1025 | `test_gateway_clock_sync_uses_utc_and_records_offset_uncertainty` |
+| NFR-06 | Offline Gateway time handling | #1025 | `test_gateway_clock_snapshot_keeps_ntp_state_unknown_without_provider` |
+| NFR-07 | Per-device sequence and event-time semantics | #1025 | `test_sequence_tracker_rejects_duplicate_reordered_and_regressing_events`; `test_watermark_tracker_marks_too_late_events_without_dropping_them` |
+
+## Risks and revisit triggers
+
+- Revisit the uncertainty model if measured network asymmetry exceeds the half-round-trip bound or device timestamp resolution changes.
+- Revisit the Gateway step tolerance if production NTP slew behavior causes repeated false rejections; do not silently widen it without evidence.
+- A missing or reused device boot identity invalidates per-boot estimation. Consumers must treat the epoch as unknown rather than combine samples.
+- Every event consumer must define durable audit/quarantine behavior for too-late events before using the watermark decision to gate persistence or downstream actions.
+- Revisit this ADR if the device wire protocol adds authenticated UTC synchronization, if corrected timestamps become a persisted source of truth, or if a new time authority is introduced.
+
+## Review history
+
+No periodic review has been completed. The machine-readable register records ADR-0034 as `not_reviewed`; no review date is claimed.
