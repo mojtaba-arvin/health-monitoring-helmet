@@ -75,12 +75,11 @@ class CiT1QueueTests(unittest.TestCase):
             12: make_suite(prs[2], 300, 3000, t1_status="in_progress"),
         }
         suites = {10: {1000: "in_progress"}, 11: {2000: "in_progress"}, 12: {3000: "in_progress"}}
-        docs = {10: False, 11: False, 12: False}
         self.assertEqual(
             older_valid_requests(
                 current_run_id=300, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=prs, check_runs_by_pr=check_runs,
-                check_suites_by_pr=suites,
+                check_suites_by_pr=suites, docs_only_by_pr={},
             ),
             [(100, 10), (200, 11)],
         )
@@ -108,7 +107,7 @@ class CiT1QueueTests(unittest.TestCase):
             older_valid_requests(
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[pr], check_runs_by_pr=check_runs,
-                check_suites_by_pr={10: {1000: "in_progress"}},
+                check_suites_by_pr={10: {1000: "in_progress"}}, docs_only_by_pr={10: False},
             ),
             [(100, 10)],
         )
@@ -120,7 +119,7 @@ class CiT1QueueTests(unittest.TestCase):
             older_valid_requests(
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[pr], check_runs_by_pr=check_runs,
-                check_suites_by_pr={10: {1000: "in_progress"}},
+                check_suites_by_pr={10: {1000: "in_progress"}}, docs_only_by_pr={10: False},
             ),
             [],
         )
@@ -186,7 +185,7 @@ class CiT1QueueTests(unittest.TestCase):
             older_valid_requests(
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[pr], check_runs_by_pr={10: completed_docs_t1},
-                check_suites_by_pr={10: {1000: "completed"}},
+                check_suites_by_pr={10: {1000: "completed"}}, docs_only_by_pr={10: False},
             ),
             [],
         )
@@ -272,7 +271,7 @@ class CiT1QueueTests(unittest.TestCase):
             older_valid_requests(
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[pr], check_runs_by_pr={10: [failed_classify]},
-                check_suites_by_pr={10: {1000: "completed"}},
+                check_suites_by_pr={10: {1000: "completed"}}, docs_only_by_pr={10: False},
             ),
             [],
         )
@@ -314,6 +313,31 @@ class CiT1QueueTests(unittest.TestCase):
         import inspect
         from tools.ci_t1_queue import wait_for_turn as queue_wait
         self.assertNotIn("fetch_pr_paths", inspect.getsource(queue_wait))
+
+
+    def test_ambiguous_docs_only_request_is_classified_lazily_and_skipped(self):
+        older = make_pr(10)
+        current = make_pr(12)
+        args = type("Args", (), {
+            "repo": "example/repo",
+            "run_id": 300,
+            "pr_number": 12,
+            "head_sha": current["head"]["sha"],
+            "base_sha": current["base"]["sha"],
+            "slot_label": "ci-slot-1",
+            "ci_mode": "lean",
+            "timeout_seconds": 600,
+            "poll_seconds": 90,
+        })()
+        classify_only = make_check_run(older, 100, 1000, "classify", status="completed")
+        with patch("tools.ci_t1_queue.fetch_open_prs", return_value=[older, current]), \
+             patch("tools.ci_t1_queue.fetch_check_runs", side_effect=lambda _repo, sha: [classify_only] if sha == older["head"]["sha"] else []), \
+             patch("tools.ci_t1_queue.fetch_pr_paths", return_value=["docs/guide.md"]) as paths, \
+             patch("tools.ci_t1_queue.fetch_check_suites") as suites, \
+             patch("tools.ci_t1_queue.time.sleep"):
+            self.assertEqual(wait_for_turn(args), 0)
+        paths.assert_called_once_with("example/repo", 10)
+        suites.assert_not_called()
 
     def test_fifo_poll_does_not_fetch_changed_file_lists(self):
         older = make_pr(10)

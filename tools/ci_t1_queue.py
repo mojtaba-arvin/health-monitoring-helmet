@@ -19,6 +19,11 @@ import sys
 import time
 from typing import Any
 
+try:
+    from .ci_paths import is_documentation_only as documentation_only
+except ImportError:  # Executed as `python3 tools/ci_t1_queue.py` by GitHub Actions.
+    from ci_paths import is_documentation_only as documentation_only
+
 ACTIVE_CHECK_STATES = {"queued", "in_progress", "waiting", "requested", "pending"}
 SLOT_LABELS = {"ci-slot-1", "ci-slot-2"}
 RUN_ID_PATTERN = re.compile(r"/actions/runs/(\d+)/job/\d+(?:[?#].*)?$")
@@ -96,6 +101,15 @@ def fetch_open_prs(repo: str) -> list[dict[str, Any]]:
     return _flatten_pages(pages)
 
 
+def fetch_pr_paths(repo: str, pr_number: int) -> list[str]:
+    pages = gh_json(["--paginate", "--slurp", f"repos/{repo}/pulls/{pr_number}/files?per_page=100"])
+    return [
+        str(item.get("filename", ""))
+        for item in _flatten_pages(pages)
+        if item.get("filename")
+    ]
+
+
 def fetch_pr(repo: str, pr_number: int) -> dict[str, Any]:
     value = gh_json([f"repos/{repo}/pulls/{pr_number}"])
     if not isinstance(value, dict):
@@ -157,12 +171,15 @@ def older_valid_requests(
     open_prs: list[dict[str, Any]],
     check_runs_by_pr: dict[int, list[dict[str, Any]]],
     check_suites_by_pr: dict[int, dict[int, str]],
+    docs_only_by_pr: dict[int, bool],
 ) -> list[tuple[int, int]]:
     waiting: set[tuple[int, int]] = set()
     for pr in open_prs:
         if not admitted(pr, slot_label, ci_mode):
             continue
         pr_number = int(pr["number"])
+        if docs_only_by_pr.get(pr_number, False):
+            continue
         suites = check_suites_by_pr.get(pr_number, {})
         for (suite_id, run_id), group in group_check_runs(
             check_runs_by_pr.get(pr_number, []), pr
@@ -219,6 +236,7 @@ def wait_for_turn(args: argparse.Namespace) -> int:
     started = time.monotonic()
     deadline = started + args.timeout_seconds
     rate_limit_streak = 0
+    docs_only_cache: dict[tuple[int, str], bool] = {}
 
     while True:
         try:
@@ -242,6 +260,7 @@ def wait_for_turn(args: argparse.Namespace) -> int:
 
             check_runs_by_pr: dict[int, list[dict[str, Any]]] = {}
             check_suites_by_pr: dict[int, dict[int, str]] = {}
+            docs_only_by_pr: dict[int, bool] = {}
             for pr in open_prs:
                 if not admitted(pr, args.slot_label, args.ci_mode):
                     continue
@@ -250,9 +269,6 @@ def wait_for_turn(args: argparse.Namespace) -> int:
                 if not head_sha:
                     raise QueueError(f"Open admitted PR #{pr_number} has no head SHA")
 
-                # Docs-only PRs still receive a lightweight T1 check, but their
-                # workflow skips the FIFO wait step. Observing that short-lived
-                # check is cheaper and safer than fetching every PR's changed files.
                 check_runs = fetch_check_runs(args.repo, head_sha)
                 check_runs_by_pr[pr_number] = check_runs
                 groups = group_check_runs(check_runs, pr)
@@ -267,7 +283,16 @@ def wait_for_turn(args: argparse.Namespace) -> int:
                     and not any(item.get("name") == "t1" for item in group)
                     for (_, run_id), group in groups.items()
                 )
+                docs_only_by_pr[pr_number] = False
                 if needs_suite_state:
+                    cache_key = (pr_number, head_sha)
+                    if cache_key not in docs_only_cache:
+                        docs_only_cache[cache_key] = documentation_only(
+                            fetch_pr_paths(args.repo, pr_number)
+                        )
+                    docs_only_by_pr[pr_number] = docs_only_cache[cache_key]
+                    if docs_only_by_pr[pr_number]:
+                        continue
                     suites = fetch_check_suites(args.repo, head_sha)
                     check_suites_by_pr[pr_number] = {
                         int(suite["id"]): str(suite.get("status", "unknown"))
@@ -282,6 +307,7 @@ def wait_for_turn(args: argparse.Namespace) -> int:
                 open_prs=open_prs,
                 check_runs_by_pr=check_runs_by_pr,
                 check_suites_by_pr=check_suites_by_pr,
+                docs_only_by_pr=docs_only_by_pr,
             )
             rate_limit_streak = 0
         except RateLimitError as exc:
