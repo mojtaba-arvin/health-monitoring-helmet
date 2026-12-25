@@ -2243,7 +2243,7 @@
       "next_action": "No further plan action after PR #1345 merges; the profile-simulation wizard and exact-head acceptance checks are verified. Post-merge Main Guard, issue closure, and branch retirement remain lifecycle gates.",
       "external_prerequisites": [],
       "parent_issue": 901,
-      "completed_by_pr": 1345
+      "completed_by_pr": 1351
     },
     {
       "id": "M4-S1-GNSS-SIM",

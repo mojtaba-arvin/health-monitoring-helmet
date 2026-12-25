@@ -976,7 +976,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S11-GLIBC-RETIRE": 1262,
             "M4-S3-FALL-PROTOCOL": 1325,
             "M4-S6-PROFILE-CATALOG": 1281,
-            "M4-S6-WIZARD-SIM-ACTIVATION": 1345,
+            "M4-S6-WIZARD-SIM-ACTIVATION": 1351,
             "M4-S7-RESPONDER-OFFLINE-E2E": 1335,
             "M4-S4-BOARD-DOCS": 1349,
         }
