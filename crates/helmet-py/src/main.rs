@@ -648,11 +648,11 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         DriverCatalog, DriverQuery, BUILTIN_DRIVER_CATALOG,
     };
     use helmet_hal::platform::profile_validation::{CompatibilityStatus, DiagnosticSeverity};
-    use helmet_mock_adapters::{
-        DeviceBindingRequest, MockAdapterKind, ProfileMockResolver, ProfileRevisionRef,
-    };
     use helmet_hal::platform::{
         CapabilitySet, DeviceDescriptor, HardwareProfile, ProfileRequirements,
+    };
+    use helmet_mock_adapters::{
+        DeviceBindingRequest, MockAdapterKind, ProfileMockResolver, ProfileRevisionRef,
     };
     use std::collections::BTreeSet;
 
@@ -1550,7 +1550,8 @@ mod tests {
         assert_eq!(response["mock_adapters"]["code"], "UnsupportedAdapterRole");
 
         let mut unsupported_driver = native_resolver_request(Some("spi-0"));
-        unsupported_driver["profile"]["devices"][0]["driver"]["id"] = serde_json::json!("not-in-the-built-in-catalog");
+        unsupported_driver["profile"]["devices"][0]["driver"]["id"] =
+            serde_json::json!("not-in-the-built-in-catalog");
         let response = resolve_json_request(&unsupported_driver).unwrap();
         assert_eq!(response["mock_adapters"]["code"], "DRIVER_NOT_IN_CATALOG");
     }
