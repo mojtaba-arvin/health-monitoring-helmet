@@ -2229,18 +2229,17 @@
       "research": false,
       "parallel_group": "C",
       "issue": 945,
-      "status": "verified",
+      "status": "in_progress",
       "description": "Complete the source-document Stage 6 UX: a user chooses a plain-language catalog profile, the resolver activates its mock bindings/scenario, and the Dashboard shows the resulting stream with unmistakable SIMULATED mode.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "COMPLETE",
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "No further plan action after PR #1345 merges; exact-head T0/T1, Docs Check, responder E2E, firmware matrix, supply-chain, image-security, and source-document pin checks passed.",
+      "next_action": "Await PR #1345 merge and post-merge Main Guard verification; close Issue #945 only after those checks, then reconcile the task record as verified.",
       "external_prerequisites": [],
-      "parent_issue": 901,
-      "completed_by_pr": 1345
+      "parent_issue": 901
     },
     {
       "id": "M4-S1-GNSS-SIM",
