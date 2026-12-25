@@ -444,17 +444,18 @@
       "research": false,
       "parallel_group": "E",
       "issue": 926,
-      "status": "planned",
+      "status": "verified",
       "description": "Add a reproducible STM32WL55JC Embassy BSP for the source-plan LoRa-capable MCU target.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Research official STM32WL55JC and Embassy support, then add the compile-only BSP",
+      "next_action": "Verified in merged PR #1357 at main SHA 6283ef119d6707d5c2667450d1de206b15defe99; exact-head T1 run #51782101188 and Main Guard #51782787176 passed. Physical RF, antenna, regulatory, and HIL evidence remain UNVERIFIED.",
       "external_prerequisites": [],
-      "parent_issue": 899
+      "parent_issue": 899,
+      "completed_by_pr": 1357
     },
     {
       "id": "M4-S4-BSP-RP2040",
