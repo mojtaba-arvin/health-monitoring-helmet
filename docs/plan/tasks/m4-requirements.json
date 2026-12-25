@@ -703,17 +703,18 @@
       "research": false,
       "parallel_group": "AA",
       "issue": 1025,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Complete source foundation 4.16 with UTC server/Gateway time, sync-on-connect clock offset estimation for devices, drift handling, strict sequence/timestamp semantics and event-engine watermarks.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement and validate Gateway UTC/monotonic sampling, per-boot device offset and drift estimation, sequence observation, and bounded event-time watermark decisions using local deterministic tests.",
+      "next_action": "Verify exact-head CI and authorized merge gate for PR #1356; after merge close Issue #1025 and retire the execution branch.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1356
     },
     {
       "id": "M4-FND-SLO-BUDGET",
@@ -2174,7 +2175,7 @@
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verified in PR #1354; exact-head T1, documentation, and authorized merge-gate validation must pass before Issue closure.",
+      "next_action": "Completed in merged PR #1354; exact-head CI and authorized merge gate passed. No remaining software work.",
       "external_prerequisites": [],
       "parent_issue": 897,
       "shared_paths": [
