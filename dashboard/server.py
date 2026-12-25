@@ -1132,7 +1132,7 @@ def _profile_api(
                     )
                 mode = request_body.get("mode")
                 requested_transport = request_body.get("requested_transport")
-                if mode not in {"auto", "manual"}:
+                if not isinstance(mode, str) or mode not in {"auto", "manual"}:
                     raise ProfileApiError("400 Bad Request", "mode must be auto or manual")
                 if mode == "manual":
                     if not isinstance(requested_transport, str) or requested_transport not in {"ble", "wifi", "lte", "lora"}:
