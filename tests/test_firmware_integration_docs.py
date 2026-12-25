@@ -56,7 +56,7 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
         self.assertIn('"target_triple": "thumbv8m.main-none-eabihf"', self.matrix_source)
         self.assertIn("firmware-matrix", self.workflow)
         self.assertIn("tools/firmware_matrix.py", self.workflow)
-        self.assertIn('SOURCE_SHA == EXPECTED_SHA', self.workflow)
+        self.assertIn('test "$SOURCE_SHA" = "$EXPECTED_SHA"', self.workflow)
         self.assertIn("bash firmware/renode/run.sh", self.board)
 
     def test_sensor_guide_uses_project_owned_roles_and_profile_contracts(self) -> None:
@@ -77,8 +77,8 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
         self.assertIn("contracts/sensors/raw-sample-contract.md", self.sensor)
         self.assertIn("helmet-hal", self.sensor)
         self.assertIn("devices=[]", self.sensor)
-        self.assertIn("Simulation", self.sensor)
-        self.assertIn("physical HIL", self.sensor.casefold())
+        self.assertIn("simulator", self.sensor.casefold())
+        self.assertIn("physical hil", self.sensor.casefold())
 
     def test_board_catalog_links_to_bsp_examples_and_evidence_levels(self) -> None:
         links = re.findall(r"\[[^\]]+\]\(([^)]+)\)", self.catalog)
