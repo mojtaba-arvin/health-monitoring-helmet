@@ -932,7 +932,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S5-FUSION",
             "M4-S5-SELECTOR",
             "M4-S5-UWB-SIM",
-            "M4-S6-WIZARD-SIM-ACTIVATION",
             "M4-S7-FULL-E2E",
             "M4-S7-SIM-GATEWAY-CLIENT",
             "M4-S8-ADAPTIVE-RATE",
@@ -980,6 +979,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S6-PROFILE-CATALOG": 1281,
             "M4-S7-RESPONDER-OFFLINE-E2E": 1335,
             
+            "M4-S6-WIZARD-SIM-ACTIVATION": 1345,
         }
         plan_dependency = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY")
         self.assertEqual(plan_dependency["status"], "verified")
