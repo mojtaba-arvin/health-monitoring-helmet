@@ -135,6 +135,9 @@
     "transport.compatibility.minimum_bandwidth": "Minimum bandwidth (kbps; optional)",
     "transport.compatibility.maximum_latency": "Maximum latency (ms; optional)",
     "transport.compatibility.required_payload": "Required payload size (bytes)",
-    "transport.compatibility.empty_list_note": "An empty compatibility list intentionally selects no provider and falls back to store-and-forward. Thresholds and provider metrics are policy/fixture inputs, never measured radio facts."
+    "transport.compatibility.empty_list_note": "An empty compatibility list intentionally selects no provider and falls back to store-and-forward. Thresholds and provider metrics are policy/fixture inputs, never measured radio facts.",
+    "transport.preview.token_required": "A profile-view token with view_profile scope is required.",
+    "transport.diagnostics.description": "Preview the software transport policy for an exact saved profile revision. This read-only preview uses synthetic fixtures; it does not probe radios, activate hardware, or establish physical support.",
+    "transport.diagnostics.required": "Enter a saved profile ID and profile-view token."
   }
 }
