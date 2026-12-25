@@ -69,7 +69,8 @@ class Stm32h753ziBspTests(unittest.TestCase):
         self.assertEqual(package["license"], "MPL-2.0")
         target_deps = self.manifest["target"]['cfg(target_arch = "arm")']["dependencies"]
         self.assertEqual(target_deps["embassy-stm32"]["version"], "=0.5.0")
-        self.assertEqual(target_deps["embassy-stm32"]["features"], ["stm32h753zi", "rt", "critical-section-impl"])
+        self.assertEqual(target_deps["embassy-stm32"]["features"], ["stm32h753zi", "rt"])
+        self.assertEqual(target_deps["cortex-m"]["features"], ["critical-section-single-core"])
         self.assertEqual(target_deps["cortex-m"]["version"], "=0.7.10")
         self.assertEqual(target_deps["cortex-m-rt"]["version"], "=0.7.7")
         metadata = self.manifest["package"]["metadata"]["embassy"]["build"][0]
