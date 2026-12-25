@@ -8,8 +8,8 @@ The VirtualSx1262 adapter is an in-memory host mock. It does not initialize SPI,
 
 From the repository root:
 
-    cargo test --manifest-path examples/lora-sx1262-ping/Cargo.toml --locked --offline
-    cargo run --manifest-path examples/lora-sx1262-ping/Cargo.toml --locked --offline
+    cargo test --manifest-path examples/lora-sx1262-ping/Cargo.toml 
+    cargo run --manifest-path examples/lora-sx1262-ping/Cargo.toml 
 
 The package uses only project-owned path dependencies. The repository pins Rust 1.88.0, matching the STM32WL55JC BSP crate.
 
