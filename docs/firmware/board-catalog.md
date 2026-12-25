@@ -1,6 +1,6 @@
 # Board and target support catalog
 
-This catalog describes repository-owned build targets and their evidence levels. A target profile is not automatically a selected physical board, assembled product, installed sensor set, or supported hardware configuration.
+This catalog describes repository-owned build targets and their evidence levels. A compile-only or simulator profile is not a physical board selection, assembled product, installed sensor set, or supported hardware configuration.
 
 The authoritative machine-readable inventory is [supported-matrix.yaml](../hardware/supported-matrix.yaml). The build profiles are declared in [tools/firmware_matrix.py](../../tools/firmware_matrix.py) and exercised by [firmware-matrix.yml](../../.github/workflows/firmware-matrix.yml).
 
