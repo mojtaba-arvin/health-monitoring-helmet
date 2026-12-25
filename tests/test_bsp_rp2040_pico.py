@@ -178,7 +178,7 @@ class Rp2040PicoBspTests(unittest.TestCase):
         self.assertIn("No UF2 is flashed", self.readme)
         self.assertIn("not a flash or boot test", self.readme)
         self.assertIn("physical HIL", self.readme)
-        self.assertNotIn("UF2 success", self.readme.lower())
+        self.assertNotIn("uf2 success", self.readme.lower())
 
 
 if __name__ == "__main__":
