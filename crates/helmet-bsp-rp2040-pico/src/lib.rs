@@ -80,7 +80,7 @@ pub const BUILD_METADATA: BspBuildMetadata<'static> = BspBuildMetadata {
     },
     build_profile: BspBuildProfile::Release,
     evidence_level: BspEvidenceLevel::None,
-    features: &["rp2040", "boot2-w25q080", "time-driver"],
+    features: &["rp2040", "executor-thread", "boot2-w25q080", "time-driver"],
 };
 
 /// Descriptor deliberately makes no target-build or physical-support claim yet.
