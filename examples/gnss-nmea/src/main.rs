@@ -1,3 +1,4 @@
+//! Deterministic host-only GNSS NMEA UART software example; no receiver or physical fix is used.
 #![forbid(unsafe_code)]
 
 use core::convert::Infallible;
