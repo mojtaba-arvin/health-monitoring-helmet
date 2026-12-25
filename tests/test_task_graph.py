@@ -906,9 +906,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-IMMUTABLE-AUDIT",
             "M4-FND-LORAWAN",
             "M4-FND-MAINTAINABILITY",
-            "M4-CI-T1-API-RATE-LIMIT",
-            "M4-MAIN-GUARD-BASELINE-PROOF",
-            "M4-SHARED-PATH-ADR-0025",
+            "M4-CI-T1-RESILIENCE",
             "M4-FND-METRICS-OPS",
             "M4-FND-MUTATION",
             "M4-FND-ONCALL-GOVERNANCE",
@@ -1111,12 +1109,30 @@ class TaskGraphTests(unittest.TestCase):
         main_guard_baseline = next(
             item for item in plan["tasks"] if item["id"] == "M4-MAIN-GUARD-BASELINE-PROOF"
         )
-        self.assertEqual("in_progress", main_guard_baseline["status"])
-        self.assertEqual("READY", main_guard_baseline["execution_readiness"])
-        self.assertTrue(main_guard_baseline["agent_executable"])
+        self.assertEqual("verified", main_guard_baseline["status"])
+        self.assertEqual(1375, main_guard_baseline["completed_by_pr"])
+        self.assertEqual("COMPLETE", main_guard_baseline["execution_readiness"])
+        self.assertFalse(main_guard_baseline["agent_executable"])
         self.assertFalse(main_guard_baseline["human_gate"])
         self.assertFalse(main_guard_baseline["mandatory_gate"])
         self.assertIn("tools/resolve_main_guard_range.py", main_guard_baseline["paths"])
+
+        ci_t1_resilience = next(
+            item for item in plan["tasks"] if item["id"] == "M4-CI-T1-RESILIENCE"
+        )
+        self.assertEqual("in_progress", ci_t1_resilience["status"])
+        self.assertEqual("READY", ci_t1_resilience["execution_readiness"])
+        self.assertTrue(ci_t1_resilience["agent_executable"])
+        self.assertFalse(ci_t1_resilience["human_gate"])
+        self.assertFalse(ci_t1_resilience["mandatory_gate"])
+        self.assertIn(".github/workflows/ci-pr.yml", ci_t1_resilience["paths"])
+        self.assertIn(".github/workflows/ci-docs.yml", ci_t1_resilience["paths"])
+        self.assertTrue(
+            {
+                "M4-MAIN-GUARD-BASELINE-PROOF",
+                "M4-CI-T1-API-RATE-LIMIT",
+            }.issubset(set(ci_t1_resilience["depends_on"]))
+        )
 
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"] and task["mandatory_gate"]},
@@ -1223,7 +1239,7 @@ class TaskGraphTests(unittest.TestCase):
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 305)
+        self.assertEqual(len(plan["tasks"]), 306)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1457,7 +1473,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 305)
+        self.assertEqual(len(plan["tasks"]), 306)
         self.assertEqual(plan["task_fragments"], [
             "tasks/core-tasks-01.json",
             "tasks/core-tasks-02.json",
@@ -1472,7 +1488,7 @@ class TaskGraphTests(unittest.TestCase):
             "tasks/m4-followups-dec23.json",
             "tasks/m4-plan-maintenance.json",
         ])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 305)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 306)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:

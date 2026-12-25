@@ -80,6 +80,36 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("REQUIRE_EVIDENCE", workflow)
         self.assertIn("steps.reuse.outputs.reuse != 'true'", workflow)
 
+    def test_t1_reuse_lookup_failure_falls_back_to_full_validation(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        reuse_step = workflow.split("name: Detect prior successful exact-head T1 check", 1)[1].split(
+            "name: Checkout exact PR head", 1
+        )[0]
+        self.assertIn('elif ! gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100"', reuse_step)
+        self.assertIn('echo "reuse=false" >> "$GITHUB_OUTPUT"', reuse_step)
+        self.assertIn("full validation", reuse_step)
+        self.assertIn("except Exception as exc", reuse_step)
+        self.assertIn('if [[ "$REQUIRE_EVIDENCE" == "true" ]]', reuse_step)
+
+    def test_docs_cache_lookup_failure_falls_back_to_full_docs_validation(self):
+        workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
+        reuse_step = workflow.split("name: Detect prior successful exact-head docs check", 1)[1].split(
+            "name: Documentation integrity", 1
+        )[0]
+        self.assertIn('if ! gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100"', reuse_step)
+        self.assertIn('echo "reuse=false" >> "$GITHUB_OUTPUT"', reuse_step)
+        self.assertIn("full documentation validation", reuse_step)
+        self.assertIn("full documentation integrity and traceability checks", reuse_step)
+        self.assertIn("except Exception as exc", reuse_step)
+
+    def test_second_vendor_bsp_lock_artifact_is_optional(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        artifact_step = workflow.split("name: Upload second-vendor BSP dependency lock", 1)[1].split(
+            "name: Evidence manifest and claims gate", 1
+        )[0]
+        self.assertIn("hashFiles('crates/helmet-bsp-second-vendor/Cargo.lock') != ''", artifact_step)
+        self.assertIn("if-no-files-found: ignore", artifact_step)
+
     def test_docs_reuses_only_successful_exact_head_and_base_results(self):
         workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
         self.assertIn("Detect prior successful exact-head docs check", workflow)
