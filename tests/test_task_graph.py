@@ -936,7 +936,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S6-WIZARD-SIM-ACTIVATION",
             "M4-S7-FULL-E2E",
             "M4-S7-SIM-GATEWAY-CLIENT",
-            "M4-S6-DRIVER-COUNT-DOCS",
             "M4-S8-ADAPTIVE-RATE",
             "M4-S8-BENCH",
             "M4-S8-CLIENT-OPT",
