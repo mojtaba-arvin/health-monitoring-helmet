@@ -2206,7 +2206,8 @@
         "M4-PULL-AND-RUN",
         "M4-S6-DRIVER-COUNT-DOCS",
         "M4-S4-BSP-FOUNDATION",
-        "M4-S12-GNSS-M10"
+        "M4-S12-GNSS-M10",
+        "M4-PLAN-RESP-READY"
       ],
       "acceptance": [
         "test_selecting_simulated_profile_activates_its_mock_adapters",
