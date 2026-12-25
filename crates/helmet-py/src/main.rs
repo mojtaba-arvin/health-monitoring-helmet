@@ -1472,9 +1472,7 @@ struct TransportFixture {
 }
 
 fn build_transport_statuses() -> Result<Vec<helmet_transport::TransportStatus>, String> {
-    use helmet_transport::{
-        SimulatedTransport, SimulatedTransportConfig, TransportProvider,
-    };
+    use helmet_transport::{SimulatedTransport, SimulatedTransportConfig, TransportProvider};
 
     // These are intentionally synthetic dashboard fixtures, not measured radio specifications.
     let fixtures = [
@@ -1521,8 +1519,7 @@ fn build_transport_statuses() -> Result<Vec<helmet_transport::TransportStatus>, 
     ];
     let mut statuses = Vec::with_capacity(fixtures.len());
     for fixture in fixtures {
-        let mut config =
-            SimulatedTransportConfig::fixture(fixture.seed, fixture.scenario_id);
+        let mut config = SimulatedTransportConfig::fixture(fixture.seed, fixture.scenario_id);
         config.initially_connected = true;
         config.distance_m = 8;
         config.range_limit_m = 40;
