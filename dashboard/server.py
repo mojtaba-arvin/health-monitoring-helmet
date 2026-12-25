@@ -578,6 +578,198 @@ def _run_native_resolver(
     result["hardware_activation"] = "NOT_PERFORMED"
     return "200 OK", result
 
+
+def _run_native_transport_selector(
+    executable: str | None,
+    *,
+    profile: dict[str, Any],
+    profile_sha256: str,
+    profile_revision: int,
+    mode: str,
+    requested_transport: str | None,
+) -> tuple[str, dict[str, Any]]:
+    if not executable:
+        return "503 Service Unavailable", {
+            "error": "native transport selector is unavailable",
+            "code": "NATIVE_SELECTOR_UNAVAILABLE",
+            "native_selector_invoked": False,
+        }
+    binary = Path(executable)
+    if not binary.is_absolute() or not binary.is_file() or not os.access(binary, os.X_OK):
+        return "503 Service Unavailable", {
+            "error": "configured native selector executable is missing or not executable",
+            "code": "NATIVE_SELECTOR_UNAVAILABLE",
+            "native_selector_invoked": False,
+        }
+
+    extensions = profile.get("extensions")
+    extension = (
+        extensions.get("org.health-monitoring-helmet.transport.v1")
+        if isinstance(extensions, dict) else None
+    )
+    if not isinstance(extension, dict):
+        return "422 Unprocessable Entity", {
+            "error": "saved profile has no versioned transport compatibility extension",
+            "code": "TRANSPORT_PROFILE_EXTENSION_MISSING",
+            "native_selector_invoked": False,
+        }
+    if set(extension) != {"schema_version", "supported_transports", "policy"}:
+        return "422 Unprocessable Entity", {
+            "error": "transport profile extension has unknown or missing fields",
+            "code": "TRANSPORT_PROFILE_EXTENSION_INVALID",
+            "native_selector_invoked": False,
+        }
+    if extension.get("schema_version") != 1:
+        return "422 Unprocessable Entity", {
+            "error": "transport profile extension schema version is unsupported",
+            "code": "TRANSPORT_PROFILE_EXTENSION_VERSION_UNSUPPORTED",
+            "native_selector_invoked": False,
+        }
+    supported = extension.get("supported_transports")
+    allowed_transports = {"ble", "wifi", "lte", "lora"}
+    if (
+        not isinstance(supported, list)
+        or any(not isinstance(item, str) or item not in allowed_transports for item in supported)
+        or len(set(supported)) != len(supported)
+    ):
+        return "422 Unprocessable Entity", {
+            "error": "supported_transports must be a unique list of known transport identifiers",
+            "code": "TRANSPORT_PROFILE_EXTENSION_INVALID",
+            "native_selector_invoked": False,
+        }
+    policy = extension.get("policy")
+    if not isinstance(policy, dict):
+        return "422 Unprocessable Entity", {
+            "error": "transport profile policy is missing or invalid",
+            "code": "TRANSPORT_PROFILE_POLICY_INVALID",
+            "native_selector_invoked": False,
+        }
+    request = {
+        "schema_version": 1,
+        "scope": "simulation",
+        "mode": mode,
+        "requested_transport": requested_transport,
+        "profile_compatibility": supported,
+        "policy": policy,
+    }
+    try:
+        payload = json.dumps(
+            request, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError):
+        return "400 Bad Request", {
+            "error": "native selector request is not finite JSON",
+            "code": "INVALID_SELECTOR_REQUEST",
+            "native_selector_invoked": False,
+        }
+    if not payload or len(payload) > 64 * 1024:
+        return "413 Payload Too Large", {
+            "error": "native selector request exceeds the byte limit",
+            "code": "SELECTOR_REQUEST_TOO_LARGE",
+            "native_selector_invoked": False,
+        }
+    try:
+        process = subprocess.run(
+            [str(binary), "select-transport-json"],
+            input=payload,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=NATIVE_RESOLVER_TIMEOUT_SECONDS,
+            check=False,
+            shell=False,
+            close_fds=True,
+            cwd=str(ROOT.parent),
+            env={
+                "PATH": os.environ.get("PATH", ""),
+                "LANG": "C.UTF-8",
+                "LC_ALL": "C.UTF-8",
+            },
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "503 Service Unavailable", {
+            "error": "native transport selector could not complete within its deadline",
+            "code": "NATIVE_SELECTOR_UNAVAILABLE",
+            "native_selector_invoked": True,
+        }
+    if process.returncode != 0 or len(process.stdout) > 32 * 1024:
+        return "503 Service Unavailable", {
+            "error": "native transport selector failed or exceeded its output limit",
+            "code": "NATIVE_SELECTOR_UNAVAILABLE",
+            "native_selector_invoked": True,
+        }
+    try:
+        response = json.loads(
+            process.stdout.decode("utf-8"),
+            object_pairs_hook=_unique_json_object,
+            parse_constant=_reject_json_constant,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError):
+        return "503 Service Unavailable", {
+            "error": "native transport selector returned malformed JSON",
+            "code": "NATIVE_SELECTOR_RESPONSE_INVALID",
+            "native_selector_invoked": True,
+        }
+    if not isinstance(response, dict) or response.get("schema_version") != 1:
+        return "503 Service Unavailable", {
+            "error": "native transport selector response schema is invalid",
+            "code": "NATIVE_SELECTOR_RESPONSE_INVALID",
+            "native_selector_invoked": True,
+        }
+    if response.get("status") == "invalid_request":
+        error = response.get("error")
+        if not isinstance(error, dict) or not isinstance(error.get("code"), str):
+            return "503 Service Unavailable", {
+                "error": "native transport selector error response is malformed",
+                "code": "NATIVE_SELECTOR_RESPONSE_INVALID",
+                "native_selector_invoked": True,
+            }
+        return "422 Unprocessable Entity", {
+            "error": "native transport selector rejected the request",
+            "code": error["code"],
+            "native_selector_invoked": True,
+        }
+    if (
+        response.get("selector_version") != "1.0.0"
+        or response.get("status") not in {"selected", "store_and_forward"}
+        or response.get("scope") != "SOFTWARE_SIMULATION_ONLY"
+        or response.get("physical_support") != "NOT_ESTABLISHED"
+        or response.get("hardware_activation") != "NOT_PERFORMED"
+        or not isinstance(response.get("provider_statuses"), list)
+        or len(response["provider_statuses"]) != 4
+        or not isinstance(response.get("rejected_alternatives"), list)
+        or len(response["rejected_alternatives"]) > 4
+    ):
+        return "503 Service Unavailable", {
+            "error": "native transport selector response failed contract validation",
+            "code": "NATIVE_SELECTOR_RESPONSE_INVALID",
+            "native_selector_invoked": True,
+        }
+    selected = response.get("selected")
+    if response["status"] == "selected":
+        if not isinstance(selected, dict) or selected.get("transport") not in supported:
+            return "503 Service Unavailable", {
+                "error": "native selector chose a provider outside the saved profile compatibility list",
+                "code": "NATIVE_SELECTOR_RESPONSE_INVALID",
+                "native_selector_invoked": True,
+            }
+        if mode == "manual" and selected.get("transport") != requested_transport:
+            return "503 Service Unavailable", {
+                "error": "native selector did not honor the explicit manual selection",
+                "code": "NATIVE_SELECTOR_RESPONSE_INVALID",
+                "native_selector_invoked": True,
+            }
+    elif selected is not None:
+        return "503 Service Unavailable", {
+            "error": "store-and-forward response must not contain a selected provider",
+            "code": "NATIVE_SELECTOR_RESPONSE_INVALID",
+            "native_selector_invoked": True,
+        }
+    response["profile_id"] = profile.get("profile_id")
+    response["profile_revision"] = profile_revision
+    response["profile_sha256"] = profile_sha256
+    response["native_selector_invoked"] = True
+    return "200 OK", response
+
 def _profile_api(
     environ: dict[str, Any],
     start_response: Callable,
@@ -928,6 +1120,42 @@ def _profile_api(
             return _json_response(
                 start_response, "200 OK", _compatibility_preview(registry.get(profile_id, tenant_id=tenant_id)),
             )
+        if len(parts) == 2 and parts[1] == "transport-selection-preview" and method == "POST":
+            try:
+                request_body = _read_json_object(environ)
+                if set(request_body) != {"mode", "requested_transport"}:
+                    raise ProfileApiError(
+                        "400 Bad Request",
+                        "transport preview requires exactly mode and requested_transport",
+                    )
+                mode = request_body.get("mode")
+                requested_transport = request_body.get("requested_transport")
+                if mode not in {"auto", "manual"}:
+                    raise ProfileApiError("400 Bad Request", "mode must be auto or manual")
+                if mode == "manual":
+                    if not isinstance(requested_transport, str) or requested_transport not in {"ble", "wifi", "lte", "lora"}:
+                        raise ProfileApiError("400 Bad Request", "manual mode requires a supported requested_transport")
+                elif requested_transport is not None:
+                    raise ProfileApiError("400 Bad Request", "auto mode must set requested_transport to null")
+                record = registry.get(profile_id, tenant_id=tenant_id)
+                status, result = _run_native_transport_selector(
+                    profile_native_resolver,
+                    profile=record.profile,
+                    profile_sha256=record.sha256,
+                    profile_revision=record.profile.get("revision", 1),
+                    mode=mode,
+                    requested_transport=requested_transport,
+                )
+                return _json_response(start_response, status, result)
+            except ProfileApiError as exc:
+                return _json_response(start_response, exc.status, {"error": exc.message})
+            except ProfileNotFoundError:
+                return _json_response(start_response, "404 Not Found", {"error": "profile not found"})
+            except ProfileRegistryError:
+                return _json_response(
+                    start_response, "500 Internal Server Error",
+                    {"error": "profile registry operation failed"},
+                )
         if len(parts) == 2 and parts[1] == "simulation-preview" and method == "GET":
             try:
                 record = registry.get(profile_id, tenant_id=tenant_id)
