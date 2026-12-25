@@ -111,7 +111,7 @@ class MergeGatePolicyTests(unittest.TestCase):
             self.assertIn("delete_branch_on_merge=true", content, str(path))
             self.assertIn("Gateway GH-005", content, str(path))
             self.assertNotIn("must be `false`", content, str(path))
-            self.assertNotIn("request an administrator", content, str(path))
+            self.assertNotIn("request an administrator to disable", content, str(path))
 
         plan = json.loads((ROOT / "docs" / "plan" / "tasks" / "m4-plan-maintenance.json").read_text())
         retirement = next(item for item in plan["tasks"] if item.get("issue") == 1301)

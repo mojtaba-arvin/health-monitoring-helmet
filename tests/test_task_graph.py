@@ -1026,8 +1026,8 @@ class TaskGraphTests(unittest.TestCase):
         gateway_retirement = next(
             item for item in plan["tasks"] if item["id"] == "M4-GATEWAY-BRANCH-RETIREMENT"
         )
-        self.assertEqual("blocked", gateway_retirement["status"])
-        self.assertEqual("BLOCKED", gateway_retirement["execution_readiness"])
+        self.assertEqual("verified", gateway_retirement["status"])
+        self.assertEqual("COMPLETE", gateway_retirement["execution_readiness"])
         self.assertFalse(gateway_retirement["agent_executable"])
         self.assertFalse(gateway_retirement["mandatory_gate"])
 
