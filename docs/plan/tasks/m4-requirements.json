@@ -1210,7 +1210,9 @@
       "tier": "T1",
       "paths": [
         "sim/gateway_client.py",
-        "tests/test_sim_gateway_client.py"
+        "tests/test_sim_gateway_client.py",
+        "dashboard/telemetry_view.js",
+        "tests/test_dashboard_telemetry.py"
       ],
       "depends_on": [
         "M4-ENTRY",
