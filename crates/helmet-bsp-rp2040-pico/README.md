@@ -4,7 +4,7 @@ Compile-only BSP contract for the **Raspberry Pi Pico Rev3** reference design.
 
 ## Pinned target
 
-- Board: Raspberry Pi Pico Rev3 (selected reference revision; physical unit label not inspected).
+- Board: Raspberry Pi Pico Rev3, non-wireless, no-header variant (selected reference revision; physical unit label not inspected).
 - MCU: RP2040, dual Cortex-M0+.
 - Rust target: `thumbv6m-none-eabi`.
 - Rust toolchain: `1.88.0`.
@@ -34,7 +34,8 @@ The `memory.x` file reserves 256 bytes at the start of flash for BOOT2 and descr
 
 ## Source references
 
-- [Raspberry Pi Pico datasheet](https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf)
+- [Raspberry Pi Pico Rev3 datasheet](https://pip-assets.raspberrypi.com/categories/610-raspberry-pi-pico/documents/RP-008307-DS-3-pico-datasheet.pdf)
+- [Pico board documentation](https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html)
 - [RP2040 datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf)
 - [Embassy RP 0.10.0 documentation](https://docs.rs/embassy-rp/0.10.0/embassy_rp/)
 - [Embassy RP boot2 feature source](https://docs.rs/embassy-rp/0.10.0/src/embassy_rp/lib.rs.html)
