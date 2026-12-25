@@ -1129,6 +1129,7 @@
         body: { payload, new_profile_id: newProfileId }
       });
       lastSavedProfileId = result.profile.profile_id;
+      if (transportSetup) transportSetup.refresh();
       resolvedDriverCatalogEntry = null;
       byId("driver-catalog-discover").disabled = false;
       byId("profile-id").value = lastSavedProfileId;
