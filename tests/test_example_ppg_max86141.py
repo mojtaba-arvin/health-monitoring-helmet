@@ -89,10 +89,14 @@ class Max86141PpgExampleTests(unittest.TestCase):
             with self.subTest(expected=expected):
                 self.assertIn(expected, source)
 
+        fifo_const = re.search(
+            r"const FIFO_WORDS: \[u32; 3\] = \[(.*?)\];", source, re.DOTALL
+        )
+        self.assertIsNotNone(fifo_const)
         encoded_words = [
             (int(tag), int(raw.replace("_", ""), 16))
             for tag, raw in re.findall(
-                r"fifo_word\((\d+),\s*0x([0-9a-fA-F_]+)\)", source
+                r"fifo_word\((\d+),\s*0x([0-9a-fA-F_]+)\)", fifo_const.group(1)
             )
         ]
         expected_words = [
