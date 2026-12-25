@@ -950,7 +950,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-UX-USABILITY-PREP",
         }
         expected_plan_waiting = {
-            "M4-GATEWAY-BRANCH-RETIREMENT",
             "M4-PLAN-RECONCILE-DEC23",
             "M4-S13-REAL-COMPARISON",
             "M4-S7-RESPONDER-OFFLINE-E2E",
@@ -1009,8 +1008,9 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M4-S7-CENTRAL-OUTBOX-WIRING", responder["depends_on"])
         self.assertIn("M4-PLAN-RECONCILE-DEC23", responder["depends_on"])
         self.assertIn("M4-PLAN-DEPENDENCY", responder["depends_on"])
-        self.assertEqual("WAITING_DEPENDENCY", responder["execution_readiness"])
-        self.assertFalse(responder["agent_executable"])
+        self.assertEqual("READY", responder["execution_readiness"])
+        self.assertTrue(responder["agent_executable"])
+        self.assertEqual("planned", responder["status"])
 
         api_evolution = next(item for item in plan["tasks"] if item["id"] == "M4-FND-API-EVOLUTION")
         self.assertNotIn("M4-S7-RESPONDER-OFFLINE-E2E", api_evolution["depends_on"])
@@ -1026,8 +1026,8 @@ class TaskGraphTests(unittest.TestCase):
         gateway_retirement = next(
             item for item in plan["tasks"] if item["id"] == "M4-GATEWAY-BRANCH-RETIREMENT"
         )
-        self.assertEqual("blocked", gateway_retirement["status"])
-        self.assertEqual("BLOCKED", gateway_retirement["execution_readiness"])
+        self.assertEqual("verified", gateway_retirement["status"])
+        self.assertEqual("COMPLETE", gateway_retirement["execution_readiness"])
         self.assertFalse(gateway_retirement["agent_executable"])
         self.assertFalse(gateway_retirement["mandatory_gate"])
 

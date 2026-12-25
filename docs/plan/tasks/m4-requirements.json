@@ -1773,7 +1773,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete exact-head validation on replacement PR #1330, then merge after CI and repository branch-lifecycle policy are satisfied.",
+      "next_action": "Complete exact-head validation on replacement PR #1335, then merge after CI and repository branch-lifecycle policy are satisfied.",
       "external_prerequisites": [],
       "parent_issue": 902
     },
