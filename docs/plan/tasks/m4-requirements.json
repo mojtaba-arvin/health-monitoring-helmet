@@ -2166,15 +2166,15 @@
       "research": false,
       "parallel_group": "D",
       "issue": 920,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Profile setup defaults to Auto-detect and supports explicit manual BLE/Wi-Fi/LTE/LoRa selection against the saved profile compatibility extension. The UI displays selected simulated transport, quality/confidence, latency/bandwidth, plain-language reason, rejected alternatives, and an accessible localized auto-detect change notice. Physical support and hardware activation remain unestablished.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Re-run exact-head T1 and documentation checks, resolve any remaining failures, then merge PR #1354.",
+      "next_action": "Verified in PR #1354; exact-head T1, documentation, and authorized merge-gate validation must pass before Issue closure.",
       "external_prerequisites": [],
       "parent_issue": 897,
       "shared_paths": [
@@ -2193,7 +2193,8 @@
         "tests/test_dashboard_accessibility.py",
         "README.md",
         "docs/plan/tasks/m4-requirements.json"
-      ]
+      ],
+      "completed_by_pr": 1354
     },
     {
       "id": "M4-S6-WIZARD-SIM-ACTIVATION",
