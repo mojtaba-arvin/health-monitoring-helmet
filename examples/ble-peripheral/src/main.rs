@@ -294,19 +294,14 @@ impl SimulatedCentral {
         }
     }
 
-    fn queue_authenticated_frame(
+    fn build_authenticated_fragments(
         &mut self,
-        port: &mut SimulatedGattPort,
         sequence: u64,
     ) -> Result<Vec<Vec<u8>>, DemoError> {
         let frame = encode_protocol_frame(&self.key, self.device_id, 1, sequence);
         let frame_id = self.next_frame_id;
         self.next_frame_id = self.next_frame_id.wrapping_add(1).max(1);
-        let fragments = fragment_frame(&frame, self.max_value_len, frame_id)?;
-        for fragment in &fragments {
-            port.queue_write(fragment.clone()).map_err(DemoError::Port)?;
-        }
-        Ok(fragments)
+        fragment_frame(&frame, self.max_value_len, frame_id)
     }
 
     fn reassemble_notifications(&self, values: &[Vec<u8>]) -> Result<Vec<u8>, DemoError> {
@@ -423,7 +418,12 @@ fn reassemble_fragments(
         }
         let start = index * payload_capacity;
         let payload = &fragment[FRAGMENT_HEADER_LEN..];
-        if start + payload.len() > total_len {
+        let expected_payload_len = if index + 1 < fragment_count {
+            payload_capacity
+        } else {
+            total_len - payload_capacity * (fragment_count - 1)
+        };
+        if payload.len() != expected_payload_len || start + payload.len() > total_len {
             return Err(DemoError::MalformedFrame);
         }
         output[start..start + payload.len()].copy_from_slice(payload);
@@ -452,7 +452,6 @@ struct DemoReport {
 enum DemoError {
     Ble(BleError),
     Port(PortError),
-    Access(GattAccessError),
     MalformedFrame,
     ProtocolAuthentication,
     MissingFrame,
@@ -552,7 +551,7 @@ fn run_demo() -> Result<DemoReport, DemoError> {
         )
         .is_err();
 
-    let first_auth_fragments = central.queue_authenticated_frame(&mut port, 1)?;
+    let first_auth_fragments = central.build_authenticated_fragments(1)?;
     pump_all_rx(
         &mut adapter,
         &mut port,
@@ -592,10 +591,7 @@ fn run_demo() -> Result<DemoReport, DemoError> {
     let first_reassembled = central.reassemble_notifications(&first_notifications)?;
     let first_telemetry_verified = verify_device_frame(&first_reassembled, 1)?;
 
-    let second_auth_fragments = {
-        let frame = encode_protocol_frame(&CENTRAL_KEY, CENTRAL_DEVICE_ID, 1, 2);
-        fragment_frame(&frame, GATT_VALUE_LEN, 200)?
-    };
+    let second_auth_fragments = central.build_authenticated_fragments(2)?;
     port.queue_write(second_auth_fragments[0].clone())
         .map_err(DemoError::Port)?;
     adapter
