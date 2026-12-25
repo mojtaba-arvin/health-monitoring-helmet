@@ -19,6 +19,7 @@ ALLOW = {
     "MIT OR Apache-2.0",
     "MPL-2.0",
     "Zlib",
+    "Zlib OR Apache-2.0 OR MIT",
 }
 
 command = [
