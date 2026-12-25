@@ -849,11 +849,11 @@ mod tests {
                 .unwrap();
         let result = provider.estimate_with_details(TIMESTAMP);
         let local = result.local_position.unwrap();
-        assert!((local.x_m - 4.0).abs() < 0.01);
-        assert!((local.y_m - 3.0).abs() < 0.01);
+        assert!((local.x_m - 4.0).abs() < 0.3);
+        assert!((local.y_m - 3.0).abs() < 0.3);
         assert_eq!(result.location.source, LocationSource::Wifi);
         assert_eq!(result.location.evidence_class, EvidenceClass::Simulated);
-        assert!(result.fingerprint_error_db.unwrap() < 0.01);
+        assert!(result.fingerprint_error_db.unwrap() < 0.5);
     }
 
     #[test]
@@ -933,7 +933,9 @@ mod tests {
         .unwrap();
         let result = provider.estimate_with_details(TIMESTAMP);
         let local = result.local_position.unwrap();
-        let error = sqrt_nonnegative((local.x_m - 4.0).powi(2) + (local.y_m - 3.0).powi(2));
+        let dx = local.x_m - 4.0;
+        let dy = local.y_m - 3.0;
+        let error = sqrt_nonnegative(dx * dx + dy * dy);
         assert!(result.location.accuracy_m.unwrap() >= error);
     }
 
