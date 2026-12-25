@@ -144,10 +144,13 @@ class Nrf52840DongleBspTests(unittest.TestCase):
         self.assertNotIn('fs::copy("memory.x"', build_script)
         self.assertNotIn("cargo:rustc-link-search", build_script)
         self.assertIn("no sensor", (BSP / "README.md").read_text(encoding="utf-8").lower())
-        self.assertIn(
-            "link-arg=-Tlink.x",
-            self.config["target"]["thumbv7em-none-eabihf"]["rustflags"],
+        self.assertNotIn(
+            "rustflags", self.config.get("target", {}).get("thumbv7em-none-eabihf", {})
         )
+        root_config = tomllib.loads((ROOT / ".cargo" / "config.toml").read_text(encoding="utf-8"))
+        root_flags = root_config["target"]["thumbv7em-none-eabihf"]["rustflags"]
+        self.assertIn("link-arg=-Tlink.x", root_flags)
+        self.assertIn("link-arg=-Tdefmt.x", root_flags)
 
     def test_minimal_example_source_uses_only_documented_onboard_led(self):
         self.assertIn("#![no_std]", self.example)
