@@ -225,6 +225,13 @@
       "review_status": "not_reviewed",
       "last_reviewed": null,
       "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0034",
+      "path": "docs/adr/0034-gateway-clock-sync-and-event-watermarks.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
     }
   ],
   "reviewed": 1
