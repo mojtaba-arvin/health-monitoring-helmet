@@ -129,10 +129,10 @@
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "No further software action. The correction is folded into PR #1340; do not promote target firmware or physical/HIL claims.",
+      "next_action": "No further software action after PR #1343 merges. The correction is folded into the dependency-ordered reconciliation; do not promote target firmware or physical/HIL claims.",
       "external_prerequisites": [],
       "parent_issue": 1275,
-      "completed_by_pr": 1340
+      "completed_by_pr": 1343
     },
     {
       "id": "M4-PLAN-RESP-READY",
@@ -169,7 +169,7 @@
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "No further plan action. Responder implementation is verified in merged PR #1335 at main commit 0a8d51b685277c3a4a7c0d46c0ac05f858403b4d.",
+      "next_action": "No further plan action after PR #1343 merges. Responder implementation is verified in merged PR #1335 at main commit 0a8d51b685277c3a4a7c0d46c0ac05f858403b4d.",
       "external_prerequisites": [],
       "parent_issue": 949,
       "completed_by_pr": 1340
