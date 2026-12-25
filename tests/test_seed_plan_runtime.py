@@ -101,7 +101,7 @@ class SeedPlanRuntimeTests(unittest.TestCase):
         expanded = SEED_PLAN.load_plan(plan_path)
         self.assertEqual(
             [task["id"] for task in core_tasks],
-            [task["id"] for task in expanded["tasks"][:144]],
+            [task["id"] for task in expanded["tasks"][:145]],
         )
         maintenance = next(
             task
