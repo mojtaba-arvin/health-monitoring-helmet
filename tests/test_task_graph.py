@@ -924,7 +924,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S4-BSP-NRF-DONGLE",
             "M4-S4-BSP-RP2040",
             "M4-S4-BSP-STM32H753",
-            "M4-S4-BSP-STM32WL55",
             "M4-S4-CI-MATRIX",
             "M4-S4-EXAMPLE-BLE",
             "M4-S4-EXAMPLE-FULL-SIM",
@@ -1242,7 +1241,7 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
                 self.assertEqual(tasks[issue_number]["execution_readiness"], "COMPLETE")
                 self.assertNotIn("completed_by_pr", tasks[issue_number])
-        expected = {937: 937, 976: 1177, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {926: 1357, 937: 937, 976: 1177, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
@@ -1463,6 +1462,41 @@ class TaskGraphTests(unittest.TestCase):
                 load_plan(plan_path)
 
 
+
+    def test_nrf52840_dongle_bsp_orders_shared_surface_owners_without_false_cycle(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = load_plan(plan_path)
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        dongle = tasks["M4-S4-BSP-NRF-DONGLE"]
+        board_docs = tasks["M4-S4-BOARD-DOCS"]
+        bsp_matrix = tasks["M4-S4-CI-MATRIX"]
+
+        self.assertEqual(dongle["issue"], 922)
+        self.assertTrue({
+            "M2-FIRMWARE", "M2-MCU", "M4-ENTRY", "M4-S4-BSP-FOUNDATION",
+            "M4-FIRMWARE-MATRIX", "M4-S11-SUPPLY-CHAIN",
+            "M4-COMPATIBILITY-MATRIX", "M4-ENV-BME280",
+            "M4-S6-PROFILE-CATALOG", "M4-S6-WIZARD-SIM-ACTIVATION",
+            "M4-S12-GNSS-M10", "M4-S4-BOARD-DOCS",
+        }.issubset(set(dongle["depends_on"])))
+        self.assertTrue({
+            "crates/helmet-bsp-nrf52840-dongle/",
+            "tests/test_bsp_nrf52840_dongle.py",
+            "firmware/platforms/nrf52840_dongle/",
+            "tools/firmware_matrix.py",
+            ".github/workflows/firmware-matrix.yml",
+            "tests/test_firmware_matrix.py",
+            "docs/hardware/supported-matrix.yaml",
+            "docs/hardware/supported-matrix.md",
+            "docs/firmware/board-catalog.md",
+            "profiles/catalog.yaml",
+            "tests/test_container_contract.py",
+        }.issubset(set(dongle["paths"])))
+        # The board guide is based on the already-existing firmware matrix
+        # (#621), not the later BSP matrix (#935), which consumes this BSP.
+        self.assertNotIn("M4-S4-CI-MATRIX", board_docs["depends_on"])
+        self.assertIn("M4-S4-BSP-NRF-DONGLE", bsp_matrix["depends_on"])
+        validate_plan(plan, require_issue_mapping=True)
 
 if __name__ == "__main__":
     unittest.main()

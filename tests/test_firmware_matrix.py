@@ -28,7 +28,7 @@ class FirmwareMatrixTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(
             [item["profile_id"] for item in first["profiles"]],
-            ["renode-nrf52840-dk-simulator", "stm32u585ci-compile-only"],
+            ["nrf52840-dongle-compile-only", "renode-nrf52840-dk-simulator", "stm32u585ci-compile-only"],
         )
         for profile in first["profiles"]:
             self.assertEqual(profile["physical_status"], "UNVERIFIED")
@@ -42,7 +42,7 @@ class FirmwareMatrixTests(unittest.TestCase):
         profile = build_plan(ROOT, SOURCE_SHA)["profiles"][0]
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary)
-            artifact = output / "helmet-firmware"
+            artifact = output / "no_sensor"
             artifact.write_bytes(b"synthetic-test-artifact")
             sbom = output / "sbom.spdx.json"
             sbom.write_text('{"spdxVersion":"SPDX-2.3"}\n', encoding="utf-8")
@@ -108,6 +108,32 @@ class FirmwareMatrixTests(unittest.TestCase):
             self.assertTrue(
                 any("SHA-256 does not match" in item for item in verify_manifest(manifest))
             )
+
+    def test_firmware_matrix_registers_nrf52840_dongle_compile_only_profile(self):
+        profile = next(
+            item for item in build_plan(ROOT, SOURCE_SHA)["profiles"]
+            if item["profile_id"] == "nrf52840-dongle-compile-only"
+        )
+        self.assertEqual(profile["manifest_path"], "crates/helmet-bsp-nrf52840-dongle/Cargo.toml")
+        self.assertEqual(profile["target_triple"], "thumbv7em-none-eabihf")
+        self.assertEqual(profile["toolchain"], "1.88.0")
+        self.assertEqual(profile["features"], ["nrf52840-dongle"])
+        self.assertEqual(profile["artifact_glob"], "target/thumbv7em-none-eabihf/release/no_sensor")
+        self.assertEqual(profile["build_kind"], "bsp-example-binary")
+        self.assertEqual(profile["physical_status"], "UNVERIFIED")
+        self.assertEqual(profile["installed_devices"], [])
+        self.assertEqual(profile["driver_ids"], [])
+
+    def test_firmware_matrix_build_command_targets_no_sensor_example(self):
+        profile = next(
+            item for item in build_plan(ROOT, SOURCE_SHA)["profiles"]
+            if item["profile_id"] == "nrf52840-dongle-compile-only"
+        )
+        self.assertEqual(profile["manifest_path"], "crates/helmet-bsp-nrf52840-dongle/Cargo.toml")
+        self.assertEqual(profile["target_triple"], "thumbv7em-none-eabihf")
+        self.assertEqual(profile["features"], ["nrf52840-dongle"])
+        self.assertEqual(profile["artifact_glob"], "target/thumbv7em-none-eabihf/release/no_sensor")
+        self.assertEqual(profile["build_kind"], "bsp-example-binary")
 
     def test_matrix_rejects_non_verified_or_physical_profiles(self):
         self.assertRaises(MatrixError, build_plan, ROOT, "not-a-commit-sha")

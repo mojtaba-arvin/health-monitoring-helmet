@@ -1,10 +1,22 @@
 | Profile | Kind | Candidate | Descriptor | Compatible | Driver | Host | Target build | Simulator | Physical |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| nrf52840-dongle-compile-only | platform_compile_target | Yes | No | No | No | No | No | No | No |
 | renode-nrf52840-dk-simulator | simulator_target | Yes | No | No | No | No | No | No | No |
 | stm32u585ci-compile-only | platform_compile_target | Yes | No | No | No | No | Yes | No | No |
 | synthetic-mixed-vendor-example | synthetic_fixture | Yes | No | No | No | No | No | No | No |
 
 Physical support is **UNVERIFIED** for every listed profile unless an accepted, profile-specific manifest and exact assembly identity are recorded.
+
+### nrf52840-dongle-compile-only
+
+Identity: Nordic Semiconductor / nRF52840 Dongle (PCA10059) / UNVERIFIED.
+Source: `firmware/platforms/nrf52840_dongle/profile.json` at `7755e2d30bafed73052f7eef6bd659500360f2d3`.
+Physical status: **UNVERIFIED**.
+
+- candidate: VERIFIED (source `firmware/platforms/nrf52840_dongle/profile.json`; source SHA `7755e2d30bafed73052f7eef6bd659500360f2d3`).
+
+- Limitation: BSP-only compile target; no sensor is installed and the exact physical dongle hardware revision must be read from its label.
+- Limitation: Compile/link evidence does not verify the MBR/USB bootloader partition, DFU deployment, physical wiring, RF performance, regulatory compliance, or HIL.
 
 ### renode-nrf52840-dk-simulator
 
