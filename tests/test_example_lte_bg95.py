@@ -22,9 +22,10 @@ class Bg95MqttExampleTests(unittest.TestCase):
             check=False,
         )
 
-    def test_example_manifest_uses_only_project_owned_transport_dependency(self):
+    def test_example_manifest_uses_project_owned_protocol_and_transport(self):
         manifest = MANIFEST.read_text(encoding="utf-8")
         self.assertIn('name = "helmet-lte-bg95-mqtt-example"', manifest)
+        self.assertIn('helmet-proto = { path = "../../crates/helmet-proto" }', manifest)
         self.assertIn('helmet-transport = { path = "../../crates/helmet-transport" }', manifest)
         self.assertIn("publish = false", manifest)
         self.assertTrue((EXAMPLE / "Cargo.lock").is_file())
@@ -65,6 +66,8 @@ class Bg95MqttExampleTests(unittest.TestCase):
             "mqtt_topic=helmet/demo/events",
             "mqtt_qos=1",
             "published_messages=1",
+            "protocol=helmet-proto-v1",
+            "idempotency=replay-window",
             "evidence_scope=SOFTWARE_SIMULATION_ONLY",
             "activation_allowed=false",
         ):
@@ -78,7 +81,10 @@ class Bg95MqttExampleTests(unittest.TestCase):
             "in-memory MQTT broker mock",
             "does not open a UART",
             "does not create a socket",
-            "SOFTWARE_SIMULATION_ONLY",
+            "protocol authentication",
+            "idempotency",
+            "reset timeout",
+            "network loss",
             "physical HIL",
             "UNVERIFIED",
         ):
@@ -89,11 +95,18 @@ class Bg95MqttExampleTests(unittest.TestCase):
             "TransportKind::Lte",
             "MockBg95Modem",
             "MockMqttBroker",
+            "encode_frame",
+            "decode_frame",
+            "ReplayWindow",
             "AT+QMTOPEN",
             "AT+QMTCONN",
             "AT+QMTPUB",
             "AT+QMTDISC",
             "AT+QMTCLOSE",
+            "AT+CFUN=1,1",
+            "NetworkLost",
+            "AuthenticationFailed",
+            "ReplayRejected",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, source)
