@@ -28,7 +28,7 @@ jobs:
         run: |
           if ! gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100" > "$RUNNER_TEMP/check-runs.json" 2> "$RUNNER_TEMP/check-runs-error.txt"; then
             echo "reuse=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Prior exact-head Docs lookup failed; running full documentation validation instead of reusing a result."
+            echo "::warning::Prior exact-head Docs lookup failed; running full documentation integrity and traceability checks (full documentation validation) instead of reusing a result."
             cat "$RUNNER_TEMP/check-runs-error.txt" >&2 || true
           else
             python3 - "$RUNNER_TEMP/check-runs.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$EXPECTED_PR_NUMBER" >> "$GITHUB_OUTPUT" <<'PY'
