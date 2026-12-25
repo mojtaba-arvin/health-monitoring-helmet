@@ -1127,6 +1127,12 @@ class TaskGraphTests(unittest.TestCase):
         self.assertFalse(ci_t1_resilience["mandatory_gate"])
         self.assertIn(".github/workflows/ci-pr.yml", ci_t1_resilience["paths"])
         self.assertIn(".github/workflows/ci-docs.yml", ci_t1_resilience["paths"])
+        self.assertTrue(
+            {
+                "M4-MAIN-GUARD-BASELINE-PROOF",
+                "M4-CI-T1-API-RATE-LIMIT",
+            }.issubset(set(ci_t1_resilience["depends_on"]))
+        )
 
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"] and task["mandatory_gate"]},
