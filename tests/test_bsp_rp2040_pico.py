@@ -77,8 +77,8 @@ class Rp2040PicoBspTests(unittest.TestCase):
         self.assertEqual(target_deps["embassy-rp"]["version"], "=0.10.0")
         for feature in ("rp2040", "rt", "boot2-w25q080", "time-driver", "critical-section-impl"):
             self.assertIn(feature, target_deps["embassy-rp"]["features"])
-        self.assertEqual(target_deps["embassy-executor"]["version"], "=0.9.1")
-        self.assertEqual(target_deps["embassy-time"]["version"], "=0.5.0")
+        self.assertEqual(target_deps["embassy-executor"]["version"], "=0.10.0")
+        self.assertEqual(target_deps["embassy-time"]["version"], "=0.5.1")
         metadata = package["metadata"]["embassy"]["build"][0]
         self.assertEqual(metadata["target"], "thumbv6m-none-eabi")
         self.assertEqual(metadata["features"], ["rp2040"])
@@ -87,8 +87,8 @@ class Rp2040PicoBspTests(unittest.TestCase):
         self.package("helmet-bsp-contract", "0.1.0")
         self.package("helmet-bsp-rp2040-pico", "0.1.0")
         self.package("embassy-rp", "0.10.0")
-        self.package("embassy-executor", "0.9.1")
-        self.package("embassy-time", "0.5.0")
+        self.package("embassy-executor", "0.10.0")
+        self.package("embassy-time", "0.5.1")
 
     def test_memory_linker_and_boot2_are_reproducible(self):
         expected = {
