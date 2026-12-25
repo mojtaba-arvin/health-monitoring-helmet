@@ -91,6 +91,16 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("except Exception as exc", reuse_step)
         self.assertIn('if [[ "$REQUIRE_EVIDENCE" == "true" ]]', reuse_step)
 
+    def test_docs_cache_lookup_failure_falls_back_to_full_docs_validation(self):
+        workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
+        reuse_step = workflow.split("name: Detect prior successful exact-head docs check", 1)[1].split(
+            "name: Documentation integrity", 1
+        )[0]
+        self.assertIn('if ! gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100"', reuse_step)
+        self.assertIn('echo "reuse=false" >> "$GITHUB_OUTPUT"', reuse_step)
+        self.assertIn("full documentation validation", reuse_step)
+        self.assertIn("except Exception as exc", reuse_step)
+
     def test_second_vendor_bsp_lock_artifact_is_optional(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
         artifact_step = workflow.split("name: Upload second-vendor BSP dependency lock", 1)[1].split(
