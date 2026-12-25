@@ -25,7 +25,7 @@ For a repository change:
 6. Validate the catalog, run the new profile twice with the same seed, and compare canonical output bytes. Also run the existing version-1 profiles to prove they did not change.
 7. Open a scoped Issue and Pull Request that list every code, schema, fixture and test path owned by the change.
 
-The current loader explicitly pins the version-1 file and its five expected IDs. Adding a v2 JSON file alone will not make it executable; the loader and tests must be updated deliberately.
+The current loader explicitly pins the version-1 file and its five expected IDs. The authoritative JSON Schema is `sim/scenarios/profile.schema.json`, and versioned catalog loading is implemented in `sim/scenarios/catalog.py`. Adding a v2 JSON file alone will not make it executable; the loader and tests must be updated deliberately.
 
 ## Review checklist
 
