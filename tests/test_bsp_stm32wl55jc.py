@@ -100,7 +100,7 @@ class Stm32wl55jcBspTests(unittest.TestCase):
         self.assertTrue(source_files)
         self.assertFalse(any("embassy_stm32" in path.read_text(encoding="utf-8") for path in source_files))
         self.assertFalse(any("stm32wl55jc" in path.read_text(encoding="utf-8").lower() for path in source_files))
-        self.assertIn("embassy_stm32::peripherals::SUBGHZSPI", self.source)
+        self.assertIn("pub type Peripherals = embassy_stm32::Peripherals;", self.source)
 
     def test_host_radio_contract_and_profile_tests_pass(self):
         self.assertEqual(self.host_tests.returncode, 0, self.host_tests.stdout + self.host_tests.stderr)
