@@ -123,13 +123,14 @@ pub const RADIO_MODULATIONS: [ModulationCapability; 5] = [
         bitrate_range_bps: Some(NumericRange {
             minimum: 600,
             maximum: 300_000,
-        },
+        }),
+        discrete_bitrate_bps: &[],
     },
     ModulationCapability {
         modulation: RadioModulation::Gmsk,
         transmit: true,
         receive: false,
-        bitrate_bps: NumericRange {
+        bitrate_range_bps: Some(NumericRange {
             minimum: 100,
             maximum: 10_000,
         }),
