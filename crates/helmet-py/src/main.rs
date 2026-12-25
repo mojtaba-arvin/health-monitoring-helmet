@@ -9,7 +9,6 @@ use helmet_core::{
 };
 use helmet_hal::{ImuSample, PpgSample, SampleMetadata, SampleRead};
 use helmet_proto::{decode_frame, encode_frame, FrameHeader, MAX_FRAME_LEN, MAX_PAYLOAD_LEN};
-use helmet_transport;
 
 fn input_status(code: u8) -> Option<InputStatus> {
     match code {
@@ -2292,5 +2291,87 @@ mod tests {
         let response = resolve_json_request(&request).unwrap();
         assert_eq!(response["status"], "indeterminate");
         assert_eq!(response["diagnostics"][0]["code"], "UNKNOWN_INTERFACE");
+    }
+}
+
+
+#[cfg(test)]
+mod transport_selector_cli_tests {
+    use super::*;
+
+    fn request(mode: &str, requested: serde_json::Value, supported: &[&str]) -> serde_json::Value {
+        serde_json::json!({
+            "schema_version": 1,
+            "scope": "simulation",
+            "mode": mode,
+            "requested_transport": requested,
+            "profile_compatibility": supported,
+            "policy": {
+                "version": 1,
+                "priority": ["ble", "wifi", "lte", "lora"],
+                "preference": "configured_order",
+                "allow_degraded": true,
+                "minimum_quality_percent": null,
+                "minimum_confidence_percent": null,
+                "minimum_bandwidth_kbps": null,
+                "maximum_latency_ms": null,
+                "required_payload_bytes": 32,
+                "cost_scores": [4, 3, 2, 1],
+                "power_scores": [1, 2, 3, 4]
+            }
+        })
+    }
+
+    #[test]
+    fn auto_selection_uses_rust_selector_and_returns_simulation_metrics() {
+        let response = select_transport_request(&request("auto", serde_json::Value::Null, &["ble", "wifi"]))
+            .expect("valid auto-selection request");
+        assert_eq!(response["status"], "selected");
+        assert_eq!(response["selected"]["transport"], "ble");
+        assert_eq!(response["reason_code"], "configured_priority");
+        assert_eq!(response["scope"], "SOFTWARE_SIMULATION_ONLY");
+        assert_eq!(response["physical_support"], "NOT_ESTABLISHED");
+        assert_eq!(response["hardware_activation"], "NOT_PERFORMED");
+        assert_eq!(response["selected"]["evidence_scope"], "SOFTWARE_SIMULATION_ONLY");
+        assert_eq!(response["provider_statuses"].as_array().unwrap().len(), 4);
+    }
+
+    #[test]
+    fn manual_selection_never_falls_back_to_another_compatible_provider() {
+        let response = select_transport_request(&request("manual", serde_json::json!("ble"), &["wifi"]))
+            .expect("valid manual-selection request");
+        assert_eq!(response["status"], "store_and_forward");
+        assert!(response["selected"].is_null());
+        assert_eq!(response["reason_code"], "no_profile_compatible_provider_satisfies_policy");
+        let rejected = response["rejected_alternatives"].as_array().unwrap();
+        assert!(rejected.iter().any(|item| {
+            item["transport"] == "ble" && item["reason_code"] == "profile_incompatible"
+        }));
+    }
+
+    #[test]
+    fn unknown_schema_scope_and_transport_values_are_rejected() {
+        let mut unknown_version = request("auto", serde_json::Value::Null, &["ble"]);
+        unknown_version["schema_version"] = serde_json::json!(2);
+        assert!(select_transport_request(&unknown_version).is_err());
+
+        let mut unknown_scope = request("auto", serde_json::Value::Null, &["ble"]);
+        unknown_scope["scope"] = serde_json::json!("physical");
+        assert!(select_transport_request(&unknown_scope).is_err());
+
+        let mut unknown_transport = request("auto", serde_json::Value::Null, &["zigbee"]);
+        unknown_transport["profile_compatibility"] = serde_json::json!(["zigbee"]);
+        assert!(select_transport_request(&unknown_transport).is_err());
+    }
+
+    #[test]
+    fn unknown_fields_and_duplicate_priorities_fail_closed() {
+        let mut unknown_field = request("auto", serde_json::Value::Null, &["ble"]);
+        unknown_field["unexpected"] = serde_json::json!(true);
+        assert!(select_transport_request(&unknown_field).is_err());
+
+        let mut duplicate_priority = request("auto", serde_json::Value::Null, &["ble"]);
+        duplicate_priority["policy"]["priority"] = serde_json::json!(["ble", "ble", "lte", "lora"]);
+        assert!(select_transport_request(&duplicate_priority).is_err());
     }
 }
