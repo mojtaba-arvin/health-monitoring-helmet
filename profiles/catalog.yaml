@@ -51,7 +51,7 @@
       "id": "requirements-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-requirements.json",
-      "git_blob_sha": "733f81c03ecc001d633a80faf029db05cd57566c",
+      "git_blob_sha": "3570f484b065336eccb836b2c32004bbd2df5a63",
       "purpose": "M4 task ownership, dependencies and catalog scope."
     },
     {
