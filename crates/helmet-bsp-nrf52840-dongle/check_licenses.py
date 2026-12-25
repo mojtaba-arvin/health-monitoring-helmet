@@ -18,6 +18,8 @@ ALLOWED = {
     "(MIT OR Apache-2.0) AND Unicode-3.0",
     "BSD-2-Clause",
     "BSD-3-Clause",
+    "Apache-2.0 / MIT",
+    "BSD-2-Clause OR Apache-2.0 OR MIT",
     "ISC",
     "Zlib",
     "Zlib OR Apache-2.0 OR MIT",
