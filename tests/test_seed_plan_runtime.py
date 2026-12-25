@@ -97,7 +97,7 @@ class SeedPlanRuntimeTests(unittest.TestCase):
             core_tasks.extend(fragment["tasks"])
 
         self.assertEqual(145, len(core_tasks))
-        self.assertEqual(144, len({task["id"] for task in core_tasks}))
+        self.assertEqual(145, len({task["id"] for task in core_tasks}))
         expanded = SEED_PLAN.load_plan(plan_path)
         self.assertEqual(
             [task["id"] for task in core_tasks],
