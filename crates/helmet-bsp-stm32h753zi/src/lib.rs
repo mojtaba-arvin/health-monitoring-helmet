@@ -176,5 +176,9 @@ mod tests {
             SRAM1_BYTES + SRAM2_BYTES + SRAM3_BYTES + SRAM4_BYTES,
             352 * 1024
         );
+        assert_eq!(
+            AXI_SRAM_BYTES + SRAM1_BYTES + SRAM2_BYTES + SRAM3_BYTES + SRAM4_BYTES,
+            864 * 1024
+        );
     }
 }
