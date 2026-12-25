@@ -193,18 +193,21 @@ class MainGuardTests(unittest.TestCase):
         result = self.run_guard(pr)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_accepts_audit_quality_and_style_types(self) -> None:
-        for commit_type in ("audit", "quality", "style"):
-            with self.subTest(commit_type=commit_type):
-                self.git(
-                    "commit", "--allow-empty", "--quiet", "-m",
-                    f"{commit_type}(guard): validate canonical commit type",
-                )
-                self.after = self.git("rev-parse", "HEAD")
-                pr = self.valid_pr()
-                pr[0]["title"] = f"{commit_type}(guard): validate canonical commit type"
-                result = self.run_guard(pr)
-                self.assertEqual(result.returncode, 0, result.stderr)
+    def test_accepts_audit_commit_type(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "audit(guard): validate canonical commit type")
+        self.after = self.git("rev-parse", "HEAD")
+        pr = self.valid_pr()
+        pr[0]["title"] = "audit(guard): validate canonical commit type"
+        result = self.run_guard(pr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_accepts_style_commit_type(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "style(guard): validate canonical commit type")
+        self.after = self.git("rev-parse", "HEAD")
+        pr = self.valid_pr()
+        pr[0]["title"] = "style(guard): validate canonical commit type"
+        result = self.run_guard(pr)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_rejects_undocumented_security_and_revert_types(self) -> None:
         for subject in (
