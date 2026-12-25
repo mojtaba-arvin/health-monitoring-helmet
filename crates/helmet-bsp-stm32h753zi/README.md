@@ -33,14 +33,14 @@ The memory.x file is pinned to the STM32H753ZIT6 internal memory map in ST refer
 | SRAM4 | 0x38000000 | 64 KiB |
 | Backup SRAM | 0x38800000 | 4 KiB |
 
-The build script copies this board-specific memory.x into Cargo's linker search directory. The .cargo/config.toml pins the target and selects cortex-m-rt's link.x script. The no_sensor example is a link smoke test only: it enters a WFI loop and initializes no hardware or sensor.
+The build script copies this board-specific memory.x into Cargo's linker search directory. The .cargo/config.toml applies cortex-m-rt's link.x script only when the explicit thumbv7em-none-eabi target is selected; host tests therefore remain native. The no_sensor example is a link smoke test only: it enters a WFI loop and initializes no hardware or sensor.
 
 ## Validation
 
 Run from this crate directory:
 
 - Host contract tests: cargo +1.88.0 test --locked --lib
-- Target link check: cargo +1.88.0 build --locked --example no_sensor --features stm32h753zi
+- Target link check: cargo +1.88.0 build --locked --target thumbv7em-none-eabi --example no_sensor --features stm32h753zi
 - Dependency license audit: python check_licenses.py --locked --features stm32h753zi --toolchain 1.88.0
 
 A successful target build promotes software support maturity only to TARGET_BUILD_VERIFIED. PHYSICAL_STATUS remains UNVERIFIED until board-specific HIL evidence exists.
