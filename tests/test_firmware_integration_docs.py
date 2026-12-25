@@ -80,7 +80,7 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
         self.assertIn("simulator", self.sensor.casefold())
         self.assertIn("physical hil", self.sensor.casefold())
 
-    def test_board_catalog_links_to_bsp_examples_and_evidence_levels(self) -> None:
+    def test_board_catalog_links_to_bsp_example_and_evidence_level(self) -> None:
         links = re.findall(r"\[[^\]]+\]\(([^)]+)\)", self.catalog)
         self.assertGreaterEqual(len(links), 8)
         for link in links:
@@ -102,7 +102,7 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
         for evidence_level in ("HostTest", "CompileOnly", "TargetRuntime", "PhysicalHil"):
             self.assertIn(f"`{evidence_level}`", self.catalog)
 
-    def test_docs_distinguish_compile_only_simulator_and_physical_states(self) -> None:
+    def test_docs_distinguish_compile_only_simulator_target_and_hardware_states(self) -> None:
         profiles = {item["profile_id"]: item for item in self.support["profiles"]}
         renode = profiles["renode-nrf52840-dk-simulator"]
         stm32 = profiles["stm32u585ci-compile-only"]
