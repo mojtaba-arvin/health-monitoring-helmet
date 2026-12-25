@@ -49,7 +49,7 @@ pub const PROFILE: HardwareProfile<'static> = HardwareProfile {
     profile_id: PROFILE_ID,
     board: ComponentIdentity {
         vendor: "Raspberry Pi",
-        model: "Pico",
+        model: "Pico (non-wireless, no headers)",
         revision: Some("Rev3 reference selection; physical board label unverified"),
     },
     processor: ComponentIdentity {
