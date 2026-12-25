@@ -4,7 +4,7 @@
 - **Date:** 2026-12-25
 - **Decision owner:** Repository maintainers
 - **Scope:** Gateway device-clock synchronization; Central event-time sequencing and window watermarks; consumers of timestamped sensor events.
-- **Requirements:** SYS-01, FR-07, NFR-06, NFR-07
+- **Requirements:** SYS-01, FR-07, NFR-07
 - **Implementation Issues:** #1025
 - **Verification:** `tests/test_clock_sync_watermark.py`; exact-head CI evidence is recorded by PR #1346.
 - **Review:** not_reviewed; next review not scheduled
@@ -13,7 +13,7 @@
 
 The core boundary requires strictly monotonic sample timestamps (SYS-01), while telemetry frames carry sequence and integrity fields and must tolerate packet loss (FR-07, NFR-07). Device monotonic clocks are useful for ordering within a boot epoch, but they are not UTC clocks: their epoch is local, their rate can drift, and they reset on reboot. Gateway wall time can also be stepped or slewed by host time synchronization. Network delay and asymmetry make a single receive timestamp insufficient to reconstruct device event time.
 
-The Gateway must remain useful offline (NFR-06), so device-side NTP/PTP connectivity cannot be a prerequisite. The current task implements a source-level synchronization and event-time foundation in `gateway/time_sync.py` and `central/watermark.py`; it does not change the device wire format or claim that any physical sensor, board, or clinical workflow has been validated.
+The Gateway must remain usable without requiring device-side NTP/PTP connectivity; this is a design constraint, not a claim that this task implements durable offline storage. The current task implements a source-level synchronization and event-time foundation in `gateway/time_sync.py` and `central/watermark.py`; it does not change the device wire format or claim that any physical sensor, board, or clinical workflow has been validated.
 
 The four-timestamp offset and delay calculation follows RFC 5905 §8 (NTPv4). UTC presentation uses RFC 3339 formatting. These standards define timestamp representation and estimation mechanics; they do not prove that the host clock is synchronized or that a device clock is accurate.
 
@@ -52,8 +52,8 @@ This decision does not require NTP/PTP on devices, alter telemetry wire fields, 
 |---|---|---|---|
 | SYS-01 | Gateway clock synchronization and device boot epochs | #1025 | `test_device_clock_sync_estimates_drift_without_rewriting_original_timestamps` |
 | FR-07 | Gateway telemetry timestamp normalization | #1025 | `test_gateway_clock_sync_uses_utc_and_records_offset_uncertainty` |
-| NFR-06 | Offline Gateway time handling | #1025 | `test_gateway_clock_snapshot_keeps_ntp_state_unknown_without_provider` |
-| NFR-07 | Per-device sequence and event-time semantics | #1025 | `test_sequence_tracker_rejects_duplicate_reordered_and_regressing_events`; `test_watermark_tracker_marks_too_late_events_without_dropping_them` |
+
+| NFR-07 | Per-device sequence and event-time semantics | #1025 | `test_sequence_and_monotonicity_detect_loss_and_reordering`; `test_watermark_handles_bounded_late_events_without_silent_drop` |
 
 ## Risks and revisit triggers
 
