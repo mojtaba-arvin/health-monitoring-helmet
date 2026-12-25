@@ -109,6 +109,7 @@ class MainGuardTests(unittest.TestCase):
             "title": "docs(guard): exercise the main guard",
             "body": "Related to Issue #4.",
             "base": {"ref": "main"},
+            "merge_commit_sha": self.after,
             "merged_at": "2026-11-23T00:00:00Z",
         }]
 
