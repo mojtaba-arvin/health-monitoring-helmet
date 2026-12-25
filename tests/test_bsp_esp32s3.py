@@ -116,6 +116,7 @@ class Esp32S3BspTests(unittest.TestCase):
             self.assertIn(reference, self.readme)
         self.assertIn("GPIO4", self.example)
         self.assertIn("GPIO38", self.readme)
+        self.assertIn("240 MHz", self.readme)
 
     def test_network_and_radio_capabilities_are_not_claimed_as_physical(self):
         capabilities = self.source.split("pub const BOARD_CAPABILITIES", 1)[1].split("/// Vendor-neutral", 1)[0]
