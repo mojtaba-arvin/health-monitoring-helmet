@@ -92,7 +92,7 @@ Done means acceptance criteria pass, relevant tests and required CI are green on
 ## Sequential path ownership
 A later task may reuse an exclusive file owned by an earlier task only when the plan has a transitive dependency path from the later task to the earlier owner. Parallel or unrelated tasks must have disjoint exclusive paths.
 
-The shared coordination set is deliberately narrow and is defined identically by ADR 0025 and the executable task-graph validator.
+The shared registry paths form a deliberately narrow coordination set, defined identically by ADR 0025 and the executable task-graph validator.
 
 The six exact shared files are `Cargo.toml`, `Cargo.lock`, `docs/plan/plan.yaml`, `tests/test_seed_plan.py`, `tests/test_task_graph.py`, and `tools/task_graph.py`. They cover only the workspace-root manifests, canonical plan registry and seed contract, and central graph validator/regression suite. Crate-local manifests and other files under `tools/` or `tests/` remain exclusive.
 
