@@ -524,9 +524,13 @@ fn parse_publish(command: &str) -> Result<PendingPublish, ModemError> {
 }
 
 fn encode_test_frame(key: &[u8; 32], sequence: u64) -> Vec<u8> {
+    encode_test_frame_with_epoch(key, 1, sequence)
+}
+
+fn encode_test_frame_with_epoch(key: &[u8; 32], key_epoch: u32, sequence: u64) -> Vec<u8> {
     let header = FrameHeader {
         device_id: 0x4845_4c4d_4554,
-        key_epoch: 1,
+        key_epoch,
         sequence,
         monotonic_timestamp_us: sequence * 1_000_000,
     };
@@ -737,6 +741,19 @@ mod tests {
         assert_eq!(
             publish_frame(&mut modem, 3, &unauthenticated),
             Err(ModemError::Broker(BrokerError::AuthenticationFailed))
+        );
+        assert_eq!(modem.broker().published().len(), 1);
+    }
+
+    #[test]
+    fn older_key_epoch_is_rejected_after_epoch_advance() {
+        let mut modem = connected_modem(false);
+        let newer = encode_test_frame_with_epoch(&TEST_KEY, 2, 1);
+        publish_frame(&mut modem, 1, &newer).expect("new key epoch accepted");
+        let older = encode_test_frame_with_epoch(&TEST_KEY, 1, 2);
+        assert_eq!(
+            publish_frame(&mut modem, 2, &older),
+            Err(ModemError::Broker(BrokerError::ReplayRejected))
         );
         assert_eq!(modem.broker().published().len(), 1);
     }
