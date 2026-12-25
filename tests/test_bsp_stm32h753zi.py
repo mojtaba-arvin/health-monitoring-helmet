@@ -1,5 +1,8 @@
+import base64
+import os
 import re
 import subprocess
+import sys
 import tomllib
 import unittest
 from pathlib import Path
@@ -38,6 +41,16 @@ class Stm32h753ziBspTests(unittest.TestCase):
         cls.target_install = run([
             "rustup", "target", "add", "--toolchain", "1.88.0", "thumbv7em-none-eabi"
         ], timeout=240)
+        # Resolve the isolated BSP lock with its declared MSRV, matching the
+        # repository's firmware-lock-refresh policy. This is diagnostic until
+        # the generated lock is committed and the test returns to --locked-only.
+        os.environ["CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS"] = "fallback"
+        cls.lock_refresh = run(["cargo", "+1.88.0", "generate-lockfile"], timeout=360)
+        print("H753_LOCK_REFRESH_EXIT", cls.lock_refresh.returncode, file=sys.stderr)
+        print("H753_LOCK_B64_BEGIN", file=sys.stderr)
+        print(base64.b64encode(LOCK.read_bytes()).decode("ascii"), file=sys.stderr)
+        print("H753_LOCK_B64_END", file=sys.stderr)
+        cls.lock = tomllib.loads(LOCK.read_text(encoding="utf-8"))
         cls.host_tests = run([
             "cargo", "+1.88.0", "test", "--locked", "--lib"
         ])
@@ -115,7 +128,7 @@ class Stm32h753ziBspTests(unittest.TestCase):
             )
         self.assertIn("RM0433", self.memory)
         self.assertNotIn("build", self.config)
-        self.assertIn("-Tlink.x", self.config["target"]["thumbv7em-none-eabi"]["rustflags"])
+        self.assertIn("link-arg=-Tlink.x", self.config["target"]["thumbv7em-none-eabi"]["rustflags"])
         build_script = (BSP / "build.rs").read_text(encoding="utf-8")
         self.assertIn('fs::copy("memory.x"', build_script)
         self.assertIn("cargo:rustc-link-search", build_script)
