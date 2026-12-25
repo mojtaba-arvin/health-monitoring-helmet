@@ -5,7 +5,7 @@ This crate pins the ST NUCLEO-H753ZI reference board (board reference MB1364) an
 ## Exact target
 
 - Board order code: NUCLEO-H753ZI.
-- Board reference: MB1364. Board revisions C01/E01 exist; this profile deliberately does not claim one PCB revision.
+- Board reference: MB1364. PCB revision is intentionally unspecified; only the board order code and reference are pinned.
 - MCU order code: STM32H753ZIT6, LQFP144.
 - CPU: Arm Cortex-M7 with FPU, up to 480 MHz.
 - Flash: 2 MiB.
@@ -15,7 +15,7 @@ This crate pins the ST NUCLEO-H753ZI reference board (board reference MB1364) an
 - Rust toolchain: 1.88.0.
 - Transitive HAL interfaces are locked to embedded-hal 1.0.0 and embedded-hal-async 1.0.0; the lock also pins stm32-metapac 19.0.0.
 
-The NUCLEO-H753ZI is an actual ST reference board with ST-LINK-V3E, USB OTG FS, Ethernet and expansion connectors. This BSP does not initialize or claim a working Ethernet, USB, debug-probe, or expansion-header driver. It declares no sensor devices.
+The NUCLEO-H753ZI is an ST reference board with ST-LINK-V3E, USB OTG FS, Ethernet and expansion connectors. This BSP does not initialize or claim a working Ethernet, USB, debug-probe, or expansion-header driver. It declares no sensor devices and no external SDRAM/QSPI memory region.
 
 ## Linker memory map
 
@@ -50,8 +50,8 @@ A successful target build promotes software support maturity only to TARGET_BUIL
 - STMicroelectronics, STM32H753ZI product page and device overview: https://www.st.com/en/microcontrollers-microprocessors/stm32h753zi.html
 - STMicroelectronics, STM32H753xI datasheet DS12117 Rev 10: https://www.st.com/resource/en/datasheet/stm32h753zi.pdf
 - STMicroelectronics, RM0433 Rev 9, memory map and SRAM architecture: https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743-753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf
-- STMicroelectronics, NUCLEO-H753ZI board product page (MB1364 / UM2407): https://www.st.com/en/evaluation-tools/nucleo-h753zi.html
-- STMicroelectronics, STM32 Nucleo-144 family ordering information: https://www.st.com/resource/en/data_brief/nucleo-u575zi-q.pdf
+- STMicroelectronics, NUCLEO-H753ZI board product page (MB1364): https://www.st.com/content/st_com/en/products/evaluation-tools/product-evaluation-tools/mcu-mpu-eval-tools/stm32-mcu-mpu-eval-tools/stm32-nucleo-boards/nucleo-h753zi.html
+- STMicroelectronics, UM2407 Rev 6, STM32H7 Nucleo-144 boards (MB1364): https://www.st.com/resource/en/user_manual/um2407-stm32h7-nucleo144-boards-mb1364-stmicroelectronics.pdf
 - Embassy STM32 0.5.0 Cargo metadata, including stm32h753zi feature and thumbv7em-none-eabi target: https://docs.rs/crate/embassy-stm32/0.5.0/source/Cargo.toml.orig
 - embedded-hal 1.0.0 API: https://docs.rs/embedded-hal/1.0.0/embedded_hal/
 - embedded-hal-async 1.0.0 API: https://docs.rs/embedded-hal-async/1.0.0/embedded_hal_async/
