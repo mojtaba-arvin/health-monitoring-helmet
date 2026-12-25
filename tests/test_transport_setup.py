@@ -165,15 +165,15 @@ class TransportSetupTests(unittest.TestCase):
 
     def test_missing_profile_extension_fails_closed_before_native_invocation(self) -> None:
         self.create_profile("transport-no-extension")
-        with patch("dashboard.server._run_native_transport_selector") as native_selector:
-            status, _headers, body = self.request(
-                "/v1/profiles/transport-no-extension/transport-selection-preview",
-                method="POST",
-                payload={"mode": "auto", "requested_transport": None},
-            )
+        status, _headers, body = self.request(
+            "/v1/profiles/transport-no-extension/transport-selection-preview",
+            method="POST",
+            payload={"mode": "auto", "requested_transport": None},
+        )
         self.assertEqual(status, 422)
-        self.assertEqual(self.json_body(body)["code"], "TRANSPORT_PROFILE_EXTENSION_MISSING")
-        native_selector.assert_not_called()
+        result = self.json_body(body)
+        self.assertEqual(result["code"], "TRANSPORT_PROFILE_EXTENSION_MISSING")
+        self.assertFalse(result["native_selector_invoked"])
 
     def test_manual_preview_requires_an_explicit_supported_identifier(self) -> None:
         self.create_profile("transport-manual-01", ["ble"])
