@@ -203,7 +203,8 @@ jobs:
             --head-sha "$EXPECTED_HEAD_SHA" \
             --base-sha "$EXPECTED_BASE_SHA" \
             --slot-label "$T1_SLOT_LABEL" \
-            --ci-mode "$CI_MODE"
+            --ci-mode "$CI_MODE" \
+            --poll-seconds 90
 
       - name: Cache Cargo dependencies and build target
         if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')

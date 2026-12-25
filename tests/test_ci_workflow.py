@@ -241,7 +241,8 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("python3 tools/resolve_main_guard_range.py", workflow)
         self.assertIn("python3 tools/main_guard.py", workflow)
         self.assertNotIn("\n  pull_request_target:\n", workflow)
-        self.assertIn("permissions:\n  actions: read\n  contents: read\n  pull-requests: read", workflow)
+        self.assertIn("permissions:\n  contents: read\n  pull-requests: read", workflow)
+        self.assertNotIn("actions: read", workflow)
         self.assertNotIn("actions: write", workflow)
 
     def test_main_guard_uses_workflow_run_head_branch_for_admission(self):
@@ -271,13 +272,14 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("is_ancestor(root, head_sha, after_sha)", resolver)
         self.assertIn("AFTER_SHA: ${{ github.event_name == 'workflow_run' && steps.baseline.outputs.after_sha || github.sha }}", workflow)
 
-    def test_main_guard_uses_last_successful_main_guard_baseline(self):
+    def test_main_guard_never_advances_baseline_from_prior_workflow_run(self):
         resolver = (ROOT / "tools" / "resolve_main_guard_range.py").read_text(encoding="utf-8")
-        self.assertIn("actions/workflows/main-guard.yml/runs?branch=main&status=success&per_page=100", resolver)
-        self.assertIn('max(valid_runs, key=lambda item: item["run_number"], default=None)', resolver)
-        self.assertIn("latest successful main-guard baseline is not an ancestor of current main", resolver)
-        self.assertIn('before_sha', resolver)
-        self.assertIn("No prior successful main-guard run", resolver)
+        workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
+        self.assertNotIn("actions/workflows/main-guard.yml/runs?branch=main&status=success", resolver)
+        self.assertNotIn("successful_runs", resolver)
+        self.assertIn("before_sha = event_before", resolver)
+        self.assertIn("prior workflow success is not baseline evidence", resolver)
+        self.assertNotIn("actions: read", workflow)
 
     def test_tier3_reads_published_manifest_commit_not_originating_source_commit(self):
         workflow = (WORKFLOWS / "ci-tier3.yml").read_text(encoding="utf-8")

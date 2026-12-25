@@ -39,8 +39,8 @@ def validate_issue_title(value: object, context: str) -> None:
 EXIT_GATES = {"M0": "M0-CLOSEOUT", "M1": "M1-GATE", "M2": "M2-GATE",
               "M3": "M3-GATE", "M4": "M4-GATE", "M5": "M5-GATE"}
 
-# These exact files are shared plan registries and graph-regression surfaces, not exclusive task-owned paths.
-# Their contents remain validated by the plan schema, graph tests, and seed-plan test suite.
+# Exact shared coordination files: workspace-root manifests, plan registry/seed contract,
+# and the central graph validator/regression suite. ADR 0025 defines this bounded set.
 SHARED_REGISTRY_PATHS = frozenset({
     "Cargo.lock",
     "Cargo.toml",
@@ -49,7 +49,8 @@ SHARED_REGISTRY_PATHS = frozenset({
     "tests/test_task_graph.py",
     "tools/task_graph.py",
 })
-# Top-level JSON fragments are canonical task registries just like plan.yaml.
+# Only direct-child lowercase/hyphenated JSON fragments are shared task registries.
+# Nested paths, hidden names, Markdown, and other extensions remain exclusive.
 SHARED_REGISTRY_PREFIXES = ("docs/plan/tasks/",)
 
 
@@ -58,9 +59,7 @@ def is_shared_registry_path(path: str) -> bool:
         return True
     return any(
         path.startswith(prefix)
-        and path.endswith(".json")
-        and "/" not in path[len(prefix):]
-        and bool(path[len(prefix):-len(".json")])
+        and bool(re.fullmatch(r"[a-z0-9][a-z0-9-]*\.json", path[len(prefix):]))
         for prefix in SHARED_REGISTRY_PREFIXES
     )
 
