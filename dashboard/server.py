@@ -590,20 +590,6 @@ def _run_native_transport_selector(
     mode: str,
     requested_transport: str | None,
 ) -> tuple[str, dict[str, Any]]:
-    if not executable:
-        return "503 Service Unavailable", {
-            "error": "native transport selector is unavailable",
-            "code": "NATIVE_SELECTOR_UNAVAILABLE",
-            "native_selector_invoked": False,
-        }
-    binary = Path(executable)
-    if not binary.is_absolute() or not binary.is_file() or not os.access(binary, os.X_OK):
-        return "503 Service Unavailable", {
-            "error": "configured native selector executable is missing or not executable",
-            "code": "NATIVE_SELECTOR_UNAVAILABLE",
-            "native_selector_invoked": False,
-        }
-
     extensions = profile.get("extensions")
     extension = (
         extensions.get("org.health-monitoring-helmet.transport.v1")
@@ -646,6 +632,20 @@ def _run_native_transport_selector(
             "code": "TRANSPORT_PROFILE_POLICY_INVALID",
             "native_selector_invoked": False,
         }
+    if not executable:
+        return "503 Service Unavailable", {
+            "error": "native transport selector is unavailable",
+            "code": "NATIVE_SELECTOR_UNAVAILABLE",
+            "native_selector_invoked": False,
+        }
+    binary = Path(executable)
+    if not binary.is_absolute() or not binary.is_file() or not os.access(binary, os.X_OK):
+        return "503 Service Unavailable", {
+            "error": "configured native selector executable is missing or not executable",
+            "code": "NATIVE_SELECTOR_UNAVAILABLE",
+            "native_selector_invoked": False,
+        }
+
     request = {
         "schema_version": 1,
         "scope": "simulation",
