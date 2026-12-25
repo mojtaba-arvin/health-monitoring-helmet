@@ -58,13 +58,11 @@ class MainGuardTests(unittest.TestCase):
         *,
         head_sha: str,
         associated_prs: list[dict[str, object]] | None = None,
-        successful_runs: list[dict[str, object]] | None = None,
     ) -> dict[str, str]:
         return resolve_main_guard_range(
             self.root,
             head_sha=head_sha,
             associated_prs=associated_prs or [],
-            successful_runs=successful_runs or [],
         )
 
     def test_resolves_pre_merge_workflow_run_head_from_current_main(self) -> None:
@@ -85,42 +83,25 @@ class MainGuardTests(unittest.TestCase):
         self.assertEqual(result["after_sha"], self.after)
         self.assertEqual(result["pr_number"], "42")
 
-    def test_noop_workflow_run_with_current_guard_baseline_is_empty(self) -> None:
-        runs = [{"run_number": 10, "head_sha": self.after}]
-        result = self.resolve_range(head_sha=self.after, successful_runs=runs)
-        self.assertEqual(result["before_sha"], self.after)
-        self.assertEqual(result["after_sha"], self.after)
+    def test_successful_noop_run_reaudits_current_merge_commit_from_first_parent(self) -> None:
+        prs = self.valid_pr()
+        first = self.resolve_range(head_sha=self.after, associated_prs=prs)
+        second = self.resolve_range(head_sha=self.after, associated_prs=prs)
+        for result in (first, second):
+            self.assertEqual(result["before_sha"], self.before)
+            self.assertEqual(result["after_sha"], self.after)
+            self.assertEqual(result["pr_number"], "42")
 
-    def test_unassociated_current_main_commit_is_included_from_first_parent(self) -> None:
-        result = self.resolve_range(head_sha=self.after)
-        self.assertEqual(result["before_sha"], self.before)
-        self.assertEqual(result["after_sha"], self.after)
-
-    def test_latest_successful_guard_baseline_is_reused_when_ancestor(self) -> None:
-        (self.root / "later.txt").write_text("later\\n", encoding="utf-8")
+    def test_merge_event_audits_every_commit_through_current_main(self) -> None:
+        (self.root / "later.txt").write_text("later\n", encoding="utf-8")
         self.git("add", "later.txt")
         self.git("commit", "--quiet", "-m", "chore(test): later main commit")
         later = self.git("rev-parse", "HEAD")
         self.git("update-ref", "refs/remotes/origin/main", later)
-        result = self.resolve_range(
-            head_sha=self.before,
-            successful_runs=[{"run_number": 10, "head_sha": self.after}],
-        )
-        self.assertEqual(result["before_sha"], self.after)
+        result = self.resolve_range(head_sha=self.after, associated_prs=self.valid_pr())
+        self.assertEqual(result["before_sha"], self.before)
         self.assertEqual(result["after_sha"], later)
-
-    def test_latest_successful_guard_baseline_must_be_ancestor(self) -> None:
-        self.git("checkout", "-b", "unrelated")
-        (self.root / "unrelated.txt").write_text("unrelated\\n", encoding="utf-8")
-        self.git("add", "unrelated.txt")
-        self.git("commit", "--quiet", "-m", "chore(test): unrelated baseline")
-        unrelated = self.git("rev-parse", "HEAD")
-        self.git("checkout", "main")
-        with self.assertRaisesRegex(RuntimeError, "not an ancestor"):
-            self.resolve_range(
-                head_sha=self.before,
-                successful_runs=[{"run_number": 11, "head_sha": unrelated}],
-            )
+        self.assertEqual(result["pr_number"], "42")
 
     def valid_pr(self) -> list[dict[str, object]]:
         return [{
