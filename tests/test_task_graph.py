@@ -1042,7 +1042,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(1340, driver_count_reconcile["completed_by_pr"])
         self.assertEqual("COMPLETE", driver_count_reconcile["execution_readiness"])
         self.assertFalse(driver_count_reconcile["agent_executable"])
-        responder_reconcile = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-RESPONDER-READINESS-RECONCILE")
+        responder_reconcile = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-RESP-READY")
         self.assertEqual("verified", responder_reconcile["status"])
         self.assertEqual(1340, responder_reconcile["completed_by_pr"])
         self.assertEqual("COMPLETE", responder_reconcile["execution_readiness"])

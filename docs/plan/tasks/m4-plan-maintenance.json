@@ -135,7 +135,7 @@
       "completed_by_pr": 1340
     },
     {
-      "id": "M4-PLAN-RESPONDER-READINESS-RECONCILE",
+      "id": "M4-PLAN-RESP-READY",
       "title": "Release Responder offline E2E readiness after the merged plan dependencies are reconciled.",
       "issue_title": "chore(plan): release responder offline E2E readiness after dependencies merged",
       "milestone": "M4",
