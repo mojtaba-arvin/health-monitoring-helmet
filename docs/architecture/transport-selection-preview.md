@@ -76,4 +76,4 @@ The current providers are deterministic software fixtures. Every provider status
 - `physical_support: NOT_ESTABLISHED`
 - `hardware_activation: NOT_PERFORMED`
 
-No radio probe, device command, hardware activation, medical inference, or physical HIL acceptance is performed by this preview. Fixture metrics are arbitrary software-test inputs, not transport specifications or measured performance. They must never be presented as real radio measurements.
+No radio probe, device command, hardware activation, medical inference, or physical HIL acceptance is performed by this preview. Fixture metrics are arbitrary software-test inputs, not measured performance or transport specifications. They must never be presented as real radio measurements.
