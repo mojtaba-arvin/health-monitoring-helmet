@@ -73,6 +73,25 @@ class GatewayClockSyncTests(unittest.TestCase):
         self.assertGreater(sample.uncertainty_ns, 0)
         self.assertTrue(format_utc_rfc3339(snapshot.utc_ns).endswith("Z"))
 
+    def test_gateway_wall_clock_step_during_sync_exchange_is_rejected(self) -> None:
+        exchange = make_exchange(device_send_ms=1_000, offset_ns=8_995_000_000)
+        stepped_exchange = ClockSyncExchange(
+            device_id=exchange.device_id,
+            boot_id=exchange.boot_id,
+            device_send_monotonic_ms=exchange.device_send_monotonic_ms,
+            gateway_receive_utc_ns=exchange.gateway_receive_utc_ns,
+            gateway_receive_monotonic_ns=exchange.gateway_receive_monotonic_ns,
+            gateway_send_utc_ns=exchange.gateway_send_utc_ns + 500_000_000,
+            gateway_send_monotonic_ns=exchange.gateway_send_monotonic_ns,
+            device_receive_monotonic_ms=exchange.device_receive_monotonic_ms,
+            gateway_uncertainty_ns=exchange.gateway_uncertainty_ns,
+        )
+
+        with self.assertRaisesRegex(
+            ClockSyncError, "Gateway UTC clock stepped during the sync exchange"
+        ):
+            estimate_clock_sample(stepped_exchange, clock_step_tolerance_ns=100_000)
+
     def test_gateway_wall_clock_step_between_sync_exchanges_is_rejected(self) -> None:
         estimator = ClockSyncEstimator(
             max_samples=4,
