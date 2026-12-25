@@ -913,7 +913,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S14-RESEARCH-ENV",
             "M4-S14-RESEARCH-USER-ACCEPT",
             "M4-S2-WIZARD",
-            "M4-S4-BOARD-DOCS",
             "M4-S4-BSP-ESP32S3",
             "M4-S4-BSP-NRF-DONGLE",
             "M4-S4-BSP-RP2040",
@@ -979,6 +978,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S6-PROFILE-CATALOG": 1281,
             "M4-S6-WIZARD-SIM-ACTIVATION": 1345,
             "M4-S7-RESPONDER-OFFLINE-E2E": 1335,
+            "M4-S4-BOARD-DOCS": 1349,
         }
         plan_dependency = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY")
         self.assertEqual(plan_dependency["status"], "verified")
