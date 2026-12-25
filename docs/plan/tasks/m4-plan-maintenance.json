@@ -175,6 +175,46 @@
       "external_prerequisites": [],
       "parent_issue": 949,
       "completed_by_pr": 1343
+    },
+    {
+      "id": "M4-CI-T1-RESILIENCE",
+      "title": "Make exact-head T1 cache lookup fail open to full validation and keep optional lock artifacts optional.",
+      "issue_title": "fix(ci): keep T1 validation resilient to rate limits and optional artifacts",
+      "milestone": "M4",
+      "area": "ci",
+      "tier": "T1",
+      "paths": [
+        ".github/workflows/ci-pr.yml",
+        "tests/test_ci_workflow.py",
+        "docs/plan/tasks/m4-plan-maintenance.json",
+        "tests/test_task_graph.py"
+      ],
+      "depends_on": [
+        "M4-MAIN-GUARD-RANGE",
+        "M4-MAIN-GUARD-CORRELATION"
+      ],
+      "acceptance": [
+        "A 403/rate-limit or other read failure in the prior exact-head T1 lookup sets reuse=false and continues to full T1 validation.",
+        "No failed or malformed lookup can skip validation.",
+        "The second-vendor BSP lock artifact is uploaded only when the exact file exists; absence is a non-fatal no-op.",
+        "Workflow tests cover rate-limit fallback and optional artifact absence.",
+        "Exact-head T1 and Docs Check pass without weakening branch protection or evidence gates."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "D",
+      "issue": 1378,
+      "status": "planned",
+      "description": "Make the exact-head T1 reuse lookup resilient to GitHub API throttling and avoid failing unrelated PRs when an optional second-vendor lockfile is absent.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Make exact-head cache lookup fall back to full validation on API errors, conditionally upload the optional second-vendor lockfile, and add workflow-contract tests.",
+      "external_prerequisites": []
     }
   ]
 }
