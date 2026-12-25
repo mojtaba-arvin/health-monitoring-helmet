@@ -26,71 +26,95 @@ def load_policy(path: Path) -> dict[str, Any]:
     return policy
 
 
+def _validate_scope(scope: dict[str, Any]) -> None:
+    for key in ("include", "exclude"):
+        patterns = scope.get(key)
+        if not isinstance(patterns, list) or any(
+            not isinstance(pattern, str) or not pattern.strip() for pattern in patterns
+        ):
+            raise ValueError("quality scope include/exclude must be arrays of non-empty patterns")
+
+
+def _validate_thresholds(thresholds: dict[str, Any]) -> None:
+    required = ("max_cognitive_complexity", "max_cyclomatic_complexity",
+                "max_function_lines", "min_duplicate_block_lines", "max_duplicate_blocks")
+    if any(not isinstance(thresholds.get(key), int) or thresholds[key] < 0 for key in required):
+        raise ValueError("quality thresholds must be non-negative integers")
+
+
+def _validate_exemption(item: dict[str, Any]) -> None:
+    keys = {"metric", "path", "symbol", "max_value", "reason", "expires_on"}
+    if not isinstance(item, dict) or not keys.issubset(item):
+        raise ValueError("each exemption requires metric, path, symbol, max_value, reason, expires_on")
+    if item["metric"] not in METRIC_NAMES:
+        raise ValueError("quality exemption metric is not supported")
+    if any(not isinstance(item[key], str) or not item[key].strip()
+           for key in ("path", "symbol", "reason", "expires_on")):
+        raise ValueError("quality exemptions must be exact, named, and reasoned")
+    if any(char in item["path"] for char in "*?[]"):
+        raise ValueError("quality exemption paths must be exact; wildcards are prohibited")
+    if not isinstance(item["max_value"], int) or item["max_value"] < 0:
+        raise ValueError("exemption max_value must be a non-negative integer")
+    try:
+        dt.date.fromisoformat(item["expires_on"])
+    except ValueError as exc:
+        raise ValueError("exemption expires_on must be an ISO date") from exc
+
+
+def _validate_exemptions(exemptions: Any) -> None:
+    if not isinstance(exemptions, list):
+        raise ValueError("quality exemptions must be an array")
+    for item in exemptions:
+        _validate_exemption(item)
+
+
 def validate_policy(policy: dict[str, Any]) -> None:
     if policy.get("schema_version") != 1 or not isinstance(policy.get("policy_version"), str):
         raise ValueError("quality policy requires schema_version=1 and policy_version")
     scope, thresholds = policy.get("scope"), policy.get("thresholds")
     if not isinstance(scope, dict) or not isinstance(thresholds, dict):
         raise ValueError("quality policy requires scope and thresholds objects")
-    if not isinstance(scope.get("include"), list) or not isinstance(scope.get("exclude"), list):
-        raise ValueError("quality scope include/exclude must be arrays")
-    required = ("max_cognitive_complexity", "max_cyclomatic_complexity",
-                "max_function_lines", "min_duplicate_block_lines", "max_duplicate_blocks")
-    if any(not isinstance(thresholds.get(key), int) or thresholds[key] < 0 for key in required):
-        raise ValueError("quality thresholds must be non-negative integers")
-    exemptions = policy.get("exemptions", [])
-    if not isinstance(exemptions, list):
-        raise ValueError("quality exemptions must be an array")
-    for item in exemptions:
-        keys = {"metric", "path", "symbol", "max_value", "reason", "expires_on"}
-        if not isinstance(item, dict) or not keys.issubset(item):
-            raise ValueError("each exemption requires metric, path, symbol, max_value, reason, expires_on")
-        if item["metric"] not in METRIC_NAMES or any(
-            not isinstance(item[key], str) or not item[key].strip()
-            for key in ("path", "symbol", "reason", "expires_on")
-        ):
-            raise ValueError("quality exemptions must be exact, named, and reasoned")
-        if any(char in item["path"] for char in "*?[]"):
-            raise ValueError("quality exemption paths must be exact; wildcards are prohibited")
-        if not isinstance(item["max_value"], int) or item["max_value"] < 0:
-            raise ValueError("exemption max_value must be a non-negative integer")
-        try:
-            dt.date.fromisoformat(item["expires_on"])
-        except ValueError as exc:
-            raise ValueError("exemption expires_on must be an ISO date") from exc
+    _validate_scope(scope)
+    _validate_thresholds(thresholds)
+    _validate_exemptions(policy.get("exemptions", []))
+
+
+def _cognitive_if(node: ast.If, nesting: int, root: ast.AST) -> int:
+    score = 1 + nesting + _walk_cognitive(node.test, nesting, root)
+    score += sum(_walk_cognitive(child, nesting + 1, root) for child in node.body)
+    if node.orelse and len(node.orelse) == 1 and isinstance(node.orelse[0], ast.If):
+        score += _walk_cognitive(node.orelse[0], nesting, root)
+    elif node.orelse:
+        score += 1 + sum(_walk_cognitive(child, nesting + 1, root) for child in node.orelse)
+    return score
+
+
+def _cognitive_match(node: ast.Match, nesting: int, root: ast.AST) -> int:
+    score = 1 + nesting
+    for case in node.cases:
+        wildcard = isinstance(case.pattern, ast.MatchAs) and case.pattern.name is None
+        if not wildcard:
+            score += 1 + nesting
+        if case.guard:
+            score += _walk_cognitive(case.guard, nesting + 1, root)
+        score += sum(_walk_cognitive(child, nesting + 1, root) for child in case.body)
+    return score
 
 
 def _walk_cognitive(node: ast.AST, nesting: int = 0, root: ast.AST | None = None) -> int:
     if node is not root and isinstance(node, (*FUNCTION_NODES, ast.Lambda, ast.ClassDef)):
         return 0
-    score = 0
     if isinstance(node, ast.If):
-        score = 1 + nesting + _walk_cognitive(node.test, nesting, root)
-        score += sum(_walk_cognitive(child, nesting + 1, root) for child in node.body)
-        if node.orelse:
-            if len(node.orelse) == 1 and isinstance(node.orelse[0], ast.If):
-                score += _walk_cognitive(node.orelse[0], nesting, root)
-            else:
-                score += 1 + sum(_walk_cognitive(child, nesting + 1, root) for child in node.orelse)
-        return score
+        return _cognitive_if(node, nesting, root)
+    if isinstance(node, ast.Match):
+        return _cognitive_match(node, nesting, root)
     if isinstance(node, (ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.IfExp)):
         return 1 + nesting + sum(
             _walk_cognitive(child, nesting + 1, root) for child in ast.iter_child_nodes(node)
         )
-    if isinstance(node, ast.BoolOp):
-        score += max(0, len(node.values) - 1)
+    score = max(0, len(node.values) - 1) if isinstance(node, ast.BoolOp) else 0
     if isinstance(node, ast.comprehension):
         score += len(node.ifs) * (1 + nesting)
-    if isinstance(node, ast.Match):
-        score += 1 + nesting
-        for case in node.cases:
-            wildcard = isinstance(case.pattern, ast.MatchAs) and case.pattern.name is None
-            if not wildcard:
-                score += 1 + nesting
-            if case.guard:
-                score += _walk_cognitive(case.guard, nesting + 1, root)
-            score += sum(_walk_cognitive(child, nesting + 1, root) for child in case.body)
-        return score
     return score + sum(_walk_cognitive(child, nesting, root) for child in ast.iter_child_nodes(node))
 
 
