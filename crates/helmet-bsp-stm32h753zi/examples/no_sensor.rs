@@ -1,3 +1,6 @@
+//! Compile/link smoke binary for the NUCLEO-H753ZI without sensor drivers.
+//! This target artifact is not a flashable production image or physical HIL evidence.
+
 #![no_std]
 #![no_main]
 
