@@ -73,9 +73,9 @@ class DashboardTelemetryTests(unittest.TestCase):
         self.run_node(r"""
 const assert = require("node:assert/strict");
 const { classifyTelemetry, summarizeReplay } = require("./dashboard/telemetry_view.js");
-assert.equal(classifyTelemetry({state: "current", freshness: "current"}), "LIVE");
-assert.equal(classifyTelemetry({state: "stale", freshness: "stale"}), "STALE");
-assert.equal(classifyTelemetry({state: "unavailable", freshness: "missing"}), "UNAVAILABLE");
+assert.equal(classifyTelemetry({state: "current", freshness: "current", source_class: "live", human_data: false}), "LIVE");
+assert.equal(classifyTelemetry({state: "stale", freshness: "stale", source_class: "live", human_data: false}), "STALE");
+assert.equal(classifyTelemetry({state: "unavailable", freshness: "missing", source_class: "live", human_data: false}), "UNAVAILABLE");
 const replay = summarizeReplay([
   {device_id: "helmet-01", sequence: 1, state: "current", human_data: false,
    received_at: 10, commit_marker_at: 10.01},
@@ -89,6 +89,21 @@ assert.ok(replay.mean_delivery_latency_ms > 0);
 assert.throws(() => summarizeReplay([
   {device_id: "helmet-01", sequence: 1, state: "current", human_data: true}
 ]), /operational event metadata/);
+""")
+
+    def test_gateway_ui_distinguishes_simulated_from_real_device(self):
+        self.run_node(r"""
+const assert = require("node:assert/strict");
+const { classifyTelemetry, sourceLabel } = require("./dashboard/telemetry_view.js");
+const simulated = {state: "current", freshness: "current", source_class: "synthetic", human_data: false};
+const live = {state: "current", freshness: "current", source_class: "live", human_data: false};
+assert.equal(classifyTelemetry(simulated), "SIMULATED");
+assert.equal(classifyTelemetry(live), "LIVE");
+assert.equal(sourceLabel("synthetic"), "SIMULATED");
+assert.equal(sourceLabel("live"), "LIVE DEVICE");
+assert.equal(sourceLabel("bench"), "NON-HUMAN BENCH");
+assert.equal(classifyTelemetry({state: "current", freshness: "current", human_data: false}), "UNKNOWN");
+assert.equal(classifyTelemetry({...simulated, human_data: true}), "UNKNOWN");
 """)
 
     def test_trace_inspector_preserves_source_provenance(self):
