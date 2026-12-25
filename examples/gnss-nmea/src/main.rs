@@ -66,7 +66,7 @@ impl UartBus for SimulatedGnssUart {
             || config.data_bits != 8
             || config.stop_bits_half != 2
             || config.parity_enabled
-            || bounds.validate_transfer(0, 0).is_err()
+            || bounds.validate_transfer(1, 0).is_err()
         {
             return Err(BusError::InvalidArgument);
         }
