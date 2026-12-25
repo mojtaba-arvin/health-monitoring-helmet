@@ -1,14 +1,19 @@
 import unittest
 
+from unittest.mock import patch
+
 from tools.ci_t1_queue import (
     QueueError,
+    RateLimitError,
     admitted,
     check_run_matches_pr,
     documentation_only,
+    gh_json,
     group_check_runs,
     older_valid_requests,
     run_id_from_details_url,
     validate_current_request,
+    wait_for_turn,
 )
 
 
@@ -259,6 +264,100 @@ class CiT1QueueTests(unittest.TestCase):
                 head_sha=pr["head"]["sha"], base_sha=pr["base"]["sha"],
                 slot_label="ci-slot-1", ci_mode="lean",
             )
+
+
+    def test_failed_or_skipped_classify_without_t1_does_not_block(self):
+        pr = make_pr(10)
+        failed_classify = make_check_run(pr, 100, 1000, "classify", status="completed")
+        failed_classify["conclusion"] = "failure"
+        self.assertEqual(
+            older_valid_requests(
+                current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
+                open_prs=[pr], check_runs_by_pr={10: [failed_classify]},
+                check_suites_by_pr={10: {1000: "completed"}},
+                docs_only_by_pr={10: False},
+            ),
+            [],
+        )
+
+    def test_rate_limit_is_distinguished_from_other_api_errors(self):
+        failure = type("Result", (), {
+            "returncode": 1,
+            "stderr": "gh: API rate limit exceeded for installation (HTTP 403)",
+            "stdout": "",
+        })()
+        with patch("tools.ci_t1_queue.subprocess.run", return_value=failure):
+            with self.assertRaises(RateLimitError):
+                gh_json(["repos/example/repo/pulls"])
+
+    def test_wait_retries_rate_limited_snapshot_without_granting_early(self):
+        pr = make_pr(12)
+        args = type("Args", (), {
+            "repo": "example/repo",
+            "run_id": 300,
+            "pr_number": 12,
+            "head_sha": pr["head"]["sha"],
+            "base_sha": pr["base"]["sha"],
+            "slot_label": "ci-slot-1",
+            "ci_mode": "lean",
+            "timeout_seconds": 600,
+            "poll_seconds": 90,
+        })()
+        snapshots = [RateLimitError("rate limited"), [pr]]
+        def next_snapshot(_repo):
+            value = snapshots.pop(0)
+            if isinstance(value, Exception):
+                raise value
+            return value
+        with patch("tools.ci_t1_queue.fetch_open_prs", side_effect=next_snapshot), \
+             patch("tools.ci_t1_queue.fetch_check_runs", return_value=[]), \
+             patch("tools.ci_t1_queue.fetch_pr_paths") as paths, \
+             patch("tools.ci_t1_queue.time.sleep") as sleep:
+            self.assertEqual(wait_for_turn(args), 0)
+        sleep.assert_called_once_with(90)
+        paths.assert_not_called()
+
+    def test_path_classification_is_cached_per_pr_head_across_polls(self):
+        older = make_pr(10)
+        current = make_pr(12)
+        args = type("Args", (), {
+            "repo": "example/repo",
+            "run_id": 300,
+            "pr_number": 12,
+            "head_sha": current["head"]["sha"],
+            "base_sha": current["base"]["sha"],
+            "slot_label": "ci-slot-1",
+            "ci_mode": "lean",
+            "timeout_seconds": 600,
+            "poll_seconds": 90,
+        })()
+        older_checks = [
+            make_suite(older, 100, 1000, t1_status="in_progress"),
+            make_suite(older, 100, 1000, t1_status="completed"),
+        ]
+        def checks(_repo, head_sha):
+            if head_sha == older["head"]["sha"]:
+                return older_checks.pop(0)
+            return []
+        with patch("tools.ci_t1_queue.fetch_open_prs", return_value=[older, current]), \
+             patch("tools.ci_t1_queue.fetch_pr_paths", return_value=["src/main.py"]) as paths, \
+             patch("tools.ci_t1_queue.fetch_check_runs", side_effect=checks), \
+             patch("tools.ci_t1_queue.fetch_check_suites", return_value=[]), \
+             patch("tools.ci_t1_queue.time.sleep"):
+            self.assertEqual(wait_for_turn(args), 0)
+        paths.assert_called_once_with("example/repo", 10)
+
+    def test_optional_exact_head_reuse_failure_falls_back_to_full_t1(self):
+        workflow = (
+            __import__("pathlib").Path(__file__).resolve().parents[1]
+            / ".github" / "workflows" / "ci-pr.yml"
+        ).read_text(encoding="utf-8")
+        reuse_step = workflow.split("Detect prior successful exact-head T1 check", 1)[1].split(
+            "\n      - name:", 1
+        )[0]
+        self.assertIn("reuse=false", reuse_step)
+        self.assertIn("full required T1 validation", reuse_step)
+        self.assertIn("--poll-seconds 90", workflow)
 
 
 if __name__ == "__main__":
