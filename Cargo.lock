@@ -181,6 +181,7 @@ dependencies = [
  "helmet-hal",
  "helmet-mock-adapters",
  "helmet-proto",
+ "helmet-transport",
  "serde_json",
 ]
 
