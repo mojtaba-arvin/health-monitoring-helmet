@@ -122,7 +122,7 @@
       "parallel_group": "B",
       "issue": 1338,
       "status": "verified",
-      "description": "Superseded by Issue #1331 and completed in PR #1336. The support-matrix documentation and Rust-catalog regression already exist on main; this task records their verified state and corrects path ownership.",
+      "description": "Superseded by Issue #1331 and completed in PR #1343. The support-matrix documentation and Rust-catalog regression already exist on main; this task records their verified state and corrects path ownership.",
       "work_class": "PLAN_RECONCILIATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": false,
@@ -172,7 +172,7 @@
       "next_action": "No further plan action after PR #1343 merges. Responder implementation is verified in merged PR #1335 at main commit 0a8d51b685277c3a4a7c0d46c0ac05f858403b4d.",
       "external_prerequisites": [],
       "parent_issue": 949,
-      "completed_by_pr": 1340
+      "completed_by_pr": 1343
     }
   ]
 }
