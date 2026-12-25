@@ -130,7 +130,7 @@ class Stm32h753ziBspTests(unittest.TestCase):
         self.assertNotIn("ppg", self.example.lower())
 
     def test_vendor_specific_types_do_not_leak_into_helmet_core(self):
-        core = BSP.parents[1] / "helmet-core" / "src"
+        core = BSP.parents[1] / "crates" / "helmet-core" / "src"
         source_files = list(core.rglob("*.rs"))
         self.assertTrue(source_files)
         self.assertFalse(any("embassy_stm32" in p.read_text(encoding="utf-8") for p in source_files))
