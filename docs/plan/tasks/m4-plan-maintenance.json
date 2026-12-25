@@ -219,6 +219,50 @@
       "mandatory_gate": false,
       "next_action": "Remove latest-successful-run baseline reuse, derive the audited range from the triggering merge's first parent through current main, add regression tests, and run a full-range manual audit.",
       "external_prerequisites": []
+    },
+    {
+      "id": "M4-CI-T1-API-RATE-LIMIT",
+      "title": "Bound FIFO T1 queue API reads and preserve full validation on reuse lookup failure.",
+      "issue_title": "fix(ci): bound T1 queue API read amplification",
+      "milestone": "M4",
+      "area": "ci",
+      "tier": "T1",
+      "paths": [
+        "tools/ci_t1_queue.py",
+        "tests/test_ci_t1_queue.py",
+        ".github/workflows/ci-pr.yml",
+        "docs/spec/CI-BUDGET-CONTROLS.md"
+      ],
+      "depends_on": [
+        "M4-PLAN-FRAGMENT-REGISTRY",
+        "M0-CI",
+        "M0-PLAN",
+        "M1-APPROVAL",
+        "M4-SECOND-MCU-BSP"
+      ],
+      "acceptance": [
+        "A burst of at least eight same-slot waiters does not exhaust the GitHub App installation API rate limit through queue polling.",
+        "Normal polling does not fetch every admitted PR's changed-file list.",
+        "Rate-limit responses delay admission and are retried; they never grant a slot or silently skip required validation.",
+        "An unavailable optional reuse lookup causes a full T1 run, not a failed reuse step or skipped tests.",
+        "Tests cover FIFO order, stale/closed/draft/removed-slot requests, docs-only requests, missing T1 checks, rate-limit retry, and exact-head reuse fallback.",
+        "just check, Docs Check, and exact-head T1 pass."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "D",
+      "issue": 1377,
+      "status": "planned",
+      "description": "Reduce per-waiter GitHub API read amplification in FIFO T1 admission and make optional exact-head result reuse fall back to a full T1 run when lookup evidence is unavailable.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Use one live open-PR snapshot per poll, minimize per-PR check reads, add bounded backoff/retry for rate limits while failing closed, and run exact-head T1 validation.",
+      "external_prerequisites": []
     }
   ]
 }
