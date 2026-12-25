@@ -7,7 +7,7 @@
 - **Requirements:** SYS-01, FR-07, NFR-07
 - **Implementation Issues:** #1025
 - **Verification:** `tests/test_clock_sync_watermark.py`; exact-head CI evidence is being recorded by PR #1356.
-- **Review:** not_reviewed; next review due 2027-06-25
+- **Review:** not_reviewed; no completed review date or next review due date is recorded
 
 ## Context
 
@@ -75,4 +75,4 @@ The implementation uses only the Python standard library. No RFC text or impleme
 
 ## Review history
 
-No periodic review has been completed. The machine-readable register records ADR-0034 as `not_reviewed`; no completed review date is claimed. The next review is scheduled by the register for 2027-06-25.
+No periodic review has been completed. The machine-readable register records ADR-0034 as `not_reviewed`; no completed review date is claimed. No next review date is recorded while the decision remains not_reviewed.
