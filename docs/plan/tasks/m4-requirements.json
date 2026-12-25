@@ -676,8 +676,9 @@
       "area": "core",
       "tier": "T1",
       "paths": [
-        "gateway/time_sync.py",
         "central/watermark.py",
+        "docs/adr/0034-gateway-clock-sync-and-event-watermarks.md",
+        "gateway/time_sync.py",
         "tests/test_clock_sync_watermark.py"
       ],
       "depends_on": [
@@ -693,14 +694,16 @@
         "test_device_clock_sync_estimates_drift_without_rewriting_original_timestamps",
         "test_sequence_and_monotonicity_detect_loss_and_reordering",
         "test_watermark_handles_bounded_late_events_without_silent_drop",
-        "test_local_time_conversion_occurs_only_at_presentation_boundary"
+        "test_local_time_conversion_occurs_only_at_presentation_boundary",
+        "test_unknown_sync_fields_fail_closed",
+        "test_boot_id_change_starts_a_new_clock_epoch"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "parallel_group": "AA",
       "issue": 1025,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Complete source foundation 4.16 with UTC server/Gateway time, sync-on-connect clock offset estimation for devices, drift handling, strict sequence/timestamp semantics and event-engine watermarks.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -708,7 +711,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete source foundation 4.16 with UTC server/Gateway time, sync-on-connect clock offset estimation for devices, drift handling, strict sequence/timestamp semantics and event-engine watermarks",
+      "next_action": "Implement and validate Gateway UTC/monotonic sampling, per-boot device offset and drift estimation, sequence observation, and bounded event-time watermark decisions using local deterministic tests.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
