@@ -2183,7 +2183,9 @@
       "paths": [
         ".github/workflows/ci-responder-e2e.yml",
         "Cargo.lock",
+        "Dockerfile",
         "container/smoke.sh",
+        "crates/helmet-mock-adapters/src/lib.rs",
         "crates/helmet-py/Cargo.toml",
         "crates/helmet-py/src/main.rs",
         "dashboard/index.html",
@@ -2227,17 +2229,18 @@
       "research": false,
       "parallel_group": "C",
       "issue": 945,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Complete the source-document Stage 6 UX: a user chooses a plain-language catalog profile, the resolver activates its mock bindings/scenario, and the Dashboard shows the resulting stream with unmistakable SIMULATED mode.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run native resolver, dashboard unit tests and browser E2E; merge only after main-equivalent CI passes",
+      "next_action": "No further plan action after PR #1345 merges; exact-head T0/T1, Docs Check, responder E2E, firmware matrix, supply-chain, image-security, and source-document pin checks passed.",
       "external_prerequisites": [],
-      "parent_issue": 901
+      "parent_issue": 901,
+      "completed_by_pr": 1345
     },
     {
       "id": "M4-S1-GNSS-SIM",
