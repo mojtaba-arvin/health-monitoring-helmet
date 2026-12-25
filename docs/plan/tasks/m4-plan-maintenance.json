@@ -232,7 +232,8 @@
         "tools/ci_t1_queue.py",
         "tests/test_ci_t1_queue.py",
         ".github/workflows/ci-pr.yml",
-        "docs/spec/CI-BUDGET-CONTROLS.md"
+        "docs/spec/CI-BUDGET-CONTROLS.md",
+        ".github/workflows/ci-docs.yml"
       ],
       "depends_on": [
         "M4-PLAN-FRAGMENT-REGISTRY",
@@ -247,7 +248,8 @@
         "Rate-limit responses delay admission and are retried; they never grant a slot or silently skip required validation.",
         "An unavailable optional reuse lookup causes a full T1 run, not a failed reuse step or skipped tests.",
         "Tests cover FIFO order, stale/closed/draft/removed-slot requests, docs-only requests, missing T1 checks, rate-limit retry, and exact-head reuse fallback.",
-        "just check, Docs Check, and exact-head T1 pass."
+        "just check, Docs Check, and exact-head T1 pass.",
+        "An unavailable optional Docs reuse lookup causes full documentation integrity and traceability checks."
       ],
       "evidence_required": false,
       "human_gate": false,
