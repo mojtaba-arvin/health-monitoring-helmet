@@ -924,7 +924,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S4-BSP-NRF-DONGLE",
             "M4-S4-BSP-RP2040",
             "M4-S4-BSP-STM32H753",
-            "M4-S4-BSP-STM32WL55",
             "M4-S4-CI-MATRIX",
             "M4-S4-EXAMPLE-BLE",
             "M4-S4-EXAMPLE-FULL-SIM",
