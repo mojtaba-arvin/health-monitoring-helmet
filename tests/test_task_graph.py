@@ -844,7 +844,6 @@ class TaskGraphTests(unittest.TestCase):
         }
         expected_agent = {
             "M4-FND-A11Y-APPS",
-            "M4-PLAN-DEPENDENCY",
             "M4-FND-API-VERSIONS",
             "M4-FND-CAPACITY",
             "M4-FND-CLOCK-WATERMARK",
@@ -936,7 +935,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S6-WIZARD-SIM-ACTIVATION",
             "M4-S7-FULL-E2E",
             "M4-S7-SIM-GATEWAY-CLIENT",
-            "M4-S6-DRIVER-COUNT-DOCS",
             "M4-S8-ADAPTIVE-RATE",
             "M4-S8-BENCH",
             "M4-S8-CLIENT-OPT",
@@ -950,9 +948,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-UX-USABILITY-PREP",
         }
         expected_plan_waiting = {
-            "M4-PLAN-RECONCILE-DEC23",
             "M4-S13-REAL-COMPARISON",
-            "M4-S7-RESPONDER-OFFLINE-E2E",
             "M4-UX-USABILITY-RUN",
         }
         completed_tasks = {
@@ -982,12 +978,14 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S11-GLIBC-RETIRE": 1262,
             "M4-S3-FALL-PROTOCOL": 1325,
             "M4-S6-PROFILE-CATALOG": 1281,
+            "M4-S7-RESPONDER-OFFLINE-E2E": 1335,
             
         }
         plan_dependency = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY")
-        self.assertEqual(plan_dependency["status"], "in_progress")
-        self.assertNotIn("completed_by_pr", plan_dependency)
-        self.assertEqual(plan_dependency["execution_readiness"], "READY")
+        self.assertEqual(plan_dependency["status"], "verified")
+        self.assertEqual(plan_dependency["completed_by_pr"], 1322)
+        self.assertEqual(plan_dependency["execution_readiness"], "COMPLETE")
+        self.assertFalse(plan_dependency["agent_executable"])
 
         for task_id, pr_number in completed_tasks.items():
             task = next(item for item in plan["tasks"] if item["id"] == task_id)
@@ -1008,8 +1006,10 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M4-S7-CENTRAL-OUTBOX-WIRING", responder["depends_on"])
         self.assertIn("M4-PLAN-RECONCILE-DEC23", responder["depends_on"])
         self.assertIn("M4-PLAN-DEPENDENCY", responder["depends_on"])
-        self.assertEqual("WAITING_DEPENDENCY", responder["execution_readiness"])
+        self.assertEqual("COMPLETE", responder["execution_readiness"])
         self.assertFalse(responder["agent_executable"])
+        self.assertEqual("verified", responder["status"])
+        self.assertEqual(1335, responder["completed_by_pr"])
 
         api_evolution = next(item for item in plan["tasks"] if item["id"] == "M4-FND-API-EVOLUTION")
         self.assertNotIn("M4-S7-RESPONDER-OFFLINE-E2E", api_evolution["depends_on"])
@@ -1020,8 +1020,35 @@ class TaskGraphTests(unittest.TestCase):
         dependency_reconciliation = next(
             item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY"
         )
-        self.assertEqual("in_progress", dependency_reconciliation["status"])
-        self.assertTrue(dependency_reconciliation["agent_executable"])
+        self.assertEqual("verified", dependency_reconciliation["status"])
+        self.assertEqual(1322, dependency_reconciliation["completed_by_pr"])
+        self.assertFalse(dependency_reconciliation["agent_executable"])
+        plan_reconciliation = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-RECONCILE-DEC23")
+        self.assertEqual("verified", plan_reconciliation["status"])
+        self.assertEqual(1328, plan_reconciliation["completed_by_pr"])
+        self.assertEqual("COMPLETE", plan_reconciliation["execution_readiness"])
+        self.assertFalse(plan_reconciliation["agent_executable"])
+        driver_count = next(item for item in plan["tasks"] if item["id"] == "M4-S6-DRIVER-COUNT-DOCS")
+        self.assertEqual("verified", driver_count["status"])
+        self.assertEqual(1305, driver_count["completed_by_pr"])
+        self.assertEqual("COMPLETE", driver_count["execution_readiness"])
+        self.assertFalse(driver_count["agent_executable"])
+        self.assertEqual(
+            {"docs/hardware/container-support-matrix.md", "docs/hardware/supported-matrix.yaml", "tests/test_profile_catalog.py"},
+            set(driver_count["paths"]),
+        )
+        driver_count_reconcile = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-DRIVER-COUNT-RECONCILE")
+        self.assertEqual("verified", driver_count_reconcile["status"])
+        self.assertEqual(1343, driver_count_reconcile["completed_by_pr"])
+        self.assertEqual("COMPLETE", driver_count_reconcile["execution_readiness"])
+        self.assertFalse(driver_count_reconcile["agent_executable"])
+        responder_reconcile = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-RESP-READY")
+        self.assertEqual("verified", responder_reconcile["status"])
+        self.assertEqual(1343, responder_reconcile["completed_by_pr"])
+        self.assertIn("M4-S12-GNSS-M10", responder_reconcile["depends_on"])
+        self.assertIn("profiles/catalog.yaml", responder_reconcile["paths"])
+        self.assertEqual("COMPLETE", responder_reconcile["execution_readiness"])
+        self.assertFalse(responder_reconcile["agent_executable"])
         gateway_retirement = next(
             item for item in plan["tasks"] if item["id"] == "M4-GATEWAY-BRANCH-RETIREMENT"
         )
@@ -1135,7 +1162,7 @@ class TaskGraphTests(unittest.TestCase):
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 299)
+        self.assertEqual(len(plan["tasks"]), 301)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1369,7 +1396,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 299)
+        self.assertEqual(len(plan["tasks"]), 301)
         self.assertEqual(plan["task_fragments"], [
             "tasks/core-tasks-01.json",
             "tasks/core-tasks-02.json",
@@ -1384,7 +1411,7 @@ class TaskGraphTests(unittest.TestCase):
             "tasks/m4-followups-dec23.json",
             "tasks/m4-plan-maintenance.json",
         ])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 299)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 301)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
