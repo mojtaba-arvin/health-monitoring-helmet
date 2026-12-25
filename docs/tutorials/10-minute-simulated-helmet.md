@@ -58,7 +58,7 @@ For the separate hardware-profile simulation workflow:
 
 The token is a secret. Do not paste it into a profile, source file, URL, Issue, or Pull Request. The page keeps the entered token in memory and clears it when the page is left. Unsupported catalog entries remain visible with a reason; do not treat them as selectable.
 
-This Dashboard profile simulation is distinct from the sim.scenarios command-line runner. Both are software-only. Neither probes hardware, flashes firmware, activates a device, establishes physical support, or proves physiological accuracy.
+This Dashboard profile simulation is distinct from the sim.scenarios command-line runner. Both are software-only. Neither probes hardware, flashes firmware, activates a device, establishes physical support or physical HIL acceptance, or proves physiological accuracy.
 
 ## Stop safely
 
