@@ -2179,14 +2179,14 @@
       "completed_by_pr": 1115
     },
     {
-      "id": "M4-MAIN-GUARD-GATEWAY-CORRELATION",
+      "id": "M4-MAIN-GUARD-CORRELATION",
       "title": "Make Main Guard workflow dispatch correlatable by Gateway",
       "issue": 1352,
-      "issue_title": "fix(ci): expose Gateway request ID directly in Main Guard run name",
+      "issue_title": "fix(ci): expose gateway request id directly in main guard run name",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent",
       "agent_executable": false,
-      "execution_readiness": "COMPLETE",
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
       "next_action": "Completed in PR #1353; exact Gateway GH-001 dispatch is recorded as post-merge verification on Issue #1352.",
