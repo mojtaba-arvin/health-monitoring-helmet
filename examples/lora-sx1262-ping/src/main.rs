@@ -338,7 +338,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn lora_ping_builds_and_runs_without_radio_hardware() {
+    fn test_lora_ping_builds_without_radio_hardware() {
         let first = run_demo().expect("virtual ping completes");
         let second = run_demo().expect("repeat virtual ping completes");
         assert_eq!(first, second);
@@ -350,7 +350,7 @@ mod tests {
     }
 
     #[test]
-    fn lora_payload_and_profile_limits_are_enforced() {
+    fn test_lora_payload_and_profile_limits_are_enforced() {
         let profile = example_profile();
         assert_eq!(
             profile.check_transmission(
@@ -396,7 +396,7 @@ mod tests {
     }
 
     #[test]
-    fn virtual_radio_models_loss_delay_and_reconnect_deterministically() {
+    fn test_virtual_radio_models_loss_delay_and_reconnect_deterministically() {
         let first = run_demo().expect("scenario completes");
         let second = run_demo().expect("same scenario repeats");
         assert_eq!(first, second);
@@ -421,7 +421,7 @@ mod tests {
     }
 
     #[test]
-    fn duty_cycle_and_region_constraints_are_profile_inputs_not_guessed() {
+    fn test_duty_cycle_and_region_constraints_are_profile_inputs_not_guessed() {
         let mut profile = example_profile();
         profile.region.region_id.clear();
         assert_eq!(profile.validate(), Err(ProfileError::MissingRegion));
@@ -441,7 +441,7 @@ mod tests {
     }
 
     #[test]
-    fn example_marks_rf_range_unverified() {
+    fn test_example_marks_rf_range_unverified() {
         let profile = example_profile();
         assert_eq!(profile.rf_range_m, None);
         let report = run_demo().expect("virtual ping completes");
