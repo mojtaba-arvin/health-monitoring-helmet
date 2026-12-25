@@ -1,4 +1,7 @@
 #![no_std]
+
+#[cfg(test)]
+extern crate std;
 //! Compile-only BSP profile for the ST NUCLEO-H753ZI (MB1364) reference board.
 //!
 //! The profile selects the STM32H753ZIT6 MCU and pins its internal memory map.
