@@ -126,7 +126,7 @@ class BeaconWifiLocationTests(unittest.TestCase):
                 self.assertTrue(-127.0 <= measurement.rssi_dbm <= -1.0)
         self.assert_rust_test_passed(*RUST_TESTS[0])
 
-    def test_wifi_ap_fingerprint_and_trilateration_model_is_seeded(self):
+    def test_wifi_fingerprint_model_is_seeded_and_parameterized(self):
         config = _wifi_config()
         first = generate_wifi(config)
         second = generate_wifi(config)
@@ -146,7 +146,7 @@ class BeaconWifiLocationTests(unittest.TestCase):
         self.assert_rust_test_passed(*RUST_TESTS[4])
         self.assert_rust_test_passed(*RUST_TESTS[5])
 
-    def test_sparse_or_conflicting_beacon_and_ap_evidence_is_explicit(self):
+    def test_sparse_or_conflicting_beacons_return_low_confidence_or_unavailable(self):
         ble = generate_ble(
             _ble_config(
                 faults=(
@@ -182,7 +182,7 @@ class BeaconWifiLocationTests(unittest.TestCase):
         self.assert_rust_test_passed(*RUST_TESTS[1])
         self.assert_rust_test_passed(*RUST_TESTS[6])
 
-    def test_accuracy_estimates_are_conservative_against_synthetic_truth(self):
+    def test_accuracy_estimate_is_calibrated_against_synthetic_ground_truth(self):
         self.assert_rust_test_passed(*RUST_TESTS[2])
         self.assert_rust_test_passed(*RUST_TESTS[7])
 
