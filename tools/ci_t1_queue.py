@@ -19,11 +19,6 @@ import sys
 import time
 from typing import Any
 
-try:
-    from .ci_paths import is_documentation_only as documentation_only
-except ImportError:  # Executed as `python3 tools/ci_t1_queue.py` by GitHub Actions.
-    from ci_paths import is_documentation_only as documentation_only
-
 ACTIVE_CHECK_STATES = {"queued", "in_progress", "waiting", "requested", "pending"}
 SLOT_LABELS = {"ci-slot-1", "ci-slot-2"}
 RUN_ID_PATTERN = re.compile(r"/actions/runs/(\d+)/job/\d+(?:[?#].*)?$")
@@ -31,6 +26,10 @@ RUN_ID_PATTERN = re.compile(r"/actions/runs/(\d+)/job/\d+(?:[?#].*)?$")
 
 class QueueError(RuntimeError):
     """Raised when queue state is unavailable or the current request is invalid."""
+
+
+class RateLimitError(QueueError):
+    """Raised when GitHub API rate limiting temporarily prevents queue inspection."""
 
 
 def labels(pr: dict[str, Any]) -> set[str]:
@@ -76,7 +75,11 @@ def gh_json(args: list[str]) -> Any:
     result = subprocess.run(["gh", "api", *args], capture_output=True, text=True, check=False)
     if result.returncode:
         detail = result.stderr.strip() or result.stdout.strip() or "unknown GitHub CLI error"
-        raise QueueError(f"GitHub API read failed for {endpoint}: {detail}")
+        lowered = detail.lower()
+        message = f"GitHub API read failed for {endpoint}: {detail}"
+        if "api rate limit exceeded" in lowered or "secondary rate limit" in lowered:
+            raise RateLimitError(message)
+        raise QueueError(message)
     try:
         return json.loads(result.stdout)
     except json.JSONDecodeError as exc:
@@ -98,13 +101,6 @@ def fetch_pr(repo: str, pr_number: int) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise QueueError(f"GitHub returned malformed PR #{pr_number} metadata")
     return value
-
-
-def fetch_pr_paths(repo: str, pr_number: int) -> list[str]:
-    files = _flatten_pages(
-        gh_json(["--paginate", "--slurp", f"repos/{repo}/pulls/{pr_number}/files?per_page=100"])
-    )
-    return [str(item.get("filename", "")) for item in files]
 
 
 def fetch_check_runs(repo: str, head_sha: str) -> list[dict[str, Any]]:
@@ -161,30 +157,36 @@ def older_valid_requests(
     open_prs: list[dict[str, Any]],
     check_runs_by_pr: dict[int, list[dict[str, Any]]],
     check_suites_by_pr: dict[int, dict[int, str]],
-    docs_only_by_pr: dict[int, bool],
 ) -> list[tuple[int, int]]:
     waiting: set[tuple[int, int]] = set()
     for pr in open_prs:
         if not admitted(pr, slot_label, ci_mode):
             continue
         pr_number = int(pr["number"])
-        if docs_only_by_pr.get(pr_number, False):
-            continue
         suites = check_suites_by_pr.get(pr_number, {})
         for (suite_id, run_id), group in group_check_runs(
             check_runs_by_pr.get(pr_number, []), pr
         ).items():
             if run_id >= current_run_id:
                 continue
-            if not any(item.get("name") == "classify" for item in group):
+            classify_jobs = [item for item in group if item.get("name") == "classify"]
+            if not classify_jobs:
+                continue
+            classify_active = any(item.get("status") != "completed" for item in classify_jobs)
+            classify_succeeded = any(
+                item.get("status") == "completed" and item.get("conclusion") == "success"
+                for item in classify_jobs
+            )
+            if not classify_active and not classify_succeeded:
+                # Failed, skipped, or cancelled classification is not a valid FIFO ticket.
                 continue
             t1_jobs = [item for item in group if item.get("name") == "t1"]
             if t1_jobs:
                 if any(item.get("status") != "completed" for item in t1_jobs):
                     waiting.add((run_id, pr_number))
-            elif suites.get(suite_id) in ACTIVE_CHECK_STATES or suite_id not in suites:
-                # The workflow has started but its T1 check run has not yet
-                # been created. Keep its FIFO position until the suite ends.
+            elif classify_active or suites.get(suite_id) in ACTIVE_CHECK_STATES or suite_id not in suites:
+                # A successful classify run with no T1 check may still be starting.
+                # The caller lazily reads its check-suite state before deciding.
                 waiting.add((run_id, pr_number))
     return sorted(waiting)
 
@@ -216,48 +218,89 @@ def validate_current_request(
 def wait_for_turn(args: argparse.Namespace) -> int:
     started = time.monotonic()
     deadline = started + args.timeout_seconds
+    rate_limit_streak = 0
+
     while True:
-        current_pr = fetch_pr(args.repo, args.pr_number)
-        validate_current_request(
-            current_pr,
-            pr_number=args.pr_number,
-            head_sha=args.head_sha,
-            base_sha=args.base_sha,
-            slot_label=args.slot_label,
-            ci_mode=args.ci_mode,
-        )
-        open_prs = fetch_open_prs(args.repo)
-        check_runs_by_pr: dict[int, list[dict[str, Any]]] = {}
-        check_suites_by_pr: dict[int, dict[int, str]] = {}
-        docs_only_by_pr: dict[int, bool] = {}
-        for pr in open_prs:
-            if not admitted(pr, args.slot_label, args.ci_mode):
-                continue
-            pr_number = int(pr["number"])
-            docs_only_by_pr[pr_number] = documentation_only(
-                fetch_pr_paths(args.repo, pr_number)
+        try:
+            # One live repository snapshot supplies both current-PR validation and
+            # the FIFO candidate set. Avoid a separate GET for the current PR.
+            open_prs = fetch_open_prs(args.repo)
+            current_pr = next(
+                (pr for pr in open_prs if int(pr.get("number", 0)) == args.pr_number),
+                None,
             )
-            if docs_only_by_pr[pr_number]:
-                continue
-            head_sha = (pr.get("head") or {}).get("sha")
-            if not head_sha:
-                raise QueueError(f"Open admitted PR #{pr_number} has no head SHA")
-            check_runs_by_pr[pr_number] = fetch_check_runs(args.repo, head_sha)
-            suites = fetch_check_suites(args.repo, head_sha)
-            check_suites_by_pr[pr_number] = {
-                int(suite["id"]): str(suite.get("status", "unknown"))
-                for suite in suites
-                if isinstance(suite.get("id"), int)
-            }
-        waiting = older_valid_requests(
-            current_run_id=args.run_id,
-            slot_label=args.slot_label,
-            ci_mode=args.ci_mode,
-            open_prs=open_prs,
-            check_runs_by_pr=check_runs_by_pr,
-            check_suites_by_pr=check_suites_by_pr,
-            docs_only_by_pr=docs_only_by_pr,
-        )
+            if current_pr is None:
+                raise QueueError(f"PR #{args.pr_number} is no longer open; T1 request withdrawn")
+            validate_current_request(
+                current_pr,
+                pr_number=args.pr_number,
+                head_sha=args.head_sha,
+                base_sha=args.base_sha,
+                slot_label=args.slot_label,
+                ci_mode=args.ci_mode,
+            )
+
+            check_runs_by_pr: dict[int, list[dict[str, Any]]] = {}
+            check_suites_by_pr: dict[int, dict[int, str]] = {}
+            for pr in open_prs:
+                if not admitted(pr, args.slot_label, args.ci_mode):
+                    continue
+                pr_number = int(pr["number"])
+                head_sha = (pr.get("head") or {}).get("sha")
+                if not head_sha:
+                    raise QueueError(f"Open admitted PR #{pr_number} has no head SHA")
+
+                # Docs-only PRs still receive a lightweight T1 check, but their
+                # workflow skips the FIFO wait step. Observing that short-lived
+                # check is cheaper and safer than fetching every PR's changed files.
+                check_runs = fetch_check_runs(args.repo, head_sha)
+                check_runs_by_pr[pr_number] = check_runs
+                groups = group_check_runs(check_runs, pr)
+                needs_suite_state = any(
+                    run_id < args.run_id
+                    and any(
+                        item.get("name") == "classify"
+                        and item.get("status") == "completed"
+                        and item.get("conclusion") == "success"
+                        for item in group
+                    )
+                    and not any(item.get("name") == "t1" for item in group)
+                    for (_, run_id), group in groups.items()
+                )
+                if needs_suite_state:
+                    suites = fetch_check_suites(args.repo, head_sha)
+                    check_suites_by_pr[pr_number] = {
+                        int(suite["id"]): str(suite.get("status", "unknown"))
+                        for suite in suites
+                        if isinstance(suite.get("id"), int)
+                    }
+
+            waiting = older_valid_requests(
+                current_run_id=args.run_id,
+                slot_label=args.slot_label,
+                ci_mode=args.ci_mode,
+                open_prs=open_prs,
+                check_runs_by_pr=check_runs_by_pr,
+                check_suites_by_pr=check_suites_by_pr,
+            )
+            rate_limit_streak = 0
+        except RateLimitError as exc:
+            waited = int(time.monotonic() - started)
+            if time.monotonic() >= deadline:
+                raise QueueError(
+                    f"GitHub API rate limit prevented verified T1 admission after {waited}s; "
+                    "the slot was not granted"
+                ) from exc
+            rate_limit_streak += 1
+            delay = min(max(args.poll_seconds, 60) * (2 ** (rate_limit_streak - 1)), 300)
+            delay = min(delay, max(1, int(deadline - time.monotonic())))
+            print(
+                "T1 FIFO state unavailable due to GitHub API rate limiting; "
+                f"failing closed and retrying in {delay}s. {exc}"
+            )
+            time.sleep(delay)
+            continue
+
         if not waiting:
             waited = int(time.monotonic() - started)
             summary = (
@@ -275,7 +318,6 @@ def wait_for_turn(args: argparse.Namespace) -> int:
                 f"T1 FIFO wait timed out after {waited}s; older valid requests remain: {queue}"
             )
         time.sleep(args.poll_seconds)
-
 
 def _append_summary(message: str) -> None:
     path = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -295,7 +337,7 @@ def main() -> int:
     wait.add_argument("--base-sha", required=True)
     wait.add_argument("--slot-label", choices=sorted(SLOT_LABELS), required=True)
     wait.add_argument("--ci-mode", required=True)
-    wait.add_argument("--poll-seconds", type=int, default=15)
+    wait.add_argument("--poll-seconds", type=int, default=90)
     wait.add_argument("--timeout-seconds", type=int, default=20_000)
     args = parser.parse_args()
     if args.run_id <= 0 or args.pr_number <= 0:
