@@ -80,7 +80,23 @@
         <button type="button" class="secondary" data-transport-preview disabled data-i18n="transport.preview.button">Preview transport selection</button>
       </div>
       <p class="status" role="status" aria-live="polite" data-transport-status data-i18n="transport.diagnostics.required">Enter a saved profile ID and profile-view token.</p>
-      <pre class="preview" data-transport-result aria-label="Transport selection result"></pre>
+      <div class="transport-summary" data-transport-summary hidden>
+        <p data-transport-selected></p>
+        <dl class="transport-metrics">
+          <div><dt data-i18n="transport.metric.quality">Quality</dt><dd data-transport-quality>—</dd></div>
+          <div><dt data-i18n="transport.metric.confidence">Confidence</dt><dd data-transport-confidence>—</dd></div>
+          <div><dt data-i18n="transport.metric.latency">Latency</dt><dd data-transport-latency>—</dd></div>
+          <div><dt data-i18n="transport.metric.bandwidth">Bandwidth</dt><dd data-transport-bandwidth>—</dd></div>
+        </dl>
+        <section>
+          <h4 data-i18n="transport.metric.rejected_title">Rejected alternatives</h4>
+          <ul data-transport-rejected></ul>
+        </section>
+      </div>
+      <details class="transport-debug">
+        <summary data-i18n="transport.metric.raw_response">Raw selector response</summary>
+        <pre class="preview" data-transport-result aria-label="Transport selection result"></pre>
+      </details>
     </section>
     <section id="diagnostics-output" class="panel" aria-live="polite" aria-label="Device diagnostic details"></section>
     <section id="maintenance-output" class="panel" aria-live="polite" aria-label="Maintenance assessment"></section>
