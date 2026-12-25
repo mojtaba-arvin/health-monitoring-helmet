@@ -310,9 +310,6 @@ class CiT1QueueTests(unittest.TestCase):
              patch("tools.ci_t1_queue.time.sleep") as sleep:
             self.assertEqual(wait_for_turn(args), 0)
         sleep.assert_called_once_with(90)
-        import inspect
-        from tools.ci_t1_queue import wait_for_turn as queue_wait
-        self.assertNotIn("fetch_pr_paths", inspect.getsource(queue_wait))
 
 
     def test_ambiguous_docs_only_request_is_classified_lazily_and_skipped(self):
@@ -363,12 +360,11 @@ class CiT1QueueTests(unittest.TestCase):
             return []
         with patch("tools.ci_t1_queue.fetch_open_prs", return_value=[older, current]), \
              patch("tools.ci_t1_queue.fetch_check_runs", side_effect=checks), \
+             patch("tools.ci_t1_queue.fetch_pr_paths") as paths, \
              patch("tools.ci_t1_queue.fetch_check_suites", return_value=[]), \
              patch("tools.ci_t1_queue.time.sleep"):
             self.assertEqual(wait_for_turn(args), 0)
-        import inspect
-        from tools.ci_t1_queue import wait_for_turn as queue_wait
-        self.assertNotIn("fetch_pr_paths", inspect.getsource(queue_wait))
+        paths.assert_not_called()
 
     def test_optional_exact_head_reuse_failure_falls_back_to_full_t1(self):
         workflow = (

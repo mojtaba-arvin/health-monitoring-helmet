@@ -171,8 +171,9 @@ def older_valid_requests(
     open_prs: list[dict[str, Any]],
     check_runs_by_pr: dict[int, list[dict[str, Any]]],
     check_suites_by_pr: dict[int, dict[int, str]],
-    docs_only_by_pr: dict[int, bool],
+    docs_only_by_pr: dict[int, bool] | None = None,
 ) -> list[tuple[int, int]]:
+    docs_only_by_pr = docs_only_by_pr or {}
     waiting: set[tuple[int, int]] = set()
     for pr in open_prs:
         if not admitted(pr, slot_label, ci_mode):
