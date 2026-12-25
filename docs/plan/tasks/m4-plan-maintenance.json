@@ -143,8 +143,9 @@
       "tier": "T1",
       "paths": [
         "docs/plan/tasks/m4-followups-dec23.json",
-        "docs/plan/tasks/m4-requirements.json",
         "docs/plan/tasks/m4-plan-maintenance.json",
+        "docs/plan/tasks/m4-requirements.json",
+        "profiles/catalog.yaml",
         "tests/test_task_graph.py"
       ],
       "depends_on": [
