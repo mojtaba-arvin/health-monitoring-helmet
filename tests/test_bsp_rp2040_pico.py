@@ -75,7 +75,7 @@ class Rp2040PicoBspTests(unittest.TestCase):
         self.assertEqual(package["license"], "MPL-2.0")
         target_deps = self.manifest["target"]['cfg(target_arch = "arm")']["dependencies"]
         self.assertEqual(target_deps["embassy-rp"]["version"], "=0.10.0")
-        for feature in ("rp2040", "rt", "boot2-w25q080", "time-driver", "critical-section-impl"):
+        for feature in ("rp2040", "rt", "executor-thread", "boot2-w25q080", "time-driver", "critical-section-impl", "defmt"):
             self.assertIn(feature, target_deps["embassy-rp"]["features"])
         self.assertEqual(target_deps["embassy-executor"]["version"], "=0.10.0")
         self.assertEqual(target_deps["embassy-time"]["version"], "=0.5.1")
