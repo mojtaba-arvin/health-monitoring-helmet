@@ -80,7 +80,7 @@ class CiT1QueueTests(unittest.TestCase):
             older_valid_requests(
                 current_run_id=300, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=prs, check_runs_by_pr=check_runs,
-                check_suites_by_pr=suites, docs_only_by_pr=docs,
+                check_suites_by_pr=suites,
             ),
             [(100, 10), (200, 11)],
         )
@@ -88,7 +88,7 @@ class CiT1QueueTests(unittest.TestCase):
             older_valid_requests(
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=prs, check_runs_by_pr=check_runs,
-                check_suites_by_pr=suites, docs_only_by_pr=docs,
+                check_suites_by_pr=suites,
             ),
             [(100, 10)],
         )
@@ -96,7 +96,7 @@ class CiT1QueueTests(unittest.TestCase):
             older_valid_requests(
                 current_run_id=100, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=prs, check_runs_by_pr=check_runs,
-                check_suites_by_pr=suites, docs_only_by_pr=docs,
+                check_suites_by_pr=suites,
             ),
             [],
         )
@@ -338,12 +338,13 @@ class CiT1QueueTests(unittest.TestCase):
                 return older_checks.pop(0)
             return []
         with patch("tools.ci_t1_queue.fetch_open_prs", return_value=[older, current]), \
-             patch("tools.ci_t1_queue.fetch_pr_paths") as paths, \
              patch("tools.ci_t1_queue.fetch_check_runs", side_effect=checks), \
              patch("tools.ci_t1_queue.fetch_check_suites", return_value=[]), \
              patch("tools.ci_t1_queue.time.sleep"):
             self.assertEqual(wait_for_turn(args), 0)
-        paths.assert_not_called()
+        import inspect
+        from tools.ci_t1_queue import wait_for_turn as queue_wait
+        self.assertNotIn("fetch_pr_paths", inspect.getsource(queue_wait))
 
     def test_optional_exact_head_reuse_failure_falls_back_to_full_t1(self):
         workflow = (
