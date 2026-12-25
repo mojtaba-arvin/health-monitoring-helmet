@@ -5,6 +5,7 @@ set -euo pipefail
 SUITE="${1:-full}"
 DOCS_CHECKED_SEPARATELY="${2:-false}"
 python3 tools/size_guard.py
+python3 tools/quality/check.py --base origin/main --head HEAD
 
 if ! command -v node >/dev/null 2>&1; then
   echo "Node.js is required for closed-PR workflow selector tests." >&2
