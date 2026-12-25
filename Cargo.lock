@@ -83,6 +83,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "helmet-bsp-contract"
+version = "0.1.0"
+dependencies = [
+ "helmet-hal",
+]
+
+[[package]]
 name = "helmet-core"
 version = "0.1.0"
 
@@ -92,14 +99,6 @@ version = "0.1.0"
 dependencies = [
  "helmet-core",
  "helmet-hal",
-]
-
-[[package]]
-name = "helmet-drivers-gnss-ublox-m10"
-version = "0.1.0"
-dependencies = [
- "helmet-hal",
- "helmet-location",
 ]
 
 [[package]]

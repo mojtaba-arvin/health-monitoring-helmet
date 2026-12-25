@@ -379,35 +379,41 @@
       "area": "firmware",
       "tier": "T1",
       "paths": [
+        "Cargo.toml",
+        "Cargo.lock",
         "crates/helmet-bsp-contract/",
         "tests/test_bsp_contract.py"
       ],
       "depends_on": [
         "M2-FIRMWARE",
-        "M4-ENTRY"
+        "M4-ENTRY",
+        "M4-ENV-BME280",
+        "M4-S5-LOCATION-CONTRACT"
       ],
       "acceptance": [
         "test_bsp_capability_contract_is_vendor_neutral",
         "test_unknown_board_or_peripheral_capability_fails_closed",
         "test_bsp_metadata_pins_target_toolchain_and_source_revision",
-        "test_compile_only_evidence_is_distinct_from_runtime_and_physical_evidence"
+        "test_compile_only_evidence_is_distinct_from_runtime_and_physical_evidence",
+        "test_initialization_report_covers_required_capabilities_and_roles"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "parallel_group": "F",
       "issue": 927,
-      "status": "planned",
+      "status": "verified",
       "description": "Define shared board capability, initialization, build metadata, and compile-only validation contracts used by every Stage 4 BSP.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Define the shared BSP metadata/capability contract and migration-safe tests",
+      "next_action": "Verified in merged PR #1315 (merge SHA b9c236ab699d51737133011e0f97a34959b1e197); isolated Embassy BSP contract crate and compile-only capability/initialization tests are merged. Physical board and HIL acceptance remain separate.",
       "external_prerequisites": [],
-      "parent_issue": 899
+      "parent_issue": 899,
+      "completed_by_pr": 1315
     },
     {
       "id": "M4-S4-BSP-STM32WL55",

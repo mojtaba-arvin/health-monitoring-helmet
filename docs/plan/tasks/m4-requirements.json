@@ -1268,17 +1268,18 @@
       "research": false,
       "parallel_group": "B",
       "issue": 947,
-      "status": "planned",
+      "status": "verified",
       "description": "Complete the source-document Event Engine contract for configuration-driven event evaluation, duplicate-safe event_id handling, explicit candidate/confirmed semantics, and fault-state events.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete the source-document Event Engine contract for configuration-driven event evaluation, duplicate-safe event_id handling, explicit candidate/confirmed semantics, and fault-state events",
+      "next_action": "Verified in merged PR #1270 at main merge commit 3bfcb19285ee8092b744b0c62e6b27fa8205fd7f.",
       "external_prerequisites": [],
-      "parent_issue": 902
+      "parent_issue": 902,
+      "completed_by_pr": 1270
     },
     {
       "id": "M4-S7-CENTRAL-OUTBOX",
@@ -1309,17 +1310,18 @@
       "research": false,
       "parallel_group": "C",
       "issue": 948,
-      "status": "planned",
+      "status": "verified",
       "description": "Add a durable idempotent Central outbox for role-scoped incident notifications to the Responder client, with provider-neutral delivery and retry behavior.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Add a durable idempotent Central outbox for role-scoped incident notifications to the Responder client, with provider-neutral delivery and retry behavior",
+      "next_action": "Verified in merged PR #1271 (merge SHA durable Central notification outbox package and persistence contract are merged.); undefined",
       "external_prerequisites": [],
-      "parent_issue": 902
+      "parent_issue": 902,
+      "completed_by_pr": 1271
     },
     {
       "id": "M4-S8-LATENCY-OBS",
@@ -1527,8 +1529,7 @@
         "M4-ENTRY",
         "M4-INCIDENT-ROUTING",
         "M4-RESPONDER-APPLICATION",
-        "M4-WORKER-API-AUTH",
-        "M4-S7-RESPONDER-OFFLINE-E2E"
+        "M4-WORKER-API-AUTH"
       ],
       "acceptance": [
         "test_all_public_rest_routes_are_versioned_and_openapi_complete",
@@ -1545,17 +1546,18 @@
       "research": false,
       "parallel_group": "K",
       "issue": 1009,
-      "status": "planned",
+      "status": "verified",
       "description": "Complete foundation 4.3: REST resource/method semantics, API versioning, OpenAPI 3.1 generation, compatibility/deprecation rules, cursor pagination, per-device/user rate limiting, and request idempotency.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete foundation 4.3: REST resource/method semantics, API versioning, OpenAPI 3.1 generation, compatibility/deprecation rules, cursor pagination, per-device/user rate limiting, and request idempotency",
+      "next_action": "Verified in merged PR #1258 (merge SHA versioned API evolution and OpenAPI contract are merged.); undefined",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1258
     },
     {
       "id": "M4-S14-MOCK-TOOL",
@@ -1737,13 +1739,19 @@
       "area": "dashboard",
       "tier": "T1",
       "paths": [
-        "tests/e2e/responder_offline_workflow.spec.ts",
-        "dashboard/responder/"
+        "dashboard/responder/",
+        "tests/test_responder_app.py",
+        "tests/e2e/test_responder_pwa.py",
+        "tests/e2e/test_responder_offline_workflow.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-RESPONDER-APPLICATION",
-        "M4-S7-CENTRAL-OUTBOX"
+        "M4-S7-CENTRAL-OUTBOX",
+        "M4-S7-CENTRAL-OUTBOX-WIRING",
+        "M4-PLAN-RECONCILE-DEC23",
+        "M4-PLAN-DEPENDENCY",
+        "M4-FND-API-EVOLUTION"
       ],
       "acceptance": [
         "test_offline_acknowledgement_is_queued_in_indexeddb",
@@ -1761,11 +1769,11 @@
       "description": "Verify Stage 7.4 offline action queue, pending sync, conflict resolution, reconnect, and incident lifecycle using the actual Responder PWA and Central APIs.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "WAITING_DEPENDENCY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verify Stage 7.4 offline action queue, pending sync, conflict resolution, reconnect, and incident lifecycle using the actual Responder PWA and Central APIs",
+      "next_action": "Implementation is under review in PR #1312; keep unmerged until #1299 completes this dependency reconciliation and #1277 is released after M4-S3-FALL-PROTOCOL. The #1274 route and #948 outbox package are complete.",
       "external_prerequisites": [],
       "parent_issue": 902
     },
@@ -1843,17 +1851,18 @@
       "research": false,
       "parallel_group": "G",
       "issue": 916,
-      "status": "planned",
+      "status": "verified",
       "description": "The simulator supports normal_shift, fall_event, low_spo2, gnss_loss, and gas_leak profiles and can emit a reproducible work-shift trace through the common sample contract.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Add profile manifests, CLI selection, unified multi-sensor scenario orchestration, and the full-shift regression suite",
+      "next_action": "Verified in merged PR #1308 (merge SHA simulated shift profiles and deterministic shift evidence are merged.); undefined",
       "external_prerequisites": [],
-      "parent_issue": 887
+      "parent_issue": 887,
+      "completed_by_pr": 1308
     },
     {
       "id": "M4-S3-END-TO-END",
@@ -1915,6 +1924,7 @@
       "tier": "T1",
       "paths": [
         "crates/helmet-transport/src/failover.rs",
+        "crates/helmet-transport/src/lib.rs",
         "tests/test_transport_failover.py"
       ],
       "depends_on": [
@@ -1935,17 +1945,18 @@
       "research": false,
       "parallel_group": "C",
       "issue": 919,
-      "status": "planned",
+      "status": "verified",
       "description": "Transport loss triggers deterministic fallback, queued events preserve their original sequence and identity, and Store-and-Forward priority remains P0 first, then indices, then optional raw data.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the failover controller and queue-priority tests over the new transport abstraction",
+      "next_action": "Verified in merged PR #1314 (merge SHA priority-preserving transport failover is merged with exact-head T1 and Docs checks.); undefined",
       "external_prerequisites": [],
-      "parent_issue": 897
+      "parent_issue": 897,
+      "completed_by_pr": 1314
     },
     {
       "id": "M4-S11-CHAOS",
@@ -2404,17 +2415,18 @@
       "research": false,
       "parallel_group": "B",
       "issue": 944,
-      "status": "planned",
+      "status": "verified",
       "description": "Create the user-facing source-document catalog for PPG, IMU, environmental, GNSS, UWB, LoRa and LTE parts, including the exact driver/profile/board and evidence limitations.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Publish the full declarative catalog with truthful implementation/evidence states and profile selection descriptions",
+      "next_action": "Verified in merged PR #1281 at main merge commit 820aac8db50deec854a73ba7da2a3e75f1c10173.",
       "external_prerequisites": [],
-      "parent_issue": 901
+      "parent_issue": 901,
+      "completed_by_pr": 1281
     },
     {
       "id": "M4-S5-LOCATION-CONTRACT",
@@ -2527,17 +2539,18 @@
       "research": false,
       "parallel_group": "D",
       "issue": 1067,
-      "status": "planned",
+      "status": "verified",
       "description": "Retire only the exact CVE-2026-146837/glibc-2.44 Grype exception after the current Wolfi package recipe and exact-image SBOM/Grype scan verify the fixed package.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verify the rebuilt exact image, package SBOM, Grype report and unused-exception validator, then close after merge.",
+      "next_action": "Verified in merged PR #1262 at main merge commit 08f079996f2111336a1d70424e5c6b0afdc688b2.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1262
     }
   ]
 }

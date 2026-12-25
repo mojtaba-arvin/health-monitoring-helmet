@@ -1057,9 +1057,9 @@
       "issue": 947,
       "task_id": "M4-S7-EVENT-ENGINE",
       "title": "Complete the source-document Event Engine contract for configuration-driven event evaluation, duplicate-safe event_id handling, explicit candidate/confirmed semantics, and fault-state events",
-      "issue_state": "open",
-      "plan_status": "planned",
-      "readiness": "READY",
+      "issue_state": "closed",
+      "plan_status": "verified",
+      "readiness": "COMPLETE",
       "dependencies": [
         "M4-ENTRY",
         "M4-CENTRAL-SERVICE",
@@ -1067,15 +1067,15 @@
         "M4-S3-END-TO-END"
       ],
       "work_class": "CORE_IMPLEMENTATION",
-      "completed_by_pr": null
+      "completed_by_pr": 1270
     },
     {
       "issue": 948,
       "task_id": "M4-S7-CENTRAL-OUTBOX",
       "title": "Add a durable idempotent Central outbox for role-scoped incident notifications to the Responder client, with provider-neutral delivery and retry behavior",
-      "issue_state": "open",
-      "plan_status": "planned",
-      "readiness": "READY",
+      "issue_state": "closed",
+      "plan_status": "verified",
+      "readiness": "COMPLETE",
       "dependencies": [
         "M4-ENTRY",
         "M4-CENTRAL-SERVICE",
@@ -1083,7 +1083,7 @@
         "M4-S7-EVENT-ENGINE"
       ],
       "work_class": "CORE_IMPLEMENTATION",
-      "completed_by_pr": null
+      "completed_by_pr": 1271
     },
     {
       "issue": 951,
@@ -1482,9 +1482,9 @@
       "issue": 944,
       "task_id": "M4-S6-PROFILE-CATALOG",
       "title": "Create the user-facing source-document catalog for PPG, IMU, environmental, GNSS, UWB, LoRa and LTE parts, including the exact driver/profile/board and evidence limitations",
-      "issue_state": "open",
-      "plan_status": "planned",
-      "readiness": "READY",
+      "issue_state": "closed",
+      "plan_status": "verified",
+      "readiness": "COMPLETE",
       "dependencies": [
         "M4-ENTRY",
         "M4-PROFILE-SCHEMA",
@@ -1493,7 +1493,7 @@
         "M4-S5-LOCATION-CONTRACT"
       ],
       "work_class": "CORE_IMPLEMENTATION",
-      "completed_by_pr": null
+      "completed_by_pr": 1281
     },
     {
       "issue": 937,
@@ -1508,6 +1508,68 @@
       ],
       "work_class": "CORE_IMPLEMENTATION",
       "completed_by_pr": null
+    },
+    {
+      "issue": 1000,
+      "task_id": "M4-S14-DIATAXIS",
+      "title": "Complete Stage 14.1 with the full Diátaxis structure: a 10-minute simulated helmet tutorial, hardware-profile and custom-scenario how-tos, API/schema/profile references, and architecture/domain/security explanations.",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-HDOC-COVERAGE-MAP",
+        "M4-S1-SHIFT-PROFILES",
+        "M4-S6-WIZARD-SIM-ACTIVATION"
+      ],
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
+    },
+    {
+      "issue": 1007,
+      "task_id": "M4-S14-README-QUICKSTART",
+      "title": "Provide the source acceptance path from README to a running simulated helmet scenario, Dashboard live view and optional Responder/Worker journey using local Compose and versioned fixtures.",
+      "issue_state": "open",
+      "plan_status": "planned",
+      "readiness": "READY",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S14-DIATAXIS",
+        "M4-S14-COMPOSE-PROFILES",
+        "M4-S9-SETUP-WIZARD",
+        "M4-S7-FULL-E2E"
+      ],
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": null
+    },
+    {
+      "issue": 1067,
+      "task_id": "M4-S11-GLIBC-RETIRE",
+      "title": "Retire the exact Wolfi glibc CVE exception after a verified fixed-image rescan",
+      "issue_state": "closed",
+      "plan_status": "verified",
+      "readiness": "COMPLETE",
+      "dependencies": [
+        "M4-ENTRY",
+        "M4-S11-SUPPLY-CHAIN",
+        "M4-PLAN-RECONCILE"
+      ],
+      "work_class": "CORE_IMPLEMENTATION",
+      "completed_by_pr": 1262
+    },
+    {
+      "issue": 1183,
+      "task_id": "M4-PLAN-RECONCILE",
+      "title": "Reconcile completed M4 task status and shared task-registry ownership",
+      "issue_state": "closed",
+      "plan_status": "verified",
+      "readiness": "COMPLETE",
+      "dependencies": [
+        "M4-S5-LOCATION-CONTRACT",
+        "M4-S11-SECRETS"
+      ],
+      "work_class": "AUTOMATED_ACCEPTANCE",
+      "completed_by_pr": 1194
     }
   ],
   "implementation_policy": [

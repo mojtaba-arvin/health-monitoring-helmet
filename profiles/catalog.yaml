@@ -44,14 +44,14 @@
       "id": "hardware-sim-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-post-1090-hardware-sim.json",
-      "git_blob_sha": "53970905a4d3cfa281656549e23164ff590413e4",
+      "git_blob_sha": "db460dc433b62e02951ee855364ac94066e6060b",
       "purpose": "Planned GNSS, UWB, LoRa, LTE, MPU6050 and BME680 implementation boundaries."
     },
     {
       "id": "requirements-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-requirements.json",
-      "git_blob_sha": "bf66c9d1c76584149fce4410b481a9b54a694c45",
+      "git_blob_sha": "fbb17d19849b4e960cb261204b15c5fd8c774317",
       "purpose": "M4 task ownership, dependencies and catalog scope."
     },
     {
@@ -149,7 +149,7 @@
       "id": "sim-transport",
       "kind": "repository_source",
       "path": "crates/helmet-transport/src/lib.rs",
-      "git_blob_sha": "0f4b9c37e64e9ac295e9072acaa062ab5153a51e",
+      "git_blob_sha": "dc6ea620548232aa39ad06147532f39ed1ca898f",
       "purpose": "Generic BLE, Wi-Fi, LTE and LoRa transport simulation."
     }
   ],

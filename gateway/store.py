@@ -74,9 +74,10 @@ class Event:
     fault_code: str | None
     source_class: str
     human_data: bool
+    fall_confirmation: dict[str, Any] | None = None
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        payload = {
             "event_id": self.event_id,
             "device_id": self.device_id,
             "sequence": self.sequence,
@@ -86,6 +87,10 @@ class Event:
             "source_class": self.source_class,
             "human_data": self.human_data,
         }
+        # Omit the optional extension when absent to preserve legacy canonical JSON.
+        if self.fall_confirmation is not None:
+            payload["fall_confirmation"] = self.fall_confirmation
+        return payload
 
 
 class SQLiteStore:
