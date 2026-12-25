@@ -621,7 +621,7 @@ def _run_native_transport_selector(
             "code": "TRANSPORT_PROFILE_EXTENSION_INVALID",
             "native_selector_invoked": False,
         }
-    if extension.get("schema_version") != 1:
+    if type(extension.get("schema_version")) is not int or extension.get("schema_version") != 1:
         return "422 Unprocessable Entity", {
             "error": "transport profile extension schema version is unsupported",
             "code": "TRANSPORT_PROFILE_EXTENSION_VERSION_UNSUPPORTED",
@@ -736,6 +736,8 @@ def _run_native_transport_selector(
         or response.get("scope") != "SOFTWARE_SIMULATION_ONLY"
         or response.get("physical_support") != "NOT_ESTABLISHED"
         or response.get("hardware_activation") != "NOT_PERFORMED"
+        or not isinstance(response.get("reason_code"), str)
+        or not response.get("reason_code")
         or not isinstance(response.get("provider_statuses"), list)
         or len(response["provider_statuses"]) != 4
         or not isinstance(response.get("rejected_alternatives"), list)
@@ -751,6 +753,22 @@ def _run_native_transport_selector(
         if not isinstance(selected, dict) or selected.get("transport") not in supported:
             return "503 Service Unavailable", {
                 "error": "native selector chose a provider outside the saved profile compatibility list",
+                "code": "NATIVE_SELECTOR_RESPONSE_INVALID",
+                "native_selector_invoked": True,
+            }
+        if (
+            type(selected.get("quality_percent")) is not int
+            or not 0 <= selected["quality_percent"] <= 100
+            or type(selected.get("confidence_percent")) is not int
+            or not 0 <= selected["confidence_percent"] <= 100
+            or type(selected.get("latency_ms")) is not int
+            or selected["latency_ms"] < 0
+            or type(selected.get("bandwidth_kbps")) is not int
+            or selected["bandwidth_kbps"] < 0
+            or selected.get("evidence_scope") != "SOFTWARE_SIMULATION_ONLY"
+        ):
+            return "503 Service Unavailable", {
+                "error": "selected provider metrics or evidence scope are invalid",
                 "code": "NATIVE_SELECTOR_RESPONSE_INVALID",
                 "native_selector_invoked": True,
             }
