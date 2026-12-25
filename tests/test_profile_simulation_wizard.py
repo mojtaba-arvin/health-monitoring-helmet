@@ -12,6 +12,7 @@ from dashboard.profile_simulation import (
     build_catalog_profile,
     catalog_profile_options,
     load_simulation_catalog,
+    run_profile_simulation,
 )
 from dashboard.server import create_app
 from gateway.identity import IdentityManager
@@ -173,6 +174,36 @@ class CatalogProfileSimulationTests(unittest.TestCase):
         self.assertEqual(preview["mock_adapters"]["bindings"][0]["adapter_id"], "org.openhelmet.mock.ppg")
         self.assertEqual(preview["physical_support"], "NOT_ESTABLISHED")
         self.assertEqual(preview["hardware_activation"], "NOT_PERFORMED")
+
+
+    def test_simulation_uses_explicit_registry_revision_without_mutating_profile(self) -> None:
+        catalog, _digest = load_simulation_catalog()
+        profile, _requirements, profile_sha256, _option = build_catalog_profile(catalog, "max86141")
+        scenario = {"scenario_id": 101, "seed": 7, "frame_count": 64, "timestamp_step_us": 10_000}
+        mock_adapters = {
+            "status": "resolved",
+            "profile_id": profile["profile_id"],
+            "revision": 1,
+            "profile_sha256": profile_sha256,
+            "scenario": scenario,
+            "bindings": [],
+        }
+
+        self.assertNotIn("revision", profile)
+        result = run_profile_simulation(
+            profile,
+            profile_sha256,
+            profile_revision=1,
+            mock_adapters=mock_adapters,
+            scenario=scenario,
+        )
+
+        self.assertEqual(result["profile_revision"], 1)
+        self.assertEqual(result["simulation"]["frame_count"], 64)
+        self.assertEqual(len(result["frames"]), 64)
+        self.assertEqual(result["evidence"]["evidence_class"], "SIMULATED")
+        self.assertFalse(result["evidence"]["physical_hil_eligible"])
+        self.assertNotIn("revision", profile)
 
     def _create_app(self):
         temporary = tempfile.TemporaryDirectory(prefix="helmet-profile-simulation-")

@@ -299,7 +299,11 @@ def run_profile_simulation(
         timestamp_step_us=timestamp_step_us,
         configuration_id=configuration_id,
     )
-    result = simulate_profile(profile, config)
+    # The profile registry keeps revision metadata separate from the hardware-profile document.
+    # The simulator consumes that same revision explicitly, so inject it into a copy only.
+    simulation_profile = dict(profile)
+    simulation_profile["revision"] = revision
+    result = simulate_profile(simulation_profile, config)
 
     devices = [
         {
