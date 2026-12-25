@@ -1,3 +1,4 @@
+//! Deterministic host-only LoRa/SX1262 software example; no physical radio is initialized.
 #![forbid(unsafe_code)]
 
 use helmet_bsp_stm32wl55jc::{
