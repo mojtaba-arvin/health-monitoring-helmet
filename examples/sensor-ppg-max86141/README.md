@@ -46,4 +46,4 @@ All optical register values are explicit test fixtures, not a validated acquisit
 
 ## Evidence boundary
 
-Output is marked `SOFTWARE_SIMULATION_ONLY` and `physiological_accuracy=NOT_CLAIMED`. `heart_rate_bpm` and `spo2_percent` are explicitly `NOT_DERIVED`. No calibration, optical geometry, skin/tissue response, physiological accuracy, clinical interpretation, human-subject evidence, physical board operation, or HIL is claimed.
+Output is marked `SOFTWARE_SIMULATION_ONLY` and `physiological_accuracy=NOT_CLAIMED`. `heart_rate_bpm` and `spo2_percent` are explicitly `NOT_DERIVED`. No calibration, optical geometry, skin/tissue response, physiological accuracy, clinical interpretation, human-subject evidence, physical board operation, or HIL is claimed. No human-subject evidence is claimed.
