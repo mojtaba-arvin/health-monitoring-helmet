@@ -248,6 +248,7 @@ For the system's data collection, retention, access, and deletion boundaries, se
 | How do I update the image, inspect logs, diagnose the installation, or back up and restore local data? | [Local product operations](docs/product/OPERATIONS.md) |
 | What is included in the released container, and what is not hardware-supported? | [Container and hardware support matrix](docs/hardware/container-support-matrix.md) |
 | How do I create, import, export, or review a hardware profile? | [Hardware profile user guide](docs/hardware/PROFILE-USER-GUIDE.md) |
+| How does profile-aware transport selection work, and what does its preview prove? | [Transport selection preview contract](docs/architecture/transport-selection-preview.md) |
 | How does the Dashboard authenticate users and protect profile and inventory operations? | [Dashboard guide](dashboard/README.md) |
 | What does the Gateway accept, store, replay, and reject? | [Gateway API and data contract](gateway/README.md) and [canonical sensor contracts](contracts/sensors/README.md) |
 | How are driver metadata and host conformance defined? | [Driver catalog contract](drivers/catalog/README.md), [driver authoring guide](docs/hardware/driver-authoring.md), and [driver conformance](docs/hardware/driver-conformance.md) |

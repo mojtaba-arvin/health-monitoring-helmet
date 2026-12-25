@@ -8,8 +8,10 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/accessibility.css">
   <link rel="stylesheet" href="/device_inventory.css">
+  <link rel="stylesheet" href="/transport_setup.css">
   <script src="/maintenance.js" defer></script>
-  <script src="/diagnostics.js" defer></script
+  <script src="/transport_setup.js" defer></script>
+  <script src="/diagnostics.js" defer></script>
   <script src="/accessibility.js" defer></script>
 </head>
 <body>
@@ -45,6 +47,56 @@
         <button type="submit" data-i18n="button.load_diagnostics">Load diagnostics</button>
       </form>
       <p id="diagnostics-status" class="status" role="status" aria-live="polite">No device diagnostics loaded.</p>
+    </section>
+    <section class="panel transport-setup" data-transport-setup aria-labelledby="transport-setup-title">
+      <h2 id="transport-setup-title" data-i18n="transport.preview.title">Advanced transport selection</h2>
+      <p class="help" data-i18n="transport.diagnostics.description">Preview the software transport policy for an exact saved profile revision. This read-only preview uses synthetic fixtures; it does not probe radios, activate hardware, or establish physical support.</p>
+      <label for="transport-profile-id" data-i18n="transport.profile.id_label">Saved profile ID
+        <input id="transport-profile-id" data-transport-profile-id maxlength="64" autocomplete="off">
+      </label>
+      <label for="transport-profile-token" data-i18n="transport.profile.token_label">Profile-view bearer token (view_profile scope)
+        <input id="transport-profile-token" type="password" autocomplete="off">
+      </label>
+      <label for="transport-profile-csrf" data-i18n="transport.profile.csrf_label">Session CSRF token (if required)
+        <input id="transport-profile-csrf" type="password" autocomplete="off">
+      </label>
+      <div class="field-grid">
+        <label data-i18n="transport.preview.mode">Selection mode
+          <select data-transport-mode>
+            <option value="auto" data-i18n="transport.preview.auto">Auto-detect (simulation)</option>
+            <option value="manual" data-i18n="transport.preview.manual">Manual selection</option>
+          </select>
+        </label>
+        <label data-i18n="transport.preview.transport">Manual transport
+          <select data-transport-requested disabled>
+            <option value="ble">BLE</option>
+            <option value="wifi">Wi-Fi</option>
+            <option value="lte">LTE</option>
+            <option value="lora">LoRa</option>
+          </select>
+        </label>
+      </div>
+      <div class="button-row">
+        <button type="button" class="secondary" data-transport-preview disabled data-i18n="transport.preview.button">Preview transport selection</button>
+      </div>
+      <p class="status" role="status" aria-live="polite" data-transport-status data-i18n="transport.diagnostics.required">Enter a saved profile ID and profile-view token.</p>
+      <div class="transport-summary" data-transport-summary hidden>
+        <p data-transport-selected></p>
+        <dl class="transport-metrics">
+          <div><dt data-i18n="transport.metric.quality">Quality</dt><dd data-transport-quality>—</dd></div>
+          <div><dt data-i18n="transport.metric.confidence">Confidence</dt><dd data-transport-confidence>—</dd></div>
+          <div><dt data-i18n="transport.metric.latency">Latency</dt><dd data-transport-latency>—</dd></div>
+          <div><dt data-i18n="transport.metric.bandwidth">Bandwidth</dt><dd data-transport-bandwidth>—</dd></div>
+        </dl>
+        <section>
+          <h4 data-i18n="transport.metric.rejected_title">Rejected alternatives</h4>
+          <ul data-transport-rejected></ul>
+        </section>
+      </div>
+      <details class="transport-debug">
+        <summary data-i18n="transport.metric.raw_response">Raw selector response</summary>
+        <pre class="preview" data-transport-result aria-label="Transport selection result"></pre>
+      </details>
     </section>
     <section id="diagnostics-output" class="panel" aria-live="polite" aria-label="Device diagnostic details"></section>
     <section id="maintenance-output" class="panel" aria-live="polite" aria-label="Maintenance assessment"></section>

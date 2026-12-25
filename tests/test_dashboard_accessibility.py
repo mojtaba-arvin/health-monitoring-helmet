@@ -68,6 +68,7 @@ class DashboardAccessibilityTests(unittest.TestCase):
         self.assertIn("Intl.NumberFormat", runtime)
         self.assertIn("Intl.DateTimeFormat", runtime)
         self.assertIn("document.documentElement.dir", runtime)
+        self.assertIn("helmet:locale-changed", runtime)
         self.assertIn('cache: "no-store"', runtime)
         self.assertIn('credentials: "same-origin"', runtime)
         self.assertNotIn("localStorage", runtime)

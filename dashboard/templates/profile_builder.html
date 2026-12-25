@@ -6,7 +6,9 @@
   <meta name="referrer" content="no-referrer">
   <title>Hardware profile builder</title>
   <link rel="stylesheet" href="/profile_builder.css">
+  <link rel="stylesheet" href="/transport_setup.css">
   <link rel="stylesheet" href="/accessibility.css">
+  <script defer src="/transport_setup.js"></script>
   <script defer src="/profile_builder.js"></script>
   <script defer src="/accessibility.js"></script>
 </head>
@@ -48,11 +50,12 @@
       <h2 id="builder-title">Profile definition</h2>
       <nav class="stage-nav" aria-label="Profile builder stages">
         <a href="#identity-stage">1. Identity</a>
-        <a href="#devices-stage">2. Devices</a>
-        <a href="#topology-stage">3. Topology</a>
-        <a href="#power-stage">4. Power and capabilities</a>
-        <a href="#evidence-stage">5. Evidence and unknowns</a>
-        <a href="#review-stage">6. Review</a>
+        <a href="#transport-stage" data-i18n="transport.compatibility.nav">2. Transport</a>
+        <a href="#devices-stage">3. Devices</a>
+        <a href="#topology-stage">4. Topology</a>
+        <a href="#power-stage">5. Power and capabilities</a>
+        <a href="#evidence-stage">6. Evidence and unknowns</a>
+        <a href="#review-stage">7. Review</a>
       </nav>
 
       <form id="profile-form" method="post" action="/profile-builder">
@@ -105,6 +108,43 @@
           </p>
         </fieldset>
 
+        <fieldset id="transport-stage">
+          <legend data-i18n="transport.compatibility.legend">2. Transport compatibility</legend>
+          <p class="help" data-i18n="transport.compatibility.description">Choose transport families allowed by this saved profile. This is versioned software metadata, not proof of radio support, physical inspection, or hardware activation. The preview uses synthetic fixtures only.</p>
+          <div class="field-grid">
+            <label class="check-field" data-i18n="transport.compatibility.ble"><input id="transport-support-ble" type="checkbox"> BLE</label>
+            <label class="check-field" data-i18n="transport.compatibility.wifi"><input id="transport-support-wifi" type="checkbox"> Wi-Fi</label>
+            <label class="check-field" data-i18n="transport.compatibility.lte"><input id="transport-support-lte" type="checkbox"> LTE</label>
+            <label class="check-field" data-i18n="transport.compatibility.lora"><input id="transport-support-lora" type="checkbox"> LoRa</label>
+            <label for="transport-preference" data-i18n="transport.compatibility.preference">Selection preference
+              <select id="transport-preference">
+                <option value="configured_order" data-i18n="transport.compatibility.configured_order">Configured priority</option>
+                <option value="lowest_cost" data-i18n="transport.compatibility.lowest_cost">Lowest configured cost</option>
+                <option value="lowest_power" data-i18n="transport.compatibility.lowest_power">Lowest configured power</option>
+                <option value="lowest_latency" data-i18n="transport.compatibility.lowest_latency">Lowest simulated latency</option>
+                <option value="highest_bandwidth" data-i18n="transport.compatibility.highest_bandwidth">Highest simulated bandwidth</option>
+                <option value="highest_quality" data-i18n="transport.compatibility.highest_quality">Highest simulated quality</option>
+              </select>
+            </label>
+            <label class="check-field" data-i18n="transport.compatibility.allow_degraded"><input id="transport-allow-degraded" type="checkbox" checked> Allow degraded simulated providers</label>
+            <label for="transport-min-quality" data-i18n="transport.compatibility.minimum_quality">Minimum quality (0–100; optional)
+              <input id="transport-min-quality" type="number" min="0" max="100" step="1">
+            </label>
+            <label for="transport-min-confidence" data-i18n="transport.compatibility.minimum_confidence">Minimum confidence (0–100; optional)
+              <input id="transport-min-confidence" type="number" min="0" max="100" step="1">
+            </label>
+            <label for="transport-min-bandwidth" data-i18n="transport.compatibility.minimum_bandwidth">Minimum bandwidth (kbps; optional)
+              <input id="transport-min-bandwidth" type="number" min="0" step="1">
+            </label>
+            <label for="transport-max-latency" data-i18n="transport.compatibility.maximum_latency">Maximum latency (ms; optional)
+              <input id="transport-max-latency" type="number" min="0" step="1">
+            </label>
+            <label for="transport-required-payload" data-i18n="transport.compatibility.required_payload">Required payload size (bytes)
+              <input id="transport-required-payload" type="number" min="1" max="65536" step="1" value="32" required>
+            </label>
+          </div>
+          <p class="help" data-i18n="transport.compatibility.empty_list_note">An empty compatibility list intentionally selects no provider and falls back to store-and-forward. Thresholds and provider metrics are policy/fixture inputs, never measured radio facts.</p>
+        </fieldset>
         <fieldset id="devices-stage">
           <legend>2. Sensors and device instances</legend>
           <p class="help">
@@ -135,7 +175,7 @@
         </fieldset>
 
         <fieldset id="power-stage">
-          <legend>4. Power and capabilities</legend>
+          <legend>5. Power and capabilities</legend>
           <div class="subsection">
             <h3>Power rails</h3>
             <div id="rail-rows" class="row-stack"></div>
@@ -218,6 +258,48 @@
           </div>
           <p id="native-status" class="status" role="status" aria-live="polite">Native resolver has not been run.</p>
           <pre id="native-preview" class="preview" aria-label="Native compatibility resolver result"></pre>
+          <section class="subsection transport-setup" data-transport-setup aria-labelledby="transport-preview-title">
+            <h3 id="transport-preview-title" data-i18n="transport.preview.title">Transport selection preview</h3>
+            <p class="help" data-i18n="transport.preview.description">Save the profile revision first. Auto-detect evaluates only the profile-compatible simulator fixtures; manual selection never silently falls back to a different transport.</p>
+            <div class="field-grid">
+              <label data-i18n="transport.preview.mode">Selection mode
+                <select data-transport-mode>
+                  <option value="auto" data-i18n="transport.preview.auto">Auto-detect (simulation)</option>
+                  <option value="manual" data-i18n="transport.preview.manual">Manual selection</option>
+                </select>
+              </label>
+              <label data-i18n="transport.preview.transport">Manual transport
+                <select data-transport-requested disabled>
+                  <option value="ble">BLE</option>
+                  <option value="wifi">Wi-Fi</option>
+                  <option value="lte">LTE</option>
+                  <option value="lora">LoRa</option>
+                </select>
+              </label>
+            </div>
+            <div class="button-row">
+              <button type="button" class="secondary" data-transport-preview disabled data-i18n="transport.preview.button">Preview transport selection</button>
+            </div>
+            <p class="status" role="status" aria-live="polite" data-transport-status data-i18n="transport.preview.required">Save a profile revision before running transport selection.</p>
+            <div class="transport-summary" data-transport-summary hidden>
+              <p data-transport-selected></p>
+              <dl class="transport-metrics">
+                <div><dt data-i18n="transport.metric.quality">Quality</dt><dd data-transport-quality>—</dd></div>
+                <div><dt data-i18n="transport.metric.confidence">Confidence</dt><dd data-transport-confidence>—</dd></div>
+                <div><dt data-i18n="transport.metric.latency">Latency</dt><dd data-transport-latency>—</dd></div>
+                <div><dt data-i18n="transport.metric.bandwidth">Bandwidth</dt><dd data-transport-bandwidth>—</dd></div>
+              </dl>
+              <section>
+                <h4 data-i18n="transport.metric.rejected_title">Rejected alternatives</h4>
+                <ul data-transport-rejected></ul>
+              </section>
+            </div>
+            <details class="transport-debug">
+              <summary data-i18n="transport.metric.raw_response">Raw selector response</summary>
+              <pre class="preview" data-transport-result aria-label="Transport selection result"></pre>
+            </details>
+          </section>
+
           <section class="subsection" aria-labelledby="driver-catalog-title">
             <h3 id="driver-catalog-title">Verified Driver Catalog</h3>
             <p class="help">Discovery and resolution are read-only native Rust operations bound to the saved profile revision and SHA-256. Only an exact catalog release that resolves successfully can be copied into a matching draft device. An empty catalog is a valid state; it does not authorize an unreviewed driver.</p>

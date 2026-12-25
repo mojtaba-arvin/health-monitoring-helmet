@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from dashboard.server import create_app
 from gateway.identity import IdentityManager
@@ -455,6 +456,8 @@ class DashboardProfileBuilderTests(unittest.TestCase):
             ("/profile-builder", "text/html"),
             ("/profile_builder.js", "text/javascript"),
             ("/profile_builder.css", "text/css"),
+            ("/transport_setup.js", "text/javascript"),
+            ("/transport_setup.css", "text/css"),
         ):
             status, headers, body = self.request(path, token=None)
             self.assertEqual(status, 200, path)
@@ -534,6 +537,10 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         self.assertIn('aria-live="polite"', template)
         self.assertIn('aria-label="Profile builder stages"', template)
         self.assertIn("Do not enter patient data", template)
+        self.assertIn("org.health-monitoring-helmet.transport.v1", script)
+        self.assertIn("HelmetTransportSetup.init", script)
+        self.assertIn("data-transport-setup", template)
+        self.assertNotIn("localStorage", (root / "transport_setup" / "transport_setup.js").read_text(encoding="utf-8"))
 
 
     def test_profile_simulation_preview_is_deterministic_and_non_hil(self) -> None:
@@ -565,6 +572,130 @@ class DashboardProfileBuilderTests(unittest.TestCase):
             "/v1/profiles/does-not-exist/simulation-preview",
         )
         self.assertEqual(status, 404, body.decode("utf-8"))
+
+
+    def test_transport_preview_uses_saved_profile_extension_and_native_selector(self) -> None:
+        profile = make_profile("transport-profile-01")
+        profile["extensions"] = {
+            "org.health-monitoring-helmet.transport.v1": {
+                "schema_version": 1,
+                "supported_transports": ["ble", "wifi"],
+                "policy": {
+                    "version": 1,
+                    "priority": ["ble", "wifi", "lte", "lora"],
+                    "preference": "configured_order",
+                    "allow_degraded": True,
+                    "minimum_quality_percent": None,
+                    "minimum_confidence_percent": None,
+                    "minimum_bandwidth_kbps": None,
+                    "maximum_latency_ms": None,
+                    "required_payload_bytes": 32,
+                    "cost_scores": [4, 3, 2, 1],
+                    "power_scores": [1, 2, 3, 4],
+                },
+            },
+        }
+        created_status, _headers, created_body = self.request(
+            "/v1/profiles", method="POST", payload=profile,
+        )
+        self.assertEqual(created_status, 201, created_body.decode("utf-8"))
+        fake_result = {
+            "schema_version": 1,
+            "selector_version": "1.0.0",
+            "status": "selected",
+            "scope": "SOFTWARE_SIMULATION_ONLY",
+            "mode": "auto",
+            "requested_transport": None,
+            "profile_compatibility": ["ble", "wifi"],
+            "policy_version": 1,
+            "reason_code": "configured_priority",
+            "selected": {
+                "transport": "ble",
+                "quality_percent": 87,
+                "confidence_percent": 82,
+                "latency_ms": 18,
+                "bandwidth_kbps": 256,
+                "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+            },
+            "rejected_alternatives": [],
+            "provider_statuses": [{}, {}, {}, {}],
+            "physical_support": "NOT_ESTABLISHED",
+            "hardware_activation": "NOT_PERFORMED",
+            "profile_id": "transport-profile-01",
+            "profile_revision": 1,
+            "profile_sha256": "a" * 64,
+            "native_selector_invoked": True,
+        }
+        with patch(
+            "dashboard.server._run_native_transport_selector",
+            return_value=("200 OK", fake_result),
+        ) as native_selector:
+            status, _headers, body = self.request(
+                "/v1/profiles/transport-profile-01/transport-selection-preview",
+                method="POST",
+                payload={"mode": "auto", "requested_transport": None},
+            )
+        self.assertEqual(status, 200, body.decode("utf-8"))
+        result = self.json_body(body)
+        self.assertEqual(result["selected"]["transport"], "ble")
+        self.assertEqual(result["profile_revision"], 1)
+        native_selector.assert_called_once()
+        kwargs = native_selector.call_args.kwargs
+        self.assertEqual(kwargs["mode"], "auto")
+        self.assertIsNone(kwargs["requested_transport"])
+        self.assertEqual(
+            kwargs["profile"]["extensions"]["org.health-monitoring-helmet.transport.v1"]["supported_transports"],
+            ["ble", "wifi"],
+        )
+
+    def test_transport_preview_fails_closed_without_profile_extension(self) -> None:
+        profile = make_profile("transport-profile-no-extension")
+        status, _headers, created_body = self.request(
+            "/v1/profiles", method="POST", payload=profile,
+        )
+        self.assertEqual(status, 201, created_body.decode("utf-8"))
+        status, _headers, body = self.request(
+            "/v1/profiles/transport-profile-no-extension/transport-selection-preview",
+            method="POST",
+            payload={"mode": "auto", "requested_transport": None},
+        )
+        self.assertEqual(status, 422)
+        result = self.json_body(body)
+        self.assertEqual(result["code"], "TRANSPORT_PROFILE_EXTENSION_MISSING")
+        self.assertFalse(result["native_selector_invoked"])
+
+    def test_transport_preview_rejects_manual_mode_without_explicit_transport(self) -> None:
+        profile = make_profile("transport-profile-manual")
+        profile["extensions"] = {
+            "org.health-monitoring-helmet.transport.v1": {
+                "schema_version": 1,
+                "supported_transports": ["ble"],
+                "policy": {},
+            },
+        }
+        status, _headers, created_body = self.request(
+            "/v1/profiles", method="POST", payload=profile,
+        )
+        self.assertEqual(status, 201, created_body.decode("utf-8"))
+        status, _headers, body = self.request(
+            "/v1/profiles/transport-profile-manual/transport-selection-preview",
+            method="POST",
+            payload={"mode": "manual", "requested_transport": None},
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("manual mode requires", self.json_body(body)["error"])
+
+    def test_transport_setup_assets_and_diagnostics_component_are_served(self) -> None:
+        for path, expected_type in (
+            ("/transport_setup.js", "text/javascript"),
+            ("/transport_setup.css", "text/css"),
+            ("/device-diagnostics", "text/html"),
+        ):
+            status, headers, body = self.request(path, token=None)
+            self.assertEqual(status, 200, path)
+            self.assertIn(expected_type, headers.get("Content-Type", ""))
+            self.assertTrue(body)
+        self.assertIn(b"data-transport-setup", body)
 
 if __name__ == "__main__":
     unittest.main()
