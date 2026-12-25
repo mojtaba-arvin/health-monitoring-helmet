@@ -1029,7 +1029,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertFalse(plan_reconciliation["agent_executable"])
         driver_count = next(item for item in plan["tasks"] if item["id"] == "M4-S6-DRIVER-COUNT-DOCS")
         self.assertEqual("verified", driver_count["status"])
-        self.assertEqual(1336, driver_count["completed_by_pr"])
+        self.assertEqual(1340, driver_count["completed_by_pr"])
         self.assertEqual("COMPLETE", driver_count["execution_readiness"])
         self.assertFalse(driver_count["agent_executable"])
         self.assertEqual(
@@ -1038,12 +1038,12 @@ class TaskGraphTests(unittest.TestCase):
         )
         driver_count_reconcile = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-DRIVER-COUNT-RECONCILE")
         self.assertEqual("verified", driver_count_reconcile["status"])
-        self.assertEqual(1336, driver_count_reconcile["completed_by_pr"])
+        self.assertEqual(1340, driver_count_reconcile["completed_by_pr"])
         self.assertEqual("COMPLETE", driver_count_reconcile["execution_readiness"])
         self.assertFalse(driver_count_reconcile["agent_executable"])
         responder_reconcile = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-RESPONDER-READINESS-RECONCILE")
         self.assertEqual("verified", responder_reconcile["status"])
-        self.assertEqual(1336, responder_reconcile["completed_by_pr"])
+        self.assertEqual(1340, responder_reconcile["completed_by_pr"])
         self.assertEqual("COMPLETE", responder_reconcile["execution_readiness"])
         self.assertFalse(responder_reconcile["agent_executable"])
         gateway_retirement = next(

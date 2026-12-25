@@ -129,10 +129,10 @@
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "No further software action. The correction is folded into merged PR #1336; do not promote target firmware or physical/HIL claims.",
+      "next_action": "No further software action. The correction is folded into PR #1340; do not promote target firmware or physical/HIL claims.",
       "external_prerequisites": [],
       "parent_issue": 1275,
-      "completed_by_pr": 1336
+      "completed_by_pr": 1340
     },
     {
       "id": "M4-PLAN-RESPONDER-READINESS-RECONCILE",
@@ -172,7 +172,7 @@
       "next_action": "No further plan action. Keep the Responder implementation open until PR #1335 passes exact-head checks and merges.",
       "external_prerequisites": [],
       "parent_issue": 949,
-      "completed_by_pr": 1336
+      "completed_by_pr": 1340
     }
   ]
 }
