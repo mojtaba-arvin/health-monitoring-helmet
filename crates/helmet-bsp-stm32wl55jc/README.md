@@ -11,13 +11,13 @@ This crate adds a vendor-isolated compile target for the STMicroelectronics STM3
 - Embassy HAL: embassy-stm32 0.5.0, feature stm32wl55jc-cm4.
 - Build evidence target: compile-only; target runtime and physical HIL are not claimed.
 
-The board identity is deliberately Unselected. ST's NUCLEO-WL55JC evaluation board is a separate product with its own ST-LINK, connectors, clock components and antenna; none of those board features are inherited by this MCU-only profile.
+The board identity is deliberately Unselected. ST's NUCLEO-WL55JC evaluation board is a separate product; this MCU-only profile does not select or inherit any carrier-board peripherals.
 
 ## Integrated sub-GHz radio facts
 
 ST datasheet DS13293 Rev 5 documents the STM32WL55 sub-GHz radio over 150-960 MHz. LoRa supports 7.8-500 kHz bandwidth and spreading factors 5-12. The datasheet also documents FSK/GFSK transmit and receive, GMSK transmit, and BPSK transmit-only. The exact ranges are encoded in RADIO_CAPABILITIES and are bound to PROFILE_ID and the integrated-subghz-radio device instance.
 
-The internal radio command interface is not an external carrier-board SPI connector. The profile records the integrated radio as a device instance with no external bus requirement. It does not claim an antenna, matching network, regional RF compliance, LoRaWAN stack, installed sensors, BLE, or a tested RF link.
+The independent frequency and bandwidth ranges are envelopes, not a guarantee that every pair is valid. DS13293 notes that supported bandwidths scale with RF frequency below 400 MHz and some settings may be unavailable. A future physical adapter must validate the exact frequency/bandwidth combination and selected RF path. The internal radio command interface is not an external carrier-board SPI connector. The profile records the integrated radio as a device instance with no external bus requirement. It does not claim an antenna, matching network, regional RF compliance, LoRaWAN stack, installed sensors, BLE, or a tested RF link.
 
 ## Host radio contract
 
