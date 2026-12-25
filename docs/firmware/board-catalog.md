@@ -9,6 +9,7 @@ The authoritative machine-readable inventory is [supported-matrix.yaml](../hardw
 | Profile ID | Target / toolchain | Build kind | Evidence currently recorded | Physical / installed-device state |
 |---|---|---|---|---|
 | `renode-nrf52840-dk-simulator` | `thumbv7em-none-eabihf`, Rust `1.88.0`, feature `nrf52840` | Firmware binary for a Renode nRF52840 DK model | Target build: `UNVERIFIED`; simulator execution: `UNVERIFIED` in the support matrix | `UNVERIFIED`; no installed sensor descriptors; simulator model only |
+| `nrf52840-dongle-compile-only` | `thumbv7em-none-eabihf`, Rust `1.88.0`, feature `nrf52840-dongle` | BSP `no_sensor` binary | Target build: `UNVERIFIED`; no exact-head build evidence recorded yet | `UNVERIFIED`; PCA10059 model selected, physical revision unknown; `devices=[]` |
 | `stm32u585ci-compile-only` | `thumbv8m.main-none-eabihf`, Rust `1.88.0`, feature `stm32u585ci` | BSP library compile target | `TARGET_BUILD_VERIFIED` by [firmware-matrix/CI run 49211651696](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/49211651696), source SHA `829965ec443383f9b42cebf6319112450d5748ae` | `UNVERIFIED`; no carrier board selected; `devices=[]` |
 
 ### BSP examples and source profiles
@@ -16,6 +17,7 @@ The authoritative machine-readable inventory is [supported-matrix.yaml](../hardw
 - [Vendor-neutral BSP contract](../../crates/helmet-bsp-contract/README.md) — capability, build-provenance, initialization, and evidence-level interfaces.
 - [Second-vendor STM32U585CI BSP source](../../crates/helmet-bsp-second-vendor/src/lib.rs) — compile-only MCU capability declaration; no carrier-board or sensor claim.
 - [Second-vendor profile](../../firmware/platforms/second_vendor/profile.json) — `board.selected=false`, `devices=[]`, and `physical_status=UNVERIFIED`.
+- [nRF52840 Dongle profile](../../firmware/platforms/nrf52840_dongle/README.md) — PCA10059 compile-only target; physical revision remains unverified, with no installed sensors or DFU/HIL claim.
 - [Second-vendor build instructions](../../firmware/platforms/second_vendor/README.md) — pinned Embassy HAL, Rust toolchain, and target triple.
 - [nRF52840 Renode firmware scaffold](../../firmware/README.md) — software simulator target with no installed sensor descriptors.
 

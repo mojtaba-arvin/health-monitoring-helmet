@@ -15,7 +15,6 @@
       ],
       "depends_on": [
         "M4-ENTRY",
-        "M4-S4-CI-MATRIX",
         "M4-S6-PROFILE-CATALOG"
       ],
       "acceptance": [
@@ -589,20 +588,45 @@
       "tier": "T1",
       "paths": [
         "crates/helmet-bsp-nrf52840-dongle/",
-        "tests/test_bsp_nrf52840_dongle.py"
+        "tests/test_bsp_nrf52840_dongle.py",
+        "firmware/platforms/nrf52840_dongle/",
+        "tools/firmware_matrix.py",
+        ".github/workflows/firmware-matrix.yml",
+        "tests/test_firmware_matrix.py",
+        "docs/hardware/supported-matrix.yaml",
+        "docs/hardware/supported-matrix.md",
+        "docs/firmware/board-catalog.md",
+        "docs/plan/tasks/m4-post-1090-firmware.json",
+        "tests/test_task_graph.py",
+        "profiles/catalog.yaml",
+        "tests/test_container_contract.py"
       ],
       "depends_on": [
         "M2-FIRMWARE",
         "M2-MCU",
         "M4-ENTRY",
-        "M4-S4-BSP-FOUNDATION"
+        "M4-S4-BSP-FOUNDATION",
+        "M4-FIRMWARE-MATRIX",
+        "M4-S11-SUPPLY-CHAIN",
+        "M4-COMPATIBILITY-MATRIX",
+        "M4-ENV-BME280",
+        "M4-S12-GNSS-M10",
+        "M4-S4-BOARD-DOCS",
+        "M4-S6-PROFILE-CATALOG",
+        "M4-S6-WIZARD-SIM-ACTIVATION"
       ],
       "acceptance": [
         "test_nrf52840_dongle_target_and_dependencies_are_pinned",
         "test_bsp_declares_only_verified_board_capabilities",
         "test_minimal_example_builds_without_hardware",
         "test_vendor_types_remain_inside_bsp_crate",
-        "test_bsp_addition_does_not_change_helmet_core"
+        "test_bsp_addition_does_not_change_helmet_core",
+        "test_firmware_matrix_registers_nrf52840_dongle_compile_only_profile",
+        "test_firmware_matrix_build_command_targets_no_sensor_example",
+        "test_supported_matrix_and_board_catalog_record_compile_only_evidence",
+        "test_nrf52840_dongle_profile_has_no_installed_devices_and_unverified_physical_status",
+        "test_source_document_blob_pins_are_current",
+        "test_versioned_hardware_catalog_is_bundled_and_exposed"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -617,7 +641,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Research exact public board/MCU docs, then add the isolated Embassy BSP and compile-only example",
+      "next_action": "Finish the isolated Embassy BSP, update the source-pinned profile catalog and container contract for the new compile-only profile, then verify exact-head CI and firmware-matrix evidence without making physical-hardware claims.",
       "external_prerequisites": [],
       "parent_issue": 899
     }

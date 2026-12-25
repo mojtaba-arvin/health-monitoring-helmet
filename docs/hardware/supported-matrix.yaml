@@ -168,6 +168,42 @@
         "Static Renode profile exposes GPIO output only and contains no installed sensor descriptors.",
         "No physical board, assembly, sensor, calibration or HIL result is claimed."
       ]
+    },
+    {
+      "profile_id": "nrf52840-dongle-compile-only",
+      "kind": "platform_compile_target",
+      "identity": {
+        "vendor": "Nordic Semiconductor",
+        "model": "nRF52840 Dongle (PCA10059)",
+        "revision": "UNVERIFIED"
+      },
+      "source": {
+        "path": "firmware/platforms/nrf52840_dongle/profile.json",
+        "sha": "7755e2d30bafed73052f7eef6bd659500360f2d3"
+      },
+      "maturity": {
+        "candidate": true,
+        "descriptor_valid": false,
+        "capability_compatible": false,
+        "driver_implemented": false,
+        "host_conformant": false,
+        "target_build_verified": false,
+        "simulator_verified": false,
+        "physically_verified": false
+      },
+      "evidence": {
+        "candidate": {
+          "source_path": "firmware/platforms/nrf52840_dongle/profile.json",
+          "source_sha": "7755e2d30bafed73052f7eef6bd659500360f2d3"
+        }
+      },
+      "physical_status": "UNVERIFIED",
+      "assembly_id": null,
+      "accepted_manifest": null,
+      "limitations": [
+        "BSP-only compile target; no sensor is installed and the exact physical dongle hardware revision must be read from its label.",
+        "Compile/link evidence does not verify the MBR/USB bootloader partition, DFU deployment, physical wiring, RF performance, regulatory compliance, or HIL."
+      ]
     }
   ]
 }
