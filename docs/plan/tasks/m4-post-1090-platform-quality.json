@@ -562,13 +562,18 @@
       "tier": "T1",
       "paths": [
         "tools/quality/",
+        "tools/ci_check.sh",
+        ".github/PULL_REQUEST_TEMPLATE.md",
+        "docs/engineering/PR_CHECKLIST.md",
+        "docs/engineering/architecture-review-checklist.md",
         "docs/engineering/technical-debt.md",
         "tests/test_quality_metrics.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-PLAN-GRAPH-CI",
-        "M4-HDOC-DDD-ARCH"
+        "M4-HDOC-DDD-ARCH",
+        "M4-IMU-ICM42686"
       ],
       "acceptance": [
         "test_quality_metrics_report_complexity_function_size_and_duplication",
@@ -582,7 +587,7 @@
       "research": false,
       "parallel_group": "Y",
       "issue": 1023,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Complete source foundation 4.14 with cognitive complexity/function size/duplication reporting, periodic architecture review checklist, mandatory PR quality checklist and a tech-debt tracking convention.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -590,7 +595,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete source foundation 4.14 with cognitive complexity/function size/duplication reporting, periodic architecture review checklist, mandatory PR quality checklist and a tech-debt tracking convention",
+      "next_action": "Implement the dependency-free, versioned Python maintainability gate and required review/debt checklists; run focused tests and the full T1 suite.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
