@@ -16,7 +16,7 @@ The example uses the EVK-M101-00-02 reference UART profile at 38400 baud, 8-N-1,
 - NMEA GGA and RMC are paired only when their UTC time-of-day epochs match.
 - NMEA checksums are verified before a sentence contributes to a fix.
 - The report retains source, evidence class, fix quality, satellite count, HDOP, source UTC timestamp, freshness, and accuracy availability.
-- NMEA GGA/RMC does not provide a receiver-reported metre accuracy value in this profile. accuracy_m is therefore unavailable; HDOP is reported separately and is never converted into metres or confidence.
+- NMEA GGA/RMC does not provide a receiver-reported metre accuracy value in this profile. accuracy_m is therefore unavailable; HDOP is reported separately. HDOP is not converted into metres or confidence.
 - A void/invalid fix produces an explicit NoFix state. A previously valid fix is retained only as Stale when its age exceeds the configured freshness limit.
 - The simulator can replay the exact UART byte stream from offset zero, making parser and provider behavior deterministic.
 
