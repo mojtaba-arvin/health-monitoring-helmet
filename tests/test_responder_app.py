@@ -23,7 +23,10 @@ class ResponderPwaTests(unittest.TestCase):
         self.assertIn('"Authorization": "Bearer " + token', source)
         self.assertIn("expected_version: incident.version", source)
         self.assertIn('error.status === 409', source)
-        self.assertIn('localStorage.setItem(QUEUE_KEY', source)
+        self.assertIn('window.indexedDB.open(QUEUE_DB_NAME, 1)', source)
+        self.assertIn('db.createObjectStore(QUEUE_STORE, {keyPath: "idempotency_key"})', source)
+        self.assertIn('localStorage.removeItem(QUEUE_KEY)', source)
+        self.assertNotIn('localStorage.setItem(QUEUE_KEY', source)
         self.assertNotIn('localStorage.setItem("token"', source)
         self.assertNotIn('localStorage.setItem("responder-token"', source)
 
@@ -34,6 +37,21 @@ class ResponderPwaTests(unittest.TestCase):
         self.assertIn('floor_zone: "B2"', source)
         self.assertIn("No verified position is available", source)
         self.assertIn("No real-world coordinates or map provider", html)
+
+    def test_offline_queue_uses_indexeddb_and_migrates_legacy_entries(self):
+        source = (ROOT / "app.js").read_text(encoding="utf-8")
+        self.assertIn('const QUEUE_DB_NAME = "helmet.responder.queue.v2"', source)
+        self.assertIn('const QUEUE_STORE = "actions"', source)
+        self.assertIn("async function loadQueue()", source)
+        self.assertIn("await writeQueueRecords(records)", source)
+        self.assertIn('localStorage.removeItem(QUEUE_KEY)', source)
+        self.assertNotIn('localStorage.setItem(QUEUE_KEY', source)
+
+    def test_offline_queue_storage_failure_is_explicit(self):
+        source = (ROOT / "app.js").read_text(encoding="utf-8")
+        self.assertIn("queueStorageReady", source)
+        self.assertIn('t("queueStorageUnavailable")', source)
+        self.assertIn("await persistQueue()", source)
 
     def test_offline_queue_blocks_duplicate_actions_and_persists_conflicts(self):
         source = (ROOT / "app.js").read_text(encoding="utf-8")
