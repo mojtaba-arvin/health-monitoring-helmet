@@ -1,4 +1,4 @@
-"""Deterministic synthetic position fixtures for GNSS and indoor ranging."""
+"""Deterministic synthetic position fixtures for GNSS, UWB, BLE, and Wi-Fi."""
 
 from sim.position.gnss import (
     FixType,
@@ -29,7 +29,49 @@ from sim.position.uwb import (
     serialize_uwb_frame,
 )
 
+
+from sim.position.beacons import (
+    BleBeacon,
+    BleFrame,
+    BleGroundTruth,
+    BleRssiMeasurement,
+    BleSimulation,
+    BleSimulationConfig,
+    PositionPoint,
+    SignalFaultInjection,
+    WifiAccessPoint,
+    WifiFingerprint,
+    WifiFrame,
+    WifiGroundTruth,
+    WifiRssiMeasurement,
+    WifiSimulation,
+    WifiSimulationConfig,
+    generate_ble,
+    generate_wifi,
+    serialize_ble_frame,
+    serialize_wifi_frame,
+)
+
 __all__ = [
+    "serialize_ble_frame",
+    "serialize_wifi_frame",
+    "generate_ble",
+    "generate_wifi",
+    "BleBeacon",
+    "BleFrame",
+    "BleGroundTruth",
+    "BleRssiMeasurement",
+    "BleSimulation",
+    "BleSimulationConfig",
+    "PositionPoint",
+    "SignalFaultInjection",
+    "WifiAccessPoint",
+    "WifiFingerprint",
+    "WifiFrame",
+    "WifiGroundTruth",
+    "WifiRssiMeasurement",
+    "WifiSimulation",
+    "WifiSimulationConfig",
     "serialize_uwb_frame",
     "generate_uwb",
     "UwbTagPoint",
