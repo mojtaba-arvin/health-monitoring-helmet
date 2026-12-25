@@ -43,7 +43,7 @@ class Stm32h753ziBspTests(unittest.TestCase):
         ])
         cls.target_build = run([
             "cargo", "+1.88.0", "build", "--locked",
-            "--example", "no_sensor", "--features", "stm32h753zi"
+            "--target", "thumbv7em-none-eabi", "--example", "no_sensor", "--features", "stm32h753zi"
         ])
         cls.license_audit = run([
             "python", "check_licenses.py",
@@ -114,7 +114,7 @@ class Stm32h753ziBspTests(unittest.TestCase):
                 rf"{region}\s*:\s*ORIGIN\s*=\s*{re.escape(origin)},\s*LENGTH\s*=\s*{length}",
             )
         self.assertIn("RM0433", self.memory)
-        self.assertEqual(self.config["build"]["target"], "thumbv7em-none-eabi")
+        self.assertNotIn("build", self.config)
         self.assertIn("-Tlink.x", self.config["target"]["thumbv7em-none-eabi"]["rustflags"])
         build_script = (BSP / "build.rs").read_text(encoding="utf-8")
         self.assertIn('fs::copy("memory.x"', build_script)
