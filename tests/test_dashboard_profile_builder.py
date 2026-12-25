@@ -540,7 +540,7 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         self.assertIn("org.health-monitoring-helmet.transport.v1", script)
         self.assertIn("HelmetTransportSetup.init", script)
         self.assertIn("data-transport-setup", template)
-        self.assertNotIn("localStorage", (root / "transport_setup.js").read_text(encoding="utf-8"))
+        self.assertNotIn("localStorage", (root / "transport_setup" / "transport_setup.js").read_text(encoding="utf-8"))
 
 
     def test_profile_simulation_preview_is_deterministic_and_non_hil(self) -> None:
