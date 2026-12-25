@@ -1,3 +1,4 @@
+//! Deterministic host-only ICM-42686 SPI/FIFO software example; no physical IMU is accessed.
 #![forbid(unsafe_code)]
 
 use core::cell::Cell;
