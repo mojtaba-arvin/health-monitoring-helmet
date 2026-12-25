@@ -1321,7 +1321,6 @@ fn run_resolver_cli() {
     }
 }
 
-
 const TRANSPORT_SELECTOR_VERSION: &str = "1.0.0";
 const MAX_TRANSPORT_SELECTOR_REQUEST_BYTES: u64 = 64 * 1024;
 const MAX_TRANSPORT_SELECTOR_RESPONSE_BYTES: usize = 32 * 1024;
