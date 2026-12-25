@@ -1,2 +1,2 @@
-[target.thumbv7em-none-eabihf]
-rustflags = ["-C", "link-arg=-Tlink.x"]
+# The workspace root .cargo/config.toml already supplies link.x and defmt.x
+# for this target. Do not duplicate -Tlink.x here: Cargo merges hierarchical rustflags.
