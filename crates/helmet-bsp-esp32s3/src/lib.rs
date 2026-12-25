@@ -177,7 +177,8 @@ mod tests {
 
     #[test]
     fn radio_capabilities_are_not_advertised_as_physical_support() {
-        assert!(!BOARD_CAPABILITIES.contains(PlatformCapability::BleRadio));
+        let radio = CapabilitySet::EMPTY.with(PlatformCapability::BleRadio);
+        assert!(!BOARD_CAPABILITIES.contains(radio));
     }
 
     #[test]
