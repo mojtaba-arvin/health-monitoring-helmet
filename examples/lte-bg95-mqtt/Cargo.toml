@@ -10,6 +10,7 @@ rust-version = "1.83"
 publish = false
 
 [dependencies]
+helmet-proto = { path = "../../crates/helmet-proto" }
 helmet-transport = { path = "../../crates/helmet-transport" }
 
 [lints.rust]
