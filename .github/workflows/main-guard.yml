@@ -1,6 +1,6 @@
 name: main-guard
 
-run-name: Main guard / ${{ inputs.gateway_request_id || (github.event_name == 'workflow_run' && format('merge-{0}', github.event.workflow_run.head_sha)) || github.event_name }} / ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+run-name: Main guard / ${{ inputs.gateway_request_id }} / ${{ github.event_name == 'workflow_run' && format('merge-{0}', github.event.workflow_run.head_sha) || github.event_name }} / ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
 on:
   push:

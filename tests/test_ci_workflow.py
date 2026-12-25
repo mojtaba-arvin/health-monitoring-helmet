@@ -179,10 +179,10 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertFalse((WORKFLOWS / "budget-guard.yml").exists())
 
 
-    def test_main_guard_supports_gateway_dispatch_request_correlation(self):
+    def test_main_guard_run_name_exposes_gateway_request_id_directly(self):
         workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
         self.assertIn(
-            "run-name: Main guard / ${{ inputs.gateway_request_id || (github.event_name == 'workflow_run' && format('merge-{0}', github.event.workflow_run.head_sha)) || github.event_name }} / ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}",
+            "run-name: Main guard / ${{ inputs.gateway_request_id }} / ${{ github.event_name == 'workflow_run' && format('merge-{0}', github.event.workflow_run.head_sha) || github.event_name }} / ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}",
             workflow,
         )
         dispatch = workflow.split("workflow_dispatch:", 1)[1]
@@ -195,6 +195,13 @@ class CiWorkflowTests(unittest.TestCase):
             dispatch,
         )
         self.assertIn("branches: [main]", workflow)
+
+    def test_main_guard_run_name_preserves_event_sha_context(self):
+        workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
+        run_name = next(line for line in workflow.splitlines() if line.startswith("run-name:"))
+        self.assertIn("github.event_name == 'workflow_run' && format('merge-{0}', github.event.workflow_run.head_sha)", run_name)
+        self.assertIn("github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha", run_name)
+        self.assertIn("github.event_name", run_name)
 
     def test_main_guard_runs_after_successful_authorized_merge_workflow(self):
         workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")

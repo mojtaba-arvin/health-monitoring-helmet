@@ -96,12 +96,12 @@ class SeedPlanRuntimeTests(unittest.TestCase):
             fragment = json.loads(fragment_path.read_text(encoding="utf-8"))
             core_tasks.extend(fragment["tasks"])
 
-        self.assertEqual(144, len(core_tasks))
-        self.assertEqual(144, len({task["id"] for task in core_tasks}))
+        self.assertEqual(145, len(core_tasks))
+        self.assertEqual(145, len({task["id"] for task in core_tasks}))
         expanded = SEED_PLAN.load_plan(plan_path)
         self.assertEqual(
             [task["id"] for task in core_tasks],
-            [task["id"] for task in expanded["tasks"][:144]],
+            [task["id"] for task in expanded["tasks"][:145]],
         )
         maintenance = next(
             task
