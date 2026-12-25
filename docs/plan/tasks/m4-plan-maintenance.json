@@ -179,7 +179,7 @@
     {
       "id": "M4-CI-T1-RESILIENCE",
       "title": "Make exact-head T1 cache lookup fail open to full validation and keep optional lock artifacts optional.",
-      "issue_title": "fix(ci): keep T1 validation resilient to rate limits and optional artifacts",
+      "issue_title": "fix(ci): keep t1 validation resilient to rate limits and optional artifacts",
       "milestone": "M4",
       "area": "ci",
       "tier": "T1",
