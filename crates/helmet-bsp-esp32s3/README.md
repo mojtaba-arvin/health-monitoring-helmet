@@ -6,7 +6,7 @@ Compile-only BSP contract for the **ESP32-S3-DevKitC-1 v1.1** reference board wi
 
 - Board: ESP32-S3-DevKitC-1 v1.1; physical silkscreen/revision has not been inspected.
 - Module: ESP32-S3-WROOM-1-N8R8 (8 MiB flash, 8 MiB PSRAM module variant).
-- SoC: ESP32-S3.
+- SoC: ESP32-S3; documented CPU clock capability up to 240 MHz. The smoke example uses the default HAL configuration and does not claim a measured 240 MHz operating point.
 - Rust target: `xtensa-esp32s3-none-elf`.
 - Xtensa toolchain: Espressif `esp-1.100.0.0`, installed by `espup 0.19.0`.
 - HAL/runtime: `esp-hal 1.3.0`, `esp-rtos 0.5.0`, `embassy-executor 0.10.0`, `embassy-time 0.5.1`.
