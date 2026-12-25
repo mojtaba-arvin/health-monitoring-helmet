@@ -89,10 +89,10 @@
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verified by plan reconciliation PR #1340; profiles/catalog.yaml remains a read-only source input. Target firmware and physical/HIL acceptance remain UNVERIFIED.",
+      "next_action": "Verified by merged PR #1305; PR #1307 subsequently adds a separate UNVERIFIED u-blox M10 metadata candidate. profiles/catalog.yaml remains a read-only source input. Target firmware and physical/HIL acceptance remain UNVERIFIED.",
       "external_prerequisites": [],
       "parent_issue": 901,
-      "completed_by_pr": 1340
+      "completed_by_pr": 1305
     },
     {
       "id": "M4-PLAN-RECONCILE-DEC23",
