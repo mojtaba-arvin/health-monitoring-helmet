@@ -855,8 +855,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-A11Y-APPS",
             "M4-FND-API-VERSIONS",
             "M4-FND-CAPACITY",
-            "M4-FND-CLOCK-WATERMARK",
-            "M4-FND-CONTRACT-TESTS",
+                "M4-FND-CONTRACT-TESTS",
             "M4-FND-COVERAGE",
             "M4-FND-DATA-CATALOG",
             "M4-FND-DESIGN-SYSTEM",
@@ -987,6 +986,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S6-WIZARD-SIM-ACTIVATION": 1351,
             "M4-S7-RESPONDER-OFFLINE-E2E": 1335,
             "M4-S2-WIZARD": 1354,
+        "M4-FND-CLOCK-WATERMARK": 1356,
             "M4-S4-BOARD-DOCS": 1349,
         }
         plan_dependency = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY")
