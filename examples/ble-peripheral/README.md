@@ -33,4 +33,4 @@ The value length, reassembly deadline, queue capacity, keys and UUIDs are determ
 
 ## Evidence boundary
 
-The simulated central and GATT port are in-memory only. This example does not establish BLE pairing/bonding interoperability, radio availability, address privacy/rotation, MTU negotiation on a controller, coexistence, RF range, antenna performance, energy/battery behavior, physical BSP support, or HIL. Physical BLE status and RF range remain UNVERIFIED; output is marked SOFTWARE_SIMULATION_ONLY.
+The simulated central and GATT port are in-memory only. This example does not establish BLE pairing/bonding interoperability, radio availability, address privacy/rotation, MTU negotiation on a controller, coexistence, RF range, antenna performance, energy/battery behavior, physical BSP support; physical HIL is not performed. Physical BLE status and RF range remain UNVERIFIED; output is marked SOFTWARE_SIMULATION_ONLY.
