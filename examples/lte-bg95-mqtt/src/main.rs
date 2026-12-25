@@ -1,18 +1,23 @@
 #![forbid(unsafe_code)]
 
+use helmet_proto::{
+    decode_frame, encode_frame, CodecError, FrameHeader, ReplayWindow, MAX_FRAME_LEN,
+    MAX_PAYLOAD_LEN,
+};
 use helmet_transport::{
     Availability, EvidenceScope, SendReceipt, SimulatedTransport, SimulatedTransportConfig,
     TransportError, TransportKind, TransportProvider, TransportStatus,
 };
+use std::collections::HashMap;
 use std::error::Error;
 use std::fmt;
 
 const MAX_AT_COMMAND_BYTES: usize = 128;
-const MAX_MQTT_PAYLOAD_BYTES: usize = 256;
+const MAX_MQTT_PAYLOAD_BYTES: usize = MAX_FRAME_LEN;
 const MOCK_BROKER_HOST: &str = "broker.mock";
 const MOCK_BROKER_PORT: u16 = 1883;
-const EVENT_PAYLOAD: &[u8] =
-    br#"{"event_id":"demo-001","status":"SIMULATED","evidence_scope":"SOFTWARE_SIMULATION_ONLY"}"#;
+const TEST_KEY: [u8; 32] = [0x42; 32];
+const EVENT_PAYLOAD: &[u8] = &[0xa2, 0x00, 0x01, 0x01, 0xa1, 0x00, 0x01];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum BrokerError {
@@ -23,7 +28,9 @@ enum BrokerError {
     EmptyPayload,
     UnsupportedQos,
     Rejected,
-    PacketIdExhausted,
+    AuthenticationFailed,
+    InvalidFrame,
+    ReplayRejected,
 }
 
 impl fmt::Display for BrokerError {
@@ -46,35 +53,33 @@ struct PublishedMessage {
     payload: Vec<u8>,
     qos: u8,
     packet_id: u16,
+    device_id: u64,
+    key_epoch: u32,
+    sequence: u64,
 }
 
 trait MqttBroker {
     fn open(&mut self, host: &str, port: u16) -> Result<(), BrokerError>;
     fn connect(&mut self, client_id: &str) -> Result<(), BrokerError>;
-    fn publish(&mut self, topic: &str, payload: &[u8], qos: u8) -> Result<PubAck, BrokerError>;
+    fn publish(
+        &mut self,
+        topic: &str,
+        payload: &[u8],
+        qos: u8,
+        packet_id: u16,
+    ) -> Result<PubAck, BrokerError>;
     fn disconnect(&mut self) -> Result<(), BrokerError>;
     fn close(&mut self) -> Result<(), BrokerError>;
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 struct MockMqttBroker {
     opened: bool,
     connected: bool,
-    next_packet_id: u16,
     reject_publishes: bool,
     published: Vec<PublishedMessage>,
-}
-
-impl Default for MockMqttBroker {
-    fn default() -> Self {
-        Self {
-            opened: false,
-            connected: false,
-            next_packet_id: 1,
-            reject_publishes: false,
-            published: Vec::new(),
-        }
-    }
+    replay_windows: HashMap<(u64, u32), ReplayWindow>,
+    highest_epoch_by_device: HashMap<u64, u32>,
 }
 
 impl MockMqttBroker {
@@ -106,7 +111,13 @@ impl MqttBroker for MockMqttBroker {
         Ok(())
     }
 
-    fn publish(&mut self, topic: &str, payload: &[u8], qos: u8) -> Result<PubAck, BrokerError> {
+    fn publish(
+        &mut self,
+        topic: &str,
+        payload: &[u8],
+        qos: u8,
+        packet_id: u16,
+    ) -> Result<PubAck, BrokerError> {
         if !self.connected {
             return Err(BrokerError::InvalidState);
         }
@@ -119,22 +130,49 @@ impl MqttBroker for MockMqttBroker {
         if payload.len() > MAX_MQTT_PAYLOAD_BYTES {
             return Err(BrokerError::Rejected);
         }
-        if qos != 1 {
+        if qos != 1 || packet_id == 0 {
             return Err(BrokerError::UnsupportedQos);
         }
         if self.reject_publishes {
             return Err(BrokerError::Rejected);
         }
-        let packet_id = self.next_packet_id;
-        self.next_packet_id = self
-            .next_packet_id
-            .checked_add(1)
-            .ok_or(BrokerError::PacketIdExhausted)?;
+
+        let mut plaintext = [0u8; MAX_PAYLOAD_LEN];
+        let decoded = decode_frame(&TEST_KEY, payload, &mut plaintext).map_err(|error| {
+            match error {
+                CodecError::AuthenticationFailed => BrokerError::AuthenticationFailed,
+                _ => BrokerError::InvalidFrame,
+            }
+        })?;
+        let header = decoded.header;
+        if self
+            .highest_epoch_by_device
+            .get(&header.device_id)
+            .is_some_and(|highest| header.key_epoch < *highest)
+        {
+            return Err(BrokerError::ReplayRejected);
+        }
+
+        let replay_key = (header.device_id, header.key_epoch);
+        let window = self.replay_windows.entry(replay_key).or_default();
+        if !window.would_accept(header.sequence) {
+            return Err(BrokerError::ReplayRejected);
+        }
+        window
+            .commit(header.sequence)
+            .map_err(|_| BrokerError::ReplayRejected)?;
+        self.highest_epoch_by_device
+            .entry(header.device_id)
+            .and_modify(|highest| *highest = (*highest).max(header.key_epoch))
+            .or_insert(header.key_epoch);
         self.published.push(PublishedMessage {
             topic: topic.to_owned(),
             payload: payload.to_vec(),
             qos,
             packet_id,
+            device_id: header.device_id,
+            key_epoch: header.key_epoch,
+            sequence: header.sequence,
         });
         Ok(PubAck {
             packet_id,
@@ -176,6 +214,7 @@ enum ModemError {
     UnsupportedCommand,
     InvalidState,
     Timeout,
+    NetworkLost,
     PayloadTooLarge,
     PayloadLengthMismatch,
     MissingPublishPrompt,
@@ -209,6 +248,8 @@ struct MockBg95Modem<B: MqttBroker> {
     pending_publish: Option<PendingPublish>,
     command_log: Vec<String>,
     fail_open_timeout: bool,
+    fail_reset_timeout: bool,
+    network_lost: bool,
 }
 
 impl<B: MqttBroker> MockBg95Modem<B> {
@@ -220,12 +261,29 @@ impl<B: MqttBroker> MockBg95Modem<B> {
             pending_publish: None,
             command_log: Vec::new(),
             fail_open_timeout: false,
+            fail_reset_timeout: false,
+            network_lost: false,
         }
     }
 
+    #[cfg(test)]
     fn with_open_timeout(broker: B) -> Self {
         let mut modem = Self::new(broker);
         modem.fail_open_timeout = true;
+        modem
+    }
+
+    #[cfg(test)]
+    fn with_reset_timeout(broker: B) -> Self {
+        let mut modem = Self::new(broker);
+        modem.fail_reset_timeout = true;
+        modem
+    }
+
+    #[cfg(test)]
+    fn with_network_loss(broker: B) -> Self {
+        let mut modem = Self::new(broker);
+        modem.network_lost = true;
         modem
     }
 
@@ -267,19 +325,52 @@ impl<B: MqttBroker> AtCommandPort for MockBg95Modem<B> {
             "AT+CSQ"
                 if matches!(self.state, ModemState::SimReady | ModemState::Registered) =>
             {
+                if self.network_lost {
+                    return Err(ModemError::NetworkLost);
+                }
                 Ok("+CSQ: 20,99\r\nOK\r\n".to_owned())
             }
             "AT+QNWINFO" if self.state == ModemState::SimReady => {
+                if self.network_lost {
+                    return Err(ModemError::NetworkLost);
+                }
                 self.state = ModemState::Registered;
                 Ok("+QNWINFO: \"CAT-M1\",\"00101\",\"LTE BAND 20\",\"791\"\r\nOK\r\n"
                     .to_owned())
             }
             "AT+CGATT?" if self.state == ModemState::Registered => {
+                if self.network_lost {
+                    return Err(ModemError::NetworkLost);
+                }
                 Ok("+CGATT: 1\r\nOK\r\n".to_owned())
+            }
+            "AT+CFUN=1,1" => {
+                if self.fail_reset_timeout {
+                    return Err(ModemError::Timeout);
+                }
+                match self.state {
+                    ModemState::MqttConnected => {
+                        self.broker
+                            .disconnect()
+                            .map_err(ModemError::Broker)?;
+                        self.broker.close().map_err(ModemError::Broker)?;
+                    }
+                    ModemState::MqttOpen => {
+                        self.broker.close().map_err(ModemError::Broker)?;
+                    }
+                    _ => {}
+                }
+                self.state = ModemState::Reset;
+                self.echo_disabled = false;
+                self.network_lost = false;
+                Ok("OK\r\n".to_owned())
             }
             _ if command.starts_with("AT+QMTOPEN=") => {
                 if self.state != ModemState::Registered {
                     return Err(ModemError::InvalidState);
+                }
+                if self.network_lost {
+                    return Err(ModemError::NetworkLost);
                 }
                 if self.fail_open_timeout {
                     return Err(ModemError::Timeout);
@@ -295,6 +386,9 @@ impl<B: MqttBroker> AtCommandPort for MockBg95Modem<B> {
                 if self.state != ModemState::MqttOpen {
                     return Err(ModemError::InvalidState);
                 }
+                if self.network_lost {
+                    return Err(ModemError::NetworkLost);
+                }
                 let client_id = parse_client_id(command)?;
                 self.broker
                     .connect(client_id)
@@ -306,16 +400,19 @@ impl<B: MqttBroker> AtCommandPort for MockBg95Modem<B> {
                 if self.state != ModemState::MqttConnected {
                     return Err(ModemError::InvalidState);
                 }
-                let (topic, expected_len) = parse_publish(command)?;
-                if expected_len == 0 || expected_len > MAX_MQTT_PAYLOAD_BYTES {
+                if self.network_lost {
+                    return Err(ModemError::NetworkLost);
+                }
+                self.pending_publish = Some(parse_publish(command)?);
+                if self
+                    .pending_publish
+                    .as_ref()
+                    .is_some_and(|pending| pending.expected_len == 0
+                        || pending.expected_len > MAX_MQTT_PAYLOAD_BYTES)
+                {
+                    self.pending_publish = None;
                     return Err(ModemError::PayloadTooLarge);
                 }
-                self.pending_publish = Some(PendingPublish {
-                    topic,
-                    expected_len,
-                    message_id: 1,
-                    qos: 1,
-                });
                 Ok(">".to_owned())
             }
             "AT+QMTDISC=0" if self.state == ModemState::MqttConnected => {
@@ -349,9 +446,14 @@ impl<B: MqttBroker> AtCommandPort for MockBg95Modem<B> {
         }
         let ack = self
             .broker
-            .publish(&pending.topic, payload, pending.qos)
+            .publish(
+                &pending.topic,
+                payload,
+                pending.qos,
+                pending.message_id,
+            )
             .map_err(ModemError::Broker)?;
-        if ack.reason_code != 0 || ack.packet_id == 0 {
+        if ack.packet_id != pending.message_id || ack.reason_code != 0 {
             return Err(ModemError::Broker(BrokerError::Rejected));
         }
         Ok(format!(
@@ -388,18 +490,63 @@ fn parse_client_id(command: &str) -> Result<&str, ModemError> {
     Ok(client_id)
 }
 
-fn parse_publish(command: &str) -> Result<(String, usize), ModemError> {
+fn parse_publish(command: &str) -> Result<PendingPublish, ModemError> {
     let rest = command
-        .strip_prefix("AT+QMTPUB=0,1,1,0,\"")
+        .strip_prefix("AT+QMTPUB=0,")
         .ok_or(ModemError::InvalidCommand)?;
+    let (message_id, rest) = rest
+        .split_once(',')
+        .ok_or(ModemError::InvalidCommand)?;
+    let (qos, rest) = rest.split_once(',').ok_or(ModemError::InvalidCommand)?;
+    let (retain, rest) = rest.split_once(',').ok_or(ModemError::InvalidCommand)?;
+    let message_id = message_id
+        .parse::<u16>()
+        .map_err(|_| ModemError::InvalidCommand)?;
+    if message_id == 0 || qos != "1" || retain != "0" {
+        return Err(ModemError::InvalidCommand);
+    }
+    let rest = rest.strip_prefix('"').ok_or(ModemError::InvalidCommand)?;
     let (topic, length) = rest
         .split_once("\",")
         .ok_or(ModemError::InvalidCommand)?;
     if topic.is_empty() || topic.len() > 96 {
         return Err(ModemError::InvalidCommand);
     }
-    let length = length.parse::<usize>().map_err(|_| ModemError::InvalidCommand)?;
-    Ok((topic.to_owned(), length))
+    let expected_len = length
+        .parse::<usize>()
+        .map_err(|_| ModemError::InvalidCommand)?;
+    Ok(PendingPublish {
+        topic: topic.to_owned(),
+        expected_len,
+        message_id,
+        qos: 1,
+    })
+}
+
+fn encode_test_frame(key: &[u8; 32], sequence: u64) -> Vec<u8> {
+    let header = FrameHeader {
+        device_id: 0x4845_4c4d_4554,
+        key_epoch: 1,
+        sequence,
+        monotonic_timestamp_us: sequence * 1_000_000,
+    };
+    let mut output = [0u8; MAX_FRAME_LEN];
+    let len = encode_frame(key, header, EVENT_PAYLOAD, &mut output)
+        .expect("fixed deterministic-CBOR fixture encodes");
+    output[..len].to_vec()
+}
+
+fn publish_frame<B: MqttBroker>(
+    modem: &mut MockBg95Modem<B>,
+    message_id: u16,
+    frame: &[u8],
+) -> Result<String, ModemError> {
+    let command = format!(
+        "AT+QMTPUB=0,{message_id},1,0,\"helmet/demo/events\",{}",
+        frame.len()
+    );
+    modem.execute(&command)?;
+    modem.write_payload(frame)
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -408,6 +555,7 @@ struct DemoReport {
     transport_receipt: SendReceipt,
     published: PublishedMessage,
     at_command_count: usize,
+    frame_len: usize,
 }
 
 #[derive(Debug)]
@@ -432,6 +580,7 @@ impl fmt::Display for DemoError {
 impl Error for DemoError {}
 
 fn run_demo() -> Result<DemoReport, DemoError> {
+    let frame = encode_test_frame(&TEST_KEY, 1);
     let mut config = SimulatedTransportConfig::fixture(42, 7);
     config.distance_m = 2;
     config.range_limit_m = 50;
@@ -448,9 +597,7 @@ fn run_demo() -> Result<DemoReport, DemoError> {
     if transport_status.availability != Availability::Available {
         return Err(DemoError::LteUnavailable);
     }
-    let transport_receipt = lte
-        .send(EVENT_PAYLOAD)
-        .map_err(DemoError::Transport)?;
+    let transport_receipt = lte.send(&frame).map_err(DemoError::Transport)?;
 
     let mut modem = MockBg95Modem::new(MockMqttBroker::default());
     for command in [
@@ -465,16 +612,7 @@ fn run_demo() -> Result<DemoReport, DemoError> {
     ] {
         modem.execute(command).map_err(DemoError::Modem)?;
     }
-    let publish_command = format!(
-        "AT+QMTPUB=0,1,1,0,\"helmet/demo/events\",{}",
-        EVENT_PAYLOAD.len()
-    );
-    modem
-        .execute(&publish_command)
-        .map_err(DemoError::Modem)?;
-    modem
-        .write_payload(EVENT_PAYLOAD)
-        .map_err(DemoError::Modem)?;
+    publish_frame(&mut modem, 1, &frame).map_err(DemoError::Modem)?;
     modem
         .execute("AT+QMTDISC=0")
         .map_err(DemoError::Modem)?;
@@ -493,6 +631,7 @@ fn run_demo() -> Result<DemoReport, DemoError> {
         transport_receipt,
         published,
         at_command_count: modem.command_count(),
+        frame_len: frame.len(),
     })
 }
 
@@ -510,6 +649,9 @@ fn main() -> Result<(), DemoError> {
     println!("mqtt_packet_id={}", report.published.packet_id);
     println!("mqtt_qos={}", report.published.qos);
     println!("published_messages=1");
+    println!("frame_len={}", report.frame_len);
+    println!("protocol=helmet-proto-v1");
+    println!("idempotency=replay-window");
     println!(
         "evidence_scope={}",
         report.transport_status.evidence_scope.as_str()
@@ -551,9 +693,10 @@ mod tests {
             EvidenceScope::SoftwareSimulationOnly
         );
         assert_eq!(first.published.topic, "helmet/demo/events");
-        assert_eq!(first.published.payload, EVENT_PAYLOAD);
+        assert_eq!(first.published.sequence, 1);
         assert_eq!(first.published.qos, 1);
         assert_eq!(first.at_command_count, 11);
+        assert_eq!(first.frame_len, first.published.payload.len());
     }
 
     #[test]
@@ -569,20 +712,41 @@ mod tests {
         modem.execute("AT+QNWINFO").expect("registered");
         modem.execute("AT+QMTOPEN=0,\"broker.mock\",1883")
             .expect("broker opened");
-        let publish = modem.execute(
-            "AT+QMTPUB=0,1,1,0,\"helmet/demo/events\",4",
+        assert_eq!(
+            modem.execute("AT+QMTPUB=0,1,1,0,\"helmet/demo/events\",64"),
+            Err(ModemError::InvalidState)
         );
-        assert_eq!(publish, Err(ModemError::InvalidState));
+    }
+
+    #[test]
+    fn mqtt_publish_uses_protocol_authentication_and_idempotency() {
+        let mut modem = connected_modem(false);
+        let frame = encode_test_frame(&TEST_KEY, 1);
+        publish_frame(&mut modem, 1, &frame).expect("authenticated frame accepted");
+        assert_eq!(modem.broker().published().len(), 1);
+        assert_eq!(modem.broker().published()[0].sequence, 1);
+
+        assert_eq!(
+            publish_frame(&mut modem, 2, &frame),
+            Err(ModemError::Broker(BrokerError::ReplayRejected))
+        );
+        assert_eq!(modem.broker().published().len(), 1);
+
+        let wrong_key = [0x24; 32];
+        let unauthenticated = encode_test_frame(&wrong_key, 2);
+        assert_eq!(
+            publish_frame(&mut modem, 3, &unauthenticated),
+            Err(ModemError::Broker(BrokerError::AuthenticationFailed))
+        );
+        assert_eq!(modem.broker().published().len(), 1);
     }
 
     #[test]
     fn publish_payload_must_match_the_prompt_length() {
         let mut modem = connected_modem(false);
-        modem.execute("AT+QMTPUB=0,1,1,0,\"helmet/demo/events\",4")
-            .expect("publish prompt");
         assert_eq!(
-            modem.write_payload(b"abc"),
-            Err(ModemError::PayloadLengthMismatch)
+            publish_frame(&mut modem, 1, b"abc"),
+            Err(ModemError::InvalidFrame)
         );
         assert!(modem.broker().published().is_empty());
     }
@@ -601,12 +765,31 @@ mod tests {
     }
 
     #[test]
+    fn modem_reset_timeout_and_network_loss_are_fail_visible() {
+        let mut reset = MockBg95Modem::with_reset_timeout(MockMqttBroker::default());
+        for command in ["AT", "ATE0", "AT+CPIN?", "AT+QNWINFO"] {
+            reset.execute(command).expect("registration step");
+        }
+        assert_eq!(
+            reset.execute("AT+CFUN=1,1"),
+            Err(ModemError::Timeout)
+        );
+        assert_eq!(reset.state, ModemState::Registered);
+
+        let mut lost = MockBg95Modem::with_network_loss(MockMqttBroker::default());
+        for command in ["AT", "ATE0", "AT+CPIN?"] {
+            lost.execute(command).expect("SIM remains ready");
+        }
+        assert_eq!(lost.execute("AT+CSQ"), Err(ModemError::NetworkLost));
+        assert_eq!(lost.execute("AT+QNWINFO"), Err(ModemError::NetworkLost));
+    }
+
+    #[test]
     fn broker_publish_rejection_is_propagated() {
         let mut modem = connected_modem(true);
-        modem.execute("AT+QMTPUB=0,1,1,0,\"helmet/demo/events\",4")
-            .expect("publish prompt");
+        let frame = encode_test_frame(&TEST_KEY, 1);
         assert_eq!(
-            modem.write_payload(b"test"),
+            publish_frame(&mut modem, 1, &frame),
             Err(ModemError::Broker(BrokerError::Rejected))
         );
         assert!(modem.broker().published().is_empty());
@@ -629,15 +812,19 @@ mod tests {
     #[test]
     fn publish_prompt_blocks_other_commands_until_payload_is_written() {
         let mut modem = connected_modem(false);
-        modem.execute("AT+QMTPUB=0,1,1,0,\"helmet/demo/events\",4")
-            .expect("publish prompt");
+        let frame = encode_test_frame(&TEST_KEY, 1);
+        let command = format!(
+            "AT+QMTPUB=0,1,1,0,\"helmet/demo/events\",{}",
+            frame.len()
+        );
+        modem.execute(&command).expect("publish prompt");
         assert_eq!(
             modem.execute("AT+QMTDISC=0"),
             Err(ModemError::InvalidState)
         );
-        modem.write_payload(b"test").expect("payload accepted");
+        modem.write_payload(&frame).expect("payload accepted");
         modem.execute("AT+QMTDISC=0").expect("disconnect");
         modem.execute("AT+QMTCLOSE=0").expect("close");
-        assert!(modem.broker().published().len() == 1);
+        assert_eq!(modem.broker().published().len(), 1);
     }
 }
