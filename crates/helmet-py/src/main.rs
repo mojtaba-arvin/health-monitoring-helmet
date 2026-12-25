@@ -648,7 +648,9 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         DriverCatalog, DriverQuery, BUILTIN_DRIVER_CATALOG,
     };
     use helmet_hal::platform::profile_validation::{CompatibilityStatus, DiagnosticSeverity};
-    use helmet_mock_adapters::{DeviceBindingRequest, MockAdapterKind, ProfileMockResolver, ProfileRevisionRef};
+    use helmet_mock_adapters::{
+        DeviceBindingRequest, MockAdapterKind, ProfileMockResolver, ProfileRevisionRef,
+    };
     use helmet_hal::platform::{
         CapabilitySet, DeviceDescriptor, HardwareProfile, ProfileRequirements,
     };
@@ -1133,10 +1135,9 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
             let driver_id = required_string(driver, "id")?;
             let driver_version =
                 parse_driver_version(required_string(driver, "version")?, "driver version")?;
-            let manifest = match BUILTIN_DRIVER_CATALOG
-                .iter()
-                .find(|manifest| manifest.driver_id == driver_id && manifest.version == driver_version)
-            {
+            let manifest = match BUILTIN_DRIVER_CATALOG.iter().find(|manifest| {
+                manifest.driver_id == driver_id && manifest.version == driver_version
+            }) {
                 Some(manifest) => manifest,
                 None => {
                     mock_request_error = Some(serde_json::json!({
@@ -1520,8 +1521,7 @@ mod tests {
     fn native_resolver_returns_exact_revision_bound_mock_adapter_and_scenario() {
         let mut request = native_resolver_request(Some("spi-0"));
         request["profile_revision"] = serde_json::json!(3);
-        request["profile"]["devices"][0]["driver"]["id"] =
-            serde_json::json!("adi.max86141.ppg");
+        request["profile"]["devices"][0]["driver"]["id"] = serde_json::json!("adi.max86141.ppg");
         request["profile"]["devices"][0]["driver"]["version"] = serde_json::json!("0.1.0");
 
         let response = resolve_json_request(&request).unwrap();
@@ -1536,7 +1536,10 @@ mod tests {
         assert_eq!(mock["bindings"][0]["role"], "ppg");
         assert_eq!(mock["bindings"][0]["adapter_id"], "org.openhelmet.mock.ppg");
         assert_eq!(mock["bindings"][0]["physical_hil_eligible"], false);
-        assert_eq!(mock["bindings"][0]["driver"]["driver_id"], "adi.max86141.ppg");
+        assert_eq!(
+            mock["bindings"][0]["driver"]["driver_id"],
+            "adi.max86141.ppg"
+        );
     }
 
     #[test]
@@ -1544,14 +1547,10 @@ mod tests {
         let mut unsupported_role = native_resolver_request(Some("spi-0"));
         unsupported_role["profile"]["devices"][0]["role"] = serde_json::json!("unknown-role");
         let response = resolve_json_request(&unsupported_role).unwrap();
-        assert_eq!(
-            response["mock_adapters"]["code"],
-            "UnsupportedAdapterRole"
-        );
+        assert_eq!(response["mock_adapters"]["code"], "UnsupportedAdapterRole");
 
         let mut unsupported_driver = native_resolver_request(Some("spi-0"));
-        unsupported_driver["profile"]["devices"][0]["driver"]["id"] =
-            serde_json::json!("not-in-the-built-in-catalog");
+        unsupported_driver["profile"]["devices"][0]["driver"]["id"] = serde_json::json!("not-in-the-built-in-catalog");
         let response = resolve_json_request(&unsupported_driver).unwrap();
         assert_eq!(response["mock_adapters"]["code"], "DRIVER_NOT_IN_CATALOG");
     }
