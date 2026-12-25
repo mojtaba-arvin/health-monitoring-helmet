@@ -3,7 +3,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.task_graph import GraphError, load_plan, validate_plan
+from tools.task_graph import (
+    GraphError,
+    SHARED_REGISTRY_PATHS,
+    SHARED_REGISTRY_PREFIXES,
+    is_shared_registry_path,
+    load_plan,
+    validate_plan,
+)
 
 
 def task(task_id, *, milestone="M0", paths=None, depends_on=None, **extra):
@@ -360,6 +367,36 @@ class TaskGraphTests(unittest.TestCase):
         plan["tasks"][2]["paths"] = shared_paths
         plan["tasks"][2]["depends_on"] = []
         validate_plan(plan)
+
+    def test_shared_path_policy_matches_adr_and_contract_exactly(self):
+        expected = frozenset({
+            "Cargo.toml",
+            "Cargo.lock",
+            "docs/plan/plan.yaml",
+            "tests/test_seed_plan.py",
+            "tests/test_task_graph.py",
+            "tools/task_graph.py",
+        })
+        self.assertEqual(SHARED_REGISTRY_PATHS, expected)
+        self.assertEqual(SHARED_REGISTRY_PREFIXES, ("docs/plan/tasks/",))
+
+        repo_root = Path(__file__).resolve().parents[1]
+        adr = (repo_root / "docs" / "adr" / "0025-shared-plan-registry-paths.md").read_text()
+        contract = (repo_root / "AGENT-CONTRACT.md").read_text()
+        for path in expected:
+            with self.subTest(path=path):
+                self.assertIn(chr(96) + path + chr(96), adr)
+                self.assertIn(chr(96) + path + chr(96), contract)
+        self.assertIn("direct-child JSON fragment", adr)
+        self.assertIn("direct-child JSON fragment", contract)
+
+    def test_task_fragment_shared_namespace_is_top_level_lowercase_json_only(self):
+        self.assertTrue(is_shared_registry_path("docs/plan/tasks/core-tasks-01.json"))
+        self.assertTrue(is_shared_registry_path("docs/plan/tasks/m4-plan-maintenance.json"))
+        self.assertFalse(is_shared_registry_path("docs/plan/tasks/nested/core-tasks-01.json"))
+        self.assertFalse(is_shared_registry_path("docs/plan/tasks/README.md"))
+        self.assertFalse(is_shared_registry_path("docs/plan/tasks/.hidden.json"))
+        self.assertFalse(is_shared_registry_path("docs/plan/tasks/Core-Tasks.json"))
 
     def test_parent_directory_cannot_claim_shared_registry_path(self):
         plan = valid_plan()

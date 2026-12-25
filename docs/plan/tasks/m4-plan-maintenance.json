@@ -210,7 +210,7 @@
       "research": false,
       "parallel_group": "D",
       "issue": 1374,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Fix Main Guard range accounting so a later successful no-op run cannot become a baseline that silently skips an earlier failed or unaudited main commit.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -260,7 +260,7 @@
       "research": false,
       "parallel_group": "D",
       "issue": 1377,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Reduce per-waiter GitHub API read amplification in FIFO T1 admission and make optional exact-head result reuse fall back to a full T1 run when lookup evidence is unavailable.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -269,6 +269,52 @@
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
       "next_action": "Use one live open-PR snapshot per poll, minimize per-PR check reads, add bounded backoff/retry for rate limits while failing closed, and run exact-head T1 validation.",
+      "external_prerequisites": []
+    },
+    {
+      "id": "M4-SHARED-PATH-ADR-0025",
+      "title": "Align shared coordination paths with ADR 0025 and executable validation",
+      "issue_title": "chore(governance): reconcile shared path allowlist with adr 0025",
+      "milestone": "M4",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        "AGENT-CONTRACT.md",
+        "docs/adr/0025-shared-plan-registry-paths.md",
+        "tools/task_graph.py",
+        "tests/test_task_graph.py",
+        "docs/plan/tasks/m4-plan-maintenance.json"
+      ],
+      "depends_on": [
+        "M4-PLAN-FRAGMENT-REGISTRY",
+        "M4-PLAN-DEPENDENCY",
+        "M4-PLAN-RECONCILE-DEC23"
+      ],
+      "acceptance": [
+        "ADR 0025 and AGENT-CONTRACT document the six exact shared files and the bounded direct-child docs/plan/tasks/*.json namespace.",
+        "SHARED_REGISTRY_PATHS and SHARED_REGISTRY_PREFIXES implement exactly the same set and reject nested, hidden, non-JSON, and arbitrary paths.",
+        "Graph validator and graph regression test remain explicitly shared coordination surfaces; all other source, implementation, and test paths remain exclusive.",
+        "Regression tests cover exact allowlist equality, ordinary overlap rejection, and parent-directory rejection.",
+        "Focused task-graph tests, tools/docs_check.py, and exact-head T1 CI pass."
+      ],
+      "evidence_required": [
+        "Focused task-graph tests",
+        "tools/docs_check.py",
+        "Exact-head T1 CI"
+      ],
+      "human_gate": false,
+      "research": false,
+      "parallel_group": null,
+      "issue": 1298,
+      "status": "in_progress",
+      "description": "Align ADR 0025, AGENT-CONTRACT, the executable shared-path allowlist, and graph regression tests around a narrow, explicit set of shared coordination surfaces.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Amend ADR 0025, align AGENT-CONTRACT and the executable allowlist, add exact-set regression tests, then run docs and exact-head CI.",
       "external_prerequisites": []
     }
   ]
