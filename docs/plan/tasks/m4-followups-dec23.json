@@ -62,8 +62,8 @@
       "tier": "T1",
       "paths": [
         "docs/hardware/container-support-matrix.md",
-        "tests/test_profile_catalog.py",
-        "profiles/catalog.yaml"
+        "docs/hardware/supported-matrix.yaml",
+        "tests/test_profile_catalog.py"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -80,18 +80,19 @@
       "human_gate": false,
       "research": false,
       "issue": 1275,
-      "status": "in_progress",
+      "status": "verified",
       "parallel_group": "B",
       "issue_title": "docs(hardware): reconcile built-in driver count in support matrix",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run exact-head T1 and docs CI; verify profile source-blob pins and the three-entry resolver/documentation contract.",
+      "next_action": "Verified by plan reconciliation PR #1336; profiles/catalog.yaml remains a read-only source input. Target firmware and physical/HIL acceptance remain UNVERIFIED.",
       "external_prerequisites": [],
-      "parent_issue": 901
+      "parent_issue": 901,
+      "completed_by_pr": 1336
     },
     {
       "id": "M4-PLAN-RECONCILE-DEC23",
@@ -134,18 +135,19 @@
       "human_gate": false,
       "research": false,
       "issue": 1277,
-      "status": "planned",
+      "status": "verified",
       "parallel_group": "A",
       "issue_title": "chore(plan): reconcile merged m4 task evidence and coverage status",
       "work_class": "AUTOMATED_ACCEPTANCE",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": false,
-      "execution_readiness": "BLOCKED",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Wait for Issue #1263 / M4-S3-FALL-PROTOCOL to complete; then reconcile the product-proposal coverage map and remaining merged-work evidence. The dependency-order update is completed by Issue #1299.",
+      "next_action": "Verified in merged PR #1328 at main merge commit 0aef0292d6ead74f8b8d3b50484979c7932e4ba4.",
       "external_prerequisites": [],
-      "parent_issue": 893
+      "parent_issue": 893,
+      "completed_by_pr": 1328
     },
     {
       "id": "M4-PLAN-DEPENDENCY",
@@ -178,17 +180,18 @@
       "research": false,
       "parallel_group": "A",
       "issue": 1299,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Reconcile completed M4 task evidence and dependency edges so the responder offline and fall-protocol tasks are released only after their actual prerequisites.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete exact-head task-graph, plan-seeder, Docs, and T1 verification, then merge this PR before marking the task verified. #1263 is released as READY; #1277 and #949 remain gated on their implementation dependencies.",
+      "next_action": "Verified in merged PR #1322 at main merge commit 3badead8877509bc092518112944038a35c95495.",
       "external_prerequisites": [],
-      "parent_issue": 893
+      "parent_issue": 893,
+      "completed_by_pr": 1322
     }
   ]
 }
