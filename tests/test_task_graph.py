@@ -1242,7 +1242,7 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
                 self.assertEqual(tasks[issue_number]["execution_readiness"], "COMPLETE")
                 self.assertNotIn("completed_by_pr", tasks[issue_number])
-        expected = {937: 937, 976: 1177, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {926: 1357, 937: 937, 976: 1177, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
