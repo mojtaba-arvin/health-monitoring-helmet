@@ -38,7 +38,7 @@ class Max86141PpgExampleTests(unittest.TestCase):
         fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
         self.assertIn("flowchart lr", readme)
         for expected in (
-            "max86141 rev. 5, 2023-08-24",
+            "max86141 / rev. 5, 2023-08-24",
             "spi mode 0",
             "1 mhz",
             "cs1",
@@ -138,8 +138,19 @@ class Max86141PpgExampleTests(unittest.TestCase):
         self.assertIn("physiological_accuracy=NOT_CLAIMED", source)
         self.assertIn("heart_rate_bpm=NOT_DERIVED", source)
         self.assertIn("spo2_percent=NOT_DERIVED", source)
-        self.assertNotIn("heart_rate_bpm=72", source)
-        self.assertNotIn("spo2_percent=98", source)
+        executed = run_cargo(
+            "run",
+            "--manifest-path",
+            str(MANIFEST),
+            "--locked",
+            "--offline",
+            "--quiet",
+        )
+        self.assertEqual(executed.returncode, 0, msg=executed.stderr)
+        self.assertIn("heart_rate_bpm=NOT_DERIVED", executed.stdout)
+        self.assertIn("spo2_percent=NOT_DERIVED", executed.stdout)
+        self.assertNotIn("heart_rate_bpm=72", executed.stdout)
+        self.assertNotIn("spo2_percent=98", executed.stdout)
 
     def test_example_builds_for_supported_targets_without_sensor(self):
         manifest = MANIFEST.read_text(encoding="utf-8")
