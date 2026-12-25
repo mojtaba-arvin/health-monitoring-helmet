@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catalog profile simulation</title>
+  <link rel="stylesheet" href="/profile_simulation.css">
+  <script src="/profile_simulation.js" defer></script>
+</head>
+<body>
+  <main class="simulation-shell">
+    <header>
+      <p class="eyebrow">HEALTH MONITORING HELMET</p>
+      <h1>Catalog profile simulation</h1>
+      <p>Choose a reviewed component profile in plain language. The resolver binds an exact catalog revision to a deterministic software-only scenario.</p>
+      <nav aria-label="Dashboard navigation">
+        <a href="/">Dashboard</a>
+        <a href="/profile-builder">Profile builder</a>
+      </nav>
+    </header>
+
+    <section class="notice" role="note">
+      <strong>Software simulation only.</strong>
+      Simulated frames are not clinical measurements, physical device tests, or HIL evidence.
+      Hardware activation, probing, and firmware flashing are never performed.
+    </section>
+
+    <section class="panel" aria-labelledby="access-title">
+      <h2 id="access-title">Operator access</h2>
+      <form id="connect-form">
+        <label for="operator-token">Local operator token</label>
+        <input id="operator-token" type="password" autocomplete="off" required>
+        <button type="submit">Load catalog profiles</button>
+      </form>
+      <p id="connection-status" class="status" role="status" aria-live="polite">
+        Disconnected. The token stays in this page's memory only.
+      </p>
+    </section>
+
+    <section id="simulation-panel" class="panel" aria-labelledby="simulation-title" hidden>
+      <h2 id="simulation-title">Choose a simulation profile</h2>
+      <p id="catalog-revision" class="status" role="status"></p>
+      <label for="profile-select">Catalog component</label>
+      <select id="profile-select"></select>
+      <p id="profile-description" class="status" aria-live="polite"></p>
+      <p id="profile-alternatives" class="status"></p>
+      <button id="run-simulation" type="button" disabled>Run software simulation</button>
+      <p id="simulation-status" class="status" role="status" aria-live="polite"></p>
+      <pre id="simulation-result" aria-label="Simulation result" hidden></pre>
+    </section>
+  </main>
+</body>
+</html>

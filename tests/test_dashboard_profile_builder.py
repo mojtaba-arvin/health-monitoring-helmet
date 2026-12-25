@@ -536,5 +536,35 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         self.assertIn("Do not enter patient data", template)
 
 
+    def test_profile_simulation_preview_is_deterministic_and_non_hil(self) -> None:
+        self.create_draft("simulation-profile-01")
+        status, _headers, body = self.request(
+            "/v1/profiles/simulation-profile-01/simulation-preview",
+        )
+        self.assertEqual(status, 200, body.decode("utf-8"))
+        first = self.json_body(body)
+        self.assertEqual(first["profile_id"], "simulation-profile-01")
+        self.assertEqual(first["profile_revision"], 1)
+        self.assertEqual(first["simulation"]["frame_count"], 32)
+        self.assertTrue(first["simulation"]["deterministic"])
+        self.assertEqual(first["evidence"]["evidence_class"], "SIMULATED")
+        self.assertEqual(first["evidence"]["evidence_origin"], "simulator")
+        self.assertFalse(first["evidence"]["physical_hil_eligible"])
+        self.assertEqual(len(first["frames"]), 32)
+        self.assertEqual(first["hardware"]["devices"][0]["device_id"], "ppg-sensor-01")
+
+        status, _headers, replay_body = self.request(
+            "/v1/profiles/simulation-profile-01/simulation-preview",
+        )
+        self.assertEqual(status, 200, replay_body.decode("utf-8"))
+        self.assertEqual(self.json_body(replay_body), first)
+
+    def test_profile_simulation_preview_is_scoped_and_unknown_profiles_are_hidden(self) -> None:
+        self.create_draft("simulation-profile-02")
+        status, _headers, body = self.request(
+            "/v1/profiles/does-not-exist/simulation-preview",
+        )
+        self.assertEqual(status, 404, body.decode("utf-8"))
+
 if __name__ == "__main__":
     unittest.main()
