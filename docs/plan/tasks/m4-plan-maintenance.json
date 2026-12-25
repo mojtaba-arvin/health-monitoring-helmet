@@ -332,7 +332,9 @@
       ],
       "depends_on": [
         "M4-MAIN-GUARD-RANGE",
-        "M4-MAIN-GUARD-CORRELATION"
+        "M4-MAIN-GUARD-CORRELATION",
+        "M4-MAIN-GUARD-BASELINE-PROOF",
+        "M4-CI-T1-API-RATE-LIMIT"
       ],
       "acceptance": [
         "A 403/rate-limit or other read failure in either prior exact-head T1 or Docs lookup sets reuse=false and continues to full validation.",
@@ -355,7 +357,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verify exact-head T1 and Docs lookup failures always trigger full validation, and the optional second-vendor lock artifact is skipped only when absent.",
+      "next_action": "Verify exact-head T1 and Docs lookup failures always trigger full validation, and the optional second-vendor lock artifact is skipped only when absent; preserve path ordering after completed Main Guard and CI rate-limit owners.",
       "external_prerequisites": []
     }
   ]
