@@ -2203,7 +2203,10 @@
         "M4-S6-PROFILE-CATALOG",
         "M4-S1-SHIFT-PROFILES",
         "M4-LIVE-TELEMETRY-STREAMING",
-        "M4-PULL-AND-RUN"
+        "M4-PULL-AND-RUN",
+        "M4-S6-DRIVER-COUNT-DOCS",
+        "M4-S4-BSP-FOUNDATION",
+        "M4-S12-GNSS-M10"
       ],
       "acceptance": [
         "test_selecting_simulated_profile_activates_its_mock_adapters",
