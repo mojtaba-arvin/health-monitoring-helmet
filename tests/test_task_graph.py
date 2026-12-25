@@ -1045,6 +1045,8 @@ class TaskGraphTests(unittest.TestCase):
         responder_reconcile = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-RESP-READY")
         self.assertEqual("verified", responder_reconcile["status"])
         self.assertEqual(1343, responder_reconcile["completed_by_pr"])
+        self.assertIn("M4-S12-GNSS-M10", responder_reconcile["depends_on"])
+        self.assertIn("profiles/catalog.yaml", responder_reconcile["paths"])
         self.assertEqual("COMPLETE", responder_reconcile["execution_readiness"])
         self.assertFalse(responder_reconcile["agent_executable"])
         gateway_retirement = next(
