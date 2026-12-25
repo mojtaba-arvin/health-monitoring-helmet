@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "profile_id": "nrf52840-dongle-compile-only",
+  "support_maturity": "UNVERIFIED",
+  "physical_status": "UNVERIFIED",
+  "target": {
+    "vendor": "Nordic Semiconductor",
+    "mcu": "nRF52840",
+    "board": "nRF52840 Dongle (PCA10059)",
+    "reference_document_revision": "nRF52840 Dongle User Guide v1.0.0",
+    "physical_hardware_revision": "UNVERIFIED; read the revision from the label on each physical dongle",
+    "toolchain": "Rust 1.88.0 (BSP-only)",
+    "hal": "embassy-nrf 0.8.0",
+    "feature": "nrf52840-dongle",
+    "target_triple": "thumbv7em-none-eabihf",
+    "base_firmware_toolchain": "Rust 1.88.0 (shared repository toolchain)"
+  },
+  "board": {
+    "selected": true,
+    "identity": {
+      "vendor": "Nordic Semiconductor",
+      "model": "nRF52840 Dongle (PCA10059)",
+      "revision": "UNVERIFIED"
+    }
+  },
+  "capabilities": [
+    "spi",
+    "i2c",
+    "uart",
+    "gpio_input",
+    "gpio_output",
+    "timer_capture",
+    "timer_output",
+    "dma",
+    "watchdog",
+    "adc",
+    "pwm",
+    "usb",
+    "ble_radio",
+    "interrupt",
+    "monotonic_clock"
+  ],
+  "explicitly_not_claimed": [
+    "physical_board",
+    "physical_assembly",
+    "physical_hil",
+    "radio_performance",
+    "regulatory_compliance",
+    "ble_stack",
+    "ieee802154_stack",
+    "nfc_runtime",
+    "usb_dfu_package",
+    "installed_sensors",
+    "calibration",
+    "battery",
+    "charger",
+    "clinical_accuracy"
+  ],
+  "devices": []
+}
