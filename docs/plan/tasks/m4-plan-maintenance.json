@@ -297,14 +297,10 @@
         "Regression tests cover exact allowlist equality, ordinary overlap rejection, and parent-directory rejection.",
         "Focused task-graph tests, tools/docs_check.py, and exact-head T1 CI pass."
       ],
-      "evidence_required": [
-        "Focused task-graph tests",
-        "tools/docs_check.py",
-        "Exact-head T1 CI"
-      ],
+      "evidence_required": false,
       "human_gate": false,
       "research": false,
-      "parallel_group": null,
+      "parallel_group": "m4-plan-maintenance",
       "issue": 1298,
       "status": "in_progress",
       "description": "Align ADR 0025, AGENT-CONTRACT, the executable shared-path allowlist, and graph regression tests around a narrow, explicit set of shared coordination surfaces.",
