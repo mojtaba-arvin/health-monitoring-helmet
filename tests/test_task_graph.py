@@ -977,9 +977,8 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S11-GLIBC-RETIRE": 1262,
             "M4-S3-FALL-PROTOCOL": 1325,
             "M4-S6-PROFILE-CATALOG": 1281,
-            "M4-S7-RESPONDER-OFFLINE-E2E": 1335,
-            
             "M4-S6-WIZARD-SIM-ACTIVATION": 1345,
+            "M4-S7-RESPONDER-OFFLINE-E2E": 1335,
         }
         plan_dependency = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY")
         self.assertEqual(plan_dependency["status"], "verified")
