@@ -869,6 +869,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-IMMUTABLE-AUDIT",
             "M4-FND-LORAWAN",
             "M4-FND-MAINTAINABILITY",
+            "M4-CI-T1-RESILIENCE",
             "M4-FND-METRICS-OPS",
             "M4-FND-MUTATION",
             "M4-FND-ONCALL-GOVERNANCE",
@@ -1068,6 +1069,15 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual("COMPLETE", gateway_retirement["execution_readiness"])
         self.assertFalse(gateway_retirement["agent_executable"])
         self.assertFalse(gateway_retirement["mandatory_gate"])
+        ci_t1_resilience = next(
+            item for item in plan["tasks"] if item["id"] == "M4-CI-T1-RESILIENCE"
+        )
+        self.assertEqual("planned", ci_t1_resilience["status"])
+        self.assertEqual("READY", ci_t1_resilience["execution_readiness"])
+        self.assertTrue(ci_t1_resilience["agent_executable"])
+        self.assertFalse(ci_t1_resilience["human_gate"])
+        self.assertFalse(ci_t1_resilience["mandatory_gate"])
+        self.assertIn(".github/workflows/ci-pr.yml", ci_t1_resilience["paths"])
 
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"] and task["mandatory_gate"]},
