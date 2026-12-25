@@ -7,7 +7,7 @@
 - **Requirements:** SYS-01, FR-07, NFR-07
 - **Implementation Issues:** #1025
 - **Verification:** `tests/test_clock_sync_watermark.py`; exact-head CI evidence is recorded by PR #1346.
-- **Review:** not_reviewed; next review not scheduled
+- **Review:** not_reviewed; next review due 2027-06-25
 
 ## Context
 
@@ -44,6 +44,7 @@ This decision does not require NTP/PTP on devices, alter telemetry wire fields, 
 - A Gateway clock step is surfaced as a rejected sample. If no host synchronization provider is available, the host synchronization state remains unknown.
 - Sequence and watermark decisions are explicit. Consumers must record or quarantine too-late events; this library does not silently drop them.
 - The API is additive and source-level. No wire migration is required. Any future persisted corrected-time schema must preserve source timestamp, boot identity, offset, and uncertainty.
+- Canonical timestamps remain integer nanoseconds. Python datetime presentation is microsecond-resolution and must not be used as the persisted precision source.
 - The conservative step tolerance can reject samples during unexpectedly large host-clock slews. Such rejections are visible and require operational review rather than automatic acceptance.
 
 ## Requirements and component traceability
@@ -63,6 +64,15 @@ This decision does not require NTP/PTP on devices, alter telemetry wire fields, 
 - Every event consumer must define durable audit/quarantine behavior for too-late events before using the watermark decision to gate persistence or downstream actions.
 - Revisit this ADR if the device wire protocol adds authenticated UTC synchronization, if corrected timestamps become a persisted source of truth, or if a new time authority is introduced.
 
+## References and implementation boundary
+
+- IETF RFC 5905, *Network Time Protocol Version 4: Protocol and Algorithms Specification*, June 2010, §8 (four-timestamp offset/delay equations): https://www.rfc-editor.org/rfc/rfc5905. Accessed 2026-12-25.
+- IETF RFC 3339, *Date and Time on the Internet: Timestamps*, July 2002: https://www.rfc-editor.org/rfc/rfc3339. Accessed 2026-12-25.
+- Python 3.11 standard-library time and datetime references: https://docs.python.org/3.11/library/time.html and https://docs.python.org/3.11/library/datetime.html. Accessed 2026-12-25.
+- Python 3.11 licensing reference (Python Software Foundation License): https://docs.python.org/3.11/license.html. Accessed 2026-12-25.
+
+The implementation uses only the Python standard library. No RFC text or implementation code is copied, no third-party dependency is introduced, and this is an application-level estimator rather than a full NTPv4 client or synchronization/certification claim.
+
 ## Review history
 
-No periodic review has been completed. The machine-readable register records ADR-0034 as `not_reviewed`; no review date is claimed.
+No periodic review has been completed. The machine-readable register records ADR-0034 as `not_reviewed`; no completed review date is claimed. The next review is scheduled by the register for 2027-06-25.
