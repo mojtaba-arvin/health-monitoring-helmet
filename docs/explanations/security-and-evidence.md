@@ -23,7 +23,7 @@ The repository deliberately distinguishes:
 5. Physical HIL — an identified physical assembly passes a reviewed procedure with recorded instruments and artifacts.
 6. Calibration, safety, clinical and regulatory evidence — separate claims with their own methods and acceptance authorities.
 
-A higher-sounding label must never be inferred from a lower level. A profile marked TARGET_BUILD_VERIFIED is not physically supported. A Renode model is not a physical board. A synthetic fall, PPG, GNSS, environmental or gas event is not a real measurement, detector result, clinical outcome, or exposure assessment.
+A higher-sounding label must never be inferred from a lower level. A profile marked TARGET_BUILD_VERIFIED is not physically supported. A Renode model is not a physical board. A synthetic fall, PPG, GNSS, environmental or gas event is not a real measurement, detector result, clinical outcome, or exposure assessment. Simulator runs declare SOFTWARE_SIMULATION_ONLY and activation_allowed false.
 
 ## Activation and human data
 
