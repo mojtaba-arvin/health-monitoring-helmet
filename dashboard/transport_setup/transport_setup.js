@@ -141,5 +141,5 @@
     return { refresh };
   }
 
-  window.HelmetTransportSetup = { init };
+  window.HelmetTransportSetup = { init, message: localizedMessage };
 })();
