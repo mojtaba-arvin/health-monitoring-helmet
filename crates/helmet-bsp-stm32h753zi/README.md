@@ -10,7 +10,7 @@ This crate pins the ST NUCLEO-H753ZI reference board (board reference MB1364) an
 - CPU: Arm Cortex-M7 with FPU, up to 480 MHz.
 - Flash: 2 MiB.
 - RAM: 192 KiB TCM + 864 KiB user SRAM + 4 KiB backup SRAM.
-- Embassy HAL: embassy-stm32 0.5.0, features stm32h753zi, rt, and critical-section-impl.
+- Embassy HAL: embassy-stm32 0.5.0 with the stm32h753zi and rt features. The single-core critical-section implementation is supplied by cortex-m 0.7.10 through its critical-section-single-core feature.
 - Rust target: thumbv7em-none-eabi, exactly as listed in Embassy 0.5.0 build metadata. The FPU capability does not justify silently changing the HAL's published target ABI.
 - Rust toolchain: 1.88.0.
 - Transitive HAL interfaces are locked to embedded-hal 1.0.0 and embedded-hal-async 1.0.0; the lock also pins stm32-metapac 19.0.0.
