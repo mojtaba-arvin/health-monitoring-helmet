@@ -95,6 +95,43 @@
       "next_action": "Not planned under the explicit decision to retain delete_branch_on_merge=true; no owner action is required. Use Gateway GH-005 for independent/stale refs and any merged head ref that remains after main verification.",
       "external_prerequisites": [],
       "parent_issue": 896
+    },
+    {
+      "id": "M4-PLAN-DRIVER-COUNT-RECONCILE",
+      "title": "Reconcile the closed driver-count documentation task's plan status and path ownership.",
+      "issue_title": "chore(plan): reconcile completed driver-count documentation task metadata",
+      "milestone": "M4",
+      "area": "docs",
+      "tier": "T1",
+      "paths": [
+        "docs/plan/tasks/m4-followups-dec23.json",
+        "docs/plan/tasks/m4-plan-maintenance.json",
+        "tests/test_task_graph.py"
+      ],
+      "depends_on": [
+        "M4-S6-DRIVER-COUNT-DOCS"
+      ],
+      "acceptance": [
+        "M4-S6-DRIVER-COUNT-DOCS is verified and removed from the plan waiting set.",
+        "Owned paths are the support-matrix documents and regression test; profiles/catalog.yaml remains a read-only input.",
+        "Target-firmware inclusion remains false and physical/HIL remains UNVERIFIED."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "B",
+      "issue": 1338,
+      "status": "verified",
+      "description": "Reconciles stale plan metadata for closed Issue #1275. The support-matrix documentation and Rust-catalog regression already exist on main; this task records their verified state and corrects path ownership.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "No further software action. Verify Main Guard success after merge; do not promote target firmware or physical/HIL claims.",
+      "external_prerequisites": [],
+      "parent_issue": 1275
     }
   ]
 }
