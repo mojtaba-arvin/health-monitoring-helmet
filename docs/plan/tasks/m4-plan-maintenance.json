@@ -224,7 +224,7 @@
     {
       "id": "M4-CI-T1-API-RATE-LIMIT",
       "title": "Bound FIFO T1 queue API reads and preserve full validation on reuse lookup failure.",
-      "issue_title": "fix(ci): bound t1 queue api read amplification",
+      "issue_title": "fix(ci): make ci api rate limits retry-safe",
       "milestone": "M4",
       "area": "ci",
       "tier": "T1",
@@ -233,7 +233,10 @@
         "tests/test_ci_t1_queue.py",
         ".github/workflows/ci-pr.yml",
         "docs/spec/CI-BUDGET-CONTROLS.md",
-        ".github/workflows/ci-docs.yml"
+        ".github/workflows/ci-docs.yml",
+        "scripts/check_commit_identity.py",
+        "tests/test_commit_identity.py",
+        ".github/workflows/commit-identity.yml"
       ],
       "depends_on": [
         "M4-PLAN-FRAGMENT-REGISTRY",
@@ -249,7 +252,8 @@
         "An unavailable optional reuse lookup causes a full T1 run, not a failed reuse step or skipped tests.",
         "Tests cover FIFO order, stale/closed/draft/removed-slot requests, docs-only requests, missing T1 checks, rate-limit retry, and exact-head reuse fallback.",
         "just check, Docs Check, and exact-head T1 pass.",
-        "An unavailable optional Docs reuse lookup causes full documentation integrity and traceability checks."
+        "An unavailable optional Docs reuse lookup causes full documentation integrity and traceability checks.",
+        "Commit-identity validation retries only primary/secondary rate-limit responses with bounded backoff and remains fail-closed for unresolved or non-rate-limit errors."
       ],
       "evidence_required": false,
       "human_gate": false,
