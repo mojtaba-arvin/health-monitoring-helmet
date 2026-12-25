@@ -1,3 +1,5 @@
+//! Build script for the STM32H753ZI compile-only BSP.
+
 use std::{env, fs, path::PathBuf};
 
 fn main() {
