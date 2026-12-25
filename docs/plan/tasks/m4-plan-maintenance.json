@@ -185,6 +185,7 @@
       "tier": "T1",
       "paths": [
         ".github/workflows/ci-pr.yml",
+        ".github/workflows/ci-docs.yml",
         "tests/test_ci_workflow.py",
         "docs/plan/tasks/m4-plan-maintenance.json",
         "tests/test_task_graph.py"
@@ -194,7 +195,8 @@
         "M4-MAIN-GUARD-CORRELATION"
       ],
       "acceptance": [
-        "A 403/rate-limit or other read failure in the prior exact-head T1 lookup sets reuse=false and continues to full T1 validation.",
+        "A 403/rate-limit or other read failure in either prior exact-head T1 or Docs lookup sets reuse=false and continues to full validation.",
+        "No failed or malformed Docs lookup can skip documentation validation.",
         "No failed or malformed lookup can skip validation.",
         "The second-vendor BSP lock artifact is uploaded only when the exact file exists; absence is a non-fatal no-op.",
         "Workflow tests cover rate-limit fallback and optional artifact absence.",
@@ -213,7 +215,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Make exact-head cache lookup fall back to full validation on API errors, conditionally upload the optional second-vendor lockfile, and add workflow-contract tests.",
+      "next_action": "Make both exact-head T1 and Docs cache lookups fall back to their full validation suites on API errors, conditionally upload the optional second-vendor lockfile, and add workflow-contract tests.",
       "external_prerequisites": []
     }
   ]
