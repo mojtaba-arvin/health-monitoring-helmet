@@ -320,14 +320,11 @@ fn main() -> Result<(), DemoError> {
         RADIO_CAPABILITIES.frequency_hz.minimum,
         RADIO_CAPABILITIES.frequency_hz.maximum
     );
-    println!(
-        "rf_range={}",
-        if report.profile.rf_range_m.is_some() {
-            "profile-supplied"
-        } else {
-            "UNVERIFIED"
-        }
-    );
+    if report.profile.rf_range_m.is_some() {
+        println!("rf_range=profile-supplied");
+    } else {
+        println!("rf_range=UNVERIFIED");
+    }
     println!("evidence_scope={}", report.evidence_scope.as_str());
     println!("activation_allowed=false");
     Ok(())
