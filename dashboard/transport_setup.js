@@ -5,6 +5,7 @@
     if (!root || root.dataset.transportSetupReady === "true") return null;
     const mode = root.querySelector("[data-transport-mode]");
     const requested = root.querySelector("[data-transport-requested]");
+    const profileIdInput = root.querySelector("[data-transport-profile-id]");
     const button = root.querySelector("[data-transport-preview]");
     const status = root.querySelector("[data-transport-status]");
     const output = root.querySelector("[data-transport-result]");
@@ -61,6 +62,7 @@
       }
     }
 
+    if (profileIdInput) profileIdInput.addEventListener("input", refresh);
     mode.addEventListener("change", refresh);
     requested.addEventListener("change", refresh);
     button.addEventListener("click", run);
