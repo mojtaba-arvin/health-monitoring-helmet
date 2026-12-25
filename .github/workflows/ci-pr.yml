@@ -137,8 +137,10 @@ jobs:
           EXPECTED_PR_NUMBER: ${{ github.event.pull_request.number }}
           REQUIRE_EVIDENCE: ${{ contains(github.event.pull_request.labels.*.name, 'evidence-required') }}
         run: |
-          gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100" > "$RUNNER_TEMP/check-runs.json"
-          python3 - "$RUNNER_TEMP/check-runs.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$EXPECTED_PR_NUMBER" "$REQUIRE_EVIDENCE" >> "$GITHUB_OUTPUT" <<'PY'
+          if ! gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100" > "$RUNNER_TEMP/check-runs.json"; then
+            echo "::warning::Exact-head reuse evidence is unavailable; running the full required T1 validation."
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+          elif ! python3 - "$RUNNER_TEMP/check-runs.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$EXPECTED_PR_NUMBER" "$REQUIRE_EVIDENCE" >> "$GITHUB_OUTPUT" <<'PY'
           import json, sys
           path, head, base, pr_number, require_evidence = sys.argv[1:]
           with open(path, encoding="utf-8") as stream:
@@ -156,6 +158,10 @@ jobs:
           )
           print(f"reuse={'true' if reusable else 'false'}")
           PY
+          then
+            echo "::warning::Exact-head reuse response could not be validated; running the full required T1 validation."
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+          fi
           if [[ "$(tail -n1 "$GITHUB_OUTPUT")" == "reuse=true" ]]; then
             echo "Reusing successful T1 validation for the exact same head and base SHA."
           else
@@ -188,7 +194,8 @@ jobs:
             --head-sha "$EXPECTED_HEAD_SHA" \
             --base-sha "$EXPECTED_BASE_SHA" \
             --slot-label "$T1_SLOT_LABEL" \
-            --ci-mode "$CI_MODE"
+            --ci-mode "$CI_MODE" \
+            --poll-seconds 90
 
       - name: Cache Cargo dependencies and build target
         if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')

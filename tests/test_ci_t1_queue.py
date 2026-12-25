@@ -1,14 +1,19 @@
 import unittest
 
+from unittest.mock import patch
+
+from tools.ci_paths import is_documentation_only as documentation_only
 from tools.ci_t1_queue import (
     QueueError,
+    RateLimitError,
     admitted,
     check_run_matches_pr,
-    documentation_only,
+    gh_json,
     group_check_runs,
     older_valid_requests,
     run_id_from_details_url,
     validate_current_request,
+    wait_for_turn,
 )
 
 
@@ -70,12 +75,11 @@ class CiT1QueueTests(unittest.TestCase):
             12: make_suite(prs[2], 300, 3000, t1_status="in_progress"),
         }
         suites = {10: {1000: "in_progress"}, 11: {2000: "in_progress"}, 12: {3000: "in_progress"}}
-        docs = {10: False, 11: False, 12: False}
         self.assertEqual(
             older_valid_requests(
                 current_run_id=300, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=prs, check_runs_by_pr=check_runs,
-                check_suites_by_pr=suites, docs_only_by_pr=docs,
+                check_suites_by_pr=suites, docs_only_by_pr={},
             ),
             [(100, 10), (200, 11)],
         )
@@ -83,7 +87,7 @@ class CiT1QueueTests(unittest.TestCase):
             older_valid_requests(
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=prs, check_runs_by_pr=check_runs,
-                check_suites_by_pr=suites, docs_only_by_pr=docs,
+                check_suites_by_pr=suites,
             ),
             [(100, 10)],
         )
@@ -91,7 +95,7 @@ class CiT1QueueTests(unittest.TestCase):
             older_valid_requests(
                 current_run_id=100, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=prs, check_runs_by_pr=check_runs,
-                check_suites_by_pr=suites, docs_only_by_pr=docs,
+                check_suites_by_pr=suites,
             ),
             [],
         )
@@ -103,8 +107,7 @@ class CiT1QueueTests(unittest.TestCase):
             older_valid_requests(
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[pr], check_runs_by_pr=check_runs,
-                check_suites_by_pr={10: {1000: "in_progress"}},
-                docs_only_by_pr={10: False},
+                check_suites_by_pr={10: {1000: "in_progress"}}, docs_only_by_pr={10: False},
             ),
             [(100, 10)],
         )
@@ -116,8 +119,7 @@ class CiT1QueueTests(unittest.TestCase):
             older_valid_requests(
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[pr], check_runs_by_pr=check_runs,
-                check_suites_by_pr={10: {1000: "in_progress"}},
-                docs_only_by_pr={10: False},
+                check_suites_by_pr={10: {1000: "in_progress"}}, docs_only_by_pr={10: False},
             ),
             [],
         )
@@ -131,7 +133,6 @@ class CiT1QueueTests(unittest.TestCase):
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[], check_runs_by_pr={10: [stale_run]},
                 check_suites_by_pr={10: {1000: "in_progress"}},
-                docs_only_by_pr={10: False},
             ),
             [],
         )
@@ -157,7 +158,6 @@ class CiT1QueueTests(unittest.TestCase):
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[pr], check_runs_by_pr={10: [stale_head, stale_base]},
                 check_suites_by_pr={10: {1000: "in_progress", 1001: "in_progress"}},
-                docs_only_by_pr={10: False},
             ),
             [],
         )
@@ -171,25 +171,29 @@ class CiT1QueueTests(unittest.TestCase):
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[draft, no_slot], check_runs_by_pr=runs,
                 check_suites_by_pr={10: {1000: "in_progress"}, 11: {1001: "in_progress"}},
-                docs_only_by_pr={10: False, 11: False},
             ),
             [],
         )
 
-    def test_docs_only_requests_do_not_consume_or_block_t1_slots(self):
+    def test_docs_only_requests_use_their_lightweight_completed_t1_check(self):
         self.assertTrue(documentation_only(["docs/guide.md", "README.md"]))
         self.assertFalse(documentation_only(["docs/guide.md", "src/main.py"]))
         self.assertFalse(documentation_only([]))
         pr = make_pr(10)
+        completed_docs_t1 = make_suite(pr, 100, 1000, t1_status="completed")
         self.assertEqual(
             older_valid_requests(
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
-                open_prs=[pr], check_runs_by_pr={10: make_suite(pr, 100, 1000)},
-                check_suites_by_pr={10: {1000: "in_progress"}},
-                docs_only_by_pr={10: True},
+                open_prs=[pr], check_runs_by_pr={10: completed_docs_t1},
+                check_suites_by_pr={10: {1000: "completed"}}, docs_only_by_pr={10: False},
             ),
             [],
         )
+        workflow = (
+            __import__("pathlib").Path(__file__).resolve().parents[1]
+            / ".github" / "workflows" / "ci-pr.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("needs.classify.outputs.docs_only != 'true'", workflow)
 
     def test_other_slot_requests_do_not_block_this_slot(self):
         slot2 = make_pr(20, labels=["ci-slot-2"])
@@ -198,7 +202,6 @@ class CiT1QueueTests(unittest.TestCase):
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="normal",
                 open_prs=[slot2], check_runs_by_pr={20: make_suite(slot2, 100, 1000)},
                 check_suites_by_pr={20: {1000: "in_progress"}},
-                docs_only_by_pr={20: False},
             ),
             [],
         )
@@ -223,7 +226,6 @@ class CiT1QueueTests(unittest.TestCase):
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[pr], check_runs_by_pr=check_runs,
                 check_suites_by_pr={10: {2000: "in_progress"}},
-                docs_only_by_pr={10: False},
             ),
             [],
         )
@@ -259,6 +261,132 @@ class CiT1QueueTests(unittest.TestCase):
                 head_sha=pr["head"]["sha"], base_sha=pr["base"]["sha"],
                 slot_label="ci-slot-1", ci_mode="lean",
             )
+
+
+    def test_failed_or_skipped_classify_without_t1_does_not_block(self):
+        pr = make_pr(10)
+        failed_classify = make_check_run(pr, 100, 1000, "classify", status="completed")
+        failed_classify["conclusion"] = "failure"
+        self.assertEqual(
+            older_valid_requests(
+                current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
+                open_prs=[pr], check_runs_by_pr={10: [failed_classify]},
+                check_suites_by_pr={10: {1000: "completed"}}, docs_only_by_pr={10: False},
+            ),
+            [],
+        )
+
+    def test_rate_limit_is_distinguished_from_other_api_errors(self):
+        failure = type("Result", (), {
+            "returncode": 1,
+            "stderr": "gh: API rate limit exceeded for installation (HTTP 403)",
+            "stdout": "",
+        })()
+        with patch("tools.ci_t1_queue.subprocess.run", return_value=failure):
+            with self.assertRaises(RateLimitError):
+                gh_json(["repos/example/repo/pulls"])
+
+    def test_wait_retries_rate_limited_snapshot_without_granting_early(self):
+        pr = make_pr(12)
+        args = type("Args", (), {
+            "repo": "example/repo",
+            "run_id": 300,
+            "pr_number": 12,
+            "head_sha": pr["head"]["sha"],
+            "base_sha": pr["base"]["sha"],
+            "slot_label": "ci-slot-1",
+            "ci_mode": "lean",
+            "timeout_seconds": 600,
+            "poll_seconds": 90,
+        })()
+        snapshots = [RateLimitError("rate limited"), [pr]]
+        def next_snapshot(_repo):
+            value = snapshots.pop(0)
+            if isinstance(value, Exception):
+                raise value
+            return value
+        with patch("tools.ci_t1_queue.fetch_open_prs", side_effect=next_snapshot), \
+             patch("tools.ci_t1_queue.fetch_check_runs", return_value=[]), \
+             patch("tools.ci_t1_queue.time.sleep") as sleep:
+            self.assertEqual(wait_for_turn(args), 0)
+        sleep.assert_called_once_with(90)
+
+
+    def test_ambiguous_docs_only_request_is_classified_lazily_and_skipped(self):
+        older = make_pr(10)
+        current = make_pr(12)
+        args = type("Args", (), {
+            "repo": "example/repo",
+            "run_id": 300,
+            "pr_number": 12,
+            "head_sha": current["head"]["sha"],
+            "base_sha": current["base"]["sha"],
+            "slot_label": "ci-slot-1",
+            "ci_mode": "lean",
+            "timeout_seconds": 600,
+            "poll_seconds": 90,
+        })()
+        classify_only = make_check_run(older, 100, 1000, "classify", status="completed")
+        with patch("tools.ci_t1_queue.fetch_open_prs", return_value=[older, current]), \
+             patch("tools.ci_t1_queue.fetch_check_runs", side_effect=lambda _repo, sha: [classify_only] if sha == older["head"]["sha"] else []), \
+             patch("tools.ci_t1_queue.fetch_pr_paths", return_value=["docs/guide.md"]) as paths, \
+             patch("tools.ci_t1_queue.fetch_check_suites") as suites, \
+             patch("tools.ci_t1_queue.time.sleep"):
+            self.assertEqual(wait_for_turn(args), 0)
+        paths.assert_called_once_with("example/repo", 10)
+        suites.assert_not_called()
+
+    def test_fifo_poll_does_not_fetch_changed_file_lists(self):
+        older = make_pr(10)
+        current = make_pr(12)
+        args = type("Args", (), {
+            "repo": "example/repo",
+            "run_id": 300,
+            "pr_number": 12,
+            "head_sha": current["head"]["sha"],
+            "base_sha": current["base"]["sha"],
+            "slot_label": "ci-slot-1",
+            "ci_mode": "lean",
+            "timeout_seconds": 600,
+            "poll_seconds": 90,
+        })()
+        older_checks = [
+            make_suite(older, 100, 1000, t1_status="in_progress"),
+            make_suite(older, 100, 1000, t1_status="completed"),
+        ]
+        def checks(_repo, head_sha):
+            if head_sha == older["head"]["sha"]:
+                return older_checks.pop(0)
+            return []
+        with patch("tools.ci_t1_queue.fetch_open_prs", return_value=[older, current]), \
+             patch("tools.ci_t1_queue.fetch_check_runs", side_effect=checks), \
+             patch("tools.ci_t1_queue.fetch_pr_paths") as paths, \
+             patch("tools.ci_t1_queue.fetch_check_suites", return_value=[]), \
+             patch("tools.ci_t1_queue.time.sleep"):
+            self.assertEqual(wait_for_turn(args), 0)
+        paths.assert_not_called()
+
+    def test_optional_exact_head_reuse_failure_falls_back_to_full_t1(self):
+        workflow = (
+            __import__("pathlib").Path(__file__).resolve().parents[1]
+            / ".github" / "workflows" / "ci-pr.yml"
+        ).read_text(encoding="utf-8")
+        reuse_step = workflow.split("Detect prior successful exact-head T1 check", 1)[1].split(
+            "\n      - name:", 1
+        )[0]
+        self.assertIn("reuse=false", reuse_step)
+        self.assertIn("full required T1 validation", reuse_step)
+        self.assertIn("--poll-seconds 90", workflow)
+
+        docs_workflow = (
+            __import__("pathlib").Path(__file__).resolve().parents[1]
+            / ".github" / "workflows" / "ci-docs.yml"
+        ).read_text(encoding="utf-8")
+        docs_reuse_step = docs_workflow.split(
+            "Detect prior successful exact-head docs check", 1
+        )[1].split("\n      - uses:", 1)[0]
+        self.assertIn("reuse=false", docs_reuse_step)
+        self.assertIn("full documentation integrity and traceability checks", docs_reuse_step)
 
 
 if __name__ == "__main__":

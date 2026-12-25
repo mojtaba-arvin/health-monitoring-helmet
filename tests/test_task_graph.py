@@ -3,7 +3,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.task_graph import GraphError, load_plan, validate_plan
+from tools.task_graph import (
+    GraphError,
+    SHARED_REGISTRY_PATHS,
+    SHARED_REGISTRY_PREFIXES,
+    is_shared_registry_path,
+    load_plan,
+    validate_plan,
+)
 
 
 def task(task_id, *, milestone="M0", paths=None, depends_on=None, **extra):
@@ -360,6 +367,36 @@ class TaskGraphTests(unittest.TestCase):
         plan["tasks"][2]["paths"] = shared_paths
         plan["tasks"][2]["depends_on"] = []
         validate_plan(plan)
+
+    def test_shared_path_policy_matches_adr_and_contract_exactly(self):
+        expected = frozenset({
+            "Cargo.toml",
+            "Cargo.lock",
+            "docs/plan/plan.yaml",
+            "tests/test_seed_plan.py",
+            "tests/test_task_graph.py",
+            "tools/task_graph.py",
+        })
+        self.assertEqual(SHARED_REGISTRY_PATHS, expected)
+        self.assertEqual(SHARED_REGISTRY_PREFIXES, ("docs/plan/tasks/",))
+
+        repo_root = Path(__file__).resolve().parents[1]
+        adr = (repo_root / "docs" / "adr" / "0025-shared-plan-registry-paths.md").read_text()
+        contract = (repo_root / "AGENT-CONTRACT.md").read_text()
+        for path in expected:
+            with self.subTest(path=path):
+                self.assertIn(chr(96) + path + chr(96), adr)
+                self.assertIn(chr(96) + path + chr(96), contract)
+        self.assertIn("direct-child JSON fragment", adr)
+        self.assertIn("direct-child JSON fragment", contract)
+
+    def test_task_fragment_shared_namespace_is_top_level_lowercase_json_only(self):
+        self.assertTrue(is_shared_registry_path("docs/plan/tasks/core-tasks-01.json"))
+        self.assertTrue(is_shared_registry_path("docs/plan/tasks/m4-plan-maintenance.json"))
+        self.assertFalse(is_shared_registry_path("docs/plan/tasks/nested/core-tasks-01.json"))
+        self.assertFalse(is_shared_registry_path("docs/plan/tasks/README.md"))
+        self.assertFalse(is_shared_registry_path("docs/plan/tasks/.hidden.json"))
+        self.assertFalse(is_shared_registry_path("docs/plan/tasks/Core-Tasks.json"))
 
     def test_parent_directory_cannot_claim_shared_registry_path(self):
         plan = valid_plan()
@@ -869,6 +906,9 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-IMMUTABLE-AUDIT",
             "M4-FND-LORAWAN",
             "M4-FND-MAINTAINABILITY",
+            "M4-CI-T1-API-RATE-LIMIT",
+            "M4-MAIN-GUARD-BASELINE-PROOF",
+            "M4-SHARED-PATH-ADR-0025",
             "M4-FND-METRICS-OPS",
             "M4-FND-MUTATION",
             "M4-FND-ONCALL-GOVERNANCE",
@@ -1068,6 +1108,15 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual("COMPLETE", gateway_retirement["execution_readiness"])
         self.assertFalse(gateway_retirement["agent_executable"])
         self.assertFalse(gateway_retirement["mandatory_gate"])
+        main_guard_baseline = next(
+            item for item in plan["tasks"] if item["id"] == "M4-MAIN-GUARD-BASELINE-PROOF"
+        )
+        self.assertEqual("in_progress", main_guard_baseline["status"])
+        self.assertEqual("READY", main_guard_baseline["execution_readiness"])
+        self.assertTrue(main_guard_baseline["agent_executable"])
+        self.assertFalse(main_guard_baseline["human_gate"])
+        self.assertFalse(main_guard_baseline["mandatory_gate"])
+        self.assertIn("tools/resolve_main_guard_range.py", main_guard_baseline["paths"])
 
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"] and task["mandatory_gate"]},
@@ -1174,7 +1223,7 @@ class TaskGraphTests(unittest.TestCase):
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 302)
+        self.assertEqual(len(plan["tasks"]), 305)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1408,7 +1457,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 302)
+        self.assertEqual(len(plan["tasks"]), 305)
         self.assertEqual(plan["task_fragments"], [
             "tasks/core-tasks-01.json",
             "tasks/core-tasks-02.json",
@@ -1423,7 +1472,7 @@ class TaskGraphTests(unittest.TestCase):
             "tasks/m4-followups-dec23.json",
             "tasks/m4-plan-maintenance.json",
         ])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 302)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 305)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:

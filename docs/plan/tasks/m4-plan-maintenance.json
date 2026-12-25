@@ -175,6 +175,143 @@
       "external_prerequisites": [],
       "parent_issue": 949,
       "completed_by_pr": 1343
+    },
+    {
+      "id": "M4-MAIN-GUARD-BASELINE-PROOF",
+      "title": "Make Main Guard baseline advancement evidence-based so no-op runs cannot skip unaudited commits.",
+      "issue_title": "fix(ci): prevent main guard from skipping unaudited commits",
+      "milestone": "M4",
+      "area": "ci",
+      "tier": "T1",
+      "paths": [
+        "tools/resolve_main_guard_range.py",
+        "tests/test_main_guard.py",
+        ".github/workflows/main-guard.yml",
+        "tests/test_ci_workflow.py",
+        "docs/spec/AGENT-ORCHESTRATION.md",
+        "docs/plan/tasks/m4-plan-maintenance.json",
+        "tests/test_task_graph.py"
+      ],
+      "depends_on": [
+        "M4-PLAN-FRAGMENT-REGISTRY",
+        "M4-MAIN-GUARD-RANGE",
+        "M4-MAIN-GUARD-CORRELATION",
+        "M4-GATEWAY-BRANCH-RETIREMENT"
+      ],
+      "acceptance": [
+        "Every authorized merge-triggered Main Guard run audits from the exact first parent of its triggering merged commit through current main.",
+        "No-op, skipped, cancelled, or failed workflow runs cannot advance a verified baseline.",
+        "Tests cover a failed merge commit followed by a successful no-op run and prove the failed commit remains inside the next audit range.",
+        "Overlapping or queued merge-triggered runs cannot skip commits.",
+        "A full-range workflow_dispatch audit from the last independently verified baseline to current main succeeds."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "D",
+      "issue": 1374,
+      "status": "in_progress",
+      "description": "Fix Main Guard range accounting so a later successful no-op run cannot become a baseline that silently skips an earlier failed or unaudited main commit.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Remove latest-successful-run baseline reuse, derive the audited range from the triggering merge's first parent through current main, add regression tests, and run a full-range manual audit.",
+      "external_prerequisites": []
+    },
+    {
+      "id": "M4-CI-T1-API-RATE-LIMIT",
+      "title": "Bound FIFO T1 queue API reads and preserve full validation on reuse lookup failure.",
+      "issue_title": "fix(ci): make ci api rate limits retry-safe",
+      "milestone": "M4",
+      "area": "ci",
+      "tier": "T1",
+      "paths": [
+        "tools/ci_t1_queue.py",
+        "tests/test_ci_t1_queue.py",
+        ".github/workflows/ci-pr.yml",
+        "docs/spec/CI-BUDGET-CONTROLS.md",
+        ".github/workflows/ci-docs.yml",
+        "scripts/check_commit_identity.py",
+        "tests/test_commit_identity.py",
+        ".github/workflows/commit-identity.yml"
+      ],
+      "depends_on": [
+        "M4-PLAN-FRAGMENT-REGISTRY",
+        "M0-CI",
+        "M0-PLAN",
+        "M1-APPROVAL",
+        "M4-SECOND-MCU-BSP"
+      ],
+      "acceptance": [
+        "A burst of at least eight same-slot waiters does not exhaust the GitHub App installation API rate limit through queue polling.",
+        "Normal polling does not fetch every admitted PR's changed-file list.",
+        "Rate-limit responses delay admission and are retried; they never grant a slot or silently skip required validation.",
+        "An unavailable optional reuse lookup causes a full T1 run, not a failed reuse step or skipped tests.",
+        "Tests cover FIFO order, stale/closed/draft/removed-slot requests, docs-only requests, missing T1 checks, rate-limit retry, and exact-head reuse fallback.",
+        "just check, Docs Check, and exact-head T1 pass.",
+        "An unavailable optional Docs reuse lookup causes full documentation integrity and traceability checks.",
+        "Commit-identity validation retries only primary/secondary rate-limit responses with bounded backoff and remains fail-closed for unresolved or non-rate-limit errors."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "D",
+      "issue": 1377,
+      "status": "in_progress",
+      "description": "Reduce per-waiter GitHub API read amplification in FIFO T1 admission and make optional exact-head result reuse fall back to a full T1 run when lookup evidence is unavailable.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Use one live open-PR snapshot per poll, minimize per-PR check reads, add bounded backoff/retry for rate limits while failing closed, and run exact-head T1 validation.",
+      "external_prerequisites": []
+    },
+    {
+      "id": "M4-SHARED-PATH-ADR-0025",
+      "title": "Align shared coordination paths with ADR 0025 and executable validation",
+      "issue_title": "chore(governance): reconcile shared path allowlist with adr 0025",
+      "milestone": "M4",
+      "area": "governance",
+      "tier": "T1",
+      "paths": [
+        "AGENT-CONTRACT.md",
+        "docs/adr/0025-shared-plan-registry-paths.md",
+        "tools/task_graph.py",
+        "tests/test_task_graph.py",
+        "docs/plan/tasks/m4-plan-maintenance.json"
+      ],
+      "depends_on": [
+        "M4-PLAN-FRAGMENT-REGISTRY",
+        "M4-PLAN-DEPENDENCY",
+        "M4-PLAN-RECONCILE-DEC23"
+      ],
+      "acceptance": [
+        "ADR 0025 and AGENT-CONTRACT document the six exact shared files and the bounded direct-child docs/plan/tasks/*.json namespace.",
+        "SHARED_REGISTRY_PATHS and SHARED_REGISTRY_PREFIXES implement exactly the same set and reject nested, hidden, non-JSON, and arbitrary paths.",
+        "Graph validator and graph regression test remain explicitly shared coordination surfaces; all other source, implementation, and test paths remain exclusive.",
+        "Regression tests cover exact allowlist equality, ordinary overlap rejection, and parent-directory rejection.",
+        "Focused task-graph tests, tools/docs_check.py, and exact-head T1 CI pass."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "m4-plan-maintenance",
+      "issue": 1298,
+      "status": "in_progress",
+      "description": "Align ADR 0025, AGENT-CONTRACT, the executable shared-path allowlist, and graph regression tests around a narrow, explicit set of shared coordination surfaces.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Amend ADR 0025, align AGENT-CONTRACT and the executable allowlist, add exact-set regression tests, then run docs and exact-head CI.",
+      "external_prerequisites": []
     }
   ]
 }
