@@ -2195,6 +2195,7 @@
       ],
       "depends_on": [
         "M4-ENTRY",
+        "M4-DEVICE-INVENTORY",
         "M4-PROFILE-ONBOARDING",
         "M4-PROFILE-RESOLVER",
         "M4-S6-MOCK-BINDINGS",
