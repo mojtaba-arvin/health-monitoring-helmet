@@ -1,6 +1,6 @@
 # MAX86141 raw PPG software example
 
-This standalone Rust example exercises the repository's MAX86141 raw FIFO driver and \`PpgPort\` contract against a deterministic host-only SPI register/FIFO mock. No physical optical sensor, LED, board, or human subject is connected.
+This standalone Rust example exercises the repository's MAX86141 raw FIFO driver and `PpgPort` contract against a deterministic host-only SPI register/FIFO mock. No physical optical sensor, LED, board, or human subject is connected.
 
 ## Build and run
 
@@ -11,16 +11,16 @@ From the repository root:
 
 ## Interface
 
-\`\`\`mermaid
+```mermaid
 flowchart LR
     A["Deterministic raw FIFO words"] --> B["Mock MAX86141 registers and fault fixtures"]
     B --> C["Bounded SPI mode 0 transport"]
     C --> D["Max86141Driver"]
     D --> E["PpgPort"]
     E --> F["PpgSample: channel, LED slot, raw ADC count, timestamp, status"]
-\`\`\`
+```
 
-The driver exposes raw 19-bit optical counts, opaque channel/LED-slot identifiers, sequence/timestamp metadata, and the \`InputStatus\` quality state. It does not derive heart rate, SpO2, perfusion, oxygenation, or any clinical/physiological metric.
+The driver exposes raw 19-bit optical counts, opaque channel/LED-slot identifiers, sequence/timestamp metadata, and the `InputStatus` quality state. It does not derive heart rate, SpO2, perfusion, oxygenation, or any clinical/physiological metric.
 
 ## Explicit host-simulation profiles
 
@@ -42,8 +42,8 @@ All optical register values are explicit test fixtures, not a validated acquisit
 
 ## Mock and fault fixtures
 
-\`fixtures/max86141-host-sim-v1.json\` records the part/revision registers, SPI profile, optical configuration, raw FIFO words, and fault cases. Tests cover wrong part ID, reset timeout, FIFO overflow, unsupported FIFO tags, and transport timeout. The driver must preserve raw counts and mark saturation/transport faults through \`InputStatus\`; it must not convert those states into physiological conclusions.
+`fixtures/max86141-host-sim-v1.json` records the part/revision registers, SPI profile, optical configuration, raw FIFO words, and fault cases. Tests cover wrong part ID, reset timeout, FIFO overflow, unsupported FIFO tags, and transport timeout. The driver must preserve raw counts and mark saturation/transport faults through `InputStatus`; it must not convert those states into physiological conclusions.
 
 ## Evidence boundary
 
-Output is marked \`SOFTWARE_SIMULATION_ONLY\` and \`physiological_accuracy=NOT_CLAIMED\`. \`heart_rate_bpm\` and \`spo2_percent\` are explicitly \`NOT_DERIVED\`. No calibration, optical geometry, skin/tissue response, physiological accuracy, clinical interpretation, human-subject evidence, physical board operation, or HIL is claimed.
+Output is marked `SOFTWARE_SIMULATION_ONLY` and `physiological_accuracy=NOT_CLAIMED`. `heart_rate_bpm` and `spo2_percent` are explicitly `NOT_DERIVED`. No calibration, optical geometry, skin/tissue response, physiological accuracy, clinical interpretation, human-subject evidence, physical board operation, or HIL is claimed.
