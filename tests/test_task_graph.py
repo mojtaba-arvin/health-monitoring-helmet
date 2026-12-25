@@ -1025,9 +1025,13 @@ class TaskGraphTests(unittest.TestCase):
         plan_reconciliation = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-RECONCILE-DEC23")
         self.assertEqual("verified", plan_reconciliation["status"])
         self.assertEqual(1328, plan_reconciliation["completed_by_pr"])
+        self.assertEqual("COMPLETE", plan_reconciliation["execution_readiness"])
+        self.assertFalse(plan_reconciliation["agent_executable"])
         driver_count = next(item for item in plan["tasks"] if item["id"] == "M4-S6-DRIVER-COUNT-DOCS")
         self.assertEqual("verified", driver_count["status"])
         self.assertEqual(1336, driver_count["completed_by_pr"])
+        self.assertEqual("COMPLETE", driver_count["execution_readiness"])
+        self.assertFalse(driver_count["agent_executable"])
         self.assertEqual(
             {"docs/hardware/container-support-matrix.md", "docs/hardware/supported-matrix.yaml", "tests/test_profile_catalog.py"},
             set(driver_count["paths"]),
@@ -1035,9 +1039,13 @@ class TaskGraphTests(unittest.TestCase):
         driver_count_reconcile = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-DRIVER-COUNT-RECONCILE")
         self.assertEqual("verified", driver_count_reconcile["status"])
         self.assertEqual(1336, driver_count_reconcile["completed_by_pr"])
+        self.assertEqual("COMPLETE", driver_count_reconcile["execution_readiness"])
+        self.assertFalse(driver_count_reconcile["agent_executable"])
         responder_reconcile = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-RESPONDER-READINESS-RECONCILE")
         self.assertEqual("verified", responder_reconcile["status"])
         self.assertEqual(1336, responder_reconcile["completed_by_pr"])
+        self.assertEqual("COMPLETE", responder_reconcile["execution_readiness"])
+        self.assertFalse(responder_reconcile["agent_executable"])
         gateway_retirement = next(
             item for item in plan["tasks"] if item["id"] == "M4-GATEWAY-BRANCH-RETIREMENT"
         )
