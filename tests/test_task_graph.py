@@ -935,7 +935,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S6-WIZARD-SIM-ACTIVATION",
             "M4-S7-FULL-E2E",
             "M4-S7-SIM-GATEWAY-CLIENT",
-            "M4-S7-RESPONDER-OFFLINE-E2E",
             "M4-S8-ADAPTIVE-RATE",
             "M4-S8-BENCH",
             "M4-S8-CLIENT-OPT",
@@ -979,6 +978,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S11-GLIBC-RETIRE": 1262,
             "M4-S3-FALL-PROTOCOL": 1325,
             "M4-S6-PROFILE-CATALOG": 1281,
+            "M4-S7-RESPONDER-OFFLINE-E2E": 1335,
             
         }
         plan_dependency = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY")
@@ -1006,9 +1006,10 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M4-S7-CENTRAL-OUTBOX-WIRING", responder["depends_on"])
         self.assertIn("M4-PLAN-RECONCILE-DEC23", responder["depends_on"])
         self.assertIn("M4-PLAN-DEPENDENCY", responder["depends_on"])
-        self.assertEqual("READY", responder["execution_readiness"])
-        self.assertTrue(responder["agent_executable"])
-        self.assertEqual("planned", responder["status"])
+        self.assertEqual("COMPLETE", responder["execution_readiness"])
+        self.assertFalse(responder["agent_executable"])
+        self.assertEqual("verified", responder["status"])
+        self.assertEqual(1335, responder["completed_by_pr"])
 
         api_evolution = next(item for item in plan["tasks"] if item["id"] == "M4-FND-API-EVOLUTION")
         self.assertNotIn("M4-S7-RESPONDER-OFFLINE-E2E", api_evolution["depends_on"])
