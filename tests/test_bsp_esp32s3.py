@@ -118,8 +118,9 @@ class Esp32S3BspTests(unittest.TestCase):
         self.assertIn("GPIO38", self.readme)
 
     def test_network_and_radio_capabilities_are_not_claimed_as_physical(self):
-        self.assertNotIn(".with(PlatformCapability::BleRadio)", self.source)
-        self.assertNotIn(".with(PlatformCapability::Wifi)", self.source)
+        capabilities = self.source.split("pub const BOARD_CAPABILITIES", 1)[1].split("/// Vendor-neutral", 1)[0]
+        self.assertNotIn("BleRadio", capabilities)
+        self.assertNotIn("Wifi", capabilities)
         self.assertIn("radio_capabilities_are_not_advertised_as_physical", self.source)
         self.assertIn("deliberately excludes radio/network capabilities", self.readme)
         self.assertIn("No RF", self.readme)
