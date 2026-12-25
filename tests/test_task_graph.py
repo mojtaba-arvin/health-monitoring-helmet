@@ -884,7 +884,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-WORKER-APP",
             "M4-S11-CHAOS",
             "M4-S11-DR",
-            "M4-S11-GLIBC-RETIRE",
             "M4-S11-OTEL",
             "M4-S11-RESILIENCE",
             "M4-S11-RUNBOOKS",
@@ -934,11 +933,8 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S5-FUSION",
             "M4-S5-SELECTOR",
             "M4-S5-UWB-SIM",
-            "M4-S6-PROFILE-CATALOG",
             "M4-S6-WIZARD-SIM-ACTIVATION",
-            "M4-S7-EVENT-ENGINE",
             "M4-S7-FULL-E2E",
-            "M4-S3-FALL-PROTOCOL",
             "M4-S7-SIM-GATEWAY-CLIENT",
             "M4-S6-DRIVER-COUNT-DOCS",
             "M4-S8-ADAPTIVE-RATE",
@@ -954,7 +950,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-UX-USABILITY-PREP",
         }
         expected_plan_waiting = {
-            "M4-GATEWAY-BRANCH-RETIREMENT",
             "M4-PLAN-RECONCILE-DEC23",
             "M4-S13-REAL-COMPARISON",
             "M4-S7-RESPONDER-OFFLINE-E2E",
@@ -983,6 +978,10 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S12-GNSS-M10": 1307,
             "M4-FND-API-EVOLUTION": 1258,
             "M4-S3-DUAL-LAYER-FALL": 1267,
+            "M4-S7-EVENT-ENGINE": 1270,
+            "M4-S11-GLIBC-RETIRE": 1262,
+            "M4-S3-FALL-PROTOCOL": 1325,
+            "M4-S6-PROFILE-CATALOG": 1281,
             
         }
         plan_dependency = next(item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY")
@@ -1018,7 +1017,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertNotIn("M4-S7-RESPONDER-OFFLINE-E2E", api_evolution["depends_on"])
         fall_protocol = next(item for item in plan["tasks"] if item["id"] == "M4-S3-FALL-PROTOCOL")
         self.assertTrue(fall_protocol["agent_executable"])
-        self.assertEqual("READY", fall_protocol["execution_readiness"])
+        self.assertEqual("COMPLETE", fall_protocol["execution_readiness"])
         self.assertNotIn("docs/plan/tasks/m4-post-1090-platform-quality.json", fall_protocol["paths"])
         dependency_reconciliation = next(
             item for item in plan["tasks"] if item["id"] == "M4-PLAN-DEPENDENCY"
@@ -1028,8 +1027,8 @@ class TaskGraphTests(unittest.TestCase):
         gateway_retirement = next(
             item for item in plan["tasks"] if item["id"] == "M4-GATEWAY-BRANCH-RETIREMENT"
         )
-        self.assertEqual("blocked", gateway_retirement["status"])
-        self.assertEqual("BLOCKED", gateway_retirement["execution_readiness"])
+        self.assertEqual("verified", gateway_retirement["status"])
+        self.assertEqual("COMPLETE", gateway_retirement["execution_readiness"])
         self.assertFalse(gateway_retirement["agent_executable"])
         self.assertFalse(gateway_retirement["mandatory_gate"])
 

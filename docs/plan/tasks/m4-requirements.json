@@ -1268,17 +1268,18 @@
       "research": false,
       "parallel_group": "B",
       "issue": 947,
-      "status": "planned",
+      "status": "verified",
       "description": "Complete the source-document Event Engine contract for configuration-driven event evaluation, duplicate-safe event_id handling, explicit candidate/confirmed semantics, and fault-state events.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete the source-document Event Engine contract for configuration-driven event evaluation, duplicate-safe event_id handling, explicit candidate/confirmed semantics, and fault-state events",
+      "next_action": "Verified in merged PR #1270 at main merge commit 3bfcb19285ee8092b744b0c62e6b27fa8205fd7f.",
       "external_prerequisites": [],
-      "parent_issue": 902
+      "parent_issue": 902,
+      "completed_by_pr": 1270
     },
     {
       "id": "M4-S7-CENTRAL-OUTBOX",
@@ -2426,17 +2427,18 @@
       "research": false,
       "parallel_group": "B",
       "issue": 944,
-      "status": "planned",
+      "status": "verified",
       "description": "Create the user-facing source-document catalog for PPG, IMU, environmental, GNSS, UWB, LoRa and LTE parts, including the exact driver/profile/board and evidence limitations.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Publish the full declarative catalog with truthful implementation/evidence states and profile selection descriptions",
+      "next_action": "Verified in merged PR #1281 at main merge commit 820aac8db50deec854a73ba7da2a3e75f1c10173.",
       "external_prerequisites": [],
-      "parent_issue": 901
+      "parent_issue": 901,
+      "completed_by_pr": 1281
     },
     {
       "id": "M4-S5-LOCATION-CONTRACT",
@@ -2549,17 +2551,18 @@
       "research": false,
       "parallel_group": "D",
       "issue": 1067,
-      "status": "planned",
+      "status": "verified",
       "description": "Retire only the exact CVE-2026-146837/glibc-2.44 Grype exception after the current Wolfi package recipe and exact-image SBOM/Grype scan verify the fixed package.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verify the rebuilt exact image, package SBOM, Grype report and unused-exception validator, then close after merge.",
+      "next_action": "Verified in merged PR #1262 at main merge commit 08f079996f2111336a1d70424e5c6b0afdc688b2.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1262
     }
   ]
 }
