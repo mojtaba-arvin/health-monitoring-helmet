@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "helmet-bsp-stm32h753zi"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88.0"
+license = "MPL-2.0"
+publish = false
+build = "build.rs"
+
+[dependencies]
+helmet-hal = { path = "../helmet-hal" }
+
+[features]
+default = []
+stm32h753zi = ["dep:embassy-stm32", "dep:cortex-m", "dep:cortex-m-rt"]
+
+[target.'cfg(target_arch = "arm")'.dependencies]
+embassy-stm32 = { version = "=0.5.0", default-features = false, features = ["stm32h753zi", "rt"], optional = true }
+cortex-m = { version = "=0.7.10", optional = true }
+cortex-m-rt = { version = "=0.7.7", optional = true }
+
+[package.metadata.embassy]
+build = [
+    { target = "thumbv7em-none-eabi", features = ["stm32h753zi", "rt"] },
+]
+
+[[example]]
+name = "no_sensor"
+required-features = ["stm32h753zi"]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
