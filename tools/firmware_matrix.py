@@ -28,6 +28,19 @@ NOASSERTION = "NOASSERTION"
 # declares installed devices and the corresponding driver is qualified.
 PROFILE_BUILDS: tuple[dict[str, Any], ...] = (
     {
+        "profile_id": "nrf52840-dongle-compile-only",
+        "profile_source": "firmware/platforms/nrf52840_dongle/profile.json",
+        "manifest_path": "crates/helmet-bsp-nrf52840-dongle/Cargo.toml",
+        "target_triple": "thumbv7em-none-eabihf",
+        "toolchain": "1.88.0",
+        "features": ["nrf52840-dongle"],
+        "artifact_glob": "target/thumbv7em-none-eabihf/release/no_sensor",
+        "driver_ids": [],
+        "physical_status": "UNVERIFIED",
+        "installed_devices": [],
+        "build_kind": "bsp-example-binary",
+    },
+    {
         "profile_id": "renode-nrf52840-dk-simulator",
         "profile_source": "firmware/src/platform.rs",
         "manifest_path": "firmware/Cargo.toml",
@@ -98,6 +111,32 @@ def _validate_profile_source(root: Path, profile: dict[str, Any]) -> None:
         )
         if any(fragment not in source for fragment in required):
             raise MatrixError("Renode profile no longer matches the declared simulator-only build")
+    elif profile["profile_id"] == "nrf52840-dongle-compile-only":
+        document = json.loads(source_path.read_text(encoding="utf-8"))
+        target = document.get("target", {})
+        board = document.get("board", {})
+        identity = board.get("identity", {})
+        not_claimed = set(document.get("explicitly_not_claimed", []))
+        if document.get("profile_id") != profile["profile_id"]:
+            raise MatrixError("nRF52840 Dongle profile ID does not match the build matrix")
+        if document.get("physical_status") != "UNVERIFIED" or board.get("selected") is not True:
+            raise MatrixError("PCA10059 must identify the board model but remain physically UNVERIFIED")
+        if identity.get("model") != "nRF52840 Dongle (PCA10059)" or identity.get("revision") != "UNVERIFIED":
+            raise MatrixError("PCA10059 identity or unknown physical revision was changed")
+        if document.get("devices") != []:
+            raise MatrixError("PCA10059 compile-only profile must not claim installed devices")
+        if target.get("mcu") != "nRF52840" or target.get("hal") != "embassy-nrf 0.8.0":
+            raise MatrixError("PCA10059 MCU or pinned Embassy HAL differs from the profile")
+        if target.get("target_triple") != profile["target_triple"]:
+            raise MatrixError("PCA10059 target triple differs from its profile")
+        if profile["toolchain"] not in str(target.get("toolchain", "")):
+            raise MatrixError("PCA10059 toolchain differs from its profile")
+        if target.get("feature") not in profile["features"]:
+            raise MatrixError("PCA10059 feature differs from its profile")
+        if not {"ble_stack", "usb_dfu_package", "physical_hil", "installed_sensors"}.issubset(not_claimed):
+            raise MatrixError("PCA10059 profile must preserve its explicit evidence limitations")
+        if document.get("support_maturity") not in {"UNVERIFIED", "TARGET_BUILD_VERIFIED"}:
+            raise MatrixError("PCA10059 support maturity is not a recognized evidence state")
     elif profile["profile_id"] == "stm32u585ci-compile-only":
         document = json.loads(source_path.read_text(encoding="utf-8"))
         target = document.get("target", {})
