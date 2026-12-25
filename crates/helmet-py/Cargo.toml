@@ -12,6 +12,7 @@ path = "src/main.rs"
 [dependencies]
 helmet-core = { path = "../helmet-core" }
 helmet-hal = { path = "../helmet-hal" }
+helmet-mock-adapters = { path = "../helmet-mock-adapters" }
 helmet-proto = { path = "../helmet-proto" }
 serde_json = "=1.0.157"
 

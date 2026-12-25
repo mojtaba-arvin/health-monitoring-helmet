@@ -115,7 +115,7 @@ assert [entry["driver_id"] for entry in catalog["bundled_driver_catalog"]["entri
 
 resolver_request = {
     "schema_version": 1,
-    "resolver_version": "1.0.0",
+    "resolver_version": "1.1.0",
     "profile_sha256": "a" * 64,
     "profile": {
         "schema_version": 1,

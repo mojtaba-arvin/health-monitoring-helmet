@@ -131,7 +131,7 @@ impl MockAdapterKind {
             "ppg" => Ok(Self::Ppg),
             "imu" => Ok(Self::Imu),
             "gnss" => Ok(Self::Gnss),
-            "environment" | "bme280" => Ok(Self::Environment),
+            "environment" | "environmental" | "bme280" => Ok(Self::Environment),
             "ble" => Ok(Self::Ble),
             "ip" => Ok(Self::Ip),
             _ => Err(ResolveError::UnsupportedAdapterRole),

@@ -2180,16 +2180,33 @@
       "area": "dashboard",
       "tier": "T1",
       "paths": [
-        "dashboard/profile_simulation/",
-        "tests/test_profile_simulation_wizard.py"
+        "dashboard/profile_simulation.py",
+        "dashboard/profile_simulation.js",
+        "dashboard/profile_simulation.css",
+        "dashboard/templates/profile_simulation.html",
+        "dashboard/server.py",
+        "profiles/catalog.yaml",
+        "crates/helmet-py/src/main.rs",
+        "crates/helmet-py/Cargo.toml",
+        "Cargo.lock",
+        "container/smoke.sh",
+        "tests/test_profile_simulation_wizard.py",
+        "tests/e2e/test_profile_simulation_wizard.py",
+        ".github/workflows/ci-responder-e2e.yml"
       ],
       "depends_on": [
         "M4-ENTRY",
+        "M4-DEVICE-INVENTORY",
         "M4-PROFILE-ONBOARDING",
         "M4-PROFILE-RESOLVER",
         "M4-S6-MOCK-BINDINGS",
         "M4-S6-PROFILE-CATALOG",
-        "M4-S1-SHIFT-PROFILES"
+        "M4-S1-SHIFT-PROFILES",
+        "M4-LIVE-TELEMETRY-STREAMING",
+        "M4-PULL-AND-RUN",
+        "M4-S6-DRIVER-COUNT-DOCS",
+        "M4-S4-BSP-FOUNDATION",
+        "M4-S12-GNSS-M10"
       ],
       "acceptance": [
         "test_selecting_simulated_profile_activates_its_mock_adapters",
@@ -2204,7 +2221,7 @@
       "research": false,
       "parallel_group": "C",
       "issue": 945,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Complete the source-document Stage 6 UX: a user chooses a plain-language catalog profile, the resolver activates its mock bindings/scenario, and the Dashboard shows the resulting stream with unmistakable SIMULATED mode.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -2212,7 +2229,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Wire profile selection to typed mock binding resolution and launch the selected simulation scenario",
+      "next_action": "Run native resolver, dashboard unit tests and browser E2E; merge only after main-equivalent CI passes",
       "external_prerequisites": [],
       "parent_issue": 901
     },
