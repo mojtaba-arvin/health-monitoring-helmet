@@ -2201,7 +2201,8 @@
         "M4-PROFILE-RESOLVER",
         "M4-S6-MOCK-BINDINGS",
         "M4-S6-PROFILE-CATALOG",
-        "M4-S1-SHIFT-PROFILES"
+        "M4-S1-SHIFT-PROFILES",
+        "M4-LIVE-TELEMETRY-STREAMING"
       ],
       "acceptance": [
         "test_selecting_simulated_profile_activates_its_mock_adapters",

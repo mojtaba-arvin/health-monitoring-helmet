@@ -997,6 +997,7 @@ class TaskGraphTests(unittest.TestCase):
 
         simulation_wizard = next(item for item in plan["tasks"] if item["id"] == "M4-S6-WIZARD-SIM-ACTIVATION")
         self.assertIn("M4-DEVICE-INVENTORY", simulation_wizard["depends_on"])
+        self.assertIn("M4-LIVE-TELEMETRY-STREAMING", simulation_wizard["depends_on"])
         responder = next(item for item in plan["tasks"] if item["id"] == "M4-S7-RESPONDER-OFFLINE-E2E")
         self.assertEqual(
             set(responder["paths"]),
