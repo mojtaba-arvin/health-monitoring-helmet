@@ -175,6 +175,48 @@
       "external_prerequisites": [],
       "parent_issue": 949,
       "completed_by_pr": 1343
+    },
+    {
+      "id": "M4-MAIN-GUARD-BASELINE-PROOF",
+      "title": "Make Main Guard baseline advancement evidence-based so no-op runs cannot skip unaudited commits.",
+      "issue_title": "fix(ci): prevent main guard from skipping unaudited commits",
+      "milestone": "M4",
+      "area": "ci",
+      "tier": "T1",
+      "paths": [
+        "tools/resolve_main_guard_range.py",
+        "tests/test_main_guard.py",
+        ".github/workflows/main-guard.yml",
+        "tests/test_ci_workflow.py",
+        "docs/spec/AGENT-ORCHESTRATION.md",
+        "docs/plan/tasks/m4-plan-maintenance.json",
+        "tests/test_task_graph.py"
+      ],
+      "depends_on": [
+        "M4-PLAN-FRAGMENT-REGISTRY"
+      ],
+      "acceptance": [
+        "Every authorized merge-triggered Main Guard run audits from the exact first parent of its triggering merged commit through current main.",
+        "No-op, skipped, cancelled, or failed workflow runs cannot advance a verified baseline.",
+        "Tests cover a failed merge commit followed by a successful no-op run and prove the failed commit remains inside the next audit range.",
+        "Overlapping or queued merge-triggered runs cannot skip commits.",
+        "A full-range workflow_dispatch audit from the last independently verified baseline to current main succeeds."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "D",
+      "issue": 1374,
+      "status": "planned",
+      "description": "Fix Main Guard range accounting so a later successful no-op run cannot become a baseline that silently skips an earlier failed or unaudited main commit.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": true,
+      "next_action": "Remove latest-successful-run baseline reuse, derive the audited range from the triggering merge's first parent through current main, add regression tests, and run a full-range manual audit.",
+      "external_prerequisites": []
     }
   ]
 }
