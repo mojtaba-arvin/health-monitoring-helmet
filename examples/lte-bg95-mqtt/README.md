@@ -2,7 +2,7 @@
 
 This is a buildable, deterministic software example for the Quectel BG95-style AT-command and MQTT lifecycle. It uses the project-owned helmet-transport provider contract, the helmet-proto authenticated frame codec and replay window, an example-local AT command port, a deterministic modem state machine, and an in-memory MQTT broker mock.
 
-It does not open a UART, create a socket, contact a broker, probe a modem, use a SIM, read credentials, or transmit over LTE. The command responses, signal values, network name, delivery receipt, and broker acknowledgement are fixed test fixtures.
+It does not open a UART. It does not create a socket, contact a broker, probe a modem, use a SIM, read credentials, or transmit over LTE. The command responses, signal values, network name, delivery receipt, and broker acknowledgement are fixed test fixtures.
 
 ## Build and run
 
@@ -40,7 +40,7 @@ The mock accepts this bounded command subset:
 
 The modem rejects commands that are out of order, unsupported, oversized, or issued while a publish prompt is pending. An injected network loss is returned as NetworkLost; it is never converted into a healthy signal or registration response. An injected open/reset timeout is deterministic and does not rely on wall-clock sleeps.
 
-## Protocol authentication and idempotency
+## protocol authentication and idempotency
 
 The example encodes a deterministic-CBOR telemetry envelope with helmet-proto::encode_frame. The frame header carries a non-zero device ID, key epoch, sequence and monotonic timestamp. The in-memory broker verifies the CRC and ChaCha20-Poly1305 authentication tag with a fixed test-only key before accepting the message.
 
@@ -56,4 +56,4 @@ The fixed key and CBOR payload are public test fixtures only. Never reuse the ke
 - MqttBroker is a small example boundary. MockMqttBroker is in-memory and returns deterministic PUBACK metadata.
 - The mock client uses no username or password. A future production adapter must use opaque credential references and must never put secrets in AT command strings, logs, Issues, or source files.
 
-The example does not establish BG95 firmware/revision compatibility, RF performance, carrier registration, SIM provisioning, TLS certificate behavior, broker interoperability, power consumption, physical board support, or production reliability. Validate the exact modem firmware and Quectel command variant before any physical integration. Physical HIL and production acceptance remain UNVERIFIED.
+The example does not establish BG95 firmware/revision compatibility, RF performance, carrier registration, SIM provisioning, TLS certificate behavior, broker interoperability, power consumption, physical board support, or production reliability. Validate the exact modem firmware and Quectel command variant before any physical integration. physical HIL and production acceptance remain UNVERIFIED.
