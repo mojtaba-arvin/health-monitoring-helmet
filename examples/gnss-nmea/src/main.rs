@@ -133,8 +133,12 @@ fn valid_nmea_stream() -> Vec<u8> {
 }
 
 fn no_fix_nmea_stream() -> Vec<u8> {
-    let mut stream = nmea_sentence("GPGGA,120001,,,,,0,00,99.9,,,,,,");
-    stream.extend(nmea_sentence("GPRMC,120001,V,,,,,,,010124,,,N"));
+    let mut stream = nmea_sentence(
+        "GPGGA,120001,4807.038,N,01131.000,E,0,00,99.9,545.4,M,46.9,M,,",
+    );
+    stream.extend(nmea_sentence(
+        "GPRMC,120001,V,4807.038,N,01131.000,E,022.4,084.4,010124,003.1,W",
+    ));
     stream
 }
 
