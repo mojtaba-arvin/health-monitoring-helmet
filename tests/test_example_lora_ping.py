@@ -98,7 +98,7 @@ class LoraPingExampleTests(unittest.TestCase):
         self.assertIn("duty_cycle_permille: u16", source)
         self.assertIn("test_duty_cycle_and_region_constraints_are_profile_inputs_not_guessed", source)
         self.assertIn("LAB-TEST-REGION", readme)
-        self.assertIn("not a", readme.lower())
+        self.assertIn("not an EU868, US915, or other regulatory allowance", readme)
         self.assertNotIn("Region::Eu868", source)
         self.assertNotIn("Region::Us915", source)
 
