@@ -9,6 +9,7 @@ use cortex_m_rt::entry;
 /// Link-only firmware entry point; no peripheral or sensor is initialized.
 #[entry]
 fn main() -> ! {
+    let _peripherals = embassy_stm32::init(embassy_stm32::Config::default());
     loop {
         cortex_m::asm::wfi();
     }
