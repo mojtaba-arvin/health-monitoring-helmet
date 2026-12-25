@@ -6,7 +6,9 @@
   <meta name="referrer" content="no-referrer">
   <title>Hardware profile builder</title>
   <link rel="stylesheet" href="/profile_builder.css">
+  <link rel="stylesheet" href="/transport_setup.css">
   <link rel="stylesheet" href="/accessibility.css">
+  <script defer src="/transport_setup.js"></script>
   <script defer src="/profile_builder.js"></script>
   <script defer src="/accessibility.js"></script>
 </head>
@@ -105,6 +107,43 @@
           </p>
         </fieldset>
 
+        <fieldset id="transport-stage">
+          <legend>2. Transport compatibility</legend>
+          <p class="help">Choose transport families allowed by this saved profile. This is versioned software metadata, not proof of radio support, physical inspection, or hardware activation. The preview uses synthetic fixtures only.</p>
+          <div class="field-grid">
+            <label class="check-field"><input id="transport-support-ble" type="checkbox"> BLE</label>
+            <label class="check-field"><input id="transport-support-wifi" type="checkbox"> Wi-Fi</label>
+            <label class="check-field"><input id="transport-support-lte" type="checkbox"> LTE</label>
+            <label class="check-field"><input id="transport-support-lora" type="checkbox"> LoRa</label>
+            <label for="transport-preference">Selection preference
+              <select id="transport-preference">
+                <option value="configured_order">Configured priority</option>
+                <option value="lowest_cost">Lowest configured cost</option>
+                <option value="lowest_power">Lowest configured power</option>
+                <option value="lowest_latency">Lowest simulated latency</option>
+                <option value="highest_bandwidth">Highest simulated bandwidth</option>
+                <option value="highest_quality">Highest simulated quality</option>
+              </select>
+            </label>
+            <label class="check-field"><input id="transport-allow-degraded" type="checkbox" checked> Allow degraded simulated providers</label>
+            <label for="transport-min-quality">Minimum quality (0–100; optional)
+              <input id="transport-min-quality" type="number" min="0" max="100" step="1">
+            </label>
+            <label for="transport-min-confidence">Minimum confidence (0–100; optional)
+              <input id="transport-min-confidence" type="number" min="0" max="100" step="1">
+            </label>
+            <label for="transport-min-bandwidth">Minimum bandwidth (kbps; optional)
+              <input id="transport-min-bandwidth" type="number" min="0" step="1">
+            </label>
+            <label for="transport-max-latency">Maximum latency (ms; optional)
+              <input id="transport-max-latency" type="number" min="0" step="1">
+            </label>
+            <label for="transport-required-payload">Required payload size (bytes)
+              <input id="transport-required-payload" type="number" min="1" max="65536" step="1" value="32" required>
+            </label>
+          </div>
+          <p class="help">An empty compatibility list intentionally selects no provider and falls back to store-and-forward. Thresholds and provider metrics are policy/fixture inputs, never measured radio facts.</p>
+        </fieldset>
         <fieldset id="devices-stage">
           <legend>2. Sensors and device instances</legend>
           <p class="help">
@@ -218,6 +257,32 @@
           </div>
           <p id="native-status" class="status" role="status" aria-live="polite">Native resolver has not been run.</p>
           <pre id="native-preview" class="preview" aria-label="Native compatibility resolver result"></pre>
+          <section class="subsection transport-setup" data-transport-setup aria-labelledby="transport-preview-title">
+            <h3 id="transport-preview-title">Transport selection preview</h3>
+            <p class="help">Save the profile revision first. Auto-detect evaluates only the profile-compatible simulator fixtures; manual selection never silently falls back to a different transport.</p>
+            <div class="field-grid">
+              <label>Selection mode
+                <select data-transport-mode>
+                  <option value="auto">Auto-detect (simulation)</option>
+                  <option value="manual">Manual selection</option>
+                </select>
+              </label>
+              <label>Manual transport
+                <select data-transport-requested disabled>
+                  <option value="ble">BLE</option>
+                  <option value="wifi">Wi-Fi</option>
+                  <option value="lte">LTE</option>
+                  <option value="lora">LoRa</option>
+                </select>
+              </label>
+            </div>
+            <div class="button-row">
+              <button type="button" class="secondary" data-transport-preview disabled>Preview transport selection</button>
+            </div>
+            <p class="status" role="status" aria-live="polite" data-transport-status>Save a profile revision before running transport selection.</p>
+            <pre class="preview" data-transport-result aria-label="Transport selection result"></pre>
+          </section>
+
           <section class="subsection" aria-labelledby="driver-catalog-title">
             <h3 id="driver-catalog-title">Verified Driver Catalog</h3>
             <p class="help">Discovery and resolution are read-only native Rust operations bound to the saved profile revision and SHA-256. Only an exact catalog release that resolves successfully can be copied into a matching draft device. An empty catalog is a valid state; it does not authorize an unreviewed driver.</p>
