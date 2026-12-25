@@ -2164,17 +2164,18 @@
       "research": false,
       "parallel_group": "D",
       "issue": 920,
-      "status": "planned",
-      "description": "Users can select Auto-detect or manual BLE/Wi-Fi/LTE/LoRa, see the active simulated/real transport, quality estimate, and plain-language reason, and receive a non-intrusive switch notice.",
+      "status": "verified",
+      "description": "Profile setup defaults to Auto-detect and supports explicit manual BLE/Wi-Fi/LTE/LoRa selection against the saved profile compatibility extension. The UI displays selected simulated transport, quality/confidence, latency/bandwidth, plain-language reason, rejected alternatives, and an accessible localized auto-detect change notice. Physical support and hardware activation remain unestablished.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Add transport choice/reason components to the setup flow and wire them to the deterministic selector",
+      "next_action": "Verified in merged PR #1354; exact-head T1 and documentation checks passed.",
       "external_prerequisites": [],
-      "parent_issue": 897
+      "parent_issue": 897,
+      "completed_by_pr": 1354
     },
     {
       "id": "M4-S6-WIZARD-SIM-ACTIVATION",
