@@ -19,11 +19,6 @@ import sys
 import time
 from typing import Any
 
-try:
-    from .ci_paths import is_documentation_only as documentation_only
-except ImportError:  # Executed as `python3 tools/ci_t1_queue.py` by GitHub Actions.
-    from ci_paths import is_documentation_only as documentation_only
-
 ACTIVE_CHECK_STATES = {"queued", "in_progress", "waiting", "requested", "pending"}
 SLOT_LABELS = {"ci-slot-1", "ci-slot-2"}
 RUN_ID_PATTERN = re.compile(r"/actions/runs/(\d+)/job/\d+(?:[?#].*)?$")
@@ -106,13 +101,6 @@ def fetch_pr(repo: str, pr_number: int) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise QueueError(f"GitHub returned malformed PR #{pr_number} metadata")
     return value
-
-
-def fetch_pr_paths(repo: str, pr_number: int) -> list[str]:
-    files = _flatten_pages(
-        gh_json(["--paginate", "--slurp", f"repos/{repo}/pulls/{pr_number}/files?per_page=100"])
-    )
-    return [str(item.get("filename", "")) for item in files]
 
 
 def fetch_check_runs(repo: str, head_sha: str) -> list[dict[str, Any]]:

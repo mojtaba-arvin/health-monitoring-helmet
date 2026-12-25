@@ -2,12 +2,12 @@ import unittest
 
 from unittest.mock import patch
 
+from tools.ci_paths import is_documentation_only as documentation_only
 from tools.ci_t1_queue import (
     QueueError,
     RateLimitError,
     admitted,
     check_run_matches_pr,
-    documentation_only,
     gh_json,
     group_check_runs,
     older_valid_requests,
@@ -308,11 +308,12 @@ class CiT1QueueTests(unittest.TestCase):
             return value
         with patch("tools.ci_t1_queue.fetch_open_prs", side_effect=next_snapshot), \
              patch("tools.ci_t1_queue.fetch_check_runs", return_value=[]), \
-             patch("tools.ci_t1_queue.fetch_pr_paths") as paths, \
              patch("tools.ci_t1_queue.time.sleep") as sleep:
             self.assertEqual(wait_for_turn(args), 0)
         sleep.assert_called_once_with(90)
-        paths.assert_not_called()
+        import inspect
+        from tools.ci_t1_queue import wait_for_turn as queue_wait
+        self.assertNotIn("fetch_pr_paths", inspect.getsource(queue_wait))
 
     def test_fifo_poll_does_not_fetch_changed_file_lists(self):
         older = make_pr(10)
