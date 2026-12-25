@@ -22,7 +22,7 @@ The missing software foundation is a reproducible mapping from a device's monoto
 ### 2. Device clock offset and drift
 
 - On device connect (and after a boot_id change), the Gateway accepts a bounded four-timestamp exchange: device monotonic send/receive times and Gateway UTC plus monotonic receive/send pairs.
-- The offset and delay calculation follows the four-timestamp equations in RFC 5905 §8. Gateway monotonic processing time is used to calculate network delay and to detect a Gateway wall-clock step during the exchange.
+- The offset and delay calculation follows the four-timestamp equations in RFC 5905 §8. Gateway monotonic processing time is used to calculate network delay and detect a wall-clock step during each exchange. Across successive samples in one boot epoch, elapsed Gateway UTC must also agree with elapsed Gateway monotonic time within the configured step tolerance; a divergence is rejected rather than fitted as device drift.
 - Each estimate is relative to the Gateway host's system UTC. Its uncertainty includes half the measured network round-trip delay, Gateway clock-read uncertainty, device timestamp resolution, and the bounded regression residual.
 - Drift is fitted only from successive samples for the same (device_id, boot_id) clock epoch. Samples from different boot IDs are never combined. A boot change starts a fresh estimate.
 - Corrected UTC is a derived view. The original device monotonic timestamp, sequence, and boot identity are preserved unchanged. The estimator is not a replay-protection mechanism and does not replace authenticated event identity.
@@ -54,7 +54,7 @@ This is an application-level clock-offset estimator using NTPv4 equations, not a
 
 - Gateway receive and commit timestamps remain separate from device event time.
 - Consumers can distinguish on-time, bounded-late, too-late, unsynchronized, and uncertain-clock observations without rewriting source timestamps.
-- A bad or stepped Gateway wall clock remains visible as a rejected sample or unknown host synchronization state; the code does not conceal it.
+- A bad or stepped Gateway wall clock remains visible as a rejected sample or unknown host synchronization state; the code does not conceal it or misclassify a host-clock step as device oscillator drift.
 - Physical timing accuracy, radio delay bounds, MCU oscillator accuracy, target firmware integration, and HIL timing acceptance remain separate evidence requirements.
 - No protocol fields, key epochs, replay identities, or wire encodings are changed.
 
