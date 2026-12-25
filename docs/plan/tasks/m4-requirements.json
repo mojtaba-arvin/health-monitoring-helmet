@@ -1765,17 +1765,18 @@
       "research": false,
       "parallel_group": "D",
       "issue": 949,
-      "status": "planned",
+      "status": "verified",
       "description": "Verify Stage 7.4 offline action queue, pending sync, conflict resolution, reconnect, and incident lifecycle using the actual Responder PWA and Central APIs.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": false,
-      "execution_readiness": "WAITING_DEPENDENCY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implementation is under review in PR #1312; keep unmerged until #1299 completes this dependency reconciliation and #1277 is released after M4-S3-FALL-PROTOCOL. The #1274 route and #948 outbox package are complete.",
+      "next_action": "Verified in merged PR #1335 at main merge commit 0a8d51b685277c3a4a7c0d46c0ac05f858403b4d; no further responder software action remains.",
       "external_prerequisites": [],
-      "parent_issue": 902
+      "parent_issue": 902,
+      "completed_by_pr": 1335
     },
     {
       "id": "M4-S9-SETUP-WIZARD",
