@@ -2145,7 +2145,9 @@
       "tier": "T1",
       "paths": [
         "dashboard/transport_setup/",
-        "tests/test_transport_setup.py"
+        "tests/test_transport_setup.py",
+        "tests/test_transport_selector_cli.py",
+        "docs/architecture/transport-selection-preview.md"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -2175,7 +2177,25 @@
       "next_action": "Verified in merged PR #1354; exact-head T1 and documentation checks passed.",
       "external_prerequisites": [],
       "parent_issue": 897,
-      "completed_by_pr": 1354
+      "completed_by_pr": 1354,
+      "shared_paths": [
+        "Cargo.lock",
+        "crates/helmet-py/Cargo.toml",
+        "crates/helmet-py/src/main.rs",
+        "dashboard/server.py",
+        "dashboard/profile_builder.js",
+        "dashboard/templates/profile_builder.html",
+        "dashboard/templates/device_diagnostics.html",
+        "dashboard/diagnostics.js",
+        "dashboard/accessibility.js",
+        "dashboard/i18n/en.json",
+        "dashboard/i18n/fa.json",
+        "tests/test_dashboard_profile_builder.py",
+        "tests/test_dashboard_accessibility.py",
+        "README.md",
+        "docs/plan/tasks/m4-requirements.json"
+      ],
+      "phase_independent": true
     },
     {
       "id": "M4-S6-WIZARD-SIM-ACTIVATION",
