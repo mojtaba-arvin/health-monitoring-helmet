@@ -244,7 +244,11 @@ pub struct LoRaConfig {
 }
 
 impl LoRaConfig {
-    /// Validate settings against the profile-bound datasheet capability range.
+    /// Validate independent published envelope bounds against profile capabilities.
+    ///
+    /// This does not validate every frequency/bandwidth combination. ST notes that
+    /// bandwidth availability is frequency-dependent below 400 MHz; a physical
+    /// adapter must apply the exact datasheet constraints for its RF configuration.
     pub const fn validate(self) -> Result<(), RadioConfigurationError> {
         if !RADIO_CAPABILITIES.frequency_hz.contains(self.frequency_hz) {
             return Err(RadioConfigurationError::FrequencyOutOfRange);
@@ -318,36 +322,6 @@ pub trait SubGhzRadio {
 pub mod target {
     /// Embassy peripheral singleton collection for the selected M4 core.
     pub type Peripherals = embassy_stm32::Peripherals;
-    /// ADC peripheral singleton.
-    pub type Adc = embassy_stm32::peripherals::ADC;
-    /// First I2C peripheral singleton.
-    pub type I2c1 = embassy_stm32::peripherals::I2C1;
-    /// Second I2C peripheral singleton.
-    pub type I2c2 = embassy_stm32::peripherals::I2C2;
-    /// Third I2C peripheral singleton.
-    pub type I2c3 = embassy_stm32::peripherals::I2C3;
-    /// First SPI peripheral singleton.
-    pub type Spi1 = embassy_stm32::peripherals::SPI1;
-    /// Second SPI peripheral singleton.
-    pub type Spi2 = embassy_stm32::peripherals::SPI2;
-    /// Internal sub-GHz radio command SPI singleton.
-    pub type SubGhzSpi = embassy_stm32::peripherals::SUBGHZSPI;
-    /// First USART peripheral singleton.
-    pub type Usart1 = embassy_stm32::peripherals::USART1;
-    /// Second USART peripheral singleton.
-    pub type Usart2 = embassy_stm32::peripherals::USART2;
-    /// Low-power UART peripheral singleton.
-    pub type Lpuart1 = embassy_stm32::peripherals::LPUART1;
-    /// First general-purpose timer singleton.
-    pub type Timer1 = embassy_stm32::peripherals::TIM1;
-    /// Second general-purpose timer singleton.
-    pub type Timer2 = embassy_stm32::peripherals::TIM2;
-    /// Sixteenth timer singleton.
-    pub type Timer16 = embassy_stm32::peripherals::TIM16;
-    /// Seventeenth timer singleton.
-    pub type Timer17 = embassy_stm32::peripherals::TIM17;
-    /// Inter-processor communication controller singleton.
-    pub type Ipcc = embassy_stm32::peripherals::IPCC;
 }
 
 #[cfg(test)]
