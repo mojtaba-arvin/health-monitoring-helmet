@@ -456,6 +456,8 @@ class DashboardProfileBuilderTests(unittest.TestCase):
             ("/profile-builder", "text/html"),
             ("/profile_builder.js", "text/javascript"),
             ("/profile_builder.css", "text/css"),
+            ("/transport_setup.js", "text/javascript"),
+            ("/transport_setup.css", "text/css"),
         ):
             status, headers, body = self.request(path, token=None)
             self.assertEqual(status, 200, path)
@@ -535,6 +537,10 @@ class DashboardProfileBuilderTests(unittest.TestCase):
         self.assertIn('aria-live="polite"', template)
         self.assertIn('aria-label="Profile builder stages"', template)
         self.assertIn("Do not enter patient data", template)
+        self.assertIn("org.health-monitoring-helmet.transport.v1", script)
+        self.assertIn("HelmetTransportSetup.init", script)
+        self.assertIn("data-transport-setup", template)
+        self.assertNotIn("localStorage", (root / "transport_setup.js").read_text(encoding="utf-8"))
 
 
     def test_profile_simulation_preview_is_deterministic_and_non_hil(self) -> None:
