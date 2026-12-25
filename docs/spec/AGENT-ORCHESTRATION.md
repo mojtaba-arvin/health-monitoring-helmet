@@ -52,3 +52,11 @@ None of these scheduling rules changes M0–M5, safety, human, hardware, ethics,
 ## Gateway-only post-merge branch retirement
 
 The authorized merge gate requests native squash Auto-merge only; it must not pass `--delete-branch`, call a direct ref-delete API, or run `git push --delete`. The maintainer intentionally retains GitHub's `delete_branch_on_merge=true` setting, and automatic deletion of merged PR heads is accepted. After the PR is MERGED, verify the exact merge SHA is reachable from current `main` and the post-merge Main Guard succeeds. If the merged head ref remains, submit one Gateway GH-005 request for the exact ref, expected head SHA, and expected default-branch SHA, then read back the branch list to verify absence. All independent, stale, and unmerged branch retirements use Gateway GH-005. Leave the repository setting unchanged.
+
+
+## Main Guard range integrity
+
+- Every authorized merge-triggered Main Guard run derives its audit range from the triggering merge's exact first parent (or the captured pre-merge main head) through the current `main` SHA.
+- A prior successful workflow-run record is not a verified-baseline artifact. In particular, a successful no-op run, skipped run, cancelled run, or failed run must never advance the baseline or hide an earlier failed commit.
+- Overlapping runs may audit overlapping ranges; this is intentionally preferred to skipping commits. Only a complete successful audit of the selected range is evidence that the range passed.
+- Historical recovery uses `workflow_dispatch` with an explicit full-length `before_sha` and a unique Gateway request correlation ID. The operator must verify the requested SHA is an ancestor of current `main` and read back the exact workflow result.
