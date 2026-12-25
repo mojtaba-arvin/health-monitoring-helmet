@@ -86,6 +86,7 @@
         const dictionary = await loadDictionary(locale, fetcher);
         applyDictionary(document, dictionary, locale);
         selector.value = locale;
+        document.dispatchEvent(new Event("helmet:locale-changed"));
       } catch (_error) {
         if (locale !== "en") {
           try {
