@@ -2177,6 +2177,42 @@
       "external_prerequisites": [],
       "parent_issue": 887,
       "completed_by_pr": 1115
+    },
+    {
+      "id": "M4-MAIN-GUARD-GATEWAY-CORRELATION",
+      "title": "Make Main Guard workflow dispatch correlatable by Gateway",
+      "issue": 1352,
+      "issue_title": "fix(ci): expose Gateway request ID directly in Main Guard run name",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Completed in PR #1353; exact Gateway GH-001 dispatch is recorded as post-merge verification on Issue #1352.",
+      "external_prerequisites": [],
+      "milestone": "M4",
+      "tier": "T1",
+      "area": "ci",
+      "parallel_group": "A",
+      "status": "verified",
+      "depends_on": [
+        "M4-MAIN-GUARD-RANGE"
+      ],
+      "paths": [
+        ".github/workflows/main-guard.yml",
+        "tests/test_ci_workflow.py",
+        "tests/test_task_graph.py"
+      ],
+      "acceptance": [
+        "test_main_guard_run_name_exposes_gateway_request_id_directly",
+        "test_main_guard_run_name_preserves_event_sha_context",
+        "Gateway GH-001 dispatch on main returns a correlated successful Main Guard run"
+      ],
+      "research": false,
+      "evidence_required": false,
+      "human_gate": false,
+      "completed_by_pr": 1353
     }
   ]
 }
