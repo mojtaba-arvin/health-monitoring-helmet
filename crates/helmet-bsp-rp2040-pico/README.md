@@ -40,4 +40,4 @@ The `memory.x` file reserves 256 bytes at the start of flash for BOOT2 and descr
 - [Embassy RP 0.10.0 documentation](https://docs.rs/embassy-rp/0.10.0/embassy_rp/)
 - [Embassy RP boot2 feature source](https://docs.rs/embassy-rp/0.10.0/src/embassy_rp/lib.rs.html)
 
-No physical revision, sensor population, USB bootloader, UF2 flashing, or production-readiness claim is made.
+No physical revision, sensor population, USB bootloader, UF2 flashing, or production-readiness claim is made. No physical HIL has been performed.
