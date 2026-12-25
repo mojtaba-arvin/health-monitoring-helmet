@@ -572,7 +572,8 @@
       "depends_on": [
         "M4-ENTRY",
         "M4-PLAN-GRAPH-CI",
-        "M4-HDOC-DDD-ARCH"
+        "M4-HDOC-DDD-ARCH",
+        "M4-IMU-ICM42686"
       ],
       "acceptance": [
         "test_quality_metrics_report_complexity_function_size_and_duplication",

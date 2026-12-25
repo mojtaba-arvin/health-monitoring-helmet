@@ -69,6 +69,17 @@ class QualityMetricsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_policy(policy)
 
+
+    def test_quality_gate_orders_shared_ci_script_owner(self) -> None:
+        plan = json.loads(
+            (ROOT / "docs" / "plan" / "tasks" / "m4-post-1090-platform-quality.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        task = next(item for item in plan["tasks"] if item["id"] == "M4-FND-MAINTAINABILITY")
+        self.assertIn("M4-IMU-ICM42686", task["depends_on"])
+        self.assertIn("tools/ci_check.sh", task["paths"])
+
     def test_pr_checklist_covers_security_tests_docs_accessibility_and_architecture(self) -> None:
         template = (ROOT / ".github" / "PULL_REQUEST_TEMPLATE.md").read_text(encoding="utf-8").lower()
         checklist = (ROOT / "docs" / "engineering" / "PR_CHECKLIST.md").read_text(encoding="utf-8").lower()
