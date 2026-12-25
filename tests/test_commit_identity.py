@@ -1,9 +1,13 @@
 """Regression tests for the repository commit-identity policy."""
 import ast
 import importlib.util
+import io
 import re
+import urllib.error
+from email.message import Message
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "check_commit_identity.py"
@@ -91,6 +95,46 @@ class CommitIdentityPolicyTests(unittest.TestCase):
         pr = {"body": "", "labels": []}
         item = commit(POLICY.EXPECTED_NAME, "wrong@example.org", "mojtaba-arvin", "User")
         self.assertTrue(any("must use" in error for error in POLICY.validate_payload(pr, [item])))
+
+
+    def test_request_json_retries_primary_rate_limit_then_succeeds(self):
+        headers = Message()
+        headers["Retry-After"] = "2"
+        limited = urllib.error.HTTPError(
+            "https://api.github.com/test", 403, "Forbidden", headers,
+            io.BytesIO(b'{"message":"API rate limit exceeded for installation"}'),
+        )
+
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self):
+                return b'{"ok": true}'
+
+        with patch("urllib.request.urlopen", side_effect=[limited, Response()]), \
+             patch.object(POLICY.time, "sleep") as sleep:
+            self.assertEqual(POLICY.request_json("https://api.github.com/test", "token"), {"ok": True})
+        sleep.assert_called_once_with(2)
+
+    def test_request_json_does_not_retry_non_rate_limit_403(self):
+        headers = Message()
+        forbidden = urllib.error.HTTPError(
+            "https://api.github.com/test", 403, "Forbidden", headers,
+            io.BytesIO(b'{"message":"Resource not accessible by integration"}'),
+        )
+        with patch("urllib.request.urlopen", side_effect=forbidden), \
+             patch.object(POLICY.time, "sleep") as sleep:
+            with self.assertRaises(urllib.error.HTTPError):
+                POLICY.request_json("https://api.github.com/test", "token")
+        sleep.assert_not_called()
+
+    def test_commit_identity_workflow_allows_time_for_bounded_rate_limit_retry(self):
+        workflow = (ROOT / ".github" / "workflows" / "commit-identity.yml").read_text()
+        self.assertIn("timeout-minutes: 20", workflow)
 
 
 if __name__ == "__main__":
