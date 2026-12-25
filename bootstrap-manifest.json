@@ -485,7 +485,7 @@
           "base_source_path": "migration-bases/gateway-capabilities-v2.md",
           "base_sha256": "fb2a3c7a1d4df5c9f1e94af6e1fc252a99ab4f0087cdae529ed2ac1ae291821e"
         },
-        "sha256": "151f8db12c9929092cc44274d59230b37c8109ab21ffe15c8698cf1df88855cb"
+        "sha256": "3c3f84daa534f84db4d987292a3b2b5aa79d7f8ce9aedfac59ff61fb15563a39"
       },
       ".github/agent-gateway-skill.json": {
         "owner": "externally-managed",

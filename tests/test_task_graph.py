@@ -950,7 +950,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-UX-USABILITY-PREP",
         }
         expected_plan_waiting = {
-            "M4-GATEWAY-BRANCH-RETIREMENT",
             "M4-PLAN-RECONCILE-DEC23",
             "M4-S13-REAL-COMPARISON",
             "M4-S7-RESPONDER-OFFLINE-E2E",
