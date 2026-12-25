@@ -1,3 +1,4 @@
+//! Deterministic host-only BG95 LTE/MQTT software example; no modem or network is accessed.
 #![forbid(unsafe_code)]
 
 use helmet_proto::{
