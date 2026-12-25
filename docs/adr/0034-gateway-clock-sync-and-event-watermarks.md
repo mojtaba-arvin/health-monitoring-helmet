@@ -6,7 +6,7 @@
 - **Scope:** Gateway device-clock synchronization; Central event-time sequencing and window watermarks; consumers of timestamped sensor events.
 - **Requirements:** SYS-01, FR-07, NFR-07
 - **Implementation Issues:** #1025
-- **Verification:** `tests/test_clock_sync_watermark.py`; exact-head CI evidence will be recorded by the merge PR for Issue #1025.
+- **Verification:** `tests/test_clock_sync_watermark.py`; exact-head CI evidence is being recorded by PR #1356.
 - **Review:** not_reviewed; next review due 2027-06-25
 
 ## Context
