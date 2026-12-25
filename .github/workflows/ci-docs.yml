@@ -26,8 +26,10 @@ jobs:
           EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           EXPECTED_PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100" > "$RUNNER_TEMP/check-runs.json"
-          python3 - "$RUNNER_TEMP/check-runs.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$EXPECTED_PR_NUMBER" >> "$GITHUB_OUTPUT" <<'PY'
+          if ! gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100" > "$RUNNER_TEMP/check-runs.json"; then
+            echo "::warning::Exact-head docs reuse evidence is unavailable; running full documentation integrity and traceability checks."
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+          elif ! python3 - "$RUNNER_TEMP/check-runs.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$EXPECTED_PR_NUMBER" >> "$GITHUB_OUTPUT" <<'PY'
           import json, sys
           path, head, base, pr_number = sys.argv[1:]
           checks = json.load(open(path, encoding="utf-8")).get("check_runs", [])
@@ -40,6 +42,10 @@ jobs:
           )
           print(f"reuse={'true' if reusable else 'false'}")
           PY
+          then
+            echo "::warning::Exact-head docs reuse response could not be validated; running full documentation integrity and traceability checks."
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+          fi
           if [[ "$(tail -n1 "$GITHUB_OUTPUT")" == "reuse=true" ]]; then
             echo "Reusing successful documentation validation for the exact same head and base SHA."
           else

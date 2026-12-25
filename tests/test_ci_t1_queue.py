@@ -357,6 +357,16 @@ class CiT1QueueTests(unittest.TestCase):
         self.assertIn("full required T1 validation", reuse_step)
         self.assertIn("--poll-seconds 90", workflow)
 
+        docs_workflow = (
+            __import__("pathlib").Path(__file__).resolve().parents[1]
+            / ".github" / "workflows" / "ci-docs.yml"
+        ).read_text(encoding="utf-8")
+        docs_reuse_step = docs_workflow.split(
+            "Detect prior successful exact-head docs check", 1
+        )[1].split("\n      - uses:", 1)[0]
+        self.assertIn("reuse=false", docs_reuse_step)
+        self.assertIn("full documentation integrity and traceability checks", docs_reuse_step)
+
 
 if __name__ == "__main__":
     unittest.main()
