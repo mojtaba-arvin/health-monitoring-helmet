@@ -1,12 +1,12 @@
 #![no_std]
 
-#[cfg(test)]
-extern crate std;
 //! Compile-only BSP profile for the ST NUCLEO-H753ZI (MB1364) reference board.
 //!
 //! The profile selects the STM32H753ZIT6 MCU and pins its internal memory map.
 //! It provides no sensor driver, board initialization, or physical HIL claim.
 
+#[cfg(test)]
+extern crate std;
 use helmet_hal::platform::{
     validate_profile, CapabilitySet, ComponentIdentity, HardwareProfile,
     PlatformCapability, ProfileRequirements, ProfileValidationError,
