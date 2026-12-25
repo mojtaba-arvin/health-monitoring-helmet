@@ -43,7 +43,7 @@ Run from this crate directory:
 - Target link check: cargo +1.88.0 build --locked --target thumbv7em-none-eabi --example no_sensor --features stm32h753zi
 - Dependency license audit: python check_licenses.py --locked --features stm32h753zi --toolchain 1.88.0
 
-A successful target build promotes software support maturity only to TARGET_BUILD_VERIFIED. PHYSICAL_STATUS remains UNVERIFIED until board-specific HIL evidence exists.
+A successful target build promotes software support maturity only to TARGET_BUILD_VERIFIED. PHYSICAL_STATUS remains UNVERIFIED until board-specific HIL evidence exists. No physical HIL has been performed.
 
 ## References
 
