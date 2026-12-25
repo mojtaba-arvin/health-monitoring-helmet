@@ -1,8 +1,5 @@
-import base64
-import os
 import re
 import subprocess
-import sys
 import tomllib
 import unittest
 from pathlib import Path
@@ -44,13 +41,6 @@ class Stm32h753ziBspTests(unittest.TestCase):
         # Resolve the isolated BSP lock with its declared MSRV, matching the
         # repository's firmware-lock-refresh policy. This is diagnostic until
         # the generated lock is committed and the test returns to --locked-only.
-        os.environ["CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS"] = "fallback"
-        cls.lock_refresh = run(["cargo", "+1.88.0", "generate-lockfile"], timeout=360)
-        print("H753_LOCK_REFRESH_EXIT", cls.lock_refresh.returncode, file=sys.stderr)
-        print("H753_LOCK_B64_BEGIN", file=sys.stderr)
-        print(base64.b64encode(LOCK.read_bytes()).decode("ascii"), file=sys.stderr)
-        print("H753_LOCK_B64_END", file=sys.stderr)
-        cls.lock = tomllib.loads(LOCK.read_text(encoding="utf-8"))
         cls.host_tests = run([
             "cargo", "+1.88.0", "test", "--locked", "--lib"
         ])
