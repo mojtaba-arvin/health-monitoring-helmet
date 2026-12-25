@@ -2185,8 +2185,8 @@
       "issue_title": "fix(ci): expose gateway request id directly in main guard run name",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent",
-      "agent_executable": false,
-      "execution_readiness": "READY",
+      "agent_executable": true,
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
       "next_action": "Completed in PR #1353; exact Gateway GH-001 dispatch is recorded as post-merge verification on Issue #1352.",
@@ -2197,17 +2197,25 @@
       "parallel_group": "A",
       "status": "verified",
       "depends_on": [
-        "M4-MAIN-GUARD-RANGE"
+        "M4-MAIN-GUARD-RANGE",
+        "M0-PLAN-SEED-BOUNDED-EXECUTION",
+        "M4-PRODUCT-PLAN-REGISTRATION",
+        "M4-PLAN-FRAGMENT-REGISTRY"
       ],
       "paths": [
         ".github/workflows/main-guard.yml",
         "tests/test_ci_workflow.py",
-        "tests/test_task_graph.py"
+        "tests/test_task_graph.py",
+        "tests/test_seed_plan.py",
+        "tests/test_seed_plan_runtime.py"
       ],
       "acceptance": [
         "test_main_guard_run_name_exposes_gateway_request_id_directly",
         "test_main_guard_run_name_preserves_event_sha_context",
-        "Gateway GH-001 dispatch on main returns a correlated successful Main Guard run"
+        "Gateway GH-001 dispatch on main returns a correlated successful Main Guard run",
+        "test_canonical_plan_and_each_fragment_stay_below_github_blob_limit",
+        "test_seed_plan_task_count_matches_canonical_plan",
+        "test_core_task_fragments_preserve_order_and_stay_under_blob_limit"
       ],
       "research": false,
       "evidence_required": false,
