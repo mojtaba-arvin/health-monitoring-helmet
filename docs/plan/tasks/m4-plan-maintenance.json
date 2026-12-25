@@ -214,7 +214,7 @@
       "agent_executable": true,
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
-      "mandatory_gate": true,
+      "mandatory_gate": false,
       "next_action": "Remove latest-successful-run baseline reuse, derive the audited range from the triggering merge's first parent through current main, add regression tests, and run a full-range manual audit.",
       "external_prerequisites": []
     }
