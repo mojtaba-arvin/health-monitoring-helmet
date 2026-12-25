@@ -1,3 +1,4 @@
+//! Deterministic host-only BLE GATT software example; no radio or physical board is initialized.
 #![forbid(unsafe_code)]
 
 use helmet_hal::platform::{
