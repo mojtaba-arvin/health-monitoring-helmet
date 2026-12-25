@@ -621,7 +621,7 @@ mod tests {
             measurement("b0", -72.9794),
             measurement("b1", -75.5349),
             measurement("b2", -77.1308),
-            measurement("b3", -105.0),
+            measurement("b3", -90.0),
         ];
         let conflicting_frame = frame(&conflicting);
         let conflicting_provider =
