@@ -1,9 +1,16 @@
-//! Emits the immutable source revision used by the compile-only BSP descriptor.
+//! Emits the memory linker input and immutable source revision for the Pico BSP.
 
-use std::process::Command;
+use std::{env, fs, path::PathBuf, process::Command};
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=memory.x");
+
+    let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR is set by Cargo"));
+    fs::copy("memory.x", out_dir.join("memory.x"))
+        .expect("copy the pinned RP2040 memory map into OUT_DIR");
+    println!("cargo:rustc-link-search={}", out_dir.display());
+
     let revision = Command::new("git")
         .args(["rev-parse", "HEAD"])
         .output()
