@@ -654,15 +654,15 @@ class DashboardProfileBuilderTests(unittest.TestCase):
             "/v1/profiles", method="POST", payload=profile,
         )
         self.assertEqual(status, 201, created_body.decode("utf-8"))
-        with patch("dashboard.server._run_native_transport_selector") as native_selector:
-            status, _headers, body = self.request(
-                "/v1/profiles/transport-profile-no-extension/transport-selection-preview",
-                method="POST",
-                payload={"mode": "auto", "requested_transport": None},
-            )
+        status, _headers, body = self.request(
+            "/v1/profiles/transport-profile-no-extension/transport-selection-preview",
+            method="POST",
+            payload={"mode": "auto", "requested_transport": None},
+        )
         self.assertEqual(status, 422)
-        self.assertEqual(self.json_body(body)["code"], "TRANSPORT_PROFILE_EXTENSION_MISSING")
-        native_selector.assert_not_called()
+        result = self.json_body(body)
+        self.assertEqual(result["code"], "TRANSPORT_PROFILE_EXTENSION_MISSING")
+        self.assertFalse(result["native_selector_invoked"])
 
     def test_transport_preview_rejects_manual_mode_without_explicit_transport(self) -> None:
         profile = make_profile("transport-profile-manual")
