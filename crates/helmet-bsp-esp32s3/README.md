@@ -9,7 +9,7 @@ Compile-only BSP contract for the **ESP32-S3-DevKitC-1 v1.1** reference board wi
 - SoC: ESP32-S3; documented CPU clock capability up to 240 MHz. The smoke example uses the default HAL configuration and does not claim a measured 240 MHz operating point.
 - Rust target: `xtensa-esp32s3-none-elf`.
 - Xtensa toolchain: Espressif `esp-1.100.0.0`, installed by `espup 0.19.0`.
-- HAL/runtime: `esp-hal 1.3.0`, `esp-rtos 0.5.0`, `embassy-executor 0.10.0`, `embassy-time 0.5.1`.
+- HAL/runtime: `esp-hal 1.3.0`, `esp-rtos 0.5.0`, `embassy-executor 0.10.0`, `embassy-time 0.5.2`.
 - Board power input: USB 5 V; board regulation provides the module supply. No power-budget, thermal, brownout, or load test is claimed.
 - The no-sensor example toggles GPIO4 as a generic header output. The DevKitC-1 v1.1 RGB LED is on GPIO38 and is not used by this example.
 
@@ -50,4 +50,4 @@ No physical board bring-up, HIL, sensor calibration, Wi-Fi/BLE/RF test, UF2/DFU,
 - [esp-rtos 0.5.0 API](https://docs.espressif.com/projects/rust/esp-rtos/0.5.0/esp32s3/esp_rtos/)
 - [espup 0.19.0 installation options](https://docs.rs/crate/espup/0.19.0)
 
-The selected board/module revision is a software reference selection only; physical hardware identity and behavior remain unverified.
+The selected board/module revision is a software reference selection only; physical hardware identity and behavior remain unverified. No physical HIL has been performed.
