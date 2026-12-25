@@ -216,6 +216,7 @@ class ClockSyncSample:
     boot_id: str
     device_midpoint_ns: int
     gateway_midpoint_utc_ns: int
+    gateway_midpoint_monotonic_ns: int
     offset_ns: int
     network_round_trip_ns: int
     uncertainty_ns: int
@@ -260,6 +261,10 @@ def estimate_clock_sample(
         boot_id=exchange.boot_id,
         device_midpoint_ns=device_midpoint_ns,
         gateway_midpoint_utc_ns=gateway_midpoint_utc_ns,
+        gateway_midpoint_monotonic_ns=(
+            exchange.gateway_receive_monotonic_ns
+            + exchange.gateway_send_monotonic_ns
+        ) // 2,
         offset_ns=offset_ns,
         network_round_trip_ns=network_round_trip_ns,
         uncertainty_ns=uncertainty_ns,
@@ -320,8 +325,24 @@ class ClockSyncEstimator:
         sample = estimate_clock_sample(
             exchange, clock_step_tolerance_ns=self._clock_step_tolerance_ns
         )
-        if self._samples and sample.device_midpoint_ns <= self._samples[-1].device_midpoint_ns:
-            raise ClockSyncError("sync sample time must increase within a boot epoch")
+        if self._samples:
+            previous = self._samples[-1]
+            if sample.device_midpoint_ns <= previous.device_midpoint_ns:
+                raise ClockSyncError("sync sample time must increase within a boot epoch")
+            gateway_elapsed_monotonic_ns = (
+                sample.gateway_midpoint_monotonic_ns
+                - previous.gateway_midpoint_monotonic_ns
+            )
+            if gateway_elapsed_monotonic_ns <= 0:
+                raise ClockSyncError("Gateway monotonic sync sample time must increase")
+            gateway_elapsed_utc_ns = (
+                sample.gateway_midpoint_utc_ns - previous.gateway_midpoint_utc_ns
+            )
+            if (
+                abs(gateway_elapsed_utc_ns - gateway_elapsed_monotonic_ns)
+                > self._clock_step_tolerance_ns
+            ):
+                raise ClockSyncError("Gateway UTC clock stepped between sync exchanges")
         self._samples.append(sample)
         return self.estimate()
 
