@@ -149,8 +149,9 @@
         "tests/test_task_graph.py"
       ],
       "depends_on": [
+        "M4-PLAN-DEPENDENCY",
         "M4-PLAN-RECONCILE-DEC23",
-        "M4-PLAN-DEPENDENCY"
+        "M4-S12-GNSS-M10"
       ],
       "acceptance": [
         "Merged dependency PRs #1328 and #1322 are recorded as verified.",
