@@ -71,8 +71,10 @@ pub struct ModulationCapability {
     pub transmit: bool,
     /// Whether receive is documented.
     pub receive: bool,
-    /// Inclusive bitrate range in bits per second.
-    pub bitrate_bps: NumericRange,
+    /// Inclusive bitrate range in bits per second, when the datasheet specifies a range.
+    pub bitrate_range_bps: Option<NumericRange>,
+    /// Exact discrete bitrates in bits per second, when the datasheet lists fixed modes.
+    pub discrete_bitrate_bps: &'static [u32],
 }
 
 /// Datasheet-backed radio capabilities bound to one exact hardware profile.
@@ -98,25 +100,27 @@ pub const RADIO_MODULATIONS: [ModulationCapability; 5] = [
         modulation: RadioModulation::LoRa,
         transmit: true,
         receive: true,
-        bitrate_bps: NumericRange {
+        bitrate_range_bps: Some(NumericRange {
             minimum: 13,
             maximum: 17_400,
-        },
+        }),
+        discrete_bitrate_bps: &[],
     },
     ModulationCapability {
         modulation: RadioModulation::Fsk,
         transmit: true,
         receive: true,
-        bitrate_bps: NumericRange {
+        bitrate_range_bps: Some(NumericRange {
             minimum: 600,
             maximum: 300_000,
-        },
+        }),
+        discrete_bitrate_bps: &[],
     },
     ModulationCapability {
         modulation: RadioModulation::Gfsk,
         transmit: true,
         receive: true,
-        bitrate_bps: NumericRange {
+        bitrate_range_bps: Some(NumericRange {
             minimum: 600,
             maximum: 300_000,
         },
@@ -128,16 +132,15 @@ pub const RADIO_MODULATIONS: [ModulationCapability; 5] = [
         bitrate_bps: NumericRange {
             minimum: 100,
             maximum: 10_000,
-        },
+        }),
+        discrete_bitrate_bps: &[],
     },
     ModulationCapability {
         modulation: RadioModulation::Bpsk,
         transmit: true,
         receive: false,
-        bitrate_bps: NumericRange {
-            minimum: 100,
-            maximum: 600,
-        },
+        bitrate_range_bps: None,
+        discrete_bitrate_bps: &[100, 600],
     },
 ];
 
@@ -478,6 +481,8 @@ mod tests {
             .expect("BPSK modulation is declared");
         assert!(bpsk.transmit);
         assert!(!bpsk.receive);
+        assert_eq!(bpsk.bitrate_range_bps, None);
+        assert_eq!(bpsk.discrete_bitrate_bps, &[100, 600]);
     }
 
     #[test]
