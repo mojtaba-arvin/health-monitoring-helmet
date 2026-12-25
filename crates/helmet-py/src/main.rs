@@ -1314,7 +1314,7 @@ fn run_resolver_cli() {
     });
     if encoded.len() > MAX_RESOLVER_RESPONSE_BYTES {
         println!(
-            r#"{{"schema_version":1,"resolver_version":"1.0.0","status":"invalid_request","error":{{"code":"RESPONSE_TOO_LARGE"}}}}"#
+            r#"{{"schema_version":1,"resolver_version":"1.1.0","status":"invalid_request","error":{{"code":"RESPONSE_TOO_LARGE"}}}}"#
         );
     } else {
         println!("{}", String::from_utf8_lossy(&encoded));
@@ -1451,7 +1451,7 @@ mod tests {
         };
         serde_json::json!({
             "schema_version": 1,
-            "resolver_version": "1.0.0",
+            "resolver_version": "1.1.0",
             "profile_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "profile": {
                 "schema_version": 1,
