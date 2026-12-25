@@ -597,8 +597,8 @@ fn run_demo() -> Result<DemoReport, DemoError> {
     adapter
         .pump_rx(&mut port, 1_000, &mut authenticator)
         .map_err(map_ble_transport_error)?;
-    let disconnect_report = adapter.on_disconnected();
     port.set_connected(false);
+    let disconnect_report = adapter.on_disconnected();
 
     port.set_connected(true);
     adapter.on_connected().map_err(DemoError::Ble)?;
