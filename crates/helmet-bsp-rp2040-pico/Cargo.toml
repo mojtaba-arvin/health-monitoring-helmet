@@ -41,4 +41,4 @@ path = "examples/no_sensor.rs"
 required-features = ["rp2040"]
 
 [package.metadata.embassy]
-build = [{ target = "thumbv6m-none-eabi", features = ["defmt", "executor-thread", "rp2040", "time-driver"] }]
+build = [{ target = "thumbv6m-none-eabi", features = ["rp2040"] }]
