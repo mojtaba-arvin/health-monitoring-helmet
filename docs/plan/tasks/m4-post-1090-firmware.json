@@ -157,17 +157,18 @@
       "research": false,
       "parallel_group": "L",
       "issue": 933,
-      "status": "planned",
+      "status": "verified",
       "description": "Provide a buildable BG95 AT-command/modem interface example using a deterministic modem and MQTT broker mock.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the example and its reproducible mock/emulator verification path",
+      "next_action": "No further software task action remains: PR #1367 is merged and its merge commit bb4f65450e5ff742997e45e56af282278c9ce102 is reachable from main; Main Guard succeeded.",
       "external_prerequisites": [],
-      "parent_issue": 899
+      "parent_issue": 899,
+      "completed_by_pr": 1367
     },
     {
       "id": "M4-S4-EXAMPLE-LORA",
@@ -198,17 +199,18 @@
       "research": false,
       "parallel_group": "K",
       "issue": 932,
-      "status": "planned",
+      "status": "verified",
       "description": "Provide a buildable LoRa/SX1262 send/receive ping example with a deterministic virtual radio channel.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the example and its reproducible mock/emulator verification path",
+      "next_action": "No further software task action remains: PR #1368 is merged and its merge commit 38c4e88c622417bd597375d7c30d610b22cdc135 is reachable from main; Main Guard succeeded.",
       "external_prerequisites": [],
-      "parent_issue": 899
+      "parent_issue": 899,
+      "completed_by_pr": 1368
     },
     {
       "id": "M4-S4-EXAMPLE-BLE",
@@ -634,17 +636,18 @@
       "research": false,
       "parallel_group": "A",
       "issue": 922,
-      "status": "planned",
+      "status": "verified",
       "description": "Add a reproducible Embassy board-support package for the nRF52840 Dongle target.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Finish the isolated Embassy BSP, update the source-pinned profile catalog and container contract for the new compile-only profile, then verify exact-head CI and firmware-matrix evidence without making physical-hardware claims.",
+      "next_action": "No further software task action remains: PR #1359 is merged and its merge commit ac6f8092ab9d764736ef60851e89650b9e70b2fa is reachable from main; Main Guard succeeded.",
       "external_prerequisites": [],
-      "parent_issue": 899
+      "parent_issue": 899,
+      "completed_by_pr": 1359
     }
   ]
 }
