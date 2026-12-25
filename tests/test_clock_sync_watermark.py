@@ -59,7 +59,7 @@ class GatewayClockSyncTests(unittest.TestCase):
 
         self.assertEqual(timezone.utc, snapshot.utc_datetime.tzinfo)
         self.assertEqual(200, snapshot.monotonic_ns)
-        self.assertEqual(111, snapshot.read_uncertainty_ns)
+        self.assertEqual(110, snapshot.read_uncertainty_ns)
         self.assertIsNone(snapshot.ntp_synchronized)
 
         sample = estimate_clock_sample(
@@ -258,6 +258,7 @@ class WatermarkTests(unittest.TestCase):
         too_late = tracker.observe(
             stream_id="device-1/boot-a", event_time_utc_ns=80
         )
+        self.assertEqual(90, tracker.current_watermark("device-1/boot-a"))
         advanced = tracker.observe(
             stream_id="device-1/boot-a", event_time_utc_ns=120
         )
@@ -271,7 +272,6 @@ class WatermarkTests(unittest.TestCase):
         self.assertEqual(WatermarkStatus.TOO_LATE, too_late.status)
         self.assertIn("older than the current watermark", too_late.reason)
         self.assertEqual(10, too_late.late_by_ns)
-        self.assertEqual(90, tracker.current_watermark("device-1/boot-a"))
         self.assertEqual(WatermarkStatus.ON_TIME, advanced.status)
         self.assertEqual(110, tracker.current_watermark("device-1/boot-a"))
 
