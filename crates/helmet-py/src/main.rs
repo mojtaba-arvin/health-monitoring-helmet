@@ -1100,7 +1100,7 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         .and_then(serde_json::Value::as_u64)
         .unwrap_or(1);
     let revision = ProfileRevisionRef {
-        profile_id: &hardware.profile_id,
+        profile_id: hardware.profile_id,
         revision: profile_revision,
         sha256: profile_digest,
     };
@@ -1158,9 +1158,9 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
                 device_role: role,
                 interface: parse_interface(required_string(interface_json, "kind")?)?,
                 profile_schema_version: hardware.schema_version,
-                firmware_version: manifest.firmware_compatibility.minimum.clone(),
-                rust_toolchain_version: manifest.toolchain_compatibility.minimum.clone(),
-                minimum_conformance: manifest.conformance.clone(),
+                firmware_version: manifest.firmware_compatibility.minimum,
+                rust_toolchain_version: manifest.toolchain_compatibility.minimum,
+                minimum_conformance: manifest.conformance,
                 require_redistributable: false,
             })
         } else {
