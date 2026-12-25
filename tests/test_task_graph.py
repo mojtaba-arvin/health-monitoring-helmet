@@ -869,6 +869,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-IMMUTABLE-AUDIT",
             "M4-FND-LORAWAN",
             "M4-FND-MAINTAINABILITY",
+            "M4-MAIN-GUARD-BASELINE-PROOF",
             "M4-FND-METRICS-OPS",
             "M4-FND-MUTATION",
             "M4-FND-ONCALL-GOVERNANCE",
@@ -1068,6 +1069,15 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual("COMPLETE", gateway_retirement["execution_readiness"])
         self.assertFalse(gateway_retirement["agent_executable"])
         self.assertFalse(gateway_retirement["mandatory_gate"])
+        main_guard_baseline = next(
+            item for item in plan["tasks"] if item["id"] == "M4-MAIN-GUARD-BASELINE-PROOF"
+        )
+        self.assertEqual("planned", main_guard_baseline["status"])
+        self.assertEqual("READY", main_guard_baseline["execution_readiness"])
+        self.assertTrue(main_guard_baseline["agent_executable"])
+        self.assertFalse(main_guard_baseline["human_gate"])
+        self.assertFalse(main_guard_baseline["mandatory_gate"])
+        self.assertIn("tools/resolve_main_guard_range.py", main_guard_baseline["paths"])
 
         self.assertEqual(
             {task_id for task_id, task in remaining.items() if not task["agent_executable"] and task["mandatory_gate"]},
