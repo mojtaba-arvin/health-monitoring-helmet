@@ -950,7 +950,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-UX-USABILITY-PREP",
         }
         expected_plan_waiting = {
-            "M4-GATEWAY-BRANCH-RETIREMENT",
             "M4-PLAN-RECONCILE-DEC23",
             "M4-S13-REAL-COMPARISON",
             "M4-S7-RESPONDER-OFFLINE-E2E",
@@ -1026,8 +1025,8 @@ class TaskGraphTests(unittest.TestCase):
         gateway_retirement = next(
             item for item in plan["tasks"] if item["id"] == "M4-GATEWAY-BRANCH-RETIREMENT"
         )
-        self.assertEqual("blocked", gateway_retirement["status"])
-        self.assertEqual("BLOCKED", gateway_retirement["execution_readiness"])
+        self.assertEqual("verified", gateway_retirement["status"])
+        self.assertEqual("COMPLETE", gateway_retirement["execution_readiness"])
         self.assertFalse(gateway_retirement["agent_executable"])
         self.assertFalse(gateway_retirement["mandatory_gate"])
 
