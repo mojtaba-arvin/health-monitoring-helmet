@@ -8,8 +8,10 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/accessibility.css">
   <link rel="stylesheet" href="/device_inventory.css">
+  <link rel="stylesheet" href="/transport_setup.css">
   <script src="/maintenance.js" defer></script>
-  <script src="/diagnostics.js" defer></script
+  <script src="/transport_setup.js" defer></script>
+  <script src="/diagnostics.js" defer></script>
   <script src="/accessibility.js" defer></script>
 </head>
 <body>
@@ -45,6 +47,40 @@
         <button type="submit" data-i18n="button.load_diagnostics">Load diagnostics</button>
       </form>
       <p id="diagnostics-status" class="status" role="status" aria-live="polite">No device diagnostics loaded.</p>
+    </section>
+    <section class="panel transport-setup" data-transport-setup aria-labelledby="transport-setup-title">
+      <h2 id="transport-setup-title">Advanced transport selection</h2>
+      <p class="help">Preview the software transport policy for an exact saved profile revision. This read-only preview uses synthetic fixtures; it does not probe radios, activate hardware, or establish physical support.</p>
+      <label for="transport-profile-id">Saved profile ID
+        <input id="transport-profile-id" maxlength="64" autocomplete="off">
+      </label>
+      <label for="transport-profile-token">Profile-view bearer token (view_profile scope)
+        <input id="transport-profile-token" type="password" autocomplete="off">
+      </label>
+      <label for="transport-profile-csrf">Session CSRF token (if required)
+        <input id="transport-profile-csrf" type="password" autocomplete="off">
+      </label>
+      <div class="field-grid">
+        <label>Selection mode
+          <select data-transport-mode>
+            <option value="auto">Auto-detect (simulation)</option>
+            <option value="manual">Manual selection</option>
+          </select>
+        </label>
+        <label>Manual transport
+          <select data-transport-requested disabled>
+            <option value="ble">BLE</option>
+            <option value="wifi">Wi-Fi</option>
+            <option value="lte">LTE</option>
+            <option value="lora">LoRa</option>
+          </select>
+        </label>
+      </div>
+      <div class="button-row">
+        <button type="button" class="secondary" data-transport-preview disabled>Preview transport selection</button>
+      </div>
+      <p class="status" role="status" aria-live="polite" data-transport-status>Enter a saved profile ID and profile-view token.</p>
+      <pre class="preview" data-transport-result aria-label="Transport selection result"></pre>
     </section>
     <section id="diagnostics-output" class="panel" aria-live="polite" aria-label="Device diagnostic details"></section>
     <section id="maintenance-output" class="panel" aria-live="polite" aria-label="Maintenance assessment"></section>
