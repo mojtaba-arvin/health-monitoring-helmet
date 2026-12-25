@@ -317,7 +317,7 @@ fn protocol_line(line: &str) -> Option<String> {
 }
 
 const RESOLVER_SCHEMA_VERSION: u64 = 1;
-const RESOLVER_VERSION: &str = "1.0.0";
+const RESOLVER_VERSION: &str = "1.1.0";
 const MAX_RESOLVER_REQUEST_BYTES: u64 = 1_000_000;
 const MAX_RESOLVER_RESPONSE_BYTES: usize = 64_000;
 const MAX_RESOLVER_ITEMS: usize = 256;
@@ -648,6 +648,9 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
         DriverCatalog, DriverQuery, BUILTIN_DRIVER_CATALOG,
     };
     use helmet_hal::platform::profile_validation::{CompatibilityStatus, DiagnosticSeverity};
+    use helmet_mock_adapters::{
+        DeviceBindingRequest, MockAdapterKind, ProfileMockResolver, ProfileRevisionRef,
+    };
     use helmet_hal::platform::{
         CapabilitySet, DeviceDescriptor, HardwareProfile, ProfileRequirements,
     };
@@ -1092,6 +1095,146 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
     let report =
         resolve_compatibility::<MAX_RESOLVER_DIAGNOSTICS>(&compatibility_profile, &application);
 
+    let profile_revision = request
+        .get("profile_revision")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(1);
+    let revision = ProfileRevisionRef {
+        profile_id: &hardware.profile_id,
+        revision: profile_revision,
+        sha256: profile_digest,
+    };
+    let mut mock_requests: Vec<DeviceBindingRequest<'_>> = Vec::new();
+    let mut mock_request_error: Option<serde_json::Value> = None;
+    for device in devices_json {
+        let role = required_string(device, "role")?;
+        let instance_id = required_string(device, "device_id")?;
+        let adapter_kind = match MockAdapterKind::for_role(role) {
+            Ok(kind) => kind,
+            Err(error) => {
+                mock_request_error = Some(serde_json::json!({
+                    "status": "not_resolved",
+                    "code": format!("{error:?}"),
+                    "message": format!("No built-in mock adapter supports role {role}."),
+                }));
+                break;
+            }
+        };
+        let driver_query = if adapter_kind.requires_driver() {
+            let driver = match device.get("driver").filter(|value| !value.is_null()) {
+                Some(value) => value,
+                None => {
+                    mock_request_error = Some(serde_json::json!({
+                        "status": "not_resolved",
+                        "code": "MISSING_DRIVER_QUERY",
+                        "message": format!("Role {role} requires an exact cataloged driver binding."),
+                    }));
+                    break;
+                }
+            };
+            let driver_id = required_string(driver, "id")?;
+            let driver_version =
+                parse_driver_version(required_string(driver, "version")?, "driver version")?;
+            let manifest = match BUILTIN_DRIVER_CATALOG.iter().find(|manifest| {
+                manifest.driver_id == driver_id && manifest.version == driver_version
+            }) {
+                Some(manifest) => manifest,
+                None => {
+                    mock_request_error = Some(serde_json::json!({
+                        "status": "not_resolved",
+                        "code": "DRIVER_NOT_IN_CATALOG",
+                        "message": format!("Driver {driver_id} {driver_version:?} is not in the built-in driver catalog."),
+                    }));
+                    break;
+                }
+            };
+            let interfaces = array_field(device, "interfaces")?;
+            let interface_json = interfaces
+                .first()
+                .ok_or_else(|| "every mock-bound device must declare an interface".to_owned())?;
+            Some(DriverQuery {
+                driver_id,
+                version: driver_version,
+                device_role: role,
+                interface: parse_interface(required_string(interface_json, "kind")?)?,
+                profile_schema_version: hardware.schema_version,
+                firmware_version: manifest.firmware_compatibility.minimum.clone(),
+                rust_toolchain_version: manifest.toolchain_compatibility.minimum.clone(),
+                minimum_conformance: manifest.conformance.clone(),
+                require_redistributable: false,
+            })
+        } else {
+            None
+        };
+        mock_requests.push(DeviceBindingRequest {
+            instance_id,
+            role,
+            driver_query,
+        });
+    }
+    let mock_adapters = if let Some(error) = mock_request_error {
+        error
+    } else if !report.is_compatible() {
+        serde_json::json!({
+            "status": "not_resolved",
+            "code": "PROFILE_NOT_COMPATIBLE",
+            "message": "Mock bindings require a compatible profile revision; inspect compatibility diagnostics.",
+        })
+    } else {
+        match ProfileMockResolver::new(DriverCatalog::new(BUILTIN_DRIVER_CATALOG)).resolve(
+            revision,
+            &compatibility_profile,
+            &application,
+            &mock_requests,
+        ) {
+            Ok(resolved) => {
+                let bindings: Vec<serde_json::Value> = resolved
+                    .bindings
+                    .iter()
+                    .map(|resolved_binding| {
+                        let binding = &resolved_binding.binding;
+                        let driver = binding.driver.as_ref().map(|driver| {
+                            serde_json::json!({
+                                "driver_id": driver.driver_id,
+                                "version": format!("{}.{}.{}", driver.version.major, driver.version.minor, driver.version.patch),
+                                "bus_id": driver.bus_id,
+                            })
+                        });
+                        serde_json::json!({
+                            "instance_id": binding.instance_id,
+                            "role": binding.role,
+                            "adapter_id": binding.adapter_id,
+                            "adapter_version": format!("{}.{}.{}", binding.adapter_version.major, binding.adapter_version.minor, binding.adapter_version.patch),
+                            "driver": driver,
+                            "transport_kind": binding.transport_kind.map(|kind| format!("{kind:?}")),
+                            "scenario_id": binding.scenario_id,
+                            "evidence_scope": format!("{:?}", binding.evidence_scope),
+                            "physical_hil_eligible": binding.physical_hil_eligible,
+                        })
+                    })
+                    .collect();
+                serde_json::json!({
+                    "status": "resolved",
+                    "profile_id": resolved.profile_id,
+                    "revision": resolved.revision,
+                    "profile_sha256": resolved.sha256,
+                    "scenario": {
+                        "scenario_id": resolved.scenario.scenario_id,
+                        "seed": resolved.scenario.seed,
+                        "frame_count": resolved.scenario.frame_count,
+                        "timestamp_step_us": resolved.scenario.timestamp_step_us,
+                    },
+                    "bindings": bindings,
+                })
+            }
+            Err(error) => serde_json::json!({
+                "status": "not_resolved",
+                "code": format!("{error:?}"),
+                "message": "The exact profile revision could not be bound to the built-in mock adapters.",
+            }),
+        }
+    };
+
     let mut diagnostics = Vec::with_capacity(report.diagnostic_count());
     for index in 0..report.diagnostic_count() {
         if let Some(diagnostic) = report.diagnostic_at(index) {
@@ -1132,6 +1275,7 @@ fn resolve_json_request(request: &serde_json::Value) -> Result<serde_json::Value
             "entries": catalog_entries,
             "resolution": driver_resolution,
         },
+        "mock_adapters": mock_adapters,
     }))
 }
 
@@ -1371,6 +1515,44 @@ mod tests {
             driver_conformance_name(&DriverConformance::InterfaceContract),
             "INTERFACE_CONTRACT"
         );
+    }
+
+    #[test]
+    fn native_resolver_returns_exact_revision_bound_mock_adapter_and_scenario() {
+        let mut request = native_resolver_request(Some("spi-0"));
+        request["profile_revision"] = serde_json::json!(3);
+        request["profile"]["devices"][0]["driver"]["id"] = serde_json::json!("adi.max86141.ppg");
+        request["profile"]["devices"][0]["driver"]["version"] = serde_json::json!("0.1.0");
+
+        let response = resolve_json_request(&request).unwrap();
+        let mock = &response["mock_adapters"];
+        assert_eq!(mock["status"], "resolved");
+        assert_eq!(mock["profile_id"], "resolver-test-profile");
+        assert_eq!(mock["revision"], 3);
+        assert_eq!(mock["profile_sha256"], request["profile_sha256"]);
+        assert_eq!(mock["scenario"]["frame_count"], 64);
+        assert_eq!(mock["scenario"]["timestamp_step_us"], 10000);
+        assert_eq!(mock["bindings"][0]["instance_id"], "ppg-front");
+        assert_eq!(mock["bindings"][0]["role"], "ppg");
+        assert_eq!(mock["bindings"][0]["adapter_id"], "org.openhelmet.mock.ppg");
+        assert_eq!(mock["bindings"][0]["physical_hil_eligible"], false);
+        assert_eq!(
+            mock["bindings"][0]["driver"]["driver_id"],
+            "adi.max86141.ppg"
+        );
+    }
+
+    #[test]
+    fn native_resolver_fails_closed_for_unsupported_mock_roles_and_drivers() {
+        let mut unsupported_role = native_resolver_request(Some("spi-0"));
+        unsupported_role["profile"]["devices"][0]["role"] = serde_json::json!("unknown-role");
+        let response = resolve_json_request(&unsupported_role).unwrap();
+        assert_eq!(response["mock_adapters"]["code"], "UnsupportedAdapterRole");
+
+        let mut unsupported_driver = native_resolver_request(Some("spi-0"));
+        unsupported_driver["profile"]["devices"][0]["driver"]["id"] = serde_json::json!("not-in-the-built-in-catalog");
+        let response = resolve_json_request(&unsupported_driver).unwrap();
+        assert_eq!(response["mock_adapters"]["code"], "DRIVER_NOT_IN_CATALOG");
     }
 
     #[test]
