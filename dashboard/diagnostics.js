@@ -82,7 +82,7 @@
     }
   });
 
-  const transportSetup = window.HelmetTransportSetup && window.HelmetTransportSetup.init(
+  if (window.HelmetTransportSetup) window.HelmetTransportSetup.init(
     document.querySelector("[data-transport-setup]"),
     {
       getProfileId: () => document.querySelector("#transport-profile-id").value.trim(),
