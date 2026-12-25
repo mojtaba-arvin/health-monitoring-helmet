@@ -19,6 +19,7 @@ from typing import Callable, Mapping
 
 NANOSECONDS_PER_MILLISECOND = 1_000_000
 DEVICE_TIMESTAMP_RESOLUTION_NS = NANOSECONDS_PER_MILLISECOND
+MAX_U64 = (1 << 64) - 1
 
 
 class ClockSyncError(ValueError):
@@ -31,6 +32,13 @@ def _integer(name: str, value: object, *, minimum: int | None = None) -> int:
     if minimum is not None and value < minimum:
         raise ClockSyncError(f"{name} must be >= {minimum}")
     return value
+
+
+def _uint64(name: str, value: object) -> int:
+    result = _integer(name, value, minimum=0)
+    if result > MAX_U64:
+        raise ClockSyncError(f"{name} must fit an unsigned 64-bit integer")
+    return result
 
 
 def _non_empty_text(name: str, value: object) -> str:
@@ -136,8 +144,8 @@ class ClockSyncExchange:
     def __post_init__(self) -> None:
         _non_empty_text("device_id", self.device_id)
         _non_empty_text("boot_id", self.boot_id)
-        _integer("device_send_monotonic_ms", self.device_send_monotonic_ms, minimum=0)
-        _integer("device_receive_monotonic_ms", self.device_receive_monotonic_ms, minimum=0)
+        _uint64("device_send_monotonic_ms", self.device_send_monotonic_ms)
+        _uint64("device_receive_monotonic_ms", self.device_receive_monotonic_ms)
         _integer("gateway_receive_utc_ns", self.gateway_receive_utc_ns)
         _integer("gateway_send_utc_ns", self.gateway_send_utc_ns)
         _integer("gateway_receive_monotonic_ns", self.gateway_receive_monotonic_ns, minimum=0)
@@ -353,11 +361,13 @@ class ClockSyncEstimator:
             last_sample_device_monotonic_ns=anchor,
         )
 
-    def correct_timestamp_ms(self, device_monotonic_ms: int) -> ClockCorrection:
-        timestamp_ms = _integer(
-            "device_monotonic_ms", device_monotonic_ms, minimum=0
-        )
+    def correct_timestamp_ms(
+        self, device_monotonic_ms: int, *, boot_id: str
+    ) -> ClockCorrection:
+        timestamp_ms = _uint64("device_monotonic_ms", device_monotonic_ms)
         estimate = self.estimate()
+        if _non_empty_text("boot_id", boot_id) != estimate.boot_id:
+            raise ClockSyncError("cannot correct a timestamp from a different boot epoch")
         original_ns = timestamp_ms * NANOSECONDS_PER_MILLISECOND
         delta_ns = original_ns - estimate.anchor_device_monotonic_ns
         drift_adjustment_ns = round(estimate.drift_ppm * delta_ns / 1_000_000)
@@ -416,8 +426,8 @@ class SequenceTracker:
     ) -> SequenceDecision:
         device = _non_empty_text("device_id", device_id)
         boot = _non_empty_text("boot_id", boot_id)
-        seq = _integer("sequence", sequence, minimum=0)
-        timestamp = _integer("timestamp_ms", timestamp_ms, minimum=0)
+        seq = _uint64("sequence", sequence)
+        timestamp = _uint64("timestamp_ms", timestamp_ms)
         state = self._states.get(device)
         if state is None:
             if len(self._states) >= self._max_devices:
