@@ -209,17 +209,19 @@ class MainGuardTests(unittest.TestCase):
         result = self.run_guard(pr)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_rejects_undocumented_security_and_revert_types(self) -> None:
-        for subject in (
-            "security(container): remediate runtime image",
-            "revert(guard): restore previous validation",
-        ):
-            with self.subTest(subject=subject):
-                self.git("commit", "--allow-empty", "--quiet", "-m", subject)
-                self.after = self.git("rev-parse", "HEAD")
-                result = self.run_guard(self.valid_pr())
-                self.assertEqual(result.returncode, 1)
-                self.assertIn("non-conventional commit subject", result.stderr)
+    def test_rejects_undocumented_security_type(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "security(container): remediate runtime image")
+        self.after = self.git("rev-parse", "HEAD")
+        result = self.run_guard(self.valid_pr())
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("non-conventional commit subject", result.stderr)
+
+    def test_rejects_undocumented_revert_type(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "revert(guard): restore previous validation")
+        self.after = self.git("rev-parse", "HEAD")
+        result = self.run_guard(self.valid_pr())
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("non-conventional commit subject", result.stderr)
 
     def test_rejects_scope_less_conventional_commit_subject(self) -> None:
         self.git("commit", "--allow-empty", "--quiet", "-m", "ci: repair main guard policy")
