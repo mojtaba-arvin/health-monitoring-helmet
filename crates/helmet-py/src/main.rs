@@ -1459,38 +1459,86 @@ fn parse_preference(
     }
 }
 
+#[derive(Clone, Copy)]
+struct TransportFixture {
+    kind: helmet_transport::TransportKind,
+    quality_percent: u8,
+    confidence_percent: u8,
+    latency_ms: u32,
+    bandwidth_kbps: u32,
+    max_payload_bytes: usize,
+    seed: u64,
+    scenario_id: u32,
+}
+
 fn build_transport_statuses() -> Result<Vec<helmet_transport::TransportStatus>, String> {
     use helmet_transport::{
-        SimulatedTransport, SimulatedTransportConfig, TransportKind, TransportProvider,
+        SimulatedTransport, SimulatedTransportConfig, TransportProvider,
     };
 
     // These are intentionally synthetic dashboard fixtures, not measured radio specifications.
-    let fixtures: [(TransportKind, u8, u8, u32, u32, usize, u64, u32); 4] = [
-        (TransportKind::Ble, 87, 82, 18, 256, 256, 101, 1),
-        (TransportKind::Wifi, 91, 88, 24, 1024, 512, 202, 2),
-        (TransportKind::Lte, 78, 80, 82, 768, 1024, 303, 3),
-        (TransportKind::Lora, 72, 76, 160, 32, 64, 404, 4),
+    let fixtures = [
+        TransportFixture {
+            kind: helmet_transport::TransportKind::Ble,
+            quality_percent: 87,
+            confidence_percent: 82,
+            latency_ms: 18,
+            bandwidth_kbps: 256,
+            max_payload_bytes: 256,
+            seed: 101,
+            scenario_id: 1,
+        },
+        TransportFixture {
+            kind: helmet_transport::TransportKind::Wifi,
+            quality_percent: 91,
+            confidence_percent: 88,
+            latency_ms: 24,
+            bandwidth_kbps: 1024,
+            max_payload_bytes: 512,
+            seed: 202,
+            scenario_id: 2,
+        },
+        TransportFixture {
+            kind: helmet_transport::TransportKind::Lte,
+            quality_percent: 78,
+            confidence_percent: 80,
+            latency_ms: 82,
+            bandwidth_kbps: 768,
+            max_payload_bytes: 1024,
+            seed: 303,
+            scenario_id: 3,
+        },
+        TransportFixture {
+            kind: helmet_transport::TransportKind::Lora,
+            quality_percent: 72,
+            confidence_percent: 76,
+            latency_ms: 160,
+            bandwidth_kbps: 32,
+            max_payload_bytes: 64,
+            seed: 404,
+            scenario_id: 4,
+        },
     ];
     let mut statuses = Vec::with_capacity(fixtures.len());
-    for (kind, quality, confidence, latency, bandwidth, payload, seed, scenario_id) in fixtures {
-        let mut config = SimulatedTransportConfig::fixture(seed, scenario_id);
+    for fixture in fixtures {
+        let mut config =
+            SimulatedTransportConfig::fixture(fixture.seed, fixture.scenario_id);
         config.initially_connected = true;
         config.distance_m = 8;
         config.range_limit_m = 40;
-        config.signal_quality_percent = quality;
-        config.quality_confidence_percent = confidence;
+        config.signal_quality_percent = fixture.quality_percent;
+        config.quality_confidence_percent = fixture.confidence_percent;
         config.packet_loss_permille = 0;
-        config.base_latency_ms = latency;
+        config.base_latency_ms = fixture.latency_ms;
         config.latency_jitter_ms = 0;
-        config.bandwidth_kbps = bandwidth;
-        config.capabilities.max_payload_bytes = payload;
-        let provider = SimulatedTransport::new(kind, config)
+        config.bandwidth_kbps = fixture.bandwidth_kbps;
+        config.capabilities.max_payload_bytes = fixture.max_payload_bytes;
+        let provider = SimulatedTransport::new(fixture.kind, config)
             .map_err(|_| "built-in simulation fixture is invalid".to_owned())?;
         statuses.push(provider.status());
     }
     Ok(statuses)
 }
-
 fn rejection_code(reason: helmet_transport::selector::RejectionReason) -> &'static str {
     use helmet_transport::selector::RejectionReason;
     match reason {
