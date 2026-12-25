@@ -2194,9 +2194,7 @@
         "tests/test_dashboard_accessibility.py",
         "README.md",
         "docs/plan/tasks/m4-requirements.json"
-      ],
-      "phase_independent": true,
-      "runtime_gate": "M4-ENTRY"
+      ]
     },
     {
       "id": "M4-S6-WIZARD-SIM-ACTIVATION",
