@@ -16,6 +16,7 @@
   let savedProfileRevision = null;
   let savedProfileSha256 = null;
   let resolvedDriverCatalogEntry = null;
+  let transportSetup = null;
 
   const byId = (id) => document.getElementById(id);
   const connectForm = byId("profile-connect-form");
@@ -561,6 +562,51 @@
       .filter(Boolean)
       .map((uri) => ({ uri }));
 
+
+    const supportedTransports = ["ble", "wifi", "lte", "lora"]
+      .filter((kind) => byId("transport-support-" + kind).checked);
+    const minimumQuality = nonNegativeInteger(byId("transport-min-quality").value, "Minimum quality");
+    const minimumConfidence = nonNegativeInteger(byId("transport-min-confidence").value, "Minimum confidence");
+    const minimumBandwidth = nonNegativeInteger(byId("transport-min-bandwidth").value, "Minimum bandwidth");
+    const maximumLatency = nonNegativeInteger(byId("transport-max-latency").value, "Maximum latency");
+    const requiredPayload = positiveNumber(
+      byId("transport-required-payload").value || "32",
+      "Required payload size",
+      true
+    );
+    if (minimumQuality !== undefined && minimumQuality > 100) {
+      throw new Error("Minimum quality must be between 0 and 100.");
+    }
+    if (minimumConfidence !== undefined && minimumConfidence > 100) {
+      throw new Error("Minimum confidence must be between 0 and 100.");
+    }
+    if (minimumBandwidth !== undefined && minimumBandwidth > 4294967295) {
+      throw new Error("Minimum bandwidth must be a 32-bit integer.");
+    }
+    if (maximumLatency !== undefined && maximumLatency > 4294967295) {
+      throw new Error("Maximum latency must be a 32-bit integer.");
+    }
+    if (requiredPayload > 65536) {
+      throw new Error("Required payload size must not exceed 65536 bytes.");
+    }
+    const transportExtension = {
+      schema_version: 1,
+      supported_transports: supportedTransports,
+      policy: {
+        version: 1,
+        priority: ["ble", "wifi", "lte", "lora"],
+        preference: byId("transport-preference").value,
+        allow_degraded: byId("transport-allow-degraded").checked,
+        minimum_quality_percent: minimumQuality ?? null,
+        minimum_confidence_percent: minimumConfidence ?? null,
+        minimum_bandwidth_kbps: minimumBandwidth ?? null,
+        maximum_latency_ms: maximumLatency ?? null,
+        required_payload_bytes: requiredPayload,
+        cost_scores: [4, 3, 2, 1],
+        power_scores: [1, 2, 3, 4]
+      }
+    };
+
     const profile = {
       schema_version: 1,
       profile_id: profileId,
@@ -602,7 +648,7 @@
       calibration_references: calibrationReferences,
       unknowns: rootUnknowns,
       provenance: { created_by: PROFILE_ACTOR, sources: sourceUris },
-      extensions: {}
+      extensions: { "org.health-monitoring-helmet.transport.v1": transportExtension }
     };
     return profile;
   }
@@ -666,6 +712,7 @@
           byId("activation-check").disabled = false;
           byId("export-profile").disabled = false;
           byId("native-resolver").disabled = false;
+      if (transportSetup) transportSetup.refresh();
           await refreshSavedPreview(item.profile_id);
           showStatus(builderStatus, "Loaded saved profile " + item.profile_id + ".", "success");
           clearError();
@@ -686,6 +733,7 @@
       renderPreview(profile, localPreview(profile));
       const result = await apiRequest(API, { method: "POST", body: profile });
       lastSavedProfileId = result.profile.profile_id;
+      if (transportSetup) transportSetup.refresh();
       resolvedDriverCatalogEntry = null;
       byId("driver-catalog-discover").disabled = false;
       byId("selection-check").disabled = false;
@@ -1144,6 +1192,18 @@
     tokenInput.value = "";
     csrfInput.value = "";
   });
+
+
+  transportSetup = window.HelmetTransportSetup.init(
+    document.querySelector("[data-transport-setup]"),
+    {
+      getProfileId: () => lastSavedProfileId,
+      request: (profileId, payload) => apiRequest(
+        API + "/" + encodeURIComponent(profileId) + "/transport-selection-preview",
+        { method: "POST", body: payload }
+      )
+    }
+  );
 
   addDevice();
 })();
