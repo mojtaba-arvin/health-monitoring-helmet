@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "policy_version": "1.0.0",
+  "updated_on": "2026-12-25",
+  "scope": {
+    "include": ["api/**/*.py", "dashboard/**/*.py", "gateway/**/*.py", "sim/**/*.py", "tools/**/*.py"],
+    "exclude": ["tests/**", "**/__pycache__/**", "**/generated/**", "**/vendor/**", "**/migrations/**"],
+    "language": "Python 3.11+ AST",
+    "note": "Rust is gated by pinned rustfmt/clippy; browser JavaScript is gated by repository E2E tests. This policy intentionally measures Python application and tooling source only."
+  },
+  "thresholds": {
+    "max_cognitive_complexity": 15,
+    "max_cyclomatic_complexity": 18,
+    "max_function_lines": 90,
+    "min_duplicate_block_lines": 8,
+    "max_duplicate_blocks": 0
+  },
+  "exemptions": []
+}
