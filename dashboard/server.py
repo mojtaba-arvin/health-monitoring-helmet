@@ -14,7 +14,7 @@ import threading
 import time
 from collections import deque
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from typing import Any, Callable
 from wsgiref.simple_server import make_server
 
@@ -42,6 +42,12 @@ from gateway.profile_registry import (
 from gateway.identity import IdentityManager
 from gateway.service import GatewayService, Principal
 from gateway.store import GatewayError, SQLiteStore
+from dashboard.profile_simulation import (
+    build_catalog_profile,
+    catalog_profile_options,
+    load_simulation_catalog,
+    run_profile_simulation,
+)
 
 try:
     from dashboard.trace_import import TraceImportError, TraceImportManager
@@ -58,7 +64,7 @@ MAX_TRACE_IMPORT_BODY_BYTES = 12 * 1024 * 1024
 MAX_DATA_IMPORT_BODY_BYTES = 12 * 1024 * 1024
 MAX_NATIVE_RESOLVER_RESPONSE_BYTES = 64_000
 NATIVE_RESOLVER_TIMEOUT_SECONDS = 5
-NATIVE_RESOLVER_VERSION = "1.0.0"
+NATIVE_RESOLVER_VERSION = "1.1.0"
 PROFILE_ACTOR = "dashboard-operator"
 ASSETS = {
     "/": ROOT / "index.html",
@@ -67,6 +73,8 @@ ASSETS = {
     "/styles.css": ROOT / "styles.css",
     "/profile_builder.js": ROOT / "profile_builder.js",
     "/profile_builder.css": ROOT / "profile_builder.css",
+    "/profile_simulation.js": ROOT / "profile_simulation.js",
+    "/profile_simulation.css": ROOT / "profile_simulation.css",
     "/device_inventory.js": ROOT / "device_inventory.js",
     "/device_inventory.css": ROOT / "device_inventory.css",
     "/diagnostics.js": ROOT / "diagnostics.js",
@@ -94,6 +102,7 @@ ASSETS = {
     "/responder/service-worker.js": ROOT / "responder" / "service-worker.js",
 }
 PROFILE_TEMPLATE = ROOT / "templates" / "profile_builder.html"
+PROFILE_SIMULATION_TEMPLATE = ROOT / "templates" / "profile_simulation.html"
 DEVICE_TEMPLATE = ROOT / "templates" / "device_inventory.html"
 DIAGNOSTICS_TEMPLATE = ROOT / "templates" / "device_diagnostics.html"
 TELEMETRY_TEMPLATE = ROOT / "templates" / "telemetry_view.html"
@@ -370,6 +379,65 @@ def _validate_native_resolver_response(
             raise ValueError("catalog_empty resolution contradicts catalog entries")
         if resolution["status"] == "not_resolved" and catalog["status"] != "available":
             raise ValueError("not_resolved status requires a populated catalog")
+    mock = response.get("mock_adapters")
+    if mock is not None:
+        if not isinstance(mock, dict) or mock.get("status") not in {"resolved", "not_resolved"}:
+            raise ValueError("native mock adapter result status is invalid")
+        if mock["status"] == "resolved":
+            if set(mock) != {"status", "profile_id", "revision", "profile_sha256", "scenario", "bindings"}:
+                raise ValueError("resolved mock adapter result shape is invalid")
+            if not isinstance(mock["profile_id"], str) or not mock["profile_id"] or len(mock["profile_id"]) > 128:
+                raise ValueError("resolved mock adapter profile identity is invalid")
+            if type(mock["revision"]) is not int or mock["revision"] <= 0:
+                raise ValueError("resolved mock adapter revision is invalid")
+            if mock["profile_sha256"] != expected_profile_sha256:
+                raise ValueError("resolved mock adapter digest mismatch")
+            scenario = mock["scenario"]
+            if not isinstance(scenario, dict) or set(scenario) != {
+                "scenario_id", "seed", "frame_count", "timestamp_step_us",
+            }:
+                raise ValueError("resolved mock scenario shape is invalid")
+            if (
+                type(scenario["scenario_id"]) is not int
+                or type(scenario["seed"]) is not int
+                or type(scenario["frame_count"]) is not int
+                or not 1 <= scenario["frame_count"] <= 256
+                or type(scenario["timestamp_step_us"]) is not int
+                or not 1 <= scenario["timestamp_step_us"] <= 4_294_967_295
+            ):
+                raise ValueError("resolved mock scenario bounds are invalid")
+            bindings = mock["bindings"]
+            if not isinstance(bindings, list) or not bindings or len(bindings) > 128:
+                raise ValueError("resolved mock adapter bindings are invalid")
+            for binding in bindings:
+                if not isinstance(binding, dict) or set(binding) != {
+                    "instance_id", "role", "adapter_id", "adapter_version", "driver",
+                    "transport_kind", "scenario_id", "evidence_scope", "physical_hil_eligible",
+                }:
+                    raise ValueError("resolved mock adapter binding shape is invalid")
+                for field in ("instance_id", "role", "adapter_id", "adapter_version", "evidence_scope"):
+                    if not isinstance(binding[field], str) or not binding[field] or len(binding[field]) > 128:
+                        raise ValueError(f"resolved mock adapter {field} is invalid")
+                if type(binding["scenario_id"]) is not int or binding["scenario_id"] != scenario["scenario_id"]:
+                    raise ValueError("mock adapter scenario binding does not match the profile scenario")
+                if binding["physical_hil_eligible"] is not False:
+                    raise ValueError("mock adapters must never satisfy physical HIL evidence")
+                if binding["transport_kind"] is not None and not isinstance(binding["transport_kind"], str):
+                    raise ValueError("mock adapter transport kind is invalid")
+                driver = binding["driver"]
+                if driver is not None and (
+                    not isinstance(driver, dict)
+                    or set(driver) != {"driver_id", "version", "bus_id"}
+                    or any(not isinstance(driver[field], str) or not driver[field] for field in driver)
+                ):
+                    raise ValueError("mock adapter driver binding is invalid")
+        else:
+            if set(mock) != {"status", "code", "message"}:
+                raise ValueError("unresolved mock adapter result shape is invalid")
+            if not isinstance(mock["code"], str) or not mock["code"] or len(mock["code"]) > 128:
+                raise ValueError("unresolved mock adapter error code is invalid")
+            if not isinstance(mock["message"], str) or not mock["message"] or len(mock["message"]) > 512:
+                raise ValueError("unresolved mock adapter error message is invalid")
     return response
 
 
@@ -379,6 +447,7 @@ def _run_native_resolver(
     profile: dict[str, Any],
     profile_sha256: str,
     requirements: dict[str, Any],
+    profile_revision: int = 1,
 ) -> tuple[str, dict[str, Any]]:
     if not executable:
         return _native_resolver_unavailable()
@@ -389,6 +458,7 @@ def _run_native_resolver(
         "schema_version": 1,
         "resolver_version": NATIVE_RESOLVER_VERSION,
         "profile_sha256": profile_sha256,
+        "profile_revision": profile_revision,
         "profile": profile,
         "requirements": requirements,
     }
@@ -605,6 +675,128 @@ def _profile_api(
                 {"error": "profile API rate limit exceeded"},
             )
 
+    simulation_prefix = "/v1/profile-simulation"
+    if path == f"{simulation_prefix}/catalog":
+        if method != "GET":
+            return _json_response(start_response, "405 Method Not Allowed", {"error": "method not allowed"})
+        try:
+            authorize_profile("view_profile")
+            catalog, catalog_sha256 = load_simulation_catalog()
+            return _json_response(
+                start_response,
+                "200 OK",
+                {
+                    "catalog_version": catalog.get("catalog_version"),
+                    "catalog_sha256": catalog_sha256,
+                    "profiles": catalog_profile_options(catalog),
+                    "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+                    "physical_support": "NOT_ESTABLISHED",
+                },
+            )
+        except ProfileApiError as exc:
+            return _json_response(start_response, exc.status, {"error": exc.message})
+        except (OSError, ValueError, json.JSONDecodeError):
+            return _json_response(
+                start_response, "500 Internal Server Error",
+                {"error": "simulation catalog could not be loaded"},
+            )
+
+    if path.startswith(f"{simulation_prefix}/") and path.endswith("/preview"):
+        if method != "GET":
+            return _json_response(start_response, "405 Method Not Allowed", {"error": "method not allowed"})
+        try:
+            authorize_profile("view_profile")
+            component_id = path[len(simulation_prefix) + 1 : -len("/preview")]
+            if re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", component_id) is None:
+                raise ProfileApiError("400 Bad Request", "catalog component identifier is invalid")
+            query = parse_qs(environ.get("QUERY_STRING", ""), keep_blank_values=True)
+            expected_catalog_sha256 = query.get("catalog_sha256", [""])[0]
+            if re.fullmatch(r"[a-f0-9]{64}", expected_catalog_sha256) is None:
+                raise ProfileApiError("400 Bad Request", "catalog_sha256 is required")
+            catalog, catalog_sha256 = load_simulation_catalog()
+            if not hmac.compare_digest(expected_catalog_sha256, catalog_sha256):
+                return _json_response(
+                    start_response,
+                    "409 Conflict",
+                    {
+                        "error": "catalog revision is stale; reload the simulation catalog",
+                        "code": "CATALOG_REVISION_STALE",
+                        "catalog_version": catalog.get("catalog_version"),
+                        "catalog_sha256": catalog_sha256,
+                        "invalidate_previous_result": True,
+                    },
+                )
+            options = {item["id"]: item for item in catalog_profile_options(catalog)}
+            option = options.get(component_id)
+            if option is None:
+                raise ProfileApiError("404 Not Found", "catalog component was not found")
+            if not option["selectable"]:
+                return _json_response(
+                    start_response,
+                    "422 Unprocessable Entity",
+                    {
+                        "error": option["reason"] or "catalog component is not supported by the mock resolver",
+                        "code": "UNSUPPORTED_CATALOG_PROFILE",
+                        "component_id": component_id,
+                        "alternatives": option["alternatives"],
+                        "catalog_sha256": catalog_sha256,
+                    },
+                )
+            profile, requirements, profile_sha256, option = build_catalog_profile(catalog, component_id)
+            native_status, native_result = _run_native_resolver(
+                profile_native_resolver,
+                profile=profile,
+                profile_sha256=profile_sha256,
+                profile_revision=1,
+                requirements=requirements,
+            )
+            if native_status != "200 OK":
+                return _json_response(start_response, native_status, native_result)
+            mock_adapters = native_result.get("mock_adapters")
+            if not isinstance(mock_adapters, dict) or mock_adapters.get("status") != "resolved":
+                return _json_response(
+                    start_response,
+                    "422 Unprocessable Entity",
+                    {
+                        "error": (mock_adapters or {}).get("message", "native mock adapter resolution failed"),
+                        "code": (mock_adapters or {}).get("code", "MOCK_ADAPTER_RESOLUTION_FAILED"),
+                        "component_id": component_id,
+                        "alternatives": option["alternatives"],
+                        "catalog_sha256": catalog_sha256,
+                    },
+                )
+            result = run_profile_simulation(
+                profile,
+                profile_sha256,
+                profile_revision=1,
+                mock_adapters=mock_adapters,
+                scenario=mock_adapters["scenario"],
+            )
+            result.update({
+                "catalog_version": catalog.get("catalog_version"),
+                "catalog_sha256": catalog_sha256,
+                "component_id": component_id,
+                "component": option,
+                "simulation_preset_id": option["simulation_preset_id"],
+                "simulation_scope": option["simulation_scope"],
+                "physical_support": "NOT_ESTABLISHED",
+                "hardware_activation": "NOT_PERFORMED",
+                "limitations": option["limitations"],
+                "revision_guard": {
+                    "catalog_sha256": catalog_sha256,
+                    "profile_revision": 1,
+                    "profile_sha256": profile_sha256,
+                },
+            })
+            return _json_response(start_response, "200 OK", result)
+        except ProfileApiError as exc:
+            return _json_response(start_response, exc.status, {"error": exc.message})
+        except (OSError, ValueError, json.JSONDecodeError):
+            return _json_response(
+                start_response, "422 Unprocessable Entity",
+                {"error": "catalog simulation could not be resolved"},
+            )
+
     prefix = "/v1/profiles"
     if path == prefix:
         if method == "GET":
@@ -736,6 +928,25 @@ def _profile_api(
             return _json_response(
                 start_response, "200 OK", _compatibility_preview(registry.get(profile_id, tenant_id=tenant_id)),
             )
+        if len(parts) == 2 and parts[1] == "simulation-preview" and method == "GET":
+            try:
+                record = registry.get(profile_id, tenant_id=tenant_id)
+                result = run_profile_simulation(record.profile, record.sha256)
+                return _json_response(start_response, "200 OK", result)
+            except ValueError as exc:
+                return _json_response(
+                    start_response, "422 Unprocessable Entity",
+                    {"error": str(exc), "simulation_available": False},
+                )
+            except ProfileNotFoundError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "profile not found"},
+                )
+            except ProfileRegistryError:
+                return _json_response(
+                    start_response, "500 Internal Server Error",
+                    {"error": "profile simulation could not load the saved revision"},
+                )
         if len(parts) == 2 and parts[1] == "driver-catalog" and method in {"GET", "POST"}:
             driver_query = None
             if method == "POST":
@@ -801,6 +1012,7 @@ def _profile_api(
                 profile=record.profile,
                 profile_sha256=record.sha256,
                 requirements=requirements,
+                profile_revision=record.revision,
             )
             if status == "200 OK":
                 result["profile_revision"] = record.revision
@@ -879,6 +1091,7 @@ def _profile_api(
                 profile=record.profile,
                 profile_sha256=record.sha256,
                 requirements=requirements,
+                profile_revision=record.revision,
             )
             return _json_response(start_response, status, result)
         if len(parts) == 2 and parts[1] == "selection-check" and method == "POST":
@@ -1780,6 +1993,19 @@ def create_app(
                 *SECURITY_HEADERS,
             ])
             return [content]
+        if method == "GET" and path == "/profile-simulation":
+            try:
+                content = PROFILE_SIMULATION_TEMPLATE.read_bytes()
+            except OSError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "profile simulation page not found"},
+                )
+            start_response("200 OK", [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Length", str(len(content))),
+                *SECURITY_HEADERS,
+            ])
+            return [content]
         if method == "GET" and path in ASSETS:
             asset_path = ASSETS[path]
             try:
@@ -1849,7 +2075,12 @@ def create_app(
                 request_times=request_times,
                 request_lock=request_lock,
             )
-        if path == "/v1/profiles" or path.startswith("/v1/profiles/"):
+        if (
+            path == "/v1/profiles"
+            or path.startswith("/v1/profiles/")
+            or path == "/v1/profile-simulation/catalog"
+            or path.startswith("/v1/profile-simulation/")
+        ):
             return _profile_api(
                 environ, start_response,
                 registry=profile_registry,

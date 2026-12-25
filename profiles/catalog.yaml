@@ -51,7 +51,7 @@
       "id": "requirements-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-requirements.json",
-      "git_blob_sha": "a4e4ef42dbba19850a62619e3d2989bf954d4b12",
+      "git_blob_sha": "69de504da46f05dac90494a9847b9a7ee2f3915f",
       "purpose": "M4 task ownership, dependencies and catalog scope."
     },
     {
@@ -100,7 +100,7 @@
       "id": "mock-adapters",
       "kind": "repository_source",
       "path": "crates/helmet-mock-adapters/src/lib.rs",
-      "git_blob_sha": "09b833cd1a750ad2d8a5753472f97cb3af492efb",
+      "git_blob_sha": "af454a6a8b7d2daa67913f59e17fec3727d4b34c",
       "purpose": "Role-level mock adapters and fail-closed exact-driver requirements."
     },
     {

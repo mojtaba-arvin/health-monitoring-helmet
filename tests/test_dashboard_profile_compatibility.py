@@ -166,7 +166,7 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
                     "resource": "sensor-rail",
                     "message": "The power-rail voltage is unknown.",
                 }]
-            version = "0.9.0" if profile_id.endswith("bad-version") else "1.0.0"
+            version = "0.9.0" if profile_id.endswith("bad-version") else "1.1.0"
             driver_query = request.get("requirements", {}).get("driver_query")
             driver_catalog = {"status": "empty", "entries": [], "resolution": None}
             if driver_query:
@@ -433,7 +433,7 @@ class DashboardNativeCompatibilityTests(unittest.TestCase):
         status, result = self.resolve("native-round-trip")
         self.assertEqual(status, 200)
         self.assertEqual(result["schema_version"], 1)
-        self.assertEqual(result["resolver_version"], "1.0.0")
+        self.assertEqual(result["resolver_version"], "1.1.0")
         self.assertRegex(result["profile_sha256"], r"^[0-9a-f]{64}$")
         self.assertEqual(result["status"], "compatible")
 
