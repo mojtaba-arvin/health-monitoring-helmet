@@ -224,7 +224,7 @@
     {
       "id": "M4-CI-T1-API-RATE-LIMIT",
       "title": "Bound FIFO T1 queue API reads and preserve full validation on reuse lookup failure.",
-      "issue_title": "fix(ci): bound T1 queue API read amplification",
+      "issue_title": "fix(ci): bound t1 queue api read amplification",
       "milestone": "M4",
       "area": "ci",
       "tier": "T1",
