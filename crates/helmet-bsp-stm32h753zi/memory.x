@@ -1,4 +1,4 @@
-/* NUCLEO-H753ZI (MB1364) / STM32H753ZIT6 internal memory map.
+/* ST reference manual RM0433: NUCLEO-H753ZI (MB1364) / STM32H753ZIT6 internal memory map.
  * RAM is the 512 KiB AXI SRAM used by the default Cortex-M runtime sections.
  * Other banks are declared for explicit section placement by future firmware.
  */
