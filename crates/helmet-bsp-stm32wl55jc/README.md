@@ -11,7 +11,7 @@ This crate adds a vendor-isolated compile target for the STMicroelectronics STM3
 - Embassy HAL: embassy-stm32 0.5.0, feature stm32wl55jc-cm4.
 - Build evidence target: compile-only; target runtime and physical HIL are not claimed.
 
-The board identity is deliberately Unselected. ST's NUCLEO-WL55JC evaluation board is a separate product; this MCU-only profile does not select or inherit any carrier-board peripherals.
+No carrier board selected. The board identity is deliberately Unselected. ST's NUCLEO-WL55JC evaluation board is a separate product; this MCU-only profile does not select or inherit any carrier-board peripherals.
 
 ## Integrated sub-GHz radio facts
 
