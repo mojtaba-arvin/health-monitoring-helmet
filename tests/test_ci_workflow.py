@@ -99,6 +99,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn('if ! gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100"', reuse_step)
         self.assertIn('echo "reuse=false" >> "$GITHUB_OUTPUT"', reuse_step)
         self.assertIn("full documentation validation", reuse_step)
+        self.assertIn("full documentation integrity and traceability checks", reuse_step)
         self.assertIn("except Exception as exc", reuse_step)
 
     def test_second_vendor_bsp_lock_artifact_is_optional(self):
