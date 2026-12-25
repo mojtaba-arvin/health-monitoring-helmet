@@ -93,7 +93,13 @@
         const csrf = csrfInput.value.trim();
         tokenInput.value = "";
         csrfInput.value = "";
-        if (!token) throw new Error("A profile-view token with view_profile scope is required.");
+        if (!token) {
+          const message = await window.HelmetTransportSetup.message(
+            "transport.preview.token_required",
+            "A profile-view token with view_profile scope is required."
+          );
+          throw new Error(message);
+        }
         const headers = { Authorization: "Bearer " + token, Accept: "application/json", "Content-Type": "application/json" };
         if (csrf) headers["X-CSRF-Token"] = csrf;
         try {
