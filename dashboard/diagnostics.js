@@ -82,6 +82,42 @@
     }
   });
 
+  const transportSetup = window.HelmetTransportSetup && window.HelmetTransportSetup.init(
+    document.querySelector("[data-transport-setup]"),
+    {
+      getProfileId: () => document.querySelector("#transport-profile-id").value.trim(),
+      request: async (profileId, payload) => {
+        const tokenInput = document.querySelector("#transport-profile-token");
+        const csrfInput = document.querySelector("#transport-profile-csrf");
+        const token = tokenInput.value.trim();
+        const csrf = csrfInput.value.trim();
+        tokenInput.value = "";
+        csrfInput.value = "";
+        if (!token) throw new Error("A profile-view token with view_profile scope is required.");
+        const headers = { Authorization: "Bearer " + token, Accept: "application/json", "Content-Type": "application/json" };
+        if (csrf) headers["X-CSRF-Token"] = csrf;
+        try {
+          const response = await fetch(
+            "/v1/profiles/" + encodeURIComponent(profileId) + "/transport-selection-preview",
+            {
+              method: "POST",
+              headers,
+              body: JSON.stringify(payload),
+              credentials: "same-origin",
+              cache: "no-store",
+            }
+          );
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.error || "Transport preview failed (" + response.status + ").");
+          return result;
+        } finally {
+          tokenInput.value = "";
+          csrfInput.value = "";
+        }
+      }
+    }
+  );
+
   const requestedDevice = new URLSearchParams(window.location.search).get("device");
   if (requestedDevice) document.querySelector("#diagnostics-device-id").value = requestedDevice;
   window.addEventListener("pagehide", () => {
