@@ -4,7 +4,9 @@ Version: 1.0.0
 Cadence: quarterly, and before a major architecture or data-contract change.  
 Review owner: maintainers of the affected subsystem.
 
-## Reproducible review record
+## Review record
+
+The review record is reproducible and versioned.
 
 Create one record per review under docs/engineering/reviews/YYYY-QN.md (for example docs/engineering/reviews/2027-Q1.md). Record the reviewed commit SHA, reviewers, date, scope, evidence links, findings, and follow-up Issue numbers. Do not claim a review occurred until that record is committed.
 
