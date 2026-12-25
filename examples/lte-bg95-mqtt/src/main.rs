@@ -744,9 +744,15 @@ mod tests {
     #[test]
     fn publish_payload_must_match_the_prompt_length() {
         let mut modem = connected_modem(false);
+        let frame = encode_test_frame(&TEST_KEY, 1);
+        let command = format!(
+            "AT+QMTPUB=0,1,1,0,\"helmet/demo/events\",{}",
+            frame.len() + 1
+        );
+        modem.execute(&command).expect("publish prompt");
         assert_eq!(
-            publish_frame(&mut modem, 1, b"abc"),
-            Err(ModemError::InvalidFrame)
+            modem.write_payload(&frame),
+            Err(ModemError::PayloadLengthMismatch)
         );
         assert!(modem.broker().published().is_empty());
     }
