@@ -109,7 +109,6 @@ class CiT1QueueTests(unittest.TestCase):
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[pr], check_runs_by_pr=check_runs,
                 check_suites_by_pr={10: {1000: "in_progress"}},
-                docs_only_by_pr={10: False},
             ),
             [(100, 10)],
         )
@@ -122,7 +121,6 @@ class CiT1QueueTests(unittest.TestCase):
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[pr], check_runs_by_pr=check_runs,
                 check_suites_by_pr={10: {1000: "in_progress"}},
-                docs_only_by_pr={10: False},
             ),
             [],
         )
@@ -136,7 +134,6 @@ class CiT1QueueTests(unittest.TestCase):
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[], check_runs_by_pr={10: [stale_run]},
                 check_suites_by_pr={10: {1000: "in_progress"}},
-                docs_only_by_pr={10: False},
             ),
             [],
         )
@@ -162,7 +159,6 @@ class CiT1QueueTests(unittest.TestCase):
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[pr], check_runs_by_pr={10: [stale_head, stale_base]},
                 check_suites_by_pr={10: {1000: "in_progress", 1001: "in_progress"}},
-                docs_only_by_pr={10: False},
             ),
             [],
         )
@@ -176,25 +172,29 @@ class CiT1QueueTests(unittest.TestCase):
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[draft, no_slot], check_runs_by_pr=runs,
                 check_suites_by_pr={10: {1000: "in_progress"}, 11: {1001: "in_progress"}},
-                docs_only_by_pr={10: False, 11: False},
             ),
             [],
         )
 
-    def test_docs_only_requests_do_not_consume_or_block_t1_slots(self):
+    def test_docs_only_requests_use_their_lightweight_completed_t1_check(self):
         self.assertTrue(documentation_only(["docs/guide.md", "README.md"]))
         self.assertFalse(documentation_only(["docs/guide.md", "src/main.py"]))
         self.assertFalse(documentation_only([]))
         pr = make_pr(10)
+        completed_docs_t1 = make_suite(pr, 100, 1000, t1_status="completed")
         self.assertEqual(
             older_valid_requests(
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
-                open_prs=[pr], check_runs_by_pr={10: make_suite(pr, 100, 1000)},
-                check_suites_by_pr={10: {1000: "in_progress"}},
-                docs_only_by_pr={10: True},
+                open_prs=[pr], check_runs_by_pr={10: completed_docs_t1},
+                check_suites_by_pr={10: {1000: "completed"}},
             ),
             [],
         )
+        workflow = (
+            __import__("pathlib").Path(__file__).resolve().parents[1]
+            / ".github" / "workflows" / "ci-pr.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("needs.classify.outputs.docs_only != 'true'", workflow)
 
     def test_other_slot_requests_do_not_block_this_slot(self):
         slot2 = make_pr(20, labels=["ci-slot-2"])
@@ -203,7 +203,6 @@ class CiT1QueueTests(unittest.TestCase):
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="normal",
                 open_prs=[slot2], check_runs_by_pr={20: make_suite(slot2, 100, 1000)},
                 check_suites_by_pr={20: {1000: "in_progress"}},
-                docs_only_by_pr={20: False},
             ),
             [],
         )
@@ -228,7 +227,6 @@ class CiT1QueueTests(unittest.TestCase):
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[pr], check_runs_by_pr=check_runs,
                 check_suites_by_pr={10: {2000: "in_progress"}},
-                docs_only_by_pr={10: False},
             ),
             [],
         )
@@ -275,7 +273,6 @@ class CiT1QueueTests(unittest.TestCase):
                 current_run_id=200, slot_label="ci-slot-1", ci_mode="lean",
                 open_prs=[pr], check_runs_by_pr={10: [failed_classify]},
                 check_suites_by_pr={10: {1000: "completed"}},
-                docs_only_by_pr={10: False},
             ),
             [],
         )
@@ -317,7 +314,7 @@ class CiT1QueueTests(unittest.TestCase):
         sleep.assert_called_once_with(90)
         paths.assert_not_called()
 
-    def test_path_classification_is_cached_per_pr_head_across_polls(self):
+    def test_fifo_poll_does_not_fetch_changed_file_lists(self):
         older = make_pr(10)
         current = make_pr(12)
         args = type("Args", (), {
@@ -340,12 +337,12 @@ class CiT1QueueTests(unittest.TestCase):
                 return older_checks.pop(0)
             return []
         with patch("tools.ci_t1_queue.fetch_open_prs", return_value=[older, current]), \
-             patch("tools.ci_t1_queue.fetch_pr_paths", return_value=["src/main.py"]) as paths, \
+             patch("tools.ci_t1_queue.fetch_pr_paths") as paths, \
              patch("tools.ci_t1_queue.fetch_check_runs", side_effect=checks), \
              patch("tools.ci_t1_queue.fetch_check_suites", return_value=[]), \
              patch("tools.ci_t1_queue.time.sleep"):
             self.assertEqual(wait_for_turn(args), 0)
-        paths.assert_called_once_with("example/repo", 10)
+        paths.assert_not_called()
 
     def test_optional_exact_head_reuse_failure_falls_back_to_full_t1(self):
         workflow = (
