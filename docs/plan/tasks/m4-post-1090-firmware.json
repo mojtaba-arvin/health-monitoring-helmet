@@ -29,17 +29,18 @@
       "research": false,
       "parallel_group": "O",
       "issue": 936,
-      "status": "planned",
+      "status": "verified",
       "description": "Publish source-document Stage 4.6 how-to and reference docs for adding a BSP or sensor, with exact catalog/CI examples.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the example and its reproducible mock/emulator verification path",
+      "next_action": "No further plan action after PR #1349 merges; the board/sensor integration guides and their exact catalog/CI acceptance tests are verified on the PR head.",
       "external_prerequisites": [],
-      "parent_issue": 899
+      "parent_issue": 899,
+      "completed_by_pr": 1349
     },
     {
       "id": "M4-S4-CI-MATRIX",
