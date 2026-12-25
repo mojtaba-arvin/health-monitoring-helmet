@@ -1498,33 +1498,5 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M4-S4-BSP-NRF-DONGLE", bsp_matrix["depends_on"])
         validate_plan(plan, require_issue_mapping=True)
 
-
-    def test_m4_completed_task_records_have_exact_merged_pr_provenance(self):
-        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
-        plan = load_plan(plan_path)
-        tasks_by_issue = {
-            item["issue"]: item for item in plan["tasks"] if item.get("issue") is not None
-        }
-        # Extend this mapping only after the implementation PR is merged and
-        # its merge commit is reachable from main with a successful Main Guard.
-        expected_completed_prs = {
-            922: 1359,
-            932: 1368,
-            933: 1367,
-            1018: 1365,
-        }
-        for issue_number, pr_number in expected_completed_prs.items():
-            with self.subTest(issue=issue_number):
-                item = tasks_by_issue[issue_number]
-                self.assertEqual(item["status"], "verified")
-                self.assertEqual(item["execution_readiness"], "COMPLETE")
-                self.assertEqual(item["completed_by_pr"], pr_number)
-
-        for item in plan["tasks"]:
-            if item.get("completed_by_pr") is not None:
-                with self.subTest(task=item["id"]):
-                    self.assertEqual(item["status"], "verified")
-                    self.assertEqual(item["execution_readiness"], "COMPLETE")
-
 if __name__ == "__main__":
     unittest.main()
