@@ -182,37 +182,49 @@ class MainGuardTests(unittest.TestCase):
         result = self.run_guard(self.valid_pr())
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_accepts_scope_less_conventional_commit_subject(self) -> None:
-        self.git("commit", "--allow-empty", "--quiet", "-m", "ci: repair main guard policy")
-        self.after = self.git("rev-parse", "HEAD")
-        result = self.run_guard(self.valid_pr())
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-    def test_accepts_security_conventional_commit_subject(self) -> None:
-        self.git("commit", "--allow-empty", "--quiet", "-m", "security: remediate container image findings")
+    def test_accepts_quality_commit_subject_from_merged_pr_1344(self) -> None:
+        self.git(
+            "commit", "--allow-empty", "--quiet", "-m",
+            "quality(maintainability): add local maintainability quality gate (#1344)",
+        )
         self.after = self.git("rev-parse", "HEAD")
         pr = self.valid_pr()
-        pr[0]["title"] = "security: remediate container image findings"
+        pr[0]["title"] = "quality(maintainability): add local maintainability quality gate"
         result = self.run_guard(pr)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_accepts_scoped_security_conventional_commit_subject(self) -> None:
+    def test_accepts_audit_commit_type(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "audit(guard): validate canonical commit type")
+        self.after = self.git("rev-parse", "HEAD")
+        pr = self.valid_pr()
+        pr[0]["title"] = "audit(guard): validate canonical commit type"
+        result = self.run_guard(pr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_accepts_style_commit_type(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "style(guard): validate canonical commit type")
+        self.after = self.git("rev-parse", "HEAD")
+        pr = self.valid_pr()
+        pr[0]["title"] = "style(guard): validate canonical commit type"
+        result = self.run_guard(pr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_rejects_undocumented_security_type(self) -> None:
         self.git("commit", "--allow-empty", "--quiet", "-m", "security(container): remediate runtime image")
-        self.after = self.git("rev-parse", "HEAD")
-        pr = self.valid_pr()
-        pr[0]["title"] = "security(container): remediate runtime image"
-        result = self.run_guard(pr)
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-    def test_rejects_security_commit_with_invalid_uppercase_scope(self) -> None:
-        self.git("commit", "--allow-empty", "--quiet", "-m", "security(Container): remediate runtime image")
         self.after = self.git("rev-parse", "HEAD")
         result = self.run_guard(self.valid_pr())
         self.assertEqual(result.returncode, 1)
         self.assertIn("non-conventional commit subject", result.stderr)
 
-    def test_rejects_uppercase_security_commit_type(self) -> None:
-        self.git("commit", "--allow-empty", "--quiet", "-m", "Security: remediate runtime image")
+    def test_rejects_undocumented_revert_type(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "revert(guard): restore previous validation")
+        self.after = self.git("rev-parse", "HEAD")
+        result = self.run_guard(self.valid_pr())
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("non-conventional commit subject", result.stderr)
+
+    def test_rejects_scope_less_conventional_commit_subject(self) -> None:
+        self.git("commit", "--allow-empty", "--quiet", "-m", "ci: repair main guard policy")
         self.after = self.git("rev-parse", "HEAD")
         result = self.run_guard(self.valid_pr())
         self.assertEqual(result.returncode, 1)

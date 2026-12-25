@@ -10,9 +10,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Keep this allowlist and the required scoped header aligned with
+# docs/commit-message-policy.md and scripts/check_commit_message.py.
 CONVENTIONAL_COMMIT = re.compile(
-    r"^(?:feat|fix|docs|chore|test|refactor|perf|build|ci|security|revert)"
-    r"(?:\([a-z0-9][a-z0-9._/-]*\))?!?: .+"
+    r"^(?:feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality|style)"
+    r"\([a-z0-9]+(?:-[a-z0-9]+)*\)!?: [a-z].+"
 )
 ISSUE_REFERENCE = re.compile(
     r"\b(?:Issues?\s*:?\s*(?:[\w.-]+/[\w.-]+)?#\d+|"
