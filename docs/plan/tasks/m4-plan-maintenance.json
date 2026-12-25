@@ -193,7 +193,8 @@
         "tests/test_task_graph.py"
       ],
       "depends_on": [
-        "M4-PLAN-FRAGMENT-REGISTRY"
+        "M4-PLAN-FRAGMENT-REGISTRY",
+        "M4-MAIN-GUARD-RANGE"
       ],
       "acceptance": [
         "Every authorized merge-triggered Main Guard run audits from the exact first parent of its triggering merged commit through current main.",
