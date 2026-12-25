@@ -48,4 +48,4 @@ These levels are not interchangeable. In particular:
 
 ## How to add or replace a target
 
-Follow [Adding a board-support package](ADDING_A_BOARD.md) and [Adding a sensor implementation](ADDING_A_SENSOR.md). Keep board, MCU, driver, sensor, calibration, simulator, target-build, and physical-HIL evidence separately versioned. Unknowns remain `UNVERIFIED`; no example in this catalog is a product BOM or a claim of clinical, safety, RF, or regulatory acceptance.
+Follow [Adding a board-support package](ADDING_A_BOARD.md) and [Adding a sensor implementation](ADDING_A_SENSOR.md). Keep board, MCU, driver, sensor, calibration, simulator, target-build, and physical HIL evidence separately versioned. Unknowns remain `UNVERIFIED`; no example in this catalog is a product BOM or a claim of clinical, safety, RF, or regulatory acceptance.
