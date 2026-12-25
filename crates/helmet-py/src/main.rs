@@ -1340,7 +1340,9 @@ fn validate_json_fields(
     required: &[&str],
     allowed: &[&str],
 ) -> Result<(), String> {
-    let object = value.as_object().ok_or_else(|| "expected an object".to_owned())?;
+    let object = value
+        .as_object()
+        .ok_or_else(|| "expected an object".to_owned())?;
     for field in required {
         if !object.contains_key(*field) {
             return Err(format!("missing required field: {field}"));
@@ -1354,7 +1356,9 @@ fn validate_json_fields(
     Ok(())
 }
 
-fn parse_transport_kind(value: &serde_json::Value) -> Result<helmet_transport::TransportKind, String> {
+fn parse_transport_kind(
+    value: &serde_json::Value,
+) -> Result<helmet_transport::TransportKind, String> {
     match value.as_str() {
         Some("ble") => Ok(helmet_transport::TransportKind::Ble),
         Some("wifi") => Ok(helmet_transport::TransportKind::Wifi),
@@ -1417,7 +1421,9 @@ fn parse_score_array(value: &serde_json::Value, field: &str) -> Result<[u32; 4],
         .map_err(|_| format!("{field} must contain exactly four integers"))
 }
 
-fn parse_priority(value: &serde_json::Value) -> Result<[helmet_transport::TransportKind; 4], String> {
+fn parse_priority(
+    value: &serde_json::Value,
+) -> Result<[helmet_transport::TransportKind; 4], String> {
     let values = value
         .as_array()
         .ok_or_else(|| "priority must be an array of four transport kinds".to_owned())?;
@@ -1439,7 +1445,9 @@ fn parse_priority(value: &serde_json::Value) -> Result<[helmet_transport::Transp
     Ok(priority)
 }
 
-fn parse_preference(value: &serde_json::Value) -> Result<helmet_transport::selector::SelectionPreference, String> {
+fn parse_preference(
+    value: &serde_json::Value,
+) -> Result<helmet_transport::selector::SelectionPreference, String> {
     use helmet_transport::selector::SelectionPreference;
     match value.as_str() {
         Some("configured_order") => Ok(SelectionPreference::ConfiguredOrder),
@@ -1453,7 +1461,9 @@ fn parse_preference(value: &serde_json::Value) -> Result<helmet_transport::selec
 }
 
 fn build_transport_statuses() -> Result<Vec<helmet_transport::TransportStatus>, String> {
-    use helmet_transport::{SimulatedTransport, SimulatedTransportConfig, TransportKind, TransportProvider};
+    use helmet_transport::{
+        SimulatedTransport, SimulatedTransportConfig, TransportKind, TransportProvider,
+    };
 
     // These are intentionally synthetic dashboard fixtures, not measured radio specifications.
     let fixtures: [(TransportKind, u8, u8, u32, u32, usize, u64, u32); 4] = [
@@ -1516,15 +1526,17 @@ fn rejected_alternatives_json(
     rejected
         .iter()
         .flatten()
-        .map(|alternative| serde_json::json!({
-            "transport": alternative.kind.as_str(),
-            "reason_code": rejection_code(alternative.reason)
-        }))
+        .map(|alternative| {
+            serde_json::json!({
+                "transport": alternative.kind.as_str(),
+                "reason_code": rejection_code(alternative.reason)
+            })
+        })
         .collect()
 }
 
 fn select_transport_request(request: &serde_json::Value) -> Result<serde_json::Value, String> {
-    use helmet_transport::selector::{select_transport, SelectionPolicy, SelectionOutcome};
+    use helmet_transport::selector::{select_transport, SelectionOutcome, SelectionPolicy};
     use helmet_transport::TransportKind;
 
     validate_json_fields(
@@ -1546,7 +1558,11 @@ fn select_transport_request(request: &serde_json::Value) -> Result<serde_json::V
             "policy",
         ],
     )?;
-    if request.get("schema_version").and_then(serde_json::Value::as_u64) != Some(1) {
+    if request
+        .get("schema_version")
+        .and_then(serde_json::Value::as_u64)
+        != Some(1)
+    {
         return Err("schema_version must equal 1".to_owned());
     }
     if request.get("scope").and_then(serde_json::Value::as_str) != Some("simulation") {
@@ -1662,7 +1678,10 @@ fn select_transport_request(request: &serde_json::Value) -> Result<serde_json::V
     let statuses = build_transport_statuses()?;
     let outcome = select_transport(&statuses, policy)
         .map_err(|_| "selection policy is invalid or ambiguous".to_owned())?;
-    let provider_statuses = statuses.iter().map(transport_status_json).collect::<Vec<_>>();
+    let provider_statuses = statuses
+        .iter()
+        .map(transport_status_json)
+        .collect::<Vec<_>>();
     let supported_names = TransportKind::ALL
         .iter()
         .filter(|kind| supported[transport_index(**kind)])
@@ -1721,9 +1740,10 @@ fn run_transport_selector_cli() {
     let response = match read {
         Err(_) => selector_error("REQUEST_READ_FAILED", "unable to read selector request"),
         Ok(_) if input.is_empty() => selector_error("EMPTY_REQUEST", "selector request is empty"),
-        Ok(_) if input.len() as u64 > MAX_TRANSPORT_SELECTOR_REQUEST_BYTES => {
-            selector_error("REQUEST_TOO_LARGE", "selector request exceeds the byte limit")
-        }
+        Ok(_) if input.len() as u64 > MAX_TRANSPORT_SELECTOR_REQUEST_BYTES => selector_error(
+            "REQUEST_TOO_LARGE",
+            "selector request exceeds the byte limit",
+        ),
         Ok(_) => match serde_json::from_slice::<serde_json::Value>(&input) {
             Err(_) => selector_error("INVALID_JSON", "selector request is not valid JSON"),
             Ok(request) => match select_transport_request(&request) {
@@ -2294,7 +2314,6 @@ mod tests {
     }
 }
 
-
 #[cfg(test)]
 mod transport_selector_cli_tests {
     use super::*;
@@ -2324,25 +2343,33 @@ mod transport_selector_cli_tests {
 
     #[test]
     fn auto_selection_uses_rust_selector_and_returns_simulation_metrics() {
-        let response = select_transport_request(&request("auto", serde_json::Value::Null, &["ble", "wifi"]))
-            .expect("valid auto-selection request");
+        let response =
+            select_transport_request(&request("auto", serde_json::Value::Null, &["ble", "wifi"]))
+                .expect("valid auto-selection request");
         assert_eq!(response["status"], "selected");
         assert_eq!(response["selected"]["transport"], "ble");
         assert_eq!(response["reason_code"], "configured_priority");
         assert_eq!(response["scope"], "SOFTWARE_SIMULATION_ONLY");
         assert_eq!(response["physical_support"], "NOT_ESTABLISHED");
         assert_eq!(response["hardware_activation"], "NOT_PERFORMED");
-        assert_eq!(response["selected"]["evidence_scope"], "SOFTWARE_SIMULATION_ONLY");
+        assert_eq!(
+            response["selected"]["evidence_scope"],
+            "SOFTWARE_SIMULATION_ONLY"
+        );
         assert_eq!(response["provider_statuses"].as_array().unwrap().len(), 4);
     }
 
     #[test]
     fn manual_selection_never_falls_back_to_another_compatible_provider() {
-        let response = select_transport_request(&request("manual", serde_json::json!("ble"), &["wifi"]))
-            .expect("valid manual-selection request");
+        let response =
+            select_transport_request(&request("manual", serde_json::json!("ble"), &["wifi"]))
+                .expect("valid manual-selection request");
         assert_eq!(response["status"], "store_and_forward");
         assert!(response["selected"].is_null());
-        assert_eq!(response["reason_code"], "no_profile_compatible_provider_satisfies_policy");
+        assert_eq!(
+            response["reason_code"],
+            "no_profile_compatible_provider_satisfies_policy"
+        );
         let rejected = response["rejected_alternatives"].as_array().unwrap();
         assert!(rejected.iter().any(|item| {
             item["transport"] == "ble" && item["reason_code"] == "profile_incompatible"
