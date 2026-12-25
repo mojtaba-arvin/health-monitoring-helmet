@@ -10,7 +10,7 @@
 use embassy_executor::Spawner;
 use embassy_time::Timer;
 use esp_hal::{
-    gpio::{Output, OutputConfig},
+    gpio::{Level, Output, OutputConfig},
     timer::timg::TimerGroup,
 };
 use panic_halt as _;
@@ -21,7 +21,7 @@ async fn main(_spawner: Spawner) -> ! {
     let timg0 = TimerGroup::new(peripherals.TIMG0);
     esp_rtos::start(timg0.timer0);
 
-    let mut output = Output::new(peripherals.GPIO4, OutputConfig::default());
+    let mut output = Output::new(peripherals.GPIO4, Level::Low, OutputConfig::default());
     loop {
         output.toggle();
         Timer::after_millis(500).await;
