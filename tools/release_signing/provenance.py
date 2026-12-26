@@ -63,8 +63,8 @@ def create_provenance(
     for name, version in toolchain.items():
         if not isinstance(name, str) or not name.strip() or not isinstance(version, str) or not version.strip():
             raise ProvenanceError("toolchain entries require non-empty names and versions")
-        if any(fragment in name.lower() for fragment in SECRET_KEY_FRAGMENTS):
-            raise ProvenanceError("toolchain metadata cannot contain secret-like field names")
+        if any(fragment in name.lower() for fragment in SECRET_KEY_FRAGMENTS) or any(fragment in version.lower() for fragment in SECRET_KEY_FRAGMENTS):
+            raise ProvenanceError("toolchain metadata cannot contain secret-like field names or values")
     subjects = []
     seen = set()
     for artifact in artifacts:
@@ -138,6 +138,13 @@ def verify_provenance(
     toolchain = (definition.get("internalParameters") or {}).get("toolchain")
     if not isinstance(toolchain, Mapping) or not toolchain:
         raise ProvenanceError("provenance must bind a non-empty toolchain")
+    if any(
+        not isinstance(name, str) or not name.strip()
+        or not isinstance(version, str) or not version.strip()
+        or any(fragment in name.lower() or fragment in version.lower() for fragment in SECRET_KEY_FRAGMENTS)
+        for name, version in toolchain.items()
+    ):
+        raise ProvenanceError("provenance toolchain contains invalid or secret-like metadata")
     if expected_toolchain is not None and dict(toolchain) != dict(expected_toolchain):
         raise ProvenanceError("provenance toolchain differs from the expected pinned toolchain")
     sbom_hex = _digest(expected_sbom_digest, "expected SBOM digest")
