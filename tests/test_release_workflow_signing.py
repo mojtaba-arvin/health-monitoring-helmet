@@ -393,5 +393,44 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
             self.assertIn(path, push_paths)
 
 
+    def test_unsupported_profile_requires_reason_and_is_never_marked_signed(self):
+        root = self.root / "unsupported-profile"
+        root.mkdir()
+        (root / "release-manifest.json").write_text(
+            json.dumps({
+                "source": {"repository": f"https://github.com/{REPOSITORY}", "commit": SOURCE_SHA},
+                "oci": {"image": f"ghcr.io/{REPOSITORY}:1.2.3", "digest": IMAGE_DIGEST},
+            }),
+            encoding="utf-8",
+        )
+        (root / "image.sbom.spdx.json").write_text('{"spdxVersion":"SPDX-2.3","packages":[]}', encoding="utf-8")
+        document = generic_input()
+        document["profile_dispositions"] = [
+            {"profile": "unqualified-board", "status": "unsupported", "reason": "No qualified compile target or signed firmware artifact exists."}
+        ]
+        result = create_signing_inventory(document, root, env=test_env(), policy=self.policy)
+        manifest = json.loads((root / "release-signing.json").read_text(encoding="utf-8"))
+        self.assertEqual(result["status"], "test-only")
+        self.assertEqual(manifest["profile_dispositions"][0]["status"], "unsupported")
+        self.assertTrue(manifest["profile_dispositions"][0]["reason"])
+        self.assertFalse(any(item.get("profile") == "unqualified-board" and item["kind"] == "firmware" for item in manifest["artifacts"]))
+
+    def test_unsupported_profile_without_reason_is_rejected(self):
+        root = self.root / "unsupported-profile-no-reason"
+        root.mkdir()
+        (root / "release-manifest.json").write_text(
+            json.dumps({
+                "source": {"repository": f"https://github.com/{REPOSITORY}", "commit": SOURCE_SHA},
+                "oci": {"image": f"ghcr.io/{REPOSITORY}:1.2.3", "digest": IMAGE_DIGEST},
+            }),
+            encoding="utf-8",
+        )
+        (root / "image.sbom.spdx.json").write_text('{"spdxVersion":"SPDX-2.3","packages":[]}', encoding="utf-8")
+        document = generic_input()
+        document["profile_dispositions"] = [{"profile": "unqualified-board", "status": "unsupported"}]
+        with self.assertRaises(ValueError):
+            create_signing_inventory(document, root, env=test_env(), policy=self.policy)
+
+
 if __name__ == "__main__":
     unittest.main()
