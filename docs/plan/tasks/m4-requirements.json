@@ -1210,13 +1210,16 @@
       "tier": "T1",
       "paths": [
         "sim/gateway_client.py",
-        "tests/test_sim_gateway_client.py"
+        "tests/test_sim_gateway_client.py",
+        "dashboard/telemetry_view.js",
+        "tests/test_dashboard_telemetry.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M3-GATEWAY",
         "M4-S1-SHIFT-PROFILES",
-        "M4-SENSOR-TELEMETRY-INGEST"
+        "M4-SENSOR-TELEMETRY-INGEST",
+        "M4-S3-FALL-PROTOCOL"
       ],
       "acceptance": [
         "test_sim_gateway_client_uses_production_gateway_contract",
@@ -1230,7 +1233,7 @@
       "research": false,
       "parallel_group": "A",
       "issue": 946,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Add a simulator Gateway client that sends the same versioned telemetry envelope through the authenticated production Gateway API, marking every event source as SIMULATED.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
