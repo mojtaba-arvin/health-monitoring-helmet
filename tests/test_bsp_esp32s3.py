@@ -64,6 +64,11 @@ class Esp32S3BspTests(unittest.TestCase):
         print("ESP32S3_LOCK_B64_END", file=sys.stderr)
         cls.lock = tomllib.loads(LOCK.read_text(encoding="utf-8"))
         cls.host_tests = run(["cargo", "+stable", "test", "--locked", "--lib", "--target", "x86_64-unknown-linux-gnu"], timeout=900, host_target=True)
+        # The Xtensa target is Tier 3: build its core/alloc libraries from the
+        # pinned Espressif compiler source, which requires rust-src in that toolchain.
+        cls.rust_src_install = run([
+            "rustup", "component", "add", "rust-src", "--toolchain", "esp"
+        ], timeout=900)
         cls.target_build = run_shell(
             'source "$HOME/export-esp.sh" && cargo +esp build -Zbuild-std=core,alloc --locked --release '
             '--target xtensa-esp32s3-none-elf --features esp32s3 --example no_sensor',
@@ -135,6 +140,7 @@ class Esp32S3BspTests(unittest.TestCase):
         self.assertEqual(self.espup_install.returncode, 0, self.espup_install.stdout + self.espup_install.stderr)
         self.assertEqual(self.espup_setup.returncode, 0, self.espup_setup.stdout + self.espup_setup.stderr)
         self.assertTrue(EXPORT.exists(), "espup did not create export-esp.sh")
+        self.assertEqual(self.rust_src_install.returncode, 0, self.rust_src_install.stdout + self.rust_src_install.stderr)
         self.assertEqual(self.lock_refresh.returncode, 0, self.lock_refresh.stdout + self.lock_refresh.stderr)
         self.assertEqual(self.host_tests.returncode, 0, self.host_tests.stdout + self.host_tests.stderr)
         self.assertEqual(self.target_build.returncode, 0, self.target_build.stdout + self.target_build.stderr)
@@ -163,7 +169,7 @@ class Esp32S3BspTests(unittest.TestCase):
             "host_initializer_never_promotes_compile_metadata_to_runtime_ready",
             "uninstalled_sensor_roles_fail_closed",
             "unknown_capability_bits_are_rejected",
-            "radio_capabilities_are_not_advertised_as_physical",
+            "radio_capabilities_are_not_advertised_as_physical_support",
             "target_toolchain_and_source_revision_are_pinned",
         ):
             self.assertIn(f"test tests::{test_name} ... ok", self.host_tests.stdout)
