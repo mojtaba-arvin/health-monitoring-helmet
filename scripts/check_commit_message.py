@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import subprocess
 from pathlib import Path
 SUBJECT_RE = re.compile(r"^(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality|style)\(([a-z0-9]+(?:-[a-z0-9]+)*)\): ([a-z][^\r\n]*)$")
 ISSUE_RE = re.compile(r"^Issue: #[1-9][0-9]*$")
@@ -11,15 +12,44 @@ GATEWAY_BOT_EMAIL = "365439602+mojtaba-repository-automation[bot]@users.noreply.
 GATEWAY_BRANCH_RE = re.compile(r"^[a-z0-9][a-z0-9._/-]*$")
 
 
-def is_gateway_merge_commit(author_email: str, parent_shas: list[str], base_sha: str) -> bool:
-    """Return true only for the approved bot's two-parent merge containing the current PR base."""
-    return (
-        author_email == GATEWAY_BOT_EMAIL
-        and len(parent_shas) == 2
-        and all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in parent_shas)
-        and base_sha in parent_shas
-    )
+def _is_git_ancestor(candidate_sha: str, descendant_sha: str) -> bool:
+    """Fail closed unless Git proves candidate_sha is an ancestor of descendant_sha."""
+    try:
+        result = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", candidate_sha, descendant_sha],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return False
+    return result.returncode == 0
 
+
+def is_gateway_merge_commit(
+    author_email: str,
+    parent_shas: list[str],
+    base_sha: str,
+    *,
+    is_ancestor=None,
+) -> bool:
+    """Accept only the Gateway bot's two-parent merge from current or historical main."""
+    if (
+        author_email != GATEWAY_BOT_EMAIL
+        or len(parent_shas) != 2
+        or not re.fullmatch(r"[0-9a-f]{40}", base_sha)
+        or not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in parent_shas)
+    ):
+        return False
+    historical_main_parent = parent_shas[1]
+    if historical_main_parent == base_sha:
+        return True
+    if is_ancestor is None:
+        return False
+    try:
+        return bool(is_ancestor(historical_main_parent, base_sha))
+    except Exception:
+        return False
 
 def validate_subject(subject: str) -> list[str]:
     errors = []
@@ -87,7 +117,7 @@ def main() -> int:
         ):
             parser.error("--is-gateway-merge requires only --author-email, --parent-shas, and --base-sha")
         parent_shas = [sha for sha in args.parent_shas.split(",") if sha]
-        if is_gateway_merge_commit(args.author_email, parent_shas, args.base_sha):
+        if is_gateway_merge_commit(args.author_email, parent_shas, args.base_sha, is_ancestor=_is_git_ancestor):
             print("OK: approved Gateway merge metadata")
             return 0
         print("ERROR: commit is not an approved two-parent Gateway merge", file=sys.stderr)
