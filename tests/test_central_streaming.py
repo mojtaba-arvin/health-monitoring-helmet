@@ -357,6 +357,27 @@ class CentralStreamingTests(unittest.TestCase):
         ))
         self.assertTrue(any(frame == b": keepalive\n\n" for frame in frames))
 
+    def test_default_stream_request_keeps_strict_replay_adapter_compatibility(self):
+        from central.streaming_http import stream_request
+
+        self.ingest(event(1))
+        environ = {
+            "QUERY_STRING": "limit=1",
+            "central.client_cert_sha256": CERT,
+        }
+
+        def strict_stream(service, identity, *, after_id, page_size):
+            self.assertIs(service, self.service)
+            self.assertEqual(identity, CERT)
+            self.assertEqual(after_id, 0)
+            self.assertEqual(page_size, 1)
+            return iter([b"frame"])
+
+        with patch("central.streaming_http.stream_events", side_effect=strict_stream):
+            response = stream_request(self.service, environ)
+            self.assertEqual(next(response), b"frame")
+            response.close()
+
     def test_stream_capacity_is_reserved_and_released_after_disconnect_or_completion(self):
         from central.streaming_http import StreamCapacityError, stream_request
 
