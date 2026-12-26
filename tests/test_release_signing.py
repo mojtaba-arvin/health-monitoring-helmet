@@ -113,6 +113,11 @@ class ReleaseSigningTests(unittest.TestCase):
         bundle.write_text('{"bundle":"fixture"}', encoding="utf-8")
         firmware = root / "firmware-bundle.zip"
         firmware.write_bytes(b"synthetic firmware release bundle")
+        image_ref = "ghcr.io/mojtaba-arvin/health-monitoring-helmet@" + IMAGE_DIGEST
+        image_payload = root / "bundles" / "helmet-image.digest.txt"
+        image_payload.write_text(image_ref + "\n", encoding="utf-8")
+        image_bundle = root / "bundles" / "helmet-image.sigstore.json"
+        image_bundle.write_text('{"bundle":"image-fixture"}', encoding="utf-8")
         records = [
             {
                 "name": "release-manifest",
@@ -125,6 +130,23 @@ class ReleaseSigningTests(unittest.TestCase):
                     "subject_digest": digest_file(artifact),
                     "bundle": "bundles/release-manifest.sigstore.json",
                     "bundle_sha256": sha256_file(bundle),
+                    "identity": PRODUCT_RELEASE_IDENTITY,
+                    "oidc_issuer": OIDC_ISSUER,
+                },
+            },
+            {
+                "name": "helmet-image",
+                "kind": "oci-image",
+                "subject": image_ref,
+                "digest": IMAGE_DIGEST,
+                "signature": {
+                    "status": "signed",
+                    "method": "cosign-keyless",
+                    "subject_digest": IMAGE_DIGEST,
+                    "payload": "bundles/helmet-image.digest.txt",
+                    "payload_sha256": sha256_file(image_payload),
+                    "bundle": "bundles/helmet-image.sigstore.json",
+                    "bundle_sha256": sha256_file(image_bundle),
                     "identity": PRODUCT_RELEASE_IDENTITY,
                     "oidc_issuer": OIDC_ISSUER,
                 },
@@ -143,7 +165,7 @@ class ReleaseSigningTests(unittest.TestCase):
         return build_release_manifest(
             repository="mojtaba-arvin/health-monitoring-helmet",
             source_sha=SOURCE_SHA,
-            declared_artifacts=["release-manifest", "firmware-bundle"],
+            declared_artifacts=["release-manifest", "helmet-image", "firmware-bundle"],
             artifacts=records,
             policy=POLICY,
         )
@@ -167,8 +189,9 @@ class ReleaseSigningTests(unittest.TestCase):
                 policy=POLICY,
                 require_all_signed=False,
             )
-            self.assertEqual(len(verifier.calls), 1)
+            self.assertEqual(len(verifier.calls), 2)
             self.assertEqual(verifier.calls[0][0], "blob")
+            self.assertEqual(verifier.calls[1][0], "image")
 
             missing = dict(manifest)
             missing["artifacts"] = manifest["artifacts"][:1]
@@ -181,7 +204,7 @@ class ReleaseSigningTests(unittest.TestCase):
                 validate_release_manifest(mismatched, mismatched["declared_artifacts"], manifest_root=root, policy=POLICY)
 
             ambiguous_unsigned = json.loads(json.dumps(manifest))
-            ambiguous_unsigned["artifacts"][1]["signature"].pop("reason")
+            ambiguous_unsigned["artifacts"][2]["signature"].pop("reason")
             with self.assertRaises(ReleaseManifestError):
                 validate_release_manifest(ambiguous_unsigned, ambiguous_unsigned["declared_artifacts"], manifest_root=root, policy=POLICY)
 
@@ -409,15 +432,18 @@ class ReleaseSigningTests(unittest.TestCase):
 
             image = "ghcr.io/mojtaba-arvin/health-monitoring-helmet@sha256:" + "c" * 64
             image_bundle = root / "image.sigstore.json"
-            client.sign_oci_image(image, bundle_path=image_bundle, config=config, upload=True)
+            image_payload = root / "image-digest.txt"
+            client.sign_oci_image(image, payload_path=image_payload, bundle_path=image_bundle, config=config)
             image_command = runner.commands[-1][0]
-            self.assertEqual(image_command[1], "sign")
-            self.assertIn("--upload=true", image_command)
-            self.assertTrue(image_command[-1].endswith("@sha256:" + "c" * 64))
+            self.assertEqual(image_command[1], "sign-blob")
+            self.assertIn("--new-bundle-format", image_command)
+            self.assertEqual(image_payload.read_text(encoding="utf-8"), image + "\n")
+            self.assertNotIn("--upload=true", image_command)
 
             with self.assertRaises(CosignCommandError):
                 client.sign_oci_image(
                     "ghcr.io/mojtaba-arvin/health-monitoring-helmet:latest",
+                    payload_path=root / "tag-digest.txt",
                     bundle_path=root / "tag.sigstore.json",
                     config=config,
                 )
@@ -430,7 +456,10 @@ class ReleaseSigningTests(unittest.TestCase):
             self.assertEqual(record["status"], "test-only")
             self.assertEqual(record["subject_digest"], digest_file(artifact))
             image = "ghcr.io/mojtaba-arvin/health-monitoring-helmet@sha256:" + "c" * 64
-            self.assertEqual(TestOnlySigner.sign_oci_image(image)["status"], "test-only")
+            payload = Path(temp) / "image-digest.txt"
+            test_image = TestOnlySigner.sign_oci_image(image, payload_path=payload)
+            self.assertEqual(test_image["status"], "test-only")
+            self.assertEqual(payload.read_text(encoding="utf-8"), image + "\n")
 
 
 if __name__ == "__main__":
