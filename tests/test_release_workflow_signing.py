@@ -102,6 +102,43 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
         )
         return root / "release-manifest.json", root / "image.sbom.spdx.json"
 
+
+    def _write_firmware_build(
+        self,
+        name,
+        *,
+        physical_status="UNVERIFIED",
+        physical_acceptance="not_claimed",
+    ):
+        source = self.root / name
+        (source / "artifacts").mkdir(parents=True)
+        firmware = source / "artifacts" / "firmware.bin"
+        firmware.write_bytes(b"firmware-image")
+        sbom = source / "sbom.spdx.json"
+        sbom.write_text('{"spdxVersion":"SPDX-2.3","packages":[]}', encoding="utf-8")
+        build_manifest = {
+            "schema_version": 1,
+            "source": {"repository": REPOSITORY, "commit_sha": SOURCE_SHA},
+            "profile": {
+                "profile_id": "simulator-profile",
+                "physical_status": physical_status,
+                "installed_devices": [],
+                "driver_ids": [],
+            },
+            "build": {
+                "locked": True,
+                "result": "passed",
+                "toolchain": "rustc 1.90.0",
+                "target_triple": "x86_64-unknown-linux-gnu",
+            },
+            "verification": {"physical_acceptance": physical_acceptance},
+            "sbom": {"path": "sbom.spdx.json", "sha256": sha256_file(sbom)},
+            "artifacts": [{"path": "artifacts/firmware.bin", "sha256": sha256_file(firmware)}],
+        }
+        manifest_path = source / "build-manifest.json"
+        manifest_path.write_text(json.dumps(build_manifest), encoding="utf-8")
+        return manifest_path
+
     def test_test_mode_creates_explicit_test_only_inventory(self):
         root = self.root / "generic"
         self._write_product_files(root)
@@ -163,34 +200,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
             )
 
     def test_firmware_helper_binds_source_sbom_profile_and_physical_status(self):
-        source = self.root / "firmware-input"
-        (source / "artifacts").mkdir(parents=True)
-        firmware = source / "artifacts" / "firmware.bin"
-        firmware.write_bytes(b"firmware-image")
-        sbom = source / "sbom.spdx.json"
-        sbom.write_text('{"spdxVersion":"SPDX-2.3","packages":[]}', encoding="utf-8")
-        build_manifest = {
-            "schema_version": 1,
-            "source": {"repository": REPOSITORY, "commit_sha": SOURCE_SHA},
-            "profile": {
-                "profile_id": "simulator-profile",
-                "physical_status": "UNVERIFIED",
-                "installed_devices": [],
-                "driver_ids": [],
-            },
-            "build": {
-                "locked": True,
-                "result": "passed",
-                "toolchain": "rustc 1.90.0",
-                "target_triple": "x86_64-unknown-linux-gnu",
-            },
-            "verification": {"physical_acceptance": "not_claimed"},
-            "sbom": {"path": "sbom.spdx.json", "sha256": sha256_file(sbom)},
-            "artifacts": [{"path": "artifacts/firmware.bin", "sha256": sha256_file(firmware)}],
-        }
-        manifest_path = source / "build-manifest.json"
-        manifest_path.write_text(json.dumps(build_manifest), encoding="utf-8")
-
+        manifest_path = self._write_firmware_build("firmware-input")
         output = self.root / "firmware-signed"
         result = create_firmware_signing_inventory(
             manifest_path, output, env=test_env(), policy=self.policy
@@ -204,30 +214,15 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
         self.assertTrue((output / "artifacts" / "firmware.bin").is_file())
 
     def test_firmware_helper_rejects_physical_acceptance_claim(self):
-        source = self.root / "firmware-invalid"
-        (source / "artifacts").mkdir(parents=True)
-        firmware = source / "artifacts" / "firmware.bin"
-        firmware.write_bytes(b"firmware-image")
-        sbom = source / "sbom.spdx.json"
-        sbom.write_text('{"spdxVersion":"SPDX-2.3","packages":[]}', encoding="utf-8")
-        build_manifest = {
-            "source": {"repository": REPOSITORY, "commit_sha": SOURCE_SHA},
-            "profile": {
-                "profile_id": "simulator-profile",
-                "physical_status": "ACCEPTED",
-                "installed_devices": [],
-                "driver_ids": [],
-            },
-            "build": {"locked": True, "result": "passed", "toolchain": "rustc", "target_triple": "x86_64"},
-            "verification": {"physical_acceptance": "passed"},
-            "sbom": {"path": "sbom.spdx.json", "sha256": sha256_file(sbom)},
-            "artifacts": [{"path": "artifacts/firmware.bin", "sha256": sha256_file(firmware)}],
-        }
-        manifest_path = source / "build-manifest.json"
-        manifest_path.write_text(json.dumps(build_manifest), encoding="utf-8")
+        manifest_path = self._write_firmware_build(
+            "firmware-invalid", physical_acceptance="passed"
+        )
         with self.assertRaises(ValueError):
             create_firmware_signing_inventory(
-                manifest_path, self.root / "firmware-invalid-signed", env=test_env(), policy=self.policy
+                manifest_path,
+                self.root / "firmware-invalid-signed",
+                env=test_env(),
+                policy=self.policy,
             )
 
     def test_production_verification_checks_inventory_artifacts_and_provenance(self):
