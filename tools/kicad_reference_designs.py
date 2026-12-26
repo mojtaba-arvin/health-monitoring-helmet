@@ -141,6 +141,37 @@ def discover_projects(root: Path) -> list[Project]:
     return projects
 
 
+def validate_changed_reference_dirs(
+    root: Path,
+    changed_files: list[str],
+    projects: list[Project],
+) -> None:
+    root = root.resolve()
+    project_directories = {project.directory.resolve() for project in projects}
+    repository_root = Path.cwd().resolve()
+
+    for changed_file in changed_files:
+        changed_path = Path(changed_file)
+        if changed_path.is_absolute():
+            absolute_path = changed_path
+        else:
+            absolute_path = (repository_root / changed_path).resolve()
+        try:
+            relative = absolute_path.relative_to(root)
+        except ValueError:
+            continue
+        if len(relative.parts) < 2:
+            continue
+        project_directory = root / relative.parts[0]
+        if project_directory.name.upper() in {"TEMPLATE", "_TEMPLATE"}:
+            continue
+        if project_directory.resolve() not in project_directories:
+            raise ValidationError(
+                "Changed reference-design directory has no complete native KiCad project: "
+                f"{project_directory}"
+            )
+
+
 def read_bom(path: Path) -> dict[str, dict[str, str]]:
     with path.open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
@@ -281,6 +312,7 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--root", type=Path, default=Path("docs/hardware/reference-designs"))
     parser.add_argument("--fixture", type=Path, default=Path("tests/fixtures/kicad/minimal"))
     parser.add_argument("--reports-dir", type=Path, default=Path("artifacts/kicad"))
+    parser.add_argument("--changed-files-file", type=Path)
     parser.add_argument("--require-projects", action="store_true")
     return parser.parse_args(argv)
 
@@ -300,6 +332,9 @@ def main(argv: Iterable[str] | None = None) -> int:
     try:
         observed_version = check_version()
         real_projects = discover_projects(args.root)
+        if args.changed_files_file and args.changed_files_file.is_file():
+            changed_files = args.changed_files_file.read_text(encoding="utf-8").splitlines()
+            validate_changed_reference_dirs(args.root, changed_files, real_projects)
         if args.require_projects and not real_projects:
             raise ValidationError(
                 f"No native KiCad projects found under changed reference-design root {args.root}"
