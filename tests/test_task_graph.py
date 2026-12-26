@@ -1017,6 +1017,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S14-README-QUICKSTART",
             "M4-S14-RESEARCH-ENV",
             "M4-S14-RESEARCH-USER-ACCEPT",
+            "M4-CI-ESPUP-TOKEN",
             "M4-S4-BSP-ESP32S3",
             "M4-S4-BSP-RP2040",
             "M4-S4-BSP-STM32H753",
@@ -1026,9 +1027,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S4-EXAMPLE-GNSS",
             "M4-S4-EXAMPLE-IMU",
             "M4-S4-EXAMPLE-PPG",
-            "M4-S5-BLE-WIFI-SIM",
-            "M4-S5-LOCATION-CONST-CLEANUP",
-            "M4-S8-ADAPTIVE-RATE-FORMAT",
             "M4-S5-DASHBOARD-MAP",
             "M4-S5-FUSION",
             "M4-S5-SELECTOR",
@@ -1535,7 +1533,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 308)
+        self.assertEqual(len(plan["tasks"]), 309)
         self.assertEqual(plan["task_fragments"], [
             "tasks/core-tasks-01.json",
             "tasks/core-tasks-02.json",
