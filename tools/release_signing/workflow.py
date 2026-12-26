@@ -429,7 +429,11 @@ def verify_signing_inventory(
     if expected_repository and manifest.get("repository") != expected_repository:
         raise ValueError("release-signing inventory repository does not match the expected repository")
     validate_release_manifest(
-        manifest, manifest_root=root, allow_test_only=False, policy=policy
+        manifest,
+        manifest.get("declared_artifacts", []),
+        manifest_root=root,
+        allow_test_only=False,
+        policy=policy,
     )
 
     if signature.get("status") != "signed" or signature.get("method") != "cosign-keyless":
