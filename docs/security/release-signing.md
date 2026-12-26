@@ -38,7 +38,7 @@ A `release-signing-manifest` schema-v1 document contains:
 
 A signed record binds `signature.subject_digest` to the artifact digest and records the Sigstore bundle path and SHA-256. Keyless records also bind the exact certificate identity and OIDC issuer. KMS records include the protected key reference and a confined public verification-key path. An unsigned record is permitted only with a non-empty reason; it is never silently inferred from a missing signature. Test-only records cannot pass production validation.
 
-For files, the validator recomputes both the artifact digest and bundle digest from files beneath the manifest directory. For OCI images, the subject must use an immutable `image@sha256:...` reference. Tags alone are rejected.
+For files, the validator recomputes both the artifact digest and bundle digest from files beneath the manifest directory. For OCI images, the subject must use an immutable `image@sha256:...` reference. Tags alone are rejected. The offline signature is a detached Cosign blob signature over a canonical payload file containing that exact immutable reference; the manifest binds the payload digest as well as the image digest. This avoids a registry lookup during offline verification. A separate registry-attached OCI signature can be added by a workflow integration, but is not claimed by this source-foundation change.
 
 Example validation:
 
@@ -77,6 +77,7 @@ python -m tools.release_signing sign-blob \
 
 python -m tools.release_signing sign-image \
   --image "ghcr.io/mojtaba-arvin/health-monitoring-helmet@sha256:<64-hex-digest>" \
+  --payload bundles/helmet-image.digest.txt \
   --bundle bundles/helmet-image.sigstore.json \
   --mode keyless
 ```
@@ -102,6 +103,7 @@ python -m tools.release_signing verify-blob \
 
 python -m tools.release_signing verify-image \
   --image "ghcr.io/mojtaba-arvin/health-monitoring-helmet@sha256:<64-hex-digest>" \
+  --payload bundles/helmet-image.digest.txt \
   --bundle bundles/helmet-image.sigstore.json \
   --identity "https://github.com/mojtaba-arvin/health-monitoring-helmet/.github/workflows/product-release.yml@refs/heads/main" \
   --issuer "https://token.actions.githubusercontent.com"
