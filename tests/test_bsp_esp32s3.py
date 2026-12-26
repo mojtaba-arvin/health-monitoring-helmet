@@ -98,7 +98,7 @@ class Esp32S3BspTests(unittest.TestCase):
         self.package("esp-hal", "1.3.0")
         self.package("esp-rtos", "0.5.0")
         self.package("embassy-executor", "0.10.0")
-        self.package("embassy-time", "0.5.1")
+        self.package("embassy-time", "0.5.2")
         self.package("panic-halt", "1.0.0")
 
     def test_supported_peripherals_are_declared_from_official_docs(self):
