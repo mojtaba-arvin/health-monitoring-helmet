@@ -530,9 +530,7 @@
       "name": "Grouped By Value",
       "sort_asc": true,
       "sort_field": "Referenz",
-      "group_by": [
-        "Reference"
-      ]
+      "group_by": []
     },
     "connection_grid_size": 50,
     "drawing": {

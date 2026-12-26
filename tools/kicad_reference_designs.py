@@ -284,7 +284,7 @@ def validate_project(project: Project, reports_dir: Path) -> dict[str, object]:
             "--output", str(bom_export),
             "--fields", ",".join(BOM_FIELDS),
             "--labels", ",".join(BOM_FIELDS),
-            "--group-by", "Reference",
+            "--group-by", "",
             "--include-excluded-from-bom",
             str(project.schematic),
         ],
