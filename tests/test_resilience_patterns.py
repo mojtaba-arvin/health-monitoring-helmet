@@ -80,6 +80,25 @@ class ResilienceContract:
         self.assertEqual(breaker.state, self.module.CircuitState.OPEN)
         self.assertEqual(breaker.failure_count, 1)
 
+    def test_circuit_breakers_are_isolated_by_workload(self):
+        policy = self.module.CircuitBreakerPolicy(
+            failure_threshold=1,
+            reset_timeout_seconds=1.0,
+            half_open_success_threshold=1,
+            half_open_max_calls=1,
+        )
+        critical_breaker = self.module.CircuitBreaker(policy)
+        non_critical_breaker = self.module.CircuitBreaker(policy)
+
+        def fail():
+            raise TimeoutError("critical dependency failure")
+
+        with self.assertRaises(TimeoutError):
+            critical_breaker.call(fail)
+        self.assertEqual(critical_breaker.state, self.module.CircuitState.OPEN)
+        self.assertEqual(non_critical_breaker.call(lambda: "healthy"), "healthy")
+        self.assertEqual(non_critical_breaker.state, self.module.CircuitState.CLOSED)
+
     def test_retry_policy_uses_bounded_exponential_backoff_and_injected_jitter(self):
         samples = iter((0.0, 0.5, 1.0))
         policy = self.module.RetryPolicy(
@@ -122,19 +141,21 @@ class ResilienceContract:
         self.assertEqual(attempts, 3)
         self.assertEqual(sleeps, [1.0, 2.0])
 
-        attempts = 0
+        permanent_attempts = 0
+
+        def permanent_operation():
+            nonlocal permanent_attempts
+            permanent_attempts += 1
+            raise ValueError("permanent failure")
+
         with self.assertRaises(ValueError):
             policy.run(
-                lambda: self._raise_value_error(),
+                permanent_operation,
                 retryable=lambda error: False,
                 sleep=sleeps.append,
             )
-        self.assertEqual(attempts, 0)
+        self.assertEqual(permanent_attempts, 1)
         self.assertEqual(sleeps, [1.0, 2.0])
-
-    @staticmethod
-    def _raise_value_error():
-        raise ValueError("permanent failure")
 
     def test_critical_and_noncritical_bulkheads_are_isolated(self):
         bulkhead = self.module.Bulkhead(critical_limit=1, non_critical_limit=1)
@@ -147,7 +168,9 @@ class ResilienceContract:
             bulkhead.acquire(self.module.WorkloadClass.CRITICAL)
 
         non_critical.release()
-        self.assertIsNotNone(bulkhead.acquire(self.module.WorkloadClass.NON_CRITICAL))
+        next_non_critical = bulkhead.acquire(self.module.WorkloadClass.NON_CRITICAL)
+        self.assertIsNotNone(next_non_critical)
+        next_non_critical.release()
         critical.release()
 
     def test_executor_releases_bulkhead_permit_between_retry_attempts(self):
