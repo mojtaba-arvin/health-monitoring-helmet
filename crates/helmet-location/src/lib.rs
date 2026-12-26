@@ -6,7 +6,9 @@
 //! clock access, or I/O. Providers receive an injected UTC timestamp and
 //! report source, evidence, uncertainty, and freshness explicitly.
 
+pub mod beacon;
 pub mod uwb;
+pub mod wifi;
 
 /// Origin of a location estimate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -313,6 +315,135 @@ pub trait LocationProvider {
 
     /// Return the latest estimate using the caller-supplied UTC time.
     fn estimate(&mut self, now_utc: UtcTimestampMicros) -> LocationEstimate;
+}
+
+const POSITION_EPSILON: f64 = 1.0e-9;
+
+/// Deterministic square root for core-only positioning targets.
+pub(crate) fn sqrt_nonnegative(value: f64) -> f64 {
+    if value == 0.0 {
+        return 0.0;
+    }
+    if !value.is_finite() || value < 0.0 {
+        return f64::NAN;
+    }
+    let mut estimate = f64::from_bits((value.to_bits() >> 1) + 0x1ff8_0000_0000_0000);
+    for _ in 0..6 {
+        estimate = 0.5 * (estimate + value / estimate);
+    }
+    estimate
+}
+
+/// Bounded 10^x approximation for no_std RSSI path-loss conversion.
+pub(crate) fn pow10_bounded(exponent: f64) -> Option<f64> {
+    if !exponent.is_finite() || !(-3.0..=3.0).contains(&exponent) {
+        return None;
+    }
+    const LOG2_10: f64 = 3.321_928_094_887_362;
+    const LN_2: f64 = 0.693_147_180_559_945_3;
+    let binary = exponent * LOG2_10;
+    let truncated = binary as i32;
+    let integer = if binary < truncated as f64 {
+        truncated - 1
+    } else {
+        truncated
+    };
+    let fraction = binary - integer as f64;
+    let z = fraction * LN_2;
+    let mut term = 1.0_f64;
+    let mut sum = 1.0_f64;
+    for divisor in 1..=12 {
+        term *= z / divisor as f64;
+        sum += term;
+    }
+    let mut scale = 1.0_f64;
+    if integer >= 0 {
+        for _ in 0..integer {
+            scale *= 2.0;
+        }
+    } else {
+        for _ in 0..(-integer) {
+            scale *= 0.5;
+        }
+    }
+    let value = scale * sum;
+    if value.is_finite() && value > 0.0 {
+        Some(value)
+    } else {
+        None
+    }
+}
+
+/// Allocation-free least-squares 2D trilateration for a sparse set of ranges.
+pub(crate) fn solve_2d_trilateration(
+    points: &[(f64, f64)],
+    ranges: &[Option<f64>],
+) -> Option<(f64, f64, f64)> {
+    if points.len() != ranges.len() || points.len() < 3 {
+        return None;
+    }
+    let reference_index = ranges.iter().position(Option::is_some)?;
+    let (reference_x, reference_y) = points[reference_index];
+    let reference_range = ranges[reference_index]?;
+    let mut normal_xx = 0.0_f64;
+    let mut normal_xy = 0.0_f64;
+    let mut normal_yy = 0.0_f64;
+    let mut right_x = 0.0_f64;
+    let mut right_y = 0.0_f64;
+    let mut used = 0_usize;
+    for (index, point) in points.iter().enumerate() {
+        let Some(range) = ranges[index] else {
+            continue;
+        };
+        if !point.0.is_finite() || !point.1.is_finite() || !range.is_finite() || range <= 0.0 {
+            return None;
+        }
+        used += 1;
+        if index == reference_index {
+            continue;
+        }
+        let dx = point.0 - reference_x;
+        let dy = point.1 - reference_y;
+        let a = 2.0 * dx;
+        let b = 2.0 * dy;
+        let c = reference_range * reference_range - range * range + point.0 * point.0
+            - reference_x * reference_x
+            + point.1 * point.1
+            - reference_y * reference_y;
+        normal_xx += a * a;
+        normal_xy += a * b;
+        normal_yy += b * b;
+        right_x += a * c;
+        right_y += b * c;
+    }
+    if used < 3 {
+        return None;
+    }
+    let determinant = normal_xx * normal_yy - normal_xy * normal_xy;
+    if !determinant.is_finite() || determinant.abs() <= POSITION_EPSILON {
+        return None;
+    }
+    let x_m = (right_x * normal_yy - right_y * normal_xy) / determinant;
+    let y_m = (normal_xx * right_y - normal_xy * right_x) / determinant;
+    if !x_m.is_finite() || !y_m.is_finite() {
+        return None;
+    }
+    let mut squared_residuals = 0.0_f64;
+    for (index, point) in points.iter().enumerate() {
+        let Some(range) = ranges[index] else {
+            continue;
+        };
+        let dx = x_m - point.0;
+        let dy = y_m - point.1;
+        let residual = sqrt_nonnegative(dx * dx + dy * dy) - range;
+        squared_residuals += residual * residual;
+    }
+    let rms = sqrt_nonnegative(squared_residuals / used as f64);
+    if rms.is_finite() {
+        Some((x_m, y_m, rms))
+    } else {
+        None
+    }
 }
 
 #[cfg(test)]
