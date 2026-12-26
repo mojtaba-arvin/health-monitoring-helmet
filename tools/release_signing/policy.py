@@ -48,51 +48,87 @@ class SigningConfig:
     issuer: str | None = None
 
 
-def load_policy(path: Path | None = None, *, repo_root: Path | None = None) -> SigningPolicy:
-    policy_path = (path or Path(__file__).with_name("policy.json")).resolve()
-    root = (repo_root or Path(__file__).resolve().parents[2]).resolve()
+def _read_policy_document(path: Path) -> Mapping[str, object]:
     try:
-        raw = json.loads(policy_path.read_text(encoding="utf-8"))
+        document = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise SigningPolicyError(f"cannot load release-signing policy: {exc}") from exc
-    if raw.get("schema_version") != 1:
+        raise SigningPolicyError("cannot read the release-signing policy document") from exc
+    if not isinstance(document, Mapping) or document.get("schema_version") != 1:
         raise SigningPolicyError("unsupported release-signing policy schema")
-    trusted = raw.get("trusted_root") or {}
+    return document
+
+
+def _trusted_root_settings(raw: Mapping[str, object], root: Path) -> tuple[Path, str, str]:
+    trusted = raw.get("trusted_root")
+    if not isinstance(trusted, Mapping):
+        raise SigningPolicyError("trusted-root settings are missing")
     relative = Path(str(trusted.get("path", "")))
     if relative.is_absolute() or ".." in relative.parts or not relative.parts:
         raise SigningPolicyError("trusted-root path must be a confined repository-relative path")
-    trusted_path = (root / relative).resolve()
-    if root not in trusted_path.parents:
+    resolved = (root / relative).resolve()
+    if root not in resolved.parents:
         raise SigningPolicyError("trusted-root path escapes the repository")
     digest = str(trusted.get("sha256", ""))
     source_commit = str(trusted.get("source_commit", ""))
     if not SHA256.fullmatch(digest) or not SHA40.fullmatch(source_commit):
         raise SigningPolicyError("trusted-root digest or source commit is invalid")
-    cosign_version = str(raw.get("cosign_version", ""))
-    if not re.fullmatch(r"\d+\.\d+\.\d+", cosign_version):
+    return resolved, digest, source_commit
+
+
+def _identity_settings(raw: Mapping[str, object]) -> tuple[str, str, tuple[str, ...]]:
+    version = str(raw.get("cosign_version", ""))
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise SigningPolicyError("cosign_version must be an exact semantic version")
-    oidc_issuer = str(raw.get("oidc_issuer", ""))
-    if oidc_issuer != "https://token.actions.githubusercontent.com":
+    issuer = str(raw.get("oidc_issuer", ""))
+    if issuer != "https://token.actions.githubusercontent.com":
         raise SigningPolicyError("OIDC issuer must be the pinned GitHub Actions issuer")
     identities = raw.get("allowed_identities")
-    if not isinstance(identities, list) or not identities or any(not isinstance(x, str) or not x.startswith("https://github.com/") for x in identities):
+    valid = isinstance(identities, list) and bool(identities)
+    if not valid or any(not isinstance(item, str) or not item.startswith("https://github.com/") for item in identities):
         raise SigningPolicyError("at least one exact GitHub workflow identity is required")
-    keys = raw.get("protected_key_schemes")
-    if not isinstance(keys, list) or not keys:
+    if len(set(identities)) != len(identities):
+        raise SigningPolicyError("allowed workflow identities must be unique")
+    return version, issuer, tuple(identities)
+
+
+def _protected_key_schemes(raw: Mapping[str, object]) -> tuple[str, ...]:
+    schemes = raw.get("protected_key_schemes")
+    if not isinstance(schemes, list) or not schemes:
         raise SigningPolicyError("protected KMS key schemes must be explicit")
-    mainline = raw.get("mainline_commit_verification") or {}
-    if mainline.get("required") is not True or not mainline.get("ref") or not mainline.get("verification_reason"):
+    if any(not isinstance(item, str) or not item for item in schemes):
+        raise SigningPolicyError("protected KMS key schemes must be non-empty strings")
+    return tuple(schemes)
+
+
+def _mainline_settings(raw: Mapping[str, object]) -> tuple[str, str]:
+    settings = raw.get("mainline_commit_verification")
+    if not isinstance(settings, Mapping):
+        raise SigningPolicyError("protected mainline verification settings are missing")
+    ref = str(settings.get("ref", ""))
+    reason = str(settings.get("verification_reason", ""))
+    if settings.get("required") is not True or not ref or not reason:
         raise SigningPolicyError("protected mainline signature verification policy must be explicit")
+    return ref, reason
+
+
+def load_policy(path: Path | None = None, *, repo_root: Path | None = None) -> SigningPolicy:
+    policy_path = (path or Path(__file__).with_name("policy.json")).resolve()
+    root = (repo_root or Path(__file__).resolve().parents[2]).resolve()
+    raw = _read_policy_document(policy_path)
+    trusted_path, digest, source_commit = _trusted_root_settings(raw, root)
+    version, issuer, identities = _identity_settings(raw)
+    schemes = _protected_key_schemes(raw)
+    mainline_ref, reason = _mainline_settings(raw)
     return SigningPolicy(
-        cosign_version=cosign_version,
+        cosign_version=version,
         trusted_root_path=trusted_path,
         trusted_root_sha256=digest,
         trusted_root_source_commit=source_commit,
-        oidc_issuer=oidc_issuer,
-        allowed_identities=tuple(identities),
-        protected_key_schemes=tuple(str(x) for x in keys),
-        mainline_ref=str(mainline.get("ref", "")),
-        mainline_verification_reason=str(mainline.get("verification_reason", "")),
+        oidc_issuer=issuer,
+        allowed_identities=identities,
+        protected_key_schemes=schemes,
+        mainline_ref=mainline_ref,
+        mainline_verification_reason=reason,
     )
 
 
@@ -101,18 +137,18 @@ def verify_trusted_root(policy: SigningPolicy) -> Path:
     try:
         payload = policy.trusted_root_path.read_bytes()
     except OSError as exc:
-        raise SigningPolicyError(f"pinned Sigstore trusted root is unavailable: {exc}") from exc
-    actual = hashlib.sha256(payload).hexdigest()
-    if actual != policy.trusted_root_sha256:
+        raise SigningPolicyError("pinned Sigstore trusted root is unavailable") from exc
+    if hashlib.sha256(payload).hexdigest() != policy.trusted_root_sha256:
         raise SigningPolicyError("pinned Sigstore trusted-root SHA-256 mismatch")
     try:
         document = json.loads(payload)
     except json.JSONDecodeError as exc:
         raise SigningPolicyError("pinned Sigstore trusted root is not valid JSON") from exc
-    if not str(document.get("mediaType", "")).startswith("application/vnd.dev.sigstore.trustedroot+json"):
+    media_type = str(document.get("mediaType", ""))
+    if not media_type.startswith("application/vnd.dev.sigstore.trustedroot+json"):
         raise SigningPolicyError("pinned trust root has an unexpected media type")
     if not document.get("tlogs") or not document.get("certificateAuthorities"):
-        raise SigningPolicyError("pinned trust root is missing transparency-log or certificate-authority roots")
+        raise SigningPolicyError("pinned trust root lacks transparency-log or certificate-authority roots")
     return policy.trusted_root_path
 
 
@@ -133,12 +169,42 @@ def validate_protected_key_ref(key_ref: str, policy: SigningPolicy) -> str:
         raise SigningPolicyError("protected key references cannot embed credentials, query parameters, or fragments")
     if re.search(r"(?i)(pin-value|password|secret|private[_-]?key)\s*=", key_ref):
         raise SigningPolicyError("protected key reference appears to contain plaintext secret material")
-    if parsed.scheme == "pkcs11":
-        if not parsed.path or not parsed.path.strip("/"):
-            raise SigningPolicyError("PKCS#11 reference must identify a protected token object")
-    elif not parsed.netloc and not parsed.path:
+    if parsed.scheme == "pkcs11" and not parsed.path.strip("/"):
+        raise SigningPolicyError("PKCS#11 reference must identify a protected token object")
+    if parsed.scheme != "pkcs11" and not (parsed.netloc or parsed.path):
         raise SigningPolicyError("protected KMS reference must identify a key")
     return key_ref
+
+
+def _reject_plaintext_key_environment(environment: Mapping[str, str]) -> None:
+    for name in PLAINTEXT_KEY_ENV:
+        if environment.get(name):
+            raise SigningPolicyError(f"{name} is forbidden; use GitHub OIDC or a protected KMS key reference")
+
+
+def _resolve_test_mode(environment: Mapping[str, str]) -> SigningConfig:
+    if environment.get("RELEASE_SIGNING_TEST_MODE") != "1":
+        raise SigningPolicyError("test signing requires RELEASE_SIGNING_TEST_MODE=1")
+    return SigningConfig(SigningMode.TEST)
+
+
+def _resolve_keyless(environment: Mapping[str, str], policy: SigningPolicy) -> SigningConfig:
+    github_oidc = (
+        environment.get("GITHUB_ACTIONS") == "true"
+        and bool(environment.get("ACTIONS_ID_TOKEN_REQUEST_URL"))
+        and bool(environment.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN"))
+    )
+    if not (github_oidc or environment.get("SIGSTORE_ID_TOKEN")):
+        raise SigningPolicyError("keyless signing requires a short-lived GitHub OIDC or Sigstore identity token")
+    identity = str(environment.get("COSIGN_CERTIFICATE_IDENTITY", "")).strip()
+    workflow_ref = str(environment.get("GITHUB_WORKFLOW_REF", "")).strip()
+    if not identity and workflow_ref:
+        identity = "https://github.com/" + workflow_ref
+    issuer = str(environment.get("COSIGN_CERTIFICATE_OIDC_ISSUER", policy.oidc_issuer)).strip()
+    if not identity:
+        raise SigningPolicyError("an exact allowlisted workflow certificate identity is required")
+    validate_signing_identity(policy, identity, issuer)
+    return SigningConfig(SigningMode.KEYLESS, identity=identity, issuer=issuer)
 
 
 def resolve_signing_config(
@@ -149,39 +215,19 @@ def resolve_signing_config(
     """Resolve keyless/KMS/test mode without reading or returning private-key bytes."""
     environment = os.environ if env is None else env
     selected_policy = policy or load_policy()
-    for name in PLAINTEXT_KEY_ENV:
-        if environment.get(name):
-            raise SigningPolicyError(f"{name} is forbidden; use GitHub OIDC or a protected KMS key reference")
-
+    _reject_plaintext_key_environment(environment)
     mode = str(environment.get("RELEASE_SIGNING_MODE", "")).strip().lower()
     if mode == SigningMode.TEST.value:
-        if environment.get("RELEASE_SIGNING_TEST_MODE") != "1":
-            raise SigningPolicyError("test signing requires RELEASE_SIGNING_TEST_MODE=1")
-        return SigningConfig(SigningMode.TEST)
-
-    key_ref = environment.get("COSIGN_KEY_REF", "").strip()
+        return _resolve_test_mode(environment)
+    key_ref = str(environment.get("COSIGN_KEY_REF", "")).strip()
     if mode == SigningMode.PROTECTED_KEY.value or (not mode and key_ref):
-        return SigningConfig(SigningMode.PROTECTED_KEY, key_ref=validate_protected_key_ref(key_ref, selected_policy))
+        return SigningConfig(
+            SigningMode.PROTECTED_KEY,
+            key_ref=validate_protected_key_ref(key_ref, selected_policy),
+        )
     if mode not in ("", SigningMode.KEYLESS.value):
         raise SigningPolicyError("RELEASE_SIGNING_MODE must be keyless, protected-key, or test")
-
-    github_oidc = (
-        environment.get("GITHUB_ACTIONS") == "true"
-        and bool(environment.get("ACTIONS_ID_TOKEN_REQUEST_URL"))
-        and bool(environment.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN"))
-    )
-    local_oidc = bool(environment.get("SIGSTORE_ID_TOKEN"))
-    if not (github_oidc or local_oidc):
-        raise SigningPolicyError("keyless signing requires a short-lived GitHub OIDC or Sigstore identity token")
-    identity = str(environment.get("COSIGN_CERTIFICATE_IDENTITY", "")).strip()
-    workflow_ref = str(environment.get("GITHUB_WORKFLOW_REF", "")).strip()
-    if not identity and workflow_ref:
-        identity = "https://github.com/" + workflow_ref
-    issuer = str(environment.get("COSIGN_CERTIFICATE_OIDC_ISSUER", selected_policy.oidc_issuer)).strip()
-    if not identity:
-        raise SigningPolicyError("an exact allowlisted workflow certificate identity is required")
-    validate_signing_identity(selected_policy, identity, issuer)
-    return SigningConfig(SigningMode.KEYLESS, identity=identity, issuer=issuer)
+    return _resolve_keyless(environment, selected_policy)
 
 
 def verify_mainline_commit_record(
