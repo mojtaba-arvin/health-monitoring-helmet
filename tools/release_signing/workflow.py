@@ -63,6 +63,18 @@ def _confined_file(root: Path, relative: str) -> tuple[Path, str]:
     return resolved, candidate.as_posix()
 
 
+def _validate_unsupported_disposition(
+    profile: str,
+    status: str,
+    reason: str,
+    matching: list[Mapping[str, Any]],
+) -> None:
+    if not reason:
+        raise ValueError(f"profile {profile} disposition {status} requires a reason")
+    if matching:
+        raise ValueError(f"profile {profile} is marked {status} but has firmware artifacts")
+
+
 def _validate_disposition_artifacts(
     profile: str,
     status: str,
@@ -74,19 +86,16 @@ def _validate_disposition_artifacts(
         record for record in records
         if record.get("profile") == profile and record["kind"] == "firmware"
     ]
-    if status in {"signed", "test-only"}:
-        if not matching:
-            raise ValueError(f"profile {profile} is marked {status} but has no firmware artifact")
-        expected = "test-only" if test_mode else "signed"
-        if status != expected:
-            raise ValueError(f"profile {profile} disposition {status} does not match signing mode {expected}")
-        if any(record.get("signature", {}).get("status") != expected for record in matching):
-            raise ValueError(f"profile {profile} disposition does not match its artifact signature states")
+    if status not in {"signed", "test-only"}:
+        _validate_unsupported_disposition(profile, status, reason, matching)
         return
-    if not reason:
-        raise ValueError(f"profile {profile} disposition {status} requires a reason")
-    if matching:
-        raise ValueError(f"profile {profile} is marked {status} but has firmware artifacts")
+    if not matching:
+        raise ValueError(f"profile {profile} is marked {status} but has no firmware artifact")
+    expected = "test-only" if test_mode else "signed"
+    if status != expected:
+        raise ValueError(f"profile {profile} disposition {status} does not match signing mode {expected}")
+    if any(record.get("signature", {}).get("status") != expected for record in matching):
+        raise ValueError(f"profile {profile} disposition does not match its artifact signature states")
 
 
 def _validate_profile_dispositions(
@@ -179,15 +188,11 @@ def _validate_file_binding(
         raise ValueError(f"{label} digest mismatch: {relative_path}")
 
 
-def _validate_manifest_bindings(
-    root: Path,
+def _validate_manifest_source(
+    document: Mapping[str, Any],
     source_sha: str,
     record: Mapping[str, Any],
-    image_records: list[Mapping[str, Any]],
-    sbom_records: list[Mapping[str, Any]],
 ) -> None:
-    path, _ = _confined_file(root, str(record["subject"]))
-    document = _read_json(path)
     source = document.get("source")
     if not isinstance(source, dict):
         raise ValueError(f"release/build manifest has no source object: {record['subject']}")
@@ -197,32 +202,70 @@ def _validate_manifest_bindings(
     if manifest_source != source_sha:
         raise ValueError(f"release/build manifest source SHA mismatch: {record['subject']}")
     profile = document.get("profile", {})
-    if record.get("profile"):
-        if not isinstance(profile, dict) or profile.get("profile_id") != record["profile"]:
-            raise ValueError(f"firmware profile does not match manifest: {record['subject']}")
+    if record.get("profile") and (
+        not isinstance(profile, dict) or profile.get("profile_id") != record["profile"]
+    ):
+        raise ValueError(f"firmware profile does not match manifest: {record['subject']}")
+
+
+def _validate_manifest_oci(
+    document: Mapping[str, Any],
+    image_records: list[Mapping[str, Any]],
+) -> None:
     oci = document.get("oci")
-    if isinstance(oci, dict):
-        if len(image_records) != 1:
-            raise ValueError("release manifest OCI subject requires exactly one signed image artifact")
-        if oci.get("digest") != image_records[0]["digest"]:
-            raise ValueError("release manifest OCI digest does not match the signed image subject")
+    if not isinstance(oci, dict):
+        return
+    if len(image_records) != 1:
+        raise ValueError("release manifest OCI subject requires exactly one signed image artifact")
+    if oci.get("digest") != image_records[0]["digest"]:
+        raise ValueError("release manifest OCI digest does not match the signed image subject")
+
+
+def _validate_manifest_sbom(
+    document: Mapping[str, Any],
+    sbom_records: list[Mapping[str, Any]],
+    subject: str,
+) -> None:
     sbom = document.get("sbom")
-    if isinstance(sbom, dict) and sbom_records:
-        expected_sbom = sbom_records[0]["digest"].split(":", 1)[-1]
-        if sbom.get("sha256") != expected_sbom:
-            raise ValueError(f"SBOM digest does not match release/build manifest: {record['subject']}")
+    if not isinstance(sbom, dict) or not sbom_records:
+        return
+    expected_sbom = sbom_records[0]["digest"].split(":", 1)[-1]
+    if sbom.get("sha256") != expected_sbom:
+        raise ValueError(f"SBOM digest does not match release/build manifest: {subject}")
+
+
+def _validate_manifest_artifacts(
+    root: Path,
+    document: Mapping[str, Any],
+    subject: str,
+) -> None:
     artifacts = document.get("artifacts", [])
     if not isinstance(artifacts, list):
-        raise ValueError(f"release/build manifest artifacts must be a list: {record['subject']}")
+        raise ValueError(f"release/build manifest artifacts must be a list: {subject}")
     for artifact in artifacts:
         if not isinstance(artifact, dict):
-            raise ValueError(f"release/build manifest artifact entries must be objects: {record['subject']}")
+            raise ValueError(f"release/build manifest artifact entries must be objects: {subject}")
         _validate_file_binding(
             root,
             artifact.get("path"),
             artifact.get("sha256"),
             "release/build manifest artifact",
         )
+
+
+def _validate_manifest_bindings(
+    root: Path,
+    source_sha: str,
+    record: Mapping[str, Any],
+    image_records: list[Mapping[str, Any]],
+    sbom_records: list[Mapping[str, Any]],
+) -> None:
+    path, _ = _confined_file(root, str(record["subject"]))
+    document = _read_json(path)
+    _validate_manifest_source(document, source_sha, record)
+    _validate_manifest_oci(document, image_records)
+    _validate_manifest_sbom(document, sbom_records, str(record["subject"]))
+    _validate_manifest_artifacts(root, document, str(record["subject"]))
 
 
 def _validate_input_bindings(
