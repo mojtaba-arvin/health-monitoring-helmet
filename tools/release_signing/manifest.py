@@ -170,7 +170,14 @@ def validate_release_manifest(
                 validate_protected_key_ref(str(signature.get("key_ref", "")), policy)
             except SigningPolicyError as exc:
                 raise ReleaseManifestError(f"{name}: {exc}") from exc
-            _safe_relative_path(signature.get("verification_key"), f"{name} public verification key")
+            key_path = _safe_relative_path(signature.get("verification_key"), f"{name} public verification key")
+            if manifest_root is not None:
+                root = manifest_root.resolve()
+                resolved_key = (root / key_path).resolve()
+                if root not in resolved_key.parents or not resolved_key.is_file():
+                    raise ReleaseManifestError(f"{name}: public verification key is missing or escapes manifest root")
+                if b"PRIVATE KEY" in resolved_key.read_bytes()[:512]:
+                    raise ReleaseManifestError(f"{name}: verification key path contains private-key material")
         else:
             raise ReleaseManifestError(f"{name}: unsupported signature method")
 
