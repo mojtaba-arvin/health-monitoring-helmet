@@ -104,15 +104,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
 
     def test_test_mode_creates_explicit_test_only_inventory(self):
         root = self.root / "generic"
-        root.mkdir()
-        (root / "release-manifest.json").write_text(
-            json.dumps({
-                "source": {"repository": f"https://github.com/{REPOSITORY}", "commit": SOURCE_SHA},
-                "oci": {"image": f"ghcr.io/{REPOSITORY}:1.2.3", "digest": IMAGE_DIGEST},
-            }),
-            encoding="utf-8",
-        )
-        (root / "image.sbom.spdx.json").write_text('{"spdxVersion":"SPDX-2.3","packages":[]}', encoding="utf-8")
+        self._write_product_files(root)
 
         result = create_signing_inventory(
             generic_input(), root, env=test_env(), policy=self.policy
@@ -129,15 +121,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
 
     def test_test_only_inventory_cannot_pass_production_verification(self):
         root = self.root / "test-only"
-        root.mkdir()
-        (root / "release-manifest.json").write_text(
-            json.dumps({
-                "source": {"repository": f"https://github.com/{REPOSITORY}", "commit": SOURCE_SHA},
-                "oci": {"image": f"ghcr.io/{REPOSITORY}:1.2.3", "digest": IMAGE_DIGEST},
-            }),
-            encoding="utf-8",
-        )
-        (root / "image.sbom.spdx.json").write_text('{"spdxVersion":"SPDX-2.3","packages":[]}', encoding="utf-8")
+        self._write_product_files(root)
         create_signing_inventory(generic_input(), root, env=test_env(), policy=self.policy)
         with self.assertRaises((ReleaseManifestError, ValueError)):
             verify_signing_inventory(
@@ -248,15 +232,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
 
     def test_production_verification_checks_inventory_artifacts_and_provenance(self):
         root = self.root / "production-shaped"
-        root.mkdir()
-        (root / "release-manifest.json").write_text(
-            json.dumps({
-                "source": {"repository": f"https://github.com/{REPOSITORY}", "commit": SOURCE_SHA},
-                "oci": {"image": f"ghcr.io/{REPOSITORY}:1.2.3", "digest": IMAGE_DIGEST},
-            }),
-            encoding="utf-8",
-        )
-        (root / "image.sbom.spdx.json").write_text('{"spdxVersion":"SPDX-2.3","packages":[]}', encoding="utf-8")
+        self._write_product_files(root)
         create_signing_inventory(generic_input(), root, env=test_env(), policy=self.policy)
 
         manifest_path = root / "release-signing.json"
@@ -313,15 +289,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
 
     def test_test_mode_requires_explicit_opt_in(self):
         root = self.root / "no-test-opt-in"
-        root.mkdir()
-        (root / "release-manifest.json").write_text(
-            json.dumps({
-                "source": {"repository": f"https://github.com/{REPOSITORY}", "commit": SOURCE_SHA},
-                "oci": {"image": f"ghcr.io/{REPOSITORY}:1.2.3", "digest": IMAGE_DIGEST},
-            }),
-            encoding="utf-8",
-        )
-        (root / "image.sbom.spdx.json").write_text('{"spdxVersion":"SPDX-2.3","packages":[]}', encoding="utf-8")
+        self._write_product_files(root)
         with self.assertRaises(SigningPolicyError):
             create_signing_inventory(
                 generic_input(),
@@ -397,15 +365,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
 
     def test_unsupported_profile_requires_reason_and_is_never_marked_signed(self):
         root = self.root / "unsupported-profile"
-        root.mkdir()
-        (root / "release-manifest.json").write_text(
-            json.dumps({
-                "source": {"repository": f"https://github.com/{REPOSITORY}", "commit": SOURCE_SHA},
-                "oci": {"image": f"ghcr.io/{REPOSITORY}:1.2.3", "digest": IMAGE_DIGEST},
-            }),
-            encoding="utf-8",
-        )
-        (root / "image.sbom.spdx.json").write_text('{"spdxVersion":"SPDX-2.3","packages":[]}', encoding="utf-8")
+        self._write_product_files(root)
         document = generic_input()
         document["profile_dispositions"] = [
             {"profile": "unqualified-board", "status": "unsupported", "reason": "No qualified compile target or signed firmware artifact exists."}
@@ -419,15 +379,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
 
     def test_unsupported_profile_without_reason_is_rejected(self):
         root = self.root / "unsupported-profile-no-reason"
-        root.mkdir()
-        (root / "release-manifest.json").write_text(
-            json.dumps({
-                "source": {"repository": f"https://github.com/{REPOSITORY}", "commit": SOURCE_SHA},
-                "oci": {"image": f"ghcr.io/{REPOSITORY}:1.2.3", "digest": IMAGE_DIGEST},
-            }),
-            encoding="utf-8",
-        )
-        (root / "image.sbom.spdx.json").write_text('{"spdxVersion":"SPDX-2.3","packages":[]}', encoding="utf-8")
+        self._write_product_files(root)
         document = generic_input()
         document["profile_dispositions"] = [{"profile": "unqualified-board", "status": "unsupported"}]
         with self.assertRaises(ValueError):
