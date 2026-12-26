@@ -154,6 +154,7 @@ def stream_request(
     iterator = stream_events(
         replay_service, identity, after_id=cursor, page_size=page_size,
         max_events=max_events, max_duration_seconds=max_duration_seconds,
+        heartbeat_seconds=min(10.0, max_duration_seconds), poll_interval_seconds=0.25,
         batch_window_seconds=batch_window_seconds, max_batch_events=max_batch_events,
     )
     if gzip_enabled:
