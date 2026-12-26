@@ -151,6 +151,8 @@ pub struct TelemetryPolicy<'a> {
     pub profile: ProfileBinding<'a>,
     /// One configured schedule for each periodic telemetry channel.
     pub channels: &'a [ChannelRate],
+    /// Reserved capacity for the P0 queue lane; must be nonzero.
+    pub p0_reserved_slots: u16,
     /// On-demand raw-PPG authorization policy.
     pub raw_ppg: RawPpgPolicy<'a>,
 }
@@ -256,6 +258,8 @@ pub enum NonCriticalOverflowPolicy {
 pub struct QueuePolicy {
     /// Overflow behavior for P0 events.
     pub p0_overflow: P0OverflowPolicy,
+    /// Capacity reserved exclusively for P0 events.
+    pub p0_reserved_slots: u16,
     /// Overflow behavior for noncritical telemetry.
     pub noncritical_overflow: NonCriticalOverflowPolicy,
     /// True only when normal noncritical rates were reduced for backpressure.
@@ -307,6 +311,8 @@ pub enum PolicyError {
     InvalidRateBounds,
     /// Raw-PPG scopes and duration are inconsistent or malformed.
     InvalidRawPpgPolicy,
+    /// No queue capacity was reserved for P0 events.
+    InvalidP0Reservation,
 }
 
 /// Validates policy version, profile binding, channel coverage, and raw-PPG policy.
@@ -315,6 +321,9 @@ pub fn validate_policy(policy: &TelemetryPolicy<'_>) -> Result<(), PolicyError> 
         return Err(PolicyError::UnsupportedPolicyVersion);
     }
     policy.profile.validate()?;
+    if policy.p0_reserved_slots == 0 {
+        return Err(PolicyError::InvalidP0Reservation);
+    }
     if policy.channels.len() < CHANNEL_COUNT {
         return Err(PolicyError::MissingChannelConfig);
     }
@@ -377,6 +386,7 @@ pub fn evaluate<'a>(
         p0_delivery: P0DeliveryPolicy::ImmediateNeverDrop,
         queue: QueuePolicy {
             p0_overflow: P0OverflowPolicy::NeverDrop,
+            p0_reserved_slots: policy.p0_reserved_slots,
             noncritical_overflow: NonCriticalOverflowPolicy::CoalesceLatest,
             noncritical_rate_reduced: input.noncritical_backpressure
                 && input.alert_level == AlertLevel::Normal,
@@ -486,6 +496,7 @@ mod tests {
         version: POLICY_VERSION,
         profile: PROFILE,
         channels: &CHANNELS,
+        p0_reserved_slots: 2,
         raw_ppg: RawPpgPolicy {
             allowed_scopes: &ALLOWED_SCOPES,
             max_duration_ms: 30_000,
@@ -544,6 +555,7 @@ mod tests {
 
         assert_eq!(decision.p0_delivery, P0DeliveryPolicy::ImmediateNeverDrop);
         assert_eq!(decision.queue.p0_overflow, P0OverflowPolicy::NeverDrop);
+        assert_eq!(decision.queue.p0_reserved_slots, 2);
         assert_eq!(
             decision.queue.noncritical_overflow,
             NonCriticalOverflowPolicy::CoalesceLatest
@@ -672,6 +684,15 @@ mod tests {
         assert_eq!(
             validate_policy(&invalid_rate_policy),
             Err(PolicyError::InvalidRateBounds)
+        );
+
+        let no_p0_reservation = TelemetryPolicy {
+            p0_reserved_slots: 0,
+            ..POLICY
+        };
+        assert_eq!(
+            validate_policy(&no_p0_reservation),
+            Err(PolicyError::InvalidP0Reservation)
         );
     }
 }

@@ -82,6 +82,7 @@ class AdaptiveTelemetryPolicyTests(unittest.TestCase):
     def test_noncritical_rate_reduction_never_suppresses_p0_delivery(self):
         self.assertIn("P0DeliveryPolicy::ImmediateNeverDrop", self.source)
         self.assertIn("P0OverflowPolicy::NeverDrop", self.source)
+        self.assertIn("p0_reserved_slots", self.source)
         self.assertIn("NonCriticalOverflowPolicy::CoalesceLatest", self.source)
         self.assert_rust_contract_passes(
             "test_noncritical_rate_reduction_never_suppresses_p0_delivery"
