@@ -20,10 +20,10 @@ _PREFIX_CLASS = {"ui": "OPTIONAL_UI", "ops": "NON_SAFETY_OPERATIONAL", "firmware
 _IDENTIFIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 _FLAG_ID = re.compile(r"^(ui|ops|firmware)\.[a-z][a-z0-9_.-]{0,62}$")
 _PROTECTED = frozenset({
-    "safety", "alert", "alerts", "fall", "fall_detection", "watchdog", "brownout",
-    "power", "power_protection", "privacy", "identity", "auth", "authentication",
-    "authorization", "crypto", "encryption", "secure_boot", "firmware_verification",
-    "emergency", "emergency_response", "retention",
+    "safety", "alert", "alerts", "fall", "watchdog", "brownout", "power",
+    "privacy", "identity", "auth", "authentication", "authorization", "crypto",
+    "encryption", "secure", "boot", "verification", "firmware", "emergency",
+    "retention", "login", "credential", "credentials", "permission", "permissions",
 })
 
 
@@ -58,10 +58,8 @@ def _flag_id(value: str, flag_class: str) -> str:
         raise FeatureFlagValidationError("flag_id must use ui.*, ops.*, or firmware.*")
     if _PREFIX_CLASS[value.split(".", 1)[0]] != flag_class or flag_class not in FLAG_CLASSES:
         raise FeatureFlagValidationError("flag_id prefix and flag_class do not match")
-    tokens = set(value.split(".")[1:])
-    if tokens & _PROTECTED or any(
-        token.startswith(("safety_", "secure_", "privacy_", "emergency_")) for token in tokens
-    ):
+    tokens = set(re.split(r"[._-]+", value.split(".", 1)[1]))
+    if tokens & _PROTECTED:
         raise FeatureFlagValidationError("safety, security, privacy, and emergency controls cannot be feature-flagged")
     return value
 
@@ -131,7 +129,10 @@ class FeatureFlagActor:
         _identifier(self.actor_role, "actor_role")
         _identifier(self.tenant_id, "tenant_id")
         for field in ("purposes", "site_ids", "device_ids", "profile_ids"):
-            values = frozenset(getattr(self, field))
+            raw_values = getattr(self, field)
+            if isinstance(raw_values, (str, bytes)) or not isinstance(raw_values, (set, frozenset, list, tuple)):
+                raise FeatureFlagValidationError(f"{field} must be a collection of identifiers")
+            values = frozenset(raw_values)
             for value in values:
                 _identifier(value, field)
             object.__setattr__(self, field, values)
@@ -452,6 +453,8 @@ class FeatureFlagService:
             raise FeatureFlagAuthorizationError("feature flag operation was not authorized")
 
     def create_flag(self, actor, flag_id, flag_class, description, *, reason):
+        if not isinstance(actor, FeatureFlagActor):
+            raise FeatureFlagAuthorizationError("an authenticated feature-flag actor is required")
         _flag_id(flag_id, flag_class)
         scope = FeatureFlagScope(actor.tenant_id)
         self._authorize(actor, "create_flag", scope)
@@ -461,6 +464,8 @@ class FeatureFlagService:
         return self.registry.create_flag(definition, actor=actor, reason=reason)
 
     def set_rule(self, actor, flag_id, scope, enabled, *, reason, expected_revision=None):
+        if not isinstance(actor, FeatureFlagActor) or not isinstance(scope, FeatureFlagScope):
+            raise FeatureFlagAuthorizationError("an authenticated actor and validated target scope are required")
         if type(enabled) is not bool:
             raise FeatureFlagValidationError("enabled must be a boolean")
         current = self.registry.get_flag(flag_id)
@@ -501,17 +506,23 @@ class FeatureFlagService:
         )
 
     def evaluate(self, actor, flag_id, context):
+        if not isinstance(actor, FeatureFlagActor) or not isinstance(context, FeatureFlagScope):
+            raise FeatureFlagAuthorizationError("an authenticated actor and validated evaluation scope are required")
         if actor.tenant_id != context.tenant_id:
             return FeatureFlagDecision(flag_id, False, "TENANT_MISMATCH", 0)
         self._authorize(actor, "evaluate_flag", context)
         return self._decision(flag_id, context, self.registry.get_flag(flag_id))
 
     def list_flags(self, actor):
+        if not isinstance(actor, FeatureFlagActor):
+            raise FeatureFlagAuthorizationError("an authenticated feature-flag actor is required")
         scope = FeatureFlagScope(actor.tenant_id)
         self._authorize(actor, "list_flags", scope)
         return self.registry.list_flags(actor.tenant_id)
 
     def history(self, actor, flag_id):
+        if not isinstance(actor, FeatureFlagActor):
+            raise FeatureFlagAuthorizationError("an authenticated feature-flag actor is required")
         definition = self.registry.get_flag(flag_id)
         if definition is None:
             raise FeatureFlagNotFoundError(flag_id)
@@ -521,6 +532,8 @@ class FeatureFlagService:
         return self.registry.history(flag_id)
 
     def replay(self, actor, flag_id, revision):
+        if not isinstance(actor, FeatureFlagActor):
+            raise FeatureFlagAuthorizationError("an authenticated feature-flag actor is required")
         definition = self.registry.get_flag(flag_id)
         if definition is None:
             raise FeatureFlagNotFoundError(flag_id)
@@ -532,6 +545,8 @@ class FeatureFlagService:
         return self.registry.replay(flag_id, revision)
 
     def firmware_snapshot(self, actor, target):
+        if not isinstance(actor, FeatureFlagActor) or not isinstance(target, FeatureFlagScope):
+            raise FeatureFlagAuthorizationError("an authenticated actor and validated device scope are required")
         if not all((target.site_id, target.device_id, target.profile_id)):
             raise FeatureFlagValidationError("firmware snapshots require exact site, device, and profile scope")
         self._authorize(actor, "export_firmware_snapshot", target)
@@ -588,6 +603,20 @@ def verify_firmware_snapshot(snapshot: Any) -> bool:
         return False
     if not isinstance(snapshot["flags"], list) or not isinstance(snapshot["sha256"], str):
         return False
-    payload = {key: value for key, value in snapshot.items() if key != "sha256"}
-    digest = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+    if type(snapshot["created_at"]) not in (int, float) or not math.isfinite(snapshot["created_at"]) or snapshot["created_at"] < 0:
+        return False
+    for item in snapshot["flags"]:
+        if not isinstance(item, dict) or set(item) != {"flag_id", "enabled", "reason", "flag_revision"}:
+            return False
+        if not isinstance(item["flag_id"], str) or not _FLAG_ID.fullmatch(item["flag_id"]) or not item["flag_id"].startswith("firmware."):
+            return False
+        if type(item["enabled"]) is not bool or item["reason"] not in {"MATCHED_ENABLED", "MATCHED_DISABLED", "NO_MATCHING_RULE"}:
+            return False
+        if type(item["flag_revision"]) is not int or item["flag_revision"] < 1:
+            return False
+    try:
+        payload = {key: value for key, value in snapshot.items() if key != "sha256"}
+        digest = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+    except (TypeError, ValueError):
+        return False
     return hmac.compare_digest(snapshot["sha256"], digest)

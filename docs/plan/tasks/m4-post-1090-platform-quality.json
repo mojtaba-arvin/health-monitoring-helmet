@@ -399,10 +399,11 @@
         "docs/architecture/feature-flags.md"
       ],
       "depends_on": [
-        "M4-ENTRY",
         "M4-CONFIG-ROLLOUT",
+        "M4-ENTRY",
+        "M4-FND-API-VERSIONS",
         "M4-IDENTITY-AUDIT",
-        "M4-FND-API-VERSIONS"
+        "M4-S3-FALL-PROTOCOL"
       ],
       "acceptance": [
         "test_feature_flag_schema_is_versioned_and_scoped",

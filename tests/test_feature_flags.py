@@ -130,6 +130,10 @@ class FeatureFlagTests(unittest.TestCase):
             self.create("firmware.watchdog", "FIRMWARE_CAPABILITY")
         with self.assertRaises(FeatureFlagValidationError):
             self.create("safety.fall_detection", "NON_SAFETY_OPERATIONAL")
+        with self.assertRaises(FeatureFlagValidationError):
+            self.create("ui.fall-detection", "OPTIONAL_UI")
+        with self.assertRaises(FeatureFlagValidationError):
+            self.create("firmware.secure-boot", "FIRMWARE_CAPABILITY")
 
     def test_flag_history_replays_exact_revision_and_is_append_only(self):
         self.create()

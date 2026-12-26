@@ -5,6 +5,13 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "flag_id", "owner_tenant_id", "flag_class", "description", "revision", "created_at", "updated_at", "rules"],
+  "allOf": [
+    {
+      "not": {
+        "pattern": "^(ui|ops|firmware)\\.(?:[a-z0-9-]+\\.)*(?:safety|alert|alerts|fall|watchdog|brownout|power|privacy|identity|auth|authentication|authorization|crypto|encryption|secure|boot|verification|firmware|emergency|retention|login|credential|credentials|permission|permissions)(?:[._-]|$)"
+      }
+    }
+  ],
   "properties": {
     "schema_version": { "const": 1 },
     "flag_id": { "type": "string", "pattern": "^(ui|ops|firmware)\\.[a-z][a-z0-9_.-]{0,62}$" },
