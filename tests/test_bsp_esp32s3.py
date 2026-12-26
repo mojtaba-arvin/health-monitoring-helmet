@@ -55,6 +55,9 @@ class Esp32S3BspTests(unittest.TestCase):
         cls.espup_setup = run([
             "espup", "install", "--targets", "esp32s3", "--toolchain-version", "1.100.0.0"
         ], timeout=1800)
+        cls.espup_components = run([
+            "rustup", "component", "add", "rust-src", "--toolchain", "esp"
+        ], timeout=600)
         cls.lock_refresh = run_shell(
             'source "$HOME/export-esp.sh" && cargo +esp generate-lockfile', timeout=900
         )
@@ -139,6 +142,7 @@ class Esp32S3BspTests(unittest.TestCase):
     def test_compile_only_bsp_builds_without_hardware(self):
         self.assertEqual(self.espup_install.returncode, 0, self.espup_install.stdout + self.espup_install.stderr)
         self.assertEqual(self.espup_setup.returncode, 0, self.espup_setup.stdout + self.espup_setup.stderr)
+        self.assertEqual(self.espup_components.returncode, 0, self.espup_components.stdout + self.espup_components.stderr)
         self.assertTrue(EXPORT.exists(), "espup did not create export-esp.sh")
         self.assertEqual(self.rust_src_install.returncode, 0, self.rust_src_install.stdout + self.rust_src_install.stderr)
         self.assertEqual(self.lock_refresh.returncode, 0, self.lock_refresh.stdout + self.lock_refresh.stderr)
