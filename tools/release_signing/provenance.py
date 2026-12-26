@@ -163,17 +163,38 @@ def verify_provenance(
         for item in dependencies
     ):
         raise ProvenanceError("provenance resolved dependencies do not bind the SPDX SBOM digest")
+    run_details = predicate.get("runDetails")
+    if not isinstance(run_details, Mapping):
+        raise ProvenanceError("runDetails are missing")
+    builder = run_details.get("builder")
+    metadata = run_details.get("metadata")
+    if not isinstance(builder, Mapping) or not builder.get("id"):
+        raise ProvenanceError("provenance builder identity is missing")
+    if not isinstance(metadata, Mapping) or not metadata.get("invocationId"):
+        raise ProvenanceError("provenance invocation identity is missing")
+    started = _timestamp(str(metadata.get("startedOn", "")), "startedOn")
+    finished = _timestamp(str(metadata.get("finishedOn", "")), "finishedOn")
+    if datetime.fromisoformat(finished.replace("Z", "+00:00")) < datetime.fromisoformat(started.replace("Z", "+00:00")):
+        raise ProvenanceError("provenance finishedOn precedes startedOn")
+
     subjects = statement.get("subject")
     if not isinstance(subjects, list) or not subjects:
         raise ProvenanceError("provenance subjects are missing")
+    actual = {}
+    for item in subjects:
+        if not isinstance(item, Mapping):
+            raise ProvenanceError("every provenance subject must be an object")
+        name = item.get("name")
+        digest = item.get("digest")
+        if not isinstance(name, str) or not name.strip() or name in actual or not isinstance(digest, Mapping):
+            raise ProvenanceError("provenance subject names and digest objects must be unique and explicit")
+        actual[name] = _digest("sha256:" + str(digest.get("sha256", "")), f"{name} subject digest")
     if expected_artifacts is not None:
-        expected = {
-            (str(item.get("name")), _digest(str(item.get("digest", "")), "expected artifact digest"))
-            for item in expected_artifacts
-        }
-        actual = {
-            (str(item.get("name")), str((item.get("digest") or {}).get("sha256", "")))
-            for item in subjects if isinstance(item, Mapping)
-        }
+        expected = {}
+        for item in expected_artifacts:
+            name = str(item.get("name", ""))
+            if not name or name in expected:
+                raise ProvenanceError("expected artifact subjects must have unique non-empty names")
+            expected[name] = _digest(str(item.get("digest", "")), "expected artifact digest")
         if actual != expected:
             raise ProvenanceError("provenance subjects differ from the expected artifact digest inventory")
