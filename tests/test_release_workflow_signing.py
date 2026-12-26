@@ -2,6 +2,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+import re
+
+import yaml
 
 from tools.release_signing.manifest import ReleaseManifestError, digest_file, sha256_file
 from tools.release_signing.policy import SigningPolicyError, load_policy
@@ -326,6 +329,66 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
                 env=test_env(RELEASE_SIGNING_TEST_MODE="0"),
                 policy=self.policy,
             )
+
+
+    def test_product_release_workflow_signs_and_read_back_verifies_only_new_releases(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = yaml.safe_load((root / ".github" / "workflows" / "product-release.yml").read_text(encoding="utf-8"))
+        job = workflow["jobs"]["release"]
+        self.assertEqual(job["permissions"]["id-token"], "write")
+        steps = job["steps"]
+        uses = [step.get("uses", "") for step in steps]
+        names = {step.get("name", ""): step for step in steps}
+        self.assertTrue(any(value.startswith("sigstore/cosign-installer@") for value in uses))
+        self.assertTrue(any(value.startswith("anchore/sbom-action@") for value in uses))
+        self.assertIn("Create and verify signed release inventory", names)
+        self.assertIn("Verify existing release signing evidence or report legacy unsigned", names)
+        self.assertIn("legacy unsigned", names["Verify existing release signing evidence or report legacy unsigned"]["run"])
+        self.assertIn("workflow verify", names["Publish GitHub Release and verify title/tag identity"]["run"])
+        self.assertIn("release-signing-evidence.tar.gz", names["Publish GitHub Release and verify title/tag identity"]["run"])
+
+    def test_firmware_pull_request_build_never_receives_oidc_or_attestation_permissions(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = yaml.safe_load((root / ".github" / "workflows" / "firmware-matrix.yml").read_text(encoding="utf-8"))
+        build = workflow["jobs"]["build"]
+        sign = workflow["jobs"]["sign"]
+        self.assertNotIn("id-token", build["permissions"])
+        self.assertNotIn("attestations", build["permissions"])
+        self.assertEqual(sign["permissions"]["id-token"], "write")
+        self.assertEqual(sign["permissions"]["attestations"], "write")
+        self.assertIn("refs/heads/main", sign["if"])
+        build_steps = build["steps"]
+        sign_steps = sign["steps"]
+        self.assertFalse(any("attest-build-provenance" in step.get("uses", "") for step in build_steps))
+        self.assertTrue(any("attest-build-provenance" in step.get("uses", "") for step in sign_steps))
+        build_upload = next(step for step in build_steps if "upload-artifact" in step.get("uses", ""))
+        signed_upload = next(step for step in sign_steps if "upload-artifact" in step.get("uses", ""))
+        self.assertIn("firmware-build-", build_upload["with"]["name"])
+        self.assertIn("firmware-signed-", signed_upload["with"]["name"])
+
+    def test_release_signing_actions_are_pinned_to_full_commit_shas(self):
+        root = Path(__file__).resolve().parents[1]
+        workflows = [
+            yaml.safe_load((root / ".github" / "workflows" / name).read_text(encoding="utf-8"))
+            for name in ("product-release.yml", "firmware-matrix.yml")
+        ]
+        for workflow in workflows:
+            jobs = workflow["jobs"]
+            for job in jobs.values():
+                for step in job.get("steps", []):
+                    uses = step.get("uses", "")
+                    if uses.startswith(("sigstore/cosign-installer@", "actions/download-artifact@", "anchore/sbom-action@")):
+                        self.assertRegex(uses, r"^[^@]+@[0-9a-f]{40}$")
+
+    def test_firmware_signing_paths_trigger_the_matrix_workflow(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = yaml.safe_load((root / ".github" / "workflows" / "firmware-matrix.yml").read_text(encoding="utf-8"))
+        triggers = workflow.get("on", workflow.get(True))
+        pull_paths = triggers["pull_request"]["paths"]
+        push_paths = triggers["push"]["paths"]
+        for path in ("tools/release_signing/**", "docs/security/release-signing.md", "tests/test_release_workflow_signing.py"):
+            self.assertIn(path, pull_paths)
+            self.assertIn(path, push_paths)
 
 
 if __name__ == "__main__":
