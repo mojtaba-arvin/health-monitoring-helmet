@@ -1292,7 +1292,7 @@ class TaskGraphTests(unittest.TestCase):
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 308)
+        self.assertEqual(len(plan["tasks"]), 309)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1541,7 +1541,7 @@ class TaskGraphTests(unittest.TestCase):
             "tasks/m4-followups-dec23.json",
             "tasks/m4-plan-maintenance.json",
         ])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 308)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 309)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1615,6 +1615,19 @@ class TaskGraphTests(unittest.TestCase):
         self.assertNotIn("M4-S4-CI-MATRIX", board_docs["depends_on"])
         self.assertIn("M4-S4-BSP-NRF-DONGLE", bsp_matrix["depends_on"])
         validate_plan(plan, require_issue_mapping=True)
+
+
+    def test_espup_token_task_is_a_dependency_of_esp32s3_bsp(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = load_plan(plan_path)
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        token_task = tasks["M4-CI-ESPUP-TOKEN"]
+        esp32_task = tasks["M4-S4-BSP-ESP32S3"]
+        self.assertEqual(1393, token_task["issue"])
+        self.assertEqual("in_progress", token_task["status"])
+        self.assertIn(".github/workflows/ci-pr.yml", token_task["paths"])
+        self.assertIn("M4-CI-T1-RESILIENCE", token_task["depends_on"])
+        self.assertIn("M4-CI-ESPUP-TOKEN", esp32_task["depends_on"])
 
 if __name__ == "__main__":
     unittest.main()
