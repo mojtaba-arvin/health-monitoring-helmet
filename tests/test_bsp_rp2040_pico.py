@@ -78,11 +78,11 @@ class Rp2040PicoBspTests(unittest.TestCase):
         for feature in ("rp2040", "rt", "executor-thread", "boot2-w25q080", "time-driver", "critical-section-impl", "defmt"):
             self.assertIn(feature, target_deps["embassy-rp"]["features"])
         self.assertEqual(target_deps["embassy-executor"]["version"], "=0.10.0")
-        self.assertIn("platform-cortex-m", target_deps["embassy-executor"]["features"])
-        self.assertIn("executor-thread", target_deps["embassy-executor"]["features"])
+        self.assertEqual(["defmt"], target_deps["embassy-executor"]["features"])
+        self.assertIn("executor = \"embassy_rp::executor::Executor\"", self.example)
+        self.assertIn('entry = "cortex_m_rt::entry"', self.example)
         for runtime_dep in ("dep:cortex-m", "dep:cortex-m-rt", "dep:defmt"):
             self.assertIn(runtime_dep, self.manifest["features"]["rp2040"])
-        self.assertIn('"platform-cortex-m"', self.source)
         self.assertEqual(target_deps["embassy-time"]["version"], "=0.5.1")
         self.assertIn("defmt-timestamp-uptime", target_deps["embassy-time"]["features"])
         metadata = package["metadata"]["embassy"]["build"][0]
