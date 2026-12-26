@@ -52,16 +52,19 @@
       "area": "core",
       "tier": "T1",
       "paths": [
+        "crates/helmet-location/src/lib.rs",
         "crates/helmet-location/src/beacon.rs",
         "crates/helmet-location/src/wifi.rs",
         "sim/position/beacons.py",
-        "tests/test_beacon_wifi_location.py"
+        "tests/test_beacon_wifi_location.py",
+        "sim/position/__init__.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-S5-LOCATION-CONTRACT",
         "M4-S2-TRANSPORT-CORE",
-        "M4-S1-GNSS-SIM"
+        "M4-S1-GNSS-SIM",
+        "M4-S5-UWB-SIM"
       ],
       "acceptance": [
         "test_ble_beacon_rssi_model_is_seeded_and_parameterized",
@@ -75,7 +78,7 @@
       "research": false,
       "parallel_group": "C",
       "issue": 939,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Implement seeded BLE-beacon RSSI/path-loss and Wi-Fi AP fingerprint/trilateration virtual location providers.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -83,7 +86,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the declared typed provider, simulator, selector, fusion, or Dashboard slice with reproducible tests",
+      "next_action": "Implement seeded BLE RSSI/path-loss and Wi-Fi AP fingerprint/trilateration providers; export both modules and preserve explicit synthetic provenance.",
       "external_prerequisites": [],
       "parent_issue": 900
     },
