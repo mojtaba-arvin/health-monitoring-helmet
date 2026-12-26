@@ -202,7 +202,7 @@ class CosignClient:
         if not IMAGE_DIGEST.fullmatch(image_ref):
             raise CosignCommandError("OCI image reference must be pinned to an immutable sha256 digest")
         payload = self._require_file(payload_path, "OCI digest payload")
-        if payload.read_text(encoding="utf-8") != image_ref + "\\n":
+        if payload.read_text(encoding="utf-8") != image_ref + "\n":
             raise CosignCommandError("OCI digest payload does not match the exact immutable image reference")
         self.verify_blob(
             payload,
@@ -222,7 +222,7 @@ class CosignClient:
         if not IMAGE_DIGEST.fullmatch(image_ref):
             raise CosignCommandError("OCI image reference must be pinned to an immutable sha256 digest")
         payload = self._require_file(payload_path, "OCI digest payload")
-        if payload.read_text(encoding="utf-8") != image_ref + "\\n":
+        if payload.read_text(encoding="utf-8") != image_ref + "\n":
             raise CosignCommandError("OCI digest payload does not match the exact immutable image reference")
         self.verify_blob_with_key(
             payload,
@@ -251,7 +251,7 @@ class TestOnlySigner:
             raise CosignCommandError("OCI image reference must be pinned to an immutable sha256 digest")
         payload = Path(payload_path)
         payload.parent.mkdir(parents=True, exist_ok=True)
-        payload.write_text(image_ref + "\\n", encoding="utf-8")
+        payload.write_text(image_ref + "\n", encoding="utf-8")
         return {
             "status": "test-only",
             "subject_digest": "sha256:" + image_ref.rsplit("@sha256:", 1)[1],
