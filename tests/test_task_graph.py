@@ -73,7 +73,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         validate_plan(plan, require_issue_mapping=True)
-        expected = {"M0": 4, "M1": 38, "M2": 39, "M3": 40, "M4": 41, "M5": 42}
+        expected = {"M0": 4, "M1": 38, "M2": 39, "M3": 40, "M4": 42, "M5": 42}
         self.assertEqual({epic["id"]: epic["existing_issue"] for epic in plan["epics"]}, expected)
         for item in [*plan["epics"], *plan["tasks"]]:
             self.assertLessEqual(len(item["issue_title"]), 100)
@@ -151,6 +151,7 @@ class TaskGraphTests(unittest.TestCase):
             "M3-ENTRY": 72, "M3-PRIVACY": 73, "M3-GATEWAY": 74,
             "M3-DASHBOARD": 75, "M3-E2E": 76, "M3-GATE": 77,
             "M4-ENTRY": 78, "M4-HARDWARE": 79, "M4-HIL": 80, "M4-GATE": 81,
+            "M4-CI-ESPUP-TOKEN": 1393,
             "M5-ENTRY": 82, "M5-ETHICS": 83, "M5-PREREG": 84,
             "M5-DATA-FLOW-PREP": 569, "M5-PRIVACY-MATRIX-PREP": 570,
             "M5-PROTOCOL-DRAFT-PREP": 571, "M5-PROTOCOL-INTEGRITY-PREP": 572,
@@ -1259,7 +1260,7 @@ class TaskGraphTests(unittest.TestCase):
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 306)
+        self.assertEqual(len(plan["tasks"]), 307)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1493,7 +1494,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 306)
+        self.assertEqual(len(plan["tasks"]), 307)
         self.assertEqual(plan["task_fragments"], [
             "tasks/core-tasks-01.json",
             "tasks/core-tasks-02.json",
@@ -1508,7 +1509,7 @@ class TaskGraphTests(unittest.TestCase):
             "tasks/m4-followups-dec23.json",
             "tasks/m4-plan-maintenance.json",
         ])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 306)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 307)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1582,6 +1583,20 @@ class TaskGraphTests(unittest.TestCase):
         self.assertNotIn("M4-S4-CI-MATRIX", board_docs["depends_on"])
         self.assertIn("M4-S4-BSP-NRF-DONGLE", bsp_matrix["depends_on"])
         validate_plan(plan, require_issue_mapping=True)
+
+
+    def test_espup_token_task_is_a_dependency_of_esp32s3_bsp(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = load_plan(plan_path)
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        token_task = tasks["M4-CI-ESPUP-TOKEN"]
+        esp32_task = tasks["M4-S4-BSP-ESP32S3"]
+        self.assertEqual(1393, token_task["issue"])
+        self.assertEqual("in_progress", token_task["status"])
+        self.assertIn(".github/workflows/ci-pr.yml", token_task["paths"])
+        self.assertIn("M4-CI-T1-RESILIENCE", token_task["depends_on"])
+        self.assertIn("M4-CI-ESPUP-TOKEN", esp32_task["depends_on"])
+
 
 if __name__ == "__main__":
     unittest.main()
