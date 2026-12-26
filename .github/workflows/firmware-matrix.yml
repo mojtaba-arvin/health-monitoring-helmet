@@ -8,9 +8,13 @@ on:
       - "firmware/**"
       - "crates/**"
       - "tools/firmware_matrix.py"
+      - "tools/release_signing/**"
       - "tools/supply_chain/**"
+      - "docs/security/release-signing.md"
       - "security/**"
       - "tests/test_supply_chain_security.py"
+      - "tests/test_release_workflow_signing.py"
+      - "tests/test_signed_release_plan.py"
       - ".github/workflows/firmware-matrix.yml"
   push:
     branches:
@@ -21,9 +25,13 @@ on:
       - "firmware/**"
       - "crates/**"
       - "tools/firmware_matrix.py"
+      - "tools/release_signing/**"
       - "tools/supply_chain/**"
+      - "docs/security/release-signing.md"
       - "security/**"
       - "tests/test_supply_chain_security.py"
+      - "tests/test_release_workflow_signing.py"
+      - "tests/test_signed_release_plan.py"
       - ".github/workflows/firmware-matrix.yml"
   workflow_dispatch:
     inputs:
@@ -76,8 +84,6 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     permissions:
       contents: read
-      id-token: write
-      attestations: write
     steps:
       - name: Checkout exact source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -126,15 +132,80 @@ jobs:
           python3 tools/supply_chain/evidence.py create --source-sha "$SOURCE_SHA" --package-kind firmware-build-bundle --package-digest "$MANIFEST_DIGEST" --sbom "$OUTPUT_DIR/sbom.spdx.json" --scan "$OUTPUT_DIR/grype-report.json" --scanner-version v0.124.0 --output "$OUTPUT_DIR/supply-chain-evidence.json"
           python3 tools/supply_chain/evidence.py verify --manifest "$OUTPUT_DIR/supply-chain-evidence.json" --expected-source-sha "$SOURCE_SHA" --expected-package-digest "$MANIFEST_DIGEST"
 
-      - name: Attest profile artifacts and metadata
-        if: github.event_name != 'pull_request'
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: dist/${{ matrix.profile_id }}/*
       - name: Upload content-addressed profile bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: firmware-${{ matrix.profile_id }}-${{ github.event.pull_request.head.sha || inputs.source_sha || github.sha }}
+          name: firmware-build-${{ matrix.profile_id }}-${{ inputs.source_sha || github.event.pull_request.head.sha || github.sha }}
           path: dist/${{ matrix.profile_id }}/*
+          if-no-files-found: error
+          retention-days: 30
+
+  sign:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout exact protected source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
+          fetch-depth: 0
+      - name: Download unsigned build evidence
+        uses: actions/download-artifact@9000827bc0d8c8a9e3b2e2e8a4c7f7f3b4b1f1a4 # v8.0.2
+        with:
+          name: firmware-build-${{ matrix.profile_id }}-${{ inputs.source_sha || github.sha }}
+          path: dist/${{ matrix.profile_id }}
+      - name: Re-verify exact build, SBOM, and vulnerability evidence
+        env:
+          OUTPUT_DIR: dist/${{ matrix.profile_id }}
+          SOURCE_SHA: ${{ inputs.source_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          python3 tools/firmware_matrix.py verify --manifest "$OUTPUT_DIR/build-manifest.json"
+          python3 tools/supply_chain/check_sbom.py "$OUTPUT_DIR/sbom.spdx.json" --policy security/license-policy.json --scope firmware
+          python3 tools/supply_chain/check_grype_report.py "$OUTPUT_DIR/grype-report.json" --exceptions security/firmware-vulnerability-exceptions.json
+          MANIFEST_DIGEST="sha256:$(sha256sum "$OUTPUT_DIR/build-manifest.json" | awk '{print $1}')"
+          python3 tools/supply_chain/evidence.py verify --manifest "$OUTPUT_DIR/supply-chain-evidence.json" --expected-source-sha "$SOURCE_SHA" --expected-package-digest "$MANIFEST_DIGEST"
+      - name: Install pinned Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+      - name: Sign profile artifacts and verify inventory and provenance
+        env:
+          RELEASE_SIGNING_MODE: keyless
+          SOURCE_SHA: ${{ inputs.source_sha || github.sha }}
+          GRYPE_VERSION: v0.124.0
+          OUTPUT_DIR: dist/${{ matrix.profile_id }}
+        run: |
+          set -euo pipefail
+          python -m tools.release_signing.workflow firmware \
+            --build-manifest "$OUTPUT_DIR/build-manifest.json" \
+            --output-dir "$OUTPUT_DIR/signed"
+          (
+            cd "$OUTPUT_DIR/signed"
+            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+            sha256sum --check SHA256SUMS
+          )
+          echo "Profile ${{ matrix.profile_id }}: Cosign inventory, SBOM, provenance, and artifact signatures verified. Physical acceptance remains UNVERIFIED." >> "$GITHUB_STEP_SUMMARY"
+      - name: Attest signed profile artifacts and metadata
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/${{ matrix.profile_id }}/signed/*
+      - name: Upload signed content-addressed profile bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firmware-signed-${{ matrix.profile_id }}-${{ inputs.source_sha || github.sha }}
+          path: dist/${{ matrix.profile_id }}/signed/*
           if-no-files-found: error
           retention-days: 30
