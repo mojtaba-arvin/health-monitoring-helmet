@@ -42,7 +42,8 @@
       "mandatory_gate": false,
       "next_action": "Run exact-head T1 after formatting; preserve physical UWB acceptance as UNVERIFIED.",
       "external_prerequisites": [],
-      "parent_issue": 900
+      "parent_issue": 900,
+      "completed_by_sha": "6284817d7001a53386bfca7f1a51780b665307d7"
     },
     {
       "id": "M4-S5-BLE-WIFI-SIM",
