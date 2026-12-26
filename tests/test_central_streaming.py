@@ -52,7 +52,7 @@ class CentralStreamingTests(unittest.TestCase):
             CERT, {"protocol_version": 1, "tenant_id": TENANT, "events": list(items)}
         )
 
-    def invoke(self, *, query="", last_event_id=None, certificate=CERT, app_options=None, accept_encoding=None):
+    def invoke(self, *, query="", last_event_id=None, certificate=CERT, app_options=None, accept_encoding=None, origin=None):
         options = {"stream_max_duration_seconds": 1.0}
         options.update(app_options or {})
         app = create_app(self.service, **options)
@@ -73,6 +73,8 @@ class CentralStreamingTests(unittest.TestCase):
             environ["HTTP_LAST_EVENT_ID"] = last_event_id
         if accept_encoding is not None:
             environ["HTTP_ACCEPT_ENCODING"] = accept_encoding
+        if origin is not None:
+            environ["HTTP_ORIGIN"] = origin
         body = b"".join(app(environ, start_response))
         return captured, body
 
@@ -283,6 +285,21 @@ class CentralStreamingTests(unittest.TestCase):
         )
         self.assertNotIn("Content-Encoding", captured["headers"])
         self.assertIn(b"id: 1", identity)
+
+    def test_gzip_and_cors_share_a_single_vary_header(self):
+        self.ingest(event(1))
+        captured, _body = self.invoke(
+            query="limit=1",
+            app_options={
+                "stream_gzip_enabled": True,
+                "allowed_browser_origins": frozenset({"https://helmet.example"}),
+            },
+            accept_encoding="gzip",
+            origin="https://helmet.example",
+        )
+        self.assertEqual(captured["status"], "200 OK")
+        self.assertEqual(captured["headers"]["Vary"], "Origin, Accept-Encoding")
+        self.assertEqual(captured["headers"]["Content-Encoding"], "gzip")
 
     def test_operator_stream_rejects_untrusted_browser_origin(self):
         token = "operator-token-" + "o" * 40
