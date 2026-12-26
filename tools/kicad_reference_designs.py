@@ -99,9 +99,9 @@ def discover_projects(root: Path) -> list[Project]:
     project_directories: set[Path] = set()
 
     for project_file in sorted(root.rglob("*.kicad_pro")):
-        project_file = project_file.resolve()
         if project_file.is_symlink():
             raise ValidationError(f"Symlinked KiCad project is not allowed: {project_file}")
+        project_file = project_file.resolve()
         directory = project_file.parent
         if directory in project_directories:
             raise ValidationError(f"Multiple KiCad projects in one directory: {directory}")
@@ -111,6 +111,11 @@ def discover_projects(root: Path) -> list[Project]:
         bom = directory / "BOM.csv"
         sources = directory / "SOURCES.md"
         required = (project_file, schematic, pcb, bom, sources)
+        symlinked = [path.name for path in required if path.is_symlink()]
+        if symlinked:
+            raise ValidationError(
+                f"Symlinked KiCad project files are not allowed in {directory}: {', '.join(symlinked)}"
+            )
         missing = [path.name for path in required if not path.is_file()]
         if missing:
             raise ValidationError(
