@@ -59,7 +59,7 @@ class Esp32S3BspTests(unittest.TestCase):
         print(base64.b64encode(LOCK.read_bytes()).decode("ascii"), file=sys.stderr)
         print("ESP32S3_LOCK_B64_END", file=sys.stderr)
         cls.lock = tomllib.loads(LOCK.read_text(encoding="utf-8"))
-        cls.host_tests = run(["cargo", "+stable", "test", "--locked", "--lib"], timeout=900)
+        cls.host_tests = run(["cargo", "+stable", "test", "--locked", "--lib", "--target", "x86_64-unknown-linux-gnu"], timeout=900)
         cls.target_build = run_shell(
             'source "$HOME/export-esp.sh" && cargo +esp build --locked --release '
             '--target xtensa-esp32s3-none-elf --features esp32s3 --example no_sensor',
