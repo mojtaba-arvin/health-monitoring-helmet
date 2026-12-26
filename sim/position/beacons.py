@@ -160,6 +160,22 @@ class _RssiMeasurement:
     evidence_class: str = "synthetic"
 
 
+def _initialize_rssi_measurement(
+    instance: _RssiMeasurement,
+    source_id: str,
+    rssi_dbm: float | None,
+    status: InputStatus,
+    timestamp_us: int,
+    sequence: int,
+    propagation: str,
+    source: str,
+    evidence_class: str,
+) -> None:
+    _RssiMeasurement.__init__(
+        instance, source_id, rssi_dbm, status, timestamp_us, sequence, propagation, source, evidence_class
+    )
+
+
 class BleRssiMeasurement(_RssiMeasurement):
     """BLE RSSI observation with explicit status and propagation classification."""
 
@@ -176,7 +192,7 @@ class BleRssiMeasurement(_RssiMeasurement):
         source: str = "SIMULATED",
         evidence_class: str = "synthetic",
     ) -> None:
-        _RssiMeasurement.__init__(
+        _initialize_rssi_measurement(
             self, beacon_id, rssi_dbm, status, timestamp_us, sequence, propagation, source, evidence_class
         )
 
@@ -201,7 +217,7 @@ class WifiRssiMeasurement(_RssiMeasurement):
         source: str = "SIMULATED",
         evidence_class: str = "synthetic",
     ) -> None:
-        _RssiMeasurement.__init__(
+        _initialize_rssi_measurement(
             self, ap_id, rssi_dbm, status, timestamp_us, sequence, propagation, source, evidence_class
         )
 
@@ -525,6 +541,18 @@ def _measurement_status(
 
 
 
+def _build_measurement(
+    measurement_type: Any,
+    source_id: str,
+    rssi_dbm: float | None,
+    status: InputStatus,
+    timestamp_us: int,
+    sequence: int,
+    propagation: str,
+) -> Any:
+    return measurement_type(source_id, rssi_dbm, status, timestamp_us, sequence, propagation)
+
+
 def _measurement_dict(item: _RssiMeasurement, source_key: str) -> dict[str, Any]:
     source_id = item.beacon_id if source_key == "beacon_id" else item.ap_id
     return {
@@ -591,7 +619,8 @@ def _simulation_dict(
     return payload
 
 
-def _build_frame(
+def _append_frame(
+    frames: list[Any],
     frame_type: Any,
     ground_truth_type: Any,
     frame_index: int,
@@ -600,7 +629,7 @@ def _build_frame(
     configuration_id: int,
     timestamp: int,
     measurements: list[Any],
-) -> Any:
+) -> None:
     truth = ground_truth_type(
         x_m=point.x_m,
         y_m=point.y_m,
@@ -609,15 +638,17 @@ def _build_frame(
         coordinate_frame_id=source.coordinate_frame_id,
         timestamp_us=timestamp,
     )
-    return frame_type(
-        sequence=frame_index,
-        timestamp_us=timestamp,
-        configuration_id=configuration_id,
-        zone_id=source.zone_id,
-        floor=source.floor,
-        coordinate_frame_id=source.coordinate_frame_id,
-        measurements=tuple(measurements),
-        ground_truth=truth,
+    frames.append(
+        frame_type(
+            sequence=frame_index,
+            timestamp_us=timestamp,
+            configuration_id=configuration_id,
+            zone_id=source.zone_id,
+            floor=source.floor,
+            coordinate_frame_id=source.coordinate_frame_id,
+            measurements=tuple(measurements),
+            ground_truth=truth,
+        )
     )
 
 
@@ -662,26 +693,10 @@ def generate_ble(config: BleSimulationConfig) -> BleSimulation:
                 rssi_dbm=rssi,
             )
             measurements.append(
-                BleRssiMeasurement(
-                    beacon_id=beacon.beacon_id,
-                    rssi_dbm=value,
-                    status=status,
-                    timestamp_us=timestamp,
-                    sequence=frame_index,
-                    propagation=propagation,
-                )
+                _build_measurement(BleRssiMeasurement, beacon.beacon_id, value, status, timestamp, frame_index, propagation)
             )
-        frames.append(
-            _build_frame(
-                BleFrame,
-                BleGroundTruth,
-                frame_index,
-                point,
-                first,
-                config.configuration_id,
-                timestamp,
-                measurements,
-            )
+        _append_frame(
+            frames, BleFrame, BleGroundTruth, frame_index, point, first, config.configuration_id, timestamp, measurements
         )
     return BleSimulation(config.seed, config.configuration_id, tuple(frames))
 
@@ -745,26 +760,10 @@ def generate_wifi(config: WifiSimulationConfig) -> WifiSimulation:
                 rssi_dbm=rssi,
             )
             measurements.append(
-                WifiRssiMeasurement(
-                    ap_id=access_point.ap_id,
-                    rssi_dbm=value,
-                    status=status,
-                    timestamp_us=timestamp,
-                    sequence=frame_index,
-                    propagation=propagation,
-                )
+                _build_measurement(WifiRssiMeasurement, access_point.ap_id, value, status, timestamp, frame_index, propagation)
             )
-        frames.append(
-            _build_frame(
-                WifiFrame,
-                WifiGroundTruth,
-                frame_index,
-                point,
-                first,
-                config.configuration_id,
-                timestamp,
-                measurements,
-            )
+        _append_frame(
+            frames, WifiFrame, WifiGroundTruth, frame_index, point, first, config.configuration_id, timestamp, measurements
         )
     return WifiSimulation(config.seed, config.configuration_id, tuple(frames), fingerprints)
 
