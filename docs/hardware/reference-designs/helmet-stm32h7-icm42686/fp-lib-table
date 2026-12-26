@@ -1,0 +1,1 @@
+(fp_lib_table (lib (name "helmet") (type "KiCad") (uri "${KIPRJMOD}/libraries/helmet.pretty") (options "") (descr "Helmet candidate footprints")))

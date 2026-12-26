@@ -1,0 +1,338 @@
+{
+  "schema_version": 1,
+  "project_id": "helmet-stm32h7-icm42686",
+  "design_stage": "CANDIDATE",
+  "schematic_status": "PINOUT_ONLY_NOT_CONNECTED",
+  "routing_status": "UNROUTED",
+  "physical_verification": "NOT_PERFORMED",
+  "manufacturing_release": false,
+  "components": [
+    {
+      "reference": "U1",
+      "value": "ICM-42686-P",
+      "footprint": "helmet:ICM42686_LGA14_2.5x3.0",
+      "manufacturer": "TDK InvenSense",
+      "mpn": "ICM-42686-P",
+      "datasheet_url": "https://invensense.tdk.com/wp-content/uploads/documentation/ds-000348__icm-42686-p-datasheet.pdf",
+      "source_revision": "TDK InvenSense DS-000348 v1.4",
+      "population_status": "FITTED",
+      "package_pad_count": 14
+    },
+    {
+      "reference": "C1",
+      "value": "0.1uF",
+      "footprint": "helmet:C_0402_1005Metric",
+      "manufacturer": "TDK",
+      "mpn": "C1005X7R1H104K050BB",
+      "datasheet_url": "https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C1005X7R1H104K050BB",
+      "source_revision": "TDK Product Center; no numbered revision published; accessed 2026-12-26",
+      "population_status": "FITTED",
+      "package_pad_count": 2
+    },
+    {
+      "reference": "C2",
+      "value": "2.2uF",
+      "footprint": "helmet:C_0603_1608Metric",
+      "manufacturer": "TDK",
+      "mpn": "C1608X7R1A225K080AC",
+      "datasheet_url": "https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C1608X7R1A225K080AC",
+      "source_revision": "TDK Product Center; no numbered revision published; accessed 2026-12-26",
+      "population_status": "FITTED",
+      "package_pad_count": 2
+    },
+    {
+      "reference": "C3",
+      "value": "10nF",
+      "footprint": "helmet:C_0402_1005Metric",
+      "manufacturer": "TDK",
+      "mpn": "C1005X7R1E103K050BB",
+      "datasheet_url": "https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C1005X7R1E103K050BB",
+      "source_revision": "TDK Product Center; no numbered revision published; accessed 2026-12-26",
+      "population_status": "FITTED",
+      "package_pad_count": 2
+    },
+    {
+      "reference": "J1",
+      "value": "TSW-105-07-G-D",
+      "footprint": "helmet:PinHeader_2x05_P2.54mm_Vertical",
+      "manufacturer": "Samtec",
+      "mpn": "TSW-105-07-G-D",
+      "datasheet_url": "https://www.samtec.com/products/tsw-105-07-g-d",
+      "source_revision": "TSW series product page; no numbered revision published; accessed 2026-12-26",
+      "population_status": "FITTED",
+      "package_pad_count": 10
+    },
+    {
+      "reference": "U2",
+      "value": "STM32H753ZIT6 (external host)",
+      "footprint": "",
+      "manufacturer": "STMicroelectronics",
+      "mpn": "STM32H753ZIT6",
+      "datasheet_url": "https://www.st.com/resource/en/datasheet/stm32h753zi.pdf",
+      "source_revision": "STMicroelectronics DS12117 Rev. 10",
+      "population_status": "EXTERNAL",
+      "package_pad_count": null
+    }
+  ],
+  "connectors": [
+    {
+      "reference": "J1",
+      "mpn": "TSW-105-07-G-D",
+      "pins": [
+        {
+          "pin": 1,
+          "signal": "VDD_3V3"
+        },
+        {
+          "pin": 2,
+          "signal": "VDDIO_3V3"
+        },
+        {
+          "pin": 3,
+          "signal": "GND"
+        },
+        {
+          "pin": 4,
+          "signal": "SCLK"
+        },
+        {
+          "pin": 5,
+          "signal": "SDI"
+        },
+        {
+          "pin": 6,
+          "signal": "SDO"
+        },
+        {
+          "pin": 7,
+          "signal": "CS"
+        },
+        {
+          "pin": 8,
+          "signal": "INT1"
+        },
+        {
+          "pin": 9,
+          "signal": "INT2"
+        },
+        {
+          "pin": 10,
+          "signal": "GND"
+        }
+      ],
+      "pin_count": 10
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VDD",
+      "nominal": "3.3 V host target",
+      "nominal_v": 3.3,
+      "min_v": 1.71,
+      "max_v": 3.6,
+      "source_url": "https://invensense.tdk.com/wp-content/uploads/documentation/ds-000348__icm-42686-p-datasheet.pdf",
+      "source_revision": "TDK InvenSense DS-000348 v1.4"
+    },
+    {
+      "name": "VDDIO",
+      "nominal": "3.3 V host target",
+      "nominal_v": 3.3,
+      "min_v": 1.71,
+      "max_v": 3.6,
+      "source_url": "https://invensense.tdk.com/wp-content/uploads/documentation/ds-000348__icm-42686-p-datasheet.pdf",
+      "source_revision": "TDK InvenSense DS-000348 v1.4"
+    },
+    {
+      "name": "STM32_VDD",
+      "nominal": "3.3 V host target",
+      "nominal_v": 3.3,
+      "min_v": 1.62,
+      "max_v": 3.6,
+      "source_url": "https://www.st.com/resource/en/datasheet/stm32h753zi.pdf",
+      "source_revision": "STMicroelectronics DS12117 Rev. 10"
+    }
+  ],
+  "device_pins": [
+    {
+      "pin": 1,
+      "location": "left-top",
+      "signal": "AP_SDO/AP_AD0"
+    },
+    {
+      "pin": 2,
+      "location": "left-second",
+      "signal": "RESV"
+    },
+    {
+      "pin": 3,
+      "location": "left-third",
+      "signal": "RESV"
+    },
+    {
+      "pin": 4,
+      "location": "left-bottom",
+      "signal": "INT1/INT"
+    },
+    {
+      "pin": 5,
+      "location": "bottom-left",
+      "signal": "VDDIO"
+    },
+    {
+      "pin": 6,
+      "location": "bottom-center",
+      "signal": "GND"
+    },
+    {
+      "pin": 7,
+      "location": "bottom-right",
+      "signal": "RESV"
+    },
+    {
+      "pin": 8,
+      "location": "right-bottom",
+      "signal": "VDD"
+    },
+    {
+      "pin": 9,
+      "location": "right-third",
+      "signal": "INT2/FSYNC/CLKIN"
+    },
+    {
+      "pin": 10,
+      "location": "right-second",
+      "signal": "RESV"
+    },
+    {
+      "pin": 11,
+      "location": "right-top",
+      "signal": "RESV"
+    },
+    {
+      "pin": 12,
+      "location": "top-right",
+      "signal": "AP_CS"
+    },
+    {
+      "pin": 13,
+      "location": "top-center",
+      "signal": "AP_SCL/AP_SCLK"
+    },
+    {
+      "pin": 14,
+      "location": "top-left",
+      "signal": "AP_SDA/AP_SDIO/AP_SDI"
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "SPI",
+      "mode": "4-wire",
+      "signals": [
+        "SCLK",
+        "SDI",
+        "SDO",
+        "CS"
+      ],
+      "chip_select": "active-low",
+      "max_clock_mhz": 24,
+      "source_url": "https://invensense.tdk.com/wp-content/uploads/documentation/ds-000348__icm-42686-p-datasheet.pdf",
+      "source_revision": "TDK InvenSense DS-000348 v1.4"
+    },
+    {
+      "name": "INTERRUPTS",
+      "signals": [
+        "INT1",
+        "INT2"
+      ],
+      "source_url": "https://invensense.tdk.com/wp-content/uploads/documentation/ds-000348__icm-42686-p-datasheet.pdf",
+      "source_revision": "TDK InvenSense DS-000348 v1.4"
+    }
+  ],
+  "decoupling": [
+    {
+      "reference": "C1",
+      "rail": "VDD",
+      "value": "0.1uF",
+      "dielectric": "X7R",
+      "tolerance": "±10%",
+      "source_url": "https://invensense.tdk.com/wp-content/uploads/documentation/ds-000348__icm-42686-p-datasheet.pdf",
+      "source_revision": "TDK InvenSense DS-000348 v1.4"
+    },
+    {
+      "reference": "C2",
+      "rail": "VDD",
+      "value": "2.2uF",
+      "dielectric": "X7R",
+      "tolerance": "±10%",
+      "source_url": "https://invensense.tdk.com/wp-content/uploads/documentation/ds-000348__icm-42686-p-datasheet.pdf",
+      "source_revision": "TDK InvenSense DS-000348 v1.4"
+    },
+    {
+      "reference": "C3",
+      "rail": "VDDIO",
+      "value": "10nF",
+      "dielectric": "X7R",
+      "tolerance": "±10%",
+      "source_url": "https://invensense.tdk.com/wp-content/uploads/documentation/ds-000348__icm-42686-p-datasheet.pdf",
+      "source_revision": "TDK InvenSense DS-000348 v1.4"
+    }
+  ],
+  "reserved_pin_constraints": [
+    {
+      "pin": 2,
+      "allowed": "NC_OR_GND"
+    },
+    {
+      "pin": 3,
+      "allowed": "NC_OR_GND"
+    },
+    {
+      "pin": 7,
+      "required": "GND"
+    },
+    {
+      "pin": 10,
+      "allowed": "NC_OR_GND"
+    },
+    {
+      "pin": 11,
+      "required": "GND"
+    },
+    {
+      "pin": 9,
+      "when": "FSYNC_NOT_USED",
+      "required": "GND"
+    }
+  ],
+  "behavioral_model": {
+    "kind": "deterministic-interface-contract",
+    "analog_simulation": false,
+    "physical_measurements": false,
+    "clinical_validation": false,
+    "scope": [
+      "source-backed supply-window checks",
+      "four-wire SPI clock and pin mapping",
+      "datasheet decoupling values",
+      "reserved-pin constraints"
+    ],
+    "non_claims": [
+      "no current-draw model",
+      "no motion-accuracy or sensor-noise model",
+      "no measured or physical evidence"
+    ]
+  },
+  "pcb_constraints": {
+    "min_copper_clearance_mm": 0.2,
+    "status": "UNVERIFIED",
+    "basis": "Default netclass clearance 0.20 mm; provisional 0.25 mm square placeholder pads on 0.50 mm pitch leave 0.25 mm pad gap. This is not a manufacturer land-pattern recommendation.",
+    "manufacturing_release": false
+  },
+  "limitations": [
+    "ICM-42686-P footprint pad geometry is a provisional 4-3-4-3 perimeter mapping based on the datasheet pin-location diagram; it is not a manufacturer land pattern.",
+    "Package orientation and recommended land pattern must be verified before fabrication.",
+    "MLCC effective capacitance under DC bias, temperature, tolerance, and aging has not been analyzed.",
+    "The schematic is intentionally pinout-only and unconnected; the PCB is unrouted.",
+    "No current draw, motion accuracy, sensor noise, HIL, physical, or clinical performance is claimed."
+  ]
+}
