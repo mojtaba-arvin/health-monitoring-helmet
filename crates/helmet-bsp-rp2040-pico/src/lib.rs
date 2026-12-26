@@ -129,7 +129,7 @@ pub mod target {
     pub type OnboardLedPin = embassy_rp::peripherals::PIN_25;
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "arm")))]
 mod tests {
     use super::*;
 
