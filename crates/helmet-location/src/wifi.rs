@@ -155,8 +155,7 @@ impl WifiProviderConfig {
     }
 
     fn validate(self) -> Result<(), WifiError> {
-        if !(MIN_WIFI_ACCESS_POINTS..=MAX_WIFI_ACCESS_POINTS)
-            .contains(&self.min_access_points)
+        if !(MIN_WIFI_ACCESS_POINTS..=MAX_WIFI_ACCESS_POINTS).contains(&self.min_access_points)
             || self.max_age_micros == 0
             || !self.path_loss_exponent.is_finite()
             || !(1.0..=5.0).contains(&self.path_loss_exponent)
@@ -354,77 +353,83 @@ impl<'a> WifiProvider<'a> {
             } else {
                 UnknownReason::InsufficientEvidence
             };
-            return unknown_result(frame, frame.timestamp_utc, reason, used_count, rejected_count);
+            return unknown_result(
+                frame,
+                frame.timestamp_utc,
+                reason,
+                used_count,
+                rejected_count,
+            );
         }
 
-        let (x_m, y_m, rms_residual_m, fingerprint_error_db, accuracy_m, confidence) =
-            match self.config.method {
-                WifiMethod::Trilateration => {
-                    let Some((x, y, residual)) = solve_2d_trilateration(
-                        &points[..self.access_points.len()],
-                        &ranges[..self.access_points.len()],
-                    ) else {
-                        return unknown_result(
-                            frame,
-                            frame.timestamp_utc,
-                            UnknownReason::InsufficientEvidence,
-                            used_count,
-                            rejected_count,
-                        );
-                    };
-                    if residual > self.config.max_residual_m {
-                        return unknown_result(
-                            frame,
-                            frame.timestamp_utc,
-                            UnknownReason::ConflictingSources,
-                            used_count,
-                            rejected_count,
-                        );
-                    }
-                    (
-                        x,
-                        y,
-                        Some(residual),
-                        None,
-                        residual + self.config.noise_floor_m,
-                        1.0 / (1.0 + residual / self.config.max_residual_m),
-                    )
-                }
-                WifiMethod::Fingerprint => {
-                    let Some((x, y, error_db, spread_m)) = estimate_fingerprint(
-                        self.fingerprints,
-                        &observed[..self.access_points.len()],
+        let (x_m, y_m, rms_residual_m, fingerprint_error_db, accuracy_m, confidence) = match self
+            .config
+            .method
+        {
+            WifiMethod::Trilateration => {
+                let Some((x, y, residual)) = solve_2d_trilateration(
+                    &points[..self.access_points.len()],
+                    &ranges[..self.access_points.len()],
+                ) else {
+                    return unknown_result(
+                        frame,
+                        frame.timestamp_utc,
+                        UnknownReason::InsufficientEvidence,
                         used_count,
-                    ) else {
-                        return unknown_result(
-                            frame,
-                            frame.timestamp_utc,
-                            UnknownReason::InsufficientEvidence,
-                            used_count,
-                            rejected_count,
-                        );
-                    };
-                    if error_db > self.config.max_fingerprint_error_db {
-                        return unknown_result(
-                            frame,
-                            frame.timestamp_utc,
-                            UnknownReason::ConflictingSources,
-                            used_count,
-                            rejected_count,
-                        );
-                    }
-                    (
-                        x,
-                        y,
-                        None,
-                        Some(error_db),
-                        self.config.noise_floor_m
-                            + error_db * self.config.accuracy_per_db_m
-                            + spread_m,
-                        1.0 / (1.0 + error_db / self.config.confidence_scale_db),
-                    )
+                        rejected_count,
+                    );
+                };
+                if residual > self.config.max_residual_m {
+                    return unknown_result(
+                        frame,
+                        frame.timestamp_utc,
+                        UnknownReason::ConflictingSources,
+                        used_count,
+                        rejected_count,
+                    );
                 }
-            };
+                (
+                    x,
+                    y,
+                    Some(residual),
+                    None,
+                    residual + self.config.noise_floor_m,
+                    1.0 / (1.0 + residual / self.config.max_residual_m),
+                )
+            }
+            WifiMethod::Fingerprint => {
+                let Some((x, y, error_db, spread_m)) = estimate_fingerprint(
+                    self.fingerprints,
+                    &observed[..self.access_points.len()],
+                    used_count,
+                ) else {
+                    return unknown_result(
+                        frame,
+                        frame.timestamp_utc,
+                        UnknownReason::InsufficientEvidence,
+                        used_count,
+                        rejected_count,
+                    );
+                };
+                if error_db > self.config.max_fingerprint_error_db {
+                    return unknown_result(
+                        frame,
+                        frame.timestamp_utc,
+                        UnknownReason::ConflictingSources,
+                        used_count,
+                        rejected_count,
+                    );
+                }
+                (
+                    x,
+                    y,
+                    None,
+                    Some(error_db),
+                    self.config.noise_floor_m + error_db * self.config.accuracy_per_db_m + spread_m,
+                    1.0 / (1.0 + error_db / self.config.confidence_scale_db),
+                )
+            }
+        };
 
         let age_micros = now_utc.0 - frame.timestamp_utc.0;
         let freshness = if age_micros > self.config.max_age_micros {
@@ -494,9 +499,7 @@ fn unknown_result<'a>(
     }
 }
 
-fn validate_access_point_geometry(
-    access_points: &[WifiAccessPoint<'_>],
-) -> Result<(), WifiError> {
+fn validate_access_point_geometry(access_points: &[WifiAccessPoint<'_>]) -> Result<(), WifiError> {
     if !(MIN_WIFI_ACCESS_POINTS..=MAX_WIFI_ACCESS_POINTS).contains(&access_points.len()) {
         return Err(WifiError::InvalidAccessPointCount);
     }
@@ -844,9 +847,13 @@ mod tests {
             measurement("ap3", -64.2957),
         ];
         let frame = frame(&measurements);
-        let provider =
-            WifiProvider::new(ACCESS_POINTS, FINGERPRINTS, Some(&frame), config(WifiMethod::Fingerprint))
-                .unwrap();
+        let provider = WifiProvider::new(
+            ACCESS_POINTS,
+            FINGERPRINTS,
+            Some(&frame),
+            config(WifiMethod::Fingerprint),
+        )
+        .unwrap();
         let result = provider.estimate_with_details(TIMESTAMP);
         let local = result.local_position.unwrap();
         assert!((local.x_m - 4.0).abs() < 0.3);
@@ -891,7 +898,10 @@ mod tests {
         )
         .unwrap();
         assert!(matches!(
-            sparse_provider.estimate_with_details(TIMESTAMP).location.position,
+            sparse_provider
+                .estimate_with_details(TIMESTAMP)
+                .location
+                .position,
             LocationPosition::Unknown(_)
         ));
 
@@ -910,7 +920,10 @@ mod tests {
         )
         .unwrap();
         assert!(matches!(
-            conflicting_provider.estimate_with_details(TIMESTAMP).location.position,
+            conflicting_provider
+                .estimate_with_details(TIMESTAMP)
+                .location
+                .position,
             LocationPosition::Unknown(_)
         ));
     }
@@ -958,7 +971,10 @@ mod tests {
         let result = provider.estimate_with_details(TIMESTAMP);
         assert_eq!(result.location.source, LocationSource::Wifi);
         assert_eq!(result.location.evidence_class, EvidenceClass::Simulated);
-        assert!(matches!(result.location.position, LocationPosition::Indoor(_)));
+        assert!(matches!(
+            result.location.position,
+            LocationPosition::Indoor(_)
+        ));
     }
 
     #[test]
