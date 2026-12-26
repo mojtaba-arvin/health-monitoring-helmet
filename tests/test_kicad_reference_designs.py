@@ -16,6 +16,7 @@ from tools.kicad_reference_designs import (
     discover_projects,
     read_bom,
     run_cli,
+    validate_changed_reference_dirs,
 )
 
 
@@ -94,6 +95,30 @@ class ProjectDiscoveryTests(unittest.TestCase):
             project.sources.write_text("No source link recorded.\n", encoding="utf-8")
             with self.assertRaisesRegex(ValidationError, "no source URL"):
                 discover_projects(root)
+
+
+    def test_changed_reference_directory_requires_complete_project(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "reference-designs"
+            root.mkdir()
+            changed = root / "new-board" / "README.md"
+            with self.assertRaisesRegex(ValidationError, "no complete native KiCad project"):
+                validate_changed_reference_dirs(root, [str(changed)], [])
+
+    def test_changed_directory_with_complete_project_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "reference-designs"
+            root.mkdir()
+            project = make_project(root)
+            changed = project.directory / "README.md"
+            validate_changed_reference_dirs(root, [str(changed)], [project])
+
+    def test_template_directory_is_exempt_from_native_project_requirement(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "reference-designs"
+            root.mkdir()
+            changed = root / "TEMPLATE" / "README.md"
+            validate_changed_reference_dirs(root, [str(changed)], [])
 
 
 class BomValidationTests(unittest.TestCase):
