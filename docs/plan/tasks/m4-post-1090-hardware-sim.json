@@ -297,10 +297,10 @@
       "tier": "T1",
       "parallel_group": "K",
       "parent_issue": 908,
-      "status": "in_progress",
+      "status": "verified",
       "work_class": "AUTOMATED_ACCEPTANCE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "agent_executable": true,
       "human_gate": false,
       "mandatory_gate": false,
@@ -332,7 +332,9 @@
         "The smoke fixture validates only the CI pipeline and is never represented as product or hardware acceptance.",
         "Stage 13 reference-design tasks #990, #991, and #992 depend on this shared CI gate."
       ],
-      "next_action": "Complete the pinned KiCad 9.0.9 validator workflow, unit tests, and smoke fixture; then unblock the Stage 13 reference-design tasks."
+      "next_action": "No further software implementation action. PR #1409 is merged; exact-head T1 passed with Supervisor T0, the pinned KiCad 9.0.9 validation workflow, machine-readable CI artifacts, Docs CI, Commit identity, and post-merge Main Guard. Product reference designs #990, #991, and #992 remain separate work; no physical, fabrication, electrical, HIL, or safety acceptance is claimed.",
+      "completed_by_pr": 1409,
+      "completed_by_sha": "ff66cd65496eec166d0b17cb8689776820eb9497"
     },
     {
       "id": "M4-S13-ESP32-BME680",
