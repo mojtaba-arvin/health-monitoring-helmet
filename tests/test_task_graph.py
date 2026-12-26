@@ -1600,7 +1600,7 @@ class TaskGraphTests(unittest.TestCase):
             "tasks/m4-followups-dec23.json",
             "tasks/m4-plan-maintenance.json",
         ])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 310)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 311)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:

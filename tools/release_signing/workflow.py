@@ -331,9 +331,7 @@ def _sign_file_artifact(
     artifact_path, _ = _confined_file(root, subject)
     digest = digest_file(artifact_path)
     if mode == "test":
-        signature = TestOnlySigner.sign_blob(
-            artifact_path, reason="test-only workflow contract"
-        )
+        signature = TestOnlySigner.sign_blob(artifact_path)
     else:
         if client is None:
             raise ValueError("production file signing requires a Cosign client")
@@ -617,9 +615,7 @@ def _sign_inventory_manifest(
     _write_json(manifest_path, manifest)
     signature_path = root / "release-signing.json.signature.json"
     if context["test_mode"]:
-        signature = TestOnlySigner.sign_blob(
-            manifest_path, reason="test-only workflow contract"
-        )
+        signature = TestOnlySigner.sign_blob(manifest_path)
     else:
         signature = _signed_blob_record(
             manifest_path,
