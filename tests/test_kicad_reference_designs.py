@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import csv
+import json
+import re
 import subprocess
 import tempfile
 import unittest
@@ -200,3 +202,102 @@ class CliValidationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class ReferenceDesignContractTests(unittest.TestCase):
+    """Source, BOM, connector, and non-manufacturing contract for KiCad candidates."""
+
+    ROOT = Path(__file__).resolve().parents[1]
+    PROJECTS = ROOT / "docs" / "hardware" / "reference-designs"
+
+    def projects(self):
+        if not self.PROJECTS.exists():
+            return []
+        return sorted(path for path in self.PROJECTS.iterdir() if (path / "component-manifest.json").exists())
+
+    def test_bom_parts_and_order_codes_resolve_to_official_source_revisions(self):
+        import csv
+        for project in self.projects():
+            manifest = json.loads((project / "component-manifest.json").read_text(encoding="utf-8"))
+            sources = (project / "SOURCES.md").read_text(encoding="utf-8")
+            with (project / "BOM.bom").open(encoding="utf-8", newline="") as stream:
+                rows = {row["Reference"]: row for row in csv.DictReader(stream)}
+            expected = {item["reference"]: item for item in manifest["components"]}
+            self.assertEqual(set(rows), set(expected), project.name)
+            for ref, item in expected.items():
+                row = rows[ref]
+                self.assertEqual(row["Value"], item["value"], f"{project.name}:{ref}")
+                self.assertEqual(row["Footprint"], item["footprint"], f"{project.name}:{ref}")
+                self.assertEqual(row["Manufacturer"], item["manufacturer"], f"{project.name}:{ref}")
+                self.assertEqual(row["MPN"], item["mpn"], f"{project.name}:{ref}")
+                self.assertEqual(row["Datasheet"], item["datasheet_url"], f"{project.name}:{ref}")
+                self.assertEqual(row["SourceRevision"], item["source_revision"], f"{project.name}:{ref}")
+                self.assertEqual(row["PopulationStatus"], item["population_status"], f"{project.name}:{ref}")
+                self.assertTrue(item["datasheet_url"].startswith("https://"), f"{project.name}:{ref}")
+                self.assertIn(item["datasheet_url"], sources, f"{project.name}:{ref}")
+                self.assertIn(item["source_revision"], sources, f"{project.name}:{ref}")
+                if item["population_status"] == "FITTED":
+                    self.assertTrue(item["footprint"], f"{project.name}:{ref}")
+                else:
+                    self.assertEqual(item["population_status"], "EXTERNAL", f"{project.name}:{ref}")
+                    self.assertEqual(item["footprint"], "", f"{project.name}:{ref}")
+
+    def test_power_rails_and_interface_pin_facts_are_source_cited(self):
+        for project in self.projects():
+            manifest = json.loads((project / "component-manifest.json").read_text(encoding="utf-8"))
+            readme = (project / "README.md").read_text(encoding="utf-8")
+            interface = (project / "INTERFACE.md").read_text(encoding="utf-8")
+            sources = (project / "SOURCES.md").read_text(encoding="utf-8")
+            for rail in manifest["power_rails"]:
+                self.assertIn(rail["name"], readme, f"{project.name}:{rail['name']}")
+                self.assertIn(rail["source_url"], sources, f"{project.name}:{rail['name']}")
+                self.assertIn(rail["source_revision"], sources, f"{project.name}:{rail['name']}")
+                if rail.get("nominal") and rail["nominal"] != "Not selected":
+                    self.assertIn(rail["nominal"], readme, f"{project.name}:{rail['name']}")
+            for connector in manifest["connectors"]:
+                self.assertIn(connector["reference"], interface, f"{project.name}:{connector['reference']}")
+                pins = connector["pins"]
+                self.assertEqual(len(pins), connector["pin_count"], project.name)
+                self.assertEqual(sorted(pin["pin"] for pin in pins), list(range(1, connector["pin_count"] + 1)), project.name)
+                for pin in pins:
+                    self.assertRegex(interface, rf"\|\s*{pin['pin']}\s*\|\s*{re.escape(pin['signal'])}\s*\|")
+
+    def test_pcb_constraints_and_connectors_match_schematic(self):
+        for project in self.projects():
+            manifest = json.loads((project / "component-manifest.json").read_text(encoding="utf-8"))
+            schematic = next(project.glob("*.kicad_sch")).read_text(encoding="utf-8")
+            pcb = next(project.glob("*.kicad_pcb")).read_text(encoding="utf-8")
+            for item in manifest["components"]:
+                self.assertIn(f'(property "Reference" "{item["reference"]}"', schematic, f"{project.name}:{item['reference']}")
+                if item["population_status"] == "FITTED":
+                    self.assertIn(f'(property "Footprint" "{item["footprint"]}"', schematic, f"{project.name}:{item['reference']}")
+                    self.assertIn(f'(property "Reference" "{item["reference"]}"', pcb, f"{project.name}:{item['reference']}")
+                    self.assertIn(item["footprint"], pcb, f"{project.name}:{item['reference']}")
+                    footprint_name = item["footprint"].split(":", 1)[1]
+                    footprint_file = project / "libraries" / "helmet.pretty" / f"{footprint_name}.kicad_mod"
+                    self.assertTrue(footprint_file.is_file(), f"{project.name}:{item['reference']} missing footprint source")
+                    expected_pad_count = item.get("package_pad_count")
+                    if expected_pad_count is not None:
+                        actual_pad_count = footprint_file.read_text(encoding="utf-8").count("(pad ")
+                        self.assertEqual(actual_pad_count, expected_pad_count, f"{project.name}:{item['reference']} pad count")
+            self.assertNotIn("(segment ", pcb, f"{project.name}:routing must remain explicitly unverified")
+            self.assertNotIn("(via ", pcb, f"{project.name}:routing must remain explicitly unverified")
+
+    def test_reference_design_is_labelled_candidate_not_manufactured_or_physically_verified(self):
+        for project in self.projects():
+            manifest = json.loads((project / "component-manifest.json").read_text(encoding="utf-8"))
+            readme = (project / "README.md").read_text(encoding="utf-8").upper()
+            self.assertEqual(manifest["design_stage"], "CANDIDATE", project.name)
+            self.assertEqual(manifest["schematic_status"], "PINOUT_ONLY_NOT_CONNECTED", project.name)
+            self.assertEqual(manifest["routing_status"], "UNROUTED", project.name)
+            self.assertFalse(manifest["manufacturing_release"], project.name)
+            self.assertEqual(manifest["physical_verification"], "NOT_PERFORMED", project.name)
+            model = manifest["behavioral_model"]
+            self.assertFalse(model["analog_simulation"], project.name)
+            self.assertFalse(model["physical_measurements"], project.name)
+            self.assertFalse(model["clinical_validation"], project.name)
+            self.assertEqual(manifest["pcb_constraints"]["status"], "UNVERIFIED", project.name)
+            self.assertFalse(manifest["pcb_constraints"]["manufacturing_release"], project.name)
+            for marker in ("CANDIDATE", "UNROUTED", "NOT FOR FABRICATION", "NOT MANUFACTURED", "NOT PHYSICALLY VERIFIED", "UNVERIFIED"):
+                self.assertIn(marker, readme, f"{project.name}:{marker}")
