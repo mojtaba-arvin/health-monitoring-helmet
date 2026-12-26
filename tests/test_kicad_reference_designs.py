@@ -272,6 +272,13 @@ class ReferenceDesignContractTests(unittest.TestCase):
                     self.assertIn(f'(property "Footprint" "{item["footprint"]}"', schematic, f"{project.name}:{item['reference']}")
                     self.assertIn(f'(property "Reference" "{item["reference"]}"', pcb, f"{project.name}:{item['reference']}")
                     self.assertIn(item["footprint"], pcb, f"{project.name}:{item['reference']}")
+                    footprint_name = item["footprint"].split(":", 1)[1]
+                    footprint_file = project / "libraries" / "helmet.pretty" / f"{footprint_name}.kicad_mod"
+                    self.assertTrue(footprint_file.is_file(), f"{project.name}:{item['reference']} missing footprint source")
+                    expected_pad_count = item.get("package_pad_count")
+                    if expected_pad_count is not None:
+                        actual_pad_count = footprint_file.read_text(encoding="utf-8").count("(pad ")
+                        self.assertEqual(actual_pad_count, expected_pad_count, f"{project.name}:{item['reference']} pad count")
             self.assertNotIn("(segment ", pcb, f"{project.name}:routing must remain explicitly unverified")
             self.assertNotIn("(via ", pcb, f"{project.name}:routing must remain explicitly unverified")
 
