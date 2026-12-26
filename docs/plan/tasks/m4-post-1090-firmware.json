@@ -517,7 +517,8 @@
         "M2-FIRMWARE",
         "M2-MCU",
         "M4-ENTRY",
-        "M4-S4-BSP-FOUNDATION"
+        "M4-S4-BSP-FOUNDATION",
+        "M4-CI-ESPUP-TOKEN"
       ],
       "acceptance": [
         "test_esp32s3_board_and_esp_hal_versions_are_pinned",
@@ -531,7 +532,7 @@
       "research": false,
       "parallel_group": "C",
       "issue": 924,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Add a pinned ESP32-S3 software BSP using the compatible Rust/esp-hal stack while preserving the Embassy/shared-core architecture.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -539,7 +540,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Research current esp-hal support and create the isolated ESP32-S3 BSP",
+      "next_action": "After M4-CI-ESPUP-TOKEN (#1393) merges, recreate this branch from current main and rerun exact-head ESP32-S3 T1 validation.",
       "external_prerequisites": [],
       "parent_issue": 899
     },

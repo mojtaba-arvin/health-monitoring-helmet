@@ -80,17 +80,19 @@
       "research": false,
       "parallel_group": "C",
       "issue": 939,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Implement seeded BLE-beacon RSSI/path-loss and Wi-Fi AP fingerprint/trilateration virtual location providers.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement seeded BLE RSSI/path-loss and Wi-Fi AP fingerprint/trilateration providers; export both modules and preserve explicit synthetic provenance.",
+      "next_action": "Verified by merged PR #1391 (BLE/Wi-Fi providers) and follow-up PR #1398 (exact-head lifetime and workspace Clippy repairs); T1 and post-merge Main Guard passed. Synthetic-only evidence; physical positioning remains unverified.",
       "external_prerequisites": [],
-      "parent_issue": 900
+      "parent_issue": 900,
+      "completed_by_pr": 1398,
+      "completed_by_sha": "ae5b385df40d06f5b9c95942800bf3a59ff5d8b4"
     },
     {
       "id": "M4-S5-SELECTOR",
@@ -1035,17 +1037,19 @@
       "research": false,
       "parallel_group": "G",
       "issue": 1399,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Normalize the existing adaptive telemetry policy Rust source to the pinned rustfmt output so its five contract tests and the workspace T1 gate pass.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Apply stable rustfmt formatting, update the canonical task counts, and rerun exact-head T1.",
+      "next_action": "Verified by merged PR #1398; stable rustfmt, adaptive telemetry tests, full T1, Commit identity, and post-merge Main Guard passed.",
       "external_prerequisites": [],
-      "parent_issue": 903
+      "parent_issue": 903,
+      "completed_by_pr": 1398,
+      "completed_by_sha": "ae5b385df40d06f5b9c95942800bf3a59ff5d8b4"
     }
   ]
 }
