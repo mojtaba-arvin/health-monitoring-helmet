@@ -62,7 +62,7 @@ jobs:
             exit 0
           fi
           git diff --name-only "${BASE_SHA}...${HEAD_SHA}" > artifacts/kicad/changed-files.txt
-          if grep -q '^docs/hardware/reference-designs/' artifacts/kicad/changed-files.txt; then
+          if grep -E '^docs/hardware/reference-designs/[^/]+/' artifacts/kicad/changed-files.txt | grep -Ev '^docs/hardware/reference-designs/(TEMPLATE|_TEMPLATE)/' | grep -q .; then
             echo "require_projects=true" >> "$GITHUB_OUTPUT"
           else
             echo "require_projects=false" >> "$GITHUB_OUTPUT"
