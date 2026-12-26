@@ -341,6 +341,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
         names = {step.get("name", ""): step for step in steps}
         self.assertTrue(any(value.startswith("sigstore/cosign-installer@") for value in uses))
         self.assertTrue(any(value.startswith("anchore/sbom-action@") for value in uses))
+        self.assertIn("Verify protected mainline commit signature before new release signing", names)
         self.assertIn("Create and verify signed release inventory", names)
         self.assertIn("Verify existing release signing evidence or report legacy unsigned", names)
         self.assertIn("legacy unsigned", names["Verify existing release signing evidence or report legacy unsigned"]["run"])
@@ -361,6 +362,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
         sign_steps = sign["steps"]
         self.assertFalse(any("attest-build-provenance" in step.get("uses", "") for step in build_steps))
         self.assertTrue(any("attest-build-provenance" in step.get("uses", "") for step in sign_steps))
+        self.assertTrue(any(step.get("name") == "Verify protected mainline commit signature" for step in sign_steps))
         build_upload = next(step for step in build_steps if "upload-artifact" in step.get("uses", ""))
         signed_upload = next(step for step in sign_steps if "upload-artifact" in step.get("uses", ""))
         self.assertIn("firmware-build-", build_upload["with"]["name"])
