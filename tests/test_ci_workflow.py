@@ -80,6 +80,36 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("REQUIRE_EVIDENCE", workflow)
         self.assertIn("steps.reuse.outputs.reuse != 'true'", workflow)
 
+    def test_t1_reuse_lookup_failure_falls_back_to_full_validation(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        reuse_step = workflow.split("name: Detect prior successful exact-head T1 check", 1)[1].split(
+            "name: Checkout exact PR head", 1
+        )[0]
+        self.assertIn('elif ! gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100"', reuse_step)
+        self.assertIn('echo "reuse=false" >> "$GITHUB_OUTPUT"', reuse_step)
+        self.assertIn("full validation", reuse_step)
+        self.assertIn("except Exception as exc", reuse_step)
+        self.assertIn('if [[ "$REQUIRE_EVIDENCE" == "true" ]]', reuse_step)
+
+    def test_docs_cache_lookup_failure_falls_back_to_full_docs_validation(self):
+        workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
+        reuse_step = workflow.split("name: Detect prior successful exact-head docs check", 1)[1].split(
+            "name: Documentation integrity", 1
+        )[0]
+        self.assertIn('if ! gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100"', reuse_step)
+        self.assertIn('echo "reuse=false" >> "$GITHUB_OUTPUT"', reuse_step)
+        self.assertIn("full documentation validation", reuse_step)
+        self.assertIn("full documentation integrity and traceability checks", reuse_step)
+        self.assertIn("except Exception as exc", reuse_step)
+
+    def test_second_vendor_bsp_lock_artifact_is_optional(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        artifact_step = workflow.split("name: Upload second-vendor BSP dependency lock", 1)[1].split(
+            "name: Evidence manifest and claims gate", 1
+        )[0]
+        self.assertIn("hashFiles('crates/helmet-bsp-second-vendor/Cargo.lock') != ''", artifact_step)
+        self.assertIn("if-no-files-found: ignore", artifact_step)
+
     def test_docs_reuses_only_successful_exact_head_and_base_results(self):
         workflow = (WORKFLOWS / "ci-docs.yml").read_text(encoding="utf-8")
         self.assertIn("Detect prior successful exact-head docs check", workflow)
@@ -212,7 +242,8 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("python3 tools/resolve_main_guard_range.py", workflow)
         self.assertIn("python3 tools/main_guard.py", workflow)
         self.assertNotIn("\n  pull_request_target:\n", workflow)
-        self.assertIn("permissions:\n  actions: read\n  contents: read\n  pull-requests: read", workflow)
+        self.assertIn("permissions:\n  contents: read\n  pull-requests: read", workflow)
+        self.assertNotIn("actions: read", workflow)
         self.assertNotIn("actions: write", workflow)
 
     def test_main_guard_uses_workflow_run_head_branch_for_admission(self):
@@ -242,13 +273,14 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("is_ancestor(root, head_sha, after_sha)", resolver)
         self.assertIn("AFTER_SHA: ${{ github.event_name == 'workflow_run' && steps.baseline.outputs.after_sha || github.sha }}", workflow)
 
-    def test_main_guard_uses_last_successful_main_guard_baseline(self):
+    def test_main_guard_never_advances_baseline_from_prior_workflow_run(self):
         resolver = (ROOT / "tools" / "resolve_main_guard_range.py").read_text(encoding="utf-8")
-        self.assertIn("actions/workflows/main-guard.yml/runs?branch=main&status=success&per_page=100", resolver)
-        self.assertIn('max(valid_runs, key=lambda item: item["run_number"], default=None)', resolver)
-        self.assertIn("latest successful main-guard baseline is not an ancestor of current main", resolver)
-        self.assertIn('before_sha', resolver)
-        self.assertIn("No prior successful main-guard run", resolver)
+        workflow = (WORKFLOWS / "main-guard.yml").read_text(encoding="utf-8")
+        self.assertNotIn("actions/workflows/main-guard.yml/runs?branch=main&status=success", resolver)
+        self.assertNotIn("successful_runs", resolver)
+        self.assertIn("before_sha = event_before", resolver)
+        self.assertIn("prior workflow success is not baseline evidence", resolver)
+        self.assertNotIn("actions: read", workflow)
 
     def test_tier3_reads_published_manifest_commit_not_originating_source_commit(self):
         workflow = (WORKFLOWS / "ci-tier3.yml").read_text(encoding="utf-8")

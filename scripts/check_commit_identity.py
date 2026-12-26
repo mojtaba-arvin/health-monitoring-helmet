@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -89,6 +90,29 @@ def validate_payload(pr: dict, commits: list[dict]) -> list[str]:
     return errors
 
 
+MAX_RATE_LIMIT_RETRIES = 5
+MAX_RATE_LIMIT_DELAY_SECONDS = 300
+
+
+def _rate_limit_delay(exc: urllib.error.HTTPError, attempt: int) -> int:
+    headers = exc.headers or {}
+    retry_after = headers.get("Retry-After")
+    if retry_after:
+        try:
+            delay = int(retry_after)
+        except (TypeError, ValueError):
+            delay = 0
+    else:
+        reset_at = headers.get("X-RateLimit-Reset")
+        try:
+            delay = max(1, int(reset_at) - int(time.time()) + 1) if reset_at else 0
+        except (TypeError, ValueError):
+            delay = 0
+    if delay <= 0:
+        delay = 30 * (2 ** attempt)
+    return min(max(delay, 1), MAX_RATE_LIMIT_DELAY_SECONDS)
+
+
 def request_json(url: str, token: str) -> object:
     request = urllib.request.Request(
         url,
@@ -99,8 +123,30 @@ def request_json(url: str, token: str) -> object:
             "User-Agent": "commit-identity-policy-check",
         },
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return json.loads(response.read().decode("utf-8"))
+    for attempt in range(MAX_RATE_LIMIT_RETRIES + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            if exc.code != 403:
+                raise
+            body = exc.read().decode("utf-8", errors="replace")
+            lowered = body.lower()
+            if "api rate limit exceeded" not in lowered and "secondary rate limit" not in lowered:
+                raise
+            if attempt >= MAX_RATE_LIMIT_RETRIES:
+                raise RuntimeError(
+                    f"GitHub API rate limit remained after {MAX_RATE_LIMIT_RETRIES} retries: "
+                    f"{body[:300]}"
+                ) from exc
+            delay = _rate_limit_delay(exc, attempt)
+            print(
+                "GitHub API rate limit while verifying commit identity; "
+                f"retry {attempt + 1}/{MAX_RATE_LIMIT_RETRIES} in {delay}s.",
+                file=sys.stderr,
+            )
+            time.sleep(delay)
+    raise RuntimeError("GitHub API request exhausted rate-limit retries")
 
 
 def fetch_all_commits(repository: str, pr_number: int, token: str) -> list[dict]:

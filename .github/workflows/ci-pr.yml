@@ -137,25 +137,40 @@ jobs:
           EXPECTED_PR_NUMBER: ${{ github.event.pull_request.number }}
           REQUIRE_EVIDENCE: ${{ contains(github.event.pull_request.labels.*.name, 'evidence-required') }}
         run: |
-          gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100" > "$RUNNER_TEMP/check-runs.json"
-          python3 - "$RUNNER_TEMP/check-runs.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$EXPECTED_PR_NUMBER" "$REQUIRE_EVIDENCE" >> "$GITHUB_OUTPUT" <<'PY'
+          if [[ "$REQUIRE_EVIDENCE" == "true" ]]; then
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+            echo "Evidence-required PR: always execute T1 validation."
+          elif ! gh api "repos/$GH_REPO/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100" > "$RUNNER_TEMP/check-runs.json" 2> "$RUNNER_TEMP/check-runs-error.txt"; then
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Prior exact-head T1 lookup failed; running full required T1 validation (full validation) instead of reusing a result."
+            cat "$RUNNER_TEMP/check-runs-error.txt" >&2 || true
+          else
+            python3 - "$RUNNER_TEMP/check-runs.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$EXPECTED_PR_NUMBER" "$REQUIRE_EVIDENCE" >> "$GITHUB_OUTPUT" <<'PY'
           import json, sys
           path, head, base, pr_number, require_evidence = sys.argv[1:]
-          with open(path, encoding="utf-8") as stream:
-              checks = json.load(stream).get("check_runs", [])
-          reusable = require_evidence.lower() != "true" and any(
-              check.get("name") == "t1"
-              and check.get("head_sha") == head
-              and check.get("conclusion") == "success"
-              and any(
-                  pr.get("number") == int(pr_number)
-                  and pr.get("base", {}).get("sha") == base
-                  for pr in check.get("pull_requests", [])
+          try:
+              with open(path, encoding="utf-8") as stream:
+                  payload = json.load(stream)
+              checks = payload.get("check_runs", [])
+              if not isinstance(checks, list):
+                  raise ValueError("check_runs is not a list")
+              reusable = require_evidence.lower() != "true" and any(
+                  check.get("name") == "t1"
+                  and check.get("head_sha") == head
+                  and check.get("conclusion") == "success"
+                  and any(
+                      pr.get("number") == int(pr_number)
+                      and pr.get("base", {}).get("sha") == base
+                      for pr in check.get("pull_requests", [])
+                  )
+                  for check in checks
               )
-              for check in checks
-          )
-          print(f"reuse={'true' if reusable else 'false'}")
+              print(f"reuse={'true' if reusable else 'false'}")
+          except Exception as exc:
+              print("reuse=false")
+              print(f"Prior exact-head T1 response unusable ({type(exc).__name__}); full validation will run.", file=sys.stderr)
           PY
+          fi
           if [[ "$(tail -n1 "$GITHUB_OUTPUT")" == "reuse=true" ]]; then
             echo "Reusing successful T1 validation for the exact same head and base SHA."
           else
@@ -188,7 +203,8 @@ jobs:
             --head-sha "$EXPECTED_HEAD_SHA" \
             --base-sha "$EXPECTED_BASE_SHA" \
             --slot-label "$T1_SLOT_LABEL" \
-            --ci-mode "$CI_MODE"
+            --ci-mode "$CI_MODE" \
+            --poll-seconds 90
 
       - name: Cache Cargo dependencies and build target
         if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
@@ -275,12 +291,12 @@ jobs:
           echo "The separate ci-docs workflow performs documentation integrity and requirements/hazard traceability."
 
       - name: Upload second-vendor BSP dependency lock
-        if: always() && steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
+        if: always() && steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full') && hashFiles('crates/helmet-bsp-second-vendor/Cargo.lock') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: second-vendor-bsp-lock
           path: crates/helmet-bsp-second-vendor/Cargo.lock
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 7
 
       - name: Evidence manifest and claims gate
