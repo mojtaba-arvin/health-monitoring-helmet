@@ -255,20 +255,25 @@
     },
     {
       "id": "M4-S8-SERVER-OPT",
-      "title": "Optimize the self-hosted Central/WebSocket event fanout with site-scoped channels, bounded non-critical batching, optional websocket compression, and slow-client backpressure that preserves critical events.",
-      "issue_title": "perf(server): optimize site fanout batching compression and backpressure",
+      "title": "Optimize the self-hosted Central SSE fanout with site-scoped delivery, bounded noncritical batching, optional gzip compression, and slow-client backpressure that preserves critical events.",
+      "issue_title": "perf(server): optimize site-scoped sse fanout batching gzip and backpressure",
       "milestone": "M4",
       "area": "server",
       "tier": "T1",
       "paths": [
-        "central/streaming/",
+        "central/streaming.py",
+        "central/streaming_http.py",
+        "central/app.py",
+        "tests/test_central_streaming.py",
         "tests/test_central_streaming_performance.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-CENTRAL-SERVICE",
         "M4-S7-EVENT-ENGINE",
-        "M4-S8-LATENCY-OBS"
+        "M4-S8-LATENCY-OBS",
+        "M4-FND-API-EVOLUTION",
+        "M4-S7-CENTRAL-OUTBOX-WIRING"
       ],
       "acceptance": [
         "test_site_fanout_never_crosses_tenant_or_site_scope",
@@ -283,14 +288,14 @@
       "parallel_group": "H",
       "issue": 953,
       "status": "planned",
-      "description": "Optimize the self-hosted Central/WebSocket event fanout with site-scoped channels, bounded non-critical batching, optional websocket compression, and slow-client backpressure that preserves critical events.",
+      "description": "Optimize the existing self-hosted Central SSE fanout with site-scoped delivery, bounded noncritical batching, optional gzip compression, and slow-client backpressure that preserves critical events. Keep SSE as the server-to-browser transport; do not add a WebSocket listener, permessage-deflate, Redis, or a required external broker. Explicit danger/fault/unavailable/invalid states bypass routine batching; current/stale events may be batched without changing payload provenance.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Optimize the self-hosted Central/WebSocket event fanout with site-scoped channels, bounded non-critical batching, optional websocket compression, and slow-client backpressure that preserves critical events",
+      "next_action": "Optimize the existing self-hosted Central SSE fanout with bounded batching, optional gzip, and critical-event-preserving backpressure.",
       "external_prerequisites": [],
       "parent_issue": 903
     },

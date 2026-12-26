@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "helmet-ble-peripheral-example"
+version = "0.1.0"
+edition = "2021"
+license = "MPL-2.0"
+rust-version = "1.88.0"
+publish = false
+
+[dependencies]
+helmet-hal = { path = "../../crates/helmet-hal" }
+helmet-proto = { path = "../../crates/helmet-proto" }
+helmet-transport-ble = { path = "../../crates/helmet-transport-ble" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
