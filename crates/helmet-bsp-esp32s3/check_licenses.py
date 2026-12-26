@@ -12,6 +12,7 @@ MANIFEST = Path(__file__).resolve().parent / "Cargo.toml"
 ALLOW = {
     "Apache-2.0",
     "Apache-2.0 OR MIT",
+    "Apache-2.0 OR BSL-1.0",
     "Apache-2.0 / MIT",
     "Apache-2.0/MIT",
     "BSD-2-Clause",
@@ -25,6 +26,7 @@ ALLOW = {
     "Unlicense OR MIT",
     "Zlib",
     "Zlib OR Apache-2.0 OR MIT",
+    "(MIT OR Apache-2.0) AND Unicode-3.0",
 }
 
 command = [
