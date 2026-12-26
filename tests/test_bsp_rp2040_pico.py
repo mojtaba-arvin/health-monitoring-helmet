@@ -79,6 +79,7 @@ class Rp2040PicoBspTests(unittest.TestCase):
             self.assertIn(feature, target_deps["embassy-rp"]["features"])
         self.assertEqual(target_deps["embassy-executor"]["version"], "=0.10.0")
         self.assertIn("platform-cortex-m", target_deps["embassy-executor"]["features"])
+        self.assertIn("executor-thread", target_deps["embassy-executor"]["features"])
         for runtime_dep in ("dep:cortex-m", "dep:cortex-m-rt", "dep:defmt"):
             self.assertIn(runtime_dep, self.manifest["features"]["rp2040"])
         self.assertIn('"platform-cortex-m"', self.source)
