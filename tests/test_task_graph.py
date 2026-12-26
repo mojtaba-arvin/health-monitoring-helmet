@@ -118,6 +118,7 @@ class TaskGraphTests(unittest.TestCase):
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"]}
         expected = {
+            925: (1362, "46d32ee54504c1606638a23b36eff453ef9e4c6f"),
             922: (1359, "ac6f8092ab9d764736ef60851e89650b9e70b2fa"),
             1018: (1365, "4b4c941d714790fd21013d73e45fa1cb235ac0b4"),
             933: (1367, "bb4f65450e5ff742997e45e56af282278c9ce102"),
@@ -1049,6 +1050,10 @@ class TaskGraphTests(unittest.TestCase):
             "M4-UX-USABILITY-RUN",
         }
         completed_tasks = {
+            "M4-FND-MAINTAINABILITY": 1344,
+            "M4-S10-WORKER-APP": 1251,
+            "M4-S7-SIM-GATEWAY-CLIENT": 946,
+            "M4-S4-BSP-RP2040": 1362,
             "M4-HW-THREAT-MODEL": 709,
             "M4-BLE-TRANSPORT": 698,
             "M4-IRDA-TRANSPORT": 703,
@@ -1484,7 +1489,7 @@ class TaskGraphTests(unittest.TestCase):
     def test_recently_merged_m4_tasks_record_verified_completion_provenance(self):
         plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected_prs = {915: 1238, 921: 1219, 981: 1221, 1099: 1216}
+        expected_prs = {915: 1238, 921: 1219, 946: 946, 965: 1251, 981: 1221, 1023: 1344, 1099: 1216}
         for issue_number, pr_number in expected_prs.items():
             with self.subTest(issue=issue_number):
                 task = tasks[issue_number]
@@ -1493,6 +1498,22 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(task["completed_by_pr"], pr_number)
         self.assertIn("settlement", tasks[1099]["next_action"].lower())
         self.assertTrue(any("terminal" in item.lower() for item in tasks[1099]["acceptance"]))
+
+    def test_recently_merged_m4_task_completion_shas_are_exact(self):
+        plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
+        tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
+        expected = {
+            946: (946, "266a5e5a9d283486ce48a56ac52bc5dbd05e0bcf"),
+            965: (1251, "60dbfd547fb8981b6c2945452974d2d87270ba57"),
+            1023: (1344, "9aecf710b858d78d89981d3665b64a3a61883e37"),
+        }
+        for issue_number, (pr_number, merge_sha) in expected.items():
+            with self.subTest(issue=issue_number):
+                task = tasks[issue_number]
+                self.assertEqual(task["status"], "verified")
+                self.assertEqual(task["execution_readiness"], "COMPLETE")
+                self.assertEqual(task["completed_by_pr"], pr_number)
+                self.assertEqual(task["completed_by_sha"], merge_sha)
 
     def test_adr_governance_task_records_verified_completion_provenance(self):
         plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")

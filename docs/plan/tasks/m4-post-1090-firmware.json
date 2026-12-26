@@ -490,17 +490,19 @@
       "research": false,
       "parallel_group": "D",
       "issue": 925,
-      "status": "planned",
+      "status": "verified",
       "description": "Add an isolated software BSP for RP2040 Pico using a verified Embassy-compatible Rust stack.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Validate maintained Rust target/BSP sources and implement the isolated Pico BSP",
+      "next_action": "No further software implementation action. PR #1362 is merged; exact-head T1 passed, including the RP2040 thumbv6m-none-eabi target build, host contract tests, memory/linker/BOOT2 checks, and dependency license audit. Post-merge Main Guard succeeded at the recorded merge SHA. Physical Pico bring-up and HIL remain separate and unclaimed.",
       "external_prerequisites": [],
-      "parent_issue": 899
+      "parent_issue": 899,
+      "completed_by_pr": 1362,
+      "completed_by_sha": "46d32ee54504c1606638a23b36eff453ef9e4c6f"
     },
     {
       "id": "M4-S4-BSP-ESP32S3",
