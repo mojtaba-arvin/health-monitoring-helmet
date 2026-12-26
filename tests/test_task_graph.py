@@ -728,6 +728,8 @@ class TaskGraphTests(unittest.TestCase):
             "M3-GATE": (77, 489),
             "M4-ENTRY": (78, 489),
             "M4-S4-BSP-RP2040": (925, 1362),
+            "M4-CI-ESPUP-TOKEN": (1393, 1403),
+            "M4-S4-BSP-ESP32S3": (924, 1411),
             "M4-PROFILE-REGISTRY": (583, 663),
             "M4-PROFILE-ONBOARDING": (584, 666),
             "M4-HARDWARE": (79, 490),
@@ -1492,7 +1494,7 @@ class TaskGraphTests(unittest.TestCase):
     def test_recently_merged_m4_tasks_record_verified_completion_provenance(self):
         plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected_prs = {915: 1238, 921: 1219, 923: 1364, 925: 1362, 946: 946, 965: 1251, 981: 1221, 1023: 1344, 1099: 1216, 1405: 1409}
+        expected_prs = {915: 1238, 921: 1219, 923: 1364, 924: 1411, 925: 1362, 946: 946, 965: 1251, 981: 1221, 1023: 1344, 1099: 1216, 1393: 1403, 1405: 1409}
         for issue_number, pr_number in expected_prs.items():
             with self.subTest(issue=issue_number):
                 task = tasks[issue_number]
@@ -1507,6 +1509,8 @@ class TaskGraphTests(unittest.TestCase):
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
         expected = {
             923: (1364, "8113555dc25b5fbcfe6165511cc960d773cb6ccc"),
+            924: (1411, "650fe1cf5669c88a157c73ca5d422b11a4c14943"),
+            1393: (1403, "1dd5841ade2c72a355f12a3faba28dcfcba47833"),
             925: (1362, "46d32ee54504c1606638a23b36eff453ef9e4c6f"),
             946: (946, "266a5e5a9d283486ce48a56ac52bc5dbd05e0bcf"),
             965: (1251, "60dbfd547fb8981b6c2945452974d2d87270ba57"),
@@ -1556,7 +1560,7 @@ class TaskGraphTests(unittest.TestCase):
                 {"M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"},
             )
 
-    def test_kicad_ci_gate_unblocks_only_reference_designs_with_ready_prerequisites(self):
+    def test_kicad_ci_gate_unblocks_ready_designs_and_preserves_bme680_dependency(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         tasks = {task["id"]: task for task in load_plan(plan_path)["tasks"]}
         gate = tasks["M4-S13-KICAD-CI"]
@@ -1571,9 +1575,14 @@ class TaskGraphTests(unittest.TestCase):
             self.assertIn("M4-S13-KICAD-CI", task["depends_on"])
             self.assertEqual(task["execution_readiness"], "READY")
             self.assertTrue(task["agent_executable"])
+        bsp = tasks["M4-S4-BSP-ESP32S3"]
+        self.assertEqual(bsp["status"], "verified")
+        self.assertEqual(bsp["completed_by_pr"], 1411)
+        self.assertEqual(bsp["completed_by_sha"], "650fe1cf5669c88a157c73ca5d422b11a4c14943")
         esp32 = tasks["M4-S13-ESP32-BME680"]
         self.assertIn("M4-S13-KICAD-CI", esp32["depends_on"])
         self.assertIn("M4-S4-BSP-ESP32S3", esp32["depends_on"])
+        self.assertIn("M4-S12-BME680", esp32["depends_on"])
         self.assertEqual(esp32["execution_readiness"], "WAITING_DEPENDENCY")
         self.assertFalse(esp32["agent_executable"])
 

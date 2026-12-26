@@ -534,17 +534,19 @@
       "research": false,
       "parallel_group": "C",
       "issue": 924,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Add a pinned ESP32-S3 software BSP using the compatible Rust/esp-hal stack while preserving the Embassy/shared-core architecture.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "After M4-CI-ESPUP-TOKEN (#1393) merges, recreate this branch from current main and rerun exact-head ESP32-S3 T1 validation.",
+      "next_action": "No further software implementation. PR #1411 merged at 650fe1cf5669c88a157c73ca5d422b11a4c14943; exact-head T1 run #51950128764 passed authenticated ESPUP, the ESP32-S3 target build, host checks, lock refresh, and license audit. The refreshed BSP Cargo.lock is carried into this plan-reconciliation PR. Physical board, radio, network, calibration, and HIL acceptance remain separate gates.",
       "external_prerequisites": [],
-      "parent_issue": 899
+      "parent_issue": 899,
+      "completed_by_pr": 1411,
+      "completed_by_sha": "650fe1cf5669c88a157c73ca5d422b11a4c14943"
     },
     {
       "id": "M4-S4-BSP-STM32H753",

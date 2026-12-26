@@ -372,7 +372,7 @@
       "execution_readiness": "WAITING_DEPENDENCY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Wait for M4-S4-BSP-ESP32S3 (#924) and the existing BME680 prerequisites; then create the KiCad 9 reference package with schematic, PCB, BOM, power/bus/radio coexistence notes, exact sources, and reproducible ERC/DRC.",
+      "next_action": "Wait for M4-S12-BME680 (#982) and its source-pinned driver acceptance. The ESP32-S3 BSP (#924) and shared KiCad 9 gate (#1405) are verified; then create the ESP32-S3/BME680 KiCad 9 reference package with schematic, PCB, BOM, power/bus/radio coexistence notes, exact sources, and reproducible ERC/DRC.",
       "external_prerequisites": [],
       "parent_issue": 908
     },
