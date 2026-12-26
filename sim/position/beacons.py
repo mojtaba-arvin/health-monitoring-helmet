@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import json
 import math
-from typing import Any
+from typing import Any, Generic, TypeVar
 
 from sim.signals.model import InputStatus
 
@@ -147,84 +147,114 @@ class WifiSimulationConfig:
                 raise ValueError("fingerprint coordinates must be finite")
 
 
+
 @dataclass(frozen=True, slots=True)
-class BleRssiMeasurement:
+class _RssiMeasurement:
+    source_id: str
+    rssi_dbm: float | None
+    status: InputStatus
+    timestamp_us: int
+    sequence: int
+    propagation: str
+    source: str = "SIMULATED"
+    evidence_class: str = "synthetic"
+
+
+class BleRssiMeasurement(_RssiMeasurement):
     """BLE RSSI observation with explicit status and propagation classification."""
 
-    beacon_id: str
-    rssi_dbm: float | None
-    status: InputStatus
-    timestamp_us: int
-    sequence: int
-    propagation: str
-    source: str = "SIMULATED"
-    evidence_class: str = "synthetic"
+    __slots__ = ()
+
+    def __init__(
+        self,
+        beacon_id: str,
+        rssi_dbm: float | None,
+        status: InputStatus,
+        timestamp_us: int,
+        sequence: int,
+        propagation: str,
+        source: str = "SIMULATED",
+        evidence_class: str = "synthetic",
+    ) -> None:
+        _RssiMeasurement.__init__(
+            self, beacon_id, rssi_dbm, status, timestamp_us, sequence, propagation, source, evidence_class
+        )
+
+    @property
+    def beacon_id(self) -> str:
+        return self.source_id
 
 
-@dataclass(frozen=True, slots=True)
-class WifiRssiMeasurement:
+class WifiRssiMeasurement(_RssiMeasurement):
     """Wi-Fi AP RSSI observation with explicit status and propagation state."""
 
-    ap_id: str
-    rssi_dbm: float | None
-    status: InputStatus
-    timestamp_us: int
-    sequence: int
-    propagation: str
-    source: str = "SIMULATED"
-    evidence_class: str = "synthetic"
+    __slots__ = ()
+
+    def __init__(
+        self,
+        ap_id: str,
+        rssi_dbm: float | None,
+        status: InputStatus,
+        timestamp_us: int,
+        sequence: int,
+        propagation: str,
+        source: str = "SIMULATED",
+        evidence_class: str = "synthetic",
+    ) -> None:
+        _RssiMeasurement.__init__(
+            self, ap_id, rssi_dbm, status, timestamp_us, sequence, propagation, source, evidence_class
+        )
+
+    @property
+    def ap_id(self) -> str:
+        return self.source_id
 
 
 @dataclass(frozen=True, slots=True)
-class BleGroundTruth:
+class _GroundTruth:
+    x_m: float
+    y_m: float
+    zone_id: int
+    floor: int
+    coordinate_frame_id: str
+    timestamp_us: int
+
+
+@dataclass(frozen=True, slots=True)
+class BleGroundTruth(_GroundTruth):
     """Synthetic BLE tag position, separate from reported RSSI measurements."""
 
-    x_m: float
-    y_m: float
-    zone_id: int
-    floor: int
-    coordinate_frame_id: str
-    timestamp_us: int
-
 
 @dataclass(frozen=True, slots=True)
-class WifiGroundTruth:
+class WifiGroundTruth(_GroundTruth):
     """Synthetic Wi-Fi tag position, separate from reported RSSI measurements."""
 
-    x_m: float
-    y_m: float
-    zone_id: int
-    floor: int
-    coordinate_frame_id: str
-    timestamp_us: int
+
+MeasurementT = TypeVar("MeasurementT")
+GroundTruthT = TypeVar("GroundTruthT")
+FrameT = TypeVar("FrameT")
 
 
 @dataclass(frozen=True, slots=True)
-class BleFrame:
+class _Frame(Generic[MeasurementT, GroundTruthT]):
+    sequence: int
+    timestamp_us: int
+    configuration_id: int
+    zone_id: int
+    floor: int
+    coordinate_frame_id: str
+    measurements: tuple[MeasurementT, ...]
+    ground_truth: GroundTruthT
+
+
+@dataclass(frozen=True, slots=True)
+class BleFrame(_Frame[BleRssiMeasurement, BleGroundTruth]):
     """One synchronized BLE observation frame and separate synthetic truth."""
 
-    sequence: int
-    timestamp_us: int
-    configuration_id: int
-    zone_id: int
-    floor: int
-    coordinate_frame_id: str
-    measurements: tuple[BleRssiMeasurement, ...]
-    ground_truth: BleGroundTruth
-
 
 @dataclass(frozen=True, slots=True)
-class WifiFrame:
+class WifiFrame(_Frame[WifiRssiMeasurement, WifiGroundTruth]):
     """One synchronized Wi-Fi observation frame and separate synthetic truth."""
-
-    sequence: int
-    timestamp_us: int
-    configuration_id: int
-    zone_id: int
-    floor: int
-    coordinate_frame_id: str
-    measurements: tuple[WifiRssiMeasurement, ...]
-    ground_truth: WifiGroundTruth
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,54 +270,32 @@ class WifiFingerprint:
     coordinate_frame_id: str
 
 
+
 @dataclass(frozen=True, slots=True)
-class BleSimulation:
+class _Simulation(Generic[FrameT]):
+    seed: int
+    configuration_id: int
+    frames: tuple[FrameT, ...]
+    fingerprints: tuple[WifiFingerprint, ...] = ()
+    source: str = "SIMULATED"
+    evidence_class: str = "synthetic"
+    physical_accuracy_claim: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class BleSimulation(_Simulation[BleFrame]):
     """Complete deterministic BLE fixture with explicit synthetic provenance."""
 
-    seed: int
-    configuration_id: int
-    frames: tuple[BleFrame, ...]
-    source: str = "SIMULATED"
-    evidence_class: str = "synthetic"
-    physical_accuracy_claim: bool = False
-
     def to_dict(self) -> dict[str, Any]:
-        return {
-            "schema_version": 1,
-            "seed": self.seed,
-            "configuration_id": self.configuration_id,
-            "source": self.source,
-            "evidence_class": self.evidence_class,
-            "physical_accuracy_claim": self.physical_accuracy_claim,
-            "frames": [_ble_frame_dict(frame) for frame in self.frames],
-            "ground_truth": [asdict(frame.ground_truth) for frame in self.frames],
-        }
+        return _simulation_dict(self, _ble_frame_dict, include_fingerprints=False)
 
 
 @dataclass(frozen=True, slots=True)
-class WifiSimulation:
+class WifiSimulation(_Simulation[WifiFrame]):
     """Complete deterministic Wi-Fi fixture, fingerprints, and synthetic truth."""
 
-    seed: int
-    configuration_id: int
-    frames: tuple[WifiFrame, ...]
-    fingerprints: tuple[WifiFingerprint, ...]
-    source: str = "SIMULATED"
-    evidence_class: str = "synthetic"
-    physical_accuracy_claim: bool = False
-
     def to_dict(self) -> dict[str, Any]:
-        return {
-            "schema_version": 1,
-            "seed": self.seed,
-            "configuration_id": self.configuration_id,
-            "source": self.source,
-            "evidence_class": self.evidence_class,
-            "physical_accuracy_claim": self.physical_accuracy_claim,
-            "fingerprints": [asdict(item) for item in self.fingerprints],
-            "frames": [_wifi_frame_dict(frame) for frame in self.frames],
-            "ground_truth": [asdict(frame.ground_truth) for frame in self.frames],
-        }
+        return _simulation_dict(self, _wifi_frame_dict, include_fingerprints=True)
 
 
 class _XorShift64Star:
@@ -310,11 +318,54 @@ class _XorShift64Star:
         return ((self.next_u64() >> 11) + 0.5) / (1 << 53)
 
 
+
+def _validate_source_values(source: Any) -> None:
+    if type(source.zone_id) is not int or source.zone_id <= 0:
+        raise ValueError("zone_id must be a positive integer")
+    if type(source.floor) is not int:
+        raise ValueError("floor must be an integer")
+    if not math.isfinite(source.x_m) or not math.isfinite(source.y_m):
+        raise ValueError("source coordinates must be finite")
+    reference_rssi = source.reference_rssi_dbm_at_1m
+    if not math.isfinite(reference_rssi) or not -100.0 <= reference_rssi <= -20.0:
+        raise ValueError("reference RSSI at one metre must be between -100 and -20 dBm")
+
+
+def _validate_source_metadata(
+    source: Any,
+    source_id: str,
+    first_zone: int,
+    first_floor: int,
+    first_frame: str,
+) -> None:
+    if not source_id or not source.coordinate_frame_id:
+        raise ValueError("source identity and coordinate frame are required")
+    if source.zone_id != first_zone or source.floor != first_floor:
+        raise ValueError("all sources must share one zone and floor")
+    if source.coordinate_frame_id != first_frame:
+        raise ValueError("all sources must share one coordinate frame")
+
+
+def _has_non_collinear_geometry(sources: tuple[Any, ...]) -> bool:
+    for first_index, first_source in enumerate(sources):
+        for second_index in range(first_index + 1, len(sources)):
+            for third_index in range(second_index + 1, len(sources)):
+                second = sources[second_index]
+                third = sources[third_index]
+                area_twice = (
+                    (second.x_m - first_source.x_m) * (third.y_m - first_source.y_m)
+                    - (second.y_m - first_source.y_m) * (third.x_m - first_source.x_m)
+                )
+                if abs(area_twice) > _EPSILON:
+                    return True
+    return False
+
+
 def _validate_geometry(
     sources: tuple[Any, ...],
     source_id_field: str,
     max_sources: int,
-) -> None:
+) -> set[str]:
     if not _MIN_SOURCES <= len(sources) <= max_sources:
         raise ValueError(f"source count must be between three and {max_sources}")
     first = sources[0]
@@ -327,41 +378,100 @@ def _validate_geometry(
     seen_positions: set[tuple[float, float]] = set()
     for source in sources:
         source_id = getattr(source, source_id_field)
-        if not source_id or not source.coordinate_frame_id:
-            raise ValueError("source identity and coordinate frame are required")
-        if type(source.zone_id) is not int or source.zone_id <= 0:
-            raise ValueError("zone_id must be a positive integer")
-        if type(source.floor) is not int:
-            raise ValueError("floor must be an integer")
-        if not math.isfinite(source.x_m) or not math.isfinite(source.y_m):
-            raise ValueError("source coordinates must be finite")
-        if not math.isfinite(source.reference_rssi_dbm_at_1m) or not -100.0 <= source.reference_rssi_dbm_at_1m <= -20.0:
-            raise ValueError("reference RSSI at one metre must be between -100 and -20 dBm")
+        _validate_source_metadata(source, source_id, first_zone, first_floor, first_frame)
+        _validate_source_values(source)
         if source_id in seen_ids:
             raise ValueError(f"duplicate source id: {source_id}")
-        if (source.x_m, source.y_m) in seen_positions:
+        position = (source.x_m, source.y_m)
+        if position in seen_positions:
             raise ValueError("sources must not share a local coordinate")
-        if source.zone_id != first_zone or source.floor != first_floor:
-            raise ValueError("all sources must share one zone and floor")
-        if source.coordinate_frame_id != first_frame:
-            raise ValueError("all sources must share one coordinate frame")
         seen_ids.add(source_id)
-        seen_positions.add((source.x_m, source.y_m))
-
-    non_collinear = False
-    for i, first_source in enumerate(sources):
-        for j in range(i + 1, len(sources)):
-            for k in range(j + 1, len(sources)):
-                second = sources[j]
-                third = sources[k]
-                area_twice = (
-                    (second.x_m - first_source.x_m) * (third.y_m - first_source.y_m)
-                    - (second.y_m - first_source.y_m) * (third.x_m - first_source.x_m)
-                )
-                if abs(area_twice) > _EPSILON:
-                    non_collinear = True
-    if not non_collinear:
+        seen_positions.add(position)
+    if not _has_non_collinear_geometry(sources):
         raise ValueError("source geometry is collinear")
+    return seen_ids
+
+
+def _validate_seed(seed: int) -> None:
+    if type(seed) is not int or not 0 <= seed <= _MASK64:
+        raise ValueError("seed must be an unsigned 64-bit integer")
+
+
+def _validate_path_timing(
+    path: tuple[PositionPoint, ...],
+    start_timestamp_us: int,
+    timestamp_step_us: int,
+) -> None:
+    if not 1 <= len(path) <= _MAX_FRAMES:
+        raise ValueError("tag_path must contain between one and 4096 frames")
+    if type(start_timestamp_us) is not int or start_timestamp_us < 0:
+        raise ValueError("start_timestamp_us must be non-negative")
+    if type(timestamp_step_us) is not int or timestamp_step_us <= 0:
+        raise ValueError("timestamp_step_us must be positive")
+    final_timestamp = start_timestamp_us + (len(path) - 1) * timestamp_step_us
+    if final_timestamp > _MASK64:
+        raise ValueError("generated timestamps exceed the unsigned 64-bit range")
+
+
+def _validate_model_parameters(
+    configuration_id: int,
+    rssi_noise_bound_db: float,
+    path_loss_exponent: float,
+    nlos_bias_db: float,
+    max_range_m: float,
+) -> None:
+    if type(configuration_id) is not int or not 1 <= configuration_id <= 0xFFFFFFFF:
+        raise ValueError("configuration_id must be a non-zero u32")
+    if not math.isfinite(rssi_noise_bound_db) or rssi_noise_bound_db < 0:
+        raise ValueError("rssi_noise_bound_db must be finite and non-negative")
+    if not math.isfinite(path_loss_exponent) or not 1.0 <= path_loss_exponent <= 5.0:
+        raise ValueError("path_loss_exponent must be between one and five")
+    if not math.isfinite(nlos_bias_db) or nlos_bias_db < 0:
+        raise ValueError("nlos_bias_db must be finite and non-negative")
+    if not math.isfinite(max_range_m) or max_range_m <= 0:
+        raise ValueError("max_range_m must be finite and positive")
+
+
+def _validate_path_coordinates(path: tuple[PositionPoint, ...]) -> None:
+    for point in path:
+        if not math.isfinite(point.x_m) or not math.isfinite(point.y_m):
+            raise ValueError("tag path coordinates must be finite")
+
+
+def _validate_nlos_ids(nlos_ids: tuple[str, ...], source_ids: set[str]) -> None:
+    if len(set(nlos_ids)) != len(nlos_ids) or not set(nlos_ids).issubset(source_ids):
+        raise ValueError("NLOS identifiers must be unique and refer to configured sources")
+
+
+def _validate_path_range(
+    path: tuple[PositionPoint, ...],
+    sources: tuple[Any, ...],
+    max_range_m: float,
+) -> None:
+    for point in path:
+        for source in sources:
+            distance = math.hypot(point.x_m - source.x_m, point.y_m - source.y_m)
+            if distance > max_range_m:
+                raise ValueError("tag path exceeds the configured maximum range")
+
+
+def _validate_faults(
+    faults: tuple[SignalFaultInjection, ...],
+    path_length: int,
+    source_ids: set[str],
+) -> None:
+    seen_faults: set[tuple[int, str]] = set()
+    for fault in faults:
+        if type(fault.frame_index) is not int or not 0 <= fault.frame_index < path_length:
+            raise ValueError("fault frame_index is outside tag_path")
+        if fault.source_id not in source_ids:
+            raise ValueError("fault refers to an unknown source")
+        if not isinstance(fault.status, InputStatus) or fault.status == InputStatus.VALID:
+            raise ValueError("fault status must be a non-valid InputStatus")
+        key = (fault.frame_index, fault.source_id)
+        if key in seen_faults:
+            raise ValueError("duplicate fault injection for one frame/source")
+        seen_faults.add(key)
 
 
 def _validate_config(
@@ -381,51 +491,20 @@ def _validate_config(
     max_range_m: float,
     max_sources: int,
 ) -> None:
-    if type(seed) is not int or not 0 <= seed <= _MASK64:
-        raise ValueError("seed must be an unsigned 64-bit integer")
-    _validate_geometry(sources, source_id_field, max_sources)
-    if not 1 <= len(path) <= _MAX_FRAMES:
-        raise ValueError("tag_path must contain between one and 4096 frames")
-    if type(start_timestamp_us) is not int or start_timestamp_us < 0:
-        raise ValueError("start_timestamp_us must be non-negative")
-    if type(timestamp_step_us) is not int or timestamp_step_us <= 0:
-        raise ValueError("timestamp_step_us must be positive")
-    final_timestamp = start_timestamp_us + (len(path) - 1) * timestamp_step_us
-    if final_timestamp > _MASK64:
-        raise ValueError("generated timestamps exceed the unsigned 64-bit range")
-    if type(configuration_id) is not int or not 1 <= configuration_id <= 0xFFFFFFFF:
-        raise ValueError("configuration_id must be a non-zero u32")
-    if not math.isfinite(rssi_noise_bound_db) or rssi_noise_bound_db < 0:
-        raise ValueError("rssi_noise_bound_db must be finite and non-negative")
-    if not math.isfinite(path_loss_exponent) or not 1.0 <= path_loss_exponent <= 5.0:
-        raise ValueError("path_loss_exponent must be between one and five")
-    if not math.isfinite(nlos_bias_db) or nlos_bias_db < 0:
-        raise ValueError("nlos_bias_db must be finite and non-negative")
-    if not math.isfinite(max_range_m) or max_range_m <= 0:
-        raise ValueError("max_range_m must be finite and positive")
-    for point in path:
-        if not math.isfinite(point.x_m) or not math.isfinite(point.y_m):
-            raise ValueError("tag path coordinates must be finite")
-    source_ids = {getattr(source, source_id_field) for source in sources}
-    if len(set(nlos_ids)) != len(nlos_ids) or not set(nlos_ids).issubset(source_ids):
-        raise ValueError("NLOS identifiers must be unique and refer to configured sources")
-    for point in path:
-        for source in sources:
-            if math.hypot(point.x_m - source.x_m, point.y_m - source.y_m) > max_range_m:
-                raise ValueError("tag path exceeds the configured maximum range")
-    seen_faults: set[tuple[int, str]] = set()
-    for fault in faults:
-        if type(fault.frame_index) is not int or not 0 <= fault.frame_index < len(path):
-            raise ValueError("fault frame_index is outside tag_path")
-        if fault.source_id not in source_ids:
-            raise ValueError("fault refers to an unknown source")
-        if not isinstance(fault.status, InputStatus) or fault.status == InputStatus.VALID:
-            raise ValueError("fault status must be a non-valid InputStatus")
-        key = (fault.frame_index, fault.source_id)
-        if key in seen_faults:
-            raise ValueError("duplicate fault injection for one frame/source")
-        seen_faults.add(key)
-
+    _validate_seed(seed)
+    source_ids = _validate_geometry(sources, source_id_field, max_sources)
+    _validate_path_timing(path, start_timestamp_us, timestamp_step_us)
+    _validate_model_parameters(
+        configuration_id,
+        rssi_noise_bound_db,
+        path_loss_exponent,
+        nlos_bias_db,
+        max_range_m,
+    )
+    _validate_path_coordinates(path)
+    _validate_nlos_ids(nlos_ids, source_ids)
+    _validate_path_range(path, sources, max_range_m)
+    _validate_faults(faults, len(path), source_ids)
 
 def _rssi_at_distance(reference_rssi_dbm: float, distance_m: float, exponent: float) -> float:
     return reference_rssi_dbm - 10.0 * exponent * math.log10(max(distance_m, 0.1))
@@ -445,9 +524,11 @@ def _measurement_status(
     return status, value
 
 
-def _ble_measurement_dict(item: BleRssiMeasurement) -> dict[str, Any]:
+
+def _measurement_dict(item: _RssiMeasurement, source_key: str) -> dict[str, Any]:
+    source_id = item.beacon_id if source_key == "beacon_id" else item.ap_id
     return {
-        "beacon_id": item.beacon_id,
+        source_key: source_id,
         "rssi_dbm": item.rssi_dbm,
         "status": item.status.value,
         "timestamp_us": item.timestamp_us,
@@ -458,47 +539,86 @@ def _ble_measurement_dict(item: BleRssiMeasurement) -> dict[str, Any]:
     }
 
 
+def _ble_measurement_dict(item: BleRssiMeasurement) -> dict[str, Any]:
+    return _measurement_dict(item, "beacon_id")
+
+
 def _wifi_measurement_dict(item: WifiRssiMeasurement) -> dict[str, Any]:
+    return _measurement_dict(item, "ap_id")
+
+
+def _frame_dict(frame: _Frame[Any, Any], measurement_serializer: Any) -> dict[str, Any]:
     return {
-        "ap_id": item.ap_id,
-        "rssi_dbm": item.rssi_dbm,
-        "status": item.status.value,
-        "timestamp_us": item.timestamp_us,
-        "sequence": item.sequence,
-        "propagation": item.propagation,
-        "source": item.source,
-        "evidence_class": item.evidence_class,
+        "sequence": frame.sequence,
+        "timestamp_us": frame.timestamp_us,
+        "configuration_id": frame.configuration_id,
+        "zone_id": frame.zone_id,
+        "floor": frame.floor,
+        "coordinate_frame_id": frame.coordinate_frame_id,
+        "measurements": [measurement_serializer(item) for item in frame.measurements],
+        "source": "SIMULATED",
+        "evidence_class": "synthetic",
+        "physical_accuracy_claim": False,
     }
 
 
 def _ble_frame_dict(frame: BleFrame) -> dict[str, Any]:
-    return {
-        "sequence": frame.sequence,
-        "timestamp_us": frame.timestamp_us,
-        "configuration_id": frame.configuration_id,
-        "zone_id": frame.zone_id,
-        "floor": frame.floor,
-        "coordinate_frame_id": frame.coordinate_frame_id,
-        "measurements": [_ble_measurement_dict(item) for item in frame.measurements],
-        "source": "SIMULATED",
-        "evidence_class": "synthetic",
-        "physical_accuracy_claim": False,
-    }
+    return _frame_dict(frame, _ble_measurement_dict)
 
 
 def _wifi_frame_dict(frame: WifiFrame) -> dict[str, Any]:
-    return {
-        "sequence": frame.sequence,
-        "timestamp_us": frame.timestamp_us,
-        "configuration_id": frame.configuration_id,
-        "zone_id": frame.zone_id,
-        "floor": frame.floor,
-        "coordinate_frame_id": frame.coordinate_frame_id,
-        "measurements": [_wifi_measurement_dict(item) for item in frame.measurements],
-        "source": "SIMULATED",
-        "evidence_class": "synthetic",
-        "physical_accuracy_claim": False,
+    return _frame_dict(frame, _wifi_measurement_dict)
+
+
+def _simulation_dict(
+    simulation: _Simulation[Any],
+    frame_serializer: Any,
+    *,
+    include_fingerprints: bool,
+) -> dict[str, Any]:
+    payload = {
+        "schema_version": 1,
+        "seed": simulation.seed,
+        "configuration_id": simulation.configuration_id,
+        "source": simulation.source,
+        "evidence_class": simulation.evidence_class,
+        "physical_accuracy_claim": simulation.physical_accuracy_claim,
     }
+    if include_fingerprints:
+        payload["fingerprints"] = [asdict(item) for item in simulation.fingerprints]
+    payload["frames"] = [frame_serializer(frame) for frame in simulation.frames]
+    payload["ground_truth"] = [asdict(frame.ground_truth) for frame in simulation.frames]
+    return payload
+
+
+def _build_frame(
+    frame_type: Any,
+    ground_truth_type: Any,
+    frame_index: int,
+    point: PositionPoint,
+    source: Any,
+    configuration_id: int,
+    timestamp: int,
+    measurements: list[Any],
+) -> Any:
+    truth = ground_truth_type(
+        x_m=point.x_m,
+        y_m=point.y_m,
+        zone_id=source.zone_id,
+        floor=source.floor,
+        coordinate_frame_id=source.coordinate_frame_id,
+        timestamp_us=timestamp,
+    )
+    return frame_type(
+        sequence=frame_index,
+        timestamp_us=timestamp,
+        configuration_id=configuration_id,
+        zone_id=source.zone_id,
+        floor=source.floor,
+        coordinate_frame_id=source.coordinate_frame_id,
+        measurements=tuple(measurements),
+        ground_truth=truth,
+    )
 
 
 def generate_ble(config: BleSimulationConfig) -> BleSimulation:
@@ -551,24 +671,16 @@ def generate_ble(config: BleSimulationConfig) -> BleSimulation:
                     propagation=propagation,
                 )
             )
-        truth = BleGroundTruth(
-            x_m=point.x_m,
-            y_m=point.y_m,
-            zone_id=first.zone_id,
-            floor=first.floor,
-            coordinate_frame_id=first.coordinate_frame_id,
-            timestamp_us=timestamp,
-        )
         frames.append(
-            BleFrame(
-                sequence=frame_index,
-                timestamp_us=timestamp,
-                configuration_id=config.configuration_id,
-                zone_id=first.zone_id,
-                floor=first.floor,
-                coordinate_frame_id=first.coordinate_frame_id,
-                measurements=tuple(measurements),
-                ground_truth=truth,
+            _build_frame(
+                BleFrame,
+                BleGroundTruth,
+                frame_index,
+                point,
+                first,
+                config.configuration_id,
+                timestamp,
+                measurements,
             )
         )
     return BleSimulation(config.seed, config.configuration_id, tuple(frames))
@@ -642,24 +754,16 @@ def generate_wifi(config: WifiSimulationConfig) -> WifiSimulation:
                     propagation=propagation,
                 )
             )
-        truth = WifiGroundTruth(
-            x_m=point.x_m,
-            y_m=point.y_m,
-            zone_id=first.zone_id,
-            floor=first.floor,
-            coordinate_frame_id=first.coordinate_frame_id,
-            timestamp_us=timestamp,
-        )
         frames.append(
-            WifiFrame(
-                sequence=frame_index,
-                timestamp_us=timestamp,
-                configuration_id=config.configuration_id,
-                zone_id=first.zone_id,
-                floor=first.floor,
-                coordinate_frame_id=first.coordinate_frame_id,
-                measurements=tuple(measurements),
-                ground_truth=truth,
+            _build_frame(
+                WifiFrame,
+                WifiGroundTruth,
+                frame_index,
+                point,
+                first,
+                config.configuration_id,
+                timestamp,
+                measurements,
             )
         )
     return WifiSimulation(config.seed, config.configuration_id, tuple(frames), fingerprints)
