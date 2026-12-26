@@ -10,7 +10,7 @@ All sources below are manufacturer-controlled. Where a manufacturer page has no 
 | C2 0.1 uF | GRM155R71C104KA88D | https://www.murata.com/en-global/products/productdetail?partno=GRM155R71C104KA88D | Murata product specification; no numbered revision published; accessed 2026-12-26 |
 | C3 1 uF | GRM155R61A105KE15D | https://www.murata.com/en-global/products/productdetail?partno=GRM155R61A105KE15D | Murata product specification; no numbered revision published; accessed 2026-12-26 |
 | C4 10 uF | GRM188R61E106MA73D | https://www.murata.com/en-global/products/productdetail?partno=GRM188R61E106MA73D | Murata product specification; no numbered revision published; accessed 2026-12-26 |
-| J1/J2 2x5 header | TSW-105-07-G-D | https://www.samtec.com/products/tsw-105-07-g-d | Samtec TSW product page; no numbered revision published; accessed 2026-12-26 |
+| J1/J2 2x5 header | TSW-105-07-G-D | https://www.samtec.com/products/tsw-105-07-g-d | TSW series product page; no numbered revision published; accessed 2026-12-26 |
 
 ## Package and layout provenance
 
