@@ -339,6 +339,10 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
         signed_upload = next(step for step in sign_steps if "upload-artifact" in step.get("uses", ""))
         self.assertIn("firmware-build-", build_upload["with"]["name"])
         self.assertIn("firmware-signed-", signed_upload["with"]["name"])
+        self.assertNotIn("\\${{", readback["with"]["name"])
+        self.assertNotIn("\\${{", readback["with"]["path"])
+        self.assertNotIn("\\${{", readback["env"]["READBACK_DIR"])
+        self.assertNotIn("\\${{", readback["env"]["SOURCE_SHA"])
 
     def test_release_signing_actions_are_pinned_to_full_commit_shas(self):
         root = Path(__file__).resolve().parents[1]
