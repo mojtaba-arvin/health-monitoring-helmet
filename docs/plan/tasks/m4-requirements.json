@@ -2624,7 +2624,11 @@
         "M4-S5-LOCATION-CONTRACT",
         "M4-S5-UWB-SIM",
         "M4-S5-BLE-WIFI-SIM",
-        "M4-S6-WIZARD-SIM-ACTIVATION"
+        "M4-S6-WIZARD-SIM-ACTIVATION",
+        "M4-PLAN-RESP-READY",
+        "M4-S4-BSP-NRF-DONGLE",
+        "M4-S12-GNSS-M10",
+        "M4-S6-PROFILE-CATALOG"
       ],
       "acceptance": [
         "Use core::f64::consts::LOG2_10 and core::f64::consts::LN_2 instead of hand-written approximations.",
