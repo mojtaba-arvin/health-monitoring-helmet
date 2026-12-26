@@ -1,4 +1,4 @@
-"""Resolve the detective main-guard range from Authorized merge workflow metadata."""
+"""Resolve a deterministic main-guard range from Authorized merge workflow metadata."""
 from __future__ import annotations
 
 import json
@@ -58,7 +58,6 @@ def resolve_main_guard_range(
     *,
     head_sha: str,
     associated_prs: list[dict[str, Any]],
-    successful_runs: list[dict[str, Any]],
 ) -> dict[str, str]:
     if not FULL_SHA.fullmatch(head_sha):
         raise RuntimeError("Authorized merge workflow run head SHA must be a full lowercase SHA")
@@ -103,27 +102,15 @@ def resolve_main_guard_range(
             f"main-guard resolver: workflow head {head_sha} is a pre-merge main baseline"
         )
 
-    valid_runs = [
-        item for item in successful_runs
-        if isinstance(item, dict) and isinstance(item.get("run_number"), int)
-    ]
-    latest_run = max(valid_runs, key=lambda item: item["run_number"], default=None)
-    if latest_run is not None:
-        baseline = latest_run["head_sha"]
-        if not FULL_SHA.fullmatch(baseline):
-            raise RuntimeError("latest successful main-guard run has an invalid head SHA")
-        if not is_ancestor(root, baseline, after_sha):
-            raise RuntimeError(
-                "latest successful main-guard baseline is not an ancestor of current main"
-            )
-        before_sha = baseline
-        print(f"main-guard resolver: reusing successful baseline {before_sha}")
-    else:
-        before_sha = event_before
-        print(
-            "::warning::No prior successful main-guard run; "
-            f"audit starts at event baseline {before_sha}."
-        )
+    # A successful workflow run is not, by itself, proof that its head was audited.
+    # In particular, a no-op run can otherwise advance the baseline past a failed
+    # merge commit. Always derive the range from this event's merge parent (or
+    # pre-merge main head) through current main; overlapping audits are safe.
+    before_sha = event_before
+    print(
+        "main-guard resolver: auditing from event baseline "
+        f"{before_sha}; prior workflow success is not baseline evidence"
+    )
 
     if not is_ancestor(root, before_sha, after_sha):
         raise RuntimeError("resolved main-guard before SHA is not an ancestor of current main")
@@ -153,18 +140,10 @@ def main() -> int:
     associated_prs = gh_json(root, repository, f"commits/{head_sha}/pulls")
     if not isinstance(associated_prs, list):
         raise RuntimeError("associated-pull-requests response must be a JSON array")
-    runs_response = gh_json(
-        root,
-        repository,
-        "actions/workflows/main-guard.yml/runs?branch=main&status=success&per_page=100",
-    )
-    if not isinstance(runs_response, dict) or not isinstance(runs_response.get("workflow_runs"), list):
-        raise RuntimeError("main-guard workflow-run response is invalid")
     result = resolve_main_guard_range(
         root,
         head_sha=head_sha,
         associated_prs=associated_prs,
-        successful_runs=runs_response["workflow_runs"],
     )
     output_path = os.environ.get("GITHUB_OUTPUT")
     lines = [
