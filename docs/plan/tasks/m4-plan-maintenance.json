@@ -350,16 +350,18 @@
       "research": false,
       "parallel_group": "D",
       "issue": 1378,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Make the exact-head T1 reuse lookup resilient to GitHub API throttling and avoid failing unrelated PRs when an optional second-vendor lockfile is absent.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verify exact-head T1 and Docs lookup failures always trigger full validation, and the optional second-vendor lock artifact is skipped only when absent; preserve path ordering after completed Main Guard and CI rate-limit owners.",
-      "external_prerequisites": []
+      "next_action": "No further implementation remains: PR #1383 is merged and its merge commit 062a1972959a636e461db2122ab61089bdeb1099 is reachable from main; exact-head T1, Docs, Main Guard, and product-release evidence succeeded.",
+      "external_prerequisites": [],
+      "completed_by_pr": 1383,
+      "completed_by_sha": "062a1972959a636e461db2122ab61089bdeb1099"
     }
   ]
 }
