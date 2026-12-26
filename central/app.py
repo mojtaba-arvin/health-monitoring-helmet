@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 from typing import Any, Callable
 from urllib.parse import parse_qs
