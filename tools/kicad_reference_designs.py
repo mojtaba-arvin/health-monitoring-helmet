@@ -93,11 +93,13 @@ def discover_projects(root: Path) -> list[Project]:
         return []
     if not root.is_dir():
         raise ValidationError(f"Reference-design root is not a directory: {root}")
+    root = root.resolve()
 
     projects: list[Project] = []
     project_directories: set[Path] = set()
 
     for project_file in sorted(root.rglob("*.kicad_pro")):
+        project_file = project_file.resolve()
         if project_file.is_symlink():
             raise ValidationError(f"Symlinked KiCad project is not allowed: {project_file}")
         directory = project_file.parent
