@@ -68,6 +68,12 @@ def load_policy(path: Path | None = None, *, repo_root: Path | None = None) -> S
     source_commit = str(trusted.get("source_commit", ""))
     if not SHA256.fullmatch(digest) or not SHA40.fullmatch(source_commit):
         raise SigningPolicyError("trusted-root digest or source commit is invalid")
+    cosign_version = str(raw.get("cosign_version", ""))
+    if not re.fullmatch(r"\d+\.\d+\.\d+", cosign_version):
+        raise SigningPolicyError("cosign_version must be an exact semantic version")
+    oidc_issuer = str(raw.get("oidc_issuer", ""))
+    if oidc_issuer != "https://token.actions.githubusercontent.com":
+        raise SigningPolicyError("OIDC issuer must be the pinned GitHub Actions issuer")
     identities = raw.get("allowed_identities")
     if not isinstance(identities, list) or not identities or any(not isinstance(x, str) or not x.startswith("https://github.com/") for x in identities):
         raise SigningPolicyError("at least one exact GitHub workflow identity is required")
@@ -75,14 +81,14 @@ def load_policy(path: Path | None = None, *, repo_root: Path | None = None) -> S
     if not isinstance(keys, list) or not keys:
         raise SigningPolicyError("protected KMS key schemes must be explicit")
     mainline = raw.get("mainline_commit_verification") or {}
-    if mainline.get("required") is not True:
-        raise SigningPolicyError("protected mainline signature verification must be required")
+    if mainline.get("required") is not True or not mainline.get("ref") or not mainline.get("verification_reason"):
+        raise SigningPolicyError("protected mainline signature verification policy must be explicit")
     return SigningPolicy(
-        cosign_version=str(raw.get("cosign_version", "")),
+        cosign_version=cosign_version,
         trusted_root_path=trusted_path,
         trusted_root_sha256=digest,
         trusted_root_source_commit=source_commit,
-        oidc_issuer=str(raw.get("oidc_issuer", "")),
+        oidc_issuer=oidc_issuer,
         allowed_identities=tuple(identities),
         protected_key_schemes=tuple(str(x) for x in keys),
         mainline_ref=str(mainline.get("ref", "")),
