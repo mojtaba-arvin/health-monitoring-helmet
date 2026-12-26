@@ -308,7 +308,8 @@
       "research": false,
       "responsible_actor": "Repository agent or contributor",
       "depends_on": [
-        "M4-ENTRY"
+        "M4-ENTRY",
+        "M4-S6-WIZARD-SIM-ACTIVATION"
       ],
       "external_prerequisites": [],
       "paths": [
@@ -319,7 +320,8 @@
         "docs/plan/tasks/m4-post-1090-hardware-sim.json",
         "docs/plan/plan.yaml",
         "tests/test_task_graph.py",
-        "tests/test_seed_plan.py"
+        "tests/test_seed_plan.py",
+        "profiles/catalog.yaml"
       ],
       "acceptance": [
         "KiCad CLI is pinned to 9.0.9 and the workflow fails closed on version drift.",
