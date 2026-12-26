@@ -1693,17 +1693,24 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("test_accuracy_estimate_is_calibrated_against_synthetic_ground_truth", task["acceptance"])
 
 
-    def test_espup_token_task_is_a_dependency_of_esp32s3_bsp(self):
+    def test_espup_token_task_is_a_verified_dependency_of_esp32s3_bsp(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {item["id"]: item for item in plan["tasks"]}
         token_task = tasks["M4-CI-ESPUP-TOKEN"]
         esp32_task = tasks["M4-S4-BSP-ESP32S3"]
         self.assertEqual(1393, token_task["issue"])
-        self.assertEqual("in_progress", token_task["status"])
+        self.assertEqual("verified", token_task["status"])
+        self.assertEqual("COMPLETE", token_task["execution_readiness"])
+        self.assertEqual(1403, token_task["completed_by_pr"])
+        self.assertEqual("1dd5841ade2c72a355f12a3faba28dcfcba47833", token_task["completed_by_sha"])
         self.assertIn(".github/workflows/ci-pr.yml", token_task["paths"])
         self.assertIn("M4-CI-T1-RESILIENCE", token_task["depends_on"])
         self.assertIn("M4-CI-ESPUP-TOKEN", esp32_task["depends_on"])
+        self.assertEqual("verified", esp32_task["status"])
+        self.assertEqual("COMPLETE", esp32_task["execution_readiness"])
+        self.assertEqual(1411, esp32_task["completed_by_pr"])
+        self.assertEqual("650fe1cf5669c88a157c73ca5d422b11a4c14943", esp32_task["completed_by_sha"])
 
 if __name__ == "__main__":
     unittest.main()
