@@ -111,6 +111,13 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
           echo "release=true" >> "$GITHUB_OUTPUT"
+      - name: Verify protected mainline commit signature
+        if: steps.candidate.outputs.release == 'true' || steps.candidate.outputs.verify_existing == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ steps.candidate.outputs.sha }}
+        run: |
+          python -m tools.release_signing verify-mainline --repo "$GITHUB_REPOSITORY" --sha "$SOURCE_SHA" --ref "$GITHUB_REF"
       - name: Install pinned Cosign for release signing and offline verification
         if: steps.candidate.outputs.release == 'true' || steps.candidate.outputs.verify_existing == 'true'
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
