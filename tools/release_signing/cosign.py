@@ -254,3 +254,13 @@ class TestOnlySigner:
             "subject_digest": digest_file(artifact),
             "reason": "deterministic test-only signer; no cryptographic signature was produced",
         }
+
+    @staticmethod
+    def sign_oci_image(image_ref: str) -> dict[str, str]:
+        if not IMAGE_DIGEST.fullmatch(image_ref):
+            raise CosignCommandError("OCI image reference must be pinned to an immutable sha256 digest")
+        return {
+            "status": "test-only",
+            "subject_digest": "sha256:" + image_ref.rsplit("@sha256:", 1)[1],
+            "reason": "deterministic test-only signer; no cryptographic signature was produced",
+        }
