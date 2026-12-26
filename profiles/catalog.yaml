@@ -44,8 +44,8 @@
       "id": "hardware-sim-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-post-1090-hardware-sim.json",
-      "git_blob_sha": "db460dc433b62e02951ee855364ac94066e6060b",
-      "purpose": "Planned GNSS, UWB, LoRa, LTE, MPU6050 and BME680 implementation boundaries."
+      "git_blob_sha": "8f19b01da25ffce8c6255349fceaefc325b4d5a1",
+      "purpose": "Planned GNSS, UWB, LoRa, LTE, MPU6050, BME680, and KiCad reference-design acceptance gates."
     },
     {
       "id": "requirements-plan",
