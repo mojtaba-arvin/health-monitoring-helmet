@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gzip
 import io
 import json
 import sqlite3
@@ -167,7 +168,7 @@ class CentralStreamingTests(unittest.TestCase):
             app_options={"stream_batch_max_events": 2},
         )
         self.assertEqual(captured["status"], "200 OK")
-        blocks = [block for block in body.decode().split("\\n\\n") if block]
+        blocks = [block for block in body.decode().split("\n\n") if block]
         comments = [block for block in blocks if block.startswith(": batch-window-ms=")]
         frames = [block for block in blocks if block.startswith("id:")]
         self.assertEqual(comments, [": batch-window-ms=0", ": batch-window-ms=0"])
@@ -218,7 +219,7 @@ class CentralStreamingTests(unittest.TestCase):
         ))
         first_ids = [
             int(block.splitlines()[0].split(": ", 1)[1])
-            for chunk in first for block in chunk.decode().split("\\n\\n")
+            for chunk in first for block in chunk.decode().split("\n\n")
             if block.startswith("id:")
         ]
         self.assertEqual(first_ids, [1, 2])
@@ -229,7 +230,7 @@ class CentralStreamingTests(unittest.TestCase):
         ))
         resumed_ids = [
             int(block.splitlines()[0].split(": ", 1)[1])
-            for chunk in resumed for block in chunk.decode().split("\\n\\n")
+            for chunk in resumed for block in chunk.decode().split("\n\n")
             if block.startswith("id:")
         ]
         self.assertEqual(resumed_ids, [3, 4, 5])
@@ -245,7 +246,7 @@ class CentralStreamingTests(unittest.TestCase):
         )
         captured, body = self.invoke(query="limit=10")
         self.assertEqual(captured["status"], "200 OK")
-        frames = [block for block in body.decode().split("\\n\\n") if block.startswith("id:")]
+        frames = [block for block in body.decode().split("\n\n") if block.startswith("id:")]
         payloads = [json.loads(frame.split("data: ", 1)[1]) for frame in frames]
         self.assertEqual(len(payloads), 1)
         self.assertEqual(payloads[0]["site_id"], SITE)
@@ -261,7 +262,7 @@ class CentralStreamingTests(unittest.TestCase):
         self.assertEqual(captured["headers"]["Content-Encoding"], "gzip")
         self.assertIn("Accept-Encoding", captured["headers"]["Vary"])
         decoded = gzip.decompress(compressed).decode()
-        frames = [block for block in decoded.split("\\n\\n") if block.startswith("id:")]
+        frames = [block for block in decoded.split("\n\n") if block.startswith("id:")]
         self.assertEqual(len(frames), 1)
         payload = json.loads(frames[0].split("data: ", 1)[1])
         self.assertEqual(payload["event"]["event_id"], "event-1")
