@@ -160,41 +160,10 @@ class _RssiMeasurement:
     evidence_class: str = "synthetic"
 
 
-def _initialize_rssi_measurement(
-    instance: _RssiMeasurement,
-    source_id: str,
-    rssi_dbm: float | None,
-    status: InputStatus,
-    timestamp_us: int,
-    sequence: int,
-    propagation: str,
-    source: str,
-    evidence_class: str,
-) -> None:
-    _RssiMeasurement.__init__(
-        instance, source_id, rssi_dbm, status, timestamp_us, sequence, propagation, source, evidence_class
-    )
-
-
 class BleRssiMeasurement(_RssiMeasurement):
     """BLE RSSI observation with explicit status and propagation classification."""
 
     __slots__ = ()
-
-    def __init__(
-        self,
-        beacon_id: str,
-        rssi_dbm: float | None,
-        status: InputStatus,
-        timestamp_us: int,
-        sequence: int,
-        propagation: str,
-        source: str = "SIMULATED",
-        evidence_class: str = "synthetic",
-    ) -> None:
-        _initialize_rssi_measurement(
-            self, beacon_id, rssi_dbm, status, timestamp_us, sequence, propagation, source, evidence_class
-        )
 
     @property
     def beacon_id(self) -> str:
@@ -205,21 +174,6 @@ class WifiRssiMeasurement(_RssiMeasurement):
     """Wi-Fi AP RSSI observation with explicit status and propagation state."""
 
     __slots__ = ()
-
-    def __init__(
-        self,
-        ap_id: str,
-        rssi_dbm: float | None,
-        status: InputStatus,
-        timestamp_us: int,
-        sequence: int,
-        propagation: str,
-        source: str = "SIMULATED",
-        evidence_class: str = "synthetic",
-    ) -> None:
-        _initialize_rssi_measurement(
-            self, ap_id, rssi_dbm, status, timestamp_us, sequence, propagation, source, evidence_class
-        )
 
     @property
     def ap_id(self) -> str:
