@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-from .policy import SigningPolicyError, validate_protected_key_ref
+from .policy import SigningPolicyError, validate_protected_key_ref, validate_signing_identity
 
 
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
@@ -130,6 +130,8 @@ def validate_release_manifest(
         if status == "test-only":
             if not allow_test_only or not isinstance(signature.get("reason"), str) or not signature["reason"].strip():
                 raise ReleaseManifestError(f"{name}: test-only signing is not valid for production release manifests")
+            if signature.get("subject_digest") != digest:
+                raise ReleaseManifestError(f"{name}: test-only record does not bind the artifact digest")
             continue
         if status != "signed":
             raise ReleaseManifestError(f"{name}: signature status must be signed, unsigned, or test-only")
@@ -150,6 +152,11 @@ def validate_release_manifest(
         if method == "cosign-keyless":
             if not signature.get("identity") or not signature.get("oidc_issuer"):
                 raise ReleaseManifestError(f"{name}: keyless signature requires exact identity and OIDC issuer")
+            if policy is not None:
+                try:
+                    validate_signing_identity(policy, str(signature["identity"]), str(signature["oidc_issuer"]))
+                except SigningPolicyError as exc:
+                    raise ReleaseManifestError(f"{name}: {exc}") from exc
         elif method == "cosign-kms":
             if policy is None:
                 raise ReleaseManifestError(f"{name}: KMS signature validation requires the pinned signing policy")
@@ -186,14 +193,19 @@ def verify_manifest_signatures(
         bundle = (manifest_root / signature["bundle"]).resolve()
         subject = artifact["subject"]
         if artifact["kind"] == "oci-image":
-            if signature["method"] != "cosign-keyless":
-                raise ReleaseManifestError("OCI image verification currently requires an allowlisted keyless identity")
-            cosign_client.verify_oci_image(
-                subject,
-                bundle_path=bundle,
-                identity=str(signature["identity"]),
-                issuer=str(signature["oidc_issuer"]),
-            )
+            if signature["method"] == "cosign-keyless":
+                cosign_client.verify_oci_image(
+                    subject,
+                    bundle_path=bundle,
+                    identity=str(signature["identity"]),
+                    issuer=str(signature["oidc_issuer"]),
+                )
+            else:
+                cosign_client.verify_oci_image_with_key(
+                    subject,
+                    bundle_path=bundle,
+                    public_key_path=manifest_root / signature["verification_key"],
+                )
         elif signature["method"] == "cosign-keyless":
             cosign_client.verify_blob(
                 manifest_root / subject,
