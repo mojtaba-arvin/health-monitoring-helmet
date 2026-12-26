@@ -975,7 +975,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-PRIVACY-CONSENT",
             "M4-FND-SAST-DAST",
             "M4-FND-SECURE-BOOT",
-            "M4-FND-SIGNED-RELEASES",
+            "M4-SIGNED-RELEASE-CI",
             "M4-FND-SLO-BUDGET",
             "M4-FND-SPARKPLUG",
             "M4-FND-STAGING-CD",
@@ -1304,7 +1304,7 @@ class TaskGraphTests(unittest.TestCase):
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 310)
+        self.assertEqual(len(plan["tasks"]), 311)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1585,7 +1585,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 310)
+        self.assertEqual(len(plan["tasks"]), 311)
         self.assertEqual(plan["task_fragments"], [
             "tasks/core-tasks-01.json",
             "tasks/core-tasks-02.json",

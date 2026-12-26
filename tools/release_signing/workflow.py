@@ -306,7 +306,7 @@ def _sign_oci_artifact(
     payload, _ = _confined_output(root, payload_rel)
     if mode == "test":
         signature = TestOnlySigner.sign_oci_image(
-            subject, payload_path=payload, reason="test-only workflow contract"
+            subject, payload_path=payload
         )
     else:
         if client is None:
@@ -1054,11 +1054,10 @@ def create_firmware_signing_inventory(
     root, build = _copy_firmware_build_inputs(build_manifest_path, output_root)
     repository, source_sha, profile_id = _validate_firmware_build(build, env)
     runtime = _runtime_fields(
-        repository,
-        ".github/workflows/firmware-matrix.yml",
         env,
-        policy.cosign_version,
+        ".github/workflows/firmware-matrix.yml",
         {
+            "cosign": policy.cosign_version,
             "rust": build["build"]["toolchain"],
             "target_triple": build["build"]["target_triple"],
             "grype": env.get("GRYPE_VERSION", "v0.124.0"),
