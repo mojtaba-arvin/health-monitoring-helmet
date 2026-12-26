@@ -1050,17 +1050,19 @@
       "research": false,
       "parallel_group": "AI",
       "issue": 1035,
-      "status": "planned",
+      "status": "verified",
       "description": "Implement the source foundation 4.4 signing and provenance workflow for OCI images, firmware artifacts and release manifests using a documented cosign/minisign/Sigstore-compatible approach with keyless local/test modes and external protected key references.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the source foundation 4.4 signing and provenance workflow for OCI images, firmware artifacts and release manifests using a documented cosign/minisign/Sigstore-compatible approach with keyless local/test modes and external protected key references",
+      "next_action": "Verified in merged PR #1418 at main merge SHA c734f39bf51b0294fa7d0ee01f2c02043f80f0e8. The reusable source foundation is complete; protected product and firmware workflow integration is tracked separately in #1419.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1418,
+      "completed_by_sha": "c734f39bf51b0294fa7d0ee01f2c02043f80f0e8"
     },
     {
       "id": "M4-FND-DATA-CATALOG",
@@ -2657,6 +2659,55 @@
       "parent_issue": 900,
       "completed_by_pr": 1398,
       "completed_by_sha": "ae5b385df40d06f5b9c95942800bf3a59ff5d8b4"
+    },
+    {
+      "id": "M4-SIGNED-RELEASE-CI",
+      "title": "Integrate artifact signing and provenance into protected product and firmware release workflows",
+      "description": "Wire the merged release-signing foundation into product-release and firmware-matrix workflows, preserving legacy unsigned releases and verifying all new signatures and provenance.",
+      "milestone": "M4",
+      "area": "security",
+      "tier": "T1",
+      "paths": [
+        ".github/workflows/product-release.yml",
+        ".github/workflows/firmware-matrix.yml",
+        "docs/security/release-signing.md",
+        "tools/release_signing/workflow.py",
+        "tests/test_release_workflow_signing.py",
+        "tests/test_signed_release_plan.py",
+        "docs/plan/tasks/m4-requirements.json"
+      ],
+      "depends_on": [
+        "M4-ENTRY",
+        "M4-FND-SIGNED-RELEASES",
+        "M4-FIRMWARE-MATRIX",
+        "M4-S4-BSP-NRF-DONGLE"
+      ],
+      "acceptance": [
+        "test_product_release_signs_immutable_oci_digest_manifest_and_provenance_on_protected_main_only",
+        "test_product_release_verifies_existing_signed_release_offline_and_reports_legacy_unsigned_state_without_mutation",
+        "test_firmware_matrix_signs_each_supported_artifact_and_binds_profile_source_sbom_and_provenance",
+        "test_pull_request_firmware_builds_never_request_oidc_or_emit_production_signatures",
+        "test_signature_and_provenance_verification_fail_closed_on_wrong_identity_issuer_source_or_digest",
+        "test_signing_workflows_use_pinned_cosign_and_never_read_plaintext_private_key_material",
+        "test_release_assets_include_inventory_signature_bundles_provenance_and_checksums",
+        "test_task_graph_records_1035_merge_provenance_and_blocks_secure_boot_on_workflow_integration"
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "AI",
+      "issue": 1419,
+      "status": "planned",
+      "issue_title": "ci(security): integrate artifact signing into release workflows",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Implement protected-main product release signing and firmware profile signing, with offline verification and explicit legacy unsigned handling.",
+      "external_prerequisites": [],
+      "parent_issue": 894
     }
   ]
 }
