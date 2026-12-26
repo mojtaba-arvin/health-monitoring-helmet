@@ -119,7 +119,12 @@ class Esp32S3BspTests(unittest.TestCase):
         self.assertIn('CARGO_CFG_TARGET_ARCH', self.build_script)
         self.assertIn('cargo:rustc-link-arg=-Tlinkall.x', self.build_script)
         self.assertNotIn('linkall.x', self.cargo_config)
-        self.assertIn('"rt"', self.manifest["target"]['cfg(target_arch = "xtensa")']["dependencies"]["esp-hal"]["features"])
+        self.assertIn("rt", self.manifest["target"]['cfg(target_arch = "xtensa")']["dependencies"]["esp-hal"]["features"])
+        bootloader = self.manifest["target"]['cfg(target_arch = "xtensa")']["dependencies"]["esp-bootloader-esp-idf"]
+        self.assertEqual(bootloader["version"], "=0.7.0")
+        self.assertIn("esp32s3", bootloader["features"])
+        self.assertIn("dep:esp-bootloader-esp-idf", self.manifest["features"]["esp32s3"])
+        self.package("esp-bootloader-esp-idf", "0.7.0")
 
     def test_supported_peripherals_are_declared_from_official_docs(self):
         for capability in (
