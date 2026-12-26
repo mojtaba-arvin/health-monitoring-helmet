@@ -15,6 +15,8 @@ LOCK = BSP / "Cargo.lock"
 SOURCE = BSP / "src" / "lib.rs"
 README = BSP / "README.md"
 EXAMPLE = BSP / "examples" / "no_sensor.rs"
+BUILD_SCRIPT = BSP / "build.rs"
+CARGO_CONFIG = BSP / ".cargo" / "config.toml"
 EXPORT = Path.home() / "export-esp.sh"
 
 
@@ -47,6 +49,8 @@ class Esp32S3BspTests(unittest.TestCase):
         cls.source = SOURCE.read_text(encoding="utf-8")
         cls.readme = README.read_text(encoding="utf-8")
         cls.example = EXAMPLE.read_text(encoding="utf-8")
+        cls.build_script = BUILD_SCRIPT.read_text(encoding="utf-8")
+        cls.cargo_config = CARGO_CONFIG.read_text(encoding="utf-8")
         cls.toolchain = tomllib.loads((BSP / "rust-toolchain.toml").read_text(encoding="utf-8"))
 
         cls.espup_install = run([
@@ -103,12 +107,19 @@ class Esp32S3BspTests(unittest.TestCase):
         self.assertEqual(target_deps["esp-rtos"]["version"], "=0.5.0")
         self.assertIn("esp32s3", target_deps["esp-hal"]["features"])
         self.assertIn("embassy-time-05", target_deps["esp-hal"]["features"])
+        self.assertIn("rt", target_deps["esp-hal"]["features"])
         self.assertIn("embassy", target_deps["esp-rtos"]["features"])
         self.package("esp-hal", "1.3.0")
         self.package("esp-rtos", "0.5.0")
         self.package("embassy-executor", "0.10.0")
         self.package("embassy-time", "0.5.2")
         self.package("panic-halt", "1.0.0")
+
+    def test_linkall_script_is_attached_only_to_final_xtensa_binary(self):
+        self.assertIn('CARGO_CFG_TARGET_ARCH', self.build_script)
+        self.assertIn('cargo:rustc-link-arg=-Tlinkall.x', self.build_script)
+        self.assertNotIn('linkall.x', self.cargo_config)
+        self.assertIn('"rt"', self.manifest["target"]['cfg(target_arch = "xtensa")']["dependencies"]["esp-hal"]["features"])
 
     def test_supported_peripherals_are_declared_from_official_docs(self):
         for capability in (

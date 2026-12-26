@@ -17,4 +17,10 @@ fn main() {
         .filter(|value| value.len() == 40 && value.bytes().all(|byte| byte.is_ascii_hexdigit()))
         .unwrap_or_else(|| "0000000000000000000000000000000000000000".to_owned());
     println!("cargo:rustc-env=GIT_COMMIT_SHA={revision}");
+
+    // esp-hal 1.3.0 supplies linkall.x through its runtime build output.
+    // Attach it to the final Xtensa firmware binary, not every crate link.
+    if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("xtensa") {
+        println!("cargo:rustc-link-arg=-Tlinkall.x");
+    }
 }
