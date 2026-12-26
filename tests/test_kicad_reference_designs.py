@@ -71,6 +71,16 @@ class ProjectDiscoveryTests(unittest.TestCase):
             self.assertEqual(discovered[0].name, project.name)
             self.assertTrue(discovered[0].directory.is_absolute())
 
+    def test_relative_project_root_produces_absolute_cli_paths(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as temporary:
+            root = Path(temporary)
+            make_project(root)
+            relative_root = root.relative_to(Path.cwd())
+            discovered = discover_projects(relative_root)
+            self.assertEqual(len(discovered), 1)
+            self.assertTrue(discovered[0].schematic.is_absolute())
+            self.assertTrue(discovered[0].pcb.is_absolute())
+
     def test_rejects_incomplete_native_project(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
