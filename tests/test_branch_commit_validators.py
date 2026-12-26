@@ -108,12 +108,38 @@ class CommitMessageTests(unittest.TestCase):
             )
         )
 
-    def test_gateway_merge_requires_current_base_as_parent(self):
+    def test_gateway_merge_requires_current_base_or_historical_main_ancestor(self):
         self.assertFalse(
             commit.is_gateway_merge_commit(
                 commit.GATEWAY_BOT_EMAIL,
                 ["a" * 40, "b" * 40],
                 "c" * 40,
+            )
+        )
+        self.assertTrue(
+            commit.is_gateway_merge_commit(
+                commit.GATEWAY_BOT_EMAIL,
+                ["a" * 40, "b" * 40],
+                "c" * 40,
+                is_ancestor=lambda ancestor, descendant: ancestor == "b" * 40 and descendant == "c" * 40,
+            )
+        )
+        self.assertFalse(
+            commit.is_gateway_merge_commit(
+                commit.GATEWAY_BOT_EMAIL,
+                ["a" * 40, "b" * 40],
+                "c" * 40,
+                is_ancestor=lambda _ancestor, _descendant: False,
+            )
+        )
+
+    def test_gateway_merge_requires_main_parent_in_second_position(self):
+        self.assertFalse(
+            commit.is_gateway_merge_commit(
+                commit.GATEWAY_BOT_EMAIL,
+                ["b" * 40, "a" * 40],
+                "c" * 40,
+                is_ancestor=lambda ancestor, descendant: ancestor == "b" * 40 and descendant == "c" * 40,
             )
         )
 
