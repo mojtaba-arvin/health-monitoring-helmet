@@ -8,7 +8,7 @@ Compile-only BSP contract for the **Raspberry Pi Pico Rev3** reference design.
 - MCU: RP2040, dual Cortex-M0+.
 - Rust target: `thumbv6m-none-eabi`.
 - Rust toolchain: `1.88.0`.
-- HAL/runtime: `embassy-rp 0.10.0`, `embassy-executor 0.10.0`, `embassy-time 0.5.1`.
+- HAL/runtime: `embassy-rp 0.10.0`, `embassy-executor 0.10.0` with `platform-cortex-m`, `embassy-time 0.5.1`.
 - Flash: 2 MiB QSPI; SRAM: 264 KiB.
 - Second-stage bootloader: Embassy `boot2-w25q080`, reserved in the 256-byte BOOT2 linker region.
 - The target build emits an ELF only. No UF2 is flashed and no USB bootloader, DFU, board bring-up, or HIL acceptance is claimed.
