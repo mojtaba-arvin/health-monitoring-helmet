@@ -79,6 +79,7 @@ class Rp2040PicoBspTests(unittest.TestCase):
             self.assertIn(feature, target_deps["embassy-rp"]["features"])
         self.assertEqual(target_deps["embassy-executor"]["version"], "=0.10.0")
         self.assertIn("platform-cortex-m", target_deps["embassy-executor"]["features"])
+        self.assertIn('"platform-cortex-m"', self.source)
         self.assertEqual(target_deps["embassy-time"]["version"], "=0.5.1")
         metadata = package["metadata"]["embassy"]["build"][0]
         self.assertEqual(metadata["target"], "thumbv6m-none-eabi")
