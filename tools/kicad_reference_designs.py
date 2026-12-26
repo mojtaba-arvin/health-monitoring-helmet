@@ -108,7 +108,7 @@ def discover_projects(root: Path) -> list[Project]:
         stem = project_file.stem
         schematic = directory / f"{stem}.kicad_sch"
         pcb = directory / f"{stem}.kicad_pcb"
-        bom = directory / "BOM.csv"
+        bom = directory / "BOM.bom"
         sources = directory / "SOURCES.md"
         required = (project_file, schematic, pcb, bom, sources)
         symlinked = [path.name for path in required if path.is_symlink()]

@@ -44,7 +44,7 @@ def make_project(root: Path) -> Project:
     (directory / "example-board.kicad_pro").write_text("{}", encoding="utf-8")
     (directory / "example-board.kicad_sch").write_text("(kicad_sch)", encoding="utf-8")
     (directory / "example-board.kicad_pcb").write_text("(kicad_pcb)", encoding="utf-8")
-    bom = directory / "BOM.csv"
+    bom = directory / "BOM.bom"
     write_bom(bom)
     sources = directory / "SOURCES.md"
     sources.write_text(
@@ -135,7 +135,7 @@ class BomValidationTests(unittest.TestCase):
     def test_matching_bom_and_schematic_export_pass(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            committed = root / "BOM.csv"
+            committed = root / "BOM.bom"
             exported = root / "bom-export.csv"
             write_bom(committed)
             write_bom(exported)
@@ -144,7 +144,7 @@ class BomValidationTests(unittest.TestCase):
     def test_mpn_mismatch_fails(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            committed = root / "BOM.csv"
+            committed = root / "BOM.bom"
             exported = root / "bom-export.csv"
             write_bom(committed)
             write_bom(exported, mpn="ERJ-2RKF1001X")
@@ -153,7 +153,7 @@ class BomValidationTests(unittest.TestCase):
 
     def test_duplicate_reference_fails(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            path = Path(temporary) / "BOM.csv"
+            path = Path(temporary) / "BOM.bom"
             with path.open("w", newline="", encoding="utf-8") as handle:
                 writer = csv.DictWriter(handle, fieldnames=BOM_FIELDS)
                 writer.writeheader()
