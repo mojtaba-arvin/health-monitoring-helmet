@@ -99,6 +99,7 @@ class Esp32S3BspTests(unittest.TestCase):
         self.assertEqual(metadata["rust_toolchain"], "esp-1.100.0.0")
         self.assertEqual(metadata["espup"], "0.19.0")
         self.assertEqual(metadata["esp_hal"], "1.3.0")
+        self.assertEqual(metadata["esp_bootloader_esp_idf"], "0.7.0")
         self.assertEqual(metadata["esp_rtos"], "0.5.0")
         self.assertEqual(self.toolchain["toolchain"]["channel"], "esp")
         self.assertIn("xtensa-esp32s3-none-elf", self.toolchain["toolchain"]["targets"])
