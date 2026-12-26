@@ -245,6 +245,17 @@ class ReleaseSigningTests(unittest.TestCase):
                     policy=POLICY,
                 )
 
+            image_payload = root / "bundles" / "helmet-image.digest.txt"
+            image_payload.write_text("ghcr.io/attacker/image@sha256:" + "d" * 64 + "\n", encoding="utf-8")
+            with self.assertRaises(ReleaseManifestError):
+                validate_release_manifest(
+                    manifest,
+                    manifest["declared_artifacts"],
+                    manifest_root=root,
+                    policy=POLICY,
+                )
+            image_payload.write_text(manifest["artifacts"][1]["subject"] + "\n", encoding="utf-8")
+
             artifact.write_text("tampered after signing", encoding="utf-8")
             with self.assertRaises(ReleaseManifestError):
                 validate_release_manifest(
@@ -376,6 +387,34 @@ class ReleaseSigningTests(unittest.TestCase):
             self.assertIn(str(trusted_root), command)
             self.assertIn("--certificate-identity", command)
             self.assertIn("--certificate-oidc-issuer", command)
+
+            image_ref = "ghcr.io/mojtaba-arvin/health-monitoring-helmet@" + IMAGE_DIGEST
+            payload = root / "image-digest.txt"
+            payload.write_text(image_ref + "\n", encoding="utf-8")
+            image_bundle = root / "image.sigstore.json"
+            image_bundle.write_text('{"bundle":"image-fixture"}', encoding="utf-8")
+            client.verify_oci_image(
+                image_ref,
+                payload_path=payload,
+                bundle_path=image_bundle,
+                identity=PRODUCT_RELEASE_IDENTITY,
+                issuer=OIDC_ISSUER,
+            )
+            image_command = runner.commands[-1][0]
+            self.assertEqual(image_command[1], "verify-blob")
+            self.assertIn("--offline", image_command)
+            self.assertIn("--trusted-root", image_command)
+            self.assertIn(str(payload), image_command)
+
+            payload.write_text("another-image@sha256:" + "d" * 64 + "\n", encoding="utf-8")
+            with self.assertRaises(CosignCommandError):
+                client.verify_oci_image(
+                    image_ref,
+                    payload_path=payload,
+                    bundle_path=image_bundle,
+                    identity=PRODUCT_RELEASE_IDENTITY,
+                    issuer=OIDC_ISSUER,
+                )
 
     def test_protected_mainline_commits_follow_repository_signed_commit_verification_policy(self):
         verified = verify_mainline_commit_record(
