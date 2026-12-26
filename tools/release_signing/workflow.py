@@ -663,7 +663,7 @@ def create_firmware_signing_inventory(
                 notice_path, relative = _confined_file(root, relative)
                 if sha256_file(notice_path) != notices.get(hash_key):
                     raise ValueError(f"firmware license notice digest mismatch: {relative}")
-                artifacts.append({"name": name, "kind": "release-manifest", "subject": relative, "profile": profile_id})
+                artifacts.append({"name": name, "kind": "firmware", "subject": relative, "profile": profile_id})
 
     runtime = _runtime_fields(
         env,
