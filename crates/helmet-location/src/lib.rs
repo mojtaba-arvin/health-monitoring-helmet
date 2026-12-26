@@ -695,5 +695,4 @@ mod tests {
         assert!(pow10_bounded(3.1).is_none());
         assert!(pow10_bounded(-3.1).is_none());
     }
-
 }
