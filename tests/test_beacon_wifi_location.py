@@ -163,8 +163,16 @@ class BeaconWifiLocationTests(unittest.TestCase):
 
         baseline = generate_ble(_ble_config())
         nlos = generate_ble(_ble_config(nlos_beacon_ids=("b3",), nlos_bias_db=20.0))
-        baseline_rssi = next(item.rssi_dbm for item in baseline.frames[0].measurements if item.beacon_id == "b3")
-        nlos_measurement = next(item for item in nlos.frames[0].measurements if item.beacon_id == "b3")
+        baseline_rssi = next(
+            item.rssi_dbm
+            for item in baseline.frames[0].measurements
+            if item.beacon_id == "b3"
+        )
+        nlos_measurement = next(
+            item
+            for item in nlos.frames[0].measurements
+            if item.beacon_id == "b3"
+        )
         self.assertEqual(nlos_measurement.propagation, "non_line_of_sight")
         self.assertLess(nlos_measurement.rssi_dbm, baseline_rssi)
 
