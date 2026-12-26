@@ -164,7 +164,7 @@ class Stm32h753ziBspTests(unittest.TestCase):
             self.license_audit.returncode, 0,
             self.license_audit.stdout + self.license_audit.stderr,
         )
-        self.assertIn("license allowlist: passed", self.license_audit.stdout)
+        self.assertIn("STM32H753ZI dependency license policy: passed", self.license_audit.stdout)
 
 
 if __name__ == "__main__":
