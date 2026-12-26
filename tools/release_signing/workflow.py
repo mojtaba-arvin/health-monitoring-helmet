@@ -580,10 +580,30 @@ def create_firmware_signing_inventory(
     policy = policy or load_policy()
     root = output_dir.resolve()
     root.mkdir(parents=True, exist_ok=True)
+    source_root = build_manifest_path.resolve().parent
     build_target = root / "build-manifest.json"
     if build_manifest_path.resolve() != build_target.resolve():
         shutil.copy2(build_manifest_path, build_target)
     build = _read_json(build_target)
+    for artifact in build.get("artifacts", []):
+        relative = str(artifact.get("path", "")).strip()
+        source_file, relative = _confined_file(source_root, relative)
+        target_file, _ = _confined_output(root, relative)
+        if source_file.resolve() != target_file.resolve():
+            shutil.copy2(source_file, target_file)
+    sbom_source, sbom_relative = _confined_file(source_root, str(build.get("sbom", {}).get("path", "")))
+    sbom_copy, _ = _confined_output(root, sbom_relative)
+    if sbom_source.resolve() != sbom_copy.resolve():
+        shutil.copy2(sbom_source, sbom_copy)
+    notices_source = build.get("notices")
+    if isinstance(notices_source, dict):
+        for path_key in ("manifest_path", "markdown_path"):
+            relative = str(notices_source.get(path_key, "")).strip()
+            if relative:
+                source_file, relative = _confined_file(source_root, relative)
+                target_file, _ = _confined_output(root, relative)
+                if source_file.resolve() != target_file.resolve():
+                    shutil.copy2(source_file, target_file)
     repository = str(build.get("source", {}).get("repository", "")).strip()
     source_sha = str(build.get("source", {}).get("commit_sha", "")).strip()
     profile_id = str(build.get("profile", {}).get("profile_id", "")).strip()
@@ -640,16 +660,6 @@ def create_firmware_signing_inventory(
                 if sha256_file(notice_path) != notices.get(hash_key):
                     raise ValueError(f"firmware license notice digest mismatch: {relative}")
                 artifacts.append({"name": name, "kind": "release-manifest", "subject": relative, "profile": profile_id})
-
-    for name in ("supply-chain-evidence.json", "grype-report.json"):
-        candidate = root / name
-        if candidate.is_file():
-            artifacts.append({
-                "name": name.removesuffix(".json"),
-                "kind": "release-manifest",
-                "subject": name,
-                "profile": profile_id,
-            })
 
     runtime = _runtime_fields(
         env,
