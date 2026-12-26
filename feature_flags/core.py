@@ -592,19 +592,22 @@ def verify_firmware_snapshot(snapshot: Any) -> bool:
         return False
     if snapshot["snapshot_type"] != "FIRMWARE_DEVICE" or snapshot["signature_status"] != "UNSIGNED":
         return False
-    if snapshot["delivery_status"] != "NOT_ATTEMPTED" or type(snapshot["registry_revision"]) is not int:
+    if snapshot["delivery_status"] != "NOT_ATTEMPTED" or type(snapshot["registry_revision"]) is not int or snapshot["registry_revision"] < 0:
         return False
     target = snapshot["target"]
     if not isinstance(target, dict) or set(target) != {"tenant_id", "site_id", "device_id", "profile_id"}:
+        return False
+    if not all(isinstance(target[key], str) and target[key] for key in ("site_id", "device_id", "profile_id")):
         return False
     try:
         FeatureFlagScope.from_dict(target)
     except FeatureFlagValidationError:
         return False
-    if not isinstance(snapshot["flags"], list) or not isinstance(snapshot["sha256"], str):
+    if not isinstance(snapshot["flags"], list) or len(snapshot["flags"]) > 1024 or not isinstance(snapshot["sha256"], str):
         return False
     if type(snapshot["created_at"]) not in (int, float) or not math.isfinite(snapshot["created_at"]) or snapshot["created_at"] < 0:
         return False
+    seen_flag_ids = set()
     for item in snapshot["flags"]:
         if not isinstance(item, dict) or set(item) != {"flag_id", "enabled", "reason", "flag_revision"}:
             return False
@@ -616,6 +619,9 @@ def verify_firmware_snapshot(snapshot: Any) -> bool:
             return False
         if type(item["flag_revision"]) is not int or item["flag_revision"] < 1:
             return False
+        if item["flag_id"] in seen_flag_ids:
+            return False
+        seen_flag_ids.add(item["flag_id"])
     try:
         payload = {key: value for key, value in snapshot.items() if key != "sha256"}
         digest = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()

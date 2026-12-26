@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import tempfile
@@ -15,6 +16,7 @@ from feature_flags import (
     FeatureFlagValidationError,
     verify_firmware_snapshot,
 )
+from feature_flags.core import canonical_json
 
 ROOT = Path(__file__).parents[1]
 ALL_PURPOSES = frozenset({
@@ -124,6 +126,11 @@ class FeatureFlagTests(unittest.TestCase):
         altered = dict(snapshot)
         altered["flags"] = [{**snapshot["flags"][0], "enabled": False}]
         self.assertFalse(verify_firmware_snapshot(altered))
+        missing_device_scope = dict(snapshot)
+        missing_device_scope["target"] = {**snapshot["target"], "device_id": None}
+        payload = {key: value for key, value in missing_device_scope.items() if key != "sha256"}
+        missing_device_scope["sha256"] = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+        self.assertFalse(verify_firmware_snapshot(missing_device_scope))
 
     def test_safety_critical_flags_cannot_be_created_or_toggled(self):
         with self.assertRaises(FeatureFlagValidationError):
