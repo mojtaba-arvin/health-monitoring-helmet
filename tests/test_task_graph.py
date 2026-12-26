@@ -190,7 +190,7 @@ class TaskGraphTests(unittest.TestCase):
             "M2-PROTO": 69, "M2-FIRMWARE": 70, "M2-GATE": 71, "M2-GATE-AUTOMATION": 314,
             "M3-ENTRY": 72, "M3-PRIVACY": 73, "M3-GATEWAY": 74,
             "M3-DASHBOARD": 75, "M3-E2E": 76, "M3-GATE": 77,
-            "M4-ENTRY": 78, "M4-HARDWARE": 79, "M4-HIL": 80, "M4-GATE": 81,
+            "M4-ENTRY": 78, "M4-HARDWARE": 79, "M4-HIL": 80, "M4-GATE": 81, "M4-S13-KICAD-CI": 1405,
             "M5-ENTRY": 82, "M5-ETHICS": 83, "M5-PREREG": 84,
             "M5-DATA-FLOW-PREP": 569, "M5-PRIVACY-MATRIX-PREP": 570,
             "M5-PROTOCOL-DRAFT-PREP": 571, "M5-PROTOCOL-INTEGRITY-PREP": 572,
@@ -1041,6 +1041,13 @@ class TaskGraphTests(unittest.TestCase):
         expected_plan_waiting = {
             "M4-S13-REAL-COMPARISON",
             "M4-UX-USABILITY-RUN",
+            "M4-S13-POWER-BUDGET",
+            "M4-S13-COMMUNITY",
+            "M4-S13-ESP32-BME680",
+            "M4-S13-EMC",
+            "M4-S13-STM32-ICM",
+            "M4-S13-SIGNAL-INTEGRITY",
+            "M4-S13-NRF-MAX86141",
         }
         completed_tasks = {
             "M4-HW-THREAT-MODEL": 709,

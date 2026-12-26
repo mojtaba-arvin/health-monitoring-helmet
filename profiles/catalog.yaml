@@ -30,7 +30,7 @@
       "id": "sensor-roadmap",
       "kind": "repository_document",
       "path": "docs/hardware/sensor-ecosystem-roadmap.md",
-      "git_blob_sha": "b57bfaee57e3fc19b982daa94d57027d4b0072ef",
+      "git_blob_sha": "2bfa9b6ddcec765b587de411bde9823f7259f08b",
       "purpose": "Additional concrete sensor candidates and reviewed manufacturer datasheet revisions."
     },
     {
