@@ -297,7 +297,8 @@
         "test_secure_boot_policy_uses_external_trust_anchor_references_not_repository_secrets",
         "test_unsupported_or_unverified_targets_never_report_secure_boot_enabled",
         "test_secure_boot_and_ota_signature_policies_are_consistent",
-        "test_host_or_emulator_results_do_not_upgrade_physical_root_of_trust_evidence"
+        "test_host_or_emulator_results_do_not_upgrade_physical_root_of_trust_evidence",
+        "test_secure_boot_consumes_only_artifacts_verified_by_protected_release_workflows"
       ],
       "evidence_required": false,
       "human_gate": false,
