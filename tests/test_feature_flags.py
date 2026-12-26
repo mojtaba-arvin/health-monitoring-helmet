@@ -108,11 +108,15 @@ class FeatureFlagTests(unittest.TestCase):
     def test_sqlite_concurrent_revision_writes_conflict_without_lost_update(self):
         self.create()
         scope = FeatureFlagScope("tenant-a")
+        second_registry = FeatureFlagRegistry(
+            Path(self.temporary.name) / "flags.sqlite3",
+            clock=lambda: 1_800_000_000.0,
+        )
         barrier = threading.Barrier(2)
 
-        def write_rule(enabled):
+        def write_rule(registry, enabled):
             barrier.wait(timeout=5)
-            return self.registry.replace_rules(
+            return registry.replace_rules(
                 "ui.new_dashboard",
                 (FeatureFlagRule(scope, enabled),),
                 actor=self.actor,
@@ -122,19 +126,25 @@ class FeatureFlagTests(unittest.TestCase):
 
         successes = []
         conflicts = 0
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            futures = [executor.submit(write_rule, True), executor.submit(write_rule, False)]
-            for future in futures:
-                try:
-                    successes.append(future.result(timeout=10))
-                except FeatureFlagConflictError:
-                    conflicts += 1
-        self.assertEqual(len(successes), 1)
-        self.assertEqual(conflicts, 1)
-        current = self.registry.get_flag("ui.new_dashboard")
-        self.assertEqual(current.revision, 2)
-        self.assertEqual(len(self.registry.history("ui.new_dashboard")), 2)
-        self.assertTrue(self.registry.verify_audit_chain())
+        try:
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                futures = [
+                    executor.submit(write_rule, self.registry, True),
+                    executor.submit(write_rule, second_registry, False),
+                ]
+                for future in futures:
+                    try:
+                        successes.append(future.result(timeout=10))
+                    except FeatureFlagConflictError:
+                        conflicts += 1
+            self.assertEqual(len(successes), 1)
+            self.assertEqual(conflicts, 1)
+            current = self.registry.get_flag("ui.new_dashboard")
+            self.assertEqual(current.revision, 2)
+            self.assertEqual(len(self.registry.history("ui.new_dashboard")), 2)
+            self.assertTrue(self.registry.verify_audit_chain())
+        finally:
+            second_registry.close()
 
     def test_flag_changes_are_audited_and_replayable(self):
         self.create()
