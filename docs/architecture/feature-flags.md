@@ -30,7 +30,7 @@ Every rule requires \`tenant_id\` and may narrow to \`site_id\`, \`device_id\`, 
 
 When multiple rules match, the most specific rule wins. Specificity is ordered by the presence of \`device_id\`, then \`profile_id\`, then \`site_id\`; a more specific rule overrides a tenant-wide rule. Duplicate scopes are rejected. A defensive equal-priority conflict returns disabled rather than selecting arbitrarily.
 
-Unknown flags, tenant mismatches, missing matching rules, ambiguous matches, and stale snapshots fail closed. No rule means disabled.
+Unknown flags, missing or invalid tenant context, tenant mismatches, missing matching rules, ambiguous matches, and invalid snapshots fail closed. No rule means disabled.
 
 ## Mutations, audit, and replay
 

@@ -13,7 +13,7 @@
 
 The product requires gradual rollout for optional Dashboard/application/service behavior and device-level firmware capabilities without making a hosted feature-flag provider a runtime dependency. Existing configuration-rollout and identity/audit work provide adjacent foundations, but a separate feature-flag contract is needed for deterministic scoped evaluation, immutable revisions, and replay.
 
-The implementation is constrained to local self-hosted use. It must not turn safety, privacy, security, or emergency behavior into runtime-configurable flags. Unknown flags and absent rules must remain disabled. A device-targeted export must be bound to the exact tenant/site/device/profile and must not be mistaken for an authenticated deployment artifact.
+The implementation is constrained to local self-hosted use. It must not turn safety, privacy, security, or emergency behavior into runtime-configurable flags. Unknown flags, missing or invalid tenant context, and absent rules must remain disabled. A device-targeted export must be bound to the exact tenant/site/device/profile and must not be mistaken for an authenticated deployment artifact.
 
 The normative schema dialect is JSON Schema Draft 2020-12 (https://json-schema.org/draft/2020-12/schema). The implementation uses Python's standard library and SQLite; no external feature-flag SDK or provider account is required.
 

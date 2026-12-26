@@ -3,6 +3,8 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,7 +12,9 @@ from pathlib import Path
 from feature_flags import (
     FeatureFlagActor,
     FeatureFlagAuthorizationError,
+    FeatureFlagConflictError,
     FeatureFlagRegistry,
+    FeatureFlagRule,
     FeatureFlagScope,
     FeatureFlagService,
     FeatureFlagValidationError,
@@ -88,6 +92,49 @@ class FeatureFlagTests(unittest.TestCase):
         cross_tenant = self.service.evaluate(self.actor, "firmware.extra_sampling", FeatureFlagScope("tenant-b"))
         self.assertFalse(cross_tenant.enabled)
         self.assertEqual(cross_tenant.reason, "TENANT_MISMATCH")
+
+    def test_missing_or_invalid_tenant_context_fails_closed(self):
+        self.create()
+        for context, reason in [
+            (None, "MISSING_CONTEXT"),
+            ({"site_id": "site-a"}, "INVALID_CONTEXT"),
+            ({"tenant_id": "*", "site_id": "site-a"}, "INVALID_CONTEXT"),
+            ("not-a-scope", "INVALID_CONTEXT"),
+        ]:
+            decision = self.service.evaluate(self.actor, "ui.new_dashboard", context)
+            self.assertFalse(decision.enabled)
+            self.assertEqual(decision.reason, reason)
+
+    def test_sqlite_concurrent_revision_writes_conflict_without_lost_update(self):
+        self.create()
+        scope = FeatureFlagScope("tenant-a")
+        barrier = threading.Barrier(2)
+
+        def write_rule(enabled):
+            barrier.wait(timeout=5)
+            return self.registry.replace_rules(
+                "ui.new_dashboard",
+                (FeatureFlagRule(scope, enabled),),
+                actor=self.actor,
+                reason=f"concurrent update enabled={enabled}",
+                expected_revision=1,
+            )
+
+        successes = []
+        conflicts = 0
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futures = [executor.submit(write_rule, True), executor.submit(write_rule, False)]
+            for future in futures:
+                try:
+                    successes.append(future.result(timeout=10))
+                except FeatureFlagConflictError:
+                    conflicts += 1
+        self.assertEqual(len(successes), 1)
+        self.assertEqual(conflicts, 1)
+        current = self.registry.get_flag("ui.new_dashboard")
+        self.assertEqual(current.revision, 2)
+        self.assertEqual(len(self.registry.history("ui.new_dashboard")), 2)
+        self.assertTrue(self.registry.verify_audit_chain())
 
     def test_flag_changes_are_audited_and_replayable(self):
         self.create()

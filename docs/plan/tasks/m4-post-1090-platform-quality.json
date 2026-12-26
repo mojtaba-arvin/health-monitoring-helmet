@@ -413,7 +413,9 @@
         "test_no_external_feature_flag_account_is_required_for_local_use",
         "test_firmware_snapshot_is_device_and_profile_scoped_and_digest_bound",
         "test_safety_critical_flags_cannot_be_created_or_toggled",
-        "test_flag_history_replays_exact_revision_and_is_append_only"
+        "test_flag_history_replays_exact_revision_and_is_append_only",
+        "test_missing_or_invalid_tenant_context_fails_closed",
+        "test_sqlite_concurrent_revision_writes_conflict_without_lost_update"
       ],
       "evidence_required": false,
       "human_gate": false,
