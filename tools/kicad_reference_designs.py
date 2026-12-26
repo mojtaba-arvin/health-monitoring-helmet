@@ -114,8 +114,11 @@ def discover_projects(root: Path) -> list[Project]:
             raise ValidationError(
                 f"Incomplete KiCad project {directory}: missing {', '.join(missing)}"
             )
-        if not sources.read_text(encoding="utf-8").strip():
+        source_text = sources.read_text(encoding="utf-8").strip()
+        if not source_text:
             raise ValidationError(f"Source register is empty: {sources}")
+        if not re.search(r"https?://\\S+", source_text):
+            raise ValidationError(f"Source register has no source URL: {sources}")
         projects.append(
             Project(
                 name=stem,
@@ -319,7 +322,7 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
 
 def main(argv: Iterable[str] | None = None) -> int:
     args = parse_args(argv)
-    reports_dir = args.reports_dir
+    reports_dir = args.reports_dir.resolve()
     reports_dir.mkdir(parents=True, exist_ok=True)
     summary_path = reports_dir / "validation-summary.json"
     summary: dict[str, object] = {
