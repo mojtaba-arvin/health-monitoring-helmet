@@ -190,7 +190,7 @@ class TaskGraphTests(unittest.TestCase):
             "M2-PROTO": 69, "M2-FIRMWARE": 70, "M2-GATE": 71, "M2-GATE-AUTOMATION": 314,
             "M3-ENTRY": 72, "M3-PRIVACY": 73, "M3-GATEWAY": 74,
             "M3-DASHBOARD": 75, "M3-E2E": 76, "M3-GATE": 77,
-            "M4-ENTRY": 78, "M4-HARDWARE": 79, "M4-HIL": 80, "M4-GATE": 81,
+            "M4-ENTRY": 78, "M4-HARDWARE": 79, "M4-HIL": 80, "M4-GATE": 81, "M4-S13-KICAD-CI": 1405,
             "M5-ENTRY": 82, "M5-ETHICS": 83, "M5-PREREG": 84,
             "M5-DATA-FLOW-PREP": 569, "M5-PRIVACY-MATRIX-PREP": 570,
             "M5-PROTOCOL-DRAFT-PREP": 571, "M5-PROTOCOL-INTEGRITY-PREP": 572,
@@ -1000,14 +1000,8 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S12-NO-CORE-GUARANTEE",
             "M4-S12-SX1262",
             "M4-S13-BEHAVIORAL-MODELS",
-            "M4-S13-COMMUNITY",
-            "M4-S13-EMC",
-            "M4-S13-ESP32-BME680",
             "M4-S13-FIDELITY",
-            "M4-S13-NRF-MAX86141",
-            "M4-S13-POWER-BUDGET",
-            "M4-S13-SIGNAL-INTEGRITY",
-            "M4-S13-STM32-ICM",
+            "M4-S13-KICAD-CI",
             "M4-S14-COMPOSE-PROFILES",
             "M4-S14-DIATAXIS",
             "M4-S14-EXPERIMENT-MANAGER",
@@ -1047,6 +1041,13 @@ class TaskGraphTests(unittest.TestCase):
         expected_plan_waiting = {
             "M4-S13-REAL-COMPARISON",
             "M4-UX-USABILITY-RUN",
+            "M4-S13-POWER-BUDGET",
+            "M4-S13-COMMUNITY",
+            "M4-S13-ESP32-BME680",
+            "M4-S13-EMC",
+            "M4-S13-STM32-ICM",
+            "M4-S13-SIGNAL-INTEGRITY",
+            "M4-S13-NRF-MAX86141",
         }
         completed_tasks = {
             "M4-HW-THREAT-MODEL": 709,
@@ -1299,7 +1300,7 @@ class TaskGraphTests(unittest.TestCase):
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 309)
+        self.assertEqual(len(plan["tasks"]), 310)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1529,11 +1530,24 @@ class TaskGraphTests(unittest.TestCase):
                 {"M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"},
             )
 
+    def test_kicad_ci_gate_blocks_stage13_reference_designs(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        tasks = {task["id"]: task for task in load_plan(plan_path)["tasks"]}
+        gate = tasks["M4-S13-KICAD-CI"]
+        self.assertEqual(gate["issue"], 1405)
+        self.assertEqual(gate["work_class"], "AUTOMATED_ACCEPTANCE")
+        self.assertFalse(gate["human_gate"])
+        for task_id in ("M4-S13-NRF-MAX86141", "M4-S13-STM32-ICM", "M4-S13-ESP32-BME680"):
+            task = tasks[task_id]
+            self.assertIn("M4-S13-KICAD-CI", task["depends_on"])
+            self.assertEqual(task["execution_readiness"], "WAITING_DEPENDENCY")
+            self.assertFalse(task["agent_executable"])
+
     def test_plan_fragments_load_and_expand_the_canonical_graph(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 309)
+        self.assertEqual(len(plan["tasks"]), 310)
         self.assertEqual(plan["task_fragments"], [
             "tasks/core-tasks-01.json",
             "tasks/core-tasks-02.json",
@@ -1548,7 +1562,7 @@ class TaskGraphTests(unittest.TestCase):
             "tasks/m4-followups-dec23.json",
             "tasks/m4-plan-maintenance.json",
         ])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 309)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 310)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
