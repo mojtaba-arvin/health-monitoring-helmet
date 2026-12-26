@@ -4,8 +4,8 @@ import argparse
 import json
 import os
 import re
-import sys
 import shutil
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
@@ -294,6 +294,22 @@ def create_signing_inventory(
         client, config = None, None
     elif mode == "keyless":
         client, config = _production_signer(env, policy)
+        expected_invocation = (
+            f"{str(env.get('GITHUB_SERVER_URL', 'https://github.com')).rstrip('/')}/"
+            f"{repository}/actions/runs/{str(env.get('GITHUB_RUN_ID', '')).strip()}"
+        )
+        if repository != env.get("GITHUB_REPOSITORY"):
+            raise SigningPolicyError("release inventory repository does not match the GitHub workflow repository")
+        if ref != env.get("GITHUB_REF") or not env.get("GITHUB_WORKFLOW_REF", "").endswith(
+            f"{workflow}@{policy.mainline_ref}"
+        ):
+            raise SigningPolicyError("release provenance workflow/ref does not match the protected signing workflow")
+        if invocation_id != expected_invocation or builder_id != "https://github.com/actions/runner-images":
+            raise SigningPolicyError("release provenance invocation or builder identity does not match this GitHub Actions run")
+        if env.get("SOURCE_SHA") and source_sha != env.get("SOURCE_SHA"):
+            raise SigningPolicyError("release inventory source SHA does not match SOURCE_SHA")
+        if str(toolchain.get("cosign", "")) != policy.cosign_version:
+            raise SigningPolicyError("release provenance Cosign version does not match the pinned policy")
     else:
         raise SigningPolicyError("RELEASE_SIGNING_MODE must be keyless or test")
 
@@ -484,8 +500,11 @@ def verify_signing_inventory(
         expected_toolchain=provenance_meta.get("toolchain"),
         expected_artifacts=expected_artifacts,
     )
+    dispositions = manifest.get("profile_dispositions", [])
+    if not isinstance(dispositions, list):
+        raise ValueError("release-signing profile_dispositions must be a list")
     _validate_profile_dispositions(
-        manifest.get("profile_dispositions", []), manifest["artifacts"], test_mode=False
+        dispositions, manifest["artifacts"], test_mode=False
     )
     return {
         "status": "verified",
@@ -690,6 +709,7 @@ def create_firmware_signing_inventory(
         ],
     }
     return create_signing_inventory(document, root, env=env, policy=policy)
+
 
 def _main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Create and verify release-signing inventories.")
