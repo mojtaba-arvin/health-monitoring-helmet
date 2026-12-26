@@ -3,7 +3,7 @@
   "cosign_version": "3.1.7",
   "trusted_root": {
     "path": "tools/release_signing/trust/trusted_root.json",
-    "sha256": "6494e21f5f0d7c3c4b8c2f0c65f8f0f8e6e9a1f3a5b7c9d1e3f5a7b9c1d3e5f7",
+    "sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
     "source_repository": "sigstore/root-signing",
     "source_commit": "92988b212293232e4821a54d5dcf89029d80ad4b",
     "targets_metadata_version": 14,
