@@ -676,11 +676,11 @@ def _load_inventory(
     except ValueError as exc:
         raise ValueError("inventory signature sidecar escapes the signing root") from exc
     sidecar = _read_json(signature_path)
-    if sidecar.get("subject_digest") != digest_file(manifest_path):
-        raise ValueError("inventory signature sidecar does not bind the manifest digest")
     signature = sidecar.get("signature")
     if not isinstance(signature, dict):
         raise ValueError("inventory signature sidecar is missing its signature record")
+    if signature.get("subject_digest") != digest_file(manifest_path):
+        raise ValueError("inventory signature sidecar does not bind the manifest digest")
     if signature.get("status") != "signed" or signature.get("method") != "cosign-keyless":
         raise ValueError("inventory signature is not a production Cosign signature")
     identity = str(signature.get("identity", ""))
