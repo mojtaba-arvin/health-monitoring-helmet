@@ -346,6 +346,39 @@ def _sign_file_artifact(
     return digest, signature
 
 
+def _build_artifact_record(
+    root: Path,
+    item: Mapping[str, Any],
+    *,
+    mode: str,
+    client: CosignClient | None,
+    config: Any,
+    allow_provenance: bool,
+) -> dict[str, Any]:
+    if not isinstance(item, Mapping):
+        raise ValueError("artifact entries must be objects")
+    name = str(item.get("name", "")).strip()
+    kind = str(item.get("kind", "")).strip()
+    subject = str(item.get("subject", "")).strip()
+    profile = str(item.get("profile", "")).strip()
+    if not _ARTIFACT_NAME.fullmatch(name):
+        raise ValueError(f"invalid artifact name: {name!r}")
+    if kind not in ARTIFACT_KINDS or (kind == "provenance" and not allow_provenance):
+        raise ValueError(f"unsupported input artifact kind: {kind!r}")
+    if not subject:
+        raise ValueError(f"artifact {name} has no subject")
+    record: dict[str, Any] = {"name": name, "kind": kind, "subject": subject}
+    if profile:
+        record["profile"] = profile
+    if kind == "oci-image":
+        digest, signature = _sign_oci_artifact(root, name, subject, mode, client, config)
+    else:
+        digest, signature = _sign_file_artifact(root, name, subject, mode, client, config)
+    record["digest"] = digest
+    record["signature"] = signature
+    return record
+
+
 def _artifact_records(
     root: Path,
     items: list[Mapping[str, Any]],
@@ -358,26 +391,18 @@ def _artifact_records(
     records: list[dict[str, Any]] = []
     names: set[str] = set()
     for item in items:
-        if not isinstance(item, Mapping):
-            raise ValueError("artifact entries must be objects")
-        name = str(item.get("name", "")).strip()
-        kind = str(item.get("kind", "")).strip()
-        subject = str(item.get("subject", "")).strip()
-        profile = str(item.get("profile", "")).strip()
-        if not _ARTIFACT_NAME.fullmatch(name) or name in names:
+        record = _build_artifact_record(
+            root,
+            item,
+            mode=mode,
+            client=client,
+            config=config,
+            allow_provenance=allow_provenance,
+        )
+        name = record["name"]
+        if name in names:
             raise ValueError(f"invalid or duplicate artifact name: {name!r}")
-        if kind not in ARTIFACT_KINDS or (kind == "provenance" and not allow_provenance):
-            raise ValueError(f"unsupported input artifact kind: {kind!r}")
-        if not subject:
-            raise ValueError(f"artifact {name} has no subject")
         names.add(name)
-        record: dict[str, Any] = {"name": name, "kind": kind, "subject": subject}
-        if profile:
-            record["profile"] = profile
-        signer = _sign_oci_artifact if kind == "oci-image" else _sign_file_artifact
-        digest, signature = signer(root, name, subject, mode, client, config)
-        record["digest"] = digest
-        record["signature"] = signature
         records.append(record)
     return records
 
@@ -624,6 +649,18 @@ def _sign_inventory_manifest(
     return manifest_path, signature_path
 
 
+def _prepare_output_context(
+    output_dir: Path,
+    env: Mapping[str, str] | None,
+    policy: Any | None,
+) -> tuple[dict[str, str], Any, Path]:
+    env_values = dict(os.environ if env is None else env)
+    signing_policy = policy or load_policy()
+    root = output_dir.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    return env_values, signing_policy, root
+
+
 def create_signing_inventory(
     input_document: Mapping[str, Any],
     output_dir: Path,
@@ -631,10 +668,7 @@ def create_signing_inventory(
     env: Mapping[str, str] | None = None,
     policy: Any | None = None,
 ) -> dict[str, Any]:
-    env = dict(os.environ if env is None else env)
-    policy = policy or load_policy()
-    root = output_dir.resolve()
-    root.mkdir(parents=True, exist_ok=True)
+    env, policy, root = _prepare_output_context(output_dir, env, policy)
     context = _prepare_inventory_context(input_document, root, env, policy)
     manifest = _build_inventory_manifest(context, root, policy)
     manifest_path, signature_path = _sign_inventory_manifest(
@@ -823,10 +857,7 @@ def create_product_signing_inventory(
     env: Mapping[str, str] | None = None,
     policy: Any | None = None,
 ) -> dict[str, Any]:
-    env = dict(os.environ if env is None else env)
-    policy = policy or load_policy()
-    root = output_dir.resolve()
-    root.mkdir(parents=True, exist_ok=True)
+    env, policy, root = _prepare_output_context(output_dir, env, policy)
     release_target = root / "release-manifest.json"
     sbom_target = root / "image.sbom.spdx.json"
     if release_manifest_path.resolve() != release_target.resolve():
@@ -1017,9 +1048,8 @@ def create_firmware_signing_inventory(
     env: Mapping[str, str] | None = None,
     policy: Any | None = None,
 ) -> dict[str, Any]:
-    env = dict(os.environ if env is None else env)
-    policy = policy or load_policy()
-    root, build = _copy_firmware_build_inputs(build_manifest_path, output_dir)
+    env, policy, output_root = _prepare_output_context(output_dir, env, policy)
+    root, build = _copy_firmware_build_inputs(build_manifest_path, output_root)
     repository, source_sha, profile_id = _validate_firmware_build(build, env)
     runtime = _runtime_fields(
         repository,
