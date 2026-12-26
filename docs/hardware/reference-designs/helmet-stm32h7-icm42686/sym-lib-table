@@ -1,0 +1,1 @@
+(sym_lib_table (lib (name "helmet") (type "KiCad") (uri "${KIPRJMOD}/libraries/helmet.kicad_sym") (options "") (descr "Helmet reference design symbols")))
