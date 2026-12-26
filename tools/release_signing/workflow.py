@@ -144,6 +144,7 @@ def _artifact_records(
     mode: str,
     client: CosignClient | None,
     config: Any,
+    allow_provenance: bool = False,
 ) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     names: set[str] = set()
@@ -154,7 +155,7 @@ def _artifact_records(
         profile = str(item.get("profile", "")).strip()
         if not _ARTIFACT_NAME.fullmatch(name) or name in names:
             raise ValueError(f"invalid or duplicate artifact name: {name!r}")
-        if kind not in ARTIFACT_KINDS or kind == "provenance":
+        if kind not in ARTIFACT_KINDS or (kind == "provenance" and not allow_provenance):
             raise ValueError(f"unsupported input artifact kind: {kind!r}")
         if not subject:
             raise ValueError(f"artifact {name} has no subject")
@@ -280,7 +281,7 @@ def create_signing_inventory(
 
     provenance_item = {"name": "provenance", "kind": "provenance", "subject": "provenance.json"}
     provenance_record = _artifact_records(
-        root, [provenance_item], mode=mode, client=client, config=config
+        root, [provenance_item], mode=mode, client=client, config=config, allow_provenance=True
     )[0]
     records = initial_records + [provenance_record]
     declared = [record["name"] for record in records]
