@@ -6,7 +6,6 @@ import math
 import os
 import platform
 import sqlite3
-import statistics
 import tempfile
 import time
 import tracemalloc
