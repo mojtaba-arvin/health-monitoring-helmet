@@ -96,11 +96,11 @@ def _build_parser() -> argparse.ArgumentParser:
     sign_image = commands.add_parser("sign-image", help="sign an immutable OCI image digest")
     sign_image.add_argument("--image", required=True)
     sign_image.add_argument("--bundle", required=True)
+    sign_image.add_argument("--payload", required=True, help="release payload file containing the exact image@sha256 reference")
     sign_image.add_argument("--mode", choices=[m.value for m in SigningMode])
     sign_image.add_argument("--key-ref")
     sign_image.add_argument("--identity")
     sign_image.add_argument("--issuer")
-    sign_image.add_argument("--no-upload", action="store_true")
     sign_image.add_argument("--record")
 
     verify_blob = commands.add_parser("verify-blob", help="verify a file signature offline")
@@ -113,6 +113,7 @@ def _build_parser() -> argparse.ArgumentParser:
     verify_image = commands.add_parser("verify-image", help="verify an immutable OCI image signature offline")
     verify_image.add_argument("--image", required=True)
     verify_image.add_argument("--bundle", required=True)
+    verify_image.add_argument("--payload", required=True)
     verify_image.add_argument("--identity")
     verify_image.add_argument("--issuer")
     verify_image.add_argument("--public-key")
@@ -194,7 +195,8 @@ def main(argv: list[str] | None = None) -> int:
                 _record_output(args, record)
                 return 0
             if args.command == "sign-image" and config.mode is SigningMode.TEST:
-                record = TestOnlySigner.sign_oci_image(args.image)
+                record = TestOnlySigner.sign_oci_image(args.image, payload_path=Path(args.payload))
+                record["payload"] = args.payload
                 _record_output(args, record)
                 return 0
             client = CosignClient(policy, env=environment)
@@ -204,9 +206,9 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 bundle = client.sign_oci_image(
                     args.image,
+                    payload_path=Path(args.payload),
                     bundle_path=Path(args.bundle),
                     config=config,
-                    upload=not args.no_upload,
                 )
                 subject_digest = "sha256:" + args.image.rsplit("@sha256:", 1)[1]
             record = {
@@ -216,6 +218,9 @@ def main(argv: list[str] | None = None) -> int:
                 "bundle": str(bundle),
                 "bundle_sha256": sha256_file(bundle),
             }
+            if args.command == "sign-image":
+                record["payload"] = args.payload
+                record["payload_sha256"] = sha256_file(Path(args.payload))
             if config.mode is SigningMode.KEYLESS:
                 record["identity"] = config.identity
                 record["oidc_issuer"] = config.issuer
@@ -246,6 +251,7 @@ def main(argv: list[str] | None = None) -> int:
                 if args.public_key:
                     client.verify_oci_image_with_key(
                         args.image,
+                        payload_path=Path(args.payload),
                         bundle_path=Path(args.bundle),
                         public_key_path=Path(args.public_key),
                     )
@@ -254,6 +260,7 @@ def main(argv: list[str] | None = None) -> int:
                         raise SigningPolicyError("keyless verification requires identity and issuer")
                     client.verify_oci_image(
                         args.image,
+                        payload_path=Path(args.payload),
                         bundle_path=Path(args.bundle),
                         identity=args.identity,
                         issuer=args.issuer,
