@@ -10,9 +10,6 @@ from typing import Any, Callable
 from .service import CentralService
 
 
-_CRITICAL_STATES = frozenset({"danger", "fault", "unavailable", "invalid"})
-
-
 def _event_frame(page: dict[str, Any], event: dict[str, Any]) -> bytes:
     payload = json.dumps(
         {
