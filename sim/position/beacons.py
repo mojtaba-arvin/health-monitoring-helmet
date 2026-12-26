@@ -480,6 +480,18 @@ def _rssi_at_distance(reference_rssi_dbm: float, distance_m: float, exponent: fl
     return reference_rssi_dbm - 10.0 * exponent * math.log10(max(distance_m, 0.1))
 
 
+def _propagation_and_attenuation(
+    *,
+    source_id: str,
+    nlos_source_ids: tuple[str, ...],
+    nlos_bias_db: float,
+    nlos_multiplier: float,
+) -> tuple[str, float]:
+    propagation = "non_line_of_sight" if source_id in nlos_source_ids else "line_of_sight"
+    attenuation = nlos_bias_db * nlos_multiplier if propagation == "non_line_of_sight" else 0.0
+    return propagation, attenuation
+
+
 def _measurement_status(
     *,
     frame_index: int,
@@ -637,15 +649,11 @@ def generate_ble(config: BleSimulationConfig) -> BleSimulation:
             noise = (2.0 * rng.uniform() - 1.0) * config.rssi_noise_bound_db
             nlos_multiplier = 0.75 + 0.5 * rng.uniform()
             distance = math.hypot(point.x_m - beacon.x_m, point.y_m - beacon.y_m)
-            propagation = (
-                "non_line_of_sight"
-                if beacon.beacon_id in config.nlos_beacon_ids
-                else "line_of_sight"
-            )
-            attenuation = (
-                config.nlos_bias_db * nlos_multiplier
-                if propagation == "non_line_of_sight"
-                else 0.0
+            propagation, attenuation = _propagation_and_attenuation(
+                source_id=beacon.beacon_id,
+                nlos_source_ids=config.nlos_beacon_ids,
+                nlos_bias_db=config.nlos_bias_db,
+                nlos_multiplier=nlos_multiplier,
             )
             rssi = (
                 _rssi_at_distance(
@@ -721,15 +729,11 @@ def generate_wifi(config: WifiSimulationConfig) -> WifiSimulation:
             noise = (2.0 * rng.uniform() - 1.0) * config.rssi_noise_bound_db
             nlos_multiplier = 0.75 + 0.5 * rng.uniform()
             distance = math.hypot(point.x_m - access_point.x_m, point.y_m - access_point.y_m)
-            propagation = (
-                "non_line_of_sight"
-                if access_point.ap_id in config.nlos_ap_ids
-                else "line_of_sight"
-            )
-            attenuation = (
-                config.nlos_bias_db * nlos_multiplier
-                if propagation == "non_line_of_sight"
-                else 0.0
+            propagation, attenuation = _propagation_and_attenuation(
+                source_id=access_point.ap_id,
+                nlos_source_ids=config.nlos_ap_ids,
+                nlos_bias_db=config.nlos_bias_db,
+                nlos_multiplier=nlos_multiplier,
             )
             rssi = (
                 _rssi_at_distance(
