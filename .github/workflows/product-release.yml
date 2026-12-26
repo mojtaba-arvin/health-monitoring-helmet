@@ -80,7 +80,6 @@ jobs:
             if [[ "$VERSION" == *-* ]]; then [[ "$RELEASE_PRE" == "true" ]]; else [[ "$RELEASE_PRE" == "false" ]]; fi
             RELEASE_ASSETS="$(gh release view "$TAG" --json assets --jq '[.assets[].name] | join(",")')"
             [[ "$RELEASE_ASSETS" == *"release-manifest.json"* && "$RELEASE_ASSETS" == *"release-manifest.sha256"* ]]
-          [[ "$RELEASE_ASSETS" == *"image.sbom.spdx.json"* && "$RELEASE_ASSETS" == *"release-signing-evidence.tar.gz"* && "$RELEASE_ASSETS" == *"release-signing-evidence.tar.gz.sha256"* ]]
             mkdir -p "$RUNNER_TEMP/existing-release"
             gh release download "$TAG" --pattern release-manifest.json --pattern release-manifest.sha256 --dir "$RUNNER_TEMP/existing-release"
             (cd "$RUNNER_TEMP/existing-release" && sha256sum --check release-manifest.sha256)
@@ -157,7 +156,8 @@ jobs:
           ASSETS="$(gh release view "$TAG" --json assets --jq '[.assets[].name]')"
           if jq -e 'index("release-signing-evidence.tar.gz") != null' <<< "$ASSETS" >/dev/null; then
             mkdir -p "$RUNNER_TEMP/existing-release-signing-download" "$RUNNER_TEMP/existing-release-signing"
-            gh release download "$TAG" --pattern release-signing-evidence.tar.gz --dir "$RUNNER_TEMP/existing-release-signing-download"
+            gh release download "$TAG" --pattern release-signing-evidence.tar.gz --pattern release-signing-evidence.tar.gz.sha256 --dir "$RUNNER_TEMP/existing-release-signing-download"
+            (cd "$RUNNER_TEMP/existing-release-signing-download" && sha256sum --check release-signing-evidence.tar.gz.sha256)
             tar -xzf "$RUNNER_TEMP/existing-release-signing-download/release-signing-evidence.tar.gz" -C "$RUNNER_TEMP/existing-release-signing"
             python -m tools.release_signing.workflow verify \
               --manifest "$RUNNER_TEMP/existing-release-signing/release-signing.json" \
@@ -275,6 +275,7 @@ jobs:
           fi
           RELEASE_ASSETS="$(gh release view "$TAG" --json assets --jq '[.assets[].name] | join(",")')"
           [[ "$RELEASE_ASSETS" == *"release-manifest.json"* && "$RELEASE_ASSETS" == *"release-manifest.sha256"* ]]
+          [[ "$RELEASE_ASSETS" == *"image.sbom.spdx.json"* && "$RELEASE_ASSETS" == *"release-signing-evidence.tar.gz"* && "$RELEASE_ASSETS" == *"release-signing-evidence.tar.gz.sha256"* ]]
           sha256sum --check release-manifest.sha256
           mkdir -p "$RUNNER_TEMP/published-release" "$RUNNER_TEMP/published-release-extracted"
           gh release download "$TAG" --pattern release-signing-evidence.tar.gz --pattern release-signing-evidence.tar.gz.sha256 --dir "$RUNNER_TEMP/published-release"
