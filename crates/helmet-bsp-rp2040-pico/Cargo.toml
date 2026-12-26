@@ -29,7 +29,7 @@ rp2040 = [
 ]
 
 [target.'cfg(target_arch = "arm")'.dependencies]
-cortex-m = { version = "=0.7.10", features = ["critical-section-single-core"], optional = true }
+cortex-m = { version = "=0.7.10", optional = true }
 cortex-m-rt = { version = "=0.7.7", optional = true }
 defmt = { version = "=1.2.0", default-features = false, optional = true }
 defmt-rtt = { version = "=1.0.0", optional = true }
