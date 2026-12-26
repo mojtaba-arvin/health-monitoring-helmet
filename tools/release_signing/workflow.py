@@ -5,6 +5,8 @@ import json
 import os
 import re
 import sys
+import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -70,6 +72,9 @@ def _validate_profile_dispositions(
         profile = str(item.get("profile", "")).strip()
         status = str(item.get("status", "")).strip()
         reason = str(item.get("reason", "")).strip()
+        physical_status = str(item.get("physical_status", "UNVERIFIED")).strip()
+        if physical_status != "UNVERIFIED":
+            raise ValueError(f"profile {profile} cannot claim physical acceptance in a CI signing inventory")
         if not profile or profile in seen:
             raise ValueError("profile dispositions require unique non-empty profile identifiers")
         if status not in _ALLOWED_DISPOSITIONS:
@@ -87,7 +92,12 @@ def _validate_profile_dispositions(
                 raise ValueError(f"profile {profile} disposition {status} requires a reason")
             if matching:
                 raise ValueError(f"profile {profile} is marked {status} but has firmware artifacts")
-        normalized.append({"profile": profile, "status": status, **({"reason": reason} if reason else {})})
+        normalized.append({
+            "profile": profile,
+            "status": status,
+            "physical_status": physical_status,
+            **({"reason": reason} if reason else {}),
+        })
     return normalized
 
 
@@ -439,12 +449,195 @@ def verify_signing_inventory(
     }
 
 
+
+def _runtime_fields(env: Mapping[str, str], workflow: str, toolchain: Mapping[str, str]) -> dict[str, Any]:
+    now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    repository = str(env.get("GITHUB_REPOSITORY", "")).strip()
+    run_id = str(env.get("GITHUB_RUN_ID", "")).strip()
+    server = str(env.get("GITHUB_SERVER_URL", "https://github.com")).rstrip("/")
+    if not repository or not run_id:
+        raise ValueError("GITHUB_REPOSITORY and GITHUB_RUN_ID are required for release provenance")
+    return {
+        "repository": repository,
+        "workflow": workflow,
+        "ref": str(env.get("GITHUB_REF", "")).strip(),
+        "invocation_id": f"{server}/{repository}/actions/runs/{run_id}",
+        "builder_id": "https://github.com/actions/runner-images",
+        "started_on": str(env.get("RELEASE_BUILD_STARTED_ON", now)).strip(),
+        "finished_on": now,
+        "toolchain": {str(key): str(value) for key, value in toolchain.items()},
+    }
+
+
+def create_product_signing_inventory(
+    release_manifest_path: Path,
+    sbom_path: Path,
+    image_ref: str,
+    output_dir: Path,
+    *,
+    env: Mapping[str, str] | None = None,
+    policy: Any | None = None,
+) -> dict[str, Any]:
+    env = dict(os.environ if env is None else env)
+    policy = policy or load_policy()
+    root = output_dir.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    release_target = root / "release-manifest.json"
+    sbom_target = root / "image.sbom.spdx.json"
+    if release_manifest_path.resolve() != release_target.resolve():
+        shutil.copy2(release_manifest_path, release_target)
+    if sbom_path.resolve() != sbom_target.resolve():
+        shutil.copy2(sbom_path, sbom_target)
+    release = _read_json(release_target)
+    repository = str(env.get("GITHUB_REPOSITORY", "")).strip()
+    source_sha = str(release.get("source", {}).get("commit", "")).strip()
+    digest = str(release.get("oci", {}).get("digest", "")).strip()
+    expected_image = f"ghcr.io/{repository}@{digest}"
+    if not repository or release.get("source", {}).get("repository") != f"https://github.com/{repository}":
+        raise ValueError("product release manifest repository does not match GITHUB_REPOSITORY")
+    if not _SOURCE_SHA.fullmatch(source_sha):
+        raise ValueError("product release manifest source commit is invalid")
+    if not _IMAGE_DIGEST.fullmatch("@" + digest.split(":", 1)[-1]) or image_ref != expected_image:
+        raise ValueError("product release OCI image reference does not match the manifest digest")
+    if digest_file(sbom_target) == "":
+        raise ValueError("product release SBOM digest could not be calculated")
+    runtime = _runtime_fields(
+        env,
+        ".github/workflows/product-release.yml",
+        {
+            "cosign": policy.cosign_version,
+            "syft": str(env.get("SYFT_VERSION", "v1.58.0")),
+            "buildx": str(env.get("BUILDX_VERSION", "recorded-by-build-metadata")),
+        },
+    )
+    document = {
+        "repository": repository,
+        "source_sha": source_sha,
+        **runtime,
+        "artifacts": [
+            {"name": "container-image", "kind": "oci-image", "subject": image_ref},
+            {"name": "release-manifest", "kind": "release-manifest", "subject": "release-manifest.json"},
+            {"name": "image-sbom", "kind": "sbom", "subject": "image.sbom.spdx.json"},
+        ],
+    }
+    return create_signing_inventory(document, root, env=env, policy=policy)
+
+
+def create_firmware_signing_inventory(
+    build_manifest_path: Path,
+    output_dir: Path,
+    *,
+    env: Mapping[str, str] | None = None,
+    policy: Any | None = None,
+) -> dict[str, Any]:
+    env = dict(os.environ if env is None else env)
+    policy = policy or load_policy()
+    root = output_dir.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    build_target = root / "build-manifest.json"
+    if build_manifest_path.resolve() != build_target.resolve():
+        shutil.copy2(build_manifest_path, build_target)
+    build = _read_json(build_target)
+    repository = str(build.get("source", {}).get("repository", "")).strip()
+    source_sha = str(build.get("source", {}).get("commit_sha", "")).strip()
+    profile_id = str(build.get("profile", {}).get("profile_id", "")).strip()
+    if not _SOURCE_SHA.fullmatch(source_sha):
+        raise ValueError("firmware build manifest source commit is invalid")
+    if repository != env.get("GITHUB_REPOSITORY"):
+        raise ValueError("firmware build manifest repository does not match GITHUB_REPOSITORY")
+    if not profile_id:
+        raise ValueError("firmware build manifest has no profile identifier")
+    if build.get("build", {}).get("locked") is not True or build.get("build", {}).get("result") != "passed":
+        raise ValueError("firmware build manifest is not a successful locked build")
+    if build.get("profile", {}).get("physical_status") != "UNVERIFIED":
+        raise ValueError("firmware build manifest must preserve physical_status UNVERIFIED")
+    if build.get("profile", {}).get("installed_devices") != [] or build.get("profile", {}).get("driver_ids") != []:
+        raise ValueError("firmware build manifest cannot invent installed devices or driver selections")
+    if build.get("verification", {}).get("physical_acceptance") != "not_claimed":
+        raise ValueError("firmware build manifest must not claim physical acceptance")
+
+    sbom = build.get("sbom", {})
+    sbom_path, sbom_rel = _confined_file(root, str(sbom.get("path", "")))
+    if sha256_file(sbom_path) != sbom.get("sha256"):
+        raise ValueError("firmware SBOM digest does not match build manifest")
+
+    artifacts: list[dict[str, str]] = [
+        {"name": "firmware-build-manifest", "kind": "release-manifest", "subject": "build-manifest.json", "profile": profile_id},
+        {"name": "firmware-sbom", "kind": "sbom", "subject": sbom_rel, "profile": profile_id},
+    ]
+    for index, artifact in enumerate(build.get("artifacts", [])):
+        relative = str(artifact.get("path", "")).strip()
+        artifact_path, relative = _confined_file(root, relative)
+        if sha256_file(artifact_path) != artifact.get("sha256"):
+            raise ValueError(f"firmware artifact digest does not match build manifest: {relative}")
+        artifacts.append({
+            "name": f"firmware-{profile_id}-{index:02d}",
+            "kind": "firmware",
+            "subject": relative,
+            "profile": profile_id,
+        })
+    if not any(item["kind"] == "firmware" for item in artifacts):
+        raise ValueError("firmware build manifest declares no firmware artifacts")
+
+    notices = build.get("notices")
+    if isinstance(notices, dict):
+        for name, path_key, hash_key in (
+            ("license-notices-manifest", "manifest_path", "manifest_sha256"),
+            ("license-notices-markdown", "markdown_path", "markdown_sha256"),
+        ):
+            relative = str(notices.get(path_key, "")).strip()
+            if relative:
+                notice_path, relative = _confined_file(root, relative)
+                if sha256_file(notice_path) != notices.get(hash_key):
+                    raise ValueError(f"firmware license notice digest mismatch: {relative}")
+                artifacts.append({"name": name, "kind": "release-manifest", "subject": relative, "profile": profile_id})
+
+    for name in ("supply-chain-evidence.json", "grype-report.json"):
+        candidate = root / name
+        if candidate.is_file():
+            artifacts.append({
+                "name": name.removesuffix(".json"),
+                "kind": "release-manifest",
+                "subject": name,
+                "profile": profile_id,
+            })
+
+    runtime = _runtime_fields(
+        env,
+        ".github/workflows/firmware-matrix.yml",
+        {
+            "cosign": policy.cosign_version,
+            "rust": str(build.get("build", {}).get("toolchain", "unknown")),
+            "target_triple": str(build.get("build", {}).get("target_triple", "unknown")),
+            "grype": str(env.get("GRYPE_VERSION", "v0.124.0")),
+            "firmware_matrix_schema": str(build.get("schema_version", "unknown")),
+        },
+    )
+    document = {
+        "repository": repository,
+        "source_sha": source_sha,
+        **runtime,
+        "artifacts": artifacts,
+        "profile_dispositions": [
+            {"profile": profile_id, "status": "signed", "physical_status": "UNVERIFIED"}
+        ],
+    }
+    return create_signing_inventory(document, root, env=env, policy=policy)
+
 def _main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Create and verify release-signing inventories.")
     subparsers = parser.add_subparsers(dest="command", required=True)
     create_parser = subparsers.add_parser("create")
     create_parser.add_argument("--input", type=Path, required=True)
     create_parser.add_argument("--output-dir", type=Path, required=True)
+    product_parser = subparsers.add_parser("product")
+    product_parser.add_argument("--release-manifest", type=Path, required=True)
+    product_parser.add_argument("--sbom", type=Path, required=True)
+    product_parser.add_argument("--image", required=True)
+    product_parser.add_argument("--output-dir", type=Path, required=True)
+    firmware_parser = subparsers.add_parser("firmware")
+    firmware_parser.add_argument("--build-manifest", type=Path, required=True)
+    firmware_parser.add_argument("--output-dir", type=Path, required=True)
     verify_parser = subparsers.add_parser("verify")
     verify_parser.add_argument("--manifest", type=Path, required=True)
     verify_parser.add_argument("--signature", type=Path, required=True)
@@ -455,6 +648,14 @@ def _main(argv: list[str] | None = None) -> int:
         if args.command == "create":
             result = create_signing_inventory(
                 _read_json(args.input), args.output_dir
+            )
+        elif args.command == "product":
+            result = create_product_signing_inventory(
+                args.release_manifest, args.sbom, args.image, args.output_dir
+            )
+        elif args.command == "firmware":
+            result = create_firmware_signing_inventory(
+                args.build_manifest, args.output_dir
             )
         else:
             result = verify_signing_inventory(
