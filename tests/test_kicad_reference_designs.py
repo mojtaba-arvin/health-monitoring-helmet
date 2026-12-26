@@ -293,5 +293,11 @@ class ReferenceDesignContractTests(unittest.TestCase):
             self.assertEqual(manifest["routing_status"], "UNROUTED", project.name)
             self.assertFalse(manifest["manufacturing_release"], project.name)
             self.assertEqual(manifest["physical_verification"], "NOT_PERFORMED", project.name)
+            model = manifest["behavioral_model"]
+            self.assertFalse(model["analog_simulation"], project.name)
+            self.assertFalse(model["physical_measurements"], project.name)
+            self.assertFalse(model["clinical_validation"], project.name)
+            self.assertEqual(manifest["pcb_constraints"]["status"], "UNVERIFIED", project.name)
+            self.assertFalse(manifest["pcb_constraints"]["manufacturing_release"], project.name)
             for marker in ("CANDIDATE", "UNROUTED", "NOT FOR FABRICATION", "NOT MANUFACTURED", "NOT PHYSICALLY VERIFIED", "UNVERIFIED"):
                 self.assertIn(marker, readme, f"{project.name}:{marker}")
