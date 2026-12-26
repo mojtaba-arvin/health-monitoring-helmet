@@ -726,7 +726,11 @@ def generate_wifi(config: WifiSimulationConfig) -> WifiSimulation:
                 if access_point.ap_id in config.nlos_ap_ids
                 else "line_of_sight"
             )
-            attenuation = config.nlos_bias_db * nlos_multiplier if propagation == "non_line_of_sight" else 0.0
+            attenuation = (
+                config.nlos_bias_db * nlos_multiplier
+                if propagation == "non_line_of_sight"
+                else 0.0
+            )
             rssi = (
                 _rssi_at_distance(
                     access_point.reference_rssi_dbm_at_1m, distance, config.path_loss_exponent
