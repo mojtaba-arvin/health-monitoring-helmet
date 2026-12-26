@@ -6,8 +6,8 @@
 //! clock access, or I/O. Providers receive an injected UTC timestamp and
 //! report source, evidence, uncertainty, and freshness explicitly.
 
-pub mod uwb;
 pub mod beacon;
+pub mod uwb;
 pub mod wifi;
 
 /// Origin of a location estimate.
@@ -317,7 +317,6 @@ pub trait LocationProvider {
     fn estimate(&mut self, now_utc: UtcTimestampMicros) -> LocationEstimate;
 }
 
-
 const POSITION_EPSILON: f64 = 1.0e-9;
 
 /// Deterministic square root for core-only positioning targets.
@@ -407,9 +406,10 @@ pub(crate) fn solve_2d_trilateration(
         let dy = point.1 - reference_y;
         let a = 2.0 * dx;
         let b = 2.0 * dy;
-        let c = reference_range * reference_range - range * range
-            + point.0 * point.0 - reference_x * reference_x
-            + point.1 * point.1 - reference_y * reference_y;
+        let c = reference_range * reference_range - range * range + point.0 * point.0
+            - reference_x * reference_x
+            + point.1 * point.1
+            - reference_y * reference_y;
         normal_xx += a * a;
         normal_xy += a * b;
         normal_yy += b * b;
