@@ -317,7 +317,6 @@
         "tests/test_kicad_reference_designs.py",
         "tests/fixtures/kicad/minimal/",
         "docs/plan/tasks/m4-post-1090-hardware-sim.json",
-        "profiles/catalog.yaml",
         "docs/plan/plan.yaml",
         "tests/test_task_graph.py",
         "tests/test_seed_plan.py"
