@@ -73,6 +73,8 @@ def _normalize_subjects(artifacts: Iterable[Mapping[str, str]]) -> list[dict[str
     subjects = []
     names = set()
     for artifact in artifacts:
+        if not isinstance(artifact, Mapping):
+            raise ProvenanceError("artifact subjects must be objects")
         name = str(artifact.get("name", ""))
         digest = _digest(str(artifact.get("digest", "")), f"{name or 'artifact'} digest")
         if not name or name in names:
@@ -213,6 +215,8 @@ def _verify_run_details(predicate: Mapping[str, Any]) -> None:
 def _expected_subject_map(artifacts: Iterable[Mapping[str, str]]) -> dict[str, str]:
     expected = {}
     for artifact in artifacts:
+        if not isinstance(artifact, Mapping):
+            raise ProvenanceError("expected artifact subjects must be objects")
         name = str(artifact.get("name", ""))
         if not name or name in expected:
             raise ProvenanceError("expected artifact subjects must have unique non-empty names")
