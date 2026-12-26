@@ -344,7 +344,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
         self.assertIn("Verify protected mainline commit signature before new release signing", names)
         self.assertIn("Create and verify signed release inventory", names)
         self.assertIn("Verify existing release signing evidence or report legacy unsigned", names)
-        self.assertIn("legacy unsigned", names["Verify existing release signing evidence or report legacy unsigned"]["run"])
+        self.assertIn("Legacy unsigned", names["Verify existing release signing evidence or report legacy unsigned"]["run"])
         self.assertIn("workflow verify", names["Publish GitHub Release and verify title/tag identity"]["run"])
         self.assertIn("release-signing-evidence.tar.gz", names["Publish GitHub Release and verify title/tag identity"]["run"])
 
