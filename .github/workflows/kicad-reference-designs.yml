@@ -9,6 +9,7 @@ on:
       - "tools/kicad_reference_designs.py"
       - "tests/test_kicad_reference_designs.py"
       - "tests/test_nrf52840_max86141_reference.py"
+      - "tests/test_stm32h7_icm42686_reference.py"
       - "tests/fixtures/kicad/**"
       - "docs/plan/tasks/m4-post-1090-hardware-sim.json"
       - "profiles/catalog.yaml"
@@ -21,6 +22,7 @@ on:
       - "tools/kicad_reference_designs.py"
       - "tests/test_kicad_reference_designs.py"
       - "tests/test_nrf52840_max86141_reference.py"
+      - "tests/test_stm32h7_icm42686_reference.py"
       - "tests/fixtures/kicad/**"
       - "docs/plan/tasks/m4-post-1090-hardware-sim.json"
       - "profiles/catalog.yaml"
@@ -46,7 +48,7 @@ jobs:
           persist-credentials: false
 
       - name: Run deterministic validator unit tests
-        run: python3 -m unittest tests.test_kicad_reference_designs tests.test_nrf52840_max86141_reference
+        run: python3 -m unittest tests.test_kicad_reference_designs tests.test_nrf52840_max86141_reference tests.test_stm32h7_icm42686_reference
 
       - name: Detect reference-design changes
         id: scope

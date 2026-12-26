@@ -1,0 +1,7 @@
+"Reference","Value","Footprint","Manufacturer","MPN","Datasheet","SourceRevision","PopulationStatus"
+"U1","ICM-42686-P","helmet:ICM42686_LGA14_2.5x3.0","TDK InvenSense","ICM-42686-P","https://invensense.tdk.com/wp-content/uploads/documentation/ds-000348__icm-42686-p-datasheet.pdf","TDK InvenSense DS-000348 v1.4","FITTED"
+"C1","0.1uF","helmet:C_0402_1005Metric","TDK","C1005X7R1H104K050BB","https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C1005X7R1H104K050BB","TDK Product Center; no numbered revision published; accessed 2026-12-26","FITTED"
+"C2","2.2uF","helmet:C_0603_1608Metric","TDK","C1608X7R1A225K080AC","https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C1608X7R1A225K080AC","TDK Product Center; no numbered revision published; accessed 2026-12-26","FITTED"
+"C3","10nF","helmet:C_0402_1005Metric","TDK","C1005X7R1E103K050BB","https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C1005X7R1E103K050BB","TDK Product Center; no numbered revision published; accessed 2026-12-26","FITTED"
+"J1","TSW-105-07-G-D","helmet:PinHeader_2x05_P2.54mm_Vertical","Samtec","TSW-105-07-G-D","https://www.samtec.com/products/tsw-105-07-g-d","TSW series product page; no numbered revision published; accessed 2026-12-26","FITTED"
+"U2","STM32H753ZIT6 (external host)","","STMicroelectronics","STM32H753ZIT6","https://www.st.com/resource/en/datasheet/stm32h753zi.pdf","STMicroelectronics DS12117 Rev. 10","EXTERNAL"
