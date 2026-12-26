@@ -222,7 +222,7 @@ class ReferenceDesignContractTests(unittest.TestCase):
             manifest = json.loads((project / "component-manifest.json").read_text(encoding="utf-8"))
             sources = (project / "SOURCES.md").read_text(encoding="utf-8")
             with (project / "BOM.bom").open(encoding="utf-8", newline="") as stream:
-                rows = {row["Reference"]: row for row in csv.DictReader(stream)}
+                rows = {row["Reference"]: row for row in csv.DictReader(stream, delimiter="\t")}
             expected = {item["reference"]: item for item in manifest["components"]}
             self.assertEqual(set(rows), set(expected), project.name)
             for ref, item in expected.items():
