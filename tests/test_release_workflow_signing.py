@@ -42,7 +42,7 @@ def generic_input():
         "ref": "refs/heads/main",
         "invocation_id": f"https://github.com/{REPOSITORY}/actions/runs/123456",
         "builder_id": "https://github.com/actions/runner-images",
-        "toolchain": {"cosign": "v3.1.7", "syft": "v1.58.0"},
+        "toolchain": {"cosign": "3.1.7", "syft": "v1.58.0"},
         "started_on": "2026-12-26T12:00:00Z",
         "finished_on": "2026-12-26T12:00:01Z",
         "artifacts": [
