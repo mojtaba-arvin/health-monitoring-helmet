@@ -639,18 +639,27 @@ def generate_ble(config: BleSimulationConfig) -> BleSimulation:
             distance = math.hypot(point.x_m - beacon.x_m, point.y_m - beacon.y_m)
             propagation = "non_line_of_sight" if beacon.beacon_id in config.nlos_beacon_ids else "line_of_sight"
             attenuation = config.nlos_bias_db * nlos_multiplier if propagation == "non_line_of_sight" else 0.0
-            rssi = _rssi_at_distance(beacon.reference_rssi_dbm_at_1m, distance, config.path_loss_exponent) - attenuation + noise
+            rssi = (
+                _rssi_at_distance(
+                    beacon.reference_rssi_dbm_at_1m, distance, config.path_loss_exponent
+                )
+                - attenuation
+                + noise
+            )
             status, value = _measurement_status(
                 frame_index=frame_index,
                 source_id=beacon.beacon_id,
                 faults=faults,
                 rssi_dbm=rssi,
             )
-            measurements.append(
-                _build_measurement(BleRssiMeasurement, beacon.beacon_id, value, status, timestamp, frame_index, propagation)
+            measurement = _build_measurement(
+                BleRssiMeasurement, beacon.beacon_id, value, status,
+                timestamp, frame_index, propagation,
             )
+            measurements.append(measurement)
         _append_frame(
-            frames, BleFrame, BleGroundTruth, frame_index, point, first, config.configuration_id, timestamp, measurements
+            frames, BleFrame, BleGroundTruth, frame_index, point, first,
+            config.configuration_id, timestamp, measurements,
         )
     return BleSimulation(config.seed, config.configuration_id, tuple(frames))
 
@@ -706,18 +715,27 @@ def generate_wifi(config: WifiSimulationConfig) -> WifiSimulation:
             distance = math.hypot(point.x_m - access_point.x_m, point.y_m - access_point.y_m)
             propagation = "non_line_of_sight" if access_point.ap_id in config.nlos_ap_ids else "line_of_sight"
             attenuation = config.nlos_bias_db * nlos_multiplier if propagation == "non_line_of_sight" else 0.0
-            rssi = _rssi_at_distance(access_point.reference_rssi_dbm_at_1m, distance, config.path_loss_exponent) - attenuation + noise
+            rssi = (
+                _rssi_at_distance(
+                    access_point.reference_rssi_dbm_at_1m, distance, config.path_loss_exponent
+                )
+                - attenuation
+                + noise
+            )
             status, value = _measurement_status(
                 frame_index=frame_index,
                 source_id=access_point.ap_id,
                 faults=faults,
                 rssi_dbm=rssi,
             )
-            measurements.append(
-                _build_measurement(WifiRssiMeasurement, access_point.ap_id, value, status, timestamp, frame_index, propagation)
+            measurement = _build_measurement(
+                WifiRssiMeasurement, access_point.ap_id, value, status,
+                timestamp, frame_index, propagation,
             )
+            measurements.append(measurement)
         _append_frame(
-            frames, WifiFrame, WifiGroundTruth, frame_index, point, first, config.configuration_id, timestamp, measurements
+            frames, WifiFrame, WifiGroundTruth, frame_index, point, first,
+            config.configuration_id, timestamp, measurements,
         )
     return WifiSimulation(config.seed, config.configuration_id, tuple(frames), fingerprints)
 
