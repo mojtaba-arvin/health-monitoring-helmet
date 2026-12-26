@@ -568,7 +568,7 @@ mod tests {
         }
     }
 
-    fn frame(measurements: &[BleRssiMeasurement<'static>]) -> BleFrame<'_> {
+    fn frame<'a>(measurements: &'a [BleRssiMeasurement<'static>]) -> BleFrame<'a> {
         BleFrame {
             measurements,
             timestamp_utc: TIMESTAMP,

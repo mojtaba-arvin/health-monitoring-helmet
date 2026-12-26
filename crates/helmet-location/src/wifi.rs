@@ -827,7 +827,7 @@ mod tests {
         }
     }
 
-    fn frame(measurements: &[WifiRssiMeasurement<'static>]) -> WifiFrame<'_> {
+    fn frame<'a>(measurements: &'a [WifiRssiMeasurement<'static>]) -> WifiFrame<'a> {
         WifiFrame {
             measurements,
             timestamp_utc: TIMESTAMP,
