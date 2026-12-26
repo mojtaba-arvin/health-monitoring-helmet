@@ -56,9 +56,10 @@ class Esp32S3BspTests(unittest.TestCase):
             "espup", "install", "--targets", "esp32s3", "--toolchain-version", "1.100.0.0"
         ], timeout=1800)
         # Xtensa is Tier 3: build core/alloc from the pinned Espressif compiler source.
-        cls.espup_components = run([
-            "rustup", "component", "add", "rust-src", "--toolchain", "esp"
-        ], timeout=600)
+        rustup_home = Path(os.environ.get("RUSTUP_HOME", Path.home() / ".rustup"))
+        cls.esp_rust_src = (
+            rustup_home / "toolchains" / "esp" / "lib" / "rustlib" / "src" / "rust" / "library"
+        )
         cls.lock_refresh = run_shell(
             'source "$HOME/export-esp.sh" && cargo +esp generate-lockfile', timeout=900
         )
@@ -138,7 +139,10 @@ class Esp32S3BspTests(unittest.TestCase):
     def test_compile_only_bsp_builds_without_hardware(self):
         self.assertEqual(self.espup_install.returncode, 0, self.espup_install.stdout + self.espup_install.stderr)
         self.assertEqual(self.espup_setup.returncode, 0, self.espup_setup.stdout + self.espup_setup.stderr)
-        self.assertEqual(self.espup_components.returncode, 0, self.espup_components.stdout + self.espup_components.stderr)
+        self.assertTrue(
+            self.esp_rust_src.is_dir(),
+            "espup did not install the rust-src component into the Xtensa toolchain",
+        )
         self.assertTrue(EXPORT.exists(), "espup did not create export-esp.sh")
         self.assertEqual(self.lock_refresh.returncode, 0, self.lock_refresh.stdout + self.lock_refresh.stderr)
         self.assertEqual(self.host_tests.returncode, 0, self.host_tests.stdout + self.host_tests.stderr)
